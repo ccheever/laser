@@ -298,3 +298,14 @@ could not select an authored graph as the public procedure.
 Keep default compilation, existing private graphs, port adoption
 and production Rust unchanged. The paired views trial leaves
 the current reading list. No backend replacement or new gate.
+
+## Scope movement — inspect whole authored entries, 2026-12-18
+
+[observed] The [frozen reproduction](../llp/0049.019-frozen-line.research.md#decision)
+could not express both complete public routines. [inferred]
+[Inspect bounded Arm64 procedures](../llp/0049.019.003-whole-procedures.rfc.md)
+using the installed assembler and the existing linked interval
+reader. This unblocks the disclosed control experiment. Keep
+native selection, general backend work and application adoption
+unchanged. The open-callers experiment leaves the current list.
+No new blocking check.

@@ -4,6 +4,9 @@ use std::{fs, path::PathBuf, process::Command};
 #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
 #[path = "../../../examples/crossing/entry/tests.rs"]
 mod public_entry;
+#[cfg(all(target_arch = "aarch64", target_os = "macos"))]
+#[path = "../../../examples/crossing/line/whole/tests.rs"]
+mod whole_entry;
 #[path = "outcomes/port_code.rs"]
 mod port_code;
 #[path = "outcomes/predicates.rs"]

@@ -1,0 +1,7 @@
+word 3 bit 0 <stdin>:78:42: error: Tactic `decide` proved that the proposition   jump17.ok words is false
+word 11 bit 5 <stdin>:78:42: error: Tactic `decide` proved that the proposition   jump17.ok words is false
+word 12 bit 10 <stdin>:78:42: error: Tactic `decide` proved that the proposition   jump17.ok words is false
+word 17 bit 5 <stdin>:78:42: error: Tactic `decide` proved that the proposition   jump17.ok words is false
+8, 1048576, 11 -> 4, 1048576, 11 <stdin>:78:42: error: Tactic `decide` proved that the proposition   jump17.ok words is false
+1048576, 11 -> 2097152, 11 <stdin>:78:42: error: Tactic `decide` proved that the proposition   jump17.ok words is false
+78, 82, 86 -> 78, 86 <stdin>:78:42: error: Tactic `decide` proved that the proposition   jump17.ok words is false

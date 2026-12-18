@@ -1,0 +1,344 @@
+//! @ref LLP 0049.019.003#revision — physical inspection is separate
+//! from selection. LLVM types the target operands. Decode the resulting
+//! words before using them to describe effects or control flow.
+use super::{Body, Entry, Labels, Result};
+use laser_ir::IrModule;
+use std::{fmt::Write as _, path::Path, process::Command};
+mod decode;
+mod flow;
+
+pub struct Plan<'a> {
+    source: &'a str,
+    body: Body<'a>,
+    rows: Vec<Row>,
+    clobber: u128,
+}
+
+pub struct Row {
+    pub line: usize,
+    pub text: String,
+    pub targets: Vec<usize>,
+}
+
+#[derive(Default, Debug)]
+pub struct Effects {
+    pub reads: u128,
+    pub writes: u128,
+    pub edges: Vec<usize>,
+    pub access: Option<Access>,
+    pub dispatch: Option<Dispatch>,
+}
+
+#[derive(Debug)]
+pub struct Access {
+    pub root: usize,
+    pub store: bool,
+    pub bytes: u32,
+    pub base: usize,
+    pub index: Option<usize>,
+    pub scale: u32,
+    pub uxtw: bool,
+    pub offset: i32,
+    pub post: bool,
+}
+
+#[derive(Debug)]
+pub struct Dispatch {
+    pub clz: usize,
+    pub lo: u32,
+    pub hi: u32,
+    pub adr: usize,
+    pub add: usize,
+    pub min: u32,
+    pub max: u32,
+}
+
+const V: usize = 32;
+// Effect bits 0..31 and 32..63 distinguish all encoded GPR and
+// SIMD operands, including registers we reject. Never alias NZCV.
+const FLAGS: usize = 64;
+
+pub fn names(mask: u128) -> Vec<String> {
+    (0..=FLAGS)
+        .filter(|&i| mask & (1 << i) != 0)
+        .map(|i| match i {
+            FLAGS => "nzcv".into(),
+            V.. => format!("v{}", i - V),
+            _ => format!("x{i}"),
+        })
+        .collect()
+}
+
+fn allowed(n: usize) -> bool {
+    matches!(n,0..=17|FLAGS|32..=39|48..=63)
+}
+
+fn clobbers(list: &str) -> Result<u128> {
+    let mut bits = 0;
+    for s in list.split(',').map(str::trim) {
+        let n = (0..=FLAGS)
+            .find(|&r| allowed(r) && names(1 << r)[0] == s)
+            .ok_or_else(|| format!("invalid or preserved clobber {s}"))?;
+        if bits & (1 << n) != 0 {
+            return Err(format!("duplicate clobber {s}"));
+        }
+        bits |= 1 << n;
+    }
+    Ok(bits)
+}
+
+fn reg(s: &str, xonly: bool) -> Result<String> {
+    let x = s.starts_with('x');
+    if x || !xonly && s.starts_with('w') {
+        if let Ok(n @ 0..=17) = s[1..].parse::<usize>() {
+            return Ok(format!("{}{n}", if x { "x" } else { "w" }));
+        }
+    }
+    Err(format!("expected caller integer register, saw {s}"))
+}
+
+fn row(text: &str, line: usize, pc: usize, labels: &Labels) -> Result<Row> {
+    let target = |s: &str| {
+        labels
+            .get(s)
+            .copied()
+            .ok_or_else(|| format!("unknown destination {s}"))
+    };
+    let distance = |s: &str| target(s).map(|n| 4 * (n as i64 - pc as i64));
+    let text = text.split_ascii_whitespace().collect::<Vec<_>>().join(" ");
+    let (op, args) = text.split_once(' ').unwrap_or((&text, ""));
+    let params = args.split(',').map(str::trim).collect::<Vec<_>>();
+    let mut targets = vec![];
+    let text = match (op, params.as_slice()) {
+        ("ret" | "nop", [""]) => op.to_string(),
+        (
+            "b" | "b.eq" | "b.ne" | "b.lo" | "b.hs" | "b.ls" | "b.hi" | "b.lt" | "b.gt" | "b.ge"
+            | "b.le",
+            [label],
+        ) => format!("{op} #{}", distance(label)?),
+        ("cbz" | "cbnz", [a, label]) => format!("{op} {}, #{}", reg(a, false)?, distance(label)?),
+        ("adr", [a, dest]) => {
+            let (label, delta) = match dest.find(['+', '-']) {
+                Some(i) => (
+                    &dest[..i],
+                    dest[i..]
+                        .parse::<i32>()
+                        .map_err(|_| "expected label with signed byte displacement")?,
+                ),
+                None => (*dest, 0),
+            };
+            let n = distance(label)? + i64::from(delta);
+            if !(-1048576..1048576).contains(&n) {
+                return Err("adr displacement out of range".into());
+            }
+            format!("adr {}, #{n}", reg(a, true)?)
+        }
+        ("br", [a, first, rest @ ..]) => {
+            for dest in std::iter::once(first).chain(rest) {
+                let n = target(dest)?;
+                if targets.contains(&n) {
+                    return Err("duplicate dispatch target".into());
+                }
+                targets.push(n);
+            }
+            targets.sort_unstable();
+            format!("br {}", reg(a, true)?)
+        }
+        (
+            "add" | "sub" | "adds" | "subs" | "cmp" | "ccmp" | "csel" | "csneg" | "cset" | "cinc"
+            | "mov" | "movz" | "movk" | "movn" | "and" | "orr" | "eor" | "bic" | "lsr" | "lsl"
+            | "clz" | "ldp" | "stp" | "ldr" | "str" | "ldur" | "stur" | "dup" | "ins" | "fmov"
+            | "addp" | "addv" | "trn1" | "trn2" | "tbl" | "uaddlp" | "cmhi" | "cmhs",
+            _,
+        ) => {
+            // Single closed operation. No assembly expressions, names,
+            // directives, separators, relocations or textual substitution.
+            let mut normalized = String::from(op);
+            normalized.push(' ');
+            let mut rest = args;
+            while !rest.is_empty() {
+                let c = rest.as_bytes()[0];
+                if b" ,[]{}".contains(&c) {
+                    normalized.push(c as char);
+                    rest = &rest[1..];
+                    continue;
+                }
+                let end = rest
+                    .find([' ', ',', '[', ']', '{', '}'])
+                    .unwrap_or(rest.len());
+                let token = &rest[..end];
+                rest = &rest[end..];
+                if let Some(n) = token.strip_prefix('#') {
+                    let digits = n.strip_prefix('-').unwrap_or(n);
+                    let value = if let Some(hex) = digits.strip_prefix("0x") {
+                        u64::from_str_radix(hex, 16)
+                    } else {
+                        digits.parse::<u64>()
+                    }
+                    .map_err(|_| format!("invalid immediate {token}"))?;
+                    normalized.push('#');
+                    if n.starts_with('-') {
+                        normalized.push('-')
+                    }
+                    normalized.push_str(&value.to_string());
+                } else if matches!(
+                    token,
+                    "lsl"
+                        | "lsr"
+                        | "uxtw"
+                        | "eq"
+                        | "ne"
+                        | "hs"
+                        | "lo"
+                        | "ls"
+                        | "hi"
+                        | "lt"
+                        | "le"
+                        | "ge"
+                        | "gt"
+                        | "xzr"
+                        | "wzr"
+                ) || token.len() == 1 && c.is_ascii_digit() && normalized.ends_with('[')
+                {
+                    normalized.push_str(token)
+                } else {
+                    let (base, shape) = token.split_once('.').unwrap_or((token, ""));
+                    if !matches!(c, b'x' | b'w' | b's' | b'd' | b'q' | b'v')
+                        || base.len() < 2
+                        || !base.as_bytes()[1..].iter().all(u8::is_ascii_digit)
+                        || !matches!(shape, "" | "4s" | "2d" | "16b" | "s" | "d")
+                        || token.ends_with('.')
+                    {
+                        return Err(format!("unexpected machine operand {token}"));
+                    }
+                    normalized.push_str(token)
+                }
+            }
+            normalized
+        }
+        _ => return Err(format!("unsupported instruction or operands for {op}")),
+    };
+    Ok(Row {
+        line,
+        text,
+        targets,
+    })
+}
+
+impl<'a> Plan<'a> {
+    pub fn parse(source: &'a str) -> Result<Self> {
+        if source.len() > 262144 {
+            return Err("entry source exceeds 256 KiB".into());
+        }
+        let body = Body::parse(source, true)?;
+        let clobber = clobbers(body.declared)?;
+        let rows = body
+            .rows
+            .iter()
+            .enumerate()
+            .map(|(pc, &(line, s))| {
+                row(s, line, pc, &body.labels).map_err(|e| format!("machine line {line}: {e}"))
+            })
+            .collect::<Result<_>>()?;
+        Ok(Self {
+            source,
+            body,
+            rows,
+            clobber,
+        })
+    }
+    pub fn name(&self) -> &str {
+        self.body.name
+    }
+    pub fn align(&self) -> u32 {
+        self.body.align
+    }
+    pub fn declared(&self) -> Vec<String> {
+        names(self.clobber)
+    }
+    pub fn rows(&self) -> &[Row] {
+        &self.rows
+    }
+    pub fn inspect(&self, m: &IrModule, stage: &Path) -> Result<(Vec<u32>, Vec<Effects>)> {
+        let words = encode(stage, self)?;
+        if words.len() != self.rows.len() {
+            return Err("expected one word per instruction".into());
+        }
+        // The proof front end may decline an entire loop. Still
+        // cross-check every shared operand form at its real position.
+        for (pc, &(line, text)) in self.body.rows.iter().enumerate() {
+            if let Ok((_, expected, _)) = super::instruction(text, pc, &self.body.labels)
+                && words[pc] != expected
+            {
+                return Err(format!(
+                    "machine line {line}: inspection and proof encoders disagree"
+                ));
+            }
+        }
+        if let Ok(other) = Entry::parse(self.source)
+            && other.words != words
+        {
+            return Err("inspection and proof encoders disagree".into());
+        }
+        let report = flow::analyze(self, m, &words)?;
+        Ok((words, report))
+    }
+}
+
+fn encode(stage: &Path, plan: &Plan) -> Result<Vec<u32>> {
+    let path = stage.join("rows.s");
+    let mut input = String::new();
+    for row in &plan.rows {
+        writeln!(input, "{}", row.text).unwrap()
+    }
+    std::fs::File::create_new(&path)
+        .and_then(|mut f| std::io::Write::write_all(&mut f, input.as_bytes()))
+        .map_err(|e| e.to_string())?;
+    let o = Command::new("llvm-mc")
+        .args([
+            "-triple=arm64-apple-darwin",
+            "--show-encoding",
+            "--fatal-warnings",
+        ])
+        .arg(&path)
+        .output()
+        .map_err(|e| format!("llvm-mc: {e}"))?;
+    if !o.status.success() || !o.stderr.is_empty() {
+        let diag = String::from_utf8_lossy(&o.stderr);
+        let line = diag
+            .split(':')
+            .nth(1)
+            .and_then(|s| s.parse::<usize>().ok())
+            .and_then(|i| plan.rows.get(i.checked_sub(1)?))
+            .map(|r| format!("machine line {}: ", r.line))
+            .unwrap_or_default();
+        return Err(format!(
+            "{line}llvm-mc: {}",
+            diag.lines().next().unwrap_or("encoding failed")
+        ));
+    }
+    let listing = String::from_utf8(o.stdout).map_err(|_| "non-text llvm-mc output")?;
+    let mut words = vec![];
+    for line in listing.lines().map(str::trim) {
+        if line.is_empty() || line.starts_with(';') || line == ".text" {
+            continue;
+        }
+        let bytes = line
+            .split_once("encoding: [")
+            .and_then(|(_, s)| s.strip_suffix(']'))
+            .ok_or_else(|| format!("expected concrete encoding, saw {line}"))?;
+        let bytes = bytes
+            .split(',')
+            .map(|s| {
+                s.trim()
+                    .strip_prefix("0x")
+                    .and_then(|h| u8::from_str_radix(h, 16).ok())
+                    .ok_or("expected fixed instruction bytes")
+            })
+            .collect::<std::result::Result<Vec<_>, _>>()?;
+        words.push(u32::from_le_bytes(
+            bytes.try_into().map_err(|_| "expected 4 bytes")?,
+        ));
+    }
+    Ok(words)
+}

@@ -1,0 +1,172 @@
+machine arm64 hit abi align 32:
+	clobber x0, x2, x5, x6, x7, x8, x10, v0, v1, v2, nzcv
+	entry:
+		cmp w1, #256, lsl #12
+		ccmp w2, w1, #2, ls
+		b.hi LbadHit
+		clz w6, w2
+		cmp w2, #8
+		b.lo Lshort
+		// P is the largest power of two <= used. Search a P-word
+		// window starting at d=used-P if line[d]<=x, else at zero.
+		// In the latter case d<P, so the answer lies inside that window.
+		mov w7, #0x80000000
+		lsr w7, w7, w6
+		sub w7, w2, w7
+		ldr w8, [x0,x7,lsl #2]
+		add x7, x0, x7, lsl #2
+		// Each step is exactly 16 bytes. Skip straight to the last
+		// log2(P)-3 steps, i.e. 28-clz(used) in [0,17].
+		adr x10, Lfound-448
+		add x10, x10, x6, lsl #4
+		sub x5, x0, #32
+		dup v0.4s, w3
+		cmp w8, w3
+		csel x0, x7, x0, ls
+		br x10, Lstep19, Lstep18, Lstep17, Lstep16, Lstep15, Lstep14, Lstep13, Lstep12, Lstep11, Lstep10, Lstep9, Lstep8, Lstep7, Lstep6, Lstep5, Lstep4, Lstep3, Lfound
+		// Keep the right half iff the last word of the left half <= x.
+	Lstep19:
+		add x7, x0, #512, lsl #12
+		ldur w8, [x7, #-4]
+		cmp w8, w3
+		csel x0, x7, x0, ls
+	Lstep18:
+		add x7, x0, #256, lsl #12
+		ldur w8, [x7, #-4]
+		cmp w8, w3
+		csel x0, x7, x0, ls
+	Lstep17:
+		add x7, x0, #128, lsl #12
+		ldur w8, [x7, #-4]
+		cmp w8, w3
+		csel x0, x7, x0, ls
+	Lstep16:
+		add x7, x0, #64, lsl #12
+		ldur w8, [x7, #-4]
+		cmp w8, w3
+		csel x0, x7, x0, ls
+	Lstep15:
+		add x7, x0, #32, lsl #12
+		ldur w8, [x7, #-4]
+		cmp w8, w3
+		csel x0, x7, x0, ls
+	Lstep14:
+		add x7, x0, #16, lsl #12
+		ldur w8, [x7, #-4]
+		cmp w8, w3
+		csel x0, x7, x0, ls
+	Lstep13:
+		add x7, x0, #8, lsl #12
+		ldur w8, [x7, #-4]
+		cmp w8, w3
+		csel x0, x7, x0, ls
+	Lstep12:
+		add x7, x0, #4, lsl #12
+		ldr w8, [x0, #16380]
+		cmp w8, w3
+		csel x0, x7, x0, ls
+	Lstep11:
+		add x7, x0, #2, lsl #12
+		ldr w8, [x0, #8188]
+		cmp w8, w3
+		csel x0, x7, x0, ls
+	Lstep10:
+		add x7, x0, #1, lsl #12
+		ldr w8, [x0, #4092]
+		cmp w8, w3
+		csel x0, x7, x0, ls
+	Lstep9:
+		add x7, x0, #2048
+		ldr w8, [x0, #2044]
+		cmp w8, w3
+		csel x0, x7, x0, ls
+	Lstep8:
+		add x7, x0, #1024
+		ldr w8, [x0, #1020]
+		cmp w8, w3
+		csel x0, x7, x0, ls
+	Lstep7:
+		add x7, x0, #512
+		ldr w8, [x0, #508]
+		cmp w8, w3
+		csel x0, x7, x0, ls
+	Lstep6:
+		add x7, x0, #256
+		ldr w8, [x0, #252]
+		cmp w8, w3
+		csel x0, x7, x0, ls
+	Lstep5:
+		add x7, x0, #128
+		ldr w8, [x0, #124]
+		cmp w8, w3
+		csel x0, x7, x0, ls
+	Lstep4:
+		add x7, x0, #64
+		ldr w8, [x0, #60]
+		cmp w8, w3
+		csel x0, x7, x0, ls
+	Lstep3:
+		add x7, x0, #32
+		ldr w8, [x0, #28]
+		cmp w8, w3
+		csel x0, x7, x0, ls
+	Lfound:
+		// Return window_start + 8 minus the number strictly greater.
+		// x5 was biased by 32 bytes, each true lane contributes -1.
+		ldp q1, q2, [x0]
+		sub x2, x0, x5
+		cmhi v1.4s, v1.4s, v0.4s
+		cmhi v2.4s, v2.4s, v0.4s
+		add v1.4s, v1.4s, v2.4s
+		addv s1, v1.4s
+		fmov w7, s1
+		add w2, w7, w2, lsr #2
+	LhitDone:
+		str w2, [x4]
+		mov w0, #0
+		ret
+	LbadHit:
+		mov w2, #-1
+		b LhitDone
+	Lshort:
+		// Four through seven words. If any match in the final four,
+		// count back from the end. Otherwise use the first four.
+		cmp w2, #4
+		b.lo LtinyHit
+		ldr q1, [x0]
+		add x7, x0, w2, uxtw #2
+		ldur q2, [x7,#-16]
+		dup v0.4s, w3
+		cmhs v1.4s, v0.4s, v1.4s
+		cmhs v2.4s, v0.4s, v2.4s
+		addv s1, v1.4s
+		addv s2, v2.4s
+		fmov w7, s1
+		fmov w8, s2
+		sub w2, w2, #4
+		sub w2, w2, w8
+		cmp w8, #0
+		csneg w2, w2, w7, ne
+		b LhitDone
+	LtinyHit:
+		cbz w2, LhitDone
+		ldr w5, [x0]
+		cmp w2, #2
+		b.lo Lone
+		ldr w6, [x0,#4]
+		cmp w5, w3
+		cset w5, ls
+		cmp w6, w3
+		cinc w5, w5, ls
+		cmp w2, #3
+		b.lo Ltwo
+		ldr w6, [x0,#8]
+		cmp w6, w3
+		cinc w5, w5, ls
+	Ltwo:
+		mov w2, w5
+		b LhitDone
+	Lone:
+		cmp w5, w3
+		cset w2, ls
+		b LhitDone

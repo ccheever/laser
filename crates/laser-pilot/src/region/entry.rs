@@ -111,8 +111,20 @@ fn instruction(row: &str, pc: usize, labels: &Labels) -> Result<(Option<Op>, u32
     ))
 }
 
-impl Entry {
-    pub fn parse(src: &str) -> Result<Self> {
+// @ref LLP 0049.019.003#revision — one physical layout for inspection
+// and proof. A proof request must still reject unsupported source.
+pub mod inspect;
+
+struct Body<'a> {
+    name: &'a str,
+    align: u32,
+    declared: &'a str,
+    rows: Vec<(usize, &'a str)>,
+    labels: Labels,
+    padding: Vec<usize>,
+}
+impl<'a> Body<'a> {
+    fn parse(src: &'a str, inspect: bool) -> Result<Self> {
         let mut lines = src.lines().enumerate().filter_map(|(i, s)| {
             let s = s.split_once("//").map_or(s, |(s, _)| s).trim();
             (!s.is_empty()).then_some((i + 1, s))
@@ -133,36 +145,74 @@ impl Entry {
         if !identifier(name) {
             return Err("invalid machine entry name".into());
         }
-        let mut clobber = Vec::new();
-        for r in lines
+        let declared = lines
             .next()
             .and_then(|(_, s)| s.strip_prefix("clobber "))
-            .ok_or("expected clobber xN, ...")?
-            .split(',')
-        {
-            let (reg, width) = register(r.trim())?;
-            if width != Width::X || clobber.contains(&reg) {
-                return Err("expected distinct x0..x15 clobbers".into());
-            }
-            clobber.push(reg);
-        }
+            .ok_or("expected clobber xN, ...")?;
         let mut labels = Labels::new();
         let mut rows = Vec::new();
+        let mut padding = Vec::new();
         for (line, row) in lines {
             if let Some(label) = row.strip_suffix(':') {
                 if !identifier(label) || labels.insert(label.into(), rows.len()).is_some() {
                     return Err(format!("line {line}: invalid or repeated entry label"));
+                }
+            } else if let Some(n) = row.strip_prefix("align ") {
+                if !inspect {
+                    return Err("internal alignment requires entry inspection".into());
+                }
+                let n = n
+                    .parse::<u32>()
+                    .ok()
+                    .filter(|&n| (4..=align).contains(&n) && n.is_power_of_two())
+                    .ok_or_else(|| format!("line {line}: alignment must divide entry alignment"))?;
+                while rows.len() % (n as usize / 4) != 0 {
+                    padding.push(rows.len());
+                    rows.push((line, "nop"));
                 }
             } else {
                 rows.push((line, row));
             }
         }
         let n = rows.len();
-        if !(1..=256).contains(&n)
+        let max = if inspect { 4096 } else { 256 };
+        if !(1..=max).contains(&n)
             || labels.get("entry") != Some(&0)
             || labels.values().any(|&p| p == n)
         {
-            return Err("expected entry: at start, 1–256 instructions, no trailing labels".into());
+            return Err(format!(
+                "expected entry: at start, 1–{max} instructions, no trailing labels"
+            ));
+        }
+        Ok(Self {
+            name,
+            align,
+            declared,
+            rows,
+            labels,
+            padding,
+        })
+    }
+}
+
+impl Entry {
+    pub fn parse(src: &str) -> Result<Self> {
+        let Body {
+            name,
+            align,
+            declared,
+            rows,
+            labels,
+            ..
+        } = Body::parse(src, false)?;
+        let n = rows.len();
+        let mut clobber = Vec::new();
+        for r in declared.split(',') {
+            let (reg, width) = register(r.trim())?;
+            if width != Width::X || clobber.contains(&reg) {
+                return Err("expected distinct x0..x15 clobbers".into());
+            }
+            clobber.push(reg);
         }
         // Forward edges only. At 256 words every displacement fits signed
         // imm19. Bound expansion at joins before replaying both successors.

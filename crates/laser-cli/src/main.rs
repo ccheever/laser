@@ -157,7 +157,8 @@ fn main() {
     } else {
         None
     };
-    if block_mode.is_none() && options.iter().any(|s| s.starts_with("--value-result") || s.starts_with("--value-calls") || s.starts_with("--group-no-builtins") || s.starts_with("--require-loop-words") || s.starts_with("--unroll-loop") || s.starts_with("--require-linked-fold") || s.starts_with("--require-linked-entries") || s.starts_with("--require-linked-call") || s.starts_with("--inline-edge") || s.starts_with("--codegen-group") || s.starts_with("--require-object-leaf")) {
+    let entry_query = args[0] == "query" && args.get(1).is_some_and(|s| s == "entry");
+    if block_mode.is_none() && options.iter().any(|s| s.starts_with("--value-result") || s.starts_with("--value-calls") || s.starts_with("--group-no-builtins") || s.starts_with("--require-loop-words") || s.starts_with("--unroll-loop") || s.starts_with("--require-linked-fold") || (!entry_query && s.starts_with("--require-linked-entries")) || s.starts_with("--require-linked-call") || s.starts_with("--inline-edge") || s.starts_with("--codegen-group") || s.starts_with("--require-object-leaf")) {
         eprintln!("--codegen-group, --inline-edge, --value-result, --value-calls, --group-no-builtins, --require-object-leaf, --require-linked-entries and --require-linked-call require --prove-asm or --portable-blocks. --require-loop-words, --unroll-loop and --require-linked-fold require --prove-asm");
         process::exit(2);
     }
@@ -329,6 +330,7 @@ fn print_help() {
            laser fmt <file.lsrk> [--spaces|--readable] [--check] [--stdout]\n\
            laser test-region <file.lsrk> (<graph.lsrm> | --place-arm64=fn[,local=xN...][,minlen@wN]) --replay cases [--exact-body [--caller name] [--exact-step-limit N]] [--json]\n\
            laser query region <file.lsrk> (<graph.lsrm> | --place-arm64=fn[,local=xN...][,minlen@wN]) [--replay cases [--budgets graph pilot]] [--strict] [--json | --listing | --value-input [--caller name [--clients fn,...]] | --loan-proof source reload-byte lane target access-byte | (--interval-proof | --interval-bounds) table source reload-byte lane target access-byte]\n\
+           laser query entry <file.lsrk> <procedure.lsrm> [--symbol-prefix P] [--require-linked-entries IMAGE] [--json | --proof-input]\n\
            laser query machine <file.lsrk> <function> [--json] [--proof-input]\n\
            laser query effects <file.lsr|file.lsrk> <fn> [--target=native64|native32|wasm32] [--std-dir <dir>] [--json]\n\
            laser query facts <file.lsr|file.lsrk>:<line> [--std-dir <dir>] [--json]\n\

@@ -20,6 +20,7 @@ use std::{
 mod caller;
 mod entries;
 mod entry;
+pub(crate) use entry::query;
 mod fixed_view;
 mod graph;
 mod image;

@@ -7,10 +7,10 @@ use std::{
     path::{Path, PathBuf},
 };
 
-struct Stage(PathBuf);
+pub(crate) struct Stage(pub(crate) PathBuf);
 
 impl Stage {
-    fn create(parent: &Path) -> Result<Self, String> {
+    pub(crate) fn create(parent: &Path) -> Result<Self, String> {
         for id in 0..1000 {
             let temp = parent.join(format!(".laser-inline-{}-{id}", std::process::id()));
             match fs::create_dir(&temp) {

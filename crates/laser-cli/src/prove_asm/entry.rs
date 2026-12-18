@@ -12,6 +12,8 @@ use laser_sunfish::blake3_hex;
 use laser_verify::BoundModule;
 use std::{fs, path::Path, process::Command};
 mod source;
+mod inspect;
+pub(crate) use inspect::query;
 
 fn replay(stage: &Bundle, proof: &str) -> Result<(), String> {
     const PIN: &str = include_str!("../../../../lean/LaserCheck/lean-toolchain");
@@ -65,17 +67,17 @@ fn object(stage: &Bundle, entry: &Entry, symbol: &str) -> Result<String, String>
     Ok(digest)
 }
 
-fn linked(bytes: &[u8], entry: &Entry, symbol: &str) -> Result<String, String> {
+fn linked(bytes: &[u8], words: &[u32], align: u32, symbol: &str) -> Result<String, String> {
     let (addr, start) = image::symbols(bytes)
-        .and_then(|s| s.entry(symbol, entry.words.len() * 4))
+        .and_then(|s| s.entry(symbol, words.len() * 4))
         .ok_or_else(|| format!("expected one Darwin Arm64 executable entry for {symbol}"))?;
-    if addr % u64::from(entry.align) != 0 {
+    if addr % u64::from(align) != 0 {
         return Err(format!(
             "linked {symbol} misses {} byte alignment",
-            entry.align
+            align
         ));
     }
-    for (i, w) in entry.words.iter().enumerate() {
+    for (i, w) in words.iter().enumerate() {
         let pos = start + 4 * i;
         if bytes.get(pos..pos + 4) != Some(w.to_le_bytes().as_slice()) {
             return Err(format!("linked {symbol} differs at word {i}"));
@@ -107,7 +109,7 @@ pub(super) fn build(
     let image_data = image.map(|p| fs::read(p).map_err(io)).transpose()?;
     let link = image_data
         .as_deref()
-        .map(|bytes| linked(bytes, &entry, &symbol))
+        .map(|bytes| linked(bytes, &entry.words, entry.align, &symbol))
         .transpose()?
         .unwrap_or_else(|| "null".into());
     let proof = format!(

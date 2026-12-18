@@ -1,0 +1,114 @@
+{
+  "first0": {
+    "addresses": {
+      "_gale_fit": "0000000100003b44",
+      "_gale_hit": "0000000100003dbc",
+      "_gold_fit": "0000000100004360",
+      "_gold_hit": "0000000100004560",
+      "_rain_fit": "0000000100003f5c",
+      "_rain_hit": "00000001000041a8",
+      "_rustasm_fit": "0000000100004780",
+      "_rustasm_hit": "0000000100004980",
+      "_rustneon_fit": "00000001000036bc",
+      "_rustneon_hit": "00000001000038b4",
+      "_whole_fit": "00000001000032a0",
+      "_whole_hit": "00000001000034a0"
+    },
+    "linked": [
+      {
+        "image_blake3": "e33da0d551196346b75fb9d46df7ed3cc1d22d4a580e3a817cce9e555c0da9ab",
+        "address": "0x1000032a0",
+        "file_offset": 12960
+      },
+      {
+        "image_blake3": "e33da0d551196346b75fb9d46df7ed3cc1d22d4a580e3a817cce9e555c0da9ab",
+        "address": "0x1000034a0",
+        "file_offset": 13472
+      }
+    ]
+  },
+  "first1": {
+    "addresses": {
+      "_gale_fit": "0000000100003b24",
+      "_gale_hit": "0000000100003d9c",
+      "_gold_fit": "0000000100004340",
+      "_gold_hit": "0000000100004540",
+      "_rain_fit": "0000000100003f3c",
+      "_rain_hit": "0000000100004188",
+      "_rustasm_fit": "0000000100004760",
+      "_rustasm_hit": "0000000100004960",
+      "_rustneon_fit": "000000010000369c",
+      "_rustneon_hit": "0000000100003894",
+      "_whole_fit": "0000000100003280",
+      "_whole_hit": "0000000100003480"
+    },
+    "linked": [
+      {
+        "image_blake3": "20f790ca8c28bade8a9977630f21270d43401041a724910336e599a60ac9cbf1",
+        "address": "0x100003280",
+        "file_offset": 12928
+      },
+      {
+        "image_blake3": "20f790ca8c28bade8a9977630f21270d43401041a724910336e599a60ac9cbf1",
+        "address": "0x100003480",
+        "file_offset": 13440
+      }
+    ]
+  },
+  "last0": {
+    "addresses": {
+      "_gale_fit": "0000000100003adc",
+      "_gale_hit": "0000000100003d54",
+      "_gold_fit": "00000001000036c0",
+      "_gold_hit": "00000001000038c0",
+      "_rain_fit": "0000000100003ef4",
+      "_rain_hit": "0000000100004140",
+      "_rustasm_fit": "00000001000032a0",
+      "_rustasm_hit": "00000001000034a0",
+      "_rustneon_fit": "00000001000042dc",
+      "_rustneon_hit": "00000001000044d4",
+      "_whole_fit": "0000000100004780",
+      "_whole_hit": "0000000100004980"
+    },
+    "linked": [
+      {
+        "image_blake3": "17e6bbdfa98ac0c27d5149ed57d79181956d3c90b0f51b91e660f60b1bfa91a2",
+        "address": "0x100004780",
+        "file_offset": 18304
+      },
+      {
+        "image_blake3": "17e6bbdfa98ac0c27d5149ed57d79181956d3c90b0f51b91e660f60b1bfa91a2",
+        "address": "0x100004980",
+        "file_offset": 18816
+      }
+    ]
+  },
+  "last1": {
+    "addresses": {
+      "_gale_fit": "0000000100003abc",
+      "_gale_hit": "0000000100003d34",
+      "_gold_fit": "00000001000036a0",
+      "_gold_hit": "00000001000038a0",
+      "_rain_fit": "0000000100003ed4",
+      "_rain_hit": "0000000100004120",
+      "_rustasm_fit": "0000000100003280",
+      "_rustasm_hit": "0000000100003480",
+      "_rustneon_fit": "00000001000042bc",
+      "_rustneon_hit": "00000001000044b4",
+      "_whole_fit": "0000000100004760",
+      "_whole_hit": "0000000100004960"
+    },
+    "linked": [
+      {
+        "image_blake3": "13ee0eee42cbae78a61273d46cda3e759b09aeb52954c7f9ecd513c8bcedd054",
+        "address": "0x100004760",
+        "file_offset": 18272
+      },
+      {
+        "image_blake3": "13ee0eee42cbae78a61273d46cda3e759b09aeb52954c7f9ecd513c8bcedd054",
+        "address": "0x100004960",
+        "file_offset": 18784
+      }
+    ]
+  }
+}
