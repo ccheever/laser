@@ -1,0 +1,7 @@
+from "line.lsrk" import fit, hit
+
+pub fn compose(adv: Slice[u32], edit line: Slice[u32], limit,x:u32) -> u32:
+  facets no_gc, fuel
+  certify no_alloc
+  let value=fit(adv:, edit line:, used:0, limit:)
+  return hit(line:, used:as_u32(value>>32), x:)

@@ -1,0 +1,7 @@
+machine arm64 step:
+  bind w7=n
+  returns w7
+  entry:
+    lsr w8, w7, #0
+    subs x7, x8, #24
+    ret

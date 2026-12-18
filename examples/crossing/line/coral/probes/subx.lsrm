@@ -1,0 +1,7 @@
+machine arm64 hit:
+  bind x0 = base(line)
+  bind x5 = base(line)
+  returns w2
+  entry:
+    sub x2, x0, x5
+    ret

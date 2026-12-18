@@ -1,0 +1,19 @@
+fn step(current,offer,used:u32)->u32:
+	facets no_gc, fuel
+	requires current>0
+	requires current<=used
+	ensures result<current
+	ensures result<=used
+	if offer<current: return offer
+	return current-1
+
+pub fn drain(data:Slice[u32],used,offer:u32)->u32:
+	facets no_gc, fuel
+	if used>data.len: return 0
+	var n=used
+	var total:u32=0
+	while n>0:
+		invariant n<=used
+		total=total+%data[n-1]
+		n=step(current:n,offer:,used:)
+	return total

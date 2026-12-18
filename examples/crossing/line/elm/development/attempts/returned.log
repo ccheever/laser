@@ -1,0 +1,28 @@
+verify elm.lsrk: RESIDUALS (18.13 ms)
+  Tier-1 verified 1/4 fns, score=0.150
+  elm.append ensures #1: Unsupported
+  elm.append ensures #2: Unsupported
+  elm.upper ensures #1: Proved
+  Tier-1 fn append: 3/3 checks deleted, 0 farkas certs, 2 residuals
+  Tier-1 fn fit: 3/4 checks deleted, 0 farkas certs, 1 residuals
+  Tier-1 fn upper: 4/4 checks deleted, 0 farkas certs, 1 residuals
+  Tier-1 fn hit: 2/2 checks deleted, 0 farkas certs, 0 residuals
+  LEAN POSTCONDITION INCOMPLETE (10.14 ms, 12/13 sites Lean-certified, fail-closed mask applied)
+    [LEAN_UNTRACKED_FIELD] fit (line 33:3 (910..961)) site #7 [arith_overflow]: field `result.added` has no tracked scalar value at this read
+      hint: Bind the field to a local after the last possible write or call. Guard and use that same local. For a bound from another field of the same record, compare the fields first in `and` or `or` only if both tests can safely run in either order.
+    lean fn append (id=0): cutpoints_ok=true, approved=3, certified_ens=[]
+    lean fn fit (id=1): cutpoints_ok=true, approved=4, certified_ens=[]
+    lean fn upper (id=2): cutpoints_ok=true, approved=4, certified_ens=[0]
+    lean fn hit (id=3): cutpoints_ok=true, approved=1, certified_ens=[]
+  Tier-1 repair #0 [P2 arith_overflow] fit (line 33:3 (910..961)): cannot prove `Add` does not overflow/trap on `Scalar(U32)`
+    facts: advances.len in [0, 4294967295]; line.len in [0, 1048576]; __t1.len in [0, 4294967295]; used in [0, 1048576]; used - line.len <= 0; limit in [0, 4294967295]; start in [0, 4294967295]
+    hint:  Add an upper/lower bound in `requires:`/`invariant`, or use explicit wrapping (`+%`, `-%`, `*%`).
+  Tier-1 repair #1 [P4 loop_invariant_preservation] upper (line 44:5 (1175..1204)): while invariant not preserved at back-edge
+    facts: line.len in [1, 4294967295]; mid in [0, 1048575]; mid - line.len <= -1; mid - used <= -1; mid - hi <= 0; used in [1, 1048576]; used - line.len <= 0; x in [0, 4294967295]; lo in [0, 1048576]; lo - line.len <= 0; lo - used <= 0; hi in [0, 1048576]; hi - line.len <= 0; hi - used <= 0
+    hint:  Ensure the loop body preserves the invariant on every iteration.
+  Tier-1 repair #2 [P5 postcondition] append (line 23:3 (553..579)): could not prove `ensures:` postcondition at return
+    facts: advances.len in [0, 4294967295]; dst.len in [0, 4294967295]; i in [0, 4294967295]; i - advances.len <= 0; i - dst.len <= 0; start in [0, 4294967295]; limit in [0, 4294967295]; width in [0, 18446744073709551615]
+    hint:  Strengthen loop invariants or guards to establish the postcondition.
+  Tier-1 repair #3 [P5 postcondition] append (line 23:3 (553..579)): could not prove `ensures:` postcondition at return
+    facts: advances.len in [0, 4294967295]; dst.len in [0, 4294967295]; i in [0, 4294967295]; i - advances.len <= 0; i - dst.len <= 0; start in [0, 4294967295]; limit in [0, 4294967295]; width in [0, 18446744073709551615]
+    hint:  Strengthen loop invariants or guards to establish the postcondition.

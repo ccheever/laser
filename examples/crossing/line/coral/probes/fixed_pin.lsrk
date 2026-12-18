@@ -1,0 +1,6 @@
+pub fn wrong(a:u64)->u64:
+  unsafe asm arm64 fixed:
+    rev x0,x0 @0x00000000
+    ret @0xd65f03c0
+  facets no_gc
+  return a

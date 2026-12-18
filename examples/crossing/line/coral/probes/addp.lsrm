@@ -1,0 +1,7 @@
+machine arm64 fit:
+  bind x0 = base(adv)
+  returns x8
+  entry:
+    ldr q16, [x0]
+    addp d16, v16.2d
+    ret

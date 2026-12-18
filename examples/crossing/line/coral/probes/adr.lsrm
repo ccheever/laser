@@ -1,0 +1,7 @@
+machine arm64 hit:
+  bind w2 = used
+  returns w2
+  entry:
+    adr x10, found
+  found:
+    ret

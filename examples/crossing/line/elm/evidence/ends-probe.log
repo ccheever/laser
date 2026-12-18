@@ -1,0 +1,2 @@
+K: portable body only. Assembly is outside verification. For native alternatives use build --asm or --check-asm.
+{"stage":"source-ir","target":"portable","revision":"7ab416ac476ccc62790dcd4319bf474b9f558de7e3e3b25c005a1e76e4c321ca","kind":"record","name":"Ends","layout":"Default","ownership":"Copy","size":32,"align":8,"fields":[{"name":"p0","offset":0,"size":8,"align":8},{"name":"p1","offset":8,"size":8,"align":8},{"name":"p2","offset":16,"size":8,"align":8},{"name":"p3","offset":24,"size":8,"align":8}]}

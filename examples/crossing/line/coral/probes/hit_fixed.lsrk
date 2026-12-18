@@ -1,0 +1,4 @@
+pub fn hit(line:Slice[u32], used,x:u32)->u32:
+  unsafe asm arm64 fixed "ret"
+  facets no_gc
+  return 0

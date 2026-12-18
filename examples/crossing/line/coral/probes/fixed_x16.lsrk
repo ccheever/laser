@@ -1,0 +1,4 @@
+pub fn plus(a:u64)->u64:
+  unsafe asm arm64 fixed "add x16, x0, x0" "add x0, x16, x16" "ret"
+  facets no_gc
+  return a*%4

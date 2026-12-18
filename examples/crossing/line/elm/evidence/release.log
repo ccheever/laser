@@ -1,0 +1,19 @@
+Checked 2 K modules. Arm64 model results ["elm.finish", "elm.scan"]. Inspect the linked caller separately.
+        2.67 real         2.63 user         0.55 sys
+           706576384  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               95693  page reclaims
+                 823  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                  27  voluntary context switches
+               20627  involuntary context switches
+            32043397  instructions retired
+            28433277  cycles elapsed
+             2195888  peak memory footprint

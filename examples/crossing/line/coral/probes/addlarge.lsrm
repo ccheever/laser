@@ -1,0 +1,7 @@
+machine arm64 hit:
+  bind x0 = base(line)
+  bind w2 = used
+  returns w2
+  entry:
+    add x7, x0, #16384
+    ret

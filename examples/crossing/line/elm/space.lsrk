@@ -1,0 +1,4 @@
+// The caller provides the line. Only the current width is threaded
+// through the append call. The next invocation reads it from the line.
+pub record State:
+  width: u32

@@ -1,0 +1,4 @@
+--prove-asm: --require-loop-words elm.fit cycle has 31 instructions, exceeds 30
+--prove-asm: --require-linked-entries _elm_fit differs from object at byte 8
+controls/storage/native {'approved': 51, 'total': 52}
+LEAN_CERT_MISSING cannot prove callee precondition `-dst.len + n <= 0` from cutpoint facts: -line.len + used <= 0, -line.len + __t1.len + used <= 0, line.len - __t1.len - used <= 0, -__t1.len + dst.len <= 0, __t1.len - dst.len <= 0, -advances.len + __t2 <= 0

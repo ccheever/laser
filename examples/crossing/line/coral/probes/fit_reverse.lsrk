@@ -1,0 +1,7 @@
+record Pair:
+  a:u64
+  b:u64
+pub fn fit(adv:Slice[u32], edit line:Slice[u32], used,limit:u32)->Pair:
+  unsafe asm arm64 reverse "ret"
+  facets no_gc
+  return Pair(a:0,b:0)

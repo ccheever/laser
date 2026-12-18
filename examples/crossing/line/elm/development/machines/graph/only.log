@@ -1,0 +1,1 @@
+--prove-asm: --asm-for fit: elm.fit must return one direct call or declare an Arm64 body

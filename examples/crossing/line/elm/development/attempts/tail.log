@@ -1,0 +1,51 @@
+verify elm.lsrk: RESIDUALS (17.67 ms)
+  Tier-1 verified 1/4 fns, score=0.025
+  elm.append ensures #1: Unsupported
+  elm.append ensures #2: Unsupported
+  elm.upper ensures #1: Unproved
+  Tier-1 fn append: 3/3 checks deleted, 0 farkas certs, 2 residuals
+  Tier-1 fn fit: 3/4 checks deleted, 0 farkas certs, 1 residuals
+  Tier-1 fn upper: 1/4 checks deleted, 0 farkas certs, 5 residuals
+  Tier-1 fn hit: 2/2 checks deleted, 0 farkas certs, 0 residuals
+  LEAN POSTCONDITION INCOMPLETE (4.97 ms, 9/13 sites Lean-certified, fail-closed mask applied)
+    [LEAN_NONLINEAR_OR_WRAP] append (line 21:5 (507..526)) site #1 [bounds_check]: cannot prove `-dst.len + i <= -1` from cutpoint facts: -advances.len + n <= 0, -advances.len + i <= -1, -n + i <= -1, -n + i <= 0, advances.len >= 1, n >= 1
+      hint: integer cast is not directly linearized in Lean CheckIr; Keep index arithmetic in `u32` or add an explicit linear guard after the cast.
+    [LEAN_UNTRACKED_FIELD] fit (line 34:3 (906..957)) site #7 [arith_overflow]: field `result.added` has no tracked scalar value at this read
+      hint: Bind the field to a local after the last possible write or call. Guard and use that same local. For a bound from another field of the same record, compare the fields first in `and` or `or` only if both tests can safely run in either order.
+    [LEAN_CERT_MISSING] upper (line 46:5 (1205..1222)) site #8 [arith_overflow]: cannot prove `lo + hi <= 4294967295` from cutpoint facts: -line.len + used <= 0, lo - hi <= -1, line.len >= 0, used >= 0, x >= 0, lo >= 0
+      hint: Add a `requires:`, `invariant`, or branch guard establishing `lo + hi <= 4294967295`.
+    [LEAN_CERT_MISSING] upper (line 47:5 (1227..1243)) site #10 [bounds_check]: cannot prove `-line.len + mid <= -1` from cutpoint facts: -line.len + used <= 0, lo - hi <= -1, line.len >= 0, used >= 0, x >= 0, lo >= 0
+      hint: Establish `-line.len + mid <= -1` via a `requires:`, loop `invariant`, or linear guard before this access.
+    [LEAN_CUTPOINT_FAIL] upper (line 44:3 (1154..1166)) [loop_cutpoint]: `while` loop invariant `lo - hi <= 0` not inductive across back-edge/continue
+      hint: Strengthen or fix the `while` loop `invariant` so it holds after every iteration and `continue`.
+    [LEAN_CUTPOINT_FAIL] upper (line 44:3 (1154..1166)) [loop_cutpoint]: `while` loop invariant `-used + hi <= 0` not inductive across back-edge/continue
+      hint: Strengthen or fix the `while` loop `invariant` so it holds after every iteration and `continue`.
+    lean fn append (id=0): cutpoints_ok=true, approved=2, certified_ens=[]
+    lean fn fit (id=1): cutpoints_ok=true, approved=4, certified_ens=[]
+    lean fn upper (id=2): cutpoints_ok=true, approved=2, certified_ens=[]
+    lean fn hit (id=3): cutpoints_ok=true, approved=1, certified_ens=[]
+  [LSR0105] Error line 33:3 (833..903): argument `dst` of `append`: expected `MutSlice[u32]`, found `Slice[u32]`
+  Tier-1 repair #0 [P2 arith_overflow] fit (line 34:3 (906..957)): cannot prove `Add` does not overflow/trap on `Scalar(U32)`
+    facts: advances.len in [0, 4294967295]; line.len in [0, 1048576]; __t1.len in [0, 1048576]; __t1.len - line.len <= 0; used in [0, 1048576]; used - line.len <= 0; limit in [0, 4294967295]; start in [0, 4294967295]
+    hint:  Add an upper/lower bound in `requires:`/`invariant`, or use explicit wrapping (`+%`, `-%`, `*%`).
+  Tier-1 repair #1 [P2 arith_overflow] upper (line 46:5 (1205..1222)): cannot prove `Add` does not overflow/trap on `Scalar(U32)`
+    facts: line.len in [0, 4294967295]; used in [0, 1048576]; used - line.len <= 0; x in [0, 4294967295]; lo in [0, 4294967294]; lo - hi <= -1; hi in [1, 4294967295]
+    hint:  Add an upper/lower bound in `requires:`/`invariant`, or use explicit wrapping (`+%`, `-%`, `*%`).
+  Tier-1 repair #2 [P2 bounds_check] upper (line 47:5 (1227..1243)): slice.at: could not prove `0 <= idx` and `idx + 1 <= line.len`
+    facts: line.len in [0, 4294967295]; mid in [0, 4294967295]; used in [0, 1048576]; used - line.len <= 0; x in [0, 4294967295]; lo in [0, 4294967294]; lo - hi <= -1; hi in [1, 4294967295]
+    hint:  Add `requires: line.len >= ...` or a loop `invariant` bounding the index.
+  Tier-1 repair #3 [P2 arith_overflow] upper (line 48:7 (1250..1258)): cannot prove `Add` does not overflow/trap on `Scalar(U32)`
+    facts: line.len in [0, 4294967295]; mid in [0, 4294967295]; used in [0, 1048576]; used - line.len <= 0; x in [0, 4294967295]; lo in [0, 4294967294]; lo - hi <= -1; hi in [1, 4294967295]
+    hint:  Add an upper/lower bound in `requires:`/`invariant`, or use explicit wrapping (`+%`, `-%`, `*%`).
+  Tier-1 repair #4 [P4 loop_invariant_preservation] upper (line 45:5 (1171..1200)): while invariant not preserved at back-edge
+    facts: line.len in [1, 4294967295]; mid in [0, 4294967295]; used in [1, 1048576]; used - line.len <= 0; x in [0, 4294967295]; lo in [0, 4294967296]; hi in [0, 4294967295]
+    hint:  Ensure the loop body preserves the invariant on every iteration.
+  Tier-1 repair #5 [P5 postcondition] append (line 24:3 (553..579)): could not prove `ensures:` postcondition at return
+    facts: advances.len in [0, 4294967295]; dst.len in [0, 4294967295]; n in [0, 4294967295]; n - advances.len <= 0; n - dst.len <= 0; i in [0, 4294967295]; i - advances.len <= 0; i - dst.len <= 0; i - n <= 0; start in [0, 4294967295]; limit in [0, 4294967295]; width in [0, 18446744073709551615]
+    hint:  Strengthen loop invariants or guards to establish the postcondition.
+  Tier-1 repair #6 [P5 postcondition] append (line 24:3 (553..579)): could not prove `ensures:` postcondition at return
+    facts: advances.len in [0, 4294967295]; dst.len in [0, 4294967295]; n in [0, 4294967295]; n - advances.len <= 0; n - dst.len <= 0; i in [0, 4294967295]; i - advances.len <= 0; i - dst.len <= 0; i - n <= 0; start in [0, 4294967295]; limit in [0, 4294967295]; width in [0, 18446744073709551615]
+    hint:  Strengthen loop invariants or guards to establish the postcondition.
+  Tier-1 repair #7 [P5 postcondition] upper (line 51:3 (1284..1293)): could not prove `ensures:` postcondition at return
+    facts: line.len in [0, 4294967295]; used in [0, 1048576]; used - line.len <= 0; x in [0, 4294967295]; lo in [0, 4294967296]; lo - result <= 0; hi in [0, 4294967295]; hi - lo <= 0; hi - result <= 0; result in [0, 4294967296]; result - lo <= 0
+    hint:  Strengthen loop invariants or guards to establish the postcondition.

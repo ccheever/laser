@@ -1,0 +1,4 @@
+pub fn branch(a:u64)->u64:
+  unsafe asm arm64 fixed "cbz x0, done" "ret"
+  facets no_gc
+  return a

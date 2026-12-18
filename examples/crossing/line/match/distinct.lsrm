@@ -1,0 +1,12 @@
+machine arm64 sentinel:
+  bind w2=n
+  returns w2
+  entry:
+    lsr w8, w2, #0
+    cbnz w8, ordinary
+    mov x8, #0
+    sub x2, x8, #1
+    ret
+  ordinary:
+    sub x2, x8, #1
+    ret

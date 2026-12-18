@@ -1,0 +1,6 @@
+machine arm64 fit:
+  returns x8
+  entry:
+    mov x12, #0
+    mov x8, x12
+    ret

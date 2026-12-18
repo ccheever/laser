@@ -1,0 +1,7 @@
+machine arm64 fit:
+  bind x6 = base(out)
+  returns x8
+  entry:
+    mov x8, #0
+    str x8, [x6]
+    ret

@@ -1,0 +1,22 @@
+PASS 40173 fit and 40518 hit checks plus oversized shape
+--portable-blocks: --require-linked-entries _gold_fit differs from object at byte 0
+{"target":"darwin-arm64","function":"fit","passed":true,"test_only":true,"proved":false,"selectable":false,"cases":15,"expected_cases":9,"steps":1435,"source_words":160,"linked_trial_words":1119,"checked_addresses":25,"relocated_branches":23,"source_blake3":"3d04de386be65ea5588556fbc454c1b8ddd667b1cae7fc740db9aee339c9d9a6","region_blake3":"cd423c2a5e3217ae979cdecd269d304732bdd51c8b3b391be595ef0f897cf8fa","cases_blake3":"b6093b22e1a5108d8a753ccac601b531d45efeb254e5fbb4cf8975d72f5c1b5f","linked_trial_blake3":"531366d16ae4f51ce9edcc1956614e4abd083386d18aa46f49bd8abad5098ec8","compiler":"5c8a90a463295615b6a7c0e74061e984e0a17cc8c24f44e7f3c12cb000b257b4","preflight_ms":16,"build_ms":637,"trial_ms":61}
+region: value input needs clean scalar u64 or Slice[u64] arguments
+--portable-blocks: --require-linked-entries _gold_hit differs from object at byte 0
+{"target":"darwin-arm64","function":"hit","passed":true,"test_only":true,"proved":false,"selectable":false,"cases":17,"expected_cases":17,"steps":903,"source_words":213,"linked_trial_words":1741,"checked_addresses":59,"relocated_branches":46,"source_blake3":"3d04de386be65ea5588556fbc454c1b8ddd667b1cae7fc740db9aee339c9d9a6","region_blake3":"0017bee1cfe2ab67b932f9724d3ad52b5da72693311079c73c08b50621d15f49","cases_blake3":"dabeeec27369174cce4cffc10bd2c4467c840d7af6a0f9e8cc280e1477497823","linked_trial_blake3":"e3af0a41dacd295ab27b42355a88d29b909e47d67aa2bbe2f1e7b8c98629536c","compiler":"5c8a90a463295615b6a7c0e74061e984e0a17cc8c24f44e7f3c12cb000b257b4","preflight_ms":24,"build_ms":340,"trial_ms":73}
+region: edit value input needs u32 slices, one edit, u32 locals and a plain u32 return
+fit: target 0x100001000, 512 bytes. native K 0x1000005a0, 152 bytes, mod32=0.
+  same linked words? False stack or non-leaf instructions: []
+  first target and native words 7144007f, 92800008. Private graph 640 bytes before instrumentation.
+  identical graph runs >= 2 instructions (target byte, graph byte, count): [(96, 164, 5), (120, 188, 6), (160, 244, 9), (200, 284, 3), (224, 328, 12), (280, 400, 2), (296, 416, 2), (308, 428, 5), (332, 452, 2), (356, 480, 8), (400, 536, 4), (432, 572, 2)]
+hit: target 0x100001200, 540 bytes. native K 0x1000018c0, 112 bytes, mod32=0.
+  same linked words? False stack or non-leaf instructions: []
+  first target and native words 7144003f, 12800008. Private graph 852 bytes before instrumentation.
+  identical graph runs >= 2 instructions (target byte, graph byte, count): [(232, 440, 2), (248, 464, 2), (264, 488, 2), (280, 512, 2), (296, 536, 2), (312, 560, 2), (328, 584, 2)]
+--prove-asm: expected at least one machine declaration in the project
+native K build: no unsafe asm alternatives in this module
+{"passed":false,"error":"mixed or unsupported steps in x7"}
+{"passed":false,"error":"unproved positive counter x2 at +680"}
+{"passed":false,"error":"mixed or unsupported steps in x7"}
+{"passed":false,"error":"unproved positive counter x2 at +12"}
+All expected successes and rejections reproduced.

@@ -1,0 +1,1 @@
+{"passed":false,"error":"streaming proof failed: Lean replay failed (exit status: 1): <stdin>:2354:83: error: Tactic `decide` proved that the proposition\n  validImage image views clocks tests indexing graph claims = true\nis false\n'Laser.RegionCredits.checked' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]\n"}

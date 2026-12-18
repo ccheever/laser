@@ -1,0 +1,6 @@
+machine arm64 fit:
+  returns x8
+  entry:
+    mov x8, #0
+    nop
+    ret

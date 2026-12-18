@@ -1,0 +1,143 @@
+17 committed full/late/early {17: 160} {15: 159, 16: 1} {8: 154, 9: 6}
+257 committed full/late/early {257: 160} {254: 157, 255: 3} {87: 158, 88: 2}
+4096 committed full/late/early {4096: 160} {4093: 158, 4094: 2} {1367: 159, 1368: 1}
+full 17 first ns/pair of fits plus any queries
+  elm=24.74 rain=21.19 gale=19.41 gold=18.49 repeat=24.77 extra=31.65
+  elm/rain median 1.1428 upper 1.1599 placement medians 1.1299..1.1500
+  elm/gale median 1.2465 upper 1.2686 placement medians 1.2206..1.2592
+  elm/gold median 1.3387 upper 1.3477 placement medians 1.3295..1.3435
+  elm/repeat median 0.9992 upper 1.0004 placement medians 0.9991..0.9995
+  elm/extra median 0.8003 upper 0.8009 placement medians 0.7996..0.8005
+  repeat/elm median 1.0008 upper 1.0017 placement medians 1.0005..1.0009
+  gale/gold median 1.0540 upper 1.0582 placement medians 1.0522..1.0548
+  rain/gold median 1.1585 upper 1.1650 placement medians 1.1526..1.1668
+  full/late/early elm/rain 1.2741 1.1499 1.0305
+  full/late/early elm/gale 1.3825 1.2449 1.1365
+  full/late/early elm/gold 1.3644 1.3402 1.2024
+full 17 last ns/pair of fits plus any queries
+  elm=24.73 rain=21.42 gale=19.47 gold=18.57 repeat=25.02 extra=31.84
+  elm/rain median 1.1344 upper 1.1484 placement medians 1.0919..1.1440
+  elm/gale median 1.2269 upper 1.2545 placement medians 1.2245..1.2467
+  elm/gold median 1.3264 upper 1.3444 placement medians 1.3252..1.3338
+  elm/repeat median 0.9996 upper 1.0001 placement medians 0.9990..0.9998
+  elm/extra median 0.7999 upper 0.8020 placement medians 0.7999..0.8002
+  repeat/elm median 1.0004 upper 1.0019 placement medians 1.0002..1.0010
+  gale/gold median 1.0579 upper 1.0707 placement medians 1.0529..1.0671
+  rain/gold median 1.1620 upper 1.1793 placement medians 1.1573..1.1735
+  full/late/early elm/rain 1.2611 1.1426 1.0204
+  full/late/early elm/gale 1.3788 1.2428 1.1221
+  full/late/early elm/gold 1.3565 1.3349 1.1989
+full 257 first ns/pair of fits plus any queries
+  elm=100.83 rain=85.64 gale=64.02 gold=55.96 repeat=100.19 extra=126.10
+  elm/rain median 1.2154 upper 1.2333 placement medians 1.2049..1.2214
+  elm/gale median 1.5849 upper 1.5970 placement medians 1.5785..1.5910
+  elm/gold median 1.7637 upper 1.7812 placement medians 1.7503..1.7711
+  elm/repeat median 1.0000 upper 1.0012 placement medians 0.9999..1.0004
+  elm/extra median 0.8001 upper 0.8028 placement medians 0.8002..0.8006
+  repeat/elm median 1.0000 upper 1.0011 placement medians 0.9996..1.0001
+  gale/gold median 1.0924 upper 1.1065 placement medians 1.0908..1.0974
+  rain/gold median 1.4550 upper 1.4621 placement medians 1.4515..1.4586
+  full/late/early elm/rain 1.2052 1.1792 1.2449
+  full/late/early elm/gale 1.6097 1.5861 1.5303
+  full/late/early elm/gold 1.7609 1.8131 1.5972
+full 257 last ns/pair of fits plus any queries
+  elm=99.88 rain=85.65 gale=63.91 gold=55.92 repeat=100.12 extra=124.93
+  elm/rain median 1.2097 upper 1.2230 placement medians 1.2063..1.2136
+  elm/gale median 1.5852 upper 1.6036 placement medians 1.5796..1.5869
+  elm/gold median 1.7586 upper 1.7754 placement medians 1.7444..1.7664
+  elm/repeat median 0.9997 upper 1.0010 placement medians 0.9991..1.0000
+  elm/extra median 0.8005 upper 0.8015 placement medians 0.8001..0.8006
+  repeat/elm median 1.0003 upper 1.0011 placement medians 1.0000..1.0009
+  gale/gold median 1.0950 upper 1.1004 placement medians 1.0893..1.0985
+  rain/gold median 1.4531 upper 1.4637 placement medians 1.4462..1.4558
+  full/late/early elm/rain 1.2087 1.1731 1.2454
+  full/late/early elm/gale 1.6090 1.5869 1.5259
+  full/late/early elm/gold 1.7641 1.8085 1.6131
+full 4096 first ns/pair of fits plus any queries
+  elm=701.82 rain=645.18 gale=516.11 gold=457.03 repeat=701.49 extra=875.98
+  elm/rain median 1.1171 upper 1.1494 placement medians 1.1062..1.1222
+  elm/gale median 1.3930 upper 1.4070 placement medians 1.3675..1.3996
+  elm/gold median 1.5625 upper 1.5821 placement medians 1.5417..1.5795
+  elm/repeat median 0.9996 upper 1.0006 placement medians 0.9992..1.0001
+  elm/extra median 0.8008 upper 0.8015 placement medians 0.8005..0.8010
+  repeat/elm median 1.0004 upper 1.0013 placement medians 0.9999..1.0008
+  gale/gold median 1.1211 upper 1.1228 placement medians 1.1204..1.1218
+  rain/gold median 1.3802 upper 1.3857 placement medians 1.3778..1.3836
+  full/late/early elm/rain 1.0890 1.0902 1.1678
+  full/late/early elm/gale 1.3542 1.3558 1.4432
+  full/late/early elm/gold 1.5127 1.5312 1.6078
+full 4096 last ns/pair of fits plus any queries
+  elm=701.82 rain=644.86 gale=516.27 gold=457.36 repeat=701.17 extra=875.98
+  elm/rain median 1.1123 upper 1.1466 placement medians 1.0984..1.1257
+  elm/gale median 1.3963 upper 1.4245 placement medians 1.3893..1.4086
+  elm/gold median 1.5505 upper 1.5686 placement medians 1.5405..1.5647
+  elm/repeat median 0.9999 upper 1.0009 placement medians 0.9988..1.0006
+  elm/extra median 0.8012 upper 0.8017 placement medians 0.8010..0.8013
+  repeat/elm median 1.0001 upper 1.0008 placement medians 0.9994..1.0012
+  gale/gold median 1.1205 upper 1.1223 placement medians 1.1191..1.1219
+  rain/gold median 1.3837 upper 1.3878 placement medians 1.3821..1.3865
+  full/late/early elm/rain 1.0880 1.0887 1.1646
+  full/late/early elm/gale 1.3564 1.3554 1.4351
+  full/late/early elm/gold 1.5120 1.5322 1.5992
+fits 17 first ns/pair of fits plus any queries
+  elm=6.46 rain=7.50 gale=7.25 gold=5.77 repeat=6.45 extra=8.28
+  elm/rain median 0.8905 upper 0.9038 placement medians 0.8895..0.8975
+  elm/gale median 0.9059 upper 0.9241 placement medians 0.9005..0.9108
+  elm/gold median 1.1173 upper 1.1477 placement medians 1.1054..1.1271
+  elm/repeat median 1.0001 upper 1.0016 placement medians 0.9996..1.0002
+  elm/extra median 0.8004 upper 0.8010 placement medians 0.8000..0.8004
+  repeat/elm median 0.9999 upper 1.0019 placement medians 0.9998..1.0004
+  gale/gold median 1.2348 upper 1.2405 placement medians 1.2312..1.2402
+  rain/gold median 1.2592 upper 1.2708 placement medians 1.2452..1.2739
+fits 17 last ns/pair of fits plus any queries
+  elm=6.49 rain=7.54 gale=7.27 gold=5.76 repeat=6.52 extra=8.28
+  elm/rain median 0.8871 upper 0.9063 placement medians 0.8788..0.9182
+  elm/gale median 0.9063 upper 0.9365 placement medians 0.8990..0.9285
+  elm/gold median 1.1229 upper 1.1608 placement medians 1.1083..1.1518
+  elm/repeat median 0.9995 upper 1.0009 placement medians 0.9992..0.9996
+  elm/extra median 0.8002 upper 0.8010 placement medians 0.7999..0.8006
+  repeat/elm median 1.0005 upper 1.0011 placement medians 1.0004..1.0008
+  gale/gold median 1.2342 upper 1.2414 placement medians 1.2217..1.2413
+  rain/gold median 1.2660 upper 1.2775 placement medians 1.2555..1.2807
+fits 257 first ns/pair of fits plus any queries
+  elm=42.91 rain=40.50 gale=33.50 gold=29.41 repeat=43.00 extra=53.68
+  elm/rain median 1.0555 upper 1.0579 placement medians 1.0530..1.0570
+  elm/gale median 1.2762 upper 1.2848 placement medians 1.2753..1.2777
+  elm/gold median 1.4448 upper 1.4519 placement medians 1.4431..1.4462
+  elm/repeat median 0.9982 upper 0.9995 placement medians 0.9977..0.9989
+  elm/extra median 0.8007 upper 0.8013 placement medians 0.8003..0.8010
+  repeat/elm median 1.0018 upper 1.0027 placement medians 1.0011..1.0023
+  gale/gold median 1.1308 upper 1.1338 placement medians 1.1296..1.1337
+  rain/gold median 1.3577 upper 1.3708 placement medians 1.3456..1.3682
+fits 257 last ns/pair of fits plus any queries
+  elm=42.94 rain=40.50 gale=33.50 gold=29.40 repeat=43.02 extra=53.68
+  elm/rain median 1.0548 upper 1.0613 placement medians 1.0530..1.0583
+  elm/gale median 1.2761 upper 1.2809 placement medians 1.2718..1.2793
+  elm/gold median 1.4459 upper 1.4518 placement medians 1.4369..1.4484
+  elm/repeat median 0.9982 upper 0.9995 placement medians 0.9981..0.9988
+  elm/extra median 0.8009 upper 0.8012 placement medians 0.8006..0.8011
+  repeat/elm median 1.0018 upper 1.0024 placement medians 1.0013..1.0019
+  gale/gold median 1.1313 upper 1.1349 placement medians 1.1312..1.1330
+  rain/gold median 1.3564 upper 1.3718 placement medians 1.3348..1.3683
+fits 4096 first ns/pair of fits plus any queries
+  elm=606.12 rain=568.36 gale=456.38 gold=406.58 repeat=605.80 extra=755.86
+  elm/rain median 1.0918 upper 1.1005 placement medians 1.0812..1.0972
+  elm/gale median 1.3553 upper 1.3648 placement medians 1.3533..1.3608
+  elm/gold median 1.5113 upper 1.5257 placement medians 1.5087..1.5156
+  elm/repeat median 1.0000 upper 1.0016 placement medians 0.9990..1.0007
+  elm/extra median 0.8016 upper 0.8023 placement medians 0.8006..0.8022
+  repeat/elm median 1.0000 upper 1.0013 placement medians 0.9993..1.0010
+  gale/gold median 1.1213 upper 1.1240 placement medians 1.1197..1.1219
+  rain/gold median 1.3919 upper 1.3943 placement medians 1.3880..1.3937
+fits 4096 last ns/pair of fits plus any queries
+  elm=605.47 rain=567.70 gale=456.38 gold=403.97 repeat=605.47 extra=755.54
+  elm/rain median 1.0948 upper 1.1140 placement medians 1.0876..1.0956
+  elm/gale median 1.3510 upper 1.3658 placement medians 1.3502..1.3557
+  elm/gold median 1.5260 upper 1.5364 placement medians 1.5217..1.5288
+  elm/repeat median 1.0000 upper 1.0014 placement medians 0.9988..1.0009
+  elm/extra median 0.8013 upper 0.8020 placement medians 0.8013..0.8015
+  repeat/elm median 1.0000 upper 1.0017 placement medians 0.9991..1.0012
+  gale/gold median 1.1269 upper 1.1287 placement medians 1.1258..1.1276
+  rain/gold median 1.3920 upper 1.3966 placement medians 1.3916..1.3929
+Worst duplicate upper 1.00194, smallest extra-work lower 1.24566
+Instrument checks pass

@@ -1,0 +1,46 @@
+K: portable body only. Assembly is outside verification. For native alternatives use build --asm or --check-asm.
+verify proofs/publish.lsrk: PROVED (portable K claims and postconditions only) (31.88 ms)
+  Tier-1 verified 5/8 fns, score=0.512
+  publish.available ensures #1: Proved
+  publish.available ensures #2: Proved
+  publish.append ensures #1: Proved
+  publish.append ensures #2: Proved
+  publish.append ensures #3: Proved
+  publish.upper ensures #1: Proved
+  Tier-1 fn scan: 0/0 checks deleted, 0 farkas certs, 0 residuals
+  Tier-1 fn available: 0/0 checks deleted, 0 farkas certs, 0 residuals
+  Tier-1 fn append: 36/36 checks deleted, 0 farkas certs, 3 residuals
+  Tier-1 fn publish: 0/0 checks deleted, 0 farkas certs, 0 residuals
+  Tier-1 fn fit: 5/10 checks deleted, 0 farkas certs, 5 residuals
+  Tier-1 fn upper: 4/4 checks deleted, 0 farkas certs, 1 residuals
+  Tier-1 fn hit: 2/2 checks deleted, 0 farkas certs, 0 residuals
+  Tier-1 fn finish: 0/0 checks deleted, 0 farkas certs, 0 residuals
+  LEAN CHECKED (4.48 ms, 48/49 sites Lean-certified, fail-closed mask applied)
+    [LEAN_CERT_MISSING] fit (line 96:3 (2639..2721)) site #43 [call_requires]: cannot prove callee precondition `used - count <= 0` from cutpoint facts: -line.len + used <= 0, -line.len + __t1.len + used <= 0, line.len - __t1.len - used <= 0, -advances.len + __t2 <= 0, n - __t2 <= 0, -n + __t2 <= 0
+      hint: Establish `used - count <= 0` before this call.
+    lean fn scan (id=0): cutpoints_ok=true, approved=0, certified_ens=[]
+    lean fn available (id=1): cutpoints_ok=true, approved=0, certified_ens=[0, 1]
+    lean fn finish (id=7): cutpoints_ok=true, approved=0, certified_ens=[]
+    lean fn append (id=2): cutpoints_ok=true, approved=38, certified_ens=[0, 1, 2, 3, 4, 5, 6]
+    lean fn publish (id=3): cutpoints_ok=true, approved=0, certified_ens=[]
+    lean fn fit (id=4): cutpoints_ok=true, approved=5, certified_ens=[]
+    lean fn upper (id=5): cutpoints_ok=true, approved=4, certified_ens=[0]
+    lean fn hit (id=6): cutpoints_ok=true, approved=1, certified_ens=[]
+  Tier-1 repair #0 [P2 callee_requires] fit (line 95:3 (2566..2636)): could not prove callee `requires:` precondition at call site
+    facts: advances.len in [0, 4294967295]; line.len in [0, 1048576]; __t1.len in [0, 1048576]; __t1.len - line.len <= 0; __t1.len - dst.len <= 0; dst.len in [0, 1048576]; dst.len - line.len <= 0; dst.len - __t1.len <= 0; used in [0, 1048576]; used - line.len <= 0; limit in [0, 4294967295]; n in [0, 4294967295]
+    hint:  Establish the callee's `requires:` before calling it.
+  Tier-1 repair #1 [P2 callee_requires] fit (line 95:3 (2566..2636)): could not prove callee `requires:` precondition at call site
+    facts: advances.len in [0, 4294967295]; line.len in [0, 1048576]; __t1.len in [0, 1048576]; __t1.len - line.len <= 0; __t1.len - dst.len <= 0; dst.len in [0, 1048576]; dst.len - line.len <= 0; dst.len - __t1.len <= 0; used in [0, 1048576]; used - line.len <= 0; limit in [0, 4294967295]; n in [0, 4294967295]
+    hint:  Establish the callee's `requires:` before calling it.
+  Tier-1 repair #2 [P2 callee_requires] fit (line 96:3 (2639..2721)): could not prove callee `requires:` precondition at call site
+    facts: advances.len in [0, 4294967295]; line.len in [0, 1048576]; __t1.len in [0, 1048576]; __t1.len - line.len <= 0; dst.len in [0, 4294967295]; used in [0, 1048576]; used - line.len <= 0; limit in [0, 4294967295]; n in [0, 4294967295]; count in [0, 4294967295]
+    hint:  Establish the callee's `requires:` before calling it.
+  Tier-1 repair #3 [P2 callee_requires] fit (line 96:3 (2639..2721)): could not prove callee `requires:` precondition at call site
+    facts: advances.len in [0, 4294967295]; line.len in [0, 1048576]; __t1.len in [0, 1048576]; __t1.len - line.len <= 0; dst.len in [0, 4294967295]; used in [0, 1048576]; used - line.len <= 0; limit in [0, 4294967295]; n in [0, 4294967295]; count in [0, 4294967295]
+    hint:  Establish the callee's `requires:` before calling it.
+  Tier-1 repair #4 [P2 callee_requires] fit (line 96:3 (2639..2721)): could not prove callee `requires:` precondition at call site
+    facts: advances.len in [0, 4294967295]; line.len in [0, 1048576]; __t1.len in [0, 1048576]; __t1.len - line.len <= 0; dst.len in [0, 4294967295]; used in [0, 1048576]; used - line.len <= 0; limit in [0, 4294967295]; n in [0, 4294967295]; count in [0, 4294967295]
+    hint:  Establish the callee's `requires:` before calling it.
+  Tier-1 repair #5 [P4 loop_invariant_preservation] upper (line 107:5 (2935..2964)): while invariant not preserved at back-edge
+    facts: line.len in [1, 4294967295]; mid in [0, 1048575]; mid - line.len <= -1; mid - used <= -1; mid - hi <= 0; used in [1, 1048576]; used - line.len <= 0; x in [0, 4294967295]; lo in [0, 1048576]; lo - line.len <= 0; lo - used <= 0; hi in [0, 1048576]; hi - line.len <= 0; hi - used <= 0
+    hint:  Ensure the loop body preserves the invariant on every iteration.

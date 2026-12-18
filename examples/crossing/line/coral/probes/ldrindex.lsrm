@@ -1,0 +1,8 @@
+machine arm64 hit:
+  bind x0 = base(line)
+  bind w7 = used
+  returns w8
+  entry:
+    lsr w7, w7, #0
+    ldr w8, [x0, x7, lsl #2]
+    ret

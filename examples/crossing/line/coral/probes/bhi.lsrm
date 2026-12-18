@@ -1,0 +1,10 @@
+machine arm64 fit:
+  bind w3 = len(line)
+  bind w4 = used
+  returns x8
+  entry:
+    cmp w4, w3
+    b.hi bad
+    mov x8, #1
+  bad:
+    ret

@@ -1,0 +1,6 @@
+machine arm64 fit:
+  bind w3 = len(line)
+  returns x8
+  entry:
+    cmp w3, #256, lsl #12
+    ret

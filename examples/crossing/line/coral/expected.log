@@ -1,0 +1,50 @@
+probes/addext.lsrm	region: line 6: expected lsl #shift
+probes/addlarge.lsrm	region: line 6: expected immediate #0..#4095, saw #16384
+probes/addlsr.lsrm	region: line 6: expected lsl #shift
+probes/addp.lsrm	region: line 6: unsupported Arm64 instruction addp d16, v16.2d
+probes/addsw.lsrm	region: line 5: unsupported Arm64 instruction adds w7, w7, #20
+probes/addv.lsrm	region: line 7: unsupported Arm64 instruction addv s1, v1.4s
+probes/adr.lsrm	region: line 5: unsupported Arm64 instruction adr x10, found
+probes/align.lsrm	region: line 5: unsupported Arm64 instruction .p2align 5
+probes/bhi.lsrm	region: line 7: unsupported Arm64 instruction b.hi bad
+probes/br.lsrm	region: line 5: unsupported Arm64 instruction br x10
+probes/cap.lsrm	region: line 5: unsupported Arm64 instruction cmp w3, #256, lsl #12
+probes/ccmp.lsrm	region: line 7: unsupported Arm64 instruction ccmp w4, w3, #2, ls
+probes/cinc.lsrm	region: line 7: unsupported Arm64 instruction cinc w5, w5, ls
+probes/clz.lsrm	region: line 5: unsupported Arm64 instruction clz w6, w2
+probes/cmhi.lsrm	region: line 7: unsupported Arm64 instruction cmhi v1.4s, v1.4s, v0.4s
+probes/cmhs.lsrm	region: line 7: unsupported Arm64 instruction cmhs v1.4s, v0.4s, v1.4s
+probes/cmpx.lsrm	region: line 6: unsupported Arm64 instruction cmp x12, w5, uxtw
+probes/csel.lsrm	region: line 7: unsupported Arm64 instruction csel w7, w3, w1, lo
+probes/cselx.lsrm	region: line 9: unsupported Arm64 instruction csel x0, x7, x0, ls
+probes/cset.lsrm	region: line 7: unsupported Arm64 instruction cset w2, ls
+probes/csneg.lsrm	region: line 7: unsupported Arm64 instruction csneg w2, w2, w7, ne
+probes/dup.lsrm	region: line 5: unsupported Arm64 instruction dup v31.4s, w1
+probes/duplane.lsrm	region: line 6: unsupported Arm64 instruction dup v6.4s, v0.s[3]
+probes/fmov.lsrm	region: line 6: unsupported Arm64 instruction fmov x1, d16
+probes/fmovw.lsrm	region: line 6: unsupported Arm64 instruction fmov w7, s1
+probes/ldrindex.lsrm	region: line 7: invalid byte offset
+probes/ldrneg.lsrm	region: line 5: invalid scaled single offset
+probes/ldur.lsrm	region: line 5: unsupported Arm64 instruction ldur w8, [x3, #-4]
+probes/lsr.lsrm	region: line 6: expected immediate #0..#31, saw w6
+probes/movk.lsrm	region: line 5: unsupported Arm64 instruction movk w1, #770, lsl #16
+probes/movneg.lsrm	region: line 4: expected immediate #0..#65535, saw #-1
+probes/movw.lsrm	region: line 4: expected X register, saw w1
+probes/nop.lsrm	region: line 5: unsupported Arm64 instruction nop
+probes/orr.lsrm	region: line 6: unsupported Arm64 instruction orr x8, x8, x3, lsl #30
+probes/out.lsrm	region: line 2: missing or mistyped K argument out
+probes/regmov.lsrm	region: line 5: expected immediate #0..#65535, saw x12
+probes/subsw.lsrm	region: line 5: expected X register, saw w7
+probes/subw.lsrm	region: line 6: expected X register, saw w3
+probes/subx.lsrm	region: line 6: expected immediate #0..#4095, saw x5
+probes/w16.lsrm	region: line 5: unsupported register w16 in private leaf convention
+probes/block_addp.lsrk	probes/block_addp.lsrk: K line 2: unsupported fixed instruction, operands or memory access
+probes/fit_block.lsrk	probes/fit_block.lsrk: K line 2: use by-value inputs of the result type
+probes/fit_fixed.lsrk	probes/fit_fixed.lsrk: K line 2: use by-value inputs of the result type
+probes/fit_reverse.lsrk	probes/fit_reverse.lsrk: K line 5: reverse needs 1–4 word views, optional indexed descriptors, two u32 bounds and 1–4 pairs of u64 state words
+probes/fixed_branch.lsrk	probes/fixed_branch.lsrk: K line 2: unsupported fixed instruction, operands or memory access
+probes/fixed_pin.lsrk	probes/fixed_pin.lsrk: K line 3: instruction 1 requires word 0xdac00c00
+probes/fixed_x16.lsrk	probes/fixed_x16.lsrk: K line 2: expected a number in 0..16
+probes/hit_block.lsrk	probes/hit_block.lsrk: K line 2: fixed leaves require arm64 and a u64 result
+probes/hit_fixed.lsrk	probes/hit_fixed.lsrk: K line 2: fixed leaves require arm64 and a u64 result
+probes/hit_symbolic.lsrk	probes/hit_symbolic.lsrk: K line 2: use by-value inputs of the result type

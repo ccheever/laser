@@ -1,0 +1,251 @@
+// Same windows, 17-way entry and vector finish as the control. The
+// private interface returns the index in w2. x4 tracks the window start.
+machine arm64 hit:
+  bind x0 = base(line)
+  bind w1 = len(line)
+  bind w2 = used
+  bind w3 = x
+  returns w2
+  entry:
+    mov x6, #1
+    add x7, x6, x6, lsl #20
+    cmp w1, w7
+    b.hs bad
+    cmp w1, w2
+    b.lo bad
+    lsr w2, w2, #0
+    lsr w3, w3, #0
+    mov x4, #0
+    mov x9, #8
+    cmp w2, w9
+    b.lo short
+    // Build the query splat and find the largest power of two.
+    add x10, x3, x3, lsl #32
+    movi v0.16b, #0
+    ins v0.d[0], x10
+    ins v0.d[1], x10
+  power:
+    add x10, x9, x9
+    cmp w2, w10
+    b.lo floor
+    add x9, x10, #0
+    b power
+  floor:
+    mov x7, #0
+    sub x7, x7, #1
+    eor x7, x7, x9
+    add x7, x7, x2
+    add x7, x7, #1
+    add x10, x0, x7, lsl #2
+    ldr w8, [x10]
+    cmp w3, w8
+    b.lo dispatch
+    add x0, x10, #0
+    add x4, x7, #0
+  dispatch:
+    tbnz w9, #20, k19
+    tbnz w9, #19, k18
+    tbnz w9, #18, k17
+    tbnz w9, #17, k16
+    tbnz w9, #16, k15
+    tbnz w9, #15, k14
+    tbnz w9, #14, k13
+    tbnz w9, #13, k12
+    tbnz w9, #12, k11
+    tbnz w9, #11, k10
+    tbnz w9, #10, k9
+    tbnz w9, #9, k8
+    tbnz w9, #8, k7
+    tbnz w9, #7, k6
+    tbnz w9, #6, k5
+    tbnz w9, #5, k4
+    tbnz w9, #4, k3
+    b found
+  k19:
+    add x7, x0, x6, lsl #21
+    ldr w8, [x7, #-4]!
+    cmp w3, w8
+    b.lo k18
+    add x0, x7, #4
+    add x4, x4, x6, lsl #19
+  k18:
+    add x7, x0, x6, lsl #20
+    ldr w8, [x7, #-4]!
+    cmp w3, w8
+    b.lo k17
+    add x0, x7, #4
+    add x4, x4, x6, lsl #18
+  k17:
+    add x7, x0, x6, lsl #19
+    ldr w8, [x7, #-4]!
+    cmp w3, w8
+    b.lo k16
+    add x0, x7, #4
+    add x4, x4, x6, lsl #17
+  k16:
+    add x7, x0, x6, lsl #18
+    ldr w8, [x7, #-4]!
+    cmp w3, w8
+    b.lo k15
+    add x0, x7, #4
+    add x4, x4, x6, lsl #16
+  k15:
+    add x7, x0, x6, lsl #17
+    ldr w8, [x7, #-4]!
+    cmp w3, w8
+    b.lo k14
+    add x0, x7, #4
+    add x4, x4, x6, lsl #15
+  k14:
+    add x7, x0, x6, lsl #16
+    ldr w8, [x7, #-4]!
+    cmp w3, w8
+    b.lo k13
+    add x0, x7, #4
+    add x4, x4, x6, lsl #14
+  k13:
+    add x7, x0, x6, lsl #15
+    ldr w8, [x7, #-4]!
+    cmp w3, w8
+    b.lo k12
+    add x0, x7, #4
+    add x4, x4, x6, lsl #13
+  k12:
+    add x7, x0, x6, lsl #14
+    ldr w8, [x0, #16380]
+    cmp w3, w8
+    b.lo k11
+    add x0, x7, #0
+    add x4, x4, x6, lsl #12
+  k11:
+    add x7, x0, x6, lsl #13
+    ldr w8, [x0, #8188]
+    cmp w3, w8
+    b.lo k10
+    add x0, x7, #0
+    add x4, x4, #2048
+  k10:
+    add x7, x0, x6, lsl #12
+    ldr w8, [x0, #4092]
+    cmp w3, w8
+    b.lo k9
+    add x0, x7, #0
+    add x4, x4, #1024
+  k9:
+    add x7, x0, #2048
+    ldr w8, [x0, #2044]
+    cmp w3, w8
+    b.lo k8
+    add x0, x7, #0
+    add x4, x4, #512
+  k8:
+    add x7, x0, #1024
+    ldr w8, [x0, #1020]
+    cmp w3, w8
+    b.lo k7
+    add x0, x7, #0
+    add x4, x4, #256
+  k7:
+    add x7, x0, #512
+    ldr w8, [x0, #508]
+    cmp w3, w8
+    b.lo k6
+    add x0, x7, #0
+    add x4, x4, #128
+  k6:
+    add x7, x0, #256
+    ldr w8, [x0, #252]
+    cmp w3, w8
+    b.lo k5
+    add x0, x7, #0
+    add x4, x4, #64
+  k5:
+    add x7, x0, #128
+    ldr w8, [x0, #124]
+    cmp w3, w8
+    b.lo k4
+    add x0, x7, #0
+    add x4, x4, #32
+  k4:
+    add x7, x0, #64
+    ldr w8, [x0, #60]
+    cmp w3, w8
+    b.lo k3
+    add x0, x7, #0
+    add x4, x4, #16
+  k3:
+    add x7, x0, #32
+    ldr w8, [x0, #28]
+    cmp w3, w8
+    b.lo found
+    add x0, x7, #0
+    add x4, x4, #8
+  found:
+    ldp q1, q2, [x0]
+    // The high word of widened x - end is -1 exactly when end > x.
+    usubl v4.2d, v0.2s, v1.2s
+    usubl2 v5.2d, v0.4s, v1.4s
+    usubl v6.2d, v0.2s, v2.2s
+    usubl2 v7.2d, v0.4s, v2.4s
+    shrn v1.2s, v4.2d, #32
+    shrn2 v1.4s, v5.2d, #32
+    shrn v2.2s, v6.2d, #32
+    shrn2 v2.4s, v7.2d, #32
+    add v1.4s, v1.4s, v2.4s
+    uaddlp v1.2d, v1.4s
+    umov x7, v1.d[0]
+    umov x8, v1.d[1]
+    add x7, x7, x8
+    add x2, x4, #8
+    add x2, x7, x2
+    ret
+  bad:
+    mov x2, #0
+    sub x2, x2, #1
+    ret
+  short:
+    mov x9, #4
+    cmp w2, w9
+    b.lo tiny
+    ldr q1, [x0]
+    add x7, x0, x2, lsl #2
+    ldr q2, [x7, #-16]!
+    add x10, x3, x3, lsl #32
+    movi v0.16b, #0
+    ins v0.d[0], x10
+    ins v0.d[1], x10
+    usubl v4.2d, v0.2s, v1.2s
+    usubl2 v5.2d, v0.4s, v1.4s
+    usubl v6.2d, v0.2s, v2.2s
+    usubl2 v7.2d, v0.4s, v2.4s
+    shrn v1.2s, v4.2d, #32
+    shrn2 v1.4s, v5.2d, #32
+    shrn v2.2s, v6.2d, #32
+    shrn2 v2.4s, v7.2d, #32
+    uaddlp v1.2d, v1.4s
+    uaddlp v2.2d, v2.4s
+    umov x7, v2.d[0]
+    umov x8, v2.d[1]
+    add x7, x7, x8
+    cmn w7, #4
+    b.eq first
+    add x2, x2, x7
+    ret
+  first:
+    umov x7, v1.d[0]
+    umov x8, v1.d[1]
+    add x7, x7, x8
+    add x2, x7, #4
+    ret
+  tiny:
+    cbz w2, end
+  step:
+    ldr w5, [x0], #4
+    cmp w3, w5
+    b.lo end
+    add x4, x4, #1
+    subs x2, x2, #1
+    b.ne step
+  end:
+    add x2, x4, #0
+    ret

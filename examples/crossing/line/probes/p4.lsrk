@@ -1,0 +1,26 @@
+fn inside(lo,hi,used:u32)->u32:
+	facets no_gc, fuel
+	requires lo<hi
+	requires hi<=used
+	ensures result>=lo
+	ensures result<hi
+	ensures result<used
+	let mid=lo+%((hi-lo)>>1)
+	if mid>=hi or mid<lo: return lo
+	return mid
+
+pub fn hit(line:Slice[u32],used,x:u32)->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if line.len>1048576 or used>line.len: return 4294967295
+	var lo:u32=0
+	var hi=used
+	while lo<hi:
+		invariant lo<=hi
+		invariant hi<=used
+		let mid=inside(lo:,hi:,used:)
+		if line[mid]<=x:
+			lo=mid+1
+		else:
+			hi=mid
+	return lo

@@ -1,0 +1,8 @@
+machine arm64 hit:
+  bind w2 = used
+  bind w7 = x
+  returns w2
+  entry:
+    cmp w2, w7
+    cset w2, ls
+    ret

@@ -1,0 +1,7 @@
+machine arm64 fit:
+  bind w5 = limit
+  returns x8
+  entry:
+    mov x12, #0
+    cmp x12, w5, uxtw
+    ret

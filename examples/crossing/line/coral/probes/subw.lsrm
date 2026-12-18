@@ -1,0 +1,7 @@
+machine arm64 fit:
+  bind w3 = len(line)
+  bind w4 = used
+  returns x8
+  entry:
+    sub w3, w3, w4
+    ret

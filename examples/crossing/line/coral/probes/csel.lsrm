@@ -1,0 +1,8 @@
+machine arm64 fit:
+  bind w3 = len(line)
+  bind w1 = len(adv)
+  returns x8
+  entry:
+    cmp w3, w1
+    csel w7, w3, w1, lo
+    ret

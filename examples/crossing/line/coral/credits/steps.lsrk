@@ -1,0 +1,8 @@
+fn step(n:u32)->u32:
+  facets no_gc
+  return n-%24
+
+fn sentinel(n:u32)->u32:
+  facets no_gc
+  if n==0: return 0xffffffff
+  return n-1

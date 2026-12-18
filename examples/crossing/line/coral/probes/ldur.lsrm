@@ -1,0 +1,6 @@
+machine arm64 fit:
+  bind x3 = at(line,used)
+  returns x8
+  entry:
+    ldur w8, [x3, #-4]
+    ret

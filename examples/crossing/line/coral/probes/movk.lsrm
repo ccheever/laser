@@ -1,0 +1,6 @@
+machine arm64 fit:
+  bind w1 = len(adv)
+  returns x8
+  entry:
+    movk w1, #770, lsl #16
+    ret

@@ -1,0 +1,121 @@
+record Ends:
+  p0: u64
+  p1: u64
+  p2: u64
+  p3: u64
+
+fn scan(base, a0, a1, a2, a3: u64) -> Ends:
+  unsafe asm arm64 block inline inputs x12 x1 x3 x5 x7 outputs p0 x1 p1 x3 p2 x5 p3 x7 "add x3, x1, x3" "add x7, x5, x7" "add x1, x12, x1" "add x3, x12, x3" "add x5, x3, x5" "add x7, x3, x7"
+  unsafe asm arm64 bind finish(x12=x7, x1=x13, x3=x14, x5=x15, x7=x12)
+  facets no_gc
+  certify no_alloc
+  let p0=base+%a0
+  let p1=base+%(a0+%a1)
+  let p2=p1+%a2
+  let p3=p1+%(a2+%a3)
+  return Ends(p0:,p1:,p2:,p3:)
+
+// Inclusive ends. Every prefix is a complete line.
+const CAP: u32=1048576
+
+record State:
+  width: u32
+
+fn available(a, b: u32) -> u32:
+  facets no_gc
+  certify no_alloc
+  ensures result<=a
+  ensures result<=b
+  if a<b: return a
+  return b
+
+fn append(advances: Slice[u32], edit dst: Slice[u32], edit state: State, n, used, limit: u32) -> u32:
+  facets no_gc, fuel
+  certify no_alloc
+  requires n<=advances.len
+  requires n<=dst.len
+  requires used<=1048576
+  requires dst.len<=1048576
+  ensures result>=used
+  ensures result-used<=dst.len
+  ensures result-used<=advances.len
+
+  var width=as_u64(state.width)
+  var i: u32=0
+  while n-i>=8:
+    invariant i<=n
+    let a0=as_u64(advances[i])
+    let a1=as_u64(advances[i+1])
+    let a2=as_u64(advances[i+2])
+    let a3=as_u64(advances[i+3])
+    let a4=as_u64(advances[i+4])
+    let a5=as_u64(advances[i+5])
+    let a6=as_u64(advances[i+6])
+    let a7=as_u64(advances[i+7])
+    let s0=scan(base:width,a0:a0,a1:a1,a2:a2,a3:a3)
+    let s4=finish(base:s0.p3,a0:a4,a1:a5,a2:a6,a3:a7)
+    if s4.p3>as_u64(limit): break
+    dst[i]=as_u32(s0.p0)
+    dst[i+1]=as_u32(s0.p1)
+    dst[i+2]=as_u32(s0.p2)
+    dst[i+3]=as_u32(s0.p3)
+    dst[i+4]=as_u32(s4.p0)
+    dst[i+5]=as_u32(s4.p1)
+    dst[i+6]=as_u32(s4.p2)
+    dst[i+7]=as_u32(s4.p3)
+    width=s4.p3
+    i+=8
+  while i<n:
+    invariant i<=n
+    let next=width+%as_u64(advances[i])
+    if next>as_u64(limit): break
+    dst[i]=as_u32(next)
+    width=next
+    i+=1
+  state.width=as_u32(width)
+  return used+i
+
+fn publish(count, width, used, supplied, slots: u32) -> u64:
+  facets no_gc
+  certify no_alloc
+  requires count>=used
+  requires count-used<=supplied
+  requires count-used<=slots
+  return (as_u64(count)<<32)|as_u64(width)
+
+@export_abi
+pub fn fit(advances: Slice[u32], edit line: Slice[u32], used, limit: u32) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if line.len>CAP or used>line.len: return 18446744073709551615
+  var state=State(width:0)
+  if used!=0: state.width=line[used-1]
+  let dst=line.tail_mut(used)
+  let n=available(a:advances.len,b:dst.len)
+  let count=append(advances:, edit dst:, edit state:, n:, used:, limit:)
+  return publish(count:,width:state.width,used:,supplied:advances.len,slots:dst.len)
+
+fn upper(line: Slice[u32], used, x: u32) -> u32:
+  facets no_gc, fuel
+  certify no_alloc
+  requires used<=line.len
+  requires used<=1048576
+  ensures result<=used
+  var lo: u32=0
+  var hi=used
+  while lo<hi:
+    invariant lo<=hi and hi<=used
+    let mid=(lo+hi)/2
+    if mid>=hi: break
+    if line[mid]<=x:
+      lo=mid+1
+    else:
+      hi=mid
+  return lo
+
+@export_abi
+pub fn hit(line: Slice[u32], used, x: u32) -> u32:
+  facets no_gc, fuel
+  certify no_alloc
+  if line.len>CAP or used>line.len: return 4294967295
+  return upper(line:, used:, x:)

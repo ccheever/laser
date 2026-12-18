@@ -1,0 +1,6 @@
+machine arm64 fit:
+  bind w7 = len(adv)
+  returns x8
+  entry:
+    adds w7, w7, #20
+    ret

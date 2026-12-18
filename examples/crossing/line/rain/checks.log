@@ -1,0 +1,68 @@
+Fri Dec 18 01:54:34 PST 2026
+Apple M5 Ultra
+rustc 1.97.0 (2d8144b78 2026-07-07)
+binary: rustc
+commit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3
+commit-date: 2026-07-07
+host: aarch64-apple-darwin
+release: 1.97.0
+LLVM version: 22.1.6
+Homebrew clang version 22.1.8
+Target: arm64-apple-darwin27.2.0
+Thread model: posix
+InstalledDir: /opt/homebrew/Cellar/llvm@22/22.1.8/bin
+Configuration file: /opt/homebrew/Cellar/llvm@22/22.1.8/etc/clang/arm64-apple-darwin27.cfg
+        0.09 real         0.06 user         0.02 sys
+           108838912  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               11353  page reclaims
+                  15  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   1  signals received
+                   2  voluntary context switches
+                 176  involuntary context switches
+            30164161  instructions retired
+            19958051  cycles elapsed
+             2097584  peak memory footprint
+707440a5276039145c5e22a81911837d22895813874f46cd1ae5c884cf35a771  rust.o
+rain passed 1222780 API checks
+gale passed 1222780 API checks
+707440a5276039145c5e22a81911837d22895813874f46cd1ae5c884cf35a771  rust.o
+b69b20031a84b7665506bc0b688d7c36c7656f073807ad8c8a6a3ec179f50288  rust.rs
+    2752 rust.o
+   13173 rust.rs
+   15925 total
+rust.o  :
+section              size   addr
+__text               2048      0
+__compact_unwind      128   2048
+Total                2176
+
+
+0000000000000000 T _gale_fit
+0000000000000278 T _gale_hit
+0000000000000418 T _rain_fit
+0000000000000664 T _rain_hit
+0000000000000000 <ltmp0>:
+      30:      	stp	x20, x19, [sp, #-0x10]!
+      60:      	ldp	x20, x19, [sp], #0x10
+     268:      	ldp	x20, x19, [sp], #0x10
+0000000000000278 <_gale_hit>:
+0000000000000418 <_rain_fit>:
+     448:      	stp	x24, x23, [sp, #-0x30]!
+     44c:      	stp	x22, x21, [sp, #0x10]
+     450:      	stp	x20, x19, [sp, #0x20]
+     580:      	ldp	x20, x19, [sp, #0x20]
+     584:      	ldp	x22, x21, [sp, #0x10]
+     588:      	ldp	x24, x23, [sp], #0x30
+     64c:      	ldp	x20, x19, [sp, #0x20]
+     650:      	ldp	x22, x21, [sp, #0x10]
+     654:      	ldp	x24, x23, [sp], #0x30
+0000000000000664 <_rain_hit>:
+     601 timing.csv

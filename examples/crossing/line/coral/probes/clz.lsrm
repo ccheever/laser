@@ -1,0 +1,6 @@
+machine arm64 hit:
+  bind w2 = used
+  returns w2
+  entry:
+    clz w6, w2
+    ret

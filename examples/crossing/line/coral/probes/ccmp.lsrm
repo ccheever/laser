@@ -1,0 +1,8 @@
+machine arm64 fit:
+  bind w3 = len(line)
+  bind w4 = used
+  returns x8
+  entry:
+    cmp w4, w3
+    ccmp w4, w3, #2, ls
+    ret

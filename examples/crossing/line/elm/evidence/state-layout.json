@@ -1,0 +1,1 @@
+{"stage":"source-ir","target":"portable","revision":"c2d1710fc10cea3a5b288300f9468218c303d67233f9a2a954102f5d58c59f33","kind":"record","name":"State","layout":"Default","ownership":"Copy","size":4,"align":4,"fields":[{"name":"width","offset":0,"size":4,"align":4}]}

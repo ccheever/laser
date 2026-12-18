@@ -1,0 +1,264 @@
+symbol,byte,word,target_index,instruction,match,row_or_error
+_gold_fit,0,7144007f,,"cmp w3, #256, lsl #12",no,"unsupported Arm64 instruction cmp w3, #256, lsl #12"
+_gold_fit,4,7a439082,,"ccmp w4, w3, #2, ls",no,"unsupported Arm64 instruction ccmp w4, w3, #2, ls"
+_gold_fit,8,54000ee8,121,b.hi target,no,unsupported Arm64 instruction b.hi target
+_gold_fit,12,4b040063,,"sub w3, w3, w4",no,"expected X register, saw w3"
+_gold_fit,16,6b01007f,,"cmp w3, w1",yes,"cmp w3, w1"
+_gold_fit,20,1a813067,,"csel w7, w3, w1, lo",no,"unsupported Arm64 instruction csel w7, w3, w1, lo"
+_gold_fit,24,8b244843,,"add x3, x2, w4, uxtw #2",no,expected lsl #shift
+_gold_fit,28,d2800008,,"mov x8, #0",yes,"mov x8, #0"
+_gold_fit,32,34000044,10,"cbz w4, target",yes,"cbz w4, target"
+_gold_fit,36,b85fc068,,"ldur w8, [x3, #-4]",no,"unsupported Arm64 instruction ldur w8, [x3, #-4]"
+_gold_fit,40,710060e7,,"subs w7, w7, #24",no,"expected X register, saw w7"
+_gold_fit,44,54000983,87,b.lo target,yes,b.lo target
+_gold_fit,48,52802001,,"mov w1, #256",no,"expected X register, saw w1"
+_gold_fit,52,72a06041,,"movk w1, #770, lsl #16",no,"unsupported Arm64 instruction movk w1, #770, lsl #16"
+_gold_fit,56,92800004,,"mov x4, #-1",no,"expected immediate #0..#65535, saw #-1"
+_gold_fit,60,4e040c3f,,"dup v31.4s, w1",no,"unsupported Arm64 instruction dup v31.4s, w1"
+_gold_fit,64,4e081c9f,,"mov v31.d[0], x4",yes,"ins v31.d[0], x4"
+_gold_fit,68,d503201f,,nop,no,unsupported Arm64 instruction nop
+_gold_fit,72,d503201f,,nop,no,unsupported Arm64 instruction nop
+_gold_fit,76,d503201f,,nop,no,unsupported Arm64 instruction nop
+_gold_fit,80,d503201f,,nop,no,unsupported Arm64 instruction nop
+_gold_fit,84,d503201f,,nop,no,unsupported Arm64 instruction nop
+_gold_fit,88,d503201f,,nop,no,unsupported Arm64 instruction nop
+_gold_fit,92,d503201f,,nop,no,unsupported Arm64 instruction nop
+_gold_fit,96,ad400400,,"ldp q0, q1, [x0]",yes,"ldp q0, q1, [x0]"
+_gold_fit,100,ad418c02,,"ldp q2, q3, [x0, #48]",yes,"ldp q2, q3, [x0, #48]"
+_gold_fit,104,29442809,,"ldp w9, w10, [x0, #32]",yes,"ldp w9, w10, [x0, #32]"
+_gold_fit,108,2945300b,,"ldp w11, w12, [x0, #40]",yes,"ldp w11, w12, [x0, #40]"
+_gold_fit,112,294a380d,,"ldp w13, w14, [x0, #80]",yes,"ldp w13, w14, [x0, #80]"
+_gold_fit,116,294b400f,,"ldp w15, w16, [x0, #88]",no,unsupported register w16 in private leaf convention
+_gold_fit,120,6ea02804,,"uaddlp v4.2d, v0.4s",yes,"uaddlp v4.2d, v0.4s"
+_gold_fit,124,6ea02825,,"uaddlp v5.2d, v1.4s",yes,"uaddlp v5.2d, v1.4s"
+_gold_fit,128,6ea02846,,"uaddlp v6.2d, v2.4s",yes,"uaddlp v6.2d, v2.4s"
+_gold_fit,132,6ea02867,,"uaddlp v7.2d, v3.4s",yes,"uaddlp v7.2d, v3.4s"
+_gold_fit,136,4ee58490,,"add v16.2d, v4.2d, v5.2d",yes,"add v16.2d, v4.2d, v5.2d"
+_gold_fit,140,4ee784d1,,"add v17.2d, v6.2d, v7.2d",yes,"add v17.2d, v6.2d, v7.2d"
+_gold_fit,144,5ef1ba10,,"addp d16, v16.2d",no,"unsupported Arm64 instruction addp d16, v16.2d"
+_gold_fit,148,5ef1ba31,,"addp d17, v17.2d",no,"unsupported Arm64 instruction addp d17, v17.2d"
+_gold_fit,152,9e660201,,"fmov x1, d16",no,"unsupported Arm64 instruction fmov x1, d16"
+_gold_fit,156,9e660224,,"fmov x4, d17",no,"unsupported Arm64 instruction fmov x4, d17"
+_gold_fit,160,8b080021,,"add x1, x1, x8",yes,"add x1, x1, x8"
+_gold_fit,164,8b0a012a,,"add x10, x9, x10",yes,"add x10, x9, x10"
+_gold_fit,168,8b0c016c,,"add x12, x11, x12",yes,"add x12, x11, x12"
+_gold_fit,172,8b090029,,"add x9, x1, x9",yes,"add x9, x1, x9"
+_gold_fit,176,8b0a002a,,"add x10, x1, x10",yes,"add x10, x1, x10"
+_gold_fit,180,8b0b014b,,"add x11, x10, x11",yes,"add x11, x10, x11"
+_gold_fit,184,8b0c014c,,"add x12, x10, x12",yes,"add x12, x10, x12"
+_gold_fit,188,8b0c0084,,"add x4, x4, x12",yes,"add x4, x4, x12"
+_gold_fit,192,8b0e01ae,,"add x14, x13, x14",yes,"add x14, x13, x14"
+_gold_fit,196,8b1001f0,,"add x16, x15, x16",no,unsupported register x16 in private leaf convention
+_gold_fit,200,8b0d008d,,"add x13, x4, x13",yes,"add x13, x4, x13"
+_gold_fit,204,8b0e008e,,"add x14, x4, x14",yes,"add x14, x4, x14"
+_gold_fit,208,8b0f01cf,,"add x15, x14, x15",yes,"add x15, x14, x15"
+_gold_fit,212,8b1001d0,,"add x16, x14, x16",no,unsupported register x16 in private leaf convention
+_gold_fit,216,eb25421f,,"cmp x16, w5, uxtw",no,"unsupported Arm64 instruction cmp x16, w5, uxtw"
+_gold_fit,220,540008c8,125,b.hi target,no,unsupported Arm64 instruction b.hi target
+_gold_fit,224,4e842800,,"trn1 v0.4s, v0.4s, v4.4s",yes,"perm v0.4s, v0.4s, v4.4s, [0 4 2 6], #trn1"
+_gold_fit,228,4e852821,,"trn1 v1.4s, v1.4s, v5.4s",yes,"perm v1.4s, v1.4s, v5.4s, [0 4 2 6], #trn1"
+_gold_fit,232,4e862842,,"trn1 v2.4s, v2.4s, v6.4s",yes,"perm v2.4s, v2.4s, v6.4s, [0 4 2 6], #trn1"
+_gold_fit,236,4e872863,,"trn1 v3.4s, v3.4s, v7.4s",yes,"perm v3.4s, v3.4s, v7.4s, [0 4 2 6], #trn1"
+_gold_fit,240,4e1f0084,,"tbl v4.16b, { v4.16b }, v31.16b",yes,"tbl v4.16b, { v4.16b }, v31.16b"
+_gold_fit,244,4e1f00a5,,"tbl v5.16b, { v5.16b }, v31.16b",yes,"tbl v5.16b, { v5.16b }, v31.16b"
+_gold_fit,248,4e1f00c6,,"tbl v6.16b, { v6.16b }, v31.16b",yes,"tbl v6.16b, { v6.16b }, v31.16b"
+_gold_fit,252,4e1f00e7,,"tbl v7.16b, { v7.16b }, v31.16b",yes,"tbl v7.16b, { v7.16b }, v31.16b"
+_gold_fit,256,4ea48400,,"add v0.4s, v0.4s, v4.4s",yes,"add v0.4s, v0.4s, v4.4s"
+_gold_fit,260,4ea58421,,"add v1.4s, v1.4s, v5.4s",yes,"add v1.4s, v1.4s, v5.4s"
+_gold_fit,264,4ea68442,,"add v2.4s, v2.4s, v6.4s",yes,"add v2.4s, v2.4s, v6.4s"
+_gold_fit,268,4ea78463,,"add v3.4s, v3.4s, v7.4s",yes,"add v3.4s, v3.4s, v7.4s"
+_gold_fit,272,4e040d1d,,"dup v29.4s, w8",no,"unsupported Arm64 instruction dup v29.4s, w8"
+_gold_fit,276,4e040d9c,,"dup v28.4s, w12",no,"unsupported Arm64 instruction dup v28.4s, w12"
+_gold_fit,280,4ebd8400,,"add v0.4s, v0.4s, v29.4s",yes,"add v0.4s, v0.4s, v29.4s"
+_gold_fit,284,4ebc8442,,"add v2.4s, v2.4s, v28.4s",yes,"add v2.4s, v2.4s, v28.4s"
+_gold_fit,288,4e1c0406,,"dup v6.4s, v0.s[3]",no,"unsupported Arm64 instruction dup v6.4s, v0.s[3]"
+_gold_fit,292,4e1c0447,,"dup v7.4s, v2.s[3]",no,"unsupported Arm64 instruction dup v7.4s, v2.s[3]"
+_gold_fit,296,4ea68421,,"add v1.4s, v1.4s, v6.4s",yes,"add v1.4s, v1.4s, v6.4s"
+_gold_fit,300,4ea78463,,"add v3.4s, v3.4s, v7.4s",yes,"add v3.4s, v3.4s, v7.4s"
+_gold_fit,304,aa1003e8,,"mov x8, x16",no,"expected immediate #0..#65535, saw x16"
+_gold_fit,308,ad000460,,"stp q0, q1, [x3]",yes,"stp q0, q1, [x3]"
+_gold_fit,312,29042869,,"stp w9, w10, [x3, #32]",yes,"stp w9, w10, [x3, #32]"
+_gold_fit,316,2905306b,,"stp w11, w12, [x3, #40]",yes,"stp w11, w12, [x3, #40]"
+_gold_fit,320,ad018c62,,"stp q2, q3, [x3, #48]",yes,"stp q2, q3, [x3, #48]"
+_gold_fit,324,290a386d,,"stp w13, w14, [x3, #80]",yes,"stp w13, w14, [x3, #80]"
+_gold_fit,328,290b406f,,"stp w15, w16, [x3, #88]",no,unsupported register w16 in private leaf convention
+_gold_fit,332,91018063,,"add x3, x3, #96",yes,"add x3, x3, #96"
+_gold_fit,336,91018000,,"add x0, x0, #96",yes,"add x0, x0, #96"
+_gold_fit,340,710060e7,,"subs w7, w7, #24",no,"expected X register, saw w7"
+_gold_fit,344,54fff842,24,b.hs target,yes,b.hs target
+_gold_fit,348,310050e7,,"adds w7, w7, #20",no,"unsupported Arm64 instruction adds w7, w7, #20"
+_gold_fit,352,54000243,106,b.lo target,yes,b.lo target
+_gold_fit,356,29402809,,"ldp w9, w10, [x0]",yes,"ldp w9, w10, [x0]"
+_gold_fit,360,2941300b,,"ldp w11, w12, [x0, #8]",yes,"ldp w11, w12, [x0, #8]"
+_gold_fit,364,8b0a012a,,"add x10, x9, x10",yes,"add x10, x9, x10"
+_gold_fit,368,8b0c016c,,"add x12, x11, x12",yes,"add x12, x11, x12"
+_gold_fit,372,8b090109,,"add x9, x8, x9",yes,"add x9, x8, x9"
+_gold_fit,376,8b0a010a,,"add x10, x8, x10",yes,"add x10, x8, x10"
+_gold_fit,380,8b0b014b,,"add x11, x10, x11",yes,"add x11, x10, x11"
+_gold_fit,384,8b0c014c,,"add x12, x10, x12",yes,"add x12, x10, x12"
+_gold_fit,388,eb25419f,,"cmp x12, w5, uxtw",no,"unsupported Arm64 instruction cmp x12, w5, uxtw"
+_gold_fit,392,54000108,106,b.hi target,no,unsupported Arm64 instruction b.hi target
+_gold_fit,396,aa0c03e8,,"mov x8, x12",no,"expected immediate #0..#65535, saw x12"
+_gold_fit,400,29002869,,"stp w9, w10, [x3]",yes,"stp w9, w10, [x3]"
+_gold_fit,404,2901306b,,"stp w11, w12, [x3, #8]",yes,"stp w11, w12, [x3, #8]"
+_gold_fit,408,91004063,,"add x3, x3, #16",yes,"add x3, x3, #16"
+_gold_fit,412,91004000,,"add x0, x0, #16",yes,"add x0, x0, #16"
+_gold_fit,416,710010e7,,"subs w7, w7, #4",no,"expected X register, saw w7"
+_gold_fit,420,54fffe02,89,b.hs target,yes,b.hs target
+_gold_fit,424,310010e7,,"adds w7, w7, #4",no,"unsupported Arm64 instruction adds w7, w7, #4"
+_gold_fit,428,54000120,116,b.eq target,yes,b.eq target
+_gold_fit,432,b8404409,,"ldr w9, [x0], #4",yes,"ldr w9, [x0], #4"
+_gold_fit,436,8b090109,,"add x9, x8, x9",yes,"add x9, x8, x9"
+_gold_fit,440,eb25413f,,"cmp x9, w5, uxtw",no,"unsupported Arm64 instruction cmp x9, w5, uxtw"
+_gold_fit,444,540000a8,116,b.hi target,no,unsupported Arm64 instruction b.hi target
+_gold_fit,448,b8004469,,"str w9, [x3], #4",yes,"str w9, [x3], #4"
+_gold_fit,452,aa0903e8,,"mov x8, x9",no,"expected immediate #0..#65535, saw x9"
+_gold_fit,456,710004e7,,"subs w7, w7, #1",no,"expected X register, saw w7"
+_gold_fit,460,54ffff21,108,b.ne target,yes,b.ne target
+_gold_fit,464,cb020063,,"sub x3, x3, x2",no,"expected immediate #0..#4095, saw x2"
+_gold_fit,468,aa037908,,"orr x8, x8, x3, lsl #30",no,"unsupported Arm64 instruction orr x8, x8, x3, lsl #30"
+_gold_fit,472,f90000c8,,"str x8, [x6]",yes,"str x8, [x6]"
+_gold_fit,476,52800000,,"mov w0, #0",no,"expected X register, saw w0"
+_gold_fit,480,d65f03c0,,ret,yes,ret
+_gold_fit,484,92800008,,"mov x8, #-1",no,"expected immediate #0..#65535, saw #-1"
+_gold_fit,488,f90000c8,,"str x8, [x6]",yes,"str x8, [x6]"
+_gold_fit,492,52800000,,"mov w0, #0",no,"expected X register, saw w0"
+_gold_fit,496,d65f03c0,,ret,yes,ret
+_gold_fit,500,52800287,,"mov w7, #20",no,"expected X register, saw w7"
+_gold_fit,504,17ffffdb,89,b target,yes,b target
+_gold_fit,508,d503201f,,nop,no,unsupported Arm64 instruction nop
+_gold_hit,0,7144003f,,"cmp w1, #256, lsl #12",no,"unsupported Arm64 instruction cmp w1, #256, lsl #12"
+_gold_hit,4,7a419042,,"ccmp w2, w1, #2, ls",no,"unsupported Arm64 instruction ccmp w2, w1, #2, ls"
+_gold_hit,8,54000be8,97,b.hi target,no,unsupported Arm64 instruction b.hi target
+_gold_hit,12,5ac01046,,"clz w6, w2",no,"unsupported Arm64 instruction clz w6, w2"
+_gold_hit,16,7100205f,,"cmp w2, #8",no,unsupported register #8 in private leaf convention
+_gold_hit,20,54000bc3,99,b.lo target,yes,b.lo target
+_gold_hit,24,52b00007,,"mov w7, #-2147483648",no,"expected X register, saw w7"
+_gold_hit,28,1ac624e7,,"lsr w7, w7, w6",no,"expected immediate #0..#31, saw w6"
+_gold_hit,32,4b070047,,"sub w7, w2, w7",no,"expected X register, saw w7"
+_gold_hit,36,b8677808,,"ldr w8, [x0, x7, lsl #2]",no,invalid byte offset
+_gold_hit,40,8b070807,,"add x7, x0, x7, lsl #2",yes,"add x7, x0, x7, lsl #2"
+_gold_hit,44,10fffb6a,,"adr x10, 0x100001198",no,"unsupported Arm64 instruction adr x10, 0x100001198"
+_gold_hit,48,8b06114a,,"add x10, x10, x6, lsl #4",yes,"add x10, x10, x6, lsl #4"
+_gold_hit,52,d1008005,,"sub x5, x0, #32",yes,"sub x5, x0, #32"
+_gold_hit,56,4e040c60,,"dup v0.4s, w3",no,"unsupported Arm64 instruction dup v0.4s, w3"
+_gold_hit,60,6b03011f,,"cmp w8, w3",yes,"cmp w8, w3"
+_gold_hit,64,9a8090e0,,"csel x0, x7, x0, ls",no,"unsupported Arm64 instruction csel x0, x7, x0, ls"
+_gold_hit,68,d61f0140,,br x10,no,unsupported Arm64 instruction br x10
+_gold_hit,72,91480007,,"add x7, x0, #512, lsl #12",no,unsupported register #512 in private leaf convention
+_gold_hit,76,b85fc0e8,,"ldur w8, [x7, #-4]",no,"unsupported Arm64 instruction ldur w8, [x7, #-4]"
+_gold_hit,80,6b03011f,,"cmp w8, w3",yes,"cmp w8, w3"
+_gold_hit,84,9a8090e0,,"csel x0, x7, x0, ls",no,"unsupported Arm64 instruction csel x0, x7, x0, ls"
+_gold_hit,88,91440007,,"add x7, x0, #256, lsl #12",no,unsupported register #256 in private leaf convention
+_gold_hit,92,b85fc0e8,,"ldur w8, [x7, #-4]",no,"unsupported Arm64 instruction ldur w8, [x7, #-4]"
+_gold_hit,96,6b03011f,,"cmp w8, w3",yes,"cmp w8, w3"
+_gold_hit,100,9a8090e0,,"csel x0, x7, x0, ls",no,"unsupported Arm64 instruction csel x0, x7, x0, ls"
+_gold_hit,104,91420007,,"add x7, x0, #128, lsl #12",no,unsupported register #128 in private leaf convention
+_gold_hit,108,b85fc0e8,,"ldur w8, [x7, #-4]",no,"unsupported Arm64 instruction ldur w8, [x7, #-4]"
+_gold_hit,112,6b03011f,,"cmp w8, w3",yes,"cmp w8, w3"
+_gold_hit,116,9a8090e0,,"csel x0, x7, x0, ls",no,"unsupported Arm64 instruction csel x0, x7, x0, ls"
+_gold_hit,120,91410007,,"add x7, x0, #64, lsl #12",no,unsupported register #64 in private leaf convention
+_gold_hit,124,b85fc0e8,,"ldur w8, [x7, #-4]",no,"unsupported Arm64 instruction ldur w8, [x7, #-4]"
+_gold_hit,128,6b03011f,,"cmp w8, w3",yes,"cmp w8, w3"
+_gold_hit,132,9a8090e0,,"csel x0, x7, x0, ls",no,"unsupported Arm64 instruction csel x0, x7, x0, ls"
+_gold_hit,136,91408007,,"add x7, x0, #32, lsl #12",no,unsupported register #32 in private leaf convention
+_gold_hit,140,b85fc0e8,,"ldur w8, [x7, #-4]",no,"unsupported Arm64 instruction ldur w8, [x7, #-4]"
+_gold_hit,144,6b03011f,,"cmp w8, w3",yes,"cmp w8, w3"
+_gold_hit,148,9a8090e0,,"csel x0, x7, x0, ls",no,"unsupported Arm64 instruction csel x0, x7, x0, ls"
+_gold_hit,152,91404007,,"add x7, x0, #16, lsl #12",no,unsupported register #16 in private leaf convention
+_gold_hit,156,b85fc0e8,,"ldur w8, [x7, #-4]",no,"unsupported Arm64 instruction ldur w8, [x7, #-4]"
+_gold_hit,160,6b03011f,,"cmp w8, w3",yes,"cmp w8, w3"
+_gold_hit,164,9a8090e0,,"csel x0, x7, x0, ls",no,"unsupported Arm64 instruction csel x0, x7, x0, ls"
+_gold_hit,168,91402007,,"add x7, x0, #8, lsl #12",no,unsupported register #8 in private leaf convention
+_gold_hit,172,b85fc0e8,,"ldur w8, [x7, #-4]",no,"unsupported Arm64 instruction ldur w8, [x7, #-4]"
+_gold_hit,176,6b03011f,,"cmp w8, w3",yes,"cmp w8, w3"
+_gold_hit,180,9a8090e0,,"csel x0, x7, x0, ls",no,"unsupported Arm64 instruction csel x0, x7, x0, ls"
+_gold_hit,184,91401007,,"add x7, x0, #4, lsl #12",no,unsupported register #4 in private leaf convention
+_gold_hit,188,b97ffc08,,"ldr w8, [x0, #16380]",yes,"ldr w8, [x0, #16380]"
+_gold_hit,192,6b03011f,,"cmp w8, w3",yes,"cmp w8, w3"
+_gold_hit,196,9a8090e0,,"csel x0, x7, x0, ls",no,"unsupported Arm64 instruction csel x0, x7, x0, ls"
+_gold_hit,200,91400807,,"add x7, x0, #2, lsl #12",no,unsupported register #2 in private leaf convention
+_gold_hit,204,b95ffc08,,"ldr w8, [x0, #8188]",yes,"ldr w8, [x0, #8188]"
+_gold_hit,208,6b03011f,,"cmp w8, w3",yes,"cmp w8, w3"
+_gold_hit,212,9a8090e0,,"csel x0, x7, x0, ls",no,"unsupported Arm64 instruction csel x0, x7, x0, ls"
+_gold_hit,216,91400407,,"add x7, x0, #1, lsl #12",no,unsupported register #1 in private leaf convention
+_gold_hit,220,b94ffc08,,"ldr w8, [x0, #4092]",yes,"ldr w8, [x0, #4092]"
+_gold_hit,224,6b03011f,,"cmp w8, w3",yes,"cmp w8, w3"
+_gold_hit,228,9a8090e0,,"csel x0, x7, x0, ls",no,"unsupported Arm64 instruction csel x0, x7, x0, ls"
+_gold_hit,232,91200007,,"add x7, x0, #2048",yes,"add x7, x0, #2048"
+_gold_hit,236,b947fc08,,"ldr w8, [x0, #2044]",yes,"ldr w8, [x0, #2044]"
+_gold_hit,240,6b03011f,,"cmp w8, w3",yes,"cmp w8, w3"
+_gold_hit,244,9a8090e0,,"csel x0, x7, x0, ls",no,"unsupported Arm64 instruction csel x0, x7, x0, ls"
+_gold_hit,248,91100007,,"add x7, x0, #1024",yes,"add x7, x0, #1024"
+_gold_hit,252,b943fc08,,"ldr w8, [x0, #1020]",yes,"ldr w8, [x0, #1020]"
+_gold_hit,256,6b03011f,,"cmp w8, w3",yes,"cmp w8, w3"
+_gold_hit,260,9a8090e0,,"csel x0, x7, x0, ls",no,"unsupported Arm64 instruction csel x0, x7, x0, ls"
+_gold_hit,264,91080007,,"add x7, x0, #512",yes,"add x7, x0, #512"
+_gold_hit,268,b941fc08,,"ldr w8, [x0, #508]",yes,"ldr w8, [x0, #508]"
+_gold_hit,272,6b03011f,,"cmp w8, w3",yes,"cmp w8, w3"
+_gold_hit,276,9a8090e0,,"csel x0, x7, x0, ls",no,"unsupported Arm64 instruction csel x0, x7, x0, ls"
+_gold_hit,280,91040007,,"add x7, x0, #256",yes,"add x7, x0, #256"
+_gold_hit,284,b940fc08,,"ldr w8, [x0, #252]",yes,"ldr w8, [x0, #252]"
+_gold_hit,288,6b03011f,,"cmp w8, w3",yes,"cmp w8, w3"
+_gold_hit,292,9a8090e0,,"csel x0, x7, x0, ls",no,"unsupported Arm64 instruction csel x0, x7, x0, ls"
+_gold_hit,296,91020007,,"add x7, x0, #128",yes,"add x7, x0, #128"
+_gold_hit,300,b9407c08,,"ldr w8, [x0, #124]",yes,"ldr w8, [x0, #124]"
+_gold_hit,304,6b03011f,,"cmp w8, w3",yes,"cmp w8, w3"
+_gold_hit,308,9a8090e0,,"csel x0, x7, x0, ls",no,"unsupported Arm64 instruction csel x0, x7, x0, ls"
+_gold_hit,312,91010007,,"add x7, x0, #64",yes,"add x7, x0, #64"
+_gold_hit,316,b9403c08,,"ldr w8, [x0, #60]",yes,"ldr w8, [x0, #60]"
+_gold_hit,320,6b03011f,,"cmp w8, w3",yes,"cmp w8, w3"
+_gold_hit,324,9a8090e0,,"csel x0, x7, x0, ls",no,"unsupported Arm64 instruction csel x0, x7, x0, ls"
+_gold_hit,328,91008007,,"add x7, x0, #32",yes,"add x7, x0, #32"
+_gold_hit,332,b9401c08,,"ldr w8, [x0, #28]",yes,"ldr w8, [x0, #28]"
+_gold_hit,336,6b03011f,,"cmp w8, w3",yes,"cmp w8, w3"
+_gold_hit,340,9a8090e0,,"csel x0, x7, x0, ls",no,"unsupported Arm64 instruction csel x0, x7, x0, ls"
+_gold_hit,344,ad400801,,"ldp q1, q2, [x0]",yes,"ldp q1, q2, [x0]"
+_gold_hit,348,cb050002,,"sub x2, x0, x5",no,"expected immediate #0..#4095, saw x5"
+_gold_hit,352,6ea03421,,"cmhi v1.4s, v1.4s, v0.4s",no,"unsupported Arm64 instruction cmhi v1.4s, v1.4s, v0.4s"
+_gold_hit,356,6ea03442,,"cmhi v2.4s, v2.4s, v0.4s",no,"unsupported Arm64 instruction cmhi v2.4s, v2.4s, v0.4s"
+_gold_hit,360,4ea28421,,"add v1.4s, v1.4s, v2.4s",yes,"add v1.4s, v1.4s, v2.4s"
+_gold_hit,364,4eb1b821,,"addv s1, v1.4s",no,"unsupported Arm64 instruction addv s1, v1.4s"
+_gold_hit,368,1e260027,,"fmov w7, s1",no,"unsupported Arm64 instruction fmov w7, s1"
+_gold_hit,372,0b4208e2,,"add w2, w7, w2, lsr #2",no,expected lsl #shift
+_gold_hit,376,b9000082,,"str w2, [x4]",yes,"str w2, [x4]"
+_gold_hit,380,52800000,,"mov w0, #0",no,"expected X register, saw w0"
+_gold_hit,384,d65f03c0,,ret,yes,ret
+_gold_hit,388,12800002,,"mov w2, #-1",no,"expected X register, saw w2"
+_gold_hit,392,17fffffc,94,b target,yes,b target
+_gold_hit,396,7100105f,,"cmp w2, #4",no,unsupported register #4 in private leaf convention
+_gold_hit,400,54000203,116,b.lo target,yes,b.lo target
+_gold_hit,404,3dc00001,,"ldr q1, [x0]",yes,"ldr q1, [x0]"
+_gold_hit,408,8b224807,,"add x7, x0, w2, uxtw #2",no,expected lsl #shift
+_gold_hit,412,3cdf00e2,,"ldur q2, [x7, #-16]",no,"unsupported Arm64 instruction ldur q2, [x7, #-16]"
+_gold_hit,416,4e040c60,,"dup v0.4s, w3",no,"unsupported Arm64 instruction dup v0.4s, w3"
+_gold_hit,420,6ea13c01,,"cmhs v1.4s, v0.4s, v1.4s",no,"unsupported Arm64 instruction cmhs v1.4s, v0.4s, v1.4s"
+_gold_hit,424,6ea23c02,,"cmhs v2.4s, v0.4s, v2.4s",no,"unsupported Arm64 instruction cmhs v2.4s, v0.4s, v2.4s"
+_gold_hit,428,4eb1b821,,"addv s1, v1.4s",no,"unsupported Arm64 instruction addv s1, v1.4s"
+_gold_hit,432,4eb1b842,,"addv s2, v2.4s",no,"unsupported Arm64 instruction addv s2, v2.4s"
+_gold_hit,436,1e260027,,"fmov w7, s1",no,"unsupported Arm64 instruction fmov w7, s1"
+_gold_hit,440,1e260048,,"fmov w8, s2",no,"unsupported Arm64 instruction fmov w8, s2"
+_gold_hit,444,51001042,,"sub w2, w2, #4",no,"expected X register, saw w2"
+_gold_hit,448,4b080042,,"sub w2, w2, w8",no,"expected X register, saw w2"
+_gold_hit,452,7100011f,,"cmp w8, #0",no,unsupported register #0 in private leaf convention
+_gold_hit,456,5a871442,,"csneg w2, w2, w7, ne",no,"unsupported Arm64 instruction csneg w2, w2, w7, ne"
+_gold_hit,460,17ffffeb,94,b target,yes,b target
+_gold_hit,464,34fffd42,94,"cbz w2, target",yes,"cbz w2, target"
+_gold_hit,468,b9400005,,"ldr w5, [x0]",yes,"ldr w5, [x0]"
+_gold_hit,472,7100085f,,"cmp w2, #2",no,unsupported register #2 in private leaf convention
+_gold_hit,476,540001a3,132,b.lo target,yes,b.lo target
+_gold_hit,480,b9400406,,"ldr w6, [x0, #4]",yes,"ldr w6, [x0, #4]"
+_gold_hit,484,6b0300bf,,"cmp w5, w3",yes,"cmp w5, w3"
+_gold_hit,488,1a9f87e5,,"cset w5, ls",no,"unsupported Arm64 instruction cset w5, ls"
+_gold_hit,492,6b0300df,,"cmp w6, w3",yes,"cmp w6, w3"
+_gold_hit,496,1a8584a5,,"cinc w5, w5, ls",no,"unsupported Arm64 instruction cinc w5, w5, ls"
+_gold_hit,500,71000c5f,,"cmp w2, #3",no,unsupported register #3 in private leaf convention
+_gold_hit,504,54000083,130,b.lo target,yes,b.lo target
+_gold_hit,508,b9400806,,"ldr w6, [x0, #8]",yes,"ldr w6, [x0, #8]"
+_gold_hit,512,6b0300df,,"cmp w6, w3",yes,"cmp w6, w3"
+_gold_hit,516,1a8584a5,,"cinc w5, w5, ls",no,"unsupported Arm64 instruction cinc w5, w5, ls"
+_gold_hit,520,2a0503e2,,"mov w2, w5",no,"expected X register, saw w2"
+_gold_hit,524,17ffffdb,94,b target,yes,b target
+_gold_hit,528,6b0300bf,,"cmp w5, w3",yes,"cmp w5, w3"
+_gold_hit,532,1a9f87e2,,"cset w2, ls",no,"unsupported Arm64 instruction cset w2, ls"
+_gold_hit,536,17ffffd8,94,b target,yes,b target

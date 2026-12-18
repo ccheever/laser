@@ -1,0 +1,36 @@
+// Committed words are cumulative unsigned end positions. Every prefix can
+// stand alone, so the only old word needed to append is the last one.
+@export_abi
+pub fn fit(adv: Slice[u32], edit line: Slice[u32], used,limit:u32) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if line.len>1048576 or used>line.len: return 0xffffffffffffffff
+  var width:u64=0
+  if used!=0: width=as_u64(line[used-1])
+  var count=used
+  for i in 0..<adv.len:
+    if count>=line.len: break
+    let next=width+as_u64(adv[i])
+    if next>as_u64(limit): break
+    width=next
+    line[count]=as_u32(width)
+    count=count+1
+  return (as_u64(count)<<32)|width
+
+// Find the first end strictly beyond x. Exact ties stay to its left.
+@export_abi
+pub fn hit(line: Slice[u32], used,x:u32) -> u32:
+  facets no_gc, fuel
+  certify no_alloc
+  if line.len>1048576 or used>line.len: return 0xffffffff
+  var lo:u32=0
+  var hi=used
+  while lo<hi:
+    invariant lo<=hi
+    invariant hi<=line.len
+    let mid=lo+((hi-lo)>>1)
+    if line[mid]<=x:
+      lo=mid+1
+    else:
+      hi=mid
+  return lo

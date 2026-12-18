@@ -1,0 +1,6 @@
+machine arm64 fit:
+  bind x0 = base(adv)
+  returns x8
+  entry:
+    ldp w15, w16, [x0, #88]
+    ret

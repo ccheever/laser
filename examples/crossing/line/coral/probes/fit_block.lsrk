@@ -1,0 +1,4 @@
+pub fn fit(adv:Slice[u32], edit line:Slice[u32], used,limit:u32)->u64:
+  unsafe asm arm64 block "add x0, x0, x1"
+  facets no_gc
+  return 0

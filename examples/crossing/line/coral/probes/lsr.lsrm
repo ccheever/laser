@@ -1,0 +1,7 @@
+machine arm64 hit:
+  bind w7 = used
+  bind w6 = x
+  returns w7
+  entry:
+    lsr w7, w7, w6
+    ret

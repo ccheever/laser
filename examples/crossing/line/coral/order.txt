@@ -1,0 +1,4 @@
+_gold_fit
+_main
+_gold_hit
+_gold_compose

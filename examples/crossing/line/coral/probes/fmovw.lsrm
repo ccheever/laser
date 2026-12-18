@@ -1,0 +1,7 @@
+machine arm64 hit:
+  bind x0 = base(line)
+  returns w7
+  entry:
+    ldr q1, [x0]
+    fmov w7, s1
+    ret

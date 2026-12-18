@@ -1,0 +1,5 @@
+Dispatch about 01:43:40 PST, first command at 01:43:43 PST,
+first archive after ~30 seconds, selected release first built by
+01:53:04 PST (about 9m24s), local controls and notes by 01:55:32.
+December 18, 2026. Independent unscored local Arm64 development work.
+No prior exposure to this particular exercise.

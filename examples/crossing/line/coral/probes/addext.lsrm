@@ -1,0 +1,7 @@
+machine arm64 fit:
+  bind x2 = base(line)
+  bind w4 = used
+  returns x8
+  entry:
+    add x3, x2, w4, uxtw #2
+    ret

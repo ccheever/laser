@@ -3,6 +3,7 @@
 //!
 //! @ref LLP 0011.000#5-verification-engine-spec-verify_t0-verify_t1-verify_t2--anti-reward-hacking — verify crate
 
+mod call_bounds;
 pub mod cert_extract;
 mod capacity;
 mod extent;

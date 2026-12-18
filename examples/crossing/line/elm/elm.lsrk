@@ -1,0 +1,138 @@
+// Inclusive cumulative ends. Every committed prefix is a complete line.
+from "space.lsrk" import State
+
+// Form each pair independently. The second group starts in the
+// register holding the first group's last result.
+record Ends:
+  p0: u64
+  p1: u64
+  p2: u64
+  p3: u64
+
+fn scan(base, a0, a1, a2, a3: u64) -> Ends:
+  unsafe asm arm64 block inline:
+    inputs base:x8, a0:x1, a1:x3, a2:x5, a3:x9
+    outputs p0:x1, p1:x3, p2:x5, p3:x9
+    add x3, x1, x3
+    add x9, x5, x9
+    add x1, x8, x1
+    add x3, x8, x3
+    add x5, x3, x5
+    add x9, x3, x9
+  unsafe asm arm64 bind finish(x8=x9, x1=x10, x3=x11, x5=x12, x9=x8)
+  facets no_gc
+  certify no_alloc
+  let p0=base+%a0
+  let p1=base+%(a0+%a1)
+  let p2=p1+%a2
+  let p3=p1+%(a2+%a3)
+  return Ends(p0:,p1:,p2:,p3:)
+
+const CAP: u32=1048576
+
+fn available(a, b: u32) -> u32:
+  facets no_gc
+  certify no_alloc
+  ensures result<=a
+  ensures result<=b
+  if a<b: return a
+  return b
+
+fn advance(i, count, n: u32) -> u32:
+  facets no_gc
+  certify no_alloc
+  requires i<=n
+  requires count<=n-i
+  ensures result==i+count
+  ensures result<=n
+  return i+count
+
+fn append(advances: Slice[u32], edit dst: Slice[u32], edit state: State, n, used, limit: u32) -> u32:
+  facets no_gc, fuel
+  certify no_alloc
+  requires n<=advances.len
+  requires n<=dst.len
+  requires used<=1048576
+  requires dst.len<=1048576
+  ensures result>=used
+  ensures result-used<=dst.len
+  ensures result-used<=advances.len
+
+  var width=as_u64(state.width)
+  var i: u32=0
+  // At most nine u32 terms feed any u64 sum, including width.
+  // Monotone ends let a single comparison authorize all eight stores.
+  while n-i>=8:
+    invariant i<=n
+    let a0=as_u64(advances[i])
+    let a1=as_u64(advances[i+1])
+    let a2=as_u64(advances[i+2])
+    let a3=as_u64(advances[i+3])
+    let a4=as_u64(advances[i+4])
+    let a5=as_u64(advances[i+5])
+    let a6=as_u64(advances[i+6])
+    let a7=as_u64(advances[i+7])
+    let s0=scan(base:width, a0:, a1:, a2:, a3:)
+    let s4=finish(base:s0.p3, a0:a4, a1:a5, a2:a6, a3:a7)
+    if s4.p3>as_u64(limit): break
+    dst[i]=as_u32(s0.p0)
+    dst[i+1]=as_u32(s0.p1)
+    dst[i+2]=as_u32(s0.p2)
+    dst[i+3]=as_u32(s0.p3)
+    dst[i+4]=as_u32(s4.p0)
+    dst[i+5]=as_u32(s4.p1)
+    dst[i+6]=as_u32(s4.p2)
+    dst[i+7]=as_u32(s4.p3)
+    width=s4.p3
+    i=advance(i:, count:8, n:)
+  // Retry a rejected group one glyph at a time, or finish a short tail.
+  while i<n:
+    invariant i<=n
+    let next=width+%as_u64(advances[i])
+    if next>as_u64(limit): break
+    dst[i]=as_u32(next)
+    width=next
+    i=advance(i:, count:1, n:)
+  state.width=as_u32(width)
+  return used+i
+
+@export_abi
+pub fn fit(advances: Slice[u32], edit line: Slice[u32], used, limit: u32) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if line.len>CAP or used>line.len: return 18446744073709551615
+  var state=State(width:0)
+  if used!=0: state.width=line[used-1]
+  let dst=line.tail_mut(used)
+  let n=available(a:advances.len,b:dst.len)
+  let count=append(advances:, edit dst:, edit state:, n:, used:, limit:)
+  return (as_u64(count)<<32)|as_u64(state.width)
+
+fn upper(line: Slice[u32], used, x: u32) -> u32:
+  facets no_gc, fuel
+  certify no_alloc
+  requires used<=line.len
+  requires used<=1048576
+  ensures result<=used
+  if used==0: return 0
+  if line[used-1]<=x: return used
+  // The first strictly greater end lies in [lo,hi].
+  var lo: u32=0
+  var hi=used-1
+  while lo<hi:
+    invariant lo<=used and hi<=used
+    let mid=(lo+hi)/2
+    // Redundant for a true midpoint. Makes its storage bound explicit.
+    if mid>=used: break
+    if line[mid]<=x:
+      lo=mid+1
+    else:
+      hi=mid
+  return lo
+
+@export_abi
+pub fn hit(line: Slice[u32], used, x: u32) -> u32:
+  facets no_gc, fuel
+  certify no_alloc
+  if line.len>CAP or used>line.len: return 4294967295
+  return upper(line:, used:, x:)

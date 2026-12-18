@@ -788,17 +788,38 @@ impl<'a> FnWitnessBuilder<'a> {
                 "_".into()
             }
         } else { "_".into() };
+        let mut carried = Vec::new();
         if entry_proved {
             if let (Some(&dv), Some(hint)) = (
                 dst.and_then(|id| self.vmap.call_var(id)),
                 self.callee_meta[&callee].result_hint.as_ref(),
             ) {
                 if let Some(facts) = self.call_facts(hint, dv, args, &after_hyps) {
+                    let start = after_hyps.len();
                     after_hyps.extend(facts);
+                    if k && callee_is_known && dst.is_some_and(|id| {
+                        self.f.locals[id.0 as usize].ty == Ty::Scalar(ScalarTy::U32)
+                    }) {
+                        carried = crate::call_bounds::project(
+                            &after_hyps, start, &self.active_user_invs, dv, |v| {
+                                args.iter().any(|a| matches!(a,
+                                    (ParamMode::In, PureExpr::Local(id, Ty::Scalar(ScalarTy::U32), _))
+                                        if self.vmap.local_var.get(id) == Some(&v)
+                                ))
+                            },
+                        );
+                    }
                 }
             }
         }
-        let post_certs = self.prove_goals(&after_hyps, &after_hyps);
+        let mut post_certs = self.prove_goals(&after_hyps, &after_hyps);
+        // Do not attach a positional certificate to an incomplete prefix.
+        if post_certs.len() == after_hyps.len() {
+            for (goal, proof) in carried {
+                after_hyps.push(goal);
+                post_certs.push(proof);
+            }
+        }
         self.cutpoints.push((pcut, after_hyps.clone()));
         self.cut_certs.push(((pcut, 0), post_certs));
         *hyps = after_hyps;
