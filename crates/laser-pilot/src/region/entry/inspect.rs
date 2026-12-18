@@ -17,6 +17,7 @@ pub struct Plan<'a> {
 pub struct Row {
     pub line: usize,
     pub text: String,
+    pub iteration: Option<u32>,
     pub targets: Vec<usize>,
 }
 
@@ -135,11 +136,17 @@ fn row(text: &str, line: usize, pc: usize, labels: &Labels) -> Result<Row> {
         }
         ("br", [a, first, rest @ ..]) => {
             for dest in std::iter::once(first).chain(rest) {
-                let n = target(dest)?;
-                if targets.contains(&n) {
-                    return Err("duplicate dispatch target".into());
+                let pcs = if let Some(family) = dest.strip_suffix("[*]") {
+                    super::expand::family(labels, family)?
+                } else {
+                    vec![target(dest)?]
+                };
+                for n in pcs {
+                    if targets.contains(&n) {
+                        return Err("duplicate dispatch target".into());
+                    }
+                    targets.push(n);
                 }
-                targets.push(n);
             }
             targets.sort_unstable();
             format!("br {}", reg(a, true)?)
@@ -220,6 +227,7 @@ fn row(text: &str, line: usize, pc: usize, labels: &Labels) -> Result<Row> {
     };
     Ok(Row {
         line,
+        iteration: None,
         text,
         targets,
     })
@@ -236,8 +244,12 @@ impl<'a> Plan<'a> {
             .rows
             .iter()
             .enumerate()
-            .map(|(pc, &(line, s))| {
-                row(s, line, pc, &body.labels).map_err(|e| format!("machine line {line}: {e}"))
+            .map(|(pc, raw)| {
+                let line = raw.line;
+                let mut parsed = row(&raw.text, line, pc, &body.labels)
+                    .map_err(|e| format!("machine line {line}: {e}"))?;
+                parsed.iteration = raw.at.map(|(_, k)| k);
+                Ok(parsed)
             })
             .collect::<Result<_>>()?;
         Ok(Self {
@@ -266,7 +278,8 @@ impl<'a> Plan<'a> {
         }
         // The proof front end may decline an entire loop. Still
         // cross-check every shared operand form at its real position.
-        for (pc, &(line, text)) in self.body.rows.iter().enumerate() {
+        for (pc, raw) in self.body.rows.iter().enumerate() {
+            let (line, text) = (raw.line, raw.text.as_str());
             if let Ok((_, expected, _)) = super::instruction(text, pc, &self.body.labels)
                 && words[pc] != expected
             {
@@ -310,7 +323,10 @@ fn encode(stage: &Path, plan: &Plan) -> Result<Vec<u32>> {
             .nth(1)
             .and_then(|s| s.parse::<usize>().ok())
             .and_then(|i| plan.rows.get(i.checked_sub(1)?))
-            .map(|r| format!("machine line {}: ", r.line))
+            .map(|r| match r.iteration {
+                Some(k) => format!("machine line {} (iteration {k}): ", r.line),
+                None => format!("machine line {}: ", r.line),
+            })
             .unwrap_or_default();
         return Err(format!(
             "{line}llvm-mc: {}",

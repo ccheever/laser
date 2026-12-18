@@ -1,0 +1,96 @@
+machine arm64 hit abi align 32:
+	clobber x0, x2, x5, x6, x7, x8, x10, v0, v1, v2, nzcv
+	bind line=x0,capacity=w1,used=w2,position=w3
+	bind next=x7,end=w8,target=x10
+	entry:
+		cmp capacity,#256,lsl #12
+		ccmp used,capacity,#2,ls
+		b.hi LbadHit
+		clz w6,used
+		cmp used,#8
+		b.lo Lshort
+		// Start at d=used-P if line[d]<=position, else zero.
+		// P is the largest power of two that fits in used.
+		mov w7,#0x80000000
+		lsr w7,w7,w6
+		sub w7,used,w7
+		ldr end,[line,next,lsl #2]
+		add next,line,next,lsl #2
+		// Descend from a P-word window to eight words.
+		// A CLZ of 28 skips all steps. Each smaller value adds one.
+		adr target,Lfound-(28*stride(step,Lfound))
+		add target,target,x6,lsl #(log2(stride(step,Lfound)))
+		sub x5,line,#32
+		dup v0.4s,position
+		cmp end,position
+		csel line,next,line,ls
+		br target,step[*],Lfound
+	comptime for k in 19..>2:
+		step[k]:
+			add next,line,#(4<<k)
+			comptime if k>12:
+				ldur end,[next,#-4]
+			else:
+				ldr end,[line,#((4<<k)-4)]
+			cmp end,position
+			csel line,next,line,ls
+	Lfound:
+		// Return window_start + 8 minus the number strictly greater.
+		// x5 was biased by 32 bytes, each true lane contributes -1.
+		ldp q1, q2, [x0]
+		sub x2, x0, x5
+		cmhi v1.4s, v1.4s, v0.4s
+		cmhi v2.4s, v2.4s, v0.4s
+		add v1.4s, v1.4s, v2.4s
+		addv s1, v1.4s
+		fmov w7, s1
+		add w2, w7, w2, lsr #2
+	LhitDone:
+		str w2, [x4]
+		mov w0, #0
+		ret
+	LbadHit:
+		mov w2, #-1
+		b LhitDone
+	Lshort:
+		// Four through seven words. If any match in the final four,
+		// count back from the end. Otherwise use the first four.
+		cmp w2, #4
+		b.lo LtinyHit
+		ldr q1, [x0]
+		add x7, x0, w2, uxtw #2
+		ldur q2, [x7,#-16]
+		dup v0.4s, w3
+		cmhs v1.4s, v0.4s, v1.4s
+		cmhs v2.4s, v0.4s, v2.4s
+		addv s1, v1.4s
+		addv s2, v2.4s
+		fmov w7, s1
+		fmov w8, s2
+		sub w2, w2, #4
+		sub w2, w2, w8
+		cmp w8, #0
+		csneg w2, w2, w7, ne
+		b LhitDone
+	LtinyHit:
+		cbz w2, LhitDone
+		ldr w5, [x0]
+		cmp w2, #2
+		b.lo Lone
+		ldr w6, [x0,#4]
+		cmp w5, w3
+		cset w5, ls
+		cmp w6, w3
+		cinc w5, w5, ls
+		cmp w2, #3
+		b.lo Ltwo
+		ldr w6, [x0,#8]
+		cmp w6, w3
+		cinc w5, w5, ls
+	Ltwo:
+		mov w2, w5
+		b LhitDone
+	Lone:
+		cmp w5, w3
+		cset w2, ls
+		b LhitDone

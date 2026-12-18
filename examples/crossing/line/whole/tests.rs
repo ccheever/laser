@@ -188,7 +188,15 @@ fn joins_forget_write_authority() {
 fn a_legal_destination_can_have_the_wrong_value() {
     let Some(t) = setup() else { return };
     t.write("line.lsrk", include_str!("edges/branched/pick.lsrk"));
+    let named = include_str!("edges/direct.lsrm")
+        .replace("w2", "parity")
+        .replace("\tentry:", "\tbind parity=w2\n\tentry:")
+        .replace(
+            "\t\tmov parity, #1",
+            "\t\tcomptime for bit in 1..>0:\n\t\t\tmov parity,#(bit)",
+        );
     for (file, body, ok) in [
+        ("named", named.as_str(), true),
         ("correct", include_str!("edges/direct.lsrm"), true),
         ("wrong", include_str!("edges/inverted.lsrm"), false),
     ] {
@@ -215,5 +223,57 @@ fn a_legal_destination_can_have_the_wrong_value() {
         if !ok {
             assert!(result.contains("machine entry rejected"), "{result}")
         }
+    }
+}
+
+#[test]
+fn symbolic_layout_reproduces_the_complete_linked_search() {
+    let Some(t) = setup() else { return };
+    t.write("control.S", include_str!("../gold/asm.S"));
+    t.write("main.c", "int main(void) {return 0;}");
+    t.run("clang", &["main.c", "control.S", "-o", "control"], true);
+    let link = [
+        "--symbol-prefix",
+        "gold_",
+        "--require-linked-entries",
+        "control",
+    ];
+    let compact = include_str!("hit-blocks.lsrm");
+    let result = inspect(&t, compact, true, &link);
+    for k in 3..=19 {
+        assert_eq!(result.matches(&format!("\"iteration\":{k},")).count(), 4);
+    }
+    let proof = || {
+        t.run(
+            LASER,
+            &["query", "entry", "line.lsrk", "body.lsrm", "--proof-input"],
+            true,
+        )
+    };
+    let first = proof();
+    t.write("body.lsrm", HIT);
+    assert_eq!(first, proof());
+    for (key, change, why) in [
+        ("step[*]", "step[18]", "dispatch"),
+        ("step[*]", "step[*],step[10]", "duplicate dispatch"),
+        (
+            "ldur end,[next",
+            "nop\n\t\t\t\tldur end,[next",
+            "nonuniform",
+        ),
+        ("\tLfound:", "\tnop\n\tLfound:", "nonuniform"),
+        (
+            "cmp end,position\n\t\t\tcsel",
+            "nop\n\t\t\tcmp end,position\n\t\t\tcsel",
+            "power of two",
+        ),
+        ("#(4<<k)", "#((4<<k)+1)", "iteration 19"),
+        ("target=x10", "target=w10", "caller integer register"),
+        ("28*stride(step,Lfound)", "2147483649", "displacement"),
+    ] {
+        let variant = compact.replace(key, change);
+        assert_ne!(variant, compact);
+        let msg = inspect(&t, &variant, false, &[]);
+        assert!(msg.contains(why), "{key} -> {change}: {msg}");
     }
 }

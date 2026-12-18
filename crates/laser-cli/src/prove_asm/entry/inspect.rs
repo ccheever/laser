@@ -143,15 +143,18 @@ fn report(args: &[String], json: bool) -> Result<String> {
             },
         );
         let line = row.line;
+        let iteration = row
+            .iteration
+            .map_or_else(|| "null".to_string(), |k| k.to_string());
         let edges = e.edges;
         let display = if json {
             format!(
-                r#"{{"line":{line},"instruction":{},"reads":{reads:?},"writes":{writes:?},"memory":{access},"edges":{edges:?},"dispatch":{dispatch}}}"#,
+                r#"{{"line":{line},"iteration":{iteration},"instruction":{},"reads":{reads:?},"writes":{writes:?},"memory":{access},"edges":{edges:?},"dispatch":{dispatch}}}"#,
                 jstr(&row.text)
             )
         } else {
             format!(
-                "{pc:4} {:08x} L{line} {}  {reads:?} -> {writes:?}  next {edges:?}  memory {access} dispatch {dispatch}",
+                "{pc:4} {:08x} L{line} iter={iteration} {}  {reads:?} -> {writes:?}  next {edges:?}  memory {access} dispatch {dispatch}",
                 words[pc], row.text
             )
         };

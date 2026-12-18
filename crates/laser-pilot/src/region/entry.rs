@@ -113,25 +113,26 @@ fn instruction(row: &str, pc: usize, labels: &Labels) -> Result<(Option<Op>, u32
 
 // @ref LLP 0049.019.003#revision — one physical layout for inspection
 // and proof. A proof request must still reject unsupported source.
+mod expand;
 pub mod inspect;
 
 struct Body<'a> {
     name: &'a str,
     align: u32,
     declared: &'a str,
-    rows: Vec<(usize, &'a str)>,
+    rows: Vec<expand::Line<'a>>,
     labels: Labels,
     padding: Vec<usize>,
 }
 impl<'a> Body<'a> {
     fn parse(src: &'a str, inspect: bool) -> Result<Self> {
         let mut lines = src.lines().enumerate().filter_map(|(i, s)| {
-            let s = s.split_once("//").map_or(s, |(s, _)| s).trim();
+            let s = s.split_once("//").map_or(s, |(s, _)| s).trim_end();
             (!s.is_empty()).then_some((i + 1, s))
         });
         let head = lines
             .next()
-            .and_then(|(_, s)| s.strip_suffix(':'))
+            .and_then(|(_, s)| s.trim_start().strip_suffix(':'))
             .unwrap_or("");
         let fields = head.split_whitespace().collect::<Vec<_>>();
         let ["machine", "arm64", name, "abi", "align", n] = fields.as_slice() else {
@@ -147,14 +148,16 @@ impl<'a> Body<'a> {
         }
         let declared = lines
             .next()
-            .and_then(|(_, s)| s.strip_prefix("clobber "))
+            .and_then(|(_, s)| s.trim_start().strip_prefix("clobber "))
             .ok_or("expected clobber xN, ...")?;
         let mut labels = Labels::new();
         let mut rows = Vec::new();
         let mut padding = Vec::new();
-        for (line, row) in lines {
+        for raw in expand::prepare(lines)? {
+            let line = raw.line;
+            let row = raw.text.as_str();
             if let Some(label) = row.strip_suffix(':') {
-                if !identifier(label) || labels.insert(label.into(), rows.len()).is_some() {
+                if labels.insert(label.into(), rows.len()).is_some() {
                     return Err(format!("line {line}: invalid or repeated entry label"));
                 }
             } else if let Some(n) = row.strip_prefix("align ") {
@@ -168,10 +171,14 @@ impl<'a> Body<'a> {
                     .ok_or_else(|| format!("line {line}: alignment must divide entry alignment"))?;
                 while rows.len() % (n as usize / 4) != 0 {
                     padding.push(rows.len());
-                    rows.push((line, "nop"));
+                    rows.push(expand::Line {
+                        line,
+                        text: "nop".into(),
+                        at: raw.at,
+                    });
                 }
             } else {
-                rows.push((line, row));
+                rows.push(raw);
             }
         }
         let n = rows.len();
@@ -183,6 +190,22 @@ impl<'a> Body<'a> {
             return Err(format!(
                 "expected entry: at start, 1–{max} instructions, no trailing labels"
             ));
+        }
+        let mut remaining = 262144usize;
+        for row in &mut rows {
+            if let Some((var, _)) = row.at
+                && (labels.contains_key(var)
+                    || labels
+                        .range(format!("{var}[")..)
+                        .next()
+                        .is_some_and(|(label, _)| label.starts_with(&format!("{var}["))))
+            {
+                return Err(format!("iteration shadows machine label {var}"));
+            }
+            row.resolve(&labels)?;
+            remaining = remaining
+                .checked_sub(row.text.len() + 1)
+                .ok_or("resolved entry exceeds 256 KiB")?;
         }
         Ok(Self {
             name,
@@ -222,7 +245,9 @@ impl Entry {
         let mut words = Vec::new();
         let mut authored = Vec::new();
         let mut stores = Vec::new();
-        for (pc, (line, row)) in rows.into_iter().enumerate() {
+        for (pc, raw) in rows.into_iter().enumerate() {
+            let line = raw.line;
+            let row = raw.text.as_str();
             let err = |e: String| format!("machine line {line}: {e}");
             let (op, word, operands) = instruction(row, pc, &labels).map_err(err)?;
             if let Some(Op::Memory(m)) = op
