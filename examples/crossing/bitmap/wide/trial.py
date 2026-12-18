@@ -26,7 +26,7 @@ def variant(name):
     if name in ("early", "gold"):
         return src
     # Keep each pinned schedule readable in K. Substitute only the step.
-    step = "byte" if name == "byte" else "wide"
+    step = name if name in ("byte", "front") else "wide"
     src = src[:src.index("fn pair(")] + (HERE/(step+".lsrk.in")).read_text() + "\n" + src[src.index("// Combining"):]
     if name == "short":
         return change(src, "16376", "120")

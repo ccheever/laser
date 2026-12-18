@@ -159,8 +159,8 @@ again against the same authored K body. Both examples keep `v1`
 and `v2` for the common constants. A binding maps whole registers
 simultaneously. For example `bind swap(v0=v1,v1=v0)` exchanges both
 D lanes. The original must be an unattributed private Arm64 inline
-block without word pins. The banks are `v0` through `v7` and `x0`
-through `x15`. Every occupied register keeps its own slot unless
+block without word pins. The banks are `v0` through `v7`, `v16` through `v31`
+and `x0` through `x15`. Every occupied register keeps its own slot unless
 explicitly rebound. A move onto an unmoved slot is rejected.
 
 To build Bound, copy `entry.lsrk` and `bound.in` into a fresh directory,
@@ -256,3 +256,57 @@ preparation and can be repeated against a local build. It checks
 both exported symbols before dead stripping and the demanded
 entries across all eight layouts. The [assessment](../../../../llp/0049.016.005-inline-edges.rfc.md#assessment)
 explains the size and timing tradeoffs.
+
+## Holding eight results at once
+
+[The live source](bank/live.in) binds the same checked operation
+to eight physical destinations and writes the results together.
+The constants occupy two more registers. [The trial](bank.py)
+varies the destination list, store position and use of slice
+windows. [The probe](probe/results.csv) uses hand assembly only.
+Keep the two comparisons separate. To repeat locally with the setup
+above, run each timing command separately with an idle machine.
+
+```sh
+python3 -B bank.py probe prepare "$work/probe"
+python3 -B bank.py probe measure "$work/probe"
+python3 -B bank.py probe report "$work/probe"
+python3 -B bank.py trial prepare "$work/bank"
+python3 -B bank.py trial measure "$work/bank"
+python3 -B bank.py trial report "$work/bank"
+```
+
+Use `python3 -B bank.py probe report probe` and
+`python3 -B bank.py trial report bank` to replay the archived data.
+`a_over_b` divides time for the first named arm by the second.
+`repeat` calls the exact same symbol as `reuse` or `live`.
+The [matched Rust control](bank.rs) uses the same 8/4/2-word
+cleanup options as K. All paths require disjoint buffers. Check
+[the linked instructions](bank/first0.txt), [symbol spans](bank/linked.csv)
+and [loop counts](bank/placement.txt) alongside [the results](bank/results.csv).
+The driver varies both pointers over four offsets apiece just
+before a 16 KiB boundary and, for the trial, again near array starts.
+
+Three extra inspections were outside the timed set.
+
+* For [six destinations](bank/six.txt), generate `program("late")`.
+  Use `tail_pair` for `vb` and `next_tail` for `wb`. Follow `checked`
+  with the default `laser_` prefix and `--require-object-leaf entry.apply`.
+  The cleanup reuses the same words. Link with `check.c`.
+* For [the framed client](bank/framed.txt), use `program("live")`,
+  `frame.in` as the entry, `frame_` as prefix and `entry.unpack` for
+  both requests. Link with `frame.c`. In each case check the completed
+  executable with `--require-linked-entries` and run it.
+* To repeat [the other Clang build](bank/apple.txt), set `here=$PWD`
+  here, then run the following in the local `$work/bank/live/native`.
+
+```sh
+/usr/bin/clang -I. -O2 -Dlaser_apply=live_apply -c "$here/check.c" -o "$work/check.o"
+/usr/bin/clang -std=c11 -O3 -fno-strict-aliasing -ffp-contract=off -fno-fast-math \
+    -flto -Werror=unknown-attributes ops.c entry.c "$work/check.o" -o "$work/second"
+"$work/second"
+llvm-objdump -d --disassemble-symbols=_live_apply "$work/second"
+```
+
+See [the assessment](../../../../llp/0049.016.006-vector-bank.rfc.md#assessment)
+for what the checks and measurements establish.

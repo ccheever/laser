@@ -108,7 +108,8 @@ Use at most 64 instructions. `query machine` shows the expected words.
   two distinct registers of the same class. There is no writeback.
   Either integer destination may replace the base on the last load.
   See [words.lsrk](../ibex3/bytecode/words.lsrk).
-- Use v0 through v7 for `cnt`, `orr`, `bic`, `eor` and wrapping `add` on sixteen bytes.
+- Use v0–7 and v16–31 for `cnt`, `orr`, `bic`, `eor` and wrapping `add` on sixteen bytes.
+  All views of v8–15 are reserved. See the [ten live vectors](../crossing/bitmap/wide/front.lsrk.in).
   `umov x3, v5.d[1]` selects the high 64 bits of a full vector. Use
   `d[0]` for the low word. The proof path supports these projections
   on loaded values, OR, exclusive OR and bit clear. Both sources must
@@ -144,7 +145,7 @@ fn low_bits(word:u64) -> u64:
 
 Supply the whole map or omit it. View bases and scalar inputs may
 use distinct registers x0 through x15. Blocks can also place u64
-parameters in the D lanes of v0 through v7. Both lanes of every
+parameters in the D lanes of v0–7 and v16–31. Both lanes of every
 input vector must be present exactly once. The output can reuse
 an input. A write through the w or x name of a view base ends
 that register's permission to address memory. The compiler still arranges

@@ -1,0 +1,110 @@
+
+test:	file format mach-o arm64
+
+Disassembly of section __TEXT,__text:
+
+00000001000009b0 <_laser_apply>:
+1000009b0: 52800008    	mov	w8, #0x0                ; =0
+1000009b4: 6b03003f    	cmp	w1, w3
+1000009b8: 54000a61    	b.ne	0x100000b04 <_laser_apply+0x154>
+1000009bc: 37000a41    	tbnz	w1, #0x0, 0x100000b04 <_laser_apply+0x154>
+1000009c0: 4e080c81    	dup.2d	v1, x4
+1000009c4: 4e080ca2    	dup.2d	v2, x5
+1000009c8: 7100403f    	cmp	w1, #0x10
+1000009cc: 540004e3    	b.lo	0x100000a68 <_laser_apply+0xb8>
+1000009d0: 91010008    	add	x8, x0, #0x40
+1000009d4: 9101004a    	add	x10, x2, #0x40
+1000009d8: aa0103e9    	mov	x9, x1
+1000009dc: ad7e0d00    	ldp	q0, q3, [x8, #-0x40]
+1000009e0: 4ea18400    	add.4s	v0, v0, v1
+1000009e4: 6e221c00    	eor.16b	v0, v0, v2
+1000009e8: 4ea18463    	add.4s	v3, v3, v1
+1000009ec: 6e221c63    	eor.16b	v3, v3, v2
+1000009f0: ad7f1504    	ldp	q4, q5, [x8, #-0x20]
+1000009f4: 4ea18484    	add.4s	v4, v4, v1
+1000009f8: 6e221c84    	eor.16b	v4, v4, v2
+1000009fc: 4ea41c90    	mov.16b	v16, v4
+100000a00: 4ea184a5    	add.4s	v5, v5, v1
+100000a04: 6e221ca5    	eor.16b	v5, v5, v2
+100000a08: 4ea51cb1    	mov.16b	v17, v5
+100000a0c: ad401d06    	ldp	q6, q7, [x8]
+100000a10: 4ea184c6    	add.4s	v6, v6, v1
+100000a14: 6e221cc6    	eor.16b	v6, v6, v2
+100000a18: 4ea184e7    	add.4s	v7, v7, v1
+100000a1c: 6e221ce7    	eor.16b	v7, v7, v2
+100000a20: ad411504    	ldp	q4, q5, [x8, #0x20]
+100000a24: 4ea18484    	add.4s	v4, v4, v1
+100000a28: 6e221c84    	eor.16b	v4, v4, v2
+100000a2c: 4ea184a5    	add.4s	v5, v5, v1
+100000a30: 6e221ca5    	eor.16b	v5, v5, v2
+100000a34: ad3e0d40    	stp	q0, q3, [x10, #-0x40]
+100000a38: ad3f4550    	stp	q16, q17, [x10, #-0x20]
+100000a3c: ad001d46    	stp	q6, q7, [x10]
+100000a40: ad011544    	stp	q4, q5, [x10, #0x20]
+100000a44: 51004129    	sub	w9, w9, #0x10
+100000a48: 91020108    	add	x8, x8, #0x80
+100000a4c: 9102014a    	add	x10, x10, #0x80
+100000a50: 71003d3f    	cmp	w9, #0xf
+100000a54: 54fffc48    	b.hi	0x1000009dc <_laser_apply+0x2c>
+100000a58: 121c6c28    	and	w8, w1, #0xfffffff0
+100000a5c: 7100213f    	cmp	w9, #0x8
+100000a60: 540000c2    	b.hs	0x100000a78 <_laser_apply+0xc8>
+100000a64: 1400001d    	b	0x100000ad8 <_laser_apply+0x128>
+100000a68: 52800008    	mov	w8, #0x0                ; =0
+100000a6c: aa0103e9    	mov	x9, x1
+100000a70: 7100213f    	cmp	w9, #0x8
+100000a74: 54000323    	b.lo	0x100000ad8 <_laser_apply+0x128>
+100000a78: d37d7d09    	ubfiz	x9, x8, #3, #32
+100000a7c: 3ce96806    	ldr	q6, [x0, x9]
+100000a80: 4ea184c6    	add.4s	v6, v6, v1
+100000a84: 6e221cc6    	eor.16b	v6, v6, v2
+100000a88: 321f010a    	orr	w10, w8, #0x2
+100000a8c: d37d7d4a    	ubfiz	x10, x10, #3, #32
+100000a90: 3cea6807    	ldr	q7, [x0, x10]
+100000a94: 4ea184e7    	add.4s	v7, v7, v1
+100000a98: 6e221ce7    	eor.16b	v7, v7, v2
+100000a9c: 3ca96846    	str	q6, [x2, x9]
+100000aa0: 3caa6847    	str	q7, [x2, x10]
+100000aa4: 321e0109    	orr	w9, w8, #0x4
+100000aa8: d37d7d29    	ubfiz	x9, x9, #3, #32
+100000aac: 3ce96806    	ldr	q6, [x0, x9]
+100000ab0: 4ea184c6    	add.4s	v6, v6, v1
+100000ab4: 6e221cc6    	eor.16b	v6, v6, v2
+100000ab8: 321f050a    	orr	w10, w8, #0x6
+100000abc: d37d7d4a    	ubfiz	x10, x10, #3, #32
+100000ac0: 3cea6807    	ldr	q7, [x0, x10]
+100000ac4: 4ea184e7    	add.4s	v7, v7, v1
+100000ac8: 6e221ce7    	eor.16b	v7, v7, v2
+100000acc: 3ca96846    	str	q6, [x2, x9]
+100000ad0: 3caa6847    	str	q7, [x2, x10]
+100000ad4: 321d0108    	orr	w8, w8, #0x8
+100000ad8: 4b080029    	sub	w9, w1, w8
+100000adc: 7100113f    	cmp	w9, #0x4
+100000ae0: 54000182    	b.hs	0x100000b10 <_laser_apply+0x160>
+100000ae4: 7100093f    	cmp	w9, #0x2
+100000ae8: 540000e3    	b.lo	0x100000b04 <_laser_apply+0x154>
+100000aec: d37d7d09    	ubfiz	x9, x8, #3, #32
+100000af0: 3ce96806    	ldr	q6, [x0, x9]
+100000af4: 4ea184c6    	add.4s	v6, v6, v1
+100000af8: 6e221cc6    	eor.16b	v6, v6, v2
+100000afc: 3ca96846    	str	q6, [x2, x9]
+100000b00: 11000908    	add	w8, w8, #0x2
+100000b04: b90000c8    	str	w8, [x6]
+100000b08: 52800000    	mov	w0, #0x0                ; =0
+100000b0c: d65f03c0    	ret
+100000b10: d37d7d09    	ubfiz	x9, x8, #3, #32
+100000b14: 3ce96806    	ldr	q6, [x0, x9]
+100000b18: 4ea184c6    	add.4s	v6, v6, v1
+100000b1c: 6e221cc6    	eor.16b	v6, v6, v2
+100000b20: 1100090a    	add	w10, w8, #0x2
+100000b24: d37d7d4a    	ubfiz	x10, x10, #3, #32
+100000b28: 3cea6807    	ldr	q7, [x0, x10]
+100000b2c: 4ea184e7    	add.4s	v7, v7, v1
+100000b30: 6e221ce7    	eor.16b	v7, v7, v2
+100000b34: 3ca96846    	str	q6, [x2, x9]
+100000b38: 3caa6847    	str	q7, [x2, x10]
+100000b3c: 11001108    	add	w8, w8, #0x4
+100000b40: 4b080029    	sub	w9, w1, w8
+100000b44: 7100093f    	cmp	w9, #0x2
+100000b48: 54fffd22    	b.hs	0x100000aec <_laser_apply+0x13c>
+100000b4c: 17ffffee    	b	0x100000b04 <_laser_apply+0x154>

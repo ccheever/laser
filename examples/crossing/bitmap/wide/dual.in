@@ -1,0 +1,37 @@
+pub fn scan(a:Slice[u64],b:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  requires a.len==b.len
+  requires a.len%4==0
+  if a.len==4: return odd(a:,b:)
+  let len=a.len-a.len%16
+  let first=a.take(len)
+  let second=b.take(len)
+  var i:u32=0
+  var answer:u64=0
+  while i<len:
+    invariant i<=len
+    var n=len-i
+    // 1023 steps contribute at most 1023 * 4 * 2 * 8 = 65472 to each halfword.
+    if n>16368: n=16368
+    let left=first.tail(i).take(n)
+    let right=second.tail(i).take(n)
+    var w:u64=0
+    var x:u64=0
+    var y:u64=0
+    var z:u64=0
+    for j in blocks(left.len,16):
+      let l=left.tail(j).take(16)
+      let r=right.tail(j).take(16)
+      let half=pair(w:,x:,y:,z:,a:l.take(8),b:r.take(8))
+      let next=pair(w:half.w,x:half.x,y:half.y,z:half.z,a:l.tail(8),b:r.tail(8))
+      w=next.w
+      x=next.x
+      y=next.y
+      z=next.z
+    answer=answer+%total(w:,x:,y:,z:)
+    i=i+%n
+  let remaining=a.len-len
+  for offset in blocks(remaining,4):
+    answer=answer+%odd(a:a.tail(len+offset),b:b.tail(len+offset))
+  return answer

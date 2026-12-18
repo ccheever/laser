@@ -116,3 +116,53 @@ body and calling overhead. It cannot separate those costs.
 [Addresses](aligned.txt) are listed in link order. In the first
 order they refer to early K, serial K, early Rust, serial Rust
 and tuned Rust. Reverse those columns in the last order.
+
+## Register pressure and reduction depth
+
+These [follow-ups](../../../../llp/0049.016.006-vector-bank.rfc.md#assessment)
+use the same setup, with no libyuv dependency. Keep Lean on PATH
+for the concrete counterexample. Use fresh directories, one timer
+at a time. To replay the original measurements without compiling,
+pass `front`, `dual` or `four` as the directory to the corresponding
+`report` command.
+
+```sh
+python3 -B front.py prepare "$work/front"
+python3 -B front.py measure "$work/front"
+python3 -B front.py report "$work/front"
+python3 -B front.py --dual prepare "$work/dual"
+python3 -B front.py --dual measure "$work/dual"
+python3 -B front.py --dual report "$work/dual"
+python3 -B front.py --four prepare "$work/four"
+python3 -B front.py --four measure "$work/four"
+python3 -B front.py --four report "$work/four"
+```
+
+* [Front](front.lsrk.in) reads both 64-byte spans before computing.
+  Preparation compares the entire entry with Wide outside the 16
+  requested instructions. It also evaluates a wrong program in Lean.
+  Reusing two input registers too early loses a single set bit.
+* [Dual](dual.in) runs the original `pair` twice with a dependency
+  between calls. [Four](four.in) instead binds `more_pair` and
+  `more_total` with `v0=v16,v1=v17`, then sums both results after
+  each batch. Both stop at 1,023 steps. The shared bound permits a
+  direct comparison. [Matching Rust](chains.rs.in) uses the same
+  byte groupings and reduction interval. [Tuned Rust](../rust.rs)
+  keeps its independently chosen grouping.
+* `dual` and `four` time the exported checked scan directly. The
+  `wrapper` arm calls `pixels.different` for Dual. The harness
+  checks the linked branch target. For both direct entries, the
+  compiler demands a leaf and checks its linked bytes on the first
+  image. The experiment separately checks both instruction sequences
+  inside the 41-word loop and compares object and linked words for
+  every placement. The compiler's multi-packet demand refuses this
+  nested loop. These inspections do not certify its trip count.
+
+Each report gives time ratios, paired 95% bootstrap intervals and
+four placement medians. `repeat` duplicates the first function.
+Use comparisons within a run. Each directory holds raw timings,
+span and image digests, placement records, a representative listing
+and [Front](front/results.txt), [Dual](dual/results.txt) or
+[Four](four/results.txt) results. The block proofs cover the selected
+operations. The tests exercise the whole function. These variants
+have no new whole-application theorem.

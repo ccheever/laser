@@ -50,7 +50,7 @@ impl ModularLanes {
         (self.dst, [self.left, self.right])
     }
 
-    pub(super) fn remap(self, bank: &[usize; 8]) -> Self {
+    pub(super) fn remap(self, bank: &[usize; 32]) -> Self {
         Self {
             dst: bank[self.dst],
             left: bank[self.left],

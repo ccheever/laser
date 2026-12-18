@@ -2,7 +2,7 @@
 //! snapshot. Only this module can construct the token for word emission.
 use super::{portable, validate};
 use laser_ir::{IrModule, IrStmt};
-use laser_syntax::compact::AsmVariant;
+use laser_syntax::compact::{AsmVariant, MachineLocation};
 use laser_verify::BoundModule;
 use std::collections::{BTreeMap, BTreeSet};
 mod regroup;
@@ -429,11 +429,19 @@ impl<'a> Proved<'a> {
                 .map(|p| (p.unit, p.bytes))
                 .collect::<Vec<_>>();
             let k = portable::extract(f, leaf, row).map_err(|e| format!("{name}: {e}"))?;
-            let inputs = leaf
-                .input_registers()
-                .iter()
-                .map(|r| r.proof_code())
-                .collect::<Vec<_>>();
+            // @ref LLP 0049.016.006#revision — distinct physical locations
+            // must remain distinct across the untyped Lean packet boundary.
+            let codes_for = |registers: &[MachineLocation]| {
+                registers
+                    .iter()
+                    .map(|&r| {
+                        r.admissible()
+                            .then(|| r.proof_code())
+                            .ok_or("bad register location")
+                    })
+                    .collect::<Result<Vec<_>, _>>()
+            };
+            let inputs = codes_for(leaf.input_registers())?;
             let outputs = match row {
                 Some(row) => row
                     .fields
@@ -446,7 +454,7 @@ impl<'a> Proved<'a> {
                     .collect::<Result<Vec<_>, _>>()?,
                 None => leaf.output_registers().to_vec(),
             };
-            let codes = outputs.iter().map(|r| r.proof_code()).collect::<Vec<_>>();
+            let codes = codes_for(&outputs)?;
             let destination = leaf.stores().map_or_else(
                 || "none".into(),
                 |s| format!("some ({}, {})", s.base, s.count),
@@ -477,16 +485,22 @@ impl<'a> Proved<'a> {
             }
             let (mut x, mut v) = (0u32, 0u32);
             for reg in leaf.writes() {
-                let (mask, index, bound) = if let Some(n) = reg.strip_prefix('x') {
-                    (&mut x, n, 16)
+                let (mask, place) = if let Some(n) = reg.strip_prefix('x') {
+                    (
+                        &mut x,
+                        MachineLocation::X(n.parse().map_err(|_| "bad X clobber")?),
+                    )
                 } else {
-                    (&mut v, reg.strip_prefix('v').ok_or("unknown clobber")?, 8)
+                    let n = reg.strip_prefix('v').ok_or("unknown clobber")?;
+                    (
+                        &mut v,
+                        MachineLocation::Lane(n.parse().map_err(|_| "bad V clobber")?, 0),
+                    )
                 };
-                let n = index
-                    .parse::<u32>()
-                    .ok()
-                    .filter(|n| *n < bound)
-                    .ok_or("bad register")?;
+                if !place.admissible() {
+                    return Err("bad register".into());
+                }
+                let (MachineLocation::X(n) | MachineLocation::Lane(n, _)) = place;
                 *mask |= 1 << n;
             }
             let words = leaf.code().iter().map(|item| item.1).collect::<Vec<_>>();

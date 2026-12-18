@@ -421,14 +421,24 @@ structure File where
   readsFlags : Bool := false
   flags : Option (Bool × Value × Value × Value) := none
 
-def File.put (s : File) (d : Nat) (a : Value) : File :=
-  {s with x := fun i => if i == d then some a else s.x i
-          base := fun i => if i == d then none else s.base i
-          xWrites := s.xWrites ||| (1 <<< d)}
+-- @ref LLP 0049.016.006#revision — classify by the decoded operand.
+-- A vector extraction writes X, even when the result is never read.
+def volatileV (r : Nat) : Bool := r < 8 || (16 ≤ r && r < 32)
 
-def File.putV (s : File) (d : Nat) (a : VectorValue) : File :=
-  {s with v := fun i => if i == d then some a else s.v i
-          vWrites := s.vWrites ||| (1 <<< d)}
+def locationOK (r : Nat) : Bool := r < 16 || volatileV ((r-16)/2)
+
+def File.put (s : File) (d : Nat) (a : Value) : Option File := do
+  guard (d < 16)
+  return {s with
+    x := fun i => if i == d then some a else s.x i
+    base := fun i => if i == d then none else s.base i
+    xWrites := s.xWrites ||| (1 <<< d)}
+
+def File.putV (s : File) (d : Nat) (a : VectorValue) : Option File := do
+  guard (volatileV d)
+  return {s with
+    v := fun i => if i == d then some a else s.v i
+    vWrites := s.vWrites ||| (1 <<< d)}
 
 -- Decode from bits, ignoring the requested mnemonic. Only model the
 -- shapes admitted here. Registers are read before any aliased write.
@@ -443,24 +453,24 @@ def File.load (s : File) (n chunk count : Nat) : Option (Nat × File) := do
 
 def vectorStep (s : File) (w d n m : Nat) : Option File := do
   if w &&& 0xffc00000 == 0x3dc00000 then
-    guard (d < 8)
     let (lo, t) ← s.load n ((w >>> 10) % 4096) 1
-    return t.putV d (.full (.word lo) (.word (lo+1)))
+    return ← t.putV d (.full (.word lo) (.word (lo+1)))
+  guard (volatileV n)
   let v ← s.v n
   let mov := w &&& 0xfffffc00
   if mov == 0x0e043c00 then
     let .single r := v | none
-    return s.put d r
+    return ← s.put d r
   if mov == 0x4e083c00 then
-    if let .double r := v then return s.put d r
+    if let .double r := v then return ← s.put d r
   if mov == 0x4e083c00 || mov == 0x4e183c00 then
     let .full a b := v | none
     let x := if mov == 0x4e083c00 then a else b
-    return s.put d (x.scalar?.getD (.packed x))
+    return ← s.put d (x.scalar?.getD (.packed x))
   if w &&& 0xfffffc00 == 0x0e023c00 then
     match v with
-    | .half h => return s.put d h
-    | .full x _ => return s.put d (.halfLane x)
+    | .half h => return ← s.put d h
+    | .full x _ => return ← s.put d (.halfLane x)
     | _ => none
   if w &&& 0xffe1fc00 == 0x0e013c00 then
     let i := m / 2
@@ -468,15 +478,14 @@ def vectorStep (s : File) (w d n m : Nat) : Option File := do
     | .single _ | .double _ => none
     | .low a =>
       guard (i == 0)
-      return s.put d a
+      return ← s.put d a
     | .half a =>
       guard (i < 2)
-      return s.put d (.byte a i)
+      return ← s.put d (.byte a i)
     | .full a b =>
       let x := if i < 8 then a else b
-      if let some y := x.scalar? then return s.put d (.byte y (i % 8))
-      return s.put d (.readLane x (i % 8))
-  guard (d < 8)
+      if let some y := x.scalar? then return ← s.put d (.byte y (i % 8))
+      return ← s.put d (.readLane x (i % 8))
   let .full a b := v | none
   let op := w &&& 0xffe0fc00
   -- @ref LLP 0046.036#proposal — decode only the full-width register forms.
@@ -490,8 +499,9 @@ def vectorStep (s : File) (w d n m : Nat) : Option File := do
     | 0x4ee08400 => some (Lanes.wide 8)
     | _ => none
   if let some f := combine then
+    guard (volatileV m)
     let .full c e ← s.v m | none
-    return s.putV d (.full (f a c) (f b e))
+    return ← s.putV d (.full (f a c) (f b e))
   -- Decode Q, U, size and opcode, ignoring only the two register fields.
   let pair := match mov with
     | 0x6e202800 | 0x6e206800 => some 1
@@ -500,19 +510,20 @@ def vectorStep (s : File) (w d n m : Nat) : Option File := do
     | _ => none
   if let some k := pair then
     if mov &&& 0x4000 != 0 then
+      guard (volatileV d)
       let .full c e ← s.v d | none
-      return s.putV d (.full (.wide (2*k) c (.pairs k a)) (.wide (2*k) e (.pairs k b)))
-    return s.putV d (.full (.pairs k a) (.pairs k b))
+      return ← s.putV d (.full (.wide (2*k) c (.pairs k a)) (.wide (2*k) e (.pairs k b)))
+    return ← s.putV d (.full (.pairs k a) (.pairs k b))
   match mov with
-  | 0x6e703800 => return s.putV d (.single (.wideReduce 2 a b))
-  | 0x6eb03800 => return s.putV d (.double (.wideReduce 4 a b))
-  | 0x4e205800 => return s.putV d (.full (.count a) (.count b))
-  | 0x4e31b800 => return s.putV d (.low (.reduce 8 a b))
-  | 0x6e303800 => return s.putV d (.half (.reduce 16 a b))
+  | 0x6e703800 => return ← s.putV d (.single (.wideReduce 2 a b))
+  | 0x6eb03800 => return ← s.putV d (.double (.wideReduce 4 a b))
+  | 0x4e205800 => return ← s.putV d (.full (.count a) (.count b))
+  | 0x4e31b800 => return ← s.putV d (.low (.reduce 8 a b))
+  | 0x6e303800 => return ← s.putV d (.half (.reduce 16 a b))
   | 0x6e30a800 =>
     match a.scalar?, b.scalar? with
-    | some x, some y => return s.putV d (.low (.maximum x y))
-    | _, _ => return s.putV d (.low (.maxBytes a b))
+    | some x, some y => return ← s.putV d (.low (.maximum x y))
+    | _, _ => return ← s.putV d (.low (.maxBytes a b))
   | _ => none
 
 def select (s : File) (cc : Nat) (yes no : Value) : Option Value := do
@@ -534,46 +545,46 @@ def pairStep (s : File) (w d n : Nat) (vector : Bool) : Option File := do
   guard (d != e)
   let imm := (w >>> 15) % 128
   if vector then
-    guard (d < 8 && e < 8 && imm ≤ 2)
+    guard (imm ≤ 2)
     let (i, t) ← s.load n imm 2
     let a := VectorValue.full (.word i) (.word (i+1))
     let b := VectorValue.full (.word (i+2)) (.word (i+3))
-    return (t.putV d a).putV e b
+    return ← (← t.putV d a).putV e b
   guard (d < 16 && e < 16 && imm ≤ 6 && imm % 2 == 0)
   let (i, t) ← s.load n (imm / 2) 1
-  return (t.put d (.input i)).put e (.input (i+1))
+  return ← (← t.put d (.input i)).put e (.input (i+1))
 
 def step (s : File) (w : Nat) : Option File := do
   let d := w % 32
   let n := (w >>> 5) % 32
   let m := (w >>> 16) % 32
-  guard (w < 2^32 && d < 16)
+  guard (w < 2^32)
   let pair := w &&& 0xffc00000
   if pair == 0xad400000 || pair == 0xa9400000 then
     return ← pairStep s w d n (pair == 0xad400000)
   if [0x3d,0x4e,0x6e,0x0e].contains (w >>> 24) then
     return ← vectorStep s w d n m
   let a ← s.x n
-  if w &&& 0xfffffc00 == 0xdac00c00 then return s.put d (.reverse a)
+  if w &&& 0xfffffc00 == 0xdac00c00 then return ← s.put d (.reverse a)
   let k := (w >>> 10) % 64
   if w &&& 0xffc00000 == 0xd3400000 then
     let r := (w >>> 16) % 64
-    if k == 63 then return s.put d (.right a r)
-    if r == k+1 then return s.put d (.left a (64-r))
+    if k == 63 then return ← s.put d (.right a r)
+    if r == k+1 then return ← s.put d (.left a (64-r))
     guard (r ≤ k)
     let v := if r == 0 then a else Value.right a r
-    return s.put d (.alu .band v (.num (2^(k+1-r)-1)))
+    return ← s.put d (.alu .band v (.num (2^(k+1-r)-1)))
   if w &&& 0xffe00000 == 0x93c00000 && n == m then
-    return s.put d (.rotate a k)
+    return ← s.put d (.rotate a k)
   let b ← s.x m
   if w &&& 0xffe00c00 == 0x9a800000 then
-    return {(s.put d (← select s ((w >>> 12) % 16) a b)) with readsFlags := true}
+    return {(← s.put d (← select s ((w >>> 12) % 16) a b)) with readsFlags := true}
   let op := w &&& 0xffe0fc00
   if op == 0xab000000 || op == 0xeb000000 then
     let add := op == 0xab000000
     let r := Value.alu (if add then .add else .sub) a b
-    return {(s.put d r) with flags := some (add, a, b, r)}
-  if op == 0x8a200000 then return s.put d (.clear a b)
+    return {(← s.put d r) with flags := some (add, a, b, r)}
+  if op == 0x8a200000 then return ← s.put d (.clear a b)
   let kind ← match op with
     | 0x8b000000 => some Op.add
     | 0xcb000000 => some Op.sub
@@ -582,13 +593,13 @@ def step (s : File) (w : Nat) : Option File := do
     | 0xca000000 => some Op.xor
     | 0x9b007c00 => some Op.mul
     | _ => none
-  return s.put d (.alu kind a b)
+  return ← s.put d (.alu kind a b)
 
 -- @ref LLP 0046.034#revision — X and V have disjoint codes.
 -- A byte-wise computation is not generally a word computation.
 def File.output (s : File) (r : Nat) : Option Value := do
   if r < 16 then return ← s.x r
-  guard (r < 32)
+  guard (locationOK r)
   let .full lo hi ← s.v ((r-16)/2) | none
   let x := if r%2 == 0 then lo else hi
   return x.scalar?.getD (.packed x)
@@ -607,7 +618,7 @@ def storeMask (base : Nat) (outputs : List Nat) (mask w : Nat) : Option Nat := d
   let i := if vector then 2*scaled else scaled
   let source := fun (r : Nat) => do
     if vector then
-      guard (r < 8)
+      guard (volatileV r)
       return [16+2*r, 17+2*r]
     guard (r < 16)
     return [r]
@@ -637,7 +648,8 @@ def machine (p : Program) : Option (List Value) := do
   guard (1 ≤ p.arity && p.arity ≤ 8 && p.outputs.length == p.arity)
   guard (p.arity > 1 || p.outputs.all (· < 16))
   guard (p.stores.isSome || decide p.outputs.Nodup)
-  guard (validLayout p && p.registers.all (· < 32) && decide p.registers.Nodup)
+  guard (validLayout p && p.registers.all locationOK && decide p.registers.Nodup)
+  guard (p.outputs.all locationOK)
   let mut s : File := {}
   let mut expected := 0
   let mut first := 0

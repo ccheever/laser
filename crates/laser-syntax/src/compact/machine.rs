@@ -25,6 +25,15 @@ pub enum MachineLocation {
     Lane(usize, usize),
 }
 impl MachineLocation {
+    // @ref LLP 0049.016.006#revision — check before assigning lane codes.
+    // In particular, an invalid X16 would collide with V0.d[0].
+    pub fn admissible(self) -> bool {
+        match self {
+            Self::X(x) => x < 16,
+            Self::Lane(v, i) => matches!(v, 0..=7 | 16..=31) && i < 2,
+        }
+    }
+
     pub fn proof_code(self) -> usize {
         match self {
             Self::X(r) => r,
@@ -83,7 +92,7 @@ enum Producer {
 struct State<'a> {
     registers: &'a Registers,
     integer: [bool; 16],
-    vector: [Vector; 8],
+    vector: [Vector; 32],
     chunks: [u8; 6],
     leaf: MachineLeaf,
 }
@@ -111,7 +120,14 @@ fn reg(arg: &str, class: char, suffix: &str) -> Result<usize> {
         .strip_prefix(class)
         .and_then(|s| s.strip_suffix(suffix))
         .ok_or_else(|| format!("expected a {class} register with shape {suffix}"))?;
-    number(id, if matches!(class, 'x' | 'w') { 16 } else { 8 })
+    if matches!(class, 'x' | 'w') {
+        return number(id, 16);
+    }
+    let n = number(id, 32)?;
+    if !MachineLocation::Lane(n, 0).admissible() {
+        return Err("expected vector register in 0..8 or 16..32".into());
+    }
+    Ok(n)
 }
 
 fn location<'a>(register: &str, ops: &'a [&'a str]) -> Result<(MachineLocation, &'a [&'a str])> {
@@ -382,11 +398,15 @@ impl State<'_> {
             ("add", [d, a, b]) if d.starts_with('v') => {
                 let add = super::ModularLanes::parse(op, d, a, b)?;
                 let (d, [a, b]) = add.registers();
-                if !add.full() || [d, a, b].iter().any(|&r| r >= self.vector.len()) {
-                    return Err("expected full vector ADD with v0..v7".into());
+                let legal = |r| MachineLocation::Lane(r, 0).admissible();
+                if !add.full() || ![d, a, b].into_iter().all(legal) {
+                    return Err("expected full vector ADD with v0..v7 or v16..v31".into());
                 }
                 let add = add.remap(&self.registers.v);
                 let (d, [a, b]) = add.registers();
+                if ![d, a, b].into_iter().all(legal) {
+                    return Err("invalid vector ADD binding".into());
+                }
                 if self.vector[a] != Vector::Bytes || self.vector[b] != Vector::Bytes {
                     return Err("need 16 initialized byte lanes".into());
                 }
@@ -745,7 +765,7 @@ impl MachineLeaf {
         let mut state = State {
             registers,
             integer: [false; 16],
-            vector: [Vector::Empty; 8],
+            vector: [Vector::Empty; 32],
             chunks: [0; 6],
             leaf: Self {
                 code: vec![],
@@ -868,6 +888,15 @@ fn full_add_only() {
         let leaf = parse(&format!("\"{ins}\"")).unwrap();
         assert_eq!(leaf.code()[2], (ins, word));
         assert_eq!(leaf.uses_widening(), shape != "16b");
+    }
+    for r in [8, 15, 32] {
+        for bad in [
+            format!("add v{r}.4s, v0.4s, v1.4s"),
+            format!("add v2.4s, v{r}.4s, v1.4s"),
+            format!("add v2.4s, v0.4s, v{r}.4s"),
+        ] {
+            assert!(parse(&format!("\"{bad}\"")).is_err(), "{bad}");
+        }
     }
     for bad in [
         "sub v2.4s, v0.4s, v1.4s",

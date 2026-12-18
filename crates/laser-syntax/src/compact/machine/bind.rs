@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) struct Registers {
     pub(super) x: [usize; 16],
-    pub(super) v: [usize; 8],
+    pub(super) v: [usize; 32],
 }
 
 impl Registers {
@@ -97,6 +97,60 @@ impl MachineLeaf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn vector_bank_maps_physical_lanes_and_reduction_widths() {
+        let high = [
+            "inline",
+            "inputs",
+            "x0",
+            "output",
+            "x2",
+            "\"ldp q31, q16, [x0]\"",
+            "\"add v31.4s, v31.4s, v16.4s\"",
+            "\"uaddlv h31, v31.16b\"",
+            "\"umov w2, v31.h[0]\"",
+        ];
+        let low = [
+            "inline",
+            "inputs",
+            "x0",
+            "output",
+            "x2",
+            "\"ldp q0, q1, [x0]\"",
+            "\"add v0.4s, v0.4s, v1.4s\"",
+            "\"uaddlv h0, v0.16b\"",
+            "\"umov w2, v0.h[0]\"",
+        ];
+        let a = MachineLeaf::parse(&low, &[8], true).unwrap();
+        let b = MachineLeaf::parse(&high, &[8], true).unwrap();
+        assert_eq!(
+            a.bind(&low, &["v0", "=", "v31", ",", "v1", "=", "v16"])
+                .unwrap()
+                .0,
+            b
+        );
+        assert_eq!(
+            b.bind(&high, &["v31", "=", "v0", ",", "v16", "=", "v1"])
+                .unwrap()
+                .0,
+            a
+        );
+        assert!(b.bind(&high, &["v31", "=", "v16"]).is_err());
+        for target in ["v8", "v15", "v32", "x15", "v031"] {
+            assert!(a.bind(&low, &["v0", "=", target]).is_err());
+        }
+        for i in 0..=32 {
+            let legal = i < 8 || (16..32).contains(&i);
+            for class in ['q', 'v', 'b', 'h', 's', 'd'] {
+                assert_eq!(reg(&format!("{class}{i}"), class, "").is_ok(), legal);
+            }
+            assert_eq!(MachineLocation::Lane(i, 1).admissible(), legal);
+            assert_eq!(MachineLocation::X(i).admissible(), i < 16);
+        }
+        assert_eq!(MachineLocation::Lane(31, 1).proof_code(), 79);
+        assert!(!MachineLocation::Lane(7, 2).admissible());
+    }
 
     #[test]
     fn simultaneous_swap_tracks_all_widths_bases_and_effects() {

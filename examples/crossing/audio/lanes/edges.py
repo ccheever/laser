@@ -65,32 +65,32 @@ def build(w, name, image=None, refuse=False):
     print(name, out, root, native["loop_words"]["instructions"], digest(d / out / "lib.a"), flush=True)
 
 
-def driver():
+def driver(arms=ARMS, lengths=SIZES):
     # Retain the exact checked sample and scheduling loops. Specialize the
     # table and size list here so earlier hashed input files stay immutable.
     template = (HERE / "speed.c").read_text()
     start = template.index("extern Fn")
     end = template.index("enum { COUNT")
-    declarations = "extern Fn "+", ".join(ARMS[:-1])+";\n"
-    table = "Fn *const routes[] = {"+", ".join(ARMS)+"};\n"
+    declarations = "extern Fn "+", ".join(arms[:-1])+";\n"
+    table = "Fn *const routes[] = {"+", ".join(arms)+"};\n"
     sizes = "32,34,2048,2050,FULL,FULL+2"
     assert template.count(sizes) == 1
-    code = (template[:start]+declarations+table+template[end:]).replace(sizes, ",".join(map(str, SIZES)))
+    code = (template[:start]+declarations+table+template[end:]).replace(sizes, ",".join(map(str, lengths)))
     # Largest residue plus seven words of offset and one checked sentinel.
     assert code.count("FULL+16") == 3
     return code.replace("FULL+16", "FULL+32")
 
 
-def inspect(w, exe, out):
+def inspect(w, exe, out, arms=ARMS, extra=EXTRA):
     sym = {n:int(addr,16) for addr, kind, n in
            (row.split() for row in run(w, "llvm-nm", "-gU", exe).splitlines())}
-    names = ["_"+a for a in (*ARMS[:-1], *EXTRA)]
+    names = ["_"+a for a in (*arms[:-1], *extra)]
     pos = {n:sym[n] for n in names}
     linked.inspect(exe, pos.copy(), out=out)
     table = run(w, "xcrun", "dyld_info", "-fixups", exe)
     entries = {int(p,16):int(v,16) for p,v in re.findall(
         r"__DATA_CONST\s+__const\s+(0x\w+)\s+rebase\s+(0x\w+)", table)}
-    assert [entries[sym["_routes"] + 8*i] for i in range(len(ARMS))] == [pos["_"+a] for a in ARMS]
+    assert [entries[sym["_routes"] + 8*i] for i in range(len(arms))] == [pos["_"+a] for a in arms]
     listing = run(w, "llvm-objdump", "-d", exe)
     for name in names:
         body = listing.split("<"+name+">:\n")[1].split("\n\n")[0]
