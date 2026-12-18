@@ -1,0 +1,71 @@
+pub fn twice(a:Slice[u32])->u64:
+  unsafe asm arm64 block inputs x0 output x8 "ldr q0, [x0]" "umov x8, v0.d[0]" "ubfx x8, x8, #0, #32" "add x8, x8, x8"
+  facets no_gc, fuel
+  certify no_alloc
+  let first=a[0]
+  let v=first
+  let b=as_u64(a[1])
+  let c=as_u64(a[2])
+  let d=as_u64(a[3])
+  var s:u64=0
+  for i in 0..<2:
+    s=s+%as_u64(v)
+  return s
+
+pub fn mixed(a:Slice[u32],b:Slice[u64],c:Slice[u8])->u64:
+  unsafe asm arm64 block inputs x0 x1 x2 output x8 "ldr q2, [x2]" "ldr q1, [x1]" "ldr q0, [x0]" "umull v0.2d, v0.2s, v1.2s" "umov x8, v0.d[0]" "umov x9, v2.d[1]" "add x8, x8, x9"
+  facets no_gc, fuel
+  certify no_alloc
+  let a0=as_u64(a[0])
+  let b0=b[0]
+  let a1=as_u64(a[1])
+  let c0=c.read_u64_le(0)
+  let a2=as_u64(a[2])
+  let b1=b[1]
+  let c1=c.read_u64_le(8)
+  let a3=as_u64(a[3])
+  return a0*%(b0&0xffffffff)+%c1
+
+record Pair:
+  lo:u64
+  hi:u64
+
+fn tied(a,b,c,d:u64)->Pair:
+  unsafe asm arm64 block inline inputs v0.d[0] v0.d[1] v1.d[0] v1.d[1] outputs lo v0.d[0] hi v0.d[1] "umull v0.2d, v0.2s, v1.2s"
+  facets no_gc, fuel
+  certify no_alloc
+  let p=(a&0xffffffff)*%(c&0xffffffff)
+  let q=(a>>32)*%(c>>32)
+  return Pair(lo:p,hi:q)
+
+fn added(a,b,c,d:u64)->Pair:
+  unsafe asm arm64 block inline inputs v0.d[0] v0.d[1] v1.d[0] v1.d[1] outputs lo v0.d[0] hi v0.d[1] "umlal2 v0.2d, v1.4s, v0.4s"
+  facets no_gc, fuel
+  certify no_alloc
+  let p=(d&0xffffffff)*%(b&0xffffffff)
+  let q=(d>>32)*%(b>>32)
+  return Pair(lo:a+%p,hi:b+%q)
+
+pub fn low(a,c:u64)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  let t=tied(a:,b:0,c:,d:0)
+  return t.lo
+
+pub fn high(a,c:u64)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  let t=tied(a:,b:0,c:,d:0)
+  return t.hi
+
+pub fn left(a,b,d:u64)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  let t=added(a:,b:,c:0,d:)
+  return t.lo
+
+pub fn right(a,b,d:u64)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  let t=added(a:,b:,c:0,d:)
+  return t.hi

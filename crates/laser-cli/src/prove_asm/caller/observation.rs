@@ -88,6 +88,8 @@ fn theorem(name: &str, key: &Key, src: &Leaf, dest: &Leaf) -> String {
     for (j, &(unit, _)) in key.layout.iter().enumerate() {
         let (ty, kind) = if unit == 0 {
             ("Word", "scalar")
+        } else if unit == 4 {
+            ("List (BitVec 32)", "view32")
         } else {
             ("List Word", "view")
         };

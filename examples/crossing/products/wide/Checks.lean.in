@@ -1,0 +1,35 @@
+
+namespace Laser.Machine
+set_option maxRecDepth 4096
+set_option maxHeartbeats 1000000
+
+-- Preserve all node numbers when dropping the last element of a view.
+def omitLast (arg : Nat) : Program :=
+  { packet0 with body := packet0.body.map fun n =>
+      match n with
+      | .read a 15 => if a = arg then .lit 0 else n
+      | _ => n }
+def duplicateLast (arg : Nat) : Program :=
+  { packet0 with body := packet0.body ++ [.read arg 15] }
+
+example : packet0.layout = [(4,64),(4,64)] := rfl
+example : (portable packet0).isSome = true := by rfl
+example : portable (omitLast 0) = none := by rfl
+example : portable (omitLast 1) = none := by rfl
+example : portable (duplicateLast 0) = none := by rfl
+example : portable (duplicateLast 1) = none := by rfl
+
+-- Strip the unsigned bit. Neither signed twin belongs to this model.
+def signedAt (i : Nat) : Program :=
+  { packet0 with code := packet0.code.set i (packet0.code[i]!.xor 0x20000000) }
+example : machine (signedAt 4) = none := by rfl
+example : machine (signedAt 5) = none := by rfl
+example : machine (signedAt 8) = none := by rfl
+example : machine (signedAt 9) = none := by rfl
+
+open Caller
+example : marshal packet0.layout [.view32 (List.replicate 15 0),
+    .view32 (List.replicate 16 0)] = none := by rfl
+example : marshal packet0.layout [.view32 (List.replicate 16 0),
+    .view32 (List.replicate 15 0)] = none := by rfl
+end Laser.Machine

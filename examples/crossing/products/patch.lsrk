@@ -1,0 +1,44 @@
+record Four:
+  w:u64
+  x:u64
+  y:u64
+  z:u64
+
+fn acc(w,x,y,z:u64,a,b:Slice[u32])->Four:
+  unsafe asm arm64 block inline inputs v0.d[0] v0.d[1] v1.d[0] v1.d[1] x0 x2 outputs w v0.d[0] x v0.d[1] y v1.d[0] z v1.d[1] "ldr q16, [x0]" "ldr q17, [x2]" "umlal v0.2d, v16.2s, v17.2s" "umlal2 v1.2d, v16.4s, v17.4s"
+  facets no_gc, fuel
+  certify no_alloc
+  let a0=as_u64(a[0])
+  let a1=as_u64(a[1])
+  let a2=as_u64(a[2])
+  let a3=as_u64(a[3])
+  let b0=as_u64(b[0])
+  let b1=as_u64(b[1])
+  let b2=as_u64(b[2])
+  let b3=as_u64(b[3])
+  return Four(w:w+%a0*%b0,x:x+%a1*%b1,y:y+%a2*%b2,z:z+%a3*%b3)
+
+pub fn plain(a:Slice[u32],b:Slice[u32])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  requires a.len==b.len
+  requires a.len%3==0
+  var w:u64=0
+  var x:u64=0
+  var y:u64=0
+  var z:u64=0
+  var i:u32=0
+  while a.len-i>=4:
+    invariant i<=a.len
+    let q=acc(w:,x:,y:,z:,a:a.tail(i),b:b.tail(i))
+    w=q.w
+    x=q.x
+    y=q.y
+    z=q.z
+    i=i+%4
+  var sum=(w+%x)+%(y+%z)
+  while i<a.len:
+    invariant i<=a.len
+    sum=sum+%as_u64(a[i])*%as_u64(b[i])
+    i=i+%1
+  return sum

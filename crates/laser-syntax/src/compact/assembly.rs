@@ -129,8 +129,12 @@ impl AsmVariant {
         for part in params.split(|t| *t == ",") {
             let mut unit = 0;
             let arg = match part {
-                [key, ":", "Slice", "[", t @ ("u8" | "u64"), "]"] if fixed.is_some() => {
-                    unit = if *t == "u64" { 8 } else { 1 };
+                [key, ":", "Slice", "[", t @ ("u8" | "u32" | "u64"), "]"] if fixed.is_some() => {
+                    unit = match *t {
+                        "u64" => 8,
+                        "u32" => 4,
+                        _ => 1,
+                    };
                     key
                 }
                 [key] => key,

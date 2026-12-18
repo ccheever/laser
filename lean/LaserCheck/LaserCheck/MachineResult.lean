@@ -156,6 +156,7 @@ inductive Lanes where
   | add (x y : Lanes)
   | pairs (k : Nat) (x : Lanes)
   | wide (k : Nat) (x y : Lanes)
+  | product (j : Nat) (x y : Lanes)
 
 def Lanes.read (w : Nat → Word) (i : Nat) : Lanes → Byte
   | .word j => lane (w j) i
@@ -167,6 +168,8 @@ def Lanes.read (w : Nat → Word) (i : Nat) : Lanes → Byte
   | .pairs k x =>
     let j := 2 * (i/(2*k))
     partByte (2*k) i (element k (x.read w) j + element k (x.read w) (j+1))
+  | .product j x y =>
+    lane (BitVec.ofNat 64 (element 4 (x.read w) j * element 4 (y.read w) j)) i
   | .wide k x y =>
     partByte k i (element k (x.read w) (i/k) + element k (y.read w) (i/k))
 
@@ -341,7 +344,7 @@ def validLayout (p : Program) : Bool :=
   p.layout.length == p.registers.length &&
   p.layout.all fun (unit, size) =>
     if unit == 0 then size == 0
-    else [1,8].contains unit && [16,32,48,64].contains size
+    else [1,4,8].contains unit && [16,32,48,64].contains size
 
 def startWord (p : Program) (i : Nat) : Nat :=
   (p.layout.take i).foldl (fun n d => n + (if d.1 == 0 then 1 else d.2 / 8)) 0
@@ -351,7 +354,7 @@ def portable (p : Program) : Option (List Value) := do
   guard (p.body.length ≤ 256)
   let mut env : List Value := []
   let mut nenv := 0
-  -- Four bits hold 0..8 consumed words per input. Bound the
+  -- Seven bits hold 0..64 consumed bytes per input. Bound the
   -- increment before adding it, so it cannot carry to a neighbour.
   let mut used := 0
   let mut seenLoop := false
@@ -366,9 +369,14 @@ def portable (p : Program) : Option (List Value) := do
         pure (.input (startWord p i))
       | .read a i => do
         let (unit, size) ← p.layout[a]?
-        let offset := ((used >>> (a * 4)) % 16) * 8
-        guard (unit != 0 && i * unit == offset && offset + 8 ≤ size)
-        pure (.input (startWord p a + offset / 8))
+        let offset := (used >>> (a * 7)) % 128
+        let stride := if unit == 4 then 4 else 8
+        guard (unit != 0 && i * unit == offset && offset + stride ≤ size)
+        used := used + (stride <<< (7*a))
+        let word := Value.input (startWord p a + offset / 8)
+        if unit != 4 then pure word
+        else if offset % 8 == 0 then pure (.binary .band word (.num 4294967295))
+        else pure (.right word 32)
       | .lit n => do
         guard (n < 2^64)
         pure (.num n)
@@ -395,11 +403,10 @@ def portable (p : Program) : Option (List Value) := do
         let .iter u n state 0 ← atNode base | none
         guard (0 < i && i < state.length)
         pure (.iter u n state i)
-    if let .read a _ := node then used := used + (1 <<< (4*a))
     env := v :: env
     nenv := nenv + 1
   for ((_, size), i) in p.layout.zipIdx do
-    guard ((used >>> (i*4)) % 16 == size / 8)
+    guard ((used >>> (i*7)) % 128 == size)
   p.results.mapM fun i => if i < nenv then env[nenv - 1 - i]? else none
 
 inductive VectorValue where
@@ -488,6 +495,18 @@ def vectorStep (s : File) (w d n m : Nat) : Option File := do
       return ← s.put d (.readLane x (i % 8))
   let .full a b := v | none
   let op := w &&& 0xffe0fc00
+  -- @ref LLP 0049.017.007#revision — Q selects the source half.
+  -- Read both sources and any old accumulator before the single write.
+  if [0x2ea0c000, 0x6ea0c000, 0x2ea08000, 0x6ea08000].contains op then
+    guard (volatileV m)
+    let .full c e ← s.v m | none
+    let (x,y) := if op &&& 0x40000000 == 0 then (a,c) else (b,e)
+    let lo := Lanes.product 0 x y
+    let hi := Lanes.product 1 x y
+    if op &&& 0x4000 != 0 then return ← s.putV d (.full lo hi)
+    guard (volatileV d)
+    let .full u v ← s.v d | none
+    return ← s.putV d (.full (.wide 8 u lo) (.wide 8 v hi))
   -- @ref LLP 0046.036#proposal — decode only the full-width register forms.
   let combine := match op with
     | 0x4ea01c00 => some Lanes.bor
@@ -562,7 +581,7 @@ def step (s : File) (w : Nat) : Option File := do
   let pair := w &&& 0xffc00000
   if pair == 0xad400000 || pair == 0xa9400000 then
     return ← pairStep s w d n (pair == 0xad400000)
-  if [0x3d,0x4e,0x6e,0x0e].contains (w >>> 24) then
+  if [0x3d,0x4e,0x6e,0x0e,0x2e].contains (w >>> 24) then
     return ← vectorStep s w d n m
   let a ← s.x n
   if w &&& 0xfffffc00 == 0xdac00c00 then return ← s.put d (.reverse a)

@@ -1,0 +1,31 @@
+theorem stage@S@ (fuel : Nat) (x y : Words) (bound : x.length < 2^32)
+    (eq : x.length = y.length) (enough : x.length < fuel)
+    (j : Nat) (sum : Word) (start : j ≤ x.length) :
+    ∃ i acc, iterate (invoke_turn@S@ (actual (applyBlock machine) fuel) fuel x y)
+        fuel (j,sum) = some (i,acc) ∧ i ≤ x.length ∧
+       acc + dot (x.drop i) (y.drop i) = sum + dot (x.drop j) (y.drop j) := by
+  let run := actual (applyBlock machine) fuel
+  let step := invoke_turn@S@ run fuel x y
+  have law : ∀ s, s.1 ≤ x.length →
+      step s = some none ∨ ∃ t, step s = some (some t) ∧ s.1 < t.1 ∧ t.1 ≤ x.length ∧
+        t.2 + dot (x.drop t.1) (y.drop t.1) =
+        s.2 + dot (x.drop s.1) (y.drop s.1) := by
+    rintro ⟨i,sum⟩ h
+    change i ≤ x.length at h
+    have h' : i ≤ y.length := by omega
+    by_cases more : x.length - i ≥ @N@
+    · right
+      have fit : i+@N@ < 2^32 := by omega
+      obtain ⟨v, call, value⟩ := Stage@S@.packet fuel (x.drop i) (y.drop i)
+        (by simp; omega) (by simp; omega)
+      @HALF@
+      refine ⟨(i+@N@,sum+v), ?_, Nat.lt_add_of_pos_right (by decide), ?_, ?_⟩
+      · simp [step, invoke_turn@S@, minus, h, h', more, requireTrue, suffix32, run, call,@EXTRA@
+          Nat.mod_eq_of_lt fit]
+      · exact show i+@N@ ≤ x.length by omega
+      · simp only [← List.drop_drop, BitVec.add_assoc, value]
+    · left
+      simp [step, invoke_turn@S@, minus, h, more]
+  obtain ⟨⟨i,acc⟩, iter, fit, preserves⟩ :=
+    traverse x y step Prod.fst Prod.snd law fuel (j,sum) start (by simp; omega)
+  exact ⟨i,acc,iter,fit,preserves⟩

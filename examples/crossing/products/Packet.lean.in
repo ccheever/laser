@@ -1,0 +1,28 @@
+-- The shape of the reduction tree is a proposed witness. The kernel
+-- checks both its binding to the actual packet and its sum law.
+def lo (x y : W) := pair32 x y &&& BitVec.ofNat 64 4294967295
+def hi (x y : W) := pair32 x y >>> 32
+
+theorem prefixWords (xs : Words) (ok : @N@ ≤ xs.length) :
+    ∃ @BINDERS@ rest, xs = @CONS@::rest := by
+  iterate @N@
+    cases xs
+    · simp at ok
+    rename_i _ xs
+  exact ⟨@WITNESSES@_,rfl⟩
+
+theorem regroup (@PARAMS@ r : Word) :
+    @LHS@ + r = @RHS@ := by
+  ac_rfl
+
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 3000000 in
+theorem packet (fuel : Nat) @INITIAL@(x y : Words) (hx : @N@ ≤ x.length) (hy : @N@ ≤ y.length) :
+    ∃ @OUT@, (actual (applyBlock machine) fuel).site0 @IN@x y@SUFFIX@ = some @RESULT@ ∧
+      @TOTAL@ + dot (x.drop @N@) (y.drop @N@) = @TOTALIN@dot x y := by
+  obtain ⟨@XS@,xs,rfl⟩ := prefixWords _ hx
+  obtain ⟨@YS@,ys,rfl⟩ := prefixWords _ hy
+  rw [dispatch_eq]
+  refine ⟨@VALUES@, rfl, ?_⟩
+  simp only [lo, hi, unpack0, unpack1, List.drop_succ_cons, List.drop_zero, dot, product]
+  exact regroup @IN@@PRODUCTS@ (dot xs ys)

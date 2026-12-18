@@ -48,7 +48,7 @@ const PACKED_PROOF: &str = r#"  all_goals try simp only [pack_count, pack_add, p
     pack_bor, pack_eor, pack_bic, horizontal16, sum_packed, BitVec.ofNat_add, complement]
 "#;
 
-const WIDENING_PROOF: &str = r#"  all_goals try simp (disch := decide) only [pack_pairs, pack_wide,
+const WIDENING_PROOF: &str = r#"  all_goals try simp (disch := decide) only [pack_pairs, pack_wide, pack_product, lower32, upper32,
     fieldAdd_comm, byteAdd_comm, BitVec.xor_comm, wide_exact, pair_last, add_last, pack_count, pack_add, pack_word,
     pack_bor, pack_eor, pack_bic, horizontal16, sum_packed, BitVec.ofNat_add, complement]
 "#;
@@ -79,7 +79,7 @@ theorem result@INDEX@_@TAG@ : claim packet@INDEX@ := by
   apply (asClaim _).mp
   decode_closed
   simp only [agree, List.map_cons, List.map_nil, List.cons.injEq, and_true, eval, evalState, Op.apply, top, larger_lt@MAXIMUM@]
-@PACKED@@LOOP@  all_goals try (intros; rfl)
+@PACKED@@LOOP@@SMALL@  all_goals try (intros; rfl)
   all_goals try (intros; repeat' apply And.intro; all_goals rfl)
   all_goals try simp only [Rel.test]
   all_goals try simp only [lastLane, clearHigh, BitVec.rotateRight_def]
@@ -459,12 +459,22 @@ impl<'a> Proved<'a> {
                 || "none".into(),
                 |s| format!("some ({}, {})", s.base, s.count),
             );
+            let mut guarded_bytes = 0usize;
             let mut guarded_sites = Vec::new();
             let mut site_inputs = Vec::new();
             for stmt in &f.body {
                 let (slice, site, unit) = match stmt {
                     IrStmt::SliceReadLe { slice, site_id, .. } => (slice, site_id, 1),
-                    IrStmt::SliceLoad { slice, site_id, .. } => (slice, site_id, 8),
+                    IrStmt::SliceLoad {
+                        slice,
+                        dst,
+                        site_id,
+                        ..
+                    } => (
+                        slice,
+                        site_id,
+                        super::load_unit(f, *dst).ok_or("invalid load type")?,
+                    ),
                     _ => continue,
                 };
                 let arg = f
@@ -475,10 +485,11 @@ impl<'a> Proved<'a> {
                 if layout[arg].0 != unit {
                     return Err("unexpected site type".into());
                 }
+                guarded_bytes += usize::from(super::stride(unit));
                 guarded_sites.push(*site);
                 site_inputs.push(arg);
             }
-            if guarded_sites.len() * 8 != usize::from(bytes)
+            if guarded_bytes != usize::from(bytes)
                 || guarded_sites != laser_ir::site_ids::function_site_ids(f)
             {
                 return Err(format!("{name}: displaced checks differ from prefix reads"));
@@ -519,6 +530,15 @@ impl<'a> Proved<'a> {
             script.push_str(&format!(
                 "\ndef packet{i} : Program := ⟨{inputs:?}, {}, {codes:?}, {destination}, {layout:?}, {x}, {v}, {}, {}, {}, {words:?}, {}, {:?}⟩\n",
                 k.results.len(),leaf.reads_flags(),leaf.writes_flags(),!leaf.block(),k.lean(),k.results));
+            // @ref LLP 0049.017.007#revision — a short counted body can
+            // capture a widened load. Unfold bounded recurrences only.
+            let small = if f.body.iter().any(|s| matches!(s,
+                IrStmt::ForCounted { end: laser_ir::PureExpr::Int(1..=4, ..), .. }
+            )) {
+                "  all_goals try solve | simp [project, runSteps, advance, Binding.run, Op.apply, List.getD]\n"
+            } else {
+                ""
+            };
             let finish = if outputs.len() > 6 { WIDE } else { STANDARD };
             // Keep failed equality checks symbolic too. Expanding every
             // lane while comparing different inputs can exhaust replay.
@@ -529,6 +549,7 @@ impl<'a> Proved<'a> {
                 &proof
                     .replace("@INDEX@", &i.to_string())
                     .replace("@PACKED@", packed_proof(&f.body, leaf.uses_widening()))
+                    .replace("@SMALL@", small)
                     .replace("@FINISH@", finish),
             );
             if leaf.stores().is_none() && let Some(body) = &mut fixed_declarations {

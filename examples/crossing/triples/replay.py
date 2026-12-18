@@ -18,6 +18,7 @@ from paired_bitmap import ratio
 
 K = {"ochre":"ochre/src","basic":"ochre/control","fixed":"ochre/selected",
      "fused":"fused","short":"short"}
+BLOCKS = {"fixed":"patch.product"}
 NAMES = [*K,"sable","m1","coral"]
 SIZES = [1,2,3,5,6,11,16,17,18,341,4096,32768]
 TRIALS = range(36)
@@ -35,7 +36,7 @@ def digest(p):
 
 def emit(d,name,image=None):
     output = name+("-linked" if image else "")
-    policy = ["--prove-asm","--asm-only","patch.product"] if name=="fixed" else ["--portable-blocks"]
+    policy = ["--prove-asm","--asm-only",BLOCKS[name]] if name in BLOCKS else ["--portable-blocks"]
     if image:
         policy += ["--require-linked-entries",image]
     doc = json.loads(run(d,os.environ["LASER"],"build",HERE/K[name]/"client.lsrk",
@@ -149,7 +150,7 @@ def measure(d):
     ids["samples.csv"]=digest(d/"samples.csv")
     (d/"objects.json").write_text(json.dumps(ids,indent=2)+"\n")
 
-def report(d):
+def report(d, extra=()):
     ids=json.loads((d/"objects.json").read_text())
     for file in ("images.csv","samples.csv"):
         assert digest(d/file)==ids[file]
@@ -170,6 +171,7 @@ def report(d):
     pairs += [("fixed_value_plain",plain),("fixed_value_score",score)]
     pairs += [(a,b) for a in ("fused_value_score","short_value_score")
               for b in (score,"sable_tuned","coral_tuned")]
+    pairs.extend(extra)
     names={arm for p in pairs for arm in p}
     assert len(names)==18
     print("triples,order,a,b,a_ns,b_ns,delta_ns,ratio,lo,hi,link0,link1,link2,link3")

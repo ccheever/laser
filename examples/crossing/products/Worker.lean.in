@@ -1,0 +1,40 @@
+abbrev State := Word × Word × Word × Word × Nat
+def pos (s : State) := s.2.2.2.2
+def total (s : State) := (s.1 + s.2.1) + (s.2.2.1 + s.2.2.2.1)
+
+theorem worker (fuel : Nat) (x y : Words) (ok : Valid x y) (enough : x.length < fuel) :
+    Actual fuel x y = some (dot x y) := by
+  rcases ok with ⟨bound, eq, residue⟩
+  have bound' : y.length < 2^32 := by omega
+  let run := actual (applyBlock machine) fuel
+  let step := invoke_turn0 run fuel x y
+  have law : ∀ s, pos s ≤ x.length →
+      step s = some none ∨ ∃ t, step s = some (some t) ∧ pos s < pos t ∧ pos t ≤ x.length ∧
+        total t + dot (x.drop (pos t)) (y.drop (pos t)) =
+        total s + dot (x.drop (pos s)) (y.drop (pos s)) := by
+    rintro ⟨a,b,c,d,i⟩ h
+    change i ≤ x.length at h
+    have h' : i ≤ y.length := by omega
+    by_cases more : x.length - i ≥ @N@
+    · right
+      have fit : i+@N@ < 2^32 := by omega
+      obtain ⟨u,v,w,z,call,value⟩ := packet fuel a b c d (x.drop i) (y.drop i)
+        (by simp; omega) (by simp; omega)
+      refine ⟨(u,v,w,z,i+@N@), ?_, Nat.lt_add_of_pos_right (by decide), ?_, ?_⟩
+      · simp [step, invoke_turn0, minus, h, h', more, requireTrue, suffix32, run, call,
+          Nat.mod_eq_of_lt fit]
+      · exact show i+@N@ ≤ x.length by omega
+      · simp only [total, pos, ← List.drop_drop, value]
+    · left
+      simp [step, invoke_turn0, minus, h, more]
+  obtain ⟨⟨a,b,c,d,i⟩, iter, fit, preserves⟩ :=
+    traverse x y step pos total law fuel (0,0,0,0,0) (Nat.zero_le _) (by simpa [pos])
+  have tail := residual run x y eq bound fuel fuel i ((a+b)+(c+d)) fit (by omega)
+  simp [total, pos] at preserves
+  unfold step run at iter
+  unfold run at tail
+  unfold Actual
+  rw [binding]
+  simp only [invoke, requireTrue, bound', eq, modulo, show y.length % 3 = 0 by omega,
+    decide_true, ite_true, Option.bind_eq_bind, Option.bind_some, show ¬ 3 = (0:Nat) by decide,
+    ite_false, iter, tail, preserves, pure]

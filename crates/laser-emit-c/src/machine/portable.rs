@@ -115,6 +115,7 @@ impl Body {
                 PureExpr::Local(id, ..) => {
                     *seen.get_mut(id.0 as usize).ok_or("unknown local")? = true
                 }
+                PureExpr::Cast { expr, .. } => visit(expr, seen)?,
                 PureExpr::Binary { lhs, rhs, .. } => {
                     visit(lhs, seen)?;
                     visit(rhs, seen)?;
@@ -236,6 +237,23 @@ impl Body {
                 .copied()
                 .flatten()
                 .ok_or("uninitialized machine proof local"),
+            // @ref LLP 0049.017.007#revision — a read node is already
+            // zero extended on the tape. No implicit narrow arithmetic.
+            PureExpr::Cast {
+                expr,
+                to: ScalarTy::U64,
+                sign_ext_bits: 0,
+                ..
+            } => {
+                let PureExpr::Local(id, Ty::Scalar(ScalarTy::U32), _) = **expr else {
+                    return Err("expected a direct u32 read");
+                };
+                self.locals
+                    .get(id.0 as usize)
+                    .copied()
+                    .flatten()
+                    .ok_or("uninitialized u32 read")
+            }
             PureExpr::Binary { op, lhs, rhs, .. } => {
                 let x = self.expr(lhs)?;
                 if matches!(op, Shl | Shr) {
@@ -335,11 +353,25 @@ pub(super) fn extract(
         {
             return Err("unexpected view subscript");
         }
-        offsets[n] += 8;
+        offsets[n] += super::stride(unit);
         Ok(Node::new("read", &[n as u64, index as u64]))
     };
     let (exit, stmts) = f.body.split_last().ok_or("missing machine proof result")?;
     for stmt in stmts {
+        // A named u32 can only alias a previously loaded element. Neither
+        // a computed narrow result nor a cast from a wider value is a read.
+        if let IrStmt::Let {
+            dst,
+            value: PureExpr::Local(src, Ty::Scalar(ScalarTy::U32), _),
+            ..
+        } = stmt
+            && super::load_unit(f, *dst) == Some(4)
+            && super::load_unit(f, *src) == Some(4)
+        {
+            let node = body.locals[src.0 as usize].ok_or("uninitialized u32 binding")?;
+            body.bind(*dst, node)?;
+            continue;
+        }
         let (dst, id) = match stmt {
             IrStmt::Let { dst, value, .. } | IrStmt::Assign { dst, value, .. } => {
                 (*dst, body.expr(value)?)
@@ -385,12 +417,17 @@ pub(super) fn extract(
                 index: PureExpr::Int(i, ..),
                 unchecked: false,
                 ..
-            } => (*dst, body.push(read(*slice, *i, 8)?)?),
+            } => {
+                let unit = super::load_unit(f, *dst).ok_or("expected u32 or u64 subscript")?;
+                (*dst, body.push(read(*slice, *i, unit)?)?)
+            }
             _ => {
                 return Err("machine proof requires total u64 bindings and a final result");
             }
         };
-        if f.locals.get(dst.0 as usize).map(|v| v.ty) != Some(WORD) {
+        if !matches!(stmt, IrStmt::SliceLoad { .. })
+            && f.locals.get(dst.0 as usize).map(|v| v.ty) != Some(WORD)
+        {
             return Err("machine proof expects u64 bindings");
         }
         body.bind(dst, id)?;
@@ -444,10 +481,18 @@ pub fn packet(
         .iter()
         .map(|p| match p.unit {
             1 => "Slice[u8]",
+            4 => "Slice[u32]",
             8 => "Slice[u64]",
             _ => "u64",
         })
         .collect::<Vec<_>>();
+    let version = if leaf.layout().iter().any(|p| p.unit == 4) {
+        3
+    } else if row.is_some() {
+        2
+    } else {
+        1
+    };
     let encoded = nodes
         .into_iter()
         .map(|mut node| {
@@ -467,13 +512,13 @@ pub fn packet(
             .collect::<Vec<_>>();
         let ty = &row.name;
         return Ok(format!(
-            r#","proof_input":{{"version":2,"params":{params:?},"returns":"{ty}","u64_fields":{names:?},"nodes":[{}],"results":{results:?}}}"#,
+            r#","proof_input":{{"version":{version},"params":{params:?},"returns":"{ty}","u64_fields":{names:?},"nodes":[{}],"results":{results:?}}}"#,
             encoded
         ));
     }
     let result = results[0];
     Ok(format!(
-        r#","proof_input":{{"version":1,"params":{params:?},"returns":"u64","nodes":[{}],"result":{result}}}"#,
+        r#","proof_input":{{"version":{version},"params":{params:?},"returns":"u64","nodes":[{}],"result":{result}}}"#,
         encoded
     ))
 }

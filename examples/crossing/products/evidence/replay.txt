@@ -1,0 +1,24 @@
+direct guards, overlaps, tied inputs and counted capture passed
+wrong half refused before publication
+products fused acc score bytes 596 packet 4 cycle 12 reads 8
+'Laser.Machine.Caller.Triples.worker' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Laser.Machine.Caller.Triples.correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+wide short acc score bytes 628 packet 18 cycle 27 reads 32
+wide Lean checks passed: omit and duplicate last read on either view, four signed forms, either short view
+'Laser.Machine.Caller.Triples.worker' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Laser.Machine.Caller.Triples.correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+carry fused acc score bytes 652 packet 18 cycle 26 reads 32
+'Laser.Machine.Caller.Triples.worker' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Laser.Machine.Caller.Triples.correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+double short acc score bytes 700 packet 34 cycle 42 reads 64
+'Laser.Machine.Caller.Triples.worker' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Laser.Machine.Caller.Triples.correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+double short acc score bytes 700 packet 34 cycle 42 reads 64
+'Laser.Machine.Caller.Triples.worker' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Laser.Machine.Caller.Triples.correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+staged fused acc score bytes 812 packet 34 cycle 42 reads 64
+'Laser.Machine.Caller.Triples.worker' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Laser.Machine.Caller.Triples.correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+staged fused extra score bytes 812 packet 18 cycle 26 reads 32
+'Laser.Machine.Caller.Triples.worker' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Laser.Machine.Caller.Triples.correct' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -13,11 +13,8 @@ if not __debug__ or not image.is_file():
     raise SystemExit("run with assertions and an existing benchmark")
 for name in ("baseline","umlal"):
     p = subprocess.run([laser,"check",src/"probes"/(name+".lsrk")],capture_output=True,text=True)
-    if name=="baseline":
-        assert not p.returncode
-    else:
-        assert p.returncode and "unsupported fixed instruction" in p.stderr+p.stdout
-        print("authored umlal rejected")
+    # 0049.017.007 admits the previously refused unsigned widening multiply.
+    assert not p.returncode, p.stderr
 with tempfile.TemporaryDirectory() as tmp:
     d = Path(tmp)
     code = (src/"src/client.lsrk").read_text()

@@ -232,7 +232,8 @@ impl<'a> Export<'a> {
             let kind = match f.locals[id.0 as usize].ty {
                 WORD => "scalar",
                 VIEW => "view",
-                _ => return Err("expected u64 or Slice[u64] packet input".into()),
+                VIEW32 => "view32",
+                _ => return Err("expected u64, Slice[u32] or Slice[u64] packet input".into()),
             };
             args.push(format!(".{kind} {}", local(id)));
         }
@@ -253,9 +254,12 @@ impl<'a> Export<'a> {
             ..
         } = p;
         writeln!(self.script, "example : {prefix}packet{i}_function = {id} ∧ {prefix}packet{i}.layout = {layout:?} ∧ {prefix}packet{i}.registers = {inputs:?} ∧ {prefix}packet{i}.outputs = {locations:?} := by exact ⟨rfl,rfl,rfl,rfl⟩").unwrap();
+        // @ref LLP 0049.017.007#revision — the dependent pair checks
+        // the same claim as the packet proof. Use its local recursion
+        // budget for elaboration here too, even in a multi-module model.
         writeln!(
             self.script,
-            "def block{slot} : Block := ⟨{prefix}packet{i}, {prefix}result{i}_{tag}⟩"
+            "set_option maxRecDepth 4096 in\ndef block{slot} : Block := ⟨{prefix}packet{i}, {prefix}result{i}_{tag}⟩"
         )
         .unwrap();
         writeln!(

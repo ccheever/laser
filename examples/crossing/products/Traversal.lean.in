@@ -1,0 +1,63 @@
+
+-- @ref LLP 0049.017.007#revision — prove the boundary once for both
+-- schedules. The two halves of a tape word come from adjacent u32s.
+def pair32 (x y : W) : Word := x.setWidth 64 ||| (y.setWidth 64 <<< 32)
+
+theorem unpack0 (x y : W) :
+    pair32 x y &&& BitVec.ofNat 64 4294967295 = BitVec.ofNat 64 x.toNat := by
+  rw [extend32]
+  change pair32 x y &&& (BitVec.allOnes 32).setWidth 64 = _
+  ext j hj
+  simp only [pair32, BitVec.getElem_and, BitVec.getElem_or, BitVec.getElem_shiftLeft,
+    BitVec.getElem_setWidth, BitVec.getLsbD_allOnes]
+  by_cases h : j < 32
+  · simp [h]
+  · simp [h, BitVec.getLsbD_of_ge x j (by omega)]
+
+theorem unpack1 (x y : W) : pair32 x y >>> 32 = BitVec.ofNat 64 y.toNat := by
+  rw [extend32]
+  ext j hj
+  rw [BitVec.getElem_ushiftRight]
+  by_cases h : j < 32
+  · rw [BitVec.getLsbD_eq_getElem (by omega : 32+j < 64)]
+    simp [pair32, BitVec.getElem_shiftLeft, BitVec.getElem_setWidth, h]
+  · simp [BitVec.getLsbD_of_ge _ _ (by omega : 64 ≤ 32+j), BitVec.getElem_setWidth, BitVec.getLsbD_of_ge y j (by omega)]
+
+theorem residual (run : Calls) (x y : Words) (eq : x.length = y.length)
+    (bound : x.length < 2^32) (budget fuel i : Nat) (sum : Word)
+    (start : i ≤ x.length) (enough : x.length - i < fuel) :
+    iterate (invoke_turn1 run budget x y) fuel (i, sum) =
+      some (x.length, sum + dot (x.drop i) (y.drop i)) := by
+  induction fuel generalizing i sum with
+  | zero => omega
+  | succ n ih =>
+    by_cases more : i < x.length
+    · have next : i < y.length := by omega
+      rw [iterate]
+      simp only [invoke_turn1, more, decide_true, ite_true, List.getElem?_eq_getElem more,
+        List.getElem?_eq_getElem next, Option.map_some, requireTrue, start,
+        Nat.mod_eq_of_lt (by omega : i+1 < 2^32), Option.bind_eq_bind, Option.bind_some, pure]
+      rw [List.drop_eq_getElem_cons more, List.drop_eq_getElem_cons next, dot, ← BitVec.add_assoc]
+      exact ih (i+1) (sum+product x[i] y[i]) (by omega) (by omega)
+    · have h : i = x.length := by omega
+      simp [iterate, invoke_turn1, h, dot]
+
+-- Both loop states project to a scalar partial sum and a position.
+-- Each continuing step must preserve the sum plus the remaining dot.
+theorem traverse {S : Type} (x y : Words)
+    (step : S → Option (Option S)) (pos : S → Nat) (total : S → Word)
+    (law : ∀ s, pos s ≤ x.length →
+      step s = some none ∨ ∃ t, step s = some (some t) ∧ pos s < pos t ∧ pos t ≤ x.length ∧
+        total t + dot (x.drop (pos t)) (y.drop (pos t)) =
+        total s + dot (x.drop (pos s)) (y.drop (pos s)))
+    (fuel : Nat) (s : S) (start : pos s ≤ x.length) (enough : x.length - pos s < fuel) :
+    ∃ t, iterate step fuel s = some t ∧ pos t ≤ x.length ∧
+      total t + dot (x.drop (pos t)) (y.drop (pos t)) =
+      total s + dot (x.drop (pos s)) (y.drop (pos s)) := by
+  induction fuel generalizing s with
+  | zero => omega
+  | succ n ih =>
+    rcases law s start with done | ⟨u, next, grows, fit, preserves⟩
+    · exact ⟨s, by rw [iterate, done], start, rfl⟩
+    obtain ⟨t, run, ok, value⟩ := ih u fit (by omega)
+    exact ⟨t, by rw [iterate, next]; exact run, ok, value.trans preserves⟩

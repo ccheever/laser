@@ -371,6 +371,25 @@ impl State<'_> {
                     word(0xd3400000, d, n, start) | last << 10,
                 ))
             }
+            // @ref LLP 0049.017.007#revision — sample all inputs before
+            // overwriting d, even when the source and destination coincide.
+            ("umull" | "umull2" | "umlal" | "umlal2", [dst, a, b]) => {
+                self.leaf.widening = true;
+                let high = op.ends_with('2');
+                let from = if high { ".4s" } else { ".2s" };
+                let n = self.full(a, from)?;
+                let m = self.full(b, from)?;
+                let (d, base) = if op.starts_with("umlal") {
+                    (self.full(dst, ".2d")?, 0x2ea08000)
+                } else {
+                    (self.registers.reg(dst, 'v', ".2d")?, 0x2ea0c000)
+                };
+                self.vector(d, Vector::Bytes);
+                Ok((
+                    format!("{op} v{d}.2d, v{n}{from}, v{m}{from}"),
+                    word(base | (high as u32) << 30, d, n, m),
+                ))
+            }
             // @ref LLP 0049.013.000#revision — both operands read the old
             // register file. Only UADALP needs an initialized accumulator.
             ("uaddlp" | "uadalp", [dst, src]) => {
@@ -905,5 +924,43 @@ fn full_add_only() {
         "add v2.4s, v2.4s, v0.4s",
     ] {
         assert!(parse(&format!("\"{bad}\"")).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn widening_products_read_old_operands() {
+    let parse = |ins: &str| {
+        MachineLeaf::parse(
+            &[
+                "\"ldr q0, [x0]\"",
+                "\"ldr q1, [x1]\"",
+                &format!("\"{ins}\""),
+                "\"umov x0, v0.d[0]\"",
+            ],
+            &[4, 4],
+            true,
+        )
+    };
+    for (ins, encoding) in [
+        ("umull v0.2d, v0.2s, v1.2s", 0x2ea1c000),
+        ("umull2 v0.2d, v1.4s, v0.4s", 0x6ea0c020),
+        ("umlal v0.2d, v1.2s, v0.2s", 0x2ea08020),
+        ("umlal2 v0.2d, v0.4s, v1.4s", 0x6ea18000),
+    ] {
+        let leaf = parse(ins).unwrap();
+        assert_eq!(leaf.code()[2], (ins.to_string(), encoding));
+        assert!(leaf.uses_widening());
+    }
+    for ins in [
+        "umlal v2.2d, v0.2s, v1.2s",
+        "umlal2 v0.2d, v0.4s, v2.4s",
+        "umull v8.2d, v0.2s, v1.2s",
+        "umull v0.2d, v0.2s, v1.4s",
+        "umull v0.4s, v0.4h, v1.4h",
+        "umlal2 v0.2d, v0.2s, v1.2s",
+        "smull v0.2d, v0.2s, v1.2s",
+        "smlal2 v0.2d, v0.4s, v1.4s",
+    ] {
+        assert!(parse(ins).is_err(), "{ins}");
     }
 }

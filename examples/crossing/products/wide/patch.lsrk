@@ -1,0 +1,72 @@
+fn acc(a,b:Slice[u32])->u64:
+  unsafe asm arm64 block inline inputs x0 x2 output x8 "ldp q16, q17, [x0]" "ldp q20, q21, [x2]" "ldp q18, q19, [x0, #32]" "ldp q22, q23, [x2, #32]" "umull v0.2d, v16.2s, v20.2s" "umull2 v1.2d, v16.4s, v20.4s" "umull v2.2d, v17.2s, v21.2s" "umull2 v3.2d, v17.4s, v21.4s" "umlal v0.2d, v18.2s, v22.2s" "umlal2 v1.2d, v18.4s, v22.4s" "umlal v2.2d, v19.2s, v23.2s" "umlal2 v3.2d, v19.4s, v23.4s" "add v0.2d, v0.2d, v2.2d" "add v1.2d, v1.2d, v3.2d" "add v0.2d, v0.2d, v1.2d" "umov x8, v0.d[0]" "umov x9, v0.d[1]" "add x8, x8, x9"
+  facets no_gc, fuel
+  certify no_alloc
+  let a0=as_u64(a[0])
+  let b0=as_u64(b[0])
+  let p0=a0*%b0
+  let a1=as_u64(a[1])
+  let b1=as_u64(b[1])
+  let p1=a1*%b1
+  let a2=as_u64(a[2])
+  let b2=as_u64(b[2])
+  let p2=a2*%b2
+  let a3=as_u64(a[3])
+  let b3=as_u64(b[3])
+  let p3=a3*%b3
+  let a4=as_u64(a[4])
+  let b4=as_u64(b[4])
+  let p4=a4*%b4
+  let a5=as_u64(a[5])
+  let b5=as_u64(b[5])
+  let p5=a5*%b5
+  let a6=as_u64(a[6])
+  let b6=as_u64(b[6])
+  let p6=a6*%b6
+  let a7=as_u64(a[7])
+  let b7=as_u64(b[7])
+  let p7=a7*%b7
+  let a8=as_u64(a[8])
+  let b8=as_u64(b[8])
+  let p8=a8*%b8
+  let a9=as_u64(a[9])
+  let b9=as_u64(b[9])
+  let p9=a9*%b9
+  let a10=as_u64(a[10])
+  let b10=as_u64(b[10])
+  let p10=a10*%b10
+  let a11=as_u64(a[11])
+  let b11=as_u64(b[11])
+  let p11=a11*%b11
+  let a12=as_u64(a[12])
+  let b12=as_u64(b[12])
+  let p12=a12*%b12
+  let a13=as_u64(a[13])
+  let b13=as_u64(b[13])
+  let p13=a13*%b13
+  let a14=as_u64(a[14])
+  let b14=as_u64(b[14])
+  let p14=a14*%b14
+  let a15=as_u64(a[15])
+  let b15=as_u64(b[15])
+  let p15=a15*%b15
+  let even=((p0+%p8)+%(p4+%p12))+%((p2+%p10)+%(p6+%p14))
+  let odd=((p1+%p9)+%(p5+%p13))+%((p3+%p11)+%(p7+%p15))
+  return even+%odd
+
+pub fn plain(a:Slice[u32],b:Slice[u32])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  requires a.len==b.len
+  requires a.len%3==0
+  var i:u32=0
+  var sum:u64=0
+  while a.len-i>=16:
+    invariant i<=a.len
+    sum=sum+%acc(a:a.tail(i),b:b.tail(i))
+    i=i+%16
+  while i<a.len:
+    invariant i<=a.len
+    sum=sum+%as_u64(a[i])*%as_u64(b[i])
+    i=i+%1
+  return sum

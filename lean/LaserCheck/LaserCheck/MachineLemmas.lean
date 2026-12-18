@@ -249,7 +249,7 @@ theorem projection (xs : Lanes) (w : Nat → Word) (i : Nat) (hi : i < 8)
     (v : Value) (h : xs.scalar? = some v) : xs.read w i = lane (eval w v) i := by
   induction xs generalizing v with
   | word j => simp [Lanes.scalar?] at h; subst v; rfl
-  | count | add | pairs | wide => simp [Lanes.scalar?] at h
+  | count | add | pairs | wide | product => simp [Lanes.scalar?] at h
   | bor x y hx hy | eor x y hx hy | bic x y hx hy =>
     cases a : x.scalar? <;> cases b : y.scalar? <;> simp [Lanes.scalar?, a, b] at h
     subst v
@@ -367,6 +367,43 @@ theorem element_pack (f : Nat → Byte) (k j : Nat) (ok : k*j + k ≤ 8) :
       rw [BitVec.extractLsb'_append_extractLsb'_eq_extractLsb' (by omega : 8*(k*j+n) = 8*(k*j)+8*n)]
       apply BitVec.eq_of_getLsbD_eq; intro i hi; simp [hi]
   exact congrArg BitVec.toNat (part k (Nat.le_refl _))
+
+-- @ref LLP 0049.017.007#revision — the machine multiplies byte-built
+-- elements. The portable load observes one half of a tape word.
+theorem pack_product (j : Nat) (ok : j < 2) (w : Nat → Word) (x y : Lanes) :
+    pack ((Lanes.product j x y).read w) =
+    BitVec.ofNat 64 (fieldNat 4 (pack (x.read w)) j) *
+    BitVec.ofNat 64 (fieldNat 4 (pack (y.read w)) j) := by
+  apply by_lane
+  intro i hi
+  rw [lane_pack _ _ hi, Lanes.read, element_pack _ _ _ (by omega),
+      element_pack _ _ _ (by omega), BitVec.ofNat_mul]
+
+theorem extend32 (x : BitVec 32) :
+    BitVec.ofNat 64 x.toNat = x.setWidth 64 := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
+
+theorem lower32 (x : Word) :
+    BitVec.ofNat 64 (fieldNat 4 x 0) = x &&& BitVec.ofNat 64 4294967295 := by
+  unfold fieldNat
+  rw [extend32]
+  change (x.extractLsb' 0 32).setWidth 64 = x &&& (BitVec.allOnes 32).setWidth 64
+  ext j hj
+  simp only [BitVec.getElem_setWidth, BitVec.getLsbD_extractLsb', Nat.zero_add,
+    BitVec.getElem_and, BitVec.getLsbD_allOnes, BitVec.getLsbD_eq_getElem hj]
+  exact Bool.and_comm _ _
+
+theorem upper32 (x : Word) :
+    BitVec.ofNat 64 (fieldNat 4 x 1) = x >>> 32 := by
+  unfold fieldNat
+  rw [extend32]
+  change (x.extractLsb' 32 32).setWidth 64 = _
+  ext j hj
+  simp only [BitVec.getElem_setWidth, BitVec.getLsbD_extractLsb', BitVec.getElem_ushiftRight]
+  by_cases h : j < 32
+  · simp [h]
+  · simp [h, BitVec.getLsbD_of_ge _ _ (by omega : 64 ≤ 32+j)]
 
 theorem pack_pairs (k : Nat) (size : k = 1 ∨ k = 2 ∨ k = 4) (w : Nat → Word) (x : Lanes) :
     pack ((Lanes.pairs k x).read w) = pairSum k (pack (x.read w)) := by

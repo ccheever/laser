@@ -9,12 +9,23 @@ structure Block where
 inductive Input where
   | scalar (x : Word)
   | view (xs : List Word)
+  | view32 (xs : List (BitVec 32))
+
+-- @ref LLP 0049.017.007#revision — pair only the required prefix.
+def pack32 : List (BitVec 32) → Option (List Word)
+  | [] => some []
+  | x::y::xs => (pack32 xs).map ((x.setWidth 64 ||| (y.setWidth 64 <<< 32)) :: ·)
+  | [_] => none
 
 -- Consume exactly the declared parameters. Only a view's readable
--- prefix becomes input words. Offsets are in units of whole u64s.
+-- prefix becomes input words. The layout stores byte counts.
 def marshal : List (Nat × Nat) → List Input → Option (List Word)
   | [], [] => some []
   | (0, 0) :: ds, .scalar x :: args => (marshal ds args).map (x :: ·)
+  | (4, n) :: ds, .view32 xs :: args => do
+    guard (n % 8 = 0 ∧ n / 4 ≤ xs.length)
+    let ws ← pack32 (xs.take (n / 4))
+    return ws ++ (← marshal ds args)
   | (8, n) :: ds, .view xs :: args =>
     if n % 8 = 0 ∧ n / 8 ≤ xs.length then
       (marshal ds args).map (xs.take (n / 8) ++ ·)

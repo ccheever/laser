@@ -18,6 +18,12 @@ fn total(e: &PureExpr) -> bool {
     use BinOp::*;
     match e {
         PureExpr::Local(_, ty, _) | PureExpr::Int(_, ty, _) => unsigned(*ty),
+        PureExpr::Cast {
+            expr,
+            to: ScalarTy::U64,
+            sign_ext_bits: 0,
+            ..
+        } => matches!(**expr, PureExpr::Local(_, Ty::Scalar(ScalarTy::U32), _)),
         PureExpr::Binary {
             op: WrapAdd | WrapSub | WrapMul | BitAnd | BitOr | BitXor,
             lhs,
@@ -130,6 +136,7 @@ fn input_type(input: MachineInput) -> Option<Ty> {
     let elem = match input.unit {
         0 if input.bytes == 0 => return Some(Ty::Scalar(ScalarTy::U64)),
         1 => ScalarTy::U8,
+        4 => ScalarTy::U32,
         8 => ScalarTy::U64,
         _ => return None,
     };
@@ -139,12 +146,31 @@ fn input_type(input: MachineInput) -> Option<Ty> {
     })
 }
 
+// @ref LLP 0049.017.007#revision — byte views use read_u64_le.
+// Typed subscripts consume one element each.
+fn stride(unit: u8) -> u8 {
+    if unit == 4 { 4 } else { 8 }
+}
+
+fn load_unit(f: &IrFunction, dst: LocalId) -> Option<u8> {
+    match f.locals.get(dst.0 as usize)?.ty {
+        Ty::Scalar(ScalarTy::U32) => Some(4),
+        Ty::Scalar(ScalarTy::U64) => Some(8),
+        _ => None,
+    }
+}
+
 // @ref LLP 0046.031#revision — the streams can interleave. Their
 // original subscripts must form an ordered prefix within each view.
 fn reads<'a>(f: &'a IrFunction, leaf: &MachineLeaf) -> Option<&'a [IrStmt]> {
     let mut body = f.body.as_slice();
     let mut next = vec![0; f.params.len()];
-    for _ in 0..leaf.read_bytes() / 8 {
+    let count: usize = leaf
+        .layout()
+        .iter()
+        .map(|p| usize::from(p.bytes / stride(p.unit)))
+        .sum();
+    for _ in 0..count {
         let (stmt, rest) = body.split_first()?;
         let (slice, index, unit) = match stmt {
             IrStmt::SliceReadLe {
@@ -155,11 +181,12 @@ fn reads<'a>(f: &'a IrFunction, leaf: &MachineLeaf) -> Option<&'a [IrStmt]> {
                 ..
             } => (slice, *i, 1),
             IrStmt::SliceLoad {
+                dst,
                 slice,
                 index: PureExpr::Int(i, ..),
                 unchecked: false,
                 ..
-            } => (slice, *i, 8),
+            } => (slice, *i, load_unit(f, *dst)?),
             _ => return None,
         };
         let i = f.params.iter().position(|id| id == slice)?;
@@ -167,7 +194,7 @@ fn reads<'a>(f: &'a IrFunction, leaf: &MachineLeaf) -> Option<&'a [IrStmt]> {
         if input.unit != unit || next[i] >= input.bytes || i128::from(next[i] / unit) != index {
             return None;
         }
-        next[i] += 8;
+        next[i] += stride(unit);
         body = rest;
         while let [s @ IrStmt::Let { .. }, rest @ ..] = body {
             if !scalar(s) {
@@ -260,7 +287,9 @@ pub(super) fn validate<'a>(
         return Err(format!("K line {}: fixed signature mismatch", v.line()));
     }
     let body = reads(f, leaf).ok_or_else(|| {
-        let access = if leaf.layout().iter().any(|p| p.unit == 8) {
+        let access = if leaf.layout().iter().any(|p| p.unit == 4) {
+            "typed reads"
+        } else if leaf.layout().iter().any(|p| p.unit == 8) {
             "u64 subscripts"
         } else {
             "read_u64_le calls"
@@ -451,6 +480,7 @@ pub(super) fn render(
         .iter()
         .enumerate()
         .map(|(i, p)| match p.unit {
+            4 => format!("const uint32_t *base{i}"),
             8 => format!("const uint64_t *base{i}"),
             1 => format!("const uint8_t *base{i}"),
             _ => format!("uint64_t arg{i}"),

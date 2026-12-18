@@ -1276,3 +1276,50 @@ fn paired_lane_inputs_require_complete_distinct_values() {
             .contains("LSR1003")
     );
 }
+
+// @ref LLP 0049.017.007#revision — each read of a u32 must count
+// once even at the largest allowed window next to another full view.
+#[test]
+fn typed_prefixes_keep_element_width_and_source_order() {
+    let t = Trial::new("typed-prefix");
+    let query = ["query", "machine", "patch.lsrk", "acc", "--proof-input"];
+    let wide = include_str!("../../../../examples/crossing/products/wide/patch.lsrk");
+    t.write("patch.lsrk", wide);
+    let report = t.run(LASER, &query, true);
+    assert!(report.contains(r#""version":3,"params":["Slice[u32]", "Slice[u32]"]"#));
+    assert_eq!(report.matches(r#""prefix_elements":16"#).count(), 2);
+    assert_eq!(report.matches(r#"["read","#).count(), 32);
+    assert!(report.contains(r#"["read",0,15],["read",1,15]"#));
+    for (old, new) in [
+        ("b[15]", "b[16]"),
+        ("a[15]", "a[14]"),
+        ("b[0]", "b[1]"),
+        ("a[0]", "b[0]"),
+        ("as_u64(a[0])", "as_u64(a[0]+%1)"),
+        ("as_u64(a[15])", "0"),
+        ("as_u64(b[15])", "0"),
+        ("a,b:Slice[u32]", "edit a:Slice[u32],b:Slice[u32]"),
+    ] {
+        assert_eq!(wide.matches(old).count(), 1);
+        t.write("patch.lsrk", &wide.replace(old, new));
+        t.run(LASER, &query, false);
+    }
+}
+
+#[test]
+fn a_counted_body_captures_a_named_loaded_element() {
+    let t = Trial::new("capture-u32");
+    let probes = include_str!("../../../../examples/crossing/products/probes.lsrk");
+    t.write("probes.lsrk", probes);
+    let query = ["query", "machine", "probes.lsrk", "twice", "--proof-input"];
+    let log = t.run(LASER, &query, true);
+    assert!(log.contains(r#"["loop",2,[0, 4],[["binary","add",1,0]],[0, 2]]"#));
+    for (old, new) in [
+        ("as_u64(v)", "as_u64(i)"),
+        ("let v=first", "let v=first+%1"),
+    ] {
+        assert_eq!(probes.matches(old).count(), 1);
+        t.write("probes.lsrk", &probes.replace(old, new));
+        t.run(LASER, &query, false);
+    }
+}

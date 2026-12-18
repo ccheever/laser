@@ -1,0 +1,14 @@
+theorem worker (fuel : Nat) (x y : Words) (ok : Valid x y) (enough : x.length < fuel) :
+    Actual fuel x y = some (dot x y) := by
+  rcases ok with ⟨bound, eq, residue⟩
+  have bound' : y.length < 2^32 := by omega
+  obtain ⟨i,sum,iter,fit,preserves⟩ :=
+    stage0 fuel x y bound eq enough 0 0 (Nat.zero_le _)
+  simp at preserves
+  @NEXT@
+  have tail := residual (actual (applyBlock machine) fuel) x y eq bound fuel fuel i sum fit (by omega)
+  unfold Actual
+  rw [binding]
+  simp only [invoke, requireTrue, bound', eq, modulo, show y.length % 3 = 0 by omega,
+    decide_true, ite_true, Option.bind_eq_bind, Option.bind_some, show ¬ 3 = (0:Nat) by decide,
+    ite_false, iter, @ITER@tail, preserves, pure]
