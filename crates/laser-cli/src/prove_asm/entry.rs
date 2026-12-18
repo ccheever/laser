@@ -12,6 +12,7 @@ use laser_sunfish::blake3_hex;
 use laser_verify::BoundModule;
 use std::{fs, path::Path, process::Command};
 mod source;
+mod caller;
 mod inspect;
 mod portable;
 pub(crate) use inspect::query;

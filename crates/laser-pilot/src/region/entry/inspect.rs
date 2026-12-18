@@ -8,6 +8,7 @@ mod address;
 pub use address::{Addresses, Index, Route, Transfer};
 mod decode;
 mod flow;
+pub mod link;
 pub use flow::check_source_abi;
 
 pub struct Plan<'a> {

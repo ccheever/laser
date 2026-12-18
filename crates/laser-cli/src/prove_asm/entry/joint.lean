@@ -29,7 +29,7 @@ instance (a b : LinkedEntry) : Decidable (a.apart b) := by
 def placedEntries : List LinkedEntry → Bool
   | [] => true
   | a::rest =>
-    decide (a.bytes > 0 ∧ a.alignment ≥ 4 ∧ a.origin % a.alignment = 0 ∧
+    decide (a.bytes > 0 ∧ a.alignment ∈ [4,8,16,32,64] ∧ a.origin % a.alignment = 0 ∧
       a.origin + a.bytes ≤ 18446744073709551616 ∧ a.offset % 4 = 0) &&
     rest.all (fun b => decide (a.source.name ≠ b.source.name ∧ a.symbol ≠ b.symbol ∧ a.apart b)) &&
     placedEntries rest

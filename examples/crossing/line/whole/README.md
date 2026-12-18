@@ -608,3 +608,42 @@ its [machine implementation](../../entry/clamp.lsrm) and its
 a portable loop to a conditional select. Run
 `cargo test --offline -p laser-cli --test outcomes whole_entry::proof:: -- --nocapture`
 for both examples and the Pilot comparisons.
+
+### Follow the caller through both returns
+
+[The linked caller experiment](../../../../llp/0049.019.007-linked-callers.rfc.md)
+adds [place.lsrm](call/place.lsrm). The first procedure returns the
+packed count in x8 and in the output area. The caller saves two W
+values, issues `bl fit`, restores its frame and tail-branches to
+`hit`. [The tests](call/tests.rs) also reload the count from the
+output area with and without clearing x8. On Darwin Arm64 with
+the same prerequisites as above, from the repository root, run
+
+```sh
+LASER_LEAN_CHECK="$PWD/lean/LaserCheck/.lake/build/bin/laser-lean-check" \
+cargo test --offline -p laser-cli --test outcomes whole_entry::proof::calls:: -- --test-threads=2
+```
+
+To inspect the forwarder on its own, assemble the independent
+control in a temporary directory. Use the actual executable as the
+authority for both the placement and instruction words.
+
+```sh
+q=examples/crossing/line/whole
+p=$(mktemp -d)
+printf 'int main(void) {return 0;}\n' > "$p/main.c"
+clang "$p/main.c" "$q/../gold/asm.S" "$q/call/abi.S" -o "$p/image" &&
+"$laser" query entry "$q/../coral/line.lsrk" "$q/hit-inline.lsrm" \
+  --symbol-prefix gold_ --require-linked-entries "$p/image" \
+  --also-entry "$q/fit-inline.lsrm" --with-caller "$q/call/place.lsrm" \
+  --proof-input --with-source --with-labels > "$p/Image.lean"
+```
+
+The query itself replays `callerWords`. This checks operand encoding,
+frame discipline and direct destinations. The separate [checked](call/Checked.lean)
+theorem proves the line-specific argument setup and memory outcome.
+Run the test above to replay it and the controls. An arbitrary caller
+with matching instructions can pass the query and fail the application
+proof. The inspector never selects an implementation. The second
+example, [two](call/two.lsrm), calls clamp then parity and uses a
+different result register in the replay.

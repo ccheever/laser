@@ -135,7 +135,7 @@ fn instruction(s: &str, map: &Bindings, operands: &mut inline::Operands) -> Resu
     // A branch label never occupies a register operand, even if its
     // spelling would otherwise match a binding. Keep layout expressions
     // in the label namespace and arrangement suffixes in the ISA.
-    if op == "b" || op.starts_with("b.") || op == "align" {
+    if matches!(op, "b" | "bl" | "align") || op.starts_with("b.") {
         return Ok(s.to_owned());
     }
     let (mut rest, suffix) = if matches!(op, "adr" | "br" | "cbz" | "cbnz") {

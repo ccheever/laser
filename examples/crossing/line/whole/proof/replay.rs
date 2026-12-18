@@ -2,7 +2,8 @@
 //! @ref LLP 0049.019.004#carry-a-prefix-through-an-edit
 //! @ref LLP 0049.019.004#name-facts-in-the-source
 //! @ref LLP 0049.019.004#carry-a-nested-edit-to-paired-stores
-//! Inspect independently assembled schedules. Never run either image.
+//! Compare independent schedules. Only call/tests.rs executes its verified
+//! native controls here. Never execute a negative control.
 use super::{LASER, SPEC, Trial, setup};
 
 #[path = "../../../audio/willow/clear/tests.rs"]
@@ -10,6 +11,9 @@ mod clear;
 
 #[path = "pair.rs"]
 mod pair;
+
+#[path = "../call/tests.rs"]
+mod calls;
 
 #[path = "visits.rs"]
 mod visits;

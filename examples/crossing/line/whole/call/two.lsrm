@@ -1,0 +1,12 @@
+machine arm64 two abi align 16:
+	clobber x0,x1,x8,x9,nzcv
+	bind dst=x9,slot=x2
+	entry:
+		stp x29,x30,[sp,#-16]!
+		mov x29,sp
+		bl clamp
+		add dst,slot,#4
+		ldr w0,[slot,#0]
+		mov x1,dst
+		ldp x29,x30,[sp],#16
+		b parity

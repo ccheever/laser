@@ -77,9 +77,9 @@ fn routes(d: &Addresses, json: bool) -> String {
 
 // @ref LLP 0049.019.006#one-image — every peer follows the primary
 // entry path, including independent assembly and conditional dispatch.
-struct Checked<'a> {
-    plan: Plan<'a>,
-    symbol: String,
+pub(super) struct Checked<'a> {
+    pub(super) plan: Plan<'a>,
+    pub(super) symbol: String,
     words: Vec<u32>,
     effects: Vec<Effects>,
     site: Option<super::Location>,
@@ -320,6 +320,7 @@ fn report(args: &[String], json: bool) -> Result<String> {
     let mut with_source = false;
     let mut with_labels = false;
     let mut companions = Vec::new();
+    let mut caller = None;
     let mut paths = Vec::new();
     while let Some(opt) = options.next() {
         match opt {
@@ -336,6 +337,14 @@ fn report(args: &[String], json: bool) -> Result<String> {
             "--proof-input" if !proof && !json => proof = true,
             "--with-source" if !with_source => with_source = true,
             "--with-labels" if !with_labels => with_labels = true,
+            "--with-caller" if caller.is_none() => {
+                caller = Some(
+                    options
+                        .next()
+                        .filter(|s| s.ends_with(".lsrm") && !s.starts_with('-'))
+                        .ok_or("expected --with-caller procedure.lsrm")?,
+                );
+            }
             "--also-entry" => {
                 let path = options
                     .next()
@@ -374,6 +383,9 @@ fn report(args: &[String], json: bool) -> Result<String> {
             }
             _ => return Err(format!("invalid or duplicate query entry option {opt}")),
         }
+    }
+    if caller.is_some() && (!with_source || image.is_none()) {
+        return Err("--with-caller requires --with-source and --require-linked-entries".into());
     }
     if !paths.is_empty() && (!with_source || image.is_none()) {
         return Err("--also-entry requires --with-source and --require-linked-entries".into());
@@ -426,7 +438,7 @@ fn report(args: &[String], json: bool) -> Result<String> {
     let mut portable = with_source
         .then(|| super::portable::input(&m, &main.plan, &companions, with_labels))
         .transpose()?;
-    if !peers.is_empty() {
+    if !peers.is_empty() || caller.is_some() {
         joint(
             portable.as_mut().ok_or("missing source")?,
             bytes.as_deref().ok_or("missing image")?,
@@ -434,6 +446,16 @@ fn report(args: &[String], json: bool) -> Result<String> {
             &peers,
             sources,
             with_labels,
+        )?;
+    }
+    if let Some(path) = caller {
+        super::caller::append(
+            portable.as_mut().ok_or("missing source")?,
+            path,
+            bytes.as_deref().ok_or("missing image")?,
+            prefix,
+            &main,
+            &peers,
         )?;
     }
     let stage = Stage::create(&std::env::temp_dir())?;

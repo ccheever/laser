@@ -1,0 +1,8 @@
+machine arm64 parity abi align 16:
+	clobber x0,x8
+	entry:
+		mov w8,#1
+		and w0,w0,w8
+		str w0,[x1]
+		mov w0,#0
+		ret
