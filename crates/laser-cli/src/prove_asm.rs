@@ -22,6 +22,7 @@ mod entries;
 mod fixed_view;
 mod graph;
 mod image;
+mod inline_edges;
 mod native;
 mod object_leaf;
 
@@ -189,7 +190,8 @@ pub(crate) fn build(
         loop_words.as_ref(),
         linked.is_some(),
     )?;
-    let settings = Settings {
+    let mut settings = Settings {
+        inline: inline_edges::Plan::parse(value("--inline-edge"), group, value_calls)?,
         no_builtins,
         entries,
         linked,
@@ -221,7 +223,7 @@ pub(crate) fn build(
             return Err("K import selection excludes --inline-record and --storage".into());
         }
         let (report, summary) =
-            graph::build(&settings, path, &src, lean, portable, only, operation)?;
+            graph::build(&mut settings, path, &src, lean, portable, only, operation)?;
         if let Some(request) = &settings.entries {
             request.unchanged()?;
         }
@@ -251,7 +253,7 @@ pub(crate) fn build(
         (ir, spec)
     })?;
     let result = emit(
-        &settings,
+        &mut settings,
         None,
         &verified,
         &witness,
@@ -330,6 +332,7 @@ fn loop_provider_lists_are_bounded_and_qualified() {
 }
 
 struct Settings<'a> {
+    inline: inline_edges::Plan,
     no_builtins: bool,
     entries: Option<entries::Request<'a>>,
     linked: Option<(bool, &'a Path)>,
@@ -363,7 +366,7 @@ struct Unit {
 }
 
 fn emit(
-    settings: &Settings<'_>,
+    settings: &mut Settings<'_>,
     plan: Option<&laser_emit_c::emit::ValuePlan<'_>>,
     verified: &BoundModule<'_>,
     witness: &Path,
@@ -393,6 +396,7 @@ fn emit(
     let ir = verified.ir_hash();
     let mask = verified.mask();
     let opts = EmitOptions {
+        inline_edges: settings.inline.for_module(module),
         force_all_checks: force,
         external_rt_h: true,
         symbol_prefix: prefix.into(),
@@ -400,7 +404,8 @@ fn emit(
     };
     // @ref LLP 0046.025#revision — the portable control has the
     // same verifier and staging policy, with no machine claim.
-    let pair_options = opts.clone();
+    let mut pair_options = opts.clone();
+    pair_options.inline_edges.clear();
     let proof_start = Instant::now();
     let proof = if portable_only {
         None
@@ -439,6 +444,7 @@ fn emit(
             verified.variants().iter().map(|v| v.function()).collect(),
         ),
     };
+    settings.inline.record(module, &bundle.inline_sites)?;
     let mut edges = vec![];
     if let Some(list) = settings.pairs {
         if settings.value_calls {

@@ -1,0 +1,77 @@
+record Pair:
+  lo:u64
+  hi:u64
+
+fn fold(a,b,c,d,e,f:u64)->Pair:
+  unsafe asm arm64 block inline inputs v0.d[0] v0.d[1] v1.d[0] v1.d[1] v2.d[0] v2.d[1] outputs lo v0.d[0] hi v0.d[1] "add v0.4s, v0.4s, v1.4s" "eor v0.16b, v0.16b, v2.16b"
+  unsafe asm arm64 bind next_pair(v0=v3)
+  unsafe asm arm64 bind third(v0=v4)
+  unsafe asm arm64 bind fourth(v0=v5)
+  unsafe asm arm64 bind tail_pair(v0=v6)
+  unsafe asm arm64 bind next_tail(v0=v7)
+  facets no_gc, fuel
+  certify no_alloc
+  let x=u32x2_add_wrap(a,c)
+  let y=u32x2_add_wrap(b,d)
+  return Pair(lo:x^e,hi:y^f)
+
+pub fn run(input:Slice[u64],edit output:Slice[u64],bias,mask:u64)->u32:
+  facets no_gc, fuel
+  certify no_alloc
+  if input.len!=output.len or input.len%2!=0: return 0
+  var i:u32=0
+  while input.len-i>=16:
+    invariant i<=input.len
+    let v=fold(a:input[i],b:input[i+1],c:bias,d:bias,e:mask,f:mask)
+    let w=next_pair(a:input[i+2],b:input[i+3],c:bias,d:bias,e:mask,f:mask)
+    let x=third(a:input[i+4],b:input[i+5],c:bias,d:bias,e:mask,f:mask)
+    let y=fourth(a:input[i+6],b:input[i+7],c:bias,d:bias,e:mask,f:mask)
+    output[i]=v.lo
+    output[i+1]=v.hi
+    output[i+2]=w.lo
+    output[i+3]=w.hi
+    output[i+4]=x.lo
+    output[i+5]=x.hi
+    output[i+6]=y.lo
+    output[i+7]=y.hi
+    let vb=fold(a:input[i+8],b:input[i+9],c:bias,d:bias,e:mask,f:mask)
+    let wb=next_pair(a:input[i+10],b:input[i+11],c:bias,d:bias,e:mask,f:mask)
+    let xb=third(a:input[i+12],b:input[i+13],c:bias,d:bias,e:mask,f:mask)
+    let yb=fourth(a:input[i+14],b:input[i+15],c:bias,d:bias,e:mask,f:mask)
+    output[i+8]=vb.lo
+    output[i+9]=vb.hi
+    output[i+10]=wb.lo
+    output[i+11]=wb.hi
+    output[i+12]=xb.lo
+    output[i+13]=xb.hi
+    output[i+14]=yb.lo
+    output[i+15]=yb.hi
+    i=i+16
+  if input.len-i>=8:
+    let p8_0=tail_pair(a:input[i],b:input[i+1],c:bias,d:bias,e:mask,f:mask)
+    let p8_2=next_tail(a:input[i+2],b:input[i+3],c:bias,d:bias,e:mask,f:mask)
+    output[i]=p8_0.lo
+    output[i+1]=p8_0.hi
+    output[i+2]=p8_2.lo
+    output[i+3]=p8_2.hi
+    let p8_4=tail_pair(a:input[i+4],b:input[i+5],c:bias,d:bias,e:mask,f:mask)
+    let p8_6=next_tail(a:input[i+6],b:input[i+7],c:bias,d:bias,e:mask,f:mask)
+    output[i+4]=p8_4.lo
+    output[i+5]=p8_4.hi
+    output[i+6]=p8_6.lo
+    output[i+7]=p8_6.hi
+    i=i+8
+  if input.len-i>=4:
+    let p4_0=tail_pair(a:input[i],b:input[i+1],c:bias,d:bias,e:mask,f:mask)
+    let p4_2=next_tail(a:input[i+2],b:input[i+3],c:bias,d:bias,e:mask,f:mask)
+    output[i]=p4_0.lo
+    output[i+1]=p4_0.hi
+    output[i+2]=p4_2.lo
+    output[i+3]=p4_2.hi
+    i=i+4
+  if input.len-i>=2:
+    let p2_0=tail_pair(a:input[i],b:input[i+1],c:bias,d:bias,e:mask,f:mask)
+    output[i]=p2_0.lo
+    output[i+1]=p2_0.hi
+    i=i+2
+  return i

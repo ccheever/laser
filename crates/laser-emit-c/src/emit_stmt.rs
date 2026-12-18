@@ -74,6 +74,30 @@ impl<'a> CEmitter<'a> {
         let _ = writeln!(self.c, "{pad}_error_code = {code}; goto _laser_error_{label};");
     }
 
+    // @ref LLP 0049.016.005#revision — attach the directive to the call
+    // alone. Neither an extern declaration nor a module-wide hint selects
+    // this particular edge through the grouped bitcode round trip.
+    fn status_call(
+        &mut self,
+        caller: &IrFunction,
+        target: Option<(&str, &str)>,
+        symbol: &str,
+        args: &[String],
+        st: u32,
+        pad: &str,
+    ) {
+        let mut attribute = "uint32_t ";
+        if !self.opts.inline_edges.is_empty() && let Some((module, name)) = target {
+            let edge = [format!("{}.{}", self.module.name, caller.name), format!("{module}.{name}")];
+            if self.opts.inline_edges.contains(&edge) {
+                *self.inline_sites.entry(edge).or_default() += 1;
+                let _ = writeln!(self.c, "{pad}uint32_t _st_{st};");
+                attribute = "[[clang::always_inline]] ";
+            }
+        }
+        let _ = writeln!(self.c, "{pad}{attribute}_st_{st} = {symbol}({});", args.join(", "));
+    }
+
     fn emit_call_error(&mut self, st: u32, drops: &[LocalId], f: &IrFunction, pad: &str) {
         let _ = writeln!(self.c, "{pad}if (_st_{st} != LASER_OK) {{");
         self.emit_error_return(drops, format_args!("_st_{st}"), f, &format!("{pad}    "));
@@ -1025,13 +1049,8 @@ impl<'a> CEmitter<'a> {
                         cargs.push(format!("&l_{}", d.0));
                     }
                     let st = self.next_tmp();
-                    let pfx = &self.opts.symbol_prefix;
-                    let _ = writeln!(
-                        self.c,
-                        "{pad}uint32_t _st_{st} = {pfx}{}({});",
-                        cf.name,
-                        cargs.join(", ")
-                    );
+                    let symbol = format!("{}{}", self.opts.symbol_prefix, cf.name);
+                    self.status_call(f, Some((&self.module.name, &cf.name)), &symbol, &cargs, st, &pad);
                     self.emit_call_error(st, on_err_drops, f, &pad);
                 }
                 IrStmt::BuiltinCall {
@@ -1137,11 +1156,8 @@ impl<'a> CEmitter<'a> {
                             cargs.push(format!("&l_{}", d.0));
                         }
                         let st = self.next_tmp();
-                        let _ = writeln!(
-                            self.c,
-                            "{pad}uint32_t _st_{st} = {symbol}({});",
-                            cargs.join(", ")
-                        );
+                        let target = imp_opt.map(|im| (im.module.as_str(), im.name.as_str()));
+                        self.status_call(f, target, &symbol, &cargs, st, &pad);
                         self.emit_call_error(st, on_err_drops, f, &pad);
                     } else if name == "$equal_bytes" && args.len() == 2 && dst.is_some() {
                         // @ref LLP 0041.005#checked-windows — both operands are

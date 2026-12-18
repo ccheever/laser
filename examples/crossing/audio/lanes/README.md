@@ -200,3 +200,59 @@ recognized only in their original directories. [Loop positions](eight/placement.
 list the main back-edge target first, then the cleanup for Eight.
 The [assessment](../../../../llp/0049.016.003-register-instances.rfc.md#assessment)
 separates reuse from loop width and timing.
+
+## Choosing a call boundary
+
+[Sixteen](sixteen.in) uses the same four registers twice. Without an
+explicit request Clang kept a call from [apply](entry.lsrk) to `run`.
+To insist on the packets in the public entry, use Sixteen as `ops.lsrk`
+and keep `entry.lsrk` unchanged. Use a fresh output directory.
+
+```sh
+packets=ops.fold+ops.next_pair+ops.third+ops.fourth
+"$LASER" build entry.lsrk --release --prove-asm \
+    --asm-only ops.fold,ops.next_pair,ops.third,ops.fourth,ops.tail_pair \
+    --codegen-group ops,entry --inline-edge entry.apply=ops.run \
+    --require-loop-words "entry.apply=$packets+$packets@56" \
+    --emit-abi native --static-lib native/lib.a --json
+```
+
+`--inline-edge` requests all direct status calls for that pair. List
+multiple pairs with commas. Supply an explicit public entry check for
+each public caller, even one in the middle of a chain. Use a leaf check
+for no calls, a loop demand for specific words, or a linked call check
+to keep a named import. See the [limits and examples](../../../../llp/0049.016.005-inline-edges.rfc.md#revision).
+Check the linked image as above. The JSON `inline_edges` counts are
+before optimization.
+
+To exercise a caller that does work on both sides of the call, run
+`python3 -B edges.py frame "$work/frame"`. [Unpack](frame.in) reads
+the bias and mask from the first two words and hands the remaining
+slice to Sixteen. [The test](frame.c) checks the payload, consumed
+length, guard words and input for every combination of 0–258 input
+words and 0–257 output words. The [recording](frame.txt) includes
+the refusal without the directive and the linked instructions with it.
+
+For the full experiment include `llvm-size` on PATH. These commands
+use fresh output directories under an existing `$work`.
+
+```sh
+python3 -B edges.py prepare "$work/edges"
+python3 -B edges.py measure "$work/edges"
+python3 -B edges.py report "$work/edges"
+python3 -B edges.py --staged prepare "$work/staged"
+python3 -B edges.py --staged measure "$work/staged"
+python3 -B edges.py --staged report "$work/staged"
+```
+
+To replay the recorded measurements without the toolchain, run
+`python3 -B edges.py report edges` and `python3 -B edges.py --staged report staged`.
+The reports use different numerators. Compare rows **within** a run.
+The first uses `edge_apply`. The second adds [8/4/2 cleanup](staged.in)
+and uses `tail_apply`. `repeat` always calls `edge_apply` again. Each
+run saves the driver hash, input hashes, route order, linked symbol
+spans, executable hashes and raw timings. `verify` runs during
+preparation and can be repeated against a local build. It checks
+both exported symbols before dead stripping and the demanded
+entries across all eight layouts. The [assessment](../../../../llp/0049.016.005-inline-edges.rfc.md#assessment)
+explains the size and timing tradeoffs.

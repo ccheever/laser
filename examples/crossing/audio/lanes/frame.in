@@ -1,0 +1,11 @@
+from "ops.lsrk" import run
+
+pub fn unpack(input:Slice[u64],edit output:Slice[u64])->u32:
+  facets no_gc, fuel
+  certify no_alloc
+  if input.len<2: return 0
+  let bias=input[0]
+  let mask=input[1]
+  let n=run(input:input.tail(2),edit output:,bias:,mask:)
+  if n==0: return 0
+  return n+2

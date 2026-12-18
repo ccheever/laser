@@ -36,7 +36,7 @@ fn unchanged(path: &Path, modules: &[BoundModule<'_>]) -> Result<(), String> {
 }
 
 pub(super) fn build(
-    settings: &Settings<'_>,
+    settings: &mut Settings<'_>,
     path: &Path,
     initial: &str,
     lean: &Path,
@@ -50,6 +50,7 @@ pub(super) fn build(
     let start = Instant::now();
     let stage = settings.stage;
     let modules = check_graph(path, lean, &stage.temp(""))?;
+    settings.inline.check(settings, &modules)?;
     let entry = path
         .file_stem()
         .and_then(|s| s.to_str())

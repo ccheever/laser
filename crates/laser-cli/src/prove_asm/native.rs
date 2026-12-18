@@ -447,8 +447,9 @@ pub(super) fn pack(
     } else {
         String::new()
     };
+    let inline = settings.inline.evidence();
     let native = format!(
-        r#"{{{versions},{extensions}{linked}"value_results":"{pairs}","value_edges":[{routes}],"value_sites":[{ids}],"loop_words":{loop_words},"checks_scope":"K source sites before native optimization","leaf_scope":"Object control flow only. Register values, guard dominance and final linkage unverified.","group":{grouping},"members":[{}],"object_leaves":[{}],"archive_blake3":"{archive}"}}"#,
+        r#"{{{versions},{extensions}{linked}{inline}"value_results":"{pairs}","value_edges":[{routes}],"value_sites":[{ids}],"loop_words":{loop_words},"checks_scope":"K source sites before native optimization","leaf_scope":"Object control flow only. Register values, guard dominance and final linkage unverified.","group":{grouping},"members":[{}],"object_leaves":[{}],"archive_blake3":"{archive}"}}"#,
         reports.join(","),
         observed.join(",")
     );

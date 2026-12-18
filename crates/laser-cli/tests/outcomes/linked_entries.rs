@@ -227,6 +227,19 @@ int main(void){ uint32_t words[32],r; return laser_clear((LaserMutSliceU32){word
     assert!(ok.contains(r#""indirect_symbol":"_bzero""#));
     assert!(ok.contains(r#""unchecked_public":["store.reset"]"#));
     assert!(ok.contains(r#""binding_verified":false"#));
+    let kept = demand(
+        &t,
+        "kept",
+        &base,
+        "runtime.exe",
+        &[
+            "--inline-edge",
+            "entry.clear=store.reset",
+            "--require-linked-call",
+            "entry.clear=_bzero",
+        ],
+    );
+    assert!(kept.contains(r#""indirect_symbol":"_bzero""#));
     let inline = demand(&t, "stores", &local, "local.exe", &leaf);
     assert!(inline.contains(r#""group_extra_c_flags":["-fno-builtin"]"#));
     assert!(demand(&t, "fail", &base, "runtime.exe", &leaf).contains("relocation"));
@@ -406,4 +419,298 @@ int main(void) {
         true,
     );
     t.run("./count", &[], true);
+}
+
+// @ref LLP 0049.016.005#revision — direct the extraction without
+// changing the portable or machine model or deleting the provider ABI.
+#[test]
+fn choose_a_public_caller_for_eight_packets() {
+    let t = Trial::new("edge-words");
+    t.write("entry.lsrk", ENTRY);
+    t.write(
+        "ops.lsrk",
+        include_str!("../../../../examples/crossing/audio/lanes/sixteen.in"),
+    );
+    t.write("main.c", CHECK);
+    let providers = "ops.fold+ops.next_pair+ops.third+ops.fourth";
+    let pattern = format!("entry.apply={providers}+{providers}@56");
+    let common = [
+        "--prove-asm",
+        "--asm-only",
+        "ops.fold,ops.next_pair,ops.third,ops.fourth,ops.tail_pair",
+        "--codegen-group",
+        "ops,entry",
+    ];
+    build(&t, "baseline", &common);
+    let mut args = common.to_vec();
+    args.extend([
+        "--inline-edge",
+        "entry.apply=ops.run",
+        "--require-loop-words",
+        &pattern,
+    ]);
+    let report = build(&t, "edge", &args);
+    assert!(report.contains(
+        r#""inline_edges":[{"caller":"entry.apply","callee":"ops.run","status_assignments":1}]"#
+    ));
+    for name in [
+        "entry.portable.lsrw",
+        "ops.portable.lsrw",
+        "ops.selection.lean",
+        "ops.c",
+        "ops.h",
+        "entry.h",
+    ] {
+        assert_eq!(
+            fs::read(t.0.join("baseline").join(name)).unwrap(),
+            fs::read(t.0.join("edge").join(name)).unwrap(),
+            "{name}"
+        );
+    }
+    t.run(
+        "clang",
+        &["-O2", "-Iedge", "main.c", "edge/lib.a", "-o", "edge.exe"],
+        true,
+    );
+    let evidence = demand(&t, "seen", &args, "edge.exe", &[]);
+    assert!(evidence.contains(r#""policy":"call_free""#));
+    t.run("./edge.exe", &[], true);
+}
+
+#[test]
+fn inline_nested_ibex_count_without_changing_other_callers() {
+    let t = Trial::new("edge-count");
+    t.write(
+        "words.lsrk",
+        include_str!("../../../../examples/ibex3/bytecode/words.lsrk"),
+    );
+    let entry = r#"from "words.lsrk" import length
+
+fn measure(data:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return length(data:)
+
+pub fn score(data:Slice[u64],bias:u64)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  let first=measure(data:)
+  let second=measure(data:data.tail(4))
+  return (first+%second)+%bias
+
+pub fn cold(data:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return length(data:)
+"#;
+    t.write("entry.lsrk", entry);
+    let flags = [
+        "--prove-asm",
+        "--asm-only",
+        "words.count",
+        "--codegen-group",
+        "words,entry",
+        "--inline-edge",
+        "entry.score=entry.measure,entry.measure=words.length",
+        "--require-object-leaf",
+        "entry.score",
+    ];
+    let info = build(&t, "edge", &flags);
+    assert!(info.contains(r#""callee":"entry.measure","status_assignments":2"#));
+    let c = fs::read_to_string(t.0.join("edge/entry.c")).unwrap();
+    assert_eq!(c.matches("[[clang::always_inline]]").count(), 3);
+    assert!(
+        !c.rsplit_once(" laser_cold(")
+            .unwrap()
+            .1
+            .contains("always_inline")
+    );
+    t.write(
+        "main.c",
+        r#"#include "entry.h"
+#include "words.h"
+#include <assert.h>
+int main(void) {
+    uint64_t words[24],head=0,total=0;
+    for(unsigned i=0;i<24;i++){
+        words[i]=UINT64_MAX-i*UINT64_C(0x1495a356af7b37d);
+        if(i<8) total+=__builtin_popcountll(words[i]);
+        if(i==3) head=total;
+    }
+    for(unsigned n=0;n<=24;n++) {
+        LaserSliceU64 x={words,n};
+        uint64_t score=999, a=999, b=999;
+        uint32_t code=laser_score(x,UINT64_MAX,&score);
+        if(n<8) assert(code && score==999);
+        else assert(!code && score==total-1);
+        assert(laser_cold(x,&a)==laser_length(x,&b));
+        assert(a==b && a==(n<4?999:head));
+    }
+}"#,
+    );
+    t.run(
+        "clang",
+        &["-O2", "-Iedge", "main.c", "edge/lib.a", "-o", "count.exe"],
+        true,
+    );
+    demand(&t, "seen", &flags, "count.exe", &[]);
+    t.run("./count.exe", &[], true);
+    assert!(build(&t, "fail", &flags[..7]).contains("public caller entry.score"));
+    let mut bad = flags;
+    bad[6] = "entry.score=words.length";
+    assert!(build(&t, "fail", &bad).contains("no emitted status call"));
+    bad[6] = "entry.measure=words.length";
+    assert!(build(&t, "fail", &bad).contains("must be a public export"));
+    t.write(
+        "entry.lsrk",
+        &entry.replace("fn measure(", "pub fn measure("),
+    );
+    assert!(build(&t, "fail", &flags).contains("public caller entry.measure"));
+}
+
+#[test]
+fn directed_diamond_keeps_contracts_and_separate_value_result() {
+    let t = Trial::new("directed-diamond");
+    t.write(
+        "ops.lsrk",
+        r#"pub fn guard(x:u32)->u32:
+  facets no_gc
+  requires x!=2
+  return x
+"#,
+    );
+    t.write(
+        "entry.lsrk",
+        r#"from "ops.lsrk" import guard
+
+fn left(x:u32)->u32:
+  facets no_gc
+  return guard(x:)
+
+fn right(x:u32)->u32:
+  facets no_gc
+  return guard(x:)
+
+pub fn score(x:u32)->u32:
+  facets no_gc
+  let a=left(x:)
+  let b=right(x:)
+  return a+%b
+"#,
+    );
+    let args = [
+        "--portable-blocks",
+        "--codegen-group",
+        "ops,entry",
+        "--inline-edge",
+        "entry.score=entry.left,entry.score=entry.right,entry.left=ops.guard,entry.right=ops.guard",
+        "--require-object-leaf",
+        "entry.score",
+        "--value-result",
+        "entry.score",
+    ];
+    let report = build(&t, "ok", &args);
+    assert_eq!(report.matches(r#""status_assignments":1"#).count(), 4);
+    let source = fs::read_to_string(t.0.join("ok/entry.c")).unwrap();
+    assert_eq!(source.matches("[[clang::always_inline]]").count(), 4);
+    t.write(
+        "main.c",
+        r#"#include "entry.h"
+#include <assert.h>
+int main(void) {
+    uint32_t x=42;
+    assert(laser_score(2,&x)==LASER_TRAP_CONTRACT && x==42);
+    assert(!laser_score(15,&x) && x==30);
+}"#,
+    );
+    t.run(
+        "clang",
+        &["-Iok", "main.c", "ok/lib.a", "-o", "score"],
+        true,
+    );
+    t.run("./score", &[], true);
+    let mut value = args.to_vec();
+    value.push("--value-calls");
+    assert!(build(&t, "fail", &value).contains("excludes --value-calls"));
+
+    let calls = |callee: &str| {
+        (0..16)
+            .map(|i| format!("  let t{i}={callee}(x:)\n"))
+            .collect::<String>()
+    };
+    t.write("entry.lsrk",&format!("from \"ops.lsrk\" import guard\n\nfn left(x:u32)->u32:\n  facets no_gc\n{}  return t15\n\npub fn score(x:u32)->u32:\n  facets no_gc\n{}  return t15\n",calls("guard"),calls("left")));
+    let mut overflow = args[..7].to_vec();
+    overflow[4] = "entry.score=entry.left,entry.left=ops.guard";
+    let error = build(&t, "fail", &overflow);
+    assert!(
+        error.contains("exceeds 256 requested call copies"),
+        "{error}"
+    );
+    t.write("entry.lsrk", "pub fn score(x:u32)->u32:\n  return x\n");
+    assert!(build(&t, "fail", &overflow).contains("checked K import graph"));
+}
+
+#[test]
+fn directed_edit_keeps_failure_order_and_result_slot() {
+    let t = Trial::new("directed-edit");
+    t.write(
+        "ops.lsrk",
+        r#"pub fn put(edit data:Slice[u32],x:u32)->u32:
+  facets no_gc, fuel
+  requires x!=2
+  data[0]=x
+  return data[1]
+"#,
+    );
+    t.write(
+        "entry.lsrk",
+        r#"from "ops.lsrk" import put
+
+pub fn update(edit data:Slice[u32],x:u32)->u32:
+  facets no_gc, fuel
+  return put(edit data:,x:)
+"#,
+    );
+    t.write(
+        "main.c",
+        r#"#include "entry.h"
+#include <assert.h>
+int main(void){
+    uint32_t x[]={17,42},out=91;
+    LaserMutSliceU32 a={x,1};
+    assert(laser_update(a,2,&out)==LASER_TRAP_CONTRACT && x[0]==17 && out==91);
+    assert(laser_update(a,3,&out)==LASER_TRAP_BOUNDS && x[0]==3 && out==91);
+    a.len=2;
+    assert(!laser_update(a,5,&out) && out==42 && x[0]==5);
+}"#,
+    );
+    let mut args = vec![
+        "--portable-blocks",
+        "--force-all-checks",
+        "--codegen-group",
+        "ops,entry",
+    ];
+    for dir in ["control", "directed"] {
+        if dir == "directed" {
+            args.extend([
+                "--inline-edge",
+                "entry.update=ops.put",
+                "--require-object-leaf",
+                "entry.update",
+            ]);
+        }
+        build(&t, dir, &args);
+        t.run(
+            "clang",
+            &[
+                &format!("-I{dir}"),
+                "main.c",
+                &format!("{dir}/lib.a"),
+                "-o",
+                "edit",
+            ],
+            true,
+        );
+        t.run("./edit", &[], true);
+    }
 }

@@ -75,6 +75,8 @@ pub struct EmitOptions {
     /// Symbol prefix applied to Laser-owned C function/ROM symbols and header guards (`LLP 0025.000 Step 10.1`).
     /// Defaults to `"laser_"`. Does NOT rename `static` runtime helpers in `laser_rt.h` or safe Rust wrappers.
     pub symbol_prefix: String,
+    /// Qualified caller and callee in the primary grouped K implementation.
+    pub inline_edges: BTreeSet<[String; 2]>,
 }
 
 impl Default for EmitOptions {
@@ -88,6 +90,7 @@ impl Default for EmitOptions {
             header_inline: false,
             external_rt_h: false,
             symbol_prefix: "laser_".to_string(),
+            inline_edges: BTreeSet::new(),
         }
     }
 }
@@ -106,6 +109,8 @@ pub struct EmittedBundle {
     pub validated_pairs: Vec<u32>,
     /// Output store sites with a speculative fast loop and scalar fallback.
     pub range_sites: Vec<u32>,
+    /// Directed status assignments emitted before native optimization.
+    pub inline_sites: BTreeMap<[String; 2], usize>,
 }
 
 /// Emit ONLY the C11 source unit + check counts (skipping unused `.h`/`.rs` generation inside `SunfishCache`, `LLP 0025.000 Step 10.0`).
@@ -230,6 +235,7 @@ pub(crate) struct CEmitter<'a> {
     pub(crate) prefix_output: Option<(FnId, LocalId)>,
     pub(crate) guard_ranges: bool,
     pub(crate) range_sites: Vec<u32>,
+    pub(crate) inline_sites: BTreeMap<[String; 2], usize>,
     pub(crate) inline_records: BTreeSet<FnId>,
     pub(crate) opts: EmitOptions,
     pub(crate) c: String,
@@ -320,6 +326,7 @@ impl<'a> CEmitter<'a> {
             prefix_output: None,
             guard_ranges: false,
             range_sites: Vec::new(),
+            inline_sites: BTreeMap::new(),
             inline_records: BTreeSet::new(),
             opts,
             c: String::with_capacity(8192),
@@ -433,6 +440,7 @@ impl<'a> CEmitter<'a> {
             guarded_sums: self.guarded_sums,
             validated_pairs: self.validated_pairs,
             range_sites: self.range_sites,
+            inline_sites: self.inline_sites,
         }
     }
 
@@ -441,6 +449,9 @@ impl<'a> CEmitter<'a> {
     }
 
     fn emit_unit(&mut self, copy: Option<(&str, &str)>) {
+        if !self.opts.inline_edges.is_empty() {
+            self.c.push_str("#ifndef __clang__\n#error Inline edges need Clang\n#endif\n#pragma clang diagnostic error \"-Wignored-attributes\"\n#pragma clang diagnostic error \"-Wunknown-attributes\"\n");
+        }
         // @ref LLP 0046.040.002.000#review-revision — in a header
         // a C includer could directly invoke a static helper.
         if self.validated_calls && self.module.functions.iter().any(|f| {

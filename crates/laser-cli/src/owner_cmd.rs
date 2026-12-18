@@ -63,6 +63,11 @@ pub(crate) fn validate_experiment(args: &[String], flag: &str) -> Result<(), Str
                     .ok_or("--unroll-loop expects module.function=width[+accumulator]")?;
                 a.as_str()
             }
+            "--inline-edge" if matches!(flag, "--prove-asm" | "--portable-blocks") => {
+                it.next().filter(|s| !s.is_empty() && !s.starts_with('-'))
+                    .ok_or("--inline-edge expects module.caller=module.callee pairs")?;
+                a.as_str()
+            }
             "--require-loop-words" if flag == "--prove-asm" => {
                 crate::prove_asm::LoopWords::parse(it.next().ok_or("missing --require-loop-words argument")?)?;
                 a.as_str()
