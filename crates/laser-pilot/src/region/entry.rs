@@ -126,6 +126,9 @@ struct Body<'a> {
 }
 impl<'a> Body<'a> {
     fn parse(src: &'a str, inspect: bool) -> Result<Self> {
+        if src.len() > 262144 {
+            return Err("entry source exceeds 256 KiB".into());
+        }
         let mut lines = src.lines().enumerate().filter_map(|(i, s)| {
             let s = s.split_once("//").map_or(s, |(s, _)| s).trim_end();
             (!s.is_empty()).then_some((i + 1, s))
@@ -153,9 +156,15 @@ impl<'a> Body<'a> {
         let mut labels = Labels::new();
         let mut rows = Vec::new();
         let mut padding = Vec::new();
-        for raw in expand::prepare(lines)? {
+        let max = if inspect { 4096 } else { 256 };
+        for raw in expand::prepare(lines, max)? {
             let line = raw.line;
             let row = raw.text.as_str();
+            // @ref LLP 0049.019.005#revision — a helper instruction must
+            // never turn into a label or padding and lose its frame.
+            if !raw.calls.is_empty() && (row.ends_with(':') || row.starts_with("align ")) {
+                return Err(raw.error("inline helper cannot introduce layout"));
+            }
             if let Some(label) = row.strip_suffix(':') {
                 if labels.insert(label.into(), rows.len()).is_some() {
                     return Err(format!("line {line}: invalid or repeated entry label"));
@@ -175,14 +184,17 @@ impl<'a> Body<'a> {
                         line,
                         text: "nop".into(),
                         at: raw.at,
+                        calls: vec![],
                     });
                 }
             } else {
                 rows.push(raw);
             }
+            if rows.len() > max {
+                return Err(format!("expected 1–{max} instructions including alignment"));
+            }
         }
         let n = rows.len();
-        let max = if inspect { 4096 } else { 256 };
         if !(1..=max).contains(&n)
             || labels.get("entry") != Some(&0)
             || labels.values().any(|&p| p == n)
@@ -245,11 +257,41 @@ impl Entry {
         let mut words = Vec::new();
         let mut authored = Vec::new();
         let mut stores = Vec::new();
+        let mut helpers = expand::FrameCheck::default();
         for (pc, raw) in rows.into_iter().enumerate() {
             let line = raw.line;
             let row = raw.text.as_str();
-            let err = |e: String| format!("machine line {line}: {e}");
+            let err = |e: String| raw.error(&e);
+            if raw.calls.iter().any(|site| site.entering()) {
+                return Err(err("inline flags require entry inspection".into()));
+            }
             let (op, word, operands) = instruction(row, pc, &labels).map_err(err)?;
+            // @ref LLP 0049.019.005#revision — public entries have only
+            // scalar typed operations. The sole synthetic word is a MOV
+            // register whose source is Rm and destination is Rd.
+            if !raw.calls.is_empty() {
+                let (reads, writes) = match op {
+                    Some(Op::Branch(..) | Op::Ret) => {
+                        return Err(err("control transfer in inline helper".into()));
+                    }
+                    Some(op) => super::flow::effects(op, 0),
+                    None => (1 << (word >> 16 & 31), 1 << (word & 31)),
+                };
+                let bases = match op {
+                    Some(Op::Memory(m)) if !m.load => 1 << m.base,
+                    _ => 0,
+                };
+                helpers
+                    .step(
+                        &raw.calls,
+                        expand::Use {
+                            reads: reads.into(),
+                            writes: writes.into(),
+                            stores: bases,
+                        },
+                    )
+                    .map_err(err)?;
+            }
             if let Some(Op::Memory(m)) = op
                 && !m.load
             {
@@ -274,6 +316,7 @@ impl Entry {
                 visits[pc + 1] += count;
             }
         }
+        helpers.finish()?;
         if visits[n] != 0 {
             return Err("entry falls through".into());
         }

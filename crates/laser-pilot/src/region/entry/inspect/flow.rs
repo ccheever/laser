@@ -611,10 +611,25 @@ pub(super) fn analyze(
             facts: &mut facts,
             symbolic,
         };
-        let error = |e: String| format!("machine line {} (word {pc}): {e}", plan.rows[pc].line);
+        let raw = &plan.body.rows[pc];
+        let error = |e: String| raw.error(&format!("word {pc}: {e}"));
+        // @ref LLP 0049.019.005#flags-and-stopping-rules — invalidate
+        // incoming flags before any step. At a common exit, the innermost
+        // contract runs first. A clobber cannot restore old caller facts.
+        if raw.calls.iter().any(|site| site.entering()) {
+            s.state.flags = None;
+        }
         let op = decode(pc, words[pc]).map_err(error)?;
         s.step(op, words[pc]).map_err(error)?;
         s.upper(op, words[pc]).map_err(error)?;
+        for site in &raw.calls {
+            if site.kills() {
+                s.state.flags = None;
+            }
+            if site.exports() && s.state.flags.is_none() {
+                return Err(error(site.error("missing exported nzcv")));
+            }
+        }
         for (i, &to) in s.effects.edges.iter().enumerate() {
             if to >= n {
                 return Err(error("entry falls through or branches outside".into()));

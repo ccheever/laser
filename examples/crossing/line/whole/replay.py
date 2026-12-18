@@ -21,16 +21,18 @@ def run(*args):
     return subprocess.check_output(args, text=True)
 
 
-def query(laser, fn, image=None):
+# @ref LLP 0049.019.005#decision-experiment
+def query(laser, fn, image=None, *, helpers=False):
     extra = ["--require-linked-entries", image] if image else []
     row = json.loads(run(laser, "query", "entry", F/"coral/line.lsrk",
-                         HERE/(fn+".lsrm"), "--symbol-prefix", "whole_", "--json", *extra))
+                         HERE/(fn+("-inline.lsrm" if helpers else ".lsrm")),
+                         "--symbol-prefix", "whole_", "--json", *extra))
     assert not row["proved"] and not row["selectable"]
     assert len(row["words"]) == OPS[fn] and bool(row["linked"]) == bool(image)
     return row
 
 
-def build(root, laser):
+def build(root, laser, *, helpers=False):
     root.mkdir()
     cc = ["clang", "-O3", "-mcpu=native"]
     rust = ["rustc", "-O", "-C", "target-cpu=native", "-C", "panic=abort",
@@ -44,7 +46,7 @@ def build(root, laser):
 
     # Never execute a general inspection. Repackage only two named,
     # relocation-free text intervals identical to the independent control.
-    words = {fn: query(laser, fn)["words"] for fn in OPS}
+    words = {fn: query(laser, fn, helpers=helpers)["words"] for fn in OPS}
     text = b"".join(w.to_bytes(4, "little") for body in words.values() for w in body)
     for name in ("gold", "rustasm"):
         run("llvm-objcopy", "--dump-section", f"__TEXT,__text={root}/text",
@@ -85,7 +87,7 @@ def build(root, laser):
         (root/"pad.s").write_text(".text\n.p2align 5\n.space " + ("32" if layout[-1]=="1" else "64"))
         run(*cc, root/"time.o", root/"check.o", root/"pad.s",
             *(objects if layout.startswith("first") else objects[::-1]), "-o", exe)
-        result = [query(laser, fn, exe) for fn in OPS]
+        result = [query(laser, fn, exe, helpers=helpers) for fn in OPS]
         for fn, row in zip(OPS, result):
             assert row["words"] == words[fn]
         table = {sym: addr for line in run("llvm-nm", "-gU", exe).splitlines()
@@ -180,7 +182,9 @@ if __name__ == "__main__":
     elif len(sys.argv)==4 and sys.argv[3]=="--refusals":
         refusals(Path(sys.argv[2]).resolve(), Path(sys.argv[1]).resolve())
     else:
+        if len(sys.argv) != 3 and not (len(sys.argv) == 4 and sys.argv[3] == "--helpers"):
+            sys.exit("expected LASER DIRECTORY [--helpers | --refusals]")
         out=Path(sys.argv[2]).resolve()
-        build(out, Path(sys.argv[1]).resolve())
+        build(out, Path(sys.argv[1]).resolve(), helpers=len(sys.argv)==4)
         measure(out)
         report(out/"paired.csv.gz")

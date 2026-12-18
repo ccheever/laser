@@ -195,7 +195,22 @@ fn a_legal_destination_can_have_the_wrong_value() {
             "\t\tmov parity, #1",
             "\t\tcomptime for bit in 1..>0:\n\t\t\tmov parity,#(bit)",
         );
+    // @ref LLP 0049.019.005#decision-experiment — a helper remains
+    // subject to the ordinary build's proof and selection checks.
+    let extracted = include_str!("edges/direct.lsrm")
+        .replace(
+            "\tentry:",
+            "\tinline fn low(out bit:w,value:w):\n\t\tmov bit,#1\n\t\tand bit,value,bit\n\tentry:",
+        )
+        .replace(
+            "mov w2, #1\n\t\tand w2, w0, w2",
+            "low(out bit: w2,value: w0)",
+        );
+    assert!(extracted.contains("low(out bit: w2"));
+    let wrong = extracted.replace("mov bit,#1", "mov bit,#2");
     for (file, body, ok) in [
+        ("extracted", extracted.as_str(), true),
+        ("stale", wrong.as_str(), false),
         ("named", named.as_str(), true),
         ("correct", include_str!("edges/direct.lsrm"), true),
         ("wrong", include_str!("edges/inverted.lsrm"), false),
@@ -239,6 +254,10 @@ fn symbolic_layout_reproduces_the_complete_linked_search() {
         "control",
     ];
     let compact = include_str!("hit-blocks.lsrm");
+    let extracted = inspect(&t, include_str!("hit-inline.lsrm"), true, &link);
+    assert_eq!(extracted.matches("\"name\":\"halve\"").count(), 68);
+    assert_eq!(extracted.matches("\"name\":\"choose\"").count(), 36);
+    assert!(extracted.contains(r#""iteration":19,"inline":[{"name":"halve","call":"#));
     let result = inspect(&t, compact, true, &link);
     for k in 3..=19 {
         assert_eq!(result.matches(&format!("\"iteration\":{k},")).count(), 4);

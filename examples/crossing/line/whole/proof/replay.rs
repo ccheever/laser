@@ -110,6 +110,47 @@ fn linked(t: &Trial, body: &str, ok: bool, extra: &[&str]) -> String {
     t.run(LASER, &args, ok)
 }
 
+// @ref LLP 0049.019.005#adversarial-transfer
+#[test]
+fn inline_prefix_carries_the_first_result_and_rejects_a_stale_caller() {
+    let Some(t) = setup() else { return };
+    let body = include_str!("../fit-inline.lsrm");
+    let theorem = include_str!("PrefixCall.lean");
+    link(&t, CONTROL);
+    compile(&t, "ArmBlock", include_str!("../../../entry/ArmBlock.lean"));
+    let prepare = |input: &str| {
+        compile(&t, "Image", input);
+        let check = compile(&t, "PrefixCall", theorem);
+        assert!(
+            check.contains("'Line.Inline.exactSum' depends on axioms"),
+            "{check}"
+        );
+    };
+    let actual = linked(&t, body, true, &[]);
+    assert_eq!(actual, linked(&t, super::FIT, true, &[]));
+    prepare(&actual);
+    let carry = include_str!("Carry.lean");
+    let check = compile(&t, "Carry", carry);
+    assert!(
+        check.contains("'Line.Inline.carry' depends on axioms"),
+        "{check}"
+    );
+    let stale = body.replace("prior: x12", "prior: x8");
+    assert!(linked(&t, &stale, false, &[]).contains("differs at word 47"));
+    link(&t, &CONTROL.replace("add x4, x4, x12", "add x4, x4, x8"));
+    prepare(&linked(&t, &stale, true, &[]));
+    let refusal = lean(&t, "Carry", carry, false);
+    assert!(
+        refusal.contains("decide") && refusal.contains("false"),
+        "{refusal}"
+    );
+    let counter = compile(&t, "Stale", include_str!("Stale.lean"));
+    assert!(
+        counter.contains("'Line.Inline.stale' depends on axioms"),
+        "{counter}"
+    );
+}
+
 #[test]
 fn one_continuation_for_two_linked_searches() {
     let Some(t) = setup() else { return };
@@ -148,7 +189,10 @@ fn one_continuation_for_two_linked_searches() {
             "    ldr w8, [x0,#((4<<\\k)-4)]\n    add x7, x0, #(4<<\\k)",
         );
     link(&t, CONTROL);
-    let ordinary = image(&t, BODY, true);
+    // @ref LLP 0049.019.005#decision-experiment — replay the extracted
+    // search on exactly the image and portable program of the flat one.
+    let ordinary = image(&t, include_str!("../hit-inline.lsrm"), true);
+    assert_eq!(ordinary, image(&t, BODY, true));
     let single = linked(&t, super::FIT, true, &[]);
     let fit = single
         .split_once("def primary : Definition := ")
@@ -368,7 +412,15 @@ fn direct_scalar_entry_refines_a_portable_loop() {
     let asm = ".text\n.p2align 5\n.globl _gold_clamp\n_gold_clamp:\n\
         cmp w0,w1\ncsel w0,w0,w1,ls\nstr w0,[x2]\nmov w0,#0\nret\n";
     link(&t, asm);
-    let input = linked(&t, body, true, &[]);
+    // @ref LLP 0049.019.005#flags-and-stopping-rules
+    let helper = body
+        .replace(
+            "\tentry:",
+            "\tinline fn order(left:w,right:w):\n\t\tsets nzcv\n\t\tcmp left,right\n\tentry:",
+        )
+        .replace("cmp value,limit", "order(left: value,right: limit)");
+    let input = linked(&t, &helper, true, &[]);
+    assert_eq!(input, linked(&t, body, true, &[]));
     // @ref LLP 0049.019.004#carry-a-proof-across-schedules
     compile(&t, "ArmBlock", include_str!("../../../entry/ArmBlock.lean"));
     compile(&t, "Frame", include_str!("../../../entry/Frame.lean"));
@@ -423,6 +475,19 @@ example : Reaches words [] e 0 s (fun x t w =>
   exact ⟨rfl,rfl,rfl⟩
 "#,
     );
+    let err = lean(
+        &t,
+        "Clamp",
+        include_str!("../../../entry/Clamp.lean"),
+        false,
+    );
+    assert!(
+        err.contains("Clamp.lean:") && err.contains("error:") && !err.contains("timeout"),
+        "{err}"
+    );
+    let swapped = helper.replace("left: value,right: limit", "left: limit,right: value");
+    link(&t, &asm.replace("cmp w0,w1", "cmp w1,w0"));
+    prepare(&linked(&t, &swapped, true, &[]));
     let err = lean(
         &t,
         "Clamp",

@@ -1,0 +1,276 @@
+//! @ref LLP 0049.019.005#decision-experiment
+use super::super::super::{Body, Entry};
+
+const SOURCE: &str = "machine arm64 f abi align 32:
+    clobber x0,x2
+    bind dst=w2,arg=w0
+    inline fn twice(out n:w,a:w,b:w):
+        add n,a,b
+    inline fn publish(stores p:x,y:w):
+        str y,[p]
+    entry:
+        twice(out n: dst,a: arg,b: w0)
+        publish(stores p: x1,y: dst)
+        mov arg,#0
+        ret";
+
+fn refused(text: &str, why: &str) {
+    let Err(err) = Entry::parse(text) else {
+        panic!("accepted {text}")
+    };
+    assert!(err.contains(why), "{why}: {err} in {text}");
+}
+
+#[test]
+fn public_helpers_use_the_existing_typed_reader() {
+    let actual = Entry::parse(SOURCE).unwrap();
+    let flat = Entry::parse(
+        "machine arm64 f abi align 32:
+    clobber x0,x2
+    entry:
+        add w2,w0,w0
+        str w2,[x1]
+        mov w0,#0
+        ret",
+    )
+    .unwrap();
+    assert_eq!(actual.words, flat.words);
+    assert_eq!(actual.operands, flat.operands);
+    assert_eq!(actual.stores, [(7, 1)]);
+    let copied = SOURCE.replace("add n,a,b", "mov n,a");
+    Entry::parse(&copied).unwrap();
+    refused(
+        &copied.replace("mov n,a", "mov a,n"),
+        "read of inline output",
+    );
+    refused(
+        &SOURCE.replace("out n:", "n:"),
+        "undeclared register or flag write",
+    );
+    refused(&SOURCE.replace("stores p:", "p:"), "undeclared store base");
+    refused(
+        &SOURCE.replace("add n,a,b", "mov n,n"),
+        "output before definition",
+    );
+    refused(
+        &SOURCE.replace("add n,a,b", "add n,n,b"),
+        "output before definition",
+    );
+    refused(
+        &SOURCE.replace("add n,a,b", "add n,a,b\n        mov a,n"),
+        "undeclared register",
+    );
+    Entry::parse(&SOURCE.replace("add n,a,b", "add n,a,b\n        mov n,a")).unwrap();
+}
+
+#[test]
+fn inline_names_are_closed_and_simultaneous() {
+    let src = SOURCE
+        .replace("dst=w2,arg=w0", "a=w2,n=w0")
+        .replace("dst", "a")
+        .replace("arg", "n");
+    assert_eq!(
+        Entry::parse(&src).unwrap().words,
+        Entry::parse(SOURCE).unwrap().words
+    );
+    for (a, b, why) in [
+        ("n: dst", "n: arg", "overlapping inline"),
+        ("b: w0", "b: dst", "overlapping inline"),
+        ("out n: dst", "edit n: dst", "declared mode"),
+        ("out n: dst", "out n: x2", "expected w register"),
+        ("a: arg,b: w0", "b: w0,a: arg", "expected inline argument"),
+        (
+            "a: arg,b: w0",
+            "a: arg,b: w0,t: w0",
+            "extra inline argument",
+        ),
+        ("a: arg,b: w0", "a: arg", "expected named argument"),
+        ("add n,a,b", "add n,a,w0", "unbound inline operand"),
+        ("add n,a,b", "add n,a,arg", "unbound inline operand"),
+        ("add n,a,b", "twice(out n: n,a: a,b: b)", "expected earlier"),
+        ("add n,a,b", "ret", "straight-line"),
+        ("add n,a,b", "align 8", "straight-line"),
+        ("add n,a,b", "b entry", "straight-line"),
+        ("add n,a,b", "label:", "straight-line"),
+        (
+            "twice(out n: dst,a: arg,b: w0)",
+            "mov dst,arg",
+            "unused inline",
+        ),
+        (
+            "add n,a,b",
+            "comptime if b>0:\n            mov n,a\n        else:\n            mov n,b",
+            "current constant",
+        ),
+        ("a:w,b:w", "a:w,a:w", "duplicate inline parameter"),
+    ] {
+        refused(&SOURCE.replace(a, b), why);
+    }
+}
+
+#[test]
+fn register_views_are_one_location_even_before_the_first_read() {
+    for (out, src, ok) in [("x9", "w9", "w10"), ("q1", "v1", "v2"), ("d1", "s1", "s2")] {
+        let text = format!(
+            "machine arm64 f abi align 32:
+    clobber x0
+    inline fn use(out dst:{},src:{}):
+        mov dst,#0
+        mov dst,src
+    entry:
+        use(out dst: {out},src: {src})
+        ret",
+            &out[..1],
+            &src[..1]
+        );
+        let Err(e) = Body::parse(&text, true) else {
+            panic!("accepted alias")
+        };
+        assert!(e.contains("overlapping inline"), "{e}");
+        assert!(
+            Body::parse(
+                &text.replace(&format!("src: {src}"), &format!("src: {ok}")),
+                true
+            )
+            .is_ok()
+        );
+    }
+}
+
+#[test]
+fn inline_constants_and_unselected_arms() {
+    let src = "machine arm64 f abi align 32:
+    clobber x0
+    inline fn bump(edit y:w,n:const):
+        comptime if n>1:
+            add y,y,#(n+1)
+        else:
+            add y,y,#(n)
+    entry:
+        comptime for i in 0..<2:
+            bump(edit y: w0,n: i+1)
+        ret";
+    let parsed = Entry::parse(src).unwrap();
+    assert_eq!(
+        parsed.operands[..2],
+        [".offset true .plus 0 0 1", ".offset true .plus 0 0 3"]
+    );
+    refused(&src.replace("n>1", "n>3"), "uninstantiated arm");
+    for (a, b, why) in [
+        ("n: i+1", "n: 1<<64", "overflow"),
+        ("n: i+1", "n: entry", "expected a constant"),
+        ("n: i+1", "n: 1+2!", "unexpected text"),
+        ("#(n+1)", "#(i+1)", "expected a constant"),
+        ("#(n+1)", "#(entry+1)", "expected a constant"),
+        ("#(n+1)", "#(n+9223372036854775807)", "overflow"),
+        ("        else:", "            else:", "expected else"),
+    ] {
+        refused(&src.replace(a, b), why);
+    }
+}
+
+#[test]
+fn inline_expansion_is_finite() {
+    for fanout in [1, 4] {
+        let mut code="machine arm64 f abi align 32:\n    clobber x0\n    inline fn fun0(edit a:w):\n        add a,a,#1\n".to_string();
+        let depth = if fanout == 1 { 13 } else { 10 };
+        for i in 1..=depth {
+            code.push_str(&format!("    inline fn fun{i}(edit a:w):\n"));
+            code.push_str(&format!("        fun{}(edit a: a)\n", i - 1).repeat(fanout));
+        }
+        code.push_str(&format!(
+            "    entry:\n        fun{depth}(edit a: w0)\n        ret"
+        ));
+        refused(
+            &code,
+            if fanout == 1 {
+                "inline depth"
+            } else {
+                "expanded instruction limit"
+            },
+        );
+    }
+}
+
+#[test]
+fn helpers_never_introduce_layout_or_lose_a_boundary() {
+    for code in [
+        "nop #0:\n        add n,a,b",
+        "add n,a,b\n        nop #0:\n        mov n,a",
+        "add n,a,b\n        nop #0:",
+    ] {
+        let text = SOURCE
+            .replace("add n,a,b", code)
+            .replace("    entry:", "    entry:\n        b nop #0");
+        for inspect in [false, true] {
+            let Err(e) = Body::parse(&text, inspect) else {
+                panic!("accepted layout")
+            };
+            assert!(e.contains("straight-line instruction"), "{e}");
+        }
+    }
+    let long = format!(
+        "{}\n//{}",
+        "machine arm64 f abi align 32:\n clobber x0\n entry:\n mov x0,#0\n ret",
+        "a".repeat(262144)
+    );
+    refused(&long, "source exceeds");
+    let name = "i".repeat(200000);
+    let repeated = SOURCE.replace(
+        "        mov arg,#0",
+        &format!("        comptime for {name} in 0..<16384:\n            mov arg,#0"),
+    );
+    refused(&repeated, "iteration name exceeds");
+    let expensive = format!(
+        "machine arm64 f abi align 32:
+    clobber x0
+    entry:
+        comptime for k in 0..<4096:
+            comptime if k>{}1:
+                a[k]:
+            else:
+                b[k]:
+        mov w0,#0
+        ret",
+        "0".repeat(200000)
+    );
+    for inspect in [false, true] {
+        let Err(e) = Body::parse(&expensive, inspect) else {
+            panic!("accepted excess work")
+        };
+        assert!(e.contains("expansion work"), "{e}");
+    }
+    for mode in ["sets", "clobber"] {
+        refused(
+            &SOURCE.replace("add n,a,b", &format!("{mode} nzcv\n        add n,a,b")),
+            "flags require entry inspection",
+        );
+    }
+}
+
+#[test]
+fn nested_edits_cannot_read_an_outer_output() {
+    let text=SOURCE.replace("    inline fn twice", "    inline fn use(edit value:w,arg:w):\n        add value,value,arg\n    inline fn twice")
+        .replace("add n,a,b","use(edit value: n,arg: a)");
+    refused(&text, "output before definition");
+    let ok = text.replace("use(edit value: n", "mov n,b\n        use(edit value: n");
+    Entry::parse(&ok).unwrap();
+    let arms = SOURCE
+        .replace("out n:w,a:w,b:w", "out n:w,a:w,b:w,i:const")
+        .replace(
+            "add n,a,b",
+            "comptime if i==0:\n            mov n,a\n        else:\n            mov n,n",
+        )
+        .replace(
+            "        twice(out n: dst,a: arg,b: w0)",
+            "        comptime for j in 0..<2:\n            twice(out n: dst,a: arg,b: w0,i: j)",
+        );
+    refused(&arms, "output before definition");
+    let skipped = arms
+        .replace("mov n,a", "mov n,a\n            mov a,a")
+        .replace("mov n,n", "mov a,a")
+        .replace("out n:w,a:w", "out n:w,edit a:w")
+        .replace("out n: dst,a: arg", "out n: dst,edit a: arg")
+        .replace("b: w0", "b: w3");
+    refused(&skipped, "unused edit");
+}

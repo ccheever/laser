@@ -3,14 +3,28 @@
 use super::{Labels, Result, identifier};
 use std::collections::BTreeMap;
 mod expr;
+mod inline;
+pub(super) use inline::{FrameCheck, Use};
 
 pub(super) struct Line<'a> {
     pub line: usize,
     pub text: String,
     pub at: Option<(&'a str, u32)>,
+    pub calls: Vec<inline::Site<'a>>,
 }
 
 impl Line<'_> {
+    pub fn error(&self, e: &str) -> String {
+        let mut message = format!("machine line {}", self.line);
+        if let Some((name, k)) = self.at {
+            message.push_str(&format!(" ({name}={k})"));
+        }
+        for call in &self.calls {
+            message.push_str(&format!(" in {} called at {}", call.name, call.call));
+        }
+        format!("{message}: {e}")
+    }
+
     pub fn resolve(&mut self, labels: &Labels) -> Result<()> {
         if self.text.contains('(') {
             self.text = expr::resolve(&self.text, self.at, labels)
@@ -100,6 +114,7 @@ fn bind<'a>(map: &mut Bindings<'a>, pairs: &'a str) -> Result<()> {
     Ok(())
 }
 
+#[derive(Clone, Copy)]
 struct Raw<'a> {
     line: usize,
     indent: usize,
@@ -150,17 +165,91 @@ fn instruction(s: &str, map: &Bindings) -> String {
     out
 }
 
+// Both loop indices and helper constants use the same one-level suites.
+fn arm<'r, 'a>(
+    row: &Raw,
+    test: &str,
+    tail: &mut &'r [Raw<'a>],
+    lookup: impl FnOnce(&str) -> Option<i64>,
+    helper: bool,
+) -> Result<&'r [Raw<'a>]> {
+    let cond = test
+        .strip_suffix(':')
+        .ok_or("expected : after comptime if")?;
+    let i = cond
+        .find(['<', '>', '!', '='])
+        .ok_or("expected comparison in comptime if")?;
+    let left = lookup(cond[..i].trim()).ok_or("expected current constant in comptime if")?;
+    let cond = &cond[i..];
+    let op = ["<=", ">=", "==", "!=", "<", ">"]
+        .into_iter()
+        .find(|op| cond.starts_with(op))
+        .unwrap_or("");
+    let rhs = cond[op.len()..].trim();
+    let right = if helper {
+        rhs.parse::<i64>().ok()
+    } else {
+        rhs.parse::<u32>().ok().map(i64::from)
+    }
+    .ok_or("invalid comptime comparison bound")?;
+    let yes = match op {
+        "<=" => left <= right,
+        ">=" => left >= right,
+        "==" => left == right,
+        "!=" => left != right,
+        "<" => left < right,
+        ">" => left > right,
+        _ => return Err("expected comparison in comptime if".into()),
+    };
+    let len = |xs: &[Raw]| xs.iter().take_while(|x| x.indent > row.indent).count();
+    let (positive, following) = tail.split_at(len(tail));
+    let [otherwise, rest @ ..] = following else {
+        return Err("expected else:".into());
+    };
+    if otherwise.indent != row.indent || otherwise.text != "else:" {
+        return Err("expected matching comptime else:".into());
+    }
+    let (negative, following) = rest.split_at(len(rest));
+    if positive.is_empty() || negative.is_empty() {
+        return Err("empty comptime arm".into());
+    }
+    if positive
+        .iter()
+        .chain(negative)
+        .any(|r| r.text.starts_with("comptime ") || r.text == "else:")
+    {
+        return Err("unexpected nested comptime condition".into());
+    }
+    if helper
+        && positive
+            .iter()
+            .chain(negative)
+            .any(|r| r.indent != positive[0].indent)
+    {
+        return Err("inconsistent inline arm indentation".into());
+    }
+    *tail = following;
+    Ok(if yes { positive } else { negative })
+}
+
 struct Builder<'a> {
     bindings: Bindings<'a>,
-    lines: Vec<Line<'a>>,
-    budget: usize,
+    helpers: inline::Helpers<'a>,
+    output: inline::Output<'a>,
 }
 
 impl<'a> Builder<'a> {
     fn emit(&mut self, raw: &Raw<'a>, at: Option<(&'a str, u32)>) -> Result<()> {
         let s = raw.text;
+        if let Some(name) = inline::called(s) {
+            return self
+                .helpers
+                .invoke(name, raw, at, &self.bindings, &mut self.output);
+        }
         let index = |text: &str| {
-            if let Some((var, n)) = at {
+            if let Some((var, n)) = at
+                && text.len() >= var.len() + 2
+            {
                 text.replace(&format!("[{var}]"), &format!("[{n}]"))
             } else {
                 text.to_owned()
@@ -176,6 +265,7 @@ impl<'a> Builder<'a> {
                 key
             };
             if !identifier(name)
+                || self.helpers.has(name)
                 || self.bindings.contains_key(name)
                 || at.is_some_and(|(v, _)| name == v)
             {
@@ -188,16 +278,7 @@ impl<'a> Builder<'a> {
             }
             instruction(&index(s), &self.bindings)
         };
-        self.budget = self
-            .budget
-            .checked_sub(text.len() + 1)
-            .ok_or("expanded entry exceeds 256 KiB")?;
-        self.lines.push(Line {
-            line: raw.line,
-            text,
-            at,
-        });
-        Ok(())
+        self.output.push(raw.line, text, at)
     }
 
     fn repeat(&mut self, head: &'a str, body: &[Raw<'a>]) -> Result<()> {
@@ -205,7 +286,14 @@ impl<'a> Builder<'a> {
             .strip_suffix(':')
             .and_then(|s| s.split_once(" in "))
             .ok_or("expected comptime for i in lo..<hi:")?;
-        if !variable(var) || self.bindings.contains_key(var) || body.is_empty() {
+        if var.len() > 256 {
+            return Err("iteration name exceeds 256 bytes".into());
+        }
+        if !variable(var)
+            || self.bindings.contains_key(var)
+            || self.helpers.has(var)
+            || body.is_empty()
+        {
             return Err("empty comptime loop or invalid iteration name".into());
         }
         if body
@@ -228,6 +316,10 @@ impl<'a> Builder<'a> {
         if (start > end) != down || count == 0 || count as usize > 16384 / body.len() {
             return Err("empty, reversed or excessive comptime range".into());
         }
+        // @ref LLP 0049.019.005#revision — include visited source,
+        // even a long comparison that emits only one short instruction.
+        let cost = body.iter().map(|r| r.text.len() + 1).sum::<usize>();
+        self.output.charge(cost.saturating_mul(count as usize))?;
         for i in 0..count {
             let k = if down { start - i } else { start + i };
             let mut tail = body;
@@ -238,53 +330,16 @@ impl<'a> Builder<'a> {
                         .map_err(|e| format!("line {} ({var}={k}): {e}", r.line))
                 };
                 if let Some(test) = raw.text.strip_prefix("comptime if ") {
-                    let test = test
-                        .strip_suffix(':')
-                        .ok_or("expected : after comptime if")?;
-                    let cond = test
-                        .strip_prefix(var)
-                        .ok_or("expected current iteration in comptime if")?
-                        .trim();
-                    let op = ["<=", ">=", "==", "!=", "<", ">"]
-                        .into_iter()
-                        .find(|op| cond.starts_with(op))
-                        .ok_or("expected comparison in comptime if")?;
-                    let rhs = num(&cond[op.len()..])?;
-                    let yes = match op {
-                        "<=" => k <= rhs,
-                        ">=" => k >= rhs,
-                        "==" => k == rhs,
-                        "!=" => k != rhs,
-                        "<" => k < rhs,
-                        _ => k > rhs,
-                    };
-                    let n = tail.iter().take_while(|x| x.indent > raw.indent).count();
-                    let (positive, following) = tail.split_at(n);
-                    let [otherwise, following @ ..] = following else {
-                        return Err("expected else:".into());
-                    };
-                    if otherwise.indent != raw.indent || otherwise.text != "else:" {
-                        return Err("expected matching comptime else:".into());
-                    }
-                    let m = following
-                        .iter()
-                        .take_while(|x| x.indent > raw.indent)
-                        .count();
-                    let (negative, following) = following.split_at(m);
-                    if n == 0 || m == 0 {
-                        return Err("empty comptime arm".into());
-                    }
-                    if positive
-                        .iter()
-                        .chain(negative)
-                        .any(|r| r.text.starts_with("comptime ") || r.text == "else:")
-                    {
-                        return Err("unexpected nested comptime condition".into());
-                    }
-                    for r in if yes { positive } else { negative } {
+                    let chosen = arm(
+                        raw,
+                        test,
+                        &mut tail,
+                        |key| (var == key).then_some(i64::from(k)),
+                        false,
+                    )?;
+                    for r in chosen {
                         emit(self, r)?;
                     }
-                    tail = following;
                 } else {
                     if raw.text == "else:" {
                         return Err("unexpected else:".into());
@@ -297,7 +352,10 @@ impl<'a> Builder<'a> {
     }
 }
 
-pub(super) fn prepare<'a>(lines: impl Iterator<Item = (usize, &'a str)>) -> Result<Vec<Line<'a>>> {
+pub(super) fn prepare<'a>(
+    lines: impl Iterator<Item = (usize, &'a str)>,
+    max: usize,
+) -> Result<Vec<Line<'a>>> {
     let mut kind = None;
     let mut mixed = false;
     let mut raw = vec![];
@@ -317,9 +375,11 @@ pub(super) fn prepare<'a>(lines: impl Iterator<Item = (usize, &'a str)>) -> Resu
         }
         raw.push(Raw { line, indent, text });
     }
-    let structured = raw
-        .iter()
-        .any(|r| r.text.starts_with("comptime ") || r.text.starts_with("bind "));
+    let structured = raw.iter().any(|r| {
+        r.text.starts_with("comptime ")
+            || r.text.starts_with("bind ")
+            || r.text.starts_with("inline ")
+    });
     if structured {
         for r in &raw {
             if let Some(label) = r.text.strip_suffix(':')
@@ -334,8 +394,8 @@ pub(super) fn prepare<'a>(lines: impl Iterator<Item = (usize, &'a str)>) -> Resu
     }
     let mut b = Builder {
         bindings: Bindings::new(),
-        lines: vec![],
-        budget: 262144,
+        helpers: inline::Helpers::default(),
+        output: inline::Output::new(max),
     };
     let mut tail = raw.as_slice();
     while let [r, rest @ ..] = tail {
@@ -344,9 +404,17 @@ pub(super) fn prepare<'a>(lines: impl Iterator<Item = (usize, &'a str)>) -> Resu
             return Err(format!("machine line {}: unexpected else:", r.line));
         }
         let result = if let Some(pairs) = r.text.strip_prefix("bind ")
-            && b.lines.is_empty()
+            && b.output.lines.is_empty()
+            && b.helpers.empty()
         {
             bind(&mut b.bindings, pairs)
+        } else if let Some(head) = r.text.strip_prefix("inline fn ")
+            && b.output.lines.is_empty()
+        {
+            let n = tail.iter().take_while(|x| x.indent > r.indent).count();
+            let (body, following) = tail.split_at(n);
+            tail = following;
+            b.helpers.define(r.line, head, body, &b.bindings)
         } else if let Some(head) = r.text.strip_prefix("comptime for ") {
             let n = tail.iter().take_while(|x| x.indent > r.indent).count();
             let (body, following) = tail.split_at(n);
@@ -357,7 +425,8 @@ pub(super) fn prepare<'a>(lines: impl Iterator<Item = (usize, &'a str)>) -> Resu
         };
         result.map_err(|e| format!("machine line {}: {e}", r.line))?;
     }
-    Ok(b.lines)
+    b.helpers.finish()?;
+    Ok(b.output.lines)
 }
 
 #[cfg(test)]

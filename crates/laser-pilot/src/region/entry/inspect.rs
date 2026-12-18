@@ -21,6 +21,7 @@ pub struct Row {
     pub line: usize,
     pub text: String,
     pub iteration: Option<u32>,
+    pub inline: Vec<(String, usize, usize)>,
     pub targets: Vec<usize>,
 }
 
@@ -221,6 +222,7 @@ fn row(text: &str, line: usize, pc: usize, labels: &Labels) -> Result<Row> {
     Ok(Row {
         line,
         iteration: None,
+        inline: vec![],
         text,
         targets,
     })
@@ -228,9 +230,6 @@ fn row(text: &str, line: usize, pc: usize, labels: &Labels) -> Result<Row> {
 
 impl<'a> Plan<'a> {
     pub fn parse(source: &'a str) -> Result<Self> {
-        if source.len() > 262144 {
-            return Err("entry source exceeds 256 KiB".into());
-        }
         let body = Body::parse(source, true)?;
         let clobber = clobbers(body.declared)?;
         let rows = body
@@ -239,8 +238,14 @@ impl<'a> Plan<'a> {
             .enumerate()
             .map(|(pc, raw)| {
                 let line = raw.line;
-                let mut parsed = row(&raw.text, line, pc, &body.labels)
-                    .map_err(|e| format!("machine line {line}: {e}"))?;
+                let mut parsed =
+                    row(&raw.text, line, pc, &body.labels).map_err(|e| raw.error(&e))?;
+                parsed.inline = raw
+                    .calls
+                    .iter()
+                    .rev()
+                    .map(|c| (c.name.to_owned(), c.call, c.definition))
+                    .collect();
                 parsed.iteration = raw.at.map(|(_, k)| k);
                 Ok(parsed)
             })
@@ -310,6 +315,33 @@ impl<'a> Plan<'a> {
             return Err("inspection and proof encoders disagree".into());
         }
         let report = flow::analyze(self, m, &words, symbolic)?;
+        // @ref LLP 0049.019.005#revision — enforce each local contract
+        // after decoding. Entry-level clobbers alone are too permissive.
+        let mut helpers = super::expand::FrameCheck::default();
+        for (pc, (raw, e)) in self.body.rows.iter().zip(&report).enumerate() {
+            if raw.calls.is_empty() {
+                continue;
+            }
+            if e.edges != [pc + 1] {
+                return Err(raw.error("control transfer in inline helper"));
+            }
+            let stores = e
+                .access
+                .as_ref()
+                .filter(|a| a.store)
+                .map_or(0, |a| 1 << a.base);
+            helpers
+                .step(
+                    &raw.calls,
+                    super::expand::Use {
+                        reads: e.reads,
+                        writes: e.writes,
+                        stores,
+                    },
+                )
+                .map_err(|s| raw.error(&s))?;
+        }
+        helpers.finish()?;
         Ok((words, report))
     }
 }
@@ -339,9 +371,15 @@ fn encode(stage: &Path, plan: &Plan) -> Result<Vec<u32>> {
             .nth(1)
             .and_then(|s| s.parse::<usize>().ok())
             .and_then(|i| plan.rows.get(i.checked_sub(1)?))
-            .map(|r| match r.iteration {
-                Some(k) => format!("machine line {} (iteration {k}): ", r.line),
-                None => format!("machine line {}: ", r.line),
+            .map(|r| {
+                let mut message = match r.iteration {
+                    Some(k) => format!("machine line {} (iteration {k}): ", r.line),
+                    None => format!("machine line {}: ", r.line),
+                };
+                for (name, site, _) in &r.inline {
+                    message.push_str(&format!("{name} called at {site}: "));
+                }
+                message
             })
             .unwrap_or_default();
         return Err(format!(

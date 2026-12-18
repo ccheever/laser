@@ -41,7 +41,23 @@ fn paired_willow_clear_matches_nested_history_edits() {
         ),
     ] {
         link(&t, assembler);
-        prepare(&t, &linked(&t, machine, true, &[]));
+        // @ref LLP 0049.019.005#decision-experiment
+        let flat = linked(&t, machine, true, &[]);
+        let helper = if machine == body {
+            include_str!("paths/tile-inline.lsrm")
+        } else if machine == include_str!("paths/split.lsrm") {
+            include_str!("paths/split-inline.lsrm")
+        } else {
+            machine
+        };
+        let input = if machine != helper {
+            let extracted = linked(&t, helper, true, &[]);
+            assert_eq!(extracted, flat);
+            extracted
+        } else {
+            flat
+        };
+        prepare(&t, &input);
         let check = compile(&t, "ClearMachine", proof);
         assert!(
             check.contains("'Willow.clear' depends on axioms"),
@@ -155,4 +171,70 @@ fn paired_willow_rejects_matching_wrong_schedules() {
         "startMachine",
         0,
     );
+}
+
+// @ref LLP 0049.019.005#flags-and-stopping-rules
+#[test]
+fn inline_flags_have_an_entry_and_a_real_exit() {
+    let Some(t) = setup() else { return };
+    t.write("line.lsrk", include_str!("../history.lsrk"));
+    let body = include_str!("paths/split-inline.lsrm");
+    link(&t, include_str!("paths/split.S"));
+    let check = |text: &str| super::super::inspect(&t, text, false, &[]);
+    let simple = body
+        .replace(
+            "\tentry:",
+            "\tinline fn count(edit n:w):\n\t\tsets nzcv\n\t\tsubs n,n,#16\n\tentry:",
+        )
+        .replace("subs len,len,#16", "count(edit n: len)");
+    assert_eq!(linked(&t, body, true, &[]), linked(&t, &simple, true, &[]));
+    let private = simple.replace("sets nzcv", "clobber nzcv");
+    assert!(check(&private).contains("undefined or inconsistent nzcv"));
+    let nested=simple.replace("\tentry:","\tinline fn outer(edit n:w):\n\t\tsets nzcv\n\t\tcmp n,#1\n\t\tcount(edit n: n)\n\tentry:")
+        .replace("count(edit n: len)","outer(edit n: len)");
+    super::super::inspect(&t, &nested, true, &[]);
+    let lost = nested.replacen("sets nzcv", "clobber nzcv", 1);
+    assert!(check(&lost).contains("missing exported nzcv"));
+    // The outer cmp cannot satisfy the nested ccmp that reads old flags.
+    let stale = nested.replace("subs n,n,#16", "ccmp n,n,#2,ls\n\t\tsubs n,n,#16");
+    assert!(check(&stale).contains("undefined or inconsistent nzcv"));
+    let missing = nested.replace("outer(edit n:w):\n\t\tsets nzcv", "outer(edit n:w):");
+    assert!(check(&missing).contains("undeclared register or flag write"));
+    // A helper may locally initialize flags. This still destroys the
+    // caller's earlier SUBS condition on the subsequent branch.
+    let late = body
+        .replace(
+            "\tentry:",
+            "\tinline fn test(n:w):\n\t\tclobber nzcv\n\t\tcmp n,#1\n\tentry:",
+        )
+        .replace("b.ne Ltile", "test(n: len)\n\t\tb.ne Ltile");
+    assert!(check(&late).contains("undefined or inconsistent nzcv"));
+    let shifted = body.replace("offset: -32", "offset: -16");
+    assert!(linked(&t, &shifted, false, &[]).contains("differs at word"));
+    let missing = body.replace("stores base:", "base:");
+    assert!(check(&missing).contains("undeclared store base"));
+}
+
+#[test]
+fn inline_outputs_cannot_keep_stale_bits() {
+    let Some(t) = setup() else { return };
+    t.write("line.lsrk", include_str!("../history.lsrk"));
+    let body = include_str!("paths/split-inline.lsrm");
+    for (head, ins, call) in [
+        ("out a:w", "movk a,#0", "out a: result"),
+        ("out a:v,b:w", "mov a.s[0],b", "out a: v5,b: result"),
+        ("out a:w", "add a,a,#1", "out a: result"),
+    ] {
+        let text = body
+            .replace(
+                "\tentry:",
+                &format!("\tinline fn change({head}):\n\t\t{ins}\n\tentry:"),
+            )
+            .replace("\tLtile:", &format!("\t\tchange({call})\n\tLtile:"));
+        let log = super::super::inspect(&t, &text, false, &[]);
+        assert!(
+            log.contains("output before definition") && log.contains("change called at"),
+            "{ins}: {log}"
+        );
+    }
 }

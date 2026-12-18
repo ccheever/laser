@@ -323,15 +323,37 @@ fn report(args: &[String], json: bool) -> Result<String> {
         let iteration = row
             .iteration
             .map_or_else(|| "null".to_string(), |k| k.to_string());
+        // @ref LLP 0049.019.005#revision — source origins remain
+        // display information. They do not enter the linked word proof.
+        let mut origin = String::new();
+        if !row.inline.is_empty() {
+            if json {
+                let sites = row
+                    .inline
+                    .iter()
+                    .map(|(name, call, def)| {
+                        format!(
+                            r#"{{"name":{},"call":{call},"definition":{def}}}"#,
+                            jstr(name)
+                        )
+                    })
+                    .collect::<Vec<_>>();
+                origin = format!(r#""inline":[{}],"#, sites.join(","));
+            } else {
+                for (name, call, def) in &row.inline {
+                    origin.push_str(&format!("{name}@{call}(def {def}) "));
+                }
+            }
+        }
         let edges = e.edges;
         let display = if json {
             format!(
-                r#"{{"line":{line},"iteration":{iteration},"instruction":{},"reads":{reads:?},"writes":{writes:?},"memory":{access},"edges":{edges:?},"dispatch":{dispatch}}}"#,
+                r#"{{"line":{line},"iteration":{iteration},{origin}"instruction":{},"reads":{reads:?},"writes":{writes:?},"memory":{access},"edges":{edges:?},"dispatch":{dispatch}}}"#,
                 jstr(&row.text)
             )
         } else {
             format!(
-                "{pc:4} {:08x} L{line} iter={iteration} {}  {reads:?} -> {writes:?}  next {edges:?}  memory {access} dispatch {dispatch}",
+                "{pc:4} {:08x} L{line} iter={iteration} {origin} {}  {reads:?} -> {writes:?}  next {edges:?}  memory {access} dispatch {dispatch}",
                 words[pc], row.text
             )
         };

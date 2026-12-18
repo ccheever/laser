@@ -1,0 +1,26 @@
+machine arm64 clear abi align 32:
+	clobber x0,x1,x3,v0,nzcv
+	bind history=x0,len=w1,out=x2,result=w3
+	inline fn fill(stores base:x,zero:q,offset:const):
+		stp zero,zero,[base,#(offset)]
+	entry:
+		cbz len,Lbad
+		cmp len,#16,lsl #12
+		b.hi Lbad
+		mov result,#31
+		and result,len,result
+		cbnz result,Lbad
+		dup v0.4s,result
+	Ltile:
+		comptime for i in 0..<4:
+			fill(stores base: history,zero: q0,offset: 32*i)
+		add history,history,#128
+		subs len,len,#32
+		b.ne Ltile
+	Ldone:
+		str result,[out]
+		mov w0,#0
+		ret
+	Lbad:
+		mov result,#-1
+		b Ldone

@@ -1,6 +1,8 @@
 //! @ref LLP 0049.019.004#writing-the-blocks — evaluate after layout.
 //! Only differences of local addresses may escape as integer constants.
 use super::{Labels, Result};
+use std::collections::BTreeMap;
+pub(super) type Constants<'a> = BTreeMap<&'a str, i64>;
 
 #[derive(Clone, Copy)]
 enum Value {
@@ -39,6 +41,7 @@ struct Expr<'a> {
     rest: &'a str,
     index: Option<(&'a str, u32)>,
     labels: &'a Labels,
+    constants: Option<&'a Constants<'a>>,
 }
 
 impl Expr<'_> {
@@ -111,6 +114,8 @@ impl Expr<'_> {
                 && name == key
             {
                 Value::Number(i64::from(n))
+            } else if let Some(&value) = self.constants.and_then(|m| m.get(key)) {
+                Value::Number(value)
             } else if let Some(&pc) = self.labels.get(key) {
                 Value::Address(4 * pc as i64)
             } else {
@@ -133,6 +138,31 @@ impl Expr<'_> {
 // The opening parenthesis is mandatory. No unparsed expression is
 // forwarded to the assembler and no result can introduce new operands.
 pub(super) fn resolve(text: &str, index: Option<(&str, u32)>, labels: &Labels) -> Result<String> {
+    resolve_with(text, index, labels, None)
+}
+
+// @ref LLP 0049.019.005#revision — evaluate actuals once in caller scope.
+// No argument can introduce a token, resolve an implicit label or splice rows.
+pub(super) fn constant(text: &str, constants: &Constants) -> Result<i64> {
+    let mut e = Expr {
+        rest: text,
+        index: None,
+        labels: &Labels::new(),
+        constants: Some(constants),
+    };
+    let n = e.parse(0, 0)?.number()?;
+    if !e.rest.trim().is_empty() {
+        return Err("unexpected text after constant argument".into());
+    }
+    Ok(n)
+}
+
+pub(super) fn resolve_with(
+    text: &str,
+    index: Option<(&str, u32)>,
+    labels: &Labels,
+    constants: Option<&Constants>,
+) -> Result<String> {
     let mut out = String::new();
     let mut rest = text;
     while let Some(i) = rest.find("#(") {
@@ -141,6 +171,7 @@ pub(super) fn resolve(text: &str, index: Option<(&str, u32)>, labels: &Labels) -
             rest: &rest[i + 1..],
             index,
             labels,
+            constants,
         };
         let n = e.parse(4, 0)?.number()?;
         if !e.rest.is_empty() && !e.rest.starts_with([',', ']']) {
@@ -158,6 +189,7 @@ pub(super) fn resolve(text: &str, index: Option<(&str, u32)>, labels: &Labels) -
             rest: &rest[i + 1..],
             index,
             labels,
+            constants,
         };
         let n = e.parse(4, 0)?.number()?;
         if !e.rest.is_empty() {

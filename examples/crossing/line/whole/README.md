@@ -74,6 +74,70 @@ requires the same positive distance between consecutive steps
 including the last gap to `Lfound`. The shift requires an exact
 power of two. One instruction always occupies one word.
 
+## Extract an inline helper
+
+Place local `inline fn` definitions after `bind` and before `entry:`.
+Write the parameters in call order, with the exact register spelling
+class (`w`, `x`, `s`, `d`, `v` or `q`) or `const`. Call an earlier
+definition with named arguments. [The search](hit-inline.lsrm)
+uses this pair both directly and inside `halve`.
+
+```
+inline fn choose(edit base:x,next:x,end:w,pos:w):
+	clobber nzcv
+	cmp end,pos
+	csel base,next,base,ls
+```
+
+```
+choose(edit base: line,next: next,end: end,pos: position)
+```
+
+An ordinary argument is read-only. `edit` permits a read and
+requires a write. `out` requires a write before the first read,
+including within a nested call. `stores` requires a store through
+that exact unchanged X register. Repeat the mode on the argument.
+Only read-only arguments may share physical slots. The caller
+still owes valid memory, alignment, permissions and bounds.
+For example, the following call in [Willow](../../audio/willow/clear/paths/tile-inline.lsrm)
+uses the enclosing iteration for its offset.
+
+```
+inline fn fill(stores base:x,zero:q,offset:const):
+	stp zero,zero,[base,#(offset)]
+```
+
+```
+comptime for i in 0..<4:
+	fill(stores base: history,zero: q0,offset: 32*i)
+```
+
+Use only parameters and constants in helper operands. Keep layout,
+labels, loops and branches with the caller. A helper can choose
+instructions using `comptime if` over a constant parameter. Every
+arm must occur in at least one expansion. Helpers cannot read
+incoming flags. A leading `sets nzcv` exports defined flags.
+`clobber nzcv` permits local use and leaves the flags unavailable.
+Omit both to preserve flags without using them. The public build
+subset does not support flag operations. The inspector shows the
+call path on each expanded row in `inline`, outermost first.
+
+[Fit](fit-inline.lsrm) reuses six adds in the tail and both
+scalar groups of the large loop. [One theorem](proof/PrefixCall.lean)
+proves the seven adds of the enclosing operation under distinct
+register assignments. [Carry](proof/Carry.lean) checks that the
+second reads the first result. [Stale](proof/Stale.lean) shows
+why one initialized register of the right width cannot substitute
+for another. This is an author proof of a local handoff. Ordinary
+inspection alone accepts the stale input. See
+[the trial](../../../../llp/0049.019.005-inline-machine-helpers.rfc.md).
+
+```sh
+cargo test --offline -p laser-cli --test outcomes inline_prefix -- --nocapture
+cargo test --offline -p laser-cli --test outcomes inline_flags -- --nocapture
+cargo test --offline -p laser-cli --test outcomes inline_outputs -- --nocapture
+```
+
 ## Inspect control and results
 
 The JSON rows use zero-based word positions and report the
@@ -133,11 +197,12 @@ lean -DwarningAsError=true "$d/dispatch.lean"
 cargo test --offline -p laser-cli --test outcomes entry:: -- --nocapture
 ```
 
-Set `LASER_LEAN_CHECK` to the absolute path of the built checker.
-Run the ten tests with the repository checker available and
-check for skip notices. The tests include the four earlier proof
-entry cases and six whole procedure cases. They require successful
-linked demand and rejection of unsupported build selection.
+Set `LASER_LEAN_CHECK` to the absolute path of the built checker
+and check for skip notices. The tests require successful linked
+demand and rejection of unsupported build selection. To repeat
+the six-way comparison with the extracted helpers, run
+`python3 -B "$q/replay.py" "$laser" "$d/helpers" --helpers`
+with a fresh output directory.
 
 ```sh
 cd examples/crossing/line/whole
