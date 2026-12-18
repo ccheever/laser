@@ -2,6 +2,7 @@
 //! and interpretation share a typed operation. No spelling reaches
 //! assembly generation after the operands have been parsed.
 use super::Result;
+use laser_syntax::compact::ModularLanes;
 mod routing;
 use super::isa::{Access, Layout, Mode, Op, Reg, VECTOR, Width, register};
 
@@ -58,6 +59,7 @@ enum Kind {
     // @ref LLP 0048.005#proposal — these operations use one common
     // arrangement for every operand. A 64-bit result clears the top.
     Perm(routing::Map),
+    Modular(ModularLanes),
     Halve {
         unsigned: bool,
         action: Half,
@@ -89,6 +91,23 @@ pub(super) struct Lanes {
 }
 
 impl Lanes {
+    // @ref LLP 0049.014.000#revision — the private convention still
+    // owns the register set, including the gap for v8..v15.
+    pub(super) fn modular(op: &str, d: &str, a: &str, b: &str) -> Result<(Op, u32)> {
+        let lane = ModularLanes::parse(op, d, a, b)?;
+        let (d, [a, b]) = lane.registers();
+        let checked = |r| register(&format!("q{r}")).map(|p| p.0);
+        checked(b)?;
+        let lanes = Self {
+            d: checked(d)?,
+            a: checked(a)?,
+            bits: lane.bits(),
+            q: lane.full(),
+            kind: Modular(lane),
+        };
+        Ok((Op::Lanes(lanes), lanes.word()))
+    }
+
     pub(super) fn parse(op: &str, args: &[&str]) -> Result<(Op, u32)> {
         let wrong = || format!("invalid vector operands for {op}");
         let [d, a, tail @ ..] = args else {
@@ -216,6 +235,7 @@ impl Lanes {
                     | (sub as u32) << 13
                     | (wide as u32) << 12
             }
+            Modular(lane) => return lane.word(),
             Perm(map) => map.word(),
             Halve {
                 unsigned,
@@ -242,6 +262,10 @@ impl Lanes {
         let old = match self.kind {
             Pair { acc, .. } => acc,
             Narrow { .. } => self.q,
+            Modular(lane) => {
+                let (d, [a, b]) = lane.registers();
+                return ((1 << (VECTOR + a)) | (1 << (VECTOR + b)), 1 << (VECTOR + d));
+            }
             Perm(map) => return (1 << self.a | map.extra_read(), 1 << self.d),
             Halve { b, .. } | Combine { b, .. } => return ((1 << self.a) | (1 << b), 1 << self.d),
         };
@@ -307,6 +331,10 @@ impl Lanes {
                     };
                     value |= (out & ((1 << width) - 1)) << (width * i);
                 }
+            }
+            Modular(lane) => {
+                let (_, [_, b]) = lane.registers();
+                value = lane.eval(regs[a], regs[VECTOR + b]);
             }
             Perm(map) => value = map.eval(regs, a, n, q),
             Halve {
@@ -374,6 +402,7 @@ impl Lanes {
                 if wide { v(a, 2 * n, true) } else { v(a, n, q) },
                 v(b, n, q)
             ),
+            Modular(lane) => lane.text(),
             Perm(map) => map.text(d, a, n, q),
             Halve {
                 unsigned,
@@ -423,6 +452,10 @@ impl Lanes {
                 ".combine {d} {a} {} {n} {q} {unsigned} {sub} {wide}",
                 b - VECTOR
             ),
+            Modular(lane) => {
+                let (_, [_, b]) = lane.registers();
+                format!(".modular {d} {a} {b} {n} {q} {}", lane.subtract())
+            }
             Perm(map) => map.claim(d, a, n, q),
             Halve {
                 unsigned,

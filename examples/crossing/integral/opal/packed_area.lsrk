@@ -1,0 +1,126 @@
+record Pair:
+  lo:u64
+  hi:u64
+
+fn add_pair(lo,hi,x,y:u64)->Pair:
+  unsafe asm arm64 block inline inputs v0.d[0] v0.d[1] v1.d[0] v1.d[1] outputs lo v0.d[0] hi v0.d[1] "add v0.4s, v0.4s, v1.4s" words 0x4ea18400
+  facets no_gc, fuel
+  certify no_alloc
+  let a=u32x2_add_wrap(lo,x)
+  let b=u32x2_add_wrap(hi,y)
+  return Pair(lo:a,hi:b)
+
+// Four inclusive sums at 4*(y*w+x)..4*(y*w+x)+3, low byte first.
+@export_abi
+pub fn extend(row:Slice[u32],prev:Slice[u32],edit dst:Slice[u32])->u32:
+  facets no_gc, fuel
+  certify no_alloc
+  if row.len>1073741823: return 0
+  let words=row.len*%4
+  if dst.len!=words: return 0
+  if prev.len!=words: return 0
+  var lo:u64=0
+  var hi:u64=0
+  var i:u32=0
+  var j:u32=0
+  while i<row.len and words-j>=4:
+    invariant i<=row.len
+    invariant j<=words
+    let p=as_u64(row[i])
+    let x=(p&255)|(((p>>8)&255)<<32)
+    let y=((p>>16)&255)|((p>>24)<<32)
+    let s=add_pair(lo:,hi:,x:,y:)
+    lo=s.lo
+    hi=s.hi
+    let [p0,p1,p2,p3]=prev[j..+4]
+    dst[j]=p0+%as_u32(lo&0xffffffff)
+    dst[j+1]=p1+%as_u32(lo>>32)
+    dst[j+2]=p2+%as_u32(hi&0xffffffff)
+    dst[j+3]=p3+%as_u32(hi>>32)
+    i+=1
+    j+=4
+  return 1
+
+fn initial(row:Slice[u32],edit dst:Slice[u32])->u32:
+  facets no_gc, fuel
+  certify no_alloc
+  var a:u32=0
+  var b:u32=0
+  var d:u32=0
+  var e:u32=0
+  let words=dst.len
+  var i:u32=0
+  var j:u32=0
+  while i<row.len and words-j>=4:
+    invariant i<=row.len
+    invariant j<=words
+    let p=row[i]
+    a=a+%(p&255)
+    b=b+%((p>>8)&255)
+    d=d+%((p>>16)&255)
+    e=e+%(p>>24)
+    dst[j]=a
+    dst[j+1]=b
+    dst[j+2]=d
+    dst[j+3]=e
+    i+=1
+    j+=4
+  return 1
+
+fn step(row:Slice[u32],edit before:Slice[u32],edit after:Slice[u32])->u32:
+  facets no_gc, fuel
+  certify no_alloc
+  let m=row.len*%4
+  if m>before.len or m>after.len: return 0
+  let start=before.len-m
+  if start>before.len: return 0
+  return extend(row:,prev:before.tail(start),edit dst:after.take_mut(m))
+
+@export_abi
+pub fn construct(w:u32,h:u32,src:Slice[u32],edit table:Slice[u32])->u32:
+  facets no_gc, fuel
+  certify no_alloc
+  if w==0 or h==0: return 0
+  if as_u64(w)*%as_u64(h)>1073741823: return 0
+  let n=w*%h
+  if src.len!=n or table.len!=n*%4: return 0
+  let width=w*%4
+  if w>src.len or width>table.len: return 0
+  let init=initial(row:src.take(w),edit dst:table.take_mut(width))
+  for y in 1..<h:
+    let start=y*%w
+    let cut=start*%4
+    if start>src.len or cut>table.len: return 0
+    let remaining=src.tail(start)
+    if w>remaining.len: return 0
+    let ok=step(row:remaining.take(w),edit before:table.take_mut(cut),edit after:table.tail_mut(cut))
+    if ok==0: return 0
+  return 1
+
+@export_abi
+pub fn query(w:u32,h:u32,table:Slice[u32],x0:u32,y0:u32,x1:u32,y1:u32,c:u32)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if w==0 or h==0: return 0xffffffffffffffff
+  if as_u64(w)*%as_u64(h)>1073741823: return 0xffffffffffffffff
+  if table.len!=w*%h*%4: return 0xffffffffffffffff
+  if x1>w or y1>h or x0>x1 or y0>y1 or c>=4: return 0xffffffffffffffff
+  if x0==x1 or y0==y1: return 0
+  let last=((y1-%1)*%w+%x1-%1)*%4+%c
+  let dx=(x1-%x0)*%4
+  let dy=(y1-%y0)*%w*%4
+  if last>=table.len: return 0xffffffffffffffff
+  var sum=table[last]
+  if x0!=0:
+    let left=last-%dx
+    if left>=table.len: return 0xffffffffffffffff
+    sum=sum-%table[left]
+  if y0!=0:
+    let top=last-%dy
+    if top>=table.len: return 0xffffffffffffffff
+    sum=sum-%table[top]
+    if x0!=0:
+      let corner=top-%dx
+      if corner>=table.len: return 0xffffffffffffffff
+      sum=sum+%table[corner]
+  return as_u64(sum)

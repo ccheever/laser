@@ -1,0 +1,176 @@
+// Four inclusive sums at 4*(y*w+x)..4*(y*w+x)+3, low byte first.
+fn lane(sum,p,shift:u32)->u32:
+  facets no_gc, fuel
+  certify no_alloc, no_trap
+  return sum+%((p>>shift)&255)
+
+@export_abi
+pub fn extend(row:Slice[u32],prev:Slice[u32],edit dst:Slice[u32])->u32:
+  facets no_gc, fuel
+  certify no_alloc, no_trap
+  if row.len>1073741823: return 0
+  let words=row.len*%4
+  if dst.len!=words: return 0
+  if prev.len!=words: return 0
+  var sum0:u32=0
+  var sum1:u32=0
+  var sum2:u32=0
+  var sum3:u32=0
+  var i:u32=0
+  var j:u32=0
+  // Both cursors start at zero and move in lockstep, j = 4*i.
+  // Checking in both units lets Lean discharge every load and store.
+  while row.len-i>=4 and words-j>=16:
+    invariant i<=row.len
+    invariant j<=words
+    let pixel0=row[i]
+    sum0=lane(sum:sum0,p:pixel0,shift:0)
+    sum1=lane(sum:sum1,p:pixel0,shift:8)
+    sum2=lane(sum:sum2,p:pixel0,shift:16)
+    sum3=lane(sum:sum3,p:pixel0,shift:24)
+    let [above0_0,above0_1,above0_2,above0_3]=prev[j..+4]
+    dst[j]=above0_0+%sum0
+    dst[j+1]=above0_1+%sum1
+    dst[j+2]=above0_2+%sum2
+    dst[j+3]=above0_3+%sum3
+    let pixel1=row[i+1]
+    sum0=lane(sum:sum0,p:pixel1,shift:0)
+    sum1=lane(sum:sum1,p:pixel1,shift:8)
+    sum2=lane(sum:sum2,p:pixel1,shift:16)
+    sum3=lane(sum:sum3,p:pixel1,shift:24)
+    let j1=j+4
+    let [above1_0,above1_1,above1_2,above1_3]=prev[j1..+4]
+    dst[j+4]=above1_0+%sum0
+    dst[j+5]=above1_1+%sum1
+    dst[j+6]=above1_2+%sum2
+    dst[j+7]=above1_3+%sum3
+    let pixel2=row[i+2]
+    sum0=lane(sum:sum0,p:pixel2,shift:0)
+    sum1=lane(sum:sum1,p:pixel2,shift:8)
+    sum2=lane(sum:sum2,p:pixel2,shift:16)
+    sum3=lane(sum:sum3,p:pixel2,shift:24)
+    let j2=j+8
+    let [above2_0,above2_1,above2_2,above2_3]=prev[j2..+4]
+    dst[j+8]=above2_0+%sum0
+    dst[j+9]=above2_1+%sum1
+    dst[j+10]=above2_2+%sum2
+    dst[j+11]=above2_3+%sum3
+    let pixel3=row[i+3]
+    sum0=lane(sum:sum0,p:pixel3,shift:0)
+    sum1=lane(sum:sum1,p:pixel3,shift:8)
+    sum2=lane(sum:sum2,p:pixel3,shift:16)
+    sum3=lane(sum:sum3,p:pixel3,shift:24)
+    let j3=j+12
+    let [above3_0,above3_1,above3_2,above3_3]=prev[j3..+4]
+    dst[j+12]=above3_0+%sum0
+    dst[j+13]=above3_1+%sum1
+    dst[j+14]=above3_2+%sum2
+    dst[j+15]=above3_3+%sum3
+    i+=4
+    j+=16
+  while i<row.len and words-j>=4:
+    invariant i<=row.len
+    invariant j<=words
+    let p=row[i]
+    sum0=lane(sum:sum0,p:,shift:0)
+    sum1=lane(sum:sum1,p:,shift:8)
+    sum2=lane(sum:sum2,p:,shift:16)
+    sum3=lane(sum:sum3,p:,shift:24)
+    let [p0,p1,p2,p3]=prev[j..+4]
+    dst[j]=p0+%sum0
+    dst[j+1]=p1+%sum1
+    dst[j+2]=p2+%sum2
+    dst[j+3]=p3+%sum3
+    i+=1
+    j+=4
+  return 1
+
+// No prefix exists above the first row. Never read the old destination.
+fn initial(row:Slice[u32],edit dst:Slice[u32])->u32:
+  facets no_gc, fuel
+  certify no_alloc, no_trap
+  var sum0:u32=0
+  var sum1:u32=0
+  var sum2:u32=0
+  var sum3:u32=0
+  let words=dst.len
+  var i:u32=0
+  var j:u32=0
+  while i<row.len and words-j>=4:
+    invariant i<=row.len
+    invariant j<=words
+    let p=row[i]
+    sum0=lane(sum:sum0,p:,shift:0)
+    sum1=lane(sum:sum1,p:,shift:8)
+    sum2=lane(sum:sum2,p:,shift:16)
+    sum3=lane(sum:sum3,p:,shift:24)
+    dst[j]=sum0
+    dst[j+1]=sum1
+    dst[j+2]=sum2
+    dst[j+3]=sum3
+    i+=1
+    j+=4
+  return 1
+
+// Split the table once at the start of the output row.
+fn step(row:Slice[u32],edit before:Slice[u32],edit after:Slice[u32])->u32:
+  facets no_gc, fuel
+  certify no_alloc, no_trap
+  let m=row.len*%4
+  if m>before.len or m>after.len: return 0
+  let start=before.len-m
+  if start>before.len: return 0
+  return extend(row:,prev:before.tail(start),edit dst:after.take_mut(m))
+
+@export_abi
+pub fn construct(w:u32,h:u32,src:Slice[u32],edit table:Slice[u32])->u32:
+  facets no_gc, fuel
+  certify no_alloc, no_trap
+  if w==0 or h==0: return 0
+  if as_u64(w)*%as_u64(h)>1073741823: return 0
+  let n=w*%h
+  if src.len!=n or table.len!=n*%4: return 0
+  let width=w*%4
+  if w>src.len or width>table.len: return 0
+  let init=initial(row:src.take(w),edit dst:table.take_mut(width))
+  // Here 1 <= y < h implies width <= cut <= table.len - width.
+  // All slice guards below follow from the checked product and lengths.
+  for y in 1..<h:
+    let start=y*%w
+    let cut=start*%4
+    if start>src.len or cut>table.len: return 0
+    let remaining=src.tail(start)
+    if w>remaining.len: return 0
+    let ok=step(row:remaining.take(w),edit before:table.take_mut(cut),edit after:table.tail_mut(cut))
+    if ok==0: return 0
+  return 1
+
+@export_abi
+pub fn query(w:u32,h:u32,table:Slice[u32],x0:u32,y0:u32,x1:u32,y1:u32,c:u32)->u64:
+  facets no_gc, fuel
+  certify no_alloc, no_trap
+  if w==0 or h==0: return 0xffffffffffffffff
+  if as_u64(w)*%as_u64(h)>1073741823: return 0xffffffffffffffff
+  if table.len!=w*%h*%4: return 0xffffffffffffffff
+  if x1>w or y1>h or x0>x1 or y0>y1 or c>=4: return 0xffffffffffffffff
+  if x0==x1 or y0==y1: return 0
+  // last points at (x1-1,y1-1). Subtracting dx and dy reaches
+  // the predecessors only when the corresponding lower bound is nonzero.
+  let last=((y1-%1)*%w+%x1-%1)*%4+%c
+  let dx=(x1-%x0)*%4
+  let dy=(y1-%y0)*%w*%4
+  if last>=table.len: return 0xffffffffffffffff
+  var sum=table[last]
+  if x0!=0:
+    let left=last-%dx
+    if left>=table.len: return 0xffffffffffffffff
+    sum=sum-%table[left]
+  if y0!=0:
+    let top=last-%dy
+    if top>=table.len: return 0xffffffffffffffff
+    sum=sum-%table[top]
+    if x0!=0:
+      let corner=top-%dx
+      if corner>=table.len: return 0xffffffffffffffff
+      sum=sum+%table[corner]
+  return as_u64(sum)

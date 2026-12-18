@@ -1,0 +1,138 @@
+// Prefix table word 4*(y*w+x)+c includes column x and row y.
+// The four running sums wrap independently. The unroll exposes four
+// consecutive NEON stores in this build. A final loop handles 0..3 pixels.
+fn scan(row,prev:Slice[u32],edit dst:Slice[u32])->u32:
+  requires row.len<=1073741823
+  requires prev.len==row.len*4
+  requires dst.len==prev.len
+  facets no_gc, fuel
+  certify no_alloc
+  var a:u32=0
+  var b:u32=0
+  var c:u32=0
+  var d:u32=0
+  var j:u32=0
+  var i:u32=0
+  while dst.len-i>=16 and row.len-j>=4:
+    invariant i<=dst.len
+    invariant j<=row.len
+    let [p0,p1,p2,p3]=row[j..+4]
+    let i0=i+0
+    a=a+%(p0&255)
+    b=b+%((p0>>8)&255)
+    c=c+%((p0>>16)&255)
+    d=d+%(p0>>24)
+    let [r0,g0,v0,f0]=prev[i0..+4]
+    dst[i0]=r0+%a
+    dst[i0+%1]=g0+%b
+    dst[i0+%2]=v0+%c
+    dst[i0+%3]=f0+%d
+    let i1=i+4
+    a=a+%(p1&255)
+    b=b+%((p1>>8)&255)
+    c=c+%((p1>>16)&255)
+    d=d+%(p1>>24)
+    let [r1,g1,v1,f1]=prev[i1..+4]
+    dst[i1]=r1+%a
+    dst[i1+%1]=g1+%b
+    dst[i1+%2]=v1+%c
+    dst[i1+%3]=f1+%d
+    let i2=i+8
+    a=a+%(p2&255)
+    b=b+%((p2>>8)&255)
+    c=c+%((p2>>16)&255)
+    d=d+%(p2>>24)
+    let [r2,g2,v2,f2]=prev[i2..+4]
+    dst[i2]=r2+%a
+    dst[i2+%1]=g2+%b
+    dst[i2+%2]=v2+%c
+    dst[i2+%3]=f2+%d
+    let i3=i+12
+    a=a+%(p3&255)
+    b=b+%((p3>>8)&255)
+    c=c+%((p3>>16)&255)
+    d=d+%(p3>>24)
+    let [r3,g3,v3,f3]=prev[i3..+4]
+    dst[i3]=r3+%a
+    dst[i3+%1]=g3+%b
+    dst[i3+%2]=v3+%c
+    dst[i3+%3]=f3+%d
+    j=j+%4
+    i=i+16
+  while dst.len-i>=4 and j<row.len:
+    invariant i<=dst.len
+    let p=row[j]
+    j=j+%1
+    a=a+%(p&255)
+    b=b+%((p>>8)&255)
+    c=c+%((p>>16)&255)
+    d=d+%(p>>24)
+    let [r,g,v,f]=prev[i..+4]
+    dst[i]=r+%a
+    dst[i+%1]=g+%b
+    dst[i+%2]=v+%c
+    dst[i+%3]=f+%d
+    i=i+4
+  return 1
+
+// Four channels per pixel. Increasing channel index follows byte significance.
+@export_abi
+pub fn extend(row,prev:Slice[u32], edit dst:Slice[u32])->u32:
+  facets no_gc, fuel
+  certify no_alloc
+  if row.len>1073741823 or prev.len!=row.len*%4 or dst.len!=prev.len: return 0
+  return scan(row:,prev:,edit dst:)
+
+@export_abi
+pub fn construct(w,h:u32,src:Slice[u32],edit table:Slice[u32])->u32:
+  facets no_gc, fuel
+  certify no_alloc
+  if w==0 or h==0 or as_u64(w)*%as_u64(h)>1073741823: return 0
+  if src.len!=w*%h or table.len!=src.len*%4: return 0
+  let stride=w*%4
+  // The first row has no predecessor. Never read old table contents.
+  let head=table.take_mut(stride)
+  var a:u32=0
+  var b:u32=0
+  var c:u32=0
+  var d:u32=0
+  var j:u32=0
+  for i in blocks(head.len,4):
+    let p=src[j]
+    j=j+%1
+    a=a+%(p&255)
+    b=b+%((p>>8)&255)
+    c=c+%((p>>16)&255)
+    d=d+%(p>>24)
+    head[i]=a
+    head[i+%1]=b
+    head[i+%2]=c
+    head[i+%3]=d
+  // Split at the next row. Only the final row of the left part is read.
+  for y in 1..<h:
+    let start=y*%w
+    let cut=start*%4
+    let left=table.take_mut(cut)
+    let right=table.tail_mut(cut)
+    let ok=extend(row:src.tail(start).take(w),prev:left.tail(cut-%stride),edit dst:right.take_mut(stride))
+    if ok==0: return 0
+  return 1
+
+@export_abi
+pub fn query(w,h:u32,table:Slice[u32],x0,y0,x1,y1,c:u32)->u64:
+  facets no_gc
+  certify no_alloc
+  if w==0 or h==0 or as_u64(w)*%as_u64(h)>1073741823: return 0xffffffffffffffff
+  if table.len!=w*%h*%4 or c>3: return 0xffffffffffffffff
+  if x0>x1 or x1>w or y0>y1 or y1>h: return 0xffffffffffffffff
+  if x0==x1 or y0==y1: return 0
+  // Start at the lower right, skipping each absent edge independently.
+  let i=((y1-%1)*%w+%x1-%1)*%4+%c
+  let dx=(x1-%x0)*%4
+  var s=table[i]
+  if x0!=0: s=s-%table[i-%dx]
+  if y0!=0:
+    let j=i-%((y1-%y0)*%w*%4)
+    s=s-%table[j]
+    if x0!=0: s=s+%table[j-%dx]
+  return as_u64(s)

@@ -1,0 +1,29 @@
+Darwin Arm64, local tool SHA-256. Each K submission line has source and archive SHA-256.
+Frozen compiler, final controls
+{"compiler": "ddadd1783f047d58ff9896cc719708c4e2dd25938d8ce35aee3f354ad904bd0b", "checker": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"}
+opal 904c110685b55abaf8bb5db665d7ee3c34c8b2290de862840e8008e1ee0adde5 eadb9b9daa125ce3afeb8f77bb68880dcaa0fa1ca05d525a0df7bc101270953d
+jade 8a63b2594dd24ea8244f9d8a71ef865006118d1958bc6818b1eccac53b6b6b4e ecc8d268dc323116ee2a59322a5b4cbb9f6e8a1866540a9133a48ed0cd6daefa
+opal 38010 checks
+jade 38010 checks
+natural 38010 checks
+tuned 38010 checks
+expert 38010 checks
+All arms rejected wrapped row lengths
+All arms matched at widths 16843009 through 16843016
+extend scan.lsrm 64 62 129500 45 cac0736e9374a0952b771325b9f91469fd3496725f017c38725d93edb875ca42
+construct scan.lsrm 10 38 29080 45 cac0736e9374a0952b771325b9f91469fd3496725f017c38725d93edb875ca42
+
+New compiler. The public check and archive digests matched the preceding run.
+{"compiler": "91484a41932d9d34b77e055de09073bfd30e95dce32c09958efc8ec79a418ebc", "checker": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"}
+Private slide has cases, calls and linked digest. Table entries have caller, graph, cases, calls, steps, words and linked digest.
+slide 24 22 f63f13236daf0b609eb6f37705e32d8a3cb414a3cfc6ad18ca620d78f8810ca9
+extend scan.lsrm 64 62 129500 45 cac0736e9374a0952b771325b9f91469fd3496725f017c38725d93edb875ca42
+construct scan.lsrm 10 38 29080 45 cac0736e9374a0952b771325b9f91469fd3496725f017c38725d93edb875ca42
+extend short.lsrm 64 62 65140 30 714a1ffdc7c6b8eafdf1c1004a1973f65dca3c97e7e745f8dd271c302fe2428e
+construct short.lsrm 10 38 14800 30 714a1ffdc7c6b8eafdf1c1004a1973f65dca3c97e7e745f8dd271c302fe2428e
+extend tree.lsrm 64 62 65420 40 f6904730c0200f3347539244a62f6695a7e8c6e1cd5af8927e4802f520b8696f
+construct tree.lsrm 10 38 14860 40 f6904730c0200f3347539244a62f6695a7e8c6e1cd5af8927e4802f520b8696f
+Both links match f6904730c0200f3347539244a62f6695a7e8c6e1cd5af8927e4802f520b8696f
+'Table.table' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Table.row' depends on axioms: [propext, Classical.choice, Quot.sound]
+Changed ADD refused

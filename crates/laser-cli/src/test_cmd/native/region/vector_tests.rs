@@ -362,3 +362,64 @@ fn tuple_store_is_one_checked_effect() {
     )
     .unwrap();
 }
+
+// @ref LLP 0049.014.000#revision — execute every modular shape on
+// hardware with a tied operand, dirty upper bytes and a lane carry.
+#[test]
+fn modular_vector_shapes() {
+    let mut graph = HEAD.to_owned();
+    let mut probes = String::from(
+        r#"
+        unsigned char data[272];
+        uint64_t trace[64];
+        memset(data,255,sizeof data);
+        memset(data+16,0,16);
+        data[16]=1;
+        data[7]=0;
+        data[23]=255;
+        frame.bounds[0][0]=frame.reg[0][0]=(uintptr_t)data;
+        frame.bounds[0][1]=(uintptr_t)data+sizeof data;
+        if(laser_trial(&frame,64,trace))fail("modular trial");
+    "#,
+    );
+    let mut off = 32;
+    for (shape, n, bits) in [
+        ("8b", 8, 8),
+        ("16b", 16, 8),
+        ("4h", 4, 16),
+        ("8h", 8, 16),
+        ("2s", 2, 32),
+        ("4s", 4, 32),
+        ("2d", 2, 64),
+    ] {
+        for (op, sign) in [("add", "+"), ("sub", "-")] {
+            writeln!(graph, "    ldp q0, q1, [x0]\n    {op} v0.{shape}, v0.{shape}, v1.{shape}\n    str q0, [x0, #{off}]").unwrap();
+            writeln!(
+                probes,
+                r#"{{
+                uint{bits}_t a[{}], b[{}], expected[{}]={{0}};
+                memcpy(a,data,16);
+                memcpy(b,data+16,16);
+                for(int i=0;i<{n};i++)expected[i]=a[i]{sign}b[i];
+                if(memcmp(data+{off},expected,16))fail("{op} {shape}");
+            }}"#,
+                128 / bits,
+                128 / bits,
+                128 / bits
+            )
+            .unwrap();
+            off += 16;
+        }
+    }
+    graph.push_str("    ldp q0, q1, [x0]\n    sub v0.2s, v1.2s, v0.2s\n    str q0, [x0, #256]\n    umov x7, v0.d[0]\n    ret\n");
+    probes.push_str(
+        r#"
+        const uint32_t reversed[4]={2,0xfe000001,0,0};
+        if(memcmp(data+256,reversed,16))fail("sub tied right");
+    "#,
+    );
+    build_run(&graph, None, &probes).unwrap();
+    let changed = ("add v0.4s, v0.4s, v1.4s", "sub v0.4s, v0.4s, v1.4s");
+    let err = build_run(&graph, Some(changed), "return 1;").unwrap_err();
+    assert!(err.contains("linked listing"), "{err}");
+}

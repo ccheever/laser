@@ -280,6 +280,9 @@ pub(super) fn parse(s: &str, pc: usize, labels: &Labels) -> Result<(Op, u32)> {
             let (d, a, b) = (reg(d, X)?, reg(a, X)?, reg(b, X)?);
             (Lsl(d, a, b), 0x9ac02000 | fields(d, a, b))
         }
+        ("add" | "sub", [d, a, b]) if d.starts_with('v') => {
+            super::lanes::Lanes::modular(op, d, a, b)?
+        }
         ("add", [d, a, k]) if k.starts_with('#') => {
             let (d, a, k) = (reg(d, X)?, reg(a, X)?, imm(k, 4095)?);
             (AddImm(d, a, k), 0x91000000 | k << 10 | fields(d, a, 0))

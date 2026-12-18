@@ -367,27 +367,23 @@ impl State {
                     word(base | size << 22, d, n, 0),
                 ))
             }
-            ("add", [d, n, m]) if d.starts_with('v') && !d.ends_with(".16b") => {
-                self.leaf.widening = true;
-                let (shape, size) = if d.ends_with(".8h") {
-                    (".8h", 1)
-                } else if d.ends_with(".4s") {
-                    (".4s", 2)
-                } else {
-                    (".2d", 3)
-                };
-                let d = reg(d, 'v', shape)?;
-                let n = self.full(n, shape)?;
-                let m = self.full(m, shape)?;
+            // @ref LLP 0049.014.000#revision — fixed proofs cover full ADD only.
+            ("add", [d, a, b]) if d.starts_with('v') => {
+                let add = super::ModularLanes::parse(op, d, a, b)?;
+                let (d, [a, b]) = add.registers();
+                if !add.full() || [d, a, b].iter().any(|&r| r >= self.vector.len()) {
+                    return Err("expected full vector ADD with v0..v7".into());
+                }
+                if self.vector[a] != Vector::Bytes || self.vector[b] != Vector::Bytes {
+                    return Err("need 16 initialized byte lanes".into());
+                }
+                self.leaf.widening |= add.bits() > 8;
                 self.vector(d, Vector::Bytes);
-                Ok((
-                    format!("add v{d}{shape}, v{n}{shape}, v{m}{shape}"),
-                    word(0x4e208400 | size << 22, d, n, m),
-                ))
+                Ok((add.text(), add.word()))
             }
             // @ref LLP 0046.018#proposal — OR reads both full vectors
             // before updating the destination, including tied operands.
-            ("orr" | "bic" | "eor" | "add", [d, n, m]) if d.starts_with('v') => {
+            ("orr" | "bic" | "eor", [d, n, m]) if d.starts_with('v') => {
                 let d = reg(d, 'v', ".16b")?;
                 let n = self.bytes(n)?;
                 let m = self.bytes(m)?;
@@ -397,7 +393,7 @@ impl State {
                     "bic" => 0x4e601c00,
                     // @ref LLP 0046.036#proposal — both operands must be full, even for EOR vN,vN,vN.
                     "eor" => 0x6e201c00,
-                    _ => 0x4e208400,
+                    _ => unreachable!(),
                 };
                 Ok((
                     format!("{op} v{d}.16b, v{n}.16b, v{m}.16b"),
@@ -815,5 +811,42 @@ impl MachineLeaf {
             }
         }
         Ok(state.leaf)
+    }
+}
+
+// @ref LLP 0049.014.000#revision — sharing the encoding must not
+// silently enlarge the fixed proof profile.
+#[test]
+fn full_add_only() {
+    let parse = |s: &str| {
+        MachineLeaf::parse(
+            &[
+                "\"ldr q0, [x0]\"",
+                "\"ldr q1, [x1]\"",
+                s,
+                "\"umov x0, v2.d[0]\"",
+            ],
+            &[1, 1],
+            true,
+        )
+    };
+    for (shape, word) in [
+        ("16b", 0x4e218402),
+        ("8h", 0x4e618402),
+        ("4s", 0x4ea18402),
+        ("2d", 0x4ee18402),
+    ] {
+        let ins = format!("add v2.{shape}, v0.{shape}, v1.{shape}");
+        let leaf = parse(&format!("\"{ins}\"")).unwrap();
+        assert_eq!(leaf.code()[2], (ins, word));
+        assert_eq!(leaf.uses_widening(), shape != "16b");
+    }
+    for bad in [
+        "sub v2.4s, v0.4s, v1.4s",
+        "add v2.8b, v0.8b, v1.8b",
+        "add v2.4s, v0.4s, v16.4s",
+        "add v2.4s, v2.4s, v0.4s",
+    ] {
+        assert!(parse(&format!("\"{bad}\"")).is_err(), "{bad}");
     }
 }

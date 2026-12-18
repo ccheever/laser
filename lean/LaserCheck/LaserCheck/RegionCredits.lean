@@ -346,6 +346,7 @@ inductive Half where
 
 inductive VectorOp where
   | route (d a : Nat) (b : Option Nat) (bits : Nat) (full : Bool) (base : Nat) (lanes : List Nat)
+  | modular (d a b bits : Nat) (full subtract : Bool)
   | halve (d a b bits : Nat) (full unsigned : Bool) (action : Half)
   | pairQ (d b base : Nat) (load : Bool) (mode : Nat) (delta : Int)
   | splat (d byte : Nat)
@@ -398,7 +399,11 @@ def laneOp (w : Nat) : Option VectorOp :=
   let unsigned := bits w 29 1 == 1
   let n := 8 * 2^size
   let arith := w &&& 0x9f20fc00
-  if [0x0e200400,0x0e201400,0x0e202400].contains arith && size < 3 &&
+  -- @ref LLP 0049.014.000#revision — for same-width ADD/SUB bit 29
+  -- selects subtraction. Only the 128-bit form admits doublewords.
+  if arith == 0x0e208400 && (q || size < 3) && vec d && vec a && vec (rhs w) then
+    some (.modular d a (rhs w) n q (bits w 29 1 == 1))
+  else if [0x0e200400,0x0e201400,0x0e202400].contains arith && size < 3 &&
       vec d && vec a && vec (rhs w) then
     some (.halve d a (rhs w) n q unsigned
       (if arith == 0x0e200400 then .add else if arith == 0x0e201400 then .rounded else .sub))
@@ -411,6 +416,12 @@ def laneOp (w : Nat) : Option VectorOp :=
     let n := if imm < 16 then 8 else if imm < 32 then 16 else 32
     if imm < 8 then none else some (.narrow d a n q (bits w 11 1 == 1) (2*n-imm))
   else none
+
+#guard laneOp 0x4ea08484 == some (.modular 4 4 0 32 true false)
+#guard laneOp 0x6ee18400 == some (.modular 0 0 1 64 true true)
+#guard laneOp 0x2e218400 == some (.modular 0 0 1 8 false true)
+#guard laneOp 0x0ee18400 == none
+#guard laneOp 0x4ea88484 == none
 
 def vectorAccess (w : Nat) : Option VectorOp :=
   let d := dst w
@@ -482,7 +493,7 @@ private def deps (op : VectorOp) : Nat × Nat :=
     (if acc then both d a else reg a, reg d)
   | .route d a none .. => (reg a, reg d)
   | .route d a (some b) .. => (both a b, reg d)
-  | .halve d a b .. | .combine d a b .. | .logic _ d a b => (both a b,reg d)
+  | .modular d a b .. | .halve d a b .. | .combine d a b .. | .logic _ d a b => (both a b,reg d)
   | .splat d _ => (0,reg d)
   | .insert d .. => (reg d,reg d)
   | .extract _ a _ => (reg a,0)

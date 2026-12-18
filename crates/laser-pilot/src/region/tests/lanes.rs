@@ -300,3 +300,84 @@ fn discover_maps_without_choosing_one() {
         query("perm v2.8b, v0.8b, v1.8b, [1 2 3 4 5 6 7 8], #?").contains("#ext or #0x2e000800")
     );
 }
+
+// @ref LLP 0049.014.000#revision — independently assembled by Clang.
+#[test]
+fn modular_encodings_reads_and_ties() {
+    for (shape, add, sub) in [
+        ("8b", 0x0e218402, 0x2e218402),
+        ("16b", 0x4e218402, 0x6e218402),
+        ("4h", 0x0e618402, 0x2e618402),
+        ("8h", 0x4e618402, 0x6e618402),
+        ("2s", 0x0ea18402, 0x2ea18402),
+        ("4s", 0x4ea18402, 0x6ea18402),
+        ("2d", 0x4ee18402, 0x6ee18402),
+    ] {
+        for (op, expected) in [("add", add), ("sub", sub)] {
+            let s = format!("{op} v2.{shape}, v0.{shape}, v1.{shape}");
+            let (Op::Lanes(instr), word) = parse(&s).unwrap() else {
+                panic!()
+            };
+            assert_eq!(word, expected);
+            assert_eq!(instr.text(), s);
+            assert_eq!(instr.effects(), (3 << 16, 1 << 18));
+            let full = !matches!(shape, "8b" | "4h" | "2s");
+            let mask = if full { u128::MAX } else { u64::MAX as u128 };
+            let (a, b) = if op == "add" { (u128::MAX, 1) } else { (0, 1) };
+            let width = match shape.as_bytes().last().unwrap() {
+                b'b' => 8,
+                b'h' => 16,
+                b's' => 32,
+                _ => 64,
+            };
+            let lane = (1u128 << width) - 1;
+            let out = if op == "add" { !lane } else { lane };
+            for dst in [0, 1, 2] {
+                let text = s.replace("v2", &format!("v{dst}"));
+                assert_eq!(eval(&text, [a, b, u128::MAX]), out & mask, "{text}");
+            }
+        }
+    }
+    let (Op::Lanes(same), _) = parse("sub v31.2d, v31.2d, v31.2d").unwrap() else {
+        panic!()
+    };
+    assert_eq!(same.effects(), (1 << 47, 1 << 47));
+    assert_eq!(same.eval(&[u128::MAX; 48]), (47, 0));
+    for s in [
+        "add v0.1d, v0.1d, v0.1d",
+        "sub v0.4s, v1.4s, v2.2s",
+        "add v0.4s, v0.8h, v2.4s",
+        "sub v0.2d, v8.2d, v1.2d",
+        "add v15.8b, v1.8b, v2.8b",
+        "sub v0.4h, v0.4h, v32.4h",
+        "add v02.4s, v1.4s, v0.4s",
+        "sub v0.4s, v1.4s, v+1.4s",
+    ] {
+        assert!(parse(s).is_err(), "{s}");
+    }
+}
+
+#[test]
+fn modular_all_byte_pairs() {
+    for op in ["add", "sub"] {
+        let (Op::Lanes(instr), _) = parse(&format!("{op} v1.16b, v0.16b, v1.16b")).unwrap() else {
+            panic!()
+        };
+        let mut regs = [0; 48];
+        for a in 0..=255u8 {
+            regs[16] = u128::from_le_bytes([a; 16]);
+            for b in (0..=255u8).step_by(16) {
+                let bs = std::array::from_fn(|i| b + i as u8);
+                regs[17] = u128::from_le_bytes(bs);
+                let expected = bs.map(|x| {
+                    if op == "add" {
+                        a.wrapping_add(x)
+                    } else {
+                        a.wrapping_sub(x)
+                    }
+                });
+                assert_eq!(instr.eval(&regs), (17, u128::from_le_bytes(expected)));
+            }
+        }
+    }
+}

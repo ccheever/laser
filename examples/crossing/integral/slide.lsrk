@@ -1,0 +1,16 @@
+// Apply one change of window to the four channels in each column.
+fn advance(edit sums:Slice[u32],incoming,outgoing:Slice[u32])->u32:
+  requires sums.len%4==0
+  requires sums.len==incoming.len
+  requires sums.len==outgoing.len
+  facets no_gc, fuel
+  certify no_alloc, no_trap
+  for i in 0..<sums.len:
+    sums[i]=sums[i]-%outgoing[i]+%incoming[i]
+  return 1
+
+pub fn slide(edit sums:Slice[u32],incoming,outgoing:Slice[u32])->u32:
+  facets no_gc, fuel
+  certify no_alloc, no_trap
+  if sums.len!=incoming.len or sums.len!=outgoing.len or sums.len%4!=0: return 0
+  return advance(edit sums:,incoming:,outgoing:)

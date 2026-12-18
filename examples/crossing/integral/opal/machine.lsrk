@@ -1,0 +1,18 @@
+record Pair:
+  lo:u64
+  hi:u64
+
+fn widen(p:u64)->Pair:
+  unsafe asm arm64 block inline inputs x9 outputs lo v1.d[0] hi v1.d[1] "fmov d0, x9" "ushll v0.8h, v0.8b, #0" "ushll v1.4s, v0.4h, #0"
+  facets no_gc, fuel
+  certify no_alloc
+  let lo=(p&255)|(((p>>8)&255)<<32)
+  let hi=((p>>16)&255)|(((p>>24)&255)<<32)
+  return Pair(lo:,hi:)
+
+@export_abi
+pub fn probe(pixel:u32)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  let r=widen(p:as_u64(pixel))
+  return r.lo^r.hi
