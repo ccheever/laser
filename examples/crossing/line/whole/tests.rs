@@ -207,8 +207,40 @@ fn a_legal_destination_can_have_the_wrong_value() {
             "low(out bit: w2,value: w0)",
         );
     assert!(extracted.contains("low(out bit: w2"));
+    let carried = extracted
+        .replace(
+            "inline fn low(out bit:w,value:w):\n\t\tmov bit,#1",
+            "inline fn one(out bit:w):\n\t\tmov bit,#1\n\tinline fn low(edit bit:w,value:w):",
+        )
+        .replace(
+            "low(out bit: w2,value: w0)",
+            "let mask=one(out bit: w2).bit\n\t\tlow(edit bit: mask,value: w0)",
+        );
+    let dropped = carried.replace("edit bit: mask", "edit bit: w2");
+    assert!(inspect(&t, &dropped, false, &[]).contains("unused inline result mask"));
+    let stale = carried.replace("low(edit bit: mask", "mov x2,#1\n\t\tlow(edit bit: mask");
+    assert!(inspect(&t, &stale, false, &[]).contains("stale inline result mask"));
+    let failed = t.run(
+        LASER,
+        &[
+            "build",
+            "line.lsrk",
+            "--release",
+            "--prove-asm",
+            "--machine-entry",
+            "body.lsrm",
+            "--emit-abi",
+            "bad",
+            "--static-lib",
+            "bad/lib.a",
+        ],
+        false,
+    );
+    assert!(failed.contains("stale inline result mask"), "{failed}");
+    assert!(!t.0.join("bad/lib.a").exists());
     let wrong = extracted.replace("mov bit,#1", "mov bit,#2");
     for (file, body, ok) in [
+        ("carried", carried.as_str(), true),
         ("extracted", extracted.as_str(), true),
         ("stale", wrong.as_str(), false),
         ("named", named.as_str(), true),
@@ -257,6 +289,14 @@ fn symbolic_layout_reproduces_the_complete_linked_search() {
     let extracted = inspect(&t, include_str!("hit-inline.lsrm"), true, &link);
     assert_eq!(extracted.matches("\"name\":\"halve\"").count(), 68);
     assert_eq!(extracted.matches("\"name\":\"choose\"").count(), 36);
+    assert_eq!(
+        extracted
+            .matches(r#""name":"stop","argument":"end","register":"w8""#)
+            .count(),
+        17
+    );
+    let lost = include_str!("hit-inline.lsrm").replace("end: stop", "end: last");
+    assert!(inspect(&t, &lost, false, &[]).contains("unused inline result stop"));
     assert!(extracted.contains(r#""iteration":19,"inline":[{"name":"halve","call":"#));
     let result = inspect(&t, compact, true, &link);
     for k in 3..=19 {
@@ -476,3 +516,145 @@ fn replay_checks_both_arms_and_physical_registers_without_rust() {
 
 #[path = "proof/replay.rs"]
 mod proof;
+
+// @ref LLP 0049.019.005#check-both-uses
+#[test]
+fn inline_results_cover_every_path_and_both_views() {
+    let Some(t) = setup() else { return };
+    let body = include_str!("fit-inline.lsrm");
+    let report = inspect(&t, body, true, &[]);
+    assert!(report.contains(r#""name":"half","argument":"prior","register":"x12","output":"d""#));
+    assert!(report.contains(r#""name":"bias","argument":"width","register":"w12","output":"d""#));
+    assert_eq!(report.matches(r#""producer_exit":46"#).count(), 2);
+    let spaced = body
+        .replace("let bias=half.w", "let bias = half .w")
+        .replace("x12).d", "x12) .d");
+    inspect(&t, &spaced, true, &[]);
+    assert!(
+        inspect(&t, &body.replace("edit d: x12", "edit d: x19"), false, &[])
+            .contains("invalid register argument x19")
+    );
+    for (from, to, why) in [
+        ("prior: half", "prior: x8", "unused inline result half"),
+        ("width: bias", "width: w8", "unused inline result bias"),
+        ("width: bias", "width: w12", "unused inline result bias"),
+        ("width: bias", "width: half", "already consumed"),
+        ("prior: half", "prior: bias", "expected x register"),
+        (
+            "let bias=half.w",
+            "let bias=half.w\n\t\tlet extra=half.w",
+            "unviewed x result",
+        ),
+        (
+            "let bias=half.w",
+            "let bias=half.w\n\t\tlet extra=bias.w",
+            "unviewed x result",
+        ),
+        (
+            "let bias=half.w",
+            "let bias=half.w\n\t\tmov w12,#0",
+            "overwritten register",
+        ),
+        (
+            "dup v29.4s, w8",
+            "dup v29.4s, w8\n\t\tmov x12,#1",
+            "overwritten register",
+        ),
+        (
+            "dup v29.4s, w8",
+            "dup v29.4s, w8\n\t\tcbz w5,join\n\t\tmov w12,#1\n\tjoin:",
+            "overwritten register",
+        ),
+        (
+            "broadcast(out lanes: v28,width: bias)",
+            "again:\n\t\tbroadcast(out lanes: v28,width: bias)\n\t\tcbnz w5,again",
+            "repeated consumer",
+        ),
+    ] {
+        let reply = inspect(&t, &body.replace(from, to), false, &[]);
+        assert!(reply.contains(why), "{to} {reply}");
+    }
+    let around = body
+        .replace("let half=", "again:\n\t\tlet half=")
+        .replace("let bias=half.w", "let bias=half.w\n\t\tcbz w5,again");
+    inspect(&t, &around, true, &[]);
+    let alone = body.replace(
+        "let bias=half.w",
+        "let bias=half.w\n\twait:\n\t\tcbz w5,wait",
+    );
+    inspect(&t, &alone, true, &[]);
+    let reassign = body
+        .replace("x12", "tmp")
+        .replace("x11", "x12")
+        .replace("tmp", "x11")
+        .replace("w12", "tmp")
+        .replace("w11", "w12")
+        .replace("tmp", "w11");
+    let changed = inspect(&t, &reassign, true, &[]);
+    assert!(changed.contains(r#""argument":"prior","register":"x11""#));
+    assert!(changed.contains(r#""argument":"width","register":"w11""#));
+    // A write to one vector lane kills the pending vector result.
+    let vector = body
+        .replace(
+            "\tentry:",
+            "\tinline fn plus(edit x:v,y:v):\n\t\tadd x.4s,x.4s,y.4s\n\tentry:",
+        )
+        .replace(
+            "scatter(edit sums: v4,mask: v31)",
+            "let extra=scatter(edit sums: v4,mask: v31).sums",
+        )
+        .replace("add v0.4s, v0.4s, v4.4s", "plus(edit x: v0,y: extra)");
+    inspect(&t, &vector, true, &[]);
+    let clobber = vector.replace("plus(edit x: v0", "mov v4.s[0],w8\n\t\tplus(edit x: v0");
+    assert!(inspect(&t, &clobber, false, &[]).contains("overwritten register"));
+    // Post-indexed memory updates the base without naming it as Rd.
+    let pointer = body
+        .replace(
+            "\tentry:",
+            concat!(
+                "\tinline fn advance(edit ptr:x):\n\t\tadd ptr,ptr,#4\n",
+                "\tinline fn read(out val:w,ptr:x):\n\t\tldr val,[ptr]\n\tentry:"
+            ),
+        )
+        .replace(
+            "ldr w9, [x0], #4",
+            "let p=advance(edit ptr: x0).ptr\n\t\tread(out val: w9,ptr: p)",
+        );
+    inspect(&t, &pointer, true, &[]);
+    let wb = pointer.replace("read(out val: w9", "ldr w9,[x0],#4\n\t\tread(out val: w9");
+    assert!(inspect(&t, &wb, false, &[]).contains("overwritten register"));
+}
+
+#[test]
+fn inline_results_follow_computed_destinations() {
+    let Some(t) = setup() else { return };
+    t.write("line.lsrk", include_str!("edges/branched/pick.lsrk"));
+    let program = "machine arm64 pick abi align 32:
+    clobber x0,x2,x3
+    inline fn one(out y:w):
+        mov y,#1
+    inline fn save(stores p:x,y:w):
+        str y,[p]
+    entry:
+        mov w2,#1
+        and w2,w0,w2
+        adr x3,first
+        add x3,x3,x2,lsl #2
+        let value=one(out y: w2).y
+        br x3,first,last
+    first:
+        mov w0,#0
+    last:
+        save(stores p: x1,y: value)
+        mov w0,#0
+        ret";
+    inspect(&t, program, true, &[]);
+    let bypass = program
+        .replace("        let value=one(out y: w2).y\n", "")
+        .replace(
+            "first:\n        mov w0,#0",
+            "first:\n        let value=one(out y: w2).y",
+        );
+    let refusal = inspect(&t, &bypass, false, &[]);
+    assert!(refusal.contains("stale inline result value"), "{refusal}");
+}

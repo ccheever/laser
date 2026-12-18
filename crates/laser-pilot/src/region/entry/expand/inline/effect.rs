@@ -13,6 +13,7 @@ pub(super) enum Flags {
 #[derive(Clone, Copy)]
 pub(super) struct Frame {
     inputs: u128,
+    required: u128,
     edits: u128,
     outputs: u128,
     stores: u128,
@@ -22,16 +23,24 @@ impl Frame {
     pub(super) fn new(flags: Flags) -> Self {
         Self {
             inputs: 0,
+            required: 0,
             edits: 0,
             outputs: 0,
             stores: 0,
             flags,
         }
     }
-    pub(super) fn bind(&mut self, slot: u128, mode: Mode) -> Result<()> {
-        if (mode != Mode::Read && self.inputs & slot != 0) || (self.edits | self.stores) & slot != 0
+    pub(super) fn bind(&mut self, slot: u128, mode: Mode, connected: bool) -> Result<()> {
+        if ((mode != Mode::Read || connected) && self.inputs & slot != 0)
+            || (self.edits | self.stores | self.required) & slot != 0
         {
             return Err("overlapping inline register".into());
+        }
+        if connected {
+            if mode == Mode::Out {
+                return Err("inline output cannot consume a result".into());
+            }
+            self.required |= slot;
         }
         self.inputs |= slot;
         match mode {
@@ -49,6 +58,7 @@ impl Frame {
 
 pub struct Site<'a> {
     pub name: &'a str,
+    pub connections: Vec<super::Connection<'a>>,
     pub call: usize,
     pub definition: usize,
     pub(super) first: bool,
@@ -125,6 +135,7 @@ impl FrameCheck {
             if now.stores & !frame.stores != 0 {
                 return Err(site.error("undeclared store base"));
             }
+            seen.reads |= now.reads & !seen.writes;
             seen.writes |= now.writes;
             seen.stores |= now.stores;
         }
@@ -136,6 +147,9 @@ impl FrameCheck {
                 return Err(site.error("unpaired inline exit"));
             }
             let f = site.frame;
+            if f.required & !seen.reads != 0 {
+                return Err(site.error("inline result requires an incoming read before any write"));
+            }
             if seen.writes & !NZCV != f.edits
                 || seen.stores != f.stores
                 || (seen.writes & NZCV != 0) != (f.flags != Flags::Preserve)

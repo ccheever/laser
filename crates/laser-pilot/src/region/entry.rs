@@ -157,7 +157,10 @@ impl<'a> Body<'a> {
         let mut rows = Vec::new();
         let mut padding = Vec::new();
         let max = if inspect { 4096 } else { 256 };
-        for raw in expand::prepare(lines, max)? {
+        let mut positions = Vec::new();
+        for mut raw in expand::prepare(lines, max)? {
+            expand::layout(&mut raw, &positions)?;
+            positions.push(rows.len());
             let line = raw.line;
             let row = raw.text.as_str();
             // @ref LLP 0049.019.005#revision — a helper instruction must
@@ -258,7 +261,8 @@ impl Entry {
         let mut authored = Vec::new();
         let mut stores = Vec::new();
         let mut helpers = expand::FrameCheck::default();
-        for (pc, raw) in rows.into_iter().enumerate() {
+        let mut graph = Vec::with_capacity(n);
+        for (pc, raw) in rows.iter().enumerate() {
             let line = raw.line;
             let row = raw.text.as_str();
             let err = |e: String| raw.error(&e);
@@ -269,14 +273,14 @@ impl Entry {
             // @ref LLP 0049.019.005#revision — public entries have only
             // scalar typed operations. The sole synthetic word is a MOV
             // register whose source is Rm and destination is Rd.
+            let (reads, writes) = match op {
+                Some(op) => super::flow::effects(op, 0),
+                None => (1 << (word >> 16 & 31), 1 << (word & 31)),
+            };
             if !raw.calls.is_empty() {
-                let (reads, writes) = match op {
-                    Some(Op::Branch(..) | Op::Ret) => {
-                        return Err(err("control transfer in inline helper".into()));
-                    }
-                    Some(op) => super::flow::effects(op, 0),
-                    None => (1 << (word >> 16 & 31), 1 << (word & 31)),
-                };
+                if matches!(op, Some(Op::Branch(..) | Op::Ret)) {
+                    return Err(err("control transfer in inline helper".into()));
+                }
                 let bases = match op {
                     Some(Op::Memory(m)) if !m.load => 1 << m.base,
                     _ => 0,
@@ -306,20 +310,35 @@ impl Entry {
             budget = budget
                 .checked_sub(count)
                 .ok_or("entry exceeds 1024 path steps")?;
+            // Scalar entries have at most two successors. Store them
+            // inline so we need no per-instruction allocation.
+            let mut edges = [0; 2];
+            let mut len = 0;
             if let Some(Op::Branch(_, to)) = op {
                 if to <= pc {
                     return Err(err("entry needs a forward branch".into()));
                 }
                 visits[to] += count;
+                edges[len] = to;
+                len += 1;
             }
             if !matches!(op, Some(Op::Ret | Op::Branch(Test::Always, _))) {
                 visits[pc + 1] += count;
+                edges[len] = pc + 1;
+                len += 1;
             }
+            graph.push((u128::from(writes), edges, len));
         }
         helpers.finish()?;
         if visits[n] != 0 {
             return Err("entry falls through".into());
         }
+        expand::check_results(
+            &rows,
+            graph
+                .iter()
+                .map(|(writes, edges, len)| (*writes, &edges[..*len])),
+        )?;
         Ok(Self {
             name: name.to_string(),
             align,

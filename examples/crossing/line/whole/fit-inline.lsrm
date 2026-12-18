@@ -10,6 +10,8 @@ machine arm64 fit abi align 32:
 	inline fn prefix(edit start:x,prior:x,edit a:x,edit b:x,edit c:x,edit d:x):
 		add start,start,prior
 		quad(start: start,edit a: a,edit b: b,edit c: c,edit d: d)
+	inline fn broadcast(out lanes:v,width:w):
+		dup lanes.4s,width
 	inline fn scatter(edit sums:v,mask:v):
 		tbl sums.16b,{sums.16b},mask.16b
 	entry:
@@ -58,8 +60,9 @@ machine arm64 fit abi align 32:
 		fmov x1, d16
 		fmov x4, d17
 		// x12 and x16 are the exact end widths at positions 12 and 24.
-		prefix(edit start: x1,prior: x8,edit a: x9,edit b: x10,edit c: x11,edit d: x12)
-		prefix(edit start: x4,prior: x12,edit a: x13,edit b: x14,edit c: x15,edit d: x16)
+		let half=prefix(edit start: x1,prior: x8,edit a: x9,edit b: x10,edit c: x11,edit d: x12).d
+		let bias=half.w
+		prefix(edit start: x4,prior: half,edit a: x13,edit b: x14,edit c: x15,edit d: x16)
 		// Unsigned monotonicity proves every prefix and intermediate
 		// fits u32 if the total (at most 25*(2^32-1)) fits the limit.
 		cmp x16, w5, uxtw
@@ -80,7 +83,7 @@ machine arm64 fit abi align 32:
 		add v3.4s, v3.4s, v7.4s
 		// Add preceding ends to the local vector prefixes.
 		dup v29.4s, w8
-		dup v28.4s, w12
+		broadcast(out lanes: v28,width: bias)
 		add v0.4s, v0.4s, v29.4s
 		add v2.4s, v2.4s, v28.4s
 		dup v6.4s, v0.s[3]

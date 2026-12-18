@@ -41,6 +41,7 @@ inductive Action where
   | adr (d : Nat) (off : Addr)
   | and32 (d a b : Nat)
   | subs32 (d a imm : Nat)
+  | cmpExtended (a b : Nat)
   | cmp (a : Nat) (rhs : Operand)
   | ccmp (a b : Nat) (cond : Cond) (fallback : Nat)
   | select (wide : Bool) (d a b : Nat) (cond : Cond)
@@ -52,6 +53,8 @@ inductive Action where
   | loadQ (d a : Nat) (off : Addr)
   | loadQQ (d e a : Nat) (off : Addr)
   | vectorCmp (equal : Bool) (d a b : Nat)
+  | transposeEven (d a b : Nat)
+  | table (d a b : Nat)
   | vectorAdd (d a b : Nat)
   | sum (d a : Nat)
   | lowLane (d a : Nat)
@@ -146,10 +149,16 @@ def decode (pc w : Nat) : Option Op := do
     return .act (.cmp a (.imm (imm * 2^(12 * (w/2^22%2)))))
   if w &&& 0xffe0fc1f == 0x6b00001f && a < 18 && b < 18 then
     return .act (.cmp a (.lsl b 0))
+  -- @ref LLP 0049.019.005#check-both-uses — 64-bit CMP with
+  -- unshifted UXTW, TRN1 .4s and one-register TBL .16b only.
+  if w &&& 0xffe0fc1f == 0xeb20401f && a < 18 && b < 18 then
+    return .act (.cmpExtended a b)
   let v := w &&& 0xffe0fc00
   if vector d && vector a && vector b then
     if v == 0x6ea03400 then return .act (.vectorCmp false d a b)
     if v == 0x6ea03c00 then return .act (.vectorCmp true d a b)
+    if v == 0x4e802800 then return .act (.transposeEven d a b)
+    if v == 0x4e000000 then return .act (.table d a b)
     if v == 0x4ea08400 then return .act (.vectorAdd d a b)
   let u := w &&& 0xfffffc00
   if u == 0x4eb1b800 && vector d && vector a then return .act (.sum d a)
@@ -177,6 +186,19 @@ structure Vec where
 
 def Vec.zip (f : Nat → Nat → Nat) (p q : Vec) :=
   Vec.mk (f p.a q.a) (f p.b q.b) (f p.c q.c) (f p.d q.d)
+
+-- Little-endian byte numbering. Each lookup sees all 16 bytes of
+-- the old table, including when the destination aliases that table.
+def Vec.byte (v : Vec) (i : Nat) :=
+  let word := match i / 4 with
+    | 0 => v.a | 1 => v.b | 2 => v.c | 3 => v.d | _ => 0
+  word / 256^(i%4) % 256
+
+def Vec.lookup (v indices : Vec) :=
+  let byteAt := fun i => v.byte (indices.byte i)
+  let lane := fun i => byteAt i + 256 * byteAt (i+1) +
+    65536 * byteAt (i+2) + 16777216 * byteAt (i+3)
+  Vec.mk (lane 0) (lane 4) (lane 8) (lane 12)
 
 def Vec.sum (v : Vec) := W (v.a + v.b + v.c + v.d)
 
@@ -247,6 +269,10 @@ def exec (e : Env) (pc : Nat) (s : State) : Action → Option State
   | .subs32 d a i =>
     some ((s.set d (subWord (s.low a) i)).flags (compare32 (s.low a) i))
   | .adr d addr => some (s.set d (addr.get s (e.origin + 4*pc)))
+  | .cmpExtended a b =>
+    let x := X (s.r a)
+    let y := s.low b
+    some (s.flags ⟨x == y, decide (x ≥ y)⟩)
   | .cmp a b => some (s.flags (compare32 (s.low a) (W (b.get s false))))
   | .ccmp a b c k => some (s.flags (if s.f.test c then compare32 (s.low a) (s.low b)
                                     else ⟨k/4%2 == 1, k/2%2 == 1⟩))
@@ -264,6 +290,11 @@ def exec (e : Env) (pc : Nat) (s : State) : Action → Option State
     let p := off.get s (s.r a)
     return (s.vec d (← e.quad s p)).vec b (← e.quad s (p+16))
   | .vectorCmp ge d a b => some (s.vec d ((s.v a).zip (compareLane ge) (s.v b)))
+  | .transposeEven d a b =>
+    let p := s.v a
+    let q := s.v b
+    some (s.vec d ⟨p.a,q.a,p.c,q.c⟩)
+  | .table d a b => some (s.vec d ((s.v a).lookup (s.v b)))
   | .vectorAdd d a b => some (s.vec d ((s.v a).zip (fun x y => W (x+y)) (s.v b)))
   | .sum d a => some (s.vec d ⟨(s.v a).sum,0,0,0⟩)
   | .lowLane d a => some (s.set d (s.v a).a)

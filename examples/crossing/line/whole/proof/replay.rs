@@ -135,7 +135,32 @@ fn inline_prefix_carries_the_first_result_and_rejects_a_stale_caller() {
         check.contains("'Line.Inline.carry' depends on axioms"),
         "{check}"
     );
-    let stale = body.replace("prior: x12", "prior: x8");
+    // @ref LLP 0049.019.005#check-both-uses — the specification of
+    // each connection lives in the caller, independently of the image.
+    let broadcast = include_str!("Broadcast.lean");
+    let log = compile(&t, "Broadcast", broadcast);
+    assert!(
+        log.contains("'Line.Inline.broadcast' depends on axioms"),
+        "{log}"
+    );
+    let raw = body
+        .replace("let half=prefix", "prefix")
+        .replace("x12).d\n\t\tlet bias=half.w", "x12)")
+        .replace("prior: half", "prior: x12")
+        .replace("width: bias", "width: w12");
+    assert_eq!(actual, linked(&t, &raw, true, &[]));
+    let vector = raw.replace("width: w12", "width: w8");
+    assert!(linked(&t, &vector, false, &[]).contains("differs at word 69"));
+    link(&t, &CONTROL.replace("dup v28.4s, w12", "dup v28.4s, w8"));
+    prepare(&linked(&t, &vector, true, &[]));
+    compile(&t, "Carry", carry);
+    let refusal = lean(&t, "Broadcast", broadcast, false);
+    assert!(
+        refusal.contains("decide") && refusal.contains("false"),
+        "{refusal}"
+    );
+    link(&t, CONTROL);
+    let stale = raw.replace("prior: x12", "prior: x8");
     assert!(linked(&t, &stale, false, &[]).contains("differs at word 47"));
     link(&t, &CONTROL.replace("add x4, x4, x12", "add x4, x4, x8"));
     prepare(&linked(&t, &stale, true, &[]));

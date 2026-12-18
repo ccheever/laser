@@ -282,6 +282,9 @@ impl<'a> Plan<'a> {
         };
         (bank(0), bank(V), self.clobber & (1 << FLAGS) != 0)
     }
+    pub fn connections(&self, pc: usize) -> impl Iterator<Item = &super::expand::Connection<'a>> {
+        self.body.rows[pc].calls.iter().flat_map(|c| &c.connections)
+    }
     pub fn rows(&self) -> &[Row] {
         &self.rows
     }
@@ -342,6 +345,10 @@ impl<'a> Plan<'a> {
                 .map_err(|s| raw.error(&s))?;
         }
         helpers.finish()?;
+        super::expand::check_results(
+            &self.body.rows,
+            report.iter().map(|e| (e.writes, e.edges.as_slice())),
+        )?;
         Ok((words, report))
     }
 }

@@ -345,6 +345,37 @@ fn report(args: &[String], json: bool) -> Result<String> {
                 }
             }
         }
+        let links = plan
+            .connections(pc)
+            .map(|c| {
+                if json {
+                    format!(
+                        concat!(
+                            r#"{{"name":{},"argument":{},"register":{},"output":{},"#,
+                            r#""producer_call":{},"producer_exit":{}}}"#
+                        ),
+                        jstr(c.name),
+                        jstr(c.parameter),
+                        jstr(c.register),
+                        jstr(c.field),
+                        c.call,
+                        c.producer
+                    )
+                } else {
+                    format!(
+                        "{}={}({}) from {}.{}@{}",
+                        c.parameter, c.name, c.register, c.call, c.field, c.producer
+                    )
+                }
+            })
+            .collect::<Vec<_>>();
+        if !links.is_empty() {
+            if json {
+                origin.push_str(&format!(r#""connections":[{}],"#, links.join(",")))
+            } else {
+                origin.push_str(&format!("{} ", links.join(" ")))
+            }
+        }
         let edges = e.edges;
         let display = if json {
             format!(

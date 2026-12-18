@@ -5,8 +5,13 @@ use expr::Constants;
 use std::collections::{BTreeMap, BTreeSet};
 
 mod effect;
+mod result;
 use effect::{Flags, Frame};
 pub use effect::{FrameCheck, Site, Use};
+pub use result::Connection;
+pub(super) use result::Results;
+use result::{Action, action};
+pub(in super::super) use result::{check as check_results, layout};
 
 #[derive(Clone, Copy, PartialEq)]
 enum Mode {
@@ -102,6 +107,10 @@ impl<'a> Output<'a> {
     }
 }
 
+pub(super) fn invocation(text: &str) -> bool {
+    text.starts_with("let ") || called(text).is_some()
+}
+
 pub(super) fn called(text: &str) -> Option<&str> {
     let (name, _) = text.split_once('(')?;
     identifier(name).then_some(name)
@@ -186,14 +195,18 @@ impl<'a> Helpers<'a> {
             return Err("empty inline helper".into());
         }
         for row in body {
-            if let Some(callee) = called(row.text) {
+            let statement = action(row.text)?;
+            if let Action::Call(callee, ..) = statement {
                 if !self.has(callee) {
                     return Err(format!(
                         "line {}: expected earlier inline helper {callee}",
                         row.line
                     ));
                 }
-            } else if !row.text.starts_with("comptime if ") && row.text != "else:" {
+            } else if matches!(statement, Action::Instruction)
+                && !row.text.starts_with("comptime if ")
+                && row.text != "else:"
+            {
                 let op = row.text.split_whitespace().next().unwrap_or("");
                 if row.text.contains(':')
                     || !identifier(op)
@@ -235,8 +248,8 @@ impl<'a> Helpers<'a> {
 
     pub fn invoke(
         &mut self,
-        name: &'a str,
         row: &Raw<'a>,
+        results: &mut Results<'a>,
         at: Option<(&'a str, u32)>,
         bindings: &Bindings<'a>,
         out: &mut Output<'a>,
@@ -248,7 +261,7 @@ impl<'a> Helpers<'a> {
             out,
             at,
         };
-        expansion.call(name, row, bindings, &constants, 0)
+        expansion.call(row, bindings, &constants, results, 0)
     }
 }
 
@@ -262,12 +275,23 @@ struct Expansion<'b, 'a> {
 impl<'a> Expansion<'_, 'a> {
     fn call(
         &mut self,
-        name: &'a str,
         call: &Raw<'a>,
         regs: &Bindings<'a>,
         values: &Constants,
+        results: &mut Results<'a>,
         depth: usize,
     ) -> Result<()> {
+        let (name, args, capture) = match action(call.text)? {
+            Action::Call(name, args, capture) => (name, args, capture),
+            Action::View(key, base) => {
+                results.check_name(key, regs, values, self.defs)?;
+                return results.view(key, base);
+            }
+            Action::Instruction => return Err("expected inline call".into()),
+        };
+        if let Some((key, _)) = capture {
+            results.check_name(key, regs, values, self.defs)?;
+        }
         let def = self
             .defs
             .get(name)
@@ -282,8 +306,10 @@ impl<'a> Expansion<'_, 'a> {
             .ok_or("too many inline calls")?;
         self.out.charge(def.cost + call.text.len())?;
         self.used.insert(def.line);
+        let mut connections = Vec::new();
         let (local, constants, frame) =
-            def.bind(arguments(name, call.text)?, regs, values, depth == 0)?;
+            def.bind(args, regs, values, depth == 0, results, &mut connections)?;
+        let mut inner = Results::default();
         let start = self.out.lines.len();
         let mut tail = def.body.as_slice();
         while let [r, rest @ ..] = tail {
@@ -301,8 +327,8 @@ impl<'a> Expansion<'_, 'a> {
             };
             for row in selected {
                 self.used.insert(row.line);
-                let result = if let Some(inner) = called(row.text) {
-                    self.call(inner, row, &local, &constants, depth + 1)
+                let result = if invocation(row.text) {
+                    self.call(row, &local, &constants, &mut inner, depth + 1)
                 } else {
                     instruction(row.text, &local, &constants)
                         .and_then(|text| self.out.push(row.line, text, self.at))
@@ -310,12 +336,20 @@ impl<'a> Expansion<'_, 'a> {
                 result.map_err(|e| format!("in {name} at line {}: {e}", row.line))?;
             }
         }
+        inner.finish()?;
         let n = self.out.lines.len() - start;
+        if n == 0 {
+            return Err(format!("inline {name} emitted no instructions"));
+        }
+        if let Some((key, field)) = capture {
+            results.capture(key, field, def, &local, call.line, self.out.lines.len() - 1)?;
+        }
         for (i, row) in self.out.lines[start..].iter_mut().enumerate() {
             row.calls.push(Site {
                 name,
                 definition: def.line,
                 call: call.line,
+                connections: std::mem::take(&mut connections),
                 first: i == 0,
                 last: i + 1 == n,
                 frame,
@@ -332,6 +366,8 @@ impl<'a> Helper<'a> {
         regs: &Bindings<'a>,
         values: &Constants,
         top: bool,
+        results: &mut Results<'a>,
+        connections: &mut Vec<Connection<'a>>,
     ) -> Result<(Bindings<'a>, Constants<'a>, Frame)> {
         let mut frame = Frame::new(self.flags);
         let mut local = Bindings::new();
@@ -358,9 +394,11 @@ impl<'a> Helper<'a> {
             if p.class == "const" {
                 constants.insert(p.name, expr::constant(arg, values)?);
             } else {
-                let r = regs
-                    .get(arg)
-                    .copied()
+                let dep = results.take(arg, p.name)?;
+                let r = dep
+                    .as_ref()
+                    .map(|d| d.register)
+                    .or_else(|| regs.get(arg).copied())
                     .or_else(|| top.then_some(arg))
                     .ok_or_else(|| format!("unknown register argument {arg}"))?;
                 let (vector, index) =
@@ -370,8 +408,11 @@ impl<'a> Helper<'a> {
                 }
                 let slot = 1u128 << (index + if vector { 32 } else { 0 });
                 frame
-                    .bind(slot, p.mode)
+                    .bind(slot, p.mode, dep.is_some())
                     .map_err(|e| format!("{e} at {}={r}", p.name))?;
+                if let Some(link) = dep {
+                    connections.push(link);
+                }
                 local.insert(p.name, r);
             }
         }

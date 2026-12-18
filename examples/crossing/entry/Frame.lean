@@ -17,10 +17,11 @@ def Frame.permits (f : Frame) : Action → Bool
   | .adr d _ | .select _ d _ _ _ | .csneg d _ _ _ | .csinc d _ _ _ | .load d _ _
   | .lowLane d _ | .and32 d _ _ => f.scalar d
   | .subs32 d _ _ => f.scalar d && f.flags
+  | .transposeEven d _ _ | .table d _ _
   | .dup d _ | .vectorCmp _ d _ _ | .vectorAdd d _ _ | .sum d _ | .loadQ d _ _ =>
     f.vector d
   | .loadQQ d e _ _ => f.vector d && f.vector e
-  | .cmp .. | .ccmp .. => f.flags
+  | .cmp .. | .cmpExtended .. | .ccmp .. => f.flags
   | .store .. => true
 
 def Frame.allow (f : Frame) : Option Op → Bool

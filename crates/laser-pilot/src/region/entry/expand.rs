@@ -4,7 +4,7 @@ use super::{Labels, Result, identifier};
 use std::collections::BTreeMap;
 mod expr;
 mod inline;
-pub(super) use inline::{FrameCheck, Use};
+pub(super) use inline::{Connection, FrameCheck, Use, check_results, layout};
 
 pub(super) struct Line<'a> {
     pub line: usize,
@@ -239,12 +239,17 @@ struct Builder<'a> {
 }
 
 impl<'a> Builder<'a> {
-    fn emit(&mut self, raw: &Raw<'a>, at: Option<(&'a str, u32)>) -> Result<()> {
+    fn emit(
+        &mut self,
+        raw: &Raw<'a>,
+        at: Option<(&'a str, u32)>,
+        results: &mut inline::Results<'a>,
+    ) -> Result<()> {
         let s = raw.text;
-        if let Some(name) = inline::called(s) {
+        if inline::invocation(s) {
             return self
                 .helpers
-                .invoke(name, raw, at, &self.bindings, &mut self.output);
+                .invoke(raw, results, at, &self.bindings, &mut self.output);
         }
         let index = |text: &str| {
             if let Some((var, n)) = at
@@ -322,11 +327,12 @@ impl<'a> Builder<'a> {
         self.output.charge(cost.saturating_mul(count as usize))?;
         for i in 0..count {
             let k = if down { start - i } else { start + i };
+            let mut results = inline::Results::default();
             let mut tail = body;
             while let [raw, rest @ ..] = tail {
                 tail = rest;
-                let emit = |this: &mut Self, r: &Raw<'a>| {
-                    this.emit(r, Some((var, k)))
+                let mut emit = |this: &mut Self, r: &Raw<'a>| {
+                    this.emit(r, Some((var, k)), &mut results)
                         .map_err(|e| format!("line {} ({var}={k}): {e}", r.line))
                 };
                 if let Some(test) = raw.text.strip_prefix("comptime if ") {
@@ -347,6 +353,7 @@ impl<'a> Builder<'a> {
                     emit(self, raw)?;
                 }
             }
+            results.finish().map_err(|e| format!("{var}={k}: {e}"))?;
         }
         Ok(())
     }
@@ -397,6 +404,7 @@ pub(super) fn prepare<'a>(
         helpers: inline::Helpers::default(),
         output: inline::Output::new(max),
     };
+    let mut results = inline::Results::default();
     let mut tail = raw.as_slice();
     while let [r, rest @ ..] = tail {
         tail = rest;
@@ -421,10 +429,11 @@ pub(super) fn prepare<'a>(
             tail = following;
             b.repeat(head, body)
         } else {
-            b.emit(r, None)
+            b.emit(r, None, &mut results)
         };
         result.map_err(|e| format!("machine line {}: {e}", r.line))?;
     }
+    results.finish()?;
     b.helpers.finish()?;
     Ok(b.output.lines)
 }

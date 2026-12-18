@@ -128,11 +128,49 @@ proves the seven adds of the enclosing operation under distinct
 register assignments. [Carry](proof/Carry.lean) checks that the
 second reads the first result. [Stale](proof/Stale.lean) shows
 why one initialized register of the right width cannot substitute
-for another. This is an author proof of a local handoff. Ordinary
-inspection alone accepts the stale input. See
-[the trial](../../../../llp/0049.019.005-inline-machine-helpers.rfc.md).
+for another. A raw call can still make this mistake.
+
+## Pass a particular helper result
+
+Use `let` to name one `edit` or `out` at the end of a call.
+Pass it to a later helper in the same scope. In [fit](fit-inline.lsrm)
+both the next scalar group and a later SIMD broadcast need the
+first group's endpoint. Here are the relevant lines, with the
+limit check and independent vector work omitted.
+
+```
+let half=prefix(edit start: x1,prior: x8,edit a: x9,edit b: x10,edit c: x11,edit d: x12).d
+let bias=half.w
+prefix(edit start: x4,prior: half,edit a: x13,edit b: x14,edit c: x15,edit d: x16)
+broadcast(out lanes: v28,width: bias)
+```
+
+The producer chooses `x12`. The optional `.w` view names its
+low 32 bits as `w12`. Neither declaration inserts a move.
+Declare the view before passing the original. Each name needs
+exactly one argument, used before its first write. That actual
+cannot share a register with another argument. Replacing even
+one of the two names above with a register leaves a missing use.
+
+An intervening write through either width invalidates a pending
+connection. Each path that reaches the consumer must have passed
+the producer since the last use. A path can skip the consumer.
+Use `bind` for a register you intend to read across iterations.
+An inline body or `comptime for` iteration has its own fresh
+result names. [Search](hit-inline.lsrm) uses one connection
+inside `halve` for each of the 17 generated steps.
+
+`query entry --json` shows `connections` on the first word of the
+consuming call. `producer_exit` is the last word of the producing
+call, counted from zero. In fit, word 46 feeds 47 and 69.
+[Broadcast](proof/Broadcast.lean) independently proves that the
+successful path broadcasts the exact first endpoint to all four
+lanes, given the bound on the two groups' sum. The connection
+check alone cannot establish that bound or detect a wrong algorithm.
+See [the trial](../../../../llp/0049.019.005-inline-machine-helpers.rfc.md#check-both-uses).
 
 ```sh
+cargo test --offline -p laser-cli --test outcomes inline_results -- --nocapture
 cargo test --offline -p laser-cli --test outcomes inline_prefix -- --nocapture
 cargo test --offline -p laser-cli --test outcomes inline_flags -- --nocapture
 cargo test --offline -p laser-cli --test outcomes inline_outputs -- --nocapture

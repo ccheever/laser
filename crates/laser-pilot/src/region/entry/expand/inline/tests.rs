@@ -274,3 +274,153 @@ fn nested_edits_cannot_read_an_outer_output() {
         .replace("b: w0", "b: w3");
     refused(&skipped, "unused edit");
 }
+
+// @ref LLP 0049.019.005#carry-a-result
+fn carried() -> String {
+    SOURCE
+        .replace(
+            "twice(out n: dst,a: arg,b: w0)",
+            "let total=twice(out n: dst,a: arg,b: w0).n",
+        )
+        .replace("y: dst", "y: total")
+}
+
+#[test]
+fn carry_cannot_be_a_register_alias_or_dummy_read() {
+    let body = carried();
+    let a = Entry::parse(&body).unwrap();
+    let b = Entry::parse(SOURCE).unwrap();
+    assert_eq!(a.words, b.words);
+    assert_eq!(a.operands, b.operands);
+    for (a, b, want) in [
+        ("y: total", "y: arg", "unused inline result total"),
+        ("y: total", "y: dst", "unused inline result total"),
+        (
+            "y: total)",
+            "y: total)\n        publish(stores p: x1,y: total)",
+            "already consumed",
+        ),
+        (").n", ").a", "expected edit or out"),
+        (").n", ").unknown", "expected edit or out"),
+        ("let total", "let dst", "result name"),
+        ("out n: dst", "out n: x18", "invalid register argument"),
+        ("let total", "let x5", "result name"),
+        ("let total", "let twice", "result name"),
+        ("y:w", "y:x", "expected x register"),
+        ("str y,[p]", "str wzr,[p]", "register"),
+        (
+            "        publish(",
+            "        mov w2,arg\n        publish(",
+            "stale inline result total",
+        ),
+        (
+            "        publish(",
+            "        mov x2,#1\n        publish(",
+            "stale inline result total",
+        ),
+        (
+            "        publish(",
+            "        ldr w2,[x1]\n        publish(",
+            "stale inline result total",
+        ),
+    ] {
+        refused(&body.replace(a, b), want);
+    }
+    let duplicate = body
+        .replace("p:x,y:w", "p:x,y:w,z:w")
+        .replace("y: total", "y: total,z: w2")
+        .replace("str y,", "str z,");
+    refused(&duplicate, "overlapping inline");
+    refused(&duplicate.replace("z: w2", "z: w0"), "incoming read");
+    let edit = body
+        .replace("y:w", "edit y:w")
+        .replace("y: total", "edit y: total");
+    Entry::parse(&edit.replace("str y,", "add y,y,#1\n        str y,")).unwrap();
+    refused(
+        &edit.replace("str y,", "mov y,#1\n        str y,"),
+        "incoming read",
+    );
+}
+
+#[test]
+fn carry_checks_every_path_to_the_consumer() {
+    let src = carried().replace(
+        "        publish(",
+        "        cbz arg,join\n        mov arg,#0\n    join:\n        publish(",
+    );
+    Entry::parse(&src).unwrap();
+    refused(
+        &src.replace(
+            "cbz arg,join\n        mov arg,#0",
+            "cbz arg,join\n        mov x2,#0",
+        ),
+        "stale inline result total",
+    );
+    refused(
+        &carried()
+            .replace(
+                "let total",
+                "mov dst,#0\n        cbz arg,join\n        let total",
+            )
+            .replace("        publish(", "    join:\n        publish("),
+        "stale inline result total",
+    );
+}
+
+#[test]
+fn carry_specializes_independently_inside_a_loop_and_a_helper() {
+    let code = "machine arm64 f abi align 32:
+    clobber x0,x2,x3
+    inline fn inc(edit a:w):
+        add a,a,#1
+    inline fn sum(edit x:w,left:w,right:w):
+        add x,left,right
+    inline fn combine(edit a:w,edit b:w,edit c:w):
+        let first=inc(edit a: a).a
+        let second=inc(edit a: b).a
+        sum(edit x: c,left: first,right: second)
+    entry:
+        mov w2,#1
+        mov w3,#2
+        comptime for i in 0..<2:
+            let next=combine(edit a: w2,edit b: w3,edit c: w0).c
+            inc(edit a: next)
+        combine(edit a: w3,edit b: w0,edit c: w2)
+        ret";
+    let old = code
+        .replace("let first=", "")
+        .replace("let second=", "")
+        .replace("let next=", "")
+        .replace(").a", ")")
+        .replace(").c", ")")
+        .replace("left: first,right: second", "left: a,right: b")
+        .replace("edit a: next", "edit a: w0");
+    assert_eq!(
+        Entry::parse(code).unwrap().words,
+        Entry::parse(&old).unwrap().words
+    );
+    refused(
+        &code.replace("right: second", "right: b"),
+        "unused inline result second",
+    );
+    refused(
+        &code.replace(
+            "inc(edit a: next)",
+            "inc(edit a: next)\n            inc(edit a: next)",
+        ),
+        "already consumed",
+    );
+}
+
+#[test]
+fn carry_budget_includes_building_the_graph() {
+    let text = carried();
+    let body = Body::parse(&text, false).unwrap();
+    let edges: [&[usize]; 4] = [&[1], &[2], &[3], &[]];
+    let check =
+        |n| super::result::check_edges(&body.rows, edges.into_iter().map(|next| (0, next)), n);
+    check(4).unwrap();
+    for n in [2, 3] {
+        assert!(check(n).unwrap_err().contains("work limit"));
+    }
+}

@@ -6,14 +6,16 @@ machine arm64 hit abi align 32:
 		clobber nzcv
 		cmp end,pos
 		csel base,next,base,ls
-	inline fn halve(edit base:x,out ptr:x,out last:w,pos:w,k:const):
-		clobber nzcv
+	inline fn probe(base:x,out ptr:x,out last:w,k:const):
 		add ptr,base,#(4<<k)
 		comptime if k>12:
 			ldur last,[ptr,#-4]
 		else:
 			ldr last,[base,#((4<<k)-4)]
-		choose(edit base: base,next: ptr,end: last,pos: pos)
+	inline fn halve(edit base:x,out ptr:x,out last:w,pos:w,k:const):
+		clobber nzcv
+		let stop=probe(base: base,out ptr: ptr,out last: last,k: k).last
+		choose(edit base: base,next: ptr,end: stop,pos: pos)
 	entry:
 		cmp capacity,#256,lsl #12
 		ccmp used,capacity,#2,ls
