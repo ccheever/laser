@@ -1,0 +1,31 @@
+#!/bin/bash
+# @ref LLP 0049.019.002#stop — fresh mixed-width author transfer.
+set -euo pipefail
+j=examples/crossing/entry
+export OUT_DIR="$(mktemp -d "${TMPDIR:-/tmp}/laser-transfer.XXXXXXXX")"
+out="$OUT_DIR"
+echo "$out"
+target=${CARGO_TARGET_DIR:-target}/debug
+compiler=${LASER_ENTRY_COMPILER:-$target/laser}
+cargo build --offline -p laser-cli -p laser-ir -p laser-pilot
+request() {
+    local folder="$1"
+    shift
+    "$compiler" build "$j/combine.lsrk" --release --prove-asm \
+        --machine-entry "$j/combine.lsrm" --json --emit-abi "$out/$folder" \
+        --static-lib "$out/$folder/lib.a" "$@" > "$out/$folder.json"
+}
+request transfer
+python3 - "$out" <<'PY'
+from pathlib import Path
+import json, sys
+out = Path(sys.argv[1])
+words = json.loads((out / "transfer.json").read_text())["words"]
+(out / "merge_words.rs").write_text(f"const WORDS: &[u32] = &{words};\n")
+PY
+rustc --edition 2024 -C target-cpu=native -O --cfg combine "$j/transfer.rs" \
+    -L dependency="$target/deps" --extern laser_ir="$target/liblaser_ir.rlib" \
+    --extern laser_pilot="$target/liblaser_pilot.rlib" \
+    -C link-arg="$out/transfer/lib.a" -o "$out/client"
+request linked-transfer --require-linked-entries "$out/client"
+"$out/client" "$j/combine.lsrk"

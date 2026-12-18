@@ -2,6 +2,7 @@
 //! Bindings, control flow, reads and writes survive into the Lean program.
 //! The compiler supplies neither the expected trace nor read identities.
 use laser_ir::{IrStmt, PureExpr, ScalarTy, Ty};
+use laser_pilot::region::entry::Entry;
 use laser_syntax::{BinOp, ParamMode};
 use laser_verify::BoundModule;
 
@@ -105,7 +106,8 @@ fn stmts(body: &[IrStmt], left: &mut usize) -> Result<String> {
     Ok(format!("[{}]", out.join(", ")))
 }
 
-pub(super) fn program(v: &BoundModule<'_>, name: &str) -> Result<String> {
+pub(super) fn program(v: &BoundModule<'_>, entry: &Entry) -> Result<String> {
+    let name = &entry.name;
     let m = v.module();
     let [f] = m.functions.as_slice() else {
         return Err("expected one K function".into());
@@ -116,7 +118,7 @@ pub(super) fn program(v: &BoundModule<'_>, name: &str) -> Result<String> {
         || !m.imported_roms.is_empty()
         || !m.records.is_empty()
         || !m.sums.is_empty()
-        || f.name != name
+        || &f.name != name
         || !f.export_abi
         || !f.is_pub
         || f.ret_ty != U32
@@ -166,6 +168,12 @@ pub(super) fn program(v: &BoundModule<'_>, name: &str) -> Result<String> {
                 },
                 ParamMode::InOut,
             ) => {
+                // No instruction can copy or manufacture a pointer. A
+                // register receiving immutable storage can never become
+                // a write capability, even if its data is overwritten.
+                if p.mode==ParamMode::In && let Some((line,reg))=entry.stores.iter().find(|(_,reg)|*reg==slots-1) {
+                    return Err(format!("machine line {line}: store through x{reg} cannot write immutable parameter {}",p.name));
+                }
                 slots += 2;
                 format!(".view {} {}", id.0, p.mode == ParamMode::InOut)
             }

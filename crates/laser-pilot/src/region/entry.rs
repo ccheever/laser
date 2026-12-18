@@ -9,19 +9,20 @@ pub struct Entry {
     pub clobber: Vec<usize>,
     pub words: Vec<u32>,
     pub operands: Vec<String>,
+    pub stores: Vec<(usize, usize)>,
 }
 
 // These are constructors of the closed instruction type in entry/model.lean.
 // No source text, names or labels enter the proof or the assembler.
-fn operands(op: Op) -> Result<String> {
+fn operands(op: Op, word: bool) -> Result<String> {
     Ok(match op {
         Op::Ret => ".ret".into(),
         Op::Branch(Test::Always, to) => format!(".jump {to}"),
         Op::Branch(Test::Zero(a, Width::W, zero), to) => format!(".test {a} {zero} {to}"),
-        Op::Move(d, k) => format!(".imm {d} {k}"),
-        Op::AddImm(d, a, k) => format!(".offset .plus {d} {a} {k}"),
-        Op::Sub(d, a, k, false) => format!(".offset .minus {d} {a} {k}"),
-        Op::Add(d, a, b, 0) => format!(".binary .plus {d} {a} {b}"),
+        Op::Move(d, k) => format!(".imm {word} {d} {k}"),
+        Op::AddImm(d, a, k) => format!(".offset {word} .plus {d} {a} {k}"),
+        Op::Sub(d, a, k, false) => format!(".offset {word} .minus {d} {a} {k}"),
+        Op::Add(d, a, b, 0) => format!(".binary {word} .plus {d} {a} {b}"),
         Op::Bits(kind, Width::X, d, a, b) => {
             let f = match kind {
                 Logic::Or => "bor",
@@ -29,7 +30,7 @@ fn operands(op: Op) -> Result<String> {
                 Logic::Xor => "bxor",
                 Logic::Bic => return Err("bic outside public entry subset".into()),
             };
-            format!(".binary .{f} {d} {a} {b}")
+            format!(".binary {word} .{f} {d} {a} {b}")
         }
         Op::Memory(m)
             if matches!(m.mode, Mode::Offset)
@@ -42,6 +43,72 @@ fn operands(op: Op) -> Result<String> {
         }
         _ => return Err("instruction outside public entry subset".into()),
     })
+}
+
+// @ref LLP 0049.019.002#experiment — the public procedure admits
+// both sizes of ordinary data operations. Preserve the closed region
+// reader for X operands and reuse its immediate and shift restrictions.
+// The sf bit selects the size of exactly these forms.
+fn instruction(row: &str, pc: usize, labels: &Labels) -> Result<(Option<Op>, u32, String)> {
+    let normalized = row.split_ascii_whitespace().collect::<Vec<_>>().join(" ");
+    let row = normalized.as_str();
+    let (name, rest) = row.split_once(' ').unwrap_or((row, ""));
+    let mut canonical = String::new();
+    let mut word = false;
+    if matches!(name, "mov" | "add" | "sub" | "and" | "orr" | "eor") {
+        let args = rest.split(',').map(str::trim).collect::<Vec<_>>();
+        let (dst, width) = register(args[0])?;
+        if width == Width::Q {
+            return Err("entry expects W or X operands".into());
+        }
+        word = width == Width::W;
+        let reg = |s: &str| {
+            let (r, w) = register(s)?;
+            if w != width {
+                return Err("expected same-width data registers".to_string());
+            }
+            Ok(r)
+        };
+        if let ("mov", [_, src]) = (name, args.as_slice())
+            && !src.starts_with('#')
+        {
+            let src = reg(src)?;
+            // ORR with the zero register, no shift. Register 31 cannot
+            // be selected by an author, including as an address.
+            let bits = if word { 0x2a0003e0 } else { 0xaa0003e0 };
+            return Ok((
+                None,
+                bits | (src as u32) << 16 | dst as u32,
+                format!(".copy {word} {dst} {src}"),
+            ));
+        }
+        {
+            canonical = format!("{name} x{dst}");
+            for arg in args.iter().skip(1) {
+                canonical.push(',');
+                if arg.starts_with('#') || arg.starts_with("lsl ") {
+                    canonical.push_str(arg);
+                } else {
+                    canonical.push_str(&format!("x{}", reg(arg)?));
+                }
+            }
+        }
+    }
+    let (op, bits) = isa::parse(
+        if canonical.is_empty() {
+            row
+        } else {
+            &canonical
+        },
+        pc,
+        labels,
+    )?;
+    let authored = operands(op, word)?;
+    Ok((
+        Some(op),
+        if word { bits & 0x7fff_ffff } else { bits },
+        authored,
+    ))
 }
 
 impl Entry {
@@ -104,10 +171,16 @@ impl Entry {
         let mut budget = 1024usize;
         let mut words = Vec::new();
         let mut authored = Vec::new();
+        let mut stores = Vec::new();
         for (pc, (line, row)) in rows.into_iter().enumerate() {
             let err = |e: String| format!("machine line {line}: {e}");
-            let (op, word) = isa::parse(row, pc, &labels).map_err(err)?;
-            authored.push(operands(op).map_err(err)?);
+            let (op, word, operands) = instruction(row, pc, &labels).map_err(err)?;
+            if let Some(Op::Memory(m)) = op
+                && !m.load
+            {
+                stores.push((line, m.base));
+            }
+            authored.push(operands);
             words.push(word);
             let count = visits[pc];
             if count == 0 {
@@ -116,13 +189,13 @@ impl Entry {
             budget = budget
                 .checked_sub(count)
                 .ok_or("entry exceeds 1024 path steps")?;
-            if let Op::Branch(_, to) = op {
+            if let Some(Op::Branch(_, to)) = op {
                 if to <= pc {
                     return Err(err("entry needs a forward branch".into()));
                 }
                 visits[to] += count;
             }
-            if !matches!(op, Op::Ret | Op::Branch(Test::Always, _)) {
+            if !matches!(op, Some(Op::Ret | Op::Branch(Test::Always, _))) {
                 visits[pc + 1] += count;
             }
         }
@@ -135,6 +208,7 @@ impl Entry {
             clobber,
             words,
             operands: authored,
+            stores,
         })
     }
 }

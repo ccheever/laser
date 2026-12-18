@@ -13,11 +13,12 @@ inductive E where
   | arg (reg : Nat)
   | lit (n : Nat)
   | sample (index : Nat)
+  | clip (v : E)
   | calc (op : MathOp) (a b : E)
   deriving DecidableEq
 
 inductive Trace where
-  | done (value : E)
+  | done (status resultSlot : E)
   | read (base index : Nat) (rest : Trace)
   | write (base index : Nat) (value : E) (rest : Trace)
   | zero (value : E) (yes no : Trace)
@@ -45,6 +46,7 @@ theorem projection (op : MathOp) (a b : BitVec 64) :
   rfl
 
 def E.eval (args samples : Inputs) : E → Word
+  | .clip v => v.eval args samples
   | .arg n => args n
   | .sample n => samples n
   | .lit n => BitVec.ofNat 32 n
@@ -54,8 +56,8 @@ def E.eval (args samples : Inputs) : E → Word
 -- Roots denote whole views. Only immutable roots can overlap.
 -- A read after a write observes the new value. Out is a distinct slot.
 def Trace.run (args : Inputs) (mem : Memory) (samples : Inputs) (n : Nat) :
-    Trace → Word × Memory
-  | .done v => (v.eval args samples, mem)
+    Trace → Word × Word × Memory
+  | .done status v => (status.eval args samples, v.eval args samples, mem)
   | .read r i k =>
     k.run args mem (fun j => if j = n then mem r i else samples j) (n+1)
   | .write r i v k =>
@@ -72,22 +74,38 @@ abbrev Wide := Nat → BitVec 64
 def low (args : Wide) : Inputs := fun n => (args n).setWidth 32
 
 def E.wide (regs : Wide) (samples : Inputs) : E → BitVec 64
+  | .clip v => ((v.wide regs samples).setWidth 32).setWidth 64
   | .arg n => regs n
   | .sample n => (samples n).setWidth 64
   | .lit n => BitVec.ofNat 64 n
   | .calc op x y => operate op (x.wide regs samples) (y.wide regs samples)
 
+-- @ref LLP 0049.019.002#experiment — retain every W write until the
+-- proof that dropping truncation nodes preserves all low observations.
+def E.erase : E → E
+  | .clip x => x.erase
+  | .calc op x y => .calc op x.erase y.erase
+  | v => v
+
+def Trace.erase : Trace → Trace
+  | .done status v => .done status.erase v.erase
+  | .read r i k => .read r i k.erase
+  | .write r i v k => .write r i v.erase k.erase
+  | .zero v y z => .zero v.erase y.erase z.erase
+
 theorem E.narrow (e : E) (regs : Wide) (samples : Inputs) :
-    (e.wide regs samples).setWidth 32 = e.eval (low regs) samples := by
+    (e.wide regs samples).setWidth 32 = e.erase.eval (low regs) samples := by
   induction e with
   | arg => rfl
-  | sample => simp [wide, eval, BitVec.setWidth_setWidth_of_le]
-  | lit => simp [wide, eval]
-  | «calc» op x y ih jh => rw [wide, projection, ih, jh, eval]
+  | sample => simp [wide, erase, eval, BitVec.setWidth_setWidth_of_le]
+  | clip x ih => simp [wide, erase, ih]
+  | lit => simp [wide, erase, eval]
+  | «calc» op x y ih jh => rw [wide, projection, ih, jh, erase, eval]
 
 def Trace.runWide (regs : Wide) (mem : Memory) (samples : Inputs) (n : Nat) :
-    Trace → Word × Memory
-  | .done v => ((v.wide regs samples).setWidth 32, mem)
+    Trace → Word × Word × Memory
+  | .done status v =>
+    ((status.wide regs samples).setWidth 32, (v.wide regs samples).setWidth 32, mem)
   | .read r i k =>
     k.runWide regs mem (fun j => if j = n then mem r i else samples j) (n+1)
   | .write r i v k =>
@@ -98,13 +116,13 @@ def Trace.runWide (regs : Wide) (mem : Memory) (samples : Inputs) (n : Nat) :
     then y.runWide regs mem samples n else z.runWide regs mem samples n
 
 theorem Trace.refines (t : Trace) (regs : Wide) (mem : Memory) (samples : Inputs) (n : Nat) :
-    t.runWide regs mem samples n = t.run (low regs) mem samples n := by
-  induction t generalizing mem samples n <;> simp_all only [runWide, run, E.narrow]
+    t.runWide regs mem samples n = t.erase.run (low regs) mem samples n := by
+  induction t generalizing mem samples n <;> simp_all only [runWide, erase, run, E.narrow]
 
 -- The ABI places the u32 length immediately after each pointer.
 -- Independently insist on a nonempty path for every first-word access.
 def Trace.guarded (nonempty : List Nat) : Trace → Bool
-  | .done _ => true
+  | .done status _ => decide (status = .lit 0)
   | .read r i k | .write r i _ k =>
     i == 0 && nonempty.contains (r+1) && k.guarded nonempty
   | .zero v y z =>
@@ -113,10 +131,40 @@ def Trace.guarded (nonempty : List Nat) : Trace → Bool
       | _ => nonempty
     y.guarded nonempty && z.guarded facts
 
+-- The ABI observes W0. Prove that even the full X0 is zero at
+-- every modeled return, including across a W register copy.
+def Trace.statusZero : Trace → Prop
+  | .done s _ => ∀ regs samples, s.wide regs samples = 0
+  | .read _ _ k | .write _ _ _ k => k.statusZero
+  | .zero _ y z => y.statusZero ∧ z.statusZero
+
+theorem E.fullZero (v : E) (h : v.erase = .lit 0) (regs : Wide) (samples : Inputs) :
+    v.wide regs samples = 0 := by
+  induction v with
+  | clip x ih => simp [wide, ih h]
+  | lit n =>
+    simp only [erase, E.lit.injEq] at h
+    subst n
+    rfl
+  | _ => simp [erase] at h
+
+theorem Trace.status (t : Trace) (facts : List Nat) (h : t.erase.guarded facts = true) :
+    t.statusZero := by
+  induction t generalizing facts with
+  | done s v =>
+    simp only [erase, guarded, decide_eq_true_eq] at h
+    exact s.fullZero h
+  | read r i k ih | write r i v k ih =>
+    simp only [erase, guarded, Bool.and_eq_true] at h
+    exact ih _ h.2
+  | zero v y z left right =>
+    simp only [erase, guarded, Bool.and_eq_true] at h
+    exact ⟨left _ h.1, right _ h.2⟩
+
 -- Even allowing arbitrary read results at each decision, no executed
 -- access is outside its view. The fact set is derived from the trace.
 def Trace.bounded (args : Inputs) : Trace → Prop
-  | .done _ => True
+  | .done _ _ => True
   | .read r i k | .write r i _ k =>
     i < (args (r+1)).toNat ∧ k.bounded args
   | .zero v y z =>
@@ -198,7 +246,7 @@ def portable (fuel : Nat) (env : Env) (n : Nat) (body : List Stmt) : Option Trac
   let fuel+1 := fuel | none
   let s :: tail := body | none
   match s with
-  | .finish v => return .done (← v.resolve env)
+  | .finish v => return .done (.lit 0) (← v.resolve env)
   | .bind id v => portable fuel ((id, .data (← v.resolve env)) :: env) n tail
   | .load id root i =>
     let .addr r _ ← env.lookup root | none
@@ -215,9 +263,10 @@ inductive Instr where
   | ret
   | jump (pc : Nat)
   | test (r : Nat) (zero : Bool) (pc : Nat)
-  | imm (d k : Nat)
-  | offset (op : MathOp) (d a k : Nat)
-  | binary (op : MathOp) (d a b : Nat)
+  | imm (word : Bool) (d k : Nat)
+  | copy (word : Bool) (d a : Nat)
+  | offset (word : Bool) (op : MathOp) (d a k : Nat)
+  | binary (word : Bool) (op : MathOp) (d a b : Nat)
   | mem (load : Bool) (d a i : Nat)
   deriving DecidableEq
 
@@ -235,20 +284,24 @@ def decode (pc w : Nat) : Option Instr := do
   if w / 16777216 = 52 ∨ w / 16777216 = 53 then
     guard (t > 0 && t < 262144)
     return .test d (w / 16777216 == 52) (pc+t)
-  if w / 2097152 = 0xd2800000 / 2097152 then return .imm d (w / 32 % 65536)
+  guard (w < 2^32)
+  let word := w < 2^31
+  let base := w % 2^31
+  if base / 2097152 = 0x52800000 / 2097152 then return .imm (decide word) d (w / 32 % 65536)
+  if b < 16 && base = 0x2a0003e0 + b*65536 + d then return .copy (decide word) d b
   guard (a < 16)
   let hi := w / 4194304
   if hi = 0xb9400000 / 4194304 then return .mem true d a i
   if hi = 0xb9000000 / 4194304 then return .mem false d a i
-  if hi = 0x91000000 / 4194304 then return .offset .plus d a i
-  if hi = 0xd1000000 / 4194304 then return .offset .minus d a i
+  if base / 4194304 = 0x11000000 / 4194304 then return .offset (decide word) .plus d a i
+  if base / 4194304 = 0x51000000 / 4194304 then return .offset (decide word) .minus d a i
   guard (b < 16)
-  let op := w - (b*65536 + a*32 + d)
+  let op := base - (b*65536 + a*32 + d)
   match op with
-  | 0x8b000000 => return .binary .plus d a b
-  | 0xaa000000 => return .binary .bor d a b
-  | 0x8a000000 => return .binary .band d a b
-  | 0xca000000 => return .binary .bxor d a b
+  | 0x0b000000 => return .binary (decide word) .plus d a b
+  | 0x2a000000 => return .binary (decide word) .bor d a b
+  | 0x0a000000 => return .binary (decide word) .band d a b
+  | 0x4a000000 => return .binary (decide word) .bxor d a b
   | _ => none
 
 def machine (code : List Instr) (writes : List Nat) (fuel pc : Nat) (regs : Env)
@@ -259,10 +312,10 @@ def machine (code : List Instr) (writes : List Nat) (fuel pc : Nat) (regs : Env)
   let setReg := fun d v => do
     guard (writes.contains d)
     next ((d, .data v) :: regs) n out
+  let data := fun (word : Bool) d v => setReg d (if word then .clip v else v)
   match ins with
   | .ret =>
-    let .lit 0 ← datum regs 0 | none
-    return .done (← out)
+    return .done (← datum regs 0) (← out)
   | .jump dst => machine code writes fuel dst regs n out
   | .test r zero dst =>
     guard out.isNone
@@ -270,9 +323,10 @@ def machine (code : List Instr) (writes : List Nat) (fuel pc : Nat) (regs : Env)
     let taken ← machine code writes fuel dst regs n out
     let fall ← next regs n out
     return if zero then .zero v taken fall else .zero v fall taken
-  | .imm d k => setReg d (.lit k)
-  | .offset op d a k => setReg d (.calc op (← datum regs a) (.lit k))
-  | .binary op d a b => setReg d (.calc op (← datum regs a) (← datum regs b))
+  | .imm _ d k => setReg d (.lit k) -- unshifted u16, already zero-extended
+  | .copy word d a => data word d (← datum regs a)
+  | .offset word op d a k => data word d (.calc op (← datum regs a) (.lit k))
+  | .binary word op d a b => data word d (.calc op (← datum regs a) (← datum regs b))
   | .mem load d a i =>
     guard out.isNone
     match ← regs.lookup a with

@@ -5,23 +5,24 @@ def actual := (replay words).bind fun code =>
 theorem checked :
     replay words = some authored ∧
     (spec.map (Trace.guarded []) = some true) ∧
-    actual = spec := by decide +kernel
+    actual.map Trace.erase = spec := by decide +kernel
 
-theorem equivalent (regs : Wide) (mem : Memory) :
+theorem equivalent (regs : Wide) (mem : Memory) (samples : Inputs) :
     ∃ t : Trace, replay words = some authored ∧
-      spec = some t ∧ actual = some t ∧ t.guarded [] = true ∧
-      t.bounded (low regs) ∧
-      actual.map (Trace.runWide regs mem (fun _ => 0) 0) =
-        some (t.run (low regs) mem (fun _ => 0) 0) := by
+      spec = some t ∧ actual.map Trace.erase = some t ∧ t.guarded [] = true ∧
+      t.bounded (low regs) ∧ (∀ live, actual = some live → live.statusZero) ∧
+      actual.map (Trace.runWide regs mem samples 0) =
+        some (t.run (low regs) mem samples 0) := by
   obtain ⟨decoded, safe, eq⟩ := checked
-  rw [eq]
-  cases h : spec with
-  | none => rw [h] at safe; contradiction
-  | some t =>
-    rw [h] at safe
-    exact ⟨t, decoded, rfl, rfl, Option.some.inj safe,
-      bounded_of_guarded t (low regs) [] (by simp) (Option.some.inj safe),
-      congrArg some (t.refines regs mem (fun _ => 0) 0)⟩
+  cases h : actual with
+  | none => rw [← eq, h] at safe; contradiction
+  | some live =>
+    rw [← eq, h] at safe
+    rw [← eq, h]
+    exact ⟨live.erase, decoded, rfl, rfl, Option.some.inj safe,
+      bounded_of_guarded live.erase (low regs) [] (by simp) (Option.some.inj safe),
+      (by intro v hv; cases hv; exact live.status [] (Option.some.inj safe)),
+      congrArg some (live.refines regs mem samples 0)⟩
 
 #print axioms projection
 #print axioms equivalent

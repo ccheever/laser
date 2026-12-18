@@ -230,6 +230,12 @@ fn main() {
         timed::<true>();
         return;
     }
+    if std::env::args().nth(3).as_deref() == Some("words") {
+        assert_eq!((ONE.len(), THREE.len()), (7, 14));
+        live(rust_deposit as *const (), ONE);
+        live(rust_mix as *const (), THREE);
+        println!("matched Rust: 7/7 deposit and 14/14 mix words at live addresses");
+    }
     compare(false, &std::env::args().nth(1).unwrap());
     compare(true, &std::env::args().nth(2).unwrap());
 }

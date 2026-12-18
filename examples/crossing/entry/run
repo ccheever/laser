@@ -8,19 +8,42 @@ echo "$out"
 target=${CARGO_TARGET_DIR:-target}/debug
 compiler=${LASER_ENTRY_COMPILER:-$target/laser}
 cargo build --offline -p laser-cli -p laser-ir -p laser-pilot
+style=${1:-original}
+deposit=deposit
+mix=mix
+portable="$j/mix.lsrk"
+if [[ $style = words ]]; then
+    deposit=direct
+    mix=hoist
+    portable="$out/mix.lsrk"
+    cp "$j/hoist.lsrk" "$portable"
+elif [[ $style != original ]]; then
+    echo "Expected original or words" >&2
+    exit 1
+fi
 select_entry() {
     local folder="$1" spec="$2" body="$3" prefix="$4"
     shift 4
-    "$compiler" build "$j/$spec.lsrk" --release --prove-asm \
+    local file="$j/$spec.lsrk"
+    if [[ $spec = mix ]]; then file="$portable"; fi
+    "$compiler" build "$file" --release --prove-asm \
         --machine-entry "$j/$body.lsrm" --symbol-prefix "$prefix" --json \
         --emit-abi "$out/$folder" --static-lib "$out/$folder/lib.a" "$@" >"$out/$folder.json"
 }
 all_entries() {
     local group="$1"
     shift
-    select_entry "${group}one" deposit deposit laser_ "$@"
-    select_entry "${group}two" deposit different alt_ "$@"
-    select_entry "${group}three" mix mix laser_ "$@"
+    select_entry "${group}one" deposit "$deposit" laser_ "$@" &
+    local a=$!
+    select_entry "${group}two" deposit different alt_ "$@" &
+    local b=$!
+    select_entry "${group}three" mix "$mix" laser_ "$@" &
+    local c=$!
+    local result=0
+    wait "$a" || result=1
+    wait "$b" || result=1
+    wait "$c" || result=1
+    return "$result"
 }
 all_entries ""
 python3 - "$out" <<'PY'
@@ -34,14 +57,27 @@ with (out / "expected.rs").open("w") as f:
 PY
 flags=(--edition 2024 -C target-cpu=native -O)
 rustc "${flags[@]}" --emit=obj -C llvm-args=-align-all-functions=5 "$j/matched.rs" -o "$out/matched.o"
-rustc "${flags[@]}" "$j/check.rs" -L dependency="$target/deps" \
+link_client() {
+    rustc "${flags[@]}" "$j/check.rs" -L dependency="$target/deps" \
     --extern laser_ir="$target/liblaser_ir.rlib" --extern laser_pilot="$target/liblaser_pilot.rlib" \
-    -C link-arg="$out/matched.o" -C link-arg="$out/one/lib.a" -C link-arg="$out/two/lib.a" \
-    -C link-arg="$out/three/lib.a" -o "$out/client"
+    -C link-arg="$1" -C link-arg="$2" -C link-arg="$3" -C link-arg="$4" -o "$5"
+}
+link_client "$out/matched.o" "$out/one/lib.a" "$out/two/lib.a" "$out/three/lib.a" "$out/client"
 all_entries linked- --require-linked-entries "$out/client"
-"$out/client" "$j/deposit.lsrk" "$j/mix.lsrk"
+"$out/client" "$j/deposit.lsrk" "$portable" "$style"
 "$out/client" > "$out/timings.csv"
 python3 "$j/results.py" "$out"
+
+if [[ $style = words ]]; then
+    mkdir "$out/reversed"
+    link_client "$out/three/lib.a" "$out/two/lib.a" "$out/one/lib.a" "$out/matched.o" "$out/reversed/client"
+    all_entries reversed/linked- --require-linked-entries "$out/reversed/client"
+    "$out/reversed/client" "$j/deposit.lsrk" "$portable" "$style"
+    "$out/reversed/client" > "$out/reversed/timings.csv"
+    cp "$out"/{one,two,three}.json "$out/reversed/"
+    python3 "$j/results.py" "$out/reversed"
+    exit 0
+fi
 
 # Keep this fresh-author probe separate from the measured client.
 select_entry transfer merge merge laser_

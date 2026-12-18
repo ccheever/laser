@@ -1,0 +1,24 @@
+#!/bin/bash
+# @ref LLP 0049.019.002#comparison — argument is the run words directory.
+set -euo pipefail
+out="$1"
+j=examples/crossing/entry
+for dir in "$out/reversed" "$out"; do
+    "$dir/client" > "$dir/repeat.csv"
+done
+python3 - "$out" <<'PY'
+from pathlib import Path
+import json, sys
+out = Path(sys.argv[1])
+with (out / "expected.h").open("w") as f:
+    for name, length in (("one", 7), ("three", 14)):
+        words = json.loads((out / f"{name}.json").read_text())["words"]
+        assert len(words) == length
+        print("static const uint32_t", name, "[] = {", ",".join(map(str, words)), "};", file=f)
+PY
+clang -O3 -mcpu=native -I "$out" "$j/common.c" "$out/matched.o" "$out/one/lib.a" "$out/three/lib.a" -o "$out/common"
+clang -O3 -mcpu=native -I "$out" "$j/common.c" "$out/three/lib.a" "$out/one/lib.a" "$out/matched.o" -o "$out/reversed/common"
+for dir in "$out" "$out/reversed"; do
+    llvm-nm -n "$dir/common" | grep -E '_(rust|laser)_(deposit|mix)$'
+    "$dir/common" > "$dir/common.csv"
+done

@@ -1,0 +1,11 @@
+@export_abi
+pub fn mix(bias:u32,src:Slice[u32],edit dst:Slice[u32])->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if src.len==0: return bias
+	let first=src[0]
+	if dst.len==0: return first
+	let prior=dst[0]
+	let next=(first^bias)+%prior
+	dst[0]=next
+	return next

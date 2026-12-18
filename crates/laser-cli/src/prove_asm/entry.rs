@@ -97,7 +97,7 @@ pub(super) fn build(
 ) -> Result<String, String> {
     let text = fs::read_to_string(path).map_err(io)?;
     let entry = Entry::parse(&text)?;
-    let program = source::program(v, &entry.name)?;
+    let program = source::program(v, &entry)?;
     let m = v.module();
     let name = &entry.name;
     let symbol = format!("_{prefix}{name}");
@@ -128,7 +128,12 @@ pub(super) fn build(
         },
     )?;
     let module = &m.name;
-    write(&stage.out.join(format!("{module}.h")), &bindings.c_header)?;
+    let header = format!(
+        "/* Machine entry ABI requires a valid, aligned u32 output slot\n\
+          * disjoint from every view, including all read-only inputs. */\n{}",
+        bindings.c_header
+    );
+    write(&stage.out.join(format!("{module}.h")), &header)?;
     write(&stage.out.join(format!("{module}.rs")), &bindings.rust_ffi)?;
     write(&stage.out.join("portable.lsrw"), v.witness())?;
     write(&stage.out.join("portable.json"), v.verdict())?;

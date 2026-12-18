@@ -1,0 +1,94 @@
+Authored width experiment, Apple M5 Ultra, 2026-12-18
+9d33607ffec17ba59b2b0cc848be621744e63d8be1f7c59240ee95a30d926f29  new/bin/laser
+431d2ba27a0c69c9085947fa20b3d35c971327feeed2f5f3271779e2fc844159  new/bin/laser-lean-check
+a4f9c507c87c7e8ccef8d2d92782708d019475b713c49bc4431a4ad851effa8e  laser-updated
+Author's frozen wait-and-retry result
+{"mode":"machine_entry","target":"arm64-apple-darwin","function":"combine.combine","symbol":"_laser_combine","source_blake3":"dc8af142dc28e1794e2a9a16e9d1ae6c020e93a9de23bb7d096803517d66daa0","machine_blake3":"ac8ca1f8b45fffd16848424abadf5892ce3d54ea7fa7814669370c0fe955e890","ir_hash":"b0aa813d25ad3894b6891cb117a0065bf90746e07bf3166b6ebf4a5d1c615300","interface_blake3":"2213f20e6b8750a2e4c261e124706c93246f77ec4b0765ecf97434e49f3b4ac7","witness_blake3":"568e6d8e1aa9b20383c31b4e439cb556a425d7d8e693677c892b26f3bc0e0062","proof_blake3":"f6c7cfa330fa632eb7823929cfe951b379ca48a66cb38d8bd0ab094e450cc5b0","object_blake3":"716dad61086df4e5521d6b436f105449b5decce6d8faeb4f002aebc8dab0500d","archive_blake3":"8fb894cb4d104484c9281072b8da715fd04a7c4c6e3196af30b92e128f224ee0","alignment":32,"clobbers":[0, 8, 9, 10, 11],"words":[872415681, 872415652, 872415622, 3107979272, 3107979369, 3107979434, 705168363, 184680811, 3389587819, 1358957931, 168427883, 3103785131, 3107979435, 335544322, 1384120875, 3103785195, 1384120320, 3596551104],"approved_sites":5,"model":"ordered-u32-trace","linked":null,"runtime_binding_verified":false}
+Frozen transfer, independent linked replay
+{"mode":"machine_entry","target":"arm64-apple-darwin","function":"combine.combine","symbol":"_laser_combine","source_blake3":"dc8af142dc28e1794e2a9a16e9d1ae6c020e93a9de23bb7d096803517d66daa0","machine_blake3":"ac8ca1f8b45fffd16848424abadf5892ce3d54ea7fa7814669370c0fe955e890","ir_hash":"b0aa813d25ad3894b6891cb117a0065bf90746e07bf3166b6ebf4a5d1c615300","interface_blake3":"2213f20e6b8750a2e4c261e124706c93246f77ec4b0765ecf97434e49f3b4ac7","witness_blake3":"568e6d8e1aa9b20383c31b4e439cb556a425d7d8e693677c892b26f3bc0e0062","proof_blake3":"f6c7cfa330fa632eb7823929cfe951b379ca48a66cb38d8bd0ab094e450cc5b0","object_blake3":"716dad61086df4e5521d6b436f105449b5decce6d8faeb4f002aebc8dab0500d","archive_blake3":"8fb894cb4d104484c9281072b8da715fd04a7c4c6e3196af30b92e128f224ee0","alignment":32,"clobbers":[0, 8, 9, 10, 11],"words":[872415681, 872415652, 872415622, 3107979272, 3107979369, 3107979434, 705168363, 184680811, 3389587819, 1358957931, 168427883, 3103785131, 3107979435, 335544322, 1384120875, 3103785195, 1384120320, 3596551104],"approved_sites":5,"model":"ordered-u32-trace","linked":{"image_blake3":"50fd1a1e619d5f520e7d60b6edaf4b5d7e521cac1fd13fc695c66ede5994095c","address":"0x100375ae0","file_offset":3627744},"runtime_binding_verified":false}
+combine: 20736 Pilot / safe Rust / linked cases
+With the revised status theorem and additional upper-bit tests
+{"mode":"machine_entry","target":"arm64-apple-darwin","function":"combine.combine","symbol":"_laser_combine","source_blake3":"dc8af142dc28e1794e2a9a16e9d1ae6c020e93a9de23bb7d096803517d66daa0","machine_blake3":"ac8ca1f8b45fffd16848424abadf5892ce3d54ea7fa7814669370c0fe955e890","ir_hash":"b0aa813d25ad3894b6891cb117a0065bf90746e07bf3166b6ebf4a5d1c615300","interface_blake3":"2213f20e6b8750a2e4c261e124706c93246f77ec4b0765ecf97434e49f3b4ac7","witness_blake3":"568e6d8e1aa9b20383c31b4e439cb556a425d7d8e693677c892b26f3bc0e0062","proof_blake3":"32d3a999902405fa5260a74e14e3992142ee4b3ca47fbc975472b75f07edd0d0","object_blake3":"716dad61086df4e5521d6b436f105449b5decce6d8faeb4f002aebc8dab0500d","archive_blake3":"8fb894cb4d104484c9281072b8da715fd04a7c4c6e3196af30b92e128f224ee0","alignment":32,"clobbers":[0, 8, 9, 10, 11],"words":[872415681, 872415652, 872415622, 3107979272, 3107979369, 3107979434, 705168363, 184680811, 3389587819, 1358957931, 168427883, 3103785131, 3107979435, 335544322, 1384120875, 3103785195, 1384120320, 3596551104],"approved_sites":5,"model":"ordered-u32-trace","linked":{"image_blake3":"311b75cffe95462fc70d1003d40ff93939dde3964c8c595563e11a971c108714","address":"0x1003767a0","file_offset":3631008},"runtime_binding_verified":false}
+combine: 20736 Pilot / safe Rust / linked cases
+Direct comparisons, linked symbol addresses
+0000000100378820 T _rust_deposit
+0000000100378840 T _rust_mix
+0000000100378880 T _laser_deposit
+00000001003788c0 T _laser_mix
+{"mode":"machine_entry","target":"arm64-apple-darwin","function":"deposit.deposit","symbol":"_laser_deposit","source_blake3":"ffcfdcb450ad85c21ff7b3b39bea967c98fc1b5633bc7ebb10b6feaf7a4a98f5","machine_blake3":"7ecfbd8f5bd353abf6d6dc52b09897371abdd174eeca87b8f87dea88708a9210","ir_hash":"b021a110ac77917c0bdc5bfb84ef117d6b0230c1f709c4fa11381d446df736a6","interface_blake3":"b8bd7ba82c50e82a7697647daca5e2fe1c1bf91c5cab0f539b52bea7282396a3","witness_blake3":"a109ce536ceb70f7caabb2cc694d4200077396def816b1819e16cedf61e0d9be","proof_blake3":"095b0f2707b329d775c61ef1cfb76630244e1074385bd0e394b3538b7d90f8f4","object_blake3":"4c461afb40216872e4ac34ea1f07afcd4e7445b89f1ad74280f8f0d78ad06cc1","archive_blake3":"add5cdfa60b7c0d80ec0e41bf994495264b61c877344b6521f98c2cec332e91a","alignment":32,"clobbers":[0, 2, 8],"words":[872415361, 3107979272, 1241645314, 3103784962, 3103785058, 1384120320, 3596551104],"approved_sites":2,"model":"ordered-u32-trace","linked":{"image_blake3":"35db1389df071f275818ab2c883b043961378bd663890dd7e54276db21ac183f","address":"0x100378880","file_offset":3639424},"runtime_binding_verified":false}
+{"mode":"machine_entry","target":"arm64-apple-darwin","function":"deposit.deposit","symbol":"_alt_deposit","source_blake3":"ffcfdcb450ad85c21ff7b3b39bea967c98fc1b5633bc7ebb10b6feaf7a4a98f5","machine_blake3":"3614f2232fca9c8ce0a49bbf6b388a932387c25df012b6b6651d0d9fb10e8280","ir_hash":"b021a110ac77917c0bdc5bfb84ef117d6b0230c1f709c4fa11381d446df736a6","interface_blake3":"b8bd7ba82c50e82a7697647daca5e2fe1c1bf91c5cab0f539b52bea7282396a3","witness_blake3":"a109ce536ceb70f7caabb2cc694d4200077396def816b1819e16cedf61e0d9be","proof_blake3":"24d402f5cc4fb43a240729a54bf627684a8cace7e818d76062a3127ad9a4456e","object_blake3":"1f4e9e8af2acb8e217ec8ea3e8996860def082ec18e56fe536c5a402c8ed1a46","archive_blake3":"0b402d3116c11e755d1567ff43f4e94b623545849b2323aa121e0c10e941dd36","alignment":32,"clobbers":[0, 2, 12],"words":[889192513, 335544324, 3107979276, 3389129090, 3103784962, 3531603968, 3103785058, 3596551104],"approved_sites":2,"model":"ordered-u32-trace","linked":{"image_blake3":"35db1389df071f275818ab2c883b043961378bd663890dd7e54276db21ac183f","address":"0x1003788a0","file_offset":3639456},"runtime_binding_verified":false}
+{"mode":"machine_entry","target":"arm64-apple-darwin","function":"mix.mix","symbol":"_laser_mix","source_blake3":"fe2d52e4c72d85de6bde8d61df592f99c6e9e0866a82bb40816976379bb0a967","machine_blake3":"7eda39f33166d1ffaa2372b81cda25dce27f8864eeaf4305230ef8da54d64a9d","ir_hash":"760f46cea0e2c089a074c641269e56c6e947c252dcc0504074a72e8ccaffcf1c","interface_blake3":"efcebc597a875203345770e693ef808383e5ab6e38ff167966a76bcf01f51662","witness_blake3":"e35b005efb4348aaf1a60f95ec87c65840a0b033b2b09567c06d07c8f7559af1","proof_blake3":"52571082501b40bf99b064dfe3740c58162ffe9be70467ad35e5c00543159b8e","object_blake3":"6f70d70d38349d91d6da125a0f2e8bde7f1258fa6b9af1f997e469f5f9bd8a30","archive_blake3":"2eb04b59bc83befc5b5d2f2aca59334258ac348e0dbe67aac5d36900ce80b4af","alignment":32,"clobbers":[0, 8, 9],"words":[872415458, 3107979304, 872415492, 1241514248, 3107979369, 185139456, 3103785056, 3103785120, 1384120320, 3596551104, 2852652000, 3103785120, 1384120320, 3596551104],"approved_sites":3,"model":"ordered-u32-trace","linked":{"image_blake3":"35db1389df071f275818ab2c883b043961378bd663890dd7e54276db21ac183f","address":"0x1003788c0","file_offset":3639488},"runtime_binding_verified":false}
+Direct comparisons, linked symbol addresses
+0000000100378820 T _laser_mix
+0000000100378880 T _laser_deposit
+00000001003788a0 T _rust_deposit
+00000001003788c0 T _rust_mix
+{"mode":"machine_entry","target":"arm64-apple-darwin","function":"deposit.deposit","symbol":"_laser_deposit","source_blake3":"ffcfdcb450ad85c21ff7b3b39bea967c98fc1b5633bc7ebb10b6feaf7a4a98f5","machine_blake3":"7ecfbd8f5bd353abf6d6dc52b09897371abdd174eeca87b8f87dea88708a9210","ir_hash":"b021a110ac77917c0bdc5bfb84ef117d6b0230c1f709c4fa11381d446df736a6","interface_blake3":"b8bd7ba82c50e82a7697647daca5e2fe1c1bf91c5cab0f539b52bea7282396a3","witness_blake3":"a109ce536ceb70f7caabb2cc694d4200077396def816b1819e16cedf61e0d9be","proof_blake3":"095b0f2707b329d775c61ef1cfb76630244e1074385bd0e394b3538b7d90f8f4","object_blake3":"4c461afb40216872e4ac34ea1f07afcd4e7445b89f1ad74280f8f0d78ad06cc1","archive_blake3":"add5cdfa60b7c0d80ec0e41bf994495264b61c877344b6521f98c2cec332e91a","alignment":32,"clobbers":[0, 2, 8],"words":[872415361, 3107979272, 1241645314, 3103784962, 3103785058, 1384120320, 3596551104],"approved_sites":2,"model":"ordered-u32-trace","linked":{"image_blake3":"4372d9466f95f1419329d0cb26c6c4f6f48dd838db4b9b51b45048a5baf754e7","address":"0x100378880","file_offset":3639424},"runtime_binding_verified":false}
+{"mode":"machine_entry","target":"arm64-apple-darwin","function":"deposit.deposit","symbol":"_alt_deposit","source_blake3":"ffcfdcb450ad85c21ff7b3b39bea967c98fc1b5633bc7ebb10b6feaf7a4a98f5","machine_blake3":"3614f2232fca9c8ce0a49bbf6b388a932387c25df012b6b6651d0d9fb10e8280","ir_hash":"b021a110ac77917c0bdc5bfb84ef117d6b0230c1f709c4fa11381d446df736a6","interface_blake3":"b8bd7ba82c50e82a7697647daca5e2fe1c1bf91c5cab0f539b52bea7282396a3","witness_blake3":"a109ce536ceb70f7caabb2cc694d4200077396def816b1819e16cedf61e0d9be","proof_blake3":"24d402f5cc4fb43a240729a54bf627684a8cace7e818d76062a3127ad9a4456e","object_blake3":"1f4e9e8af2acb8e217ec8ea3e8996860def082ec18e56fe536c5a402c8ed1a46","archive_blake3":"0b402d3116c11e755d1567ff43f4e94b623545849b2323aa121e0c10e941dd36","alignment":32,"clobbers":[0, 2, 12],"words":[889192513, 335544324, 3107979276, 3389129090, 3103784962, 3531603968, 3103785058, 3596551104],"approved_sites":2,"model":"ordered-u32-trace","linked":{"image_blake3":"4372d9466f95f1419329d0cb26c6c4f6f48dd838db4b9b51b45048a5baf754e7","address":"0x100378860","file_offset":3639392},"runtime_binding_verified":false}
+{"mode":"machine_entry","target":"arm64-apple-darwin","function":"mix.mix","symbol":"_laser_mix","source_blake3":"fe2d52e4c72d85de6bde8d61df592f99c6e9e0866a82bb40816976379bb0a967","machine_blake3":"7eda39f33166d1ffaa2372b81cda25dce27f8864eeaf4305230ef8da54d64a9d","ir_hash":"760f46cea0e2c089a074c641269e56c6e947c252dcc0504074a72e8ccaffcf1c","interface_blake3":"efcebc597a875203345770e693ef808383e5ab6e38ff167966a76bcf01f51662","witness_blake3":"e35b005efb4348aaf1a60f95ec87c65840a0b033b2b09567c06d07c8f7559af1","proof_blake3":"52571082501b40bf99b064dfe3740c58162ffe9be70467ad35e5c00543159b8e","object_blake3":"6f70d70d38349d91d6da125a0f2e8bde7f1258fa6b9af1f997e469f5f9bd8a30","archive_blake3":"2eb04b59bc83befc5b5d2f2aca59334258ac348e0dbe67aac5d36900ce80b4af","alignment":32,"clobbers":[0, 8, 9],"words":[872415458, 3107979304, 872415492, 1241514248, 3107979369, 185139456, 3103785056, 3103785120, 1384120320, 3596551104, 2852652000, 3103785120, 1384120320, 3596551104],"approved_sites":3,"model":"ordered-u32-trace","linked":{"image_blake3":"4372d9466f95f1419329d0cb26c6c4f6f48dd838db4b9b51b45048a5baf754e7","address":"0x100378820","file_offset":3639328},"runtime_binding_verified":false}
+matched Rust: 7/7 deposit and 14/14 mix words at live addresses
+deposit: 864 Pilot / matched Rust / linked cases
+mix: 2592 Pilot / matched Rust / linked cases
+matched Rust: 7/7 deposit and 14/14 mix words at live addresses
+deposit: 864 Pilot / matched Rust / linked cases
+mix: 2592 Pilot / matched Rust / linked cases
+Direct calls, second pass and one indirect site, K time divided by Rust time
+timings 0 deposit 0 1.211 [1.053, 1.351]
+timings 0 deposit 1 1.307 [1.229, 1.351]
+timings 0 mix 0 1.259 [1.148, 1.334]
+timings 0 mix 1 0.954 [0.920, 0.990]
+repeat 0 deposit 0 1.001 [0.999, 1.319]
+repeat 0 deposit 1 1.000 [1.000, 1.007]
+repeat 0 mix 0 0.782 [0.639, 1.000]
+repeat 0 mix 1 0.896 [0.858, 0.915]
+common 0 deposit 1 0.996 [0.738, 1.005]
+common 0 mix 0 1.003 [0.983, 1.019]
+common 0 mix 1 1.003 [0.972, 1.032]
+common 0 deposit 0 1.000 [0.999, 1.001]
+timings 1 deposit 0 1.012 [0.956, 1.219]
+timings 1 deposit 1 0.974 [0.923, 1.016]
+timings 1 mix 0 1.003 [0.997, 1.017]
+timings 1 mix 1 1.051 [0.996, 1.085]
+repeat 1 deposit 0 0.499 [0.448, 0.997]
+repeat 1 deposit 1 1.001 [0.999, 1.005]
+repeat 1 mix 0 0.976 [0.742, 0.997]
+repeat 1 mix 1 0.925 [0.897, 0.936]
+common 1 deposit 1 1.001 [0.915, 1.018]
+common 1 mix 0 0.991 [0.983, 1.002]
+common 1 mix 1 0.997 [0.981, 1.022]
+common 1 deposit 0 0.998 [0.980, 1.000]
+Indirect call controls, linked addresses
+0000000100000ee0 T _rust_deposit
+0000000100000f00 T _rust_mix
+0000000100000f40 T _laser_deposit
+0000000100000f60 T _laser_mix
+0000000100000ee0 T _laser_mix
+0000000100000f20 T _laser_deposit
+0000000100000f40 T _rust_deposit
+0000000100000f60 T _rust_mix
+Change only the authored width of eor, keep program words
+<stdin>:360:40: error: Tactic `decide` proved that the proposition
+  replay words = some authored ∧ Option.map (Trace.guarded []) spec = some true ∧ Option.map Trace.erase actual = spec
+is false
+Store through the read-only src register
+--prove-asm: machine line 10: store through x1 cannot write immutable parameter src
+Clean proof replay, admitted dependencies
+'Laser.Entry.projection' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Laser.Entry.equivalent' depends on axioms: [propext, Classical.choice, Quot.sound]
+Repeat of common script on a copy of the same binaries, excluding duplicated first run
+repeat 0 deposit 0 0.998 [0.978, 1.001]
+repeat 0 deposit 1 0.980 [0.972, 0.996]
+repeat 0 mix 0 0.998 [0.969, 1.001]
+repeat 0 mix 1 1.097 [1.003, 1.133]
+common 0 deposit 1 1.001 [0.990, 1.071]
+common 0 mix 0 0.999 [0.975, 1.002]
+common 0 mix 1 1.012 [0.979, 1.049]
+common 0 deposit 0 1.000 [0.999, 1.003]
+repeat 1 deposit 0 1.000 [0.995, 1.004]
+repeat 1 deposit 1 1.024 [0.981, 1.125]
+repeat 1 mix 0 0.983 [0.946, 1.002]
+repeat 1 mix 1 1.085 [0.949, 1.115]
+common 1 deposit 1 1.003 [0.970, 1.126]
+common 1 mix 0 1.000 [0.984, 1.025]
+common 1 mix 1 0.985 [0.965, 1.003]
+common 1 deposit 0 1.000 [0.999, 1.001]

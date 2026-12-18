@@ -1,0 +1,13 @@
+@export_abi
+pub fn combine(left:Slice[u32],bias:u32,right:Slice[u32],edit dst:Slice[u32])->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if left.len==0: return 17
+	if right.len==0: return 17
+	if dst.len==0: return 17
+	let a=left[0]
+	let b=right[0]
+	let prior=dst[0]
+	let next=(((a+%bias)^b)-%3)&prior
+	dst[0]=next
+	return dst[0]

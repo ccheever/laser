@@ -6,7 +6,7 @@ const K: &str = include_str!("deposit.lsrk");
 const CODE: &str = include_str!("deposit.lsrm");
 
 fn ready() -> bool {
-    laser_verify::find_lean_check_bin().is_some()
+    let available = laser_verify::find_lean_check_bin().is_some()
         && ["llvm-ar", "llvm-objdump", "lean", "clang"]
             .iter()
             .all(|tool| {
@@ -18,7 +18,11 @@ fn ready() -> bool {
                     )
                     .output()
                     .is_ok_and(|o| o.status.success())
-            })
+            });
+    if !available {
+        eprintln!("SKIPPED public entry test: need laser-lean-check, Lean, llvm-ar, llvm-objdump and Clang");
+    }
+    available
 }
 
 fn select(t: &Trial, code: &str, dest: &str, flags: &[&str], ok: bool) -> String {
@@ -167,4 +171,88 @@ int main(void) {
         );
         assert!(log.contains(why), "{log}");
     }
+}
+
+#[test]
+fn word_width_does_not_change_storage_authority() {
+    if !ready() {
+        return;
+    }
+    let t = Trial::new("width-entry");
+    t.write("deposit.lsrk", K);
+    let w = include_str!("direct.lsrm");
+    let log = select(&t, &w.replace("eor w2", "eor\tw2"), "direct", &[], true);
+    let expected = [
+        0x34000081u32,
+        0xb9400008,
+        0x4a020102,
+        0xb9000002,
+        0xb9000062,
+        0x52800000,
+        0xd65f03c0,
+    ];
+    assert!(log.contains(&format!(r#""words":{expected:?}"#)));
+    for (from, to) in [
+        ("w2, w8, w2", "w2, x8, w2"),
+        ("w2, w8, w2", "x2, w8, x2"),
+        ("mov w0, #0", "mov w0, x2"),
+        ("mov w0, #0", "mov w0, w31"),
+        ("mov w0, #0", "add w0, w31, #0"),
+        ("mov w0, #0", "sub x0, x31, #0"),
+        ("mov w0, #0", "mov w0, #65536"),
+        ("ldr w8, [x0]", "mov w8, w0\n\t\tldr w8, [x0]"),
+        ("ldr w8, [x0]", "mov x8, x0\n\t\tldr w8, [x0]"),
+        ("ldr w8, [x0]", "mov w0, w2\n\t\tldr w8, [x0]"),
+        ("clobber x0, x2, x8", "clobber x0, x8"),
+    ] {
+        select(&t, &w.replace(from, to), "bad", &[], false);
+    }
+    select(
+        &t,
+        &w.replace("mov w0, #0", "mov x0, #0\n\t\tmov w0, w0"),
+        "copied_status",
+        &[],
+        true,
+    );
+    t.write("deposit.lsrk", include_str!("hoist.lsrk"));
+    let hoist = include_str!("hoist.lsrm");
+    select(&t, hoist, "moved", &[], true);
+    let log = select(
+        &t,
+        &hoist.replace("str w0, [x3]", "str w0, [x1]"),
+        "bad",
+        &[],
+        false,
+    );
+    assert!(
+        log.contains("machine line 10: store through x1 cannot write immutable parameter src"),
+        "{log}"
+    );
+    select(
+        &t,
+        &hoist.replace("mov x0, x8", "mov x0, x1"),
+        "bad",
+        &[],
+        false,
+    );
+    // A width-only replacement is observationally equivalent here.
+    // It must still disagree with the unchanged operand declaration.
+    let proof = fs::read_to_string(t.0.join("direct/selection.lean")).unwrap();
+    let other = proof.replace(".binary true .bxor 2 8 2", ".binary false .bxor 2 8 2");
+    assert_ne!(proof, other);
+    t.write("changed.lean", &other);
+    let out = Command::new("lean")
+        .env(
+            "ELAN_TOOLCHAIN",
+            include_str!("../../../lean/LaserCheck/lean-toolchain").trim(),
+        )
+        .args(["-j2", "-M", "2048", "-DwarningAsError=true", "changed.lean"])
+        .current_dir(&t.0)
+        .output()
+        .unwrap();
+    assert!(!out.status.success());
+    assert!(
+        String::from_utf8_lossy(&out.stdout).contains("is false"),
+        "{out:?}"
+    );
 }

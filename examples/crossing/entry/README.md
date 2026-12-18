@@ -39,12 +39,18 @@ with wN naming the low word. The accepted operations are
 
 | Form | Meaning |
 |---|---|
-| `mov xD, #k` | Unsigned 16-bit literal |
-| `add xD, xA, #k` or `sub xD, xA, #k` | Unsigned 12-bit immediate |
-| `add`, `eor`, `orr` or `and` with three X registers | Arithmetic or bitwise data |
+| `mov xD, #k` or `mov wD, #k` | Unsigned 16-bit literal |
+| `mov xD, xA` or `mov wD, wA` | Data copy |
+| `add` or `sub` with two X or two W registers and `#k` | Unsigned 12-bit immediate |
+| `add`, `eor`, `orr` or `and` with three X or three W registers | Arithmetic or bitwise data |
 | `ldr wD, [xA]` and `str wD, [xA]` | First word of an authorized view, or the final output store |
 | `cbz wA, label` and `cbnz wA, label` | Test low word |
 | `b label` and `ret` | Forward transfer or status return |
+
+Use one width per computation. Each W write clears the upper
+half of the corresponding X register and needs its clobber.
+Mix widths between instructions. Loads, stores and tests use W
+data and X addresses. A copy of an address is prohibited.
 
 Use forward labels only. Every instruction must be reachable,
 every path must return, and the graph must fit 256 instructions
@@ -79,8 +85,9 @@ original deposit and mix. The executable with no arguments
 runs the measurements. The safe Rust computation can inline.
 The matched C-ABI Rust entry lives in a separate object.
 
-Run `cargo test --offline -p laser-cli --test outcomes public_entry`
-for the refusal cases with those tools present. The linked negative
+Run `cargo test --offline -p laser-cli --test outcomes public_entry -- --nocapture`
+on Apple silicon. Check that all four tests ran without a `SKIPPED`
+notice. Missing tools will skip these cases. The linked negative
 fixtures never run. [Evidence](evidence.txt) includes the two
 compiler snapshots, linked identities, refusal summaries and
 disassembly. The [paired rows](timings.csv) record mix, varied
@@ -103,3 +110,40 @@ four independent assembly peers, once in each layout. This emits
 `widths.csv` with reversed order, XOR width, status width, mixed,
 round, Rust nanoseconds and peer nanoseconds. The alternate
 assembly peers are outside the K proof.
+
+## Width comparison
+
+[LLP 0049.019.002](../../../llp/0049.019.002-word-widths.rfc.md)
+adds two separate replays. Run `examples/crossing/entry/run words`
+to select the seven-word deposit and the fourteen-word mix with
+the earlier source read. This checks the instructions of the
+matched Rust definitions too, then reverses object order.
+It intentionally requires the Rust 1.97.0 Arm64 listings recorded
+for this host. A different optimizer can produce different words.
+
+Run `examples/crossing/entry/transfer` for the independently
+authored `combine` using W and X register chains. It requires the
+same fresh-directory and tool setup. Both the Rust binding and an
+assembly caller that sets the high halves of the argument registers
+exercise the chosen implementation. The older `merge` experiment
+remains in the original run.
+
+Use the directory printed by `run words` as `DIR` below. `common`
+repeats both clients in reverse order and builds two clients
+that call the Rust and K entries through the same indirect call
+site for each operation. It replaces `repeat.csv` and `common.csv`
+in the run directories. Use a fresh file for the combined rows.
+
+```sh
+examples/crossing/entry/common DIR
+python3 examples/crossing/entry/pairs.py DIR/new.csv DIR
+python3 examples/crossing/entry/pairs.py examples/crossing/entry/paired.csv
+```
+
+The final command reports the recorded pairs. Order 0 places
+the Rust object first and 1 places it last. Varied 0 uses full
+inputs and 1 includes empty views. Each row gives a round of two
+million calls per implementation. Alternate and inline times are
+available only when that client measures those controls. The
+script reports medians of K time divided by matched Rust time
+and 95% paired bootstrap intervals within each run and layout.
