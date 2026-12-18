@@ -315,10 +315,11 @@ pub(super) fn pack(
                         &symbol,
                         required.or(demanded),
                         packets,
+                        query.is_some_and(|q| q.inner),
                         query.and(schedule).map(|s| s.width as usize),
                     )
                     .map_err(|e| match query {
-                        Some(q) if packets.len() > 1 => {
+                        Some(q) if q.inner || packets.len() > 1 => {
                             format!("--require-loop-words {qualified}={}: {e}", q.provider)
                         }
                         _ => format!("--require-object-leaf {qualified}: {e}"),
@@ -334,13 +335,31 @@ pub(super) fn pack(
                         )?);
                     }
                     let size = report.component.len();
-                    if q.limit.is_some_and(|n| size > n) {
+                    // @ref LLP 0049.016.008#revision — preserve the enclosing
+                    // component fields even when only the local loop is bounded.
+                    let inner = if q.inner {
+                        let n = report.inner.len();
+                        let bound = q.limit.ok_or("missing inner loop limit")?;
+                        if n == 0 || n > bound {
+                            return Err(format!(
+                                "--require-loop-words {qualified} inner loop has {n} instructions, exceeds {bound}"
+                            ));
+                        }
+                        format!(
+                            r#""inner":{{"instructions":{n},"limit":{bound},"byte_offsets":{:?}}},"#,
+                            report.inner
+                        )
+                    } else {
+                        String::new()
+                    };
+                    let outer = q.limit.filter(|_| !q.inner);
+                    if outer.is_some_and(|n| size > n) {
                         return Err(format!(
                             "--require-loop-words {qualified} cycle has {size} instructions, exceeds {}",
                             q.limit.unwrap()
                         ));
                     }
-                    let limit = q.limit.map_or("null".into(), |n| n.to_string());
+                    let limit = outer.map_or("null".into(), |n| n.to_string());
                     let extra = if let Some(s) = schedule {
                         let tail = report.cleanup.len();
                         if q.limit.is_some_and(|n| tail > n) {
@@ -360,7 +379,7 @@ pub(super) fn pack(
                             r#""width":{},"selected_offsets":{:?},"cleanup_kind":"{kind}","cleanup_instructions":{tail},"cleanup_byte_offsets":{:?},"#,
                             s.width, report.starts, report.cleanup
                         )
-                    } else if packets.len() > 1 {
+                    } else if packets.len() > 1 || q.inner {
                         let hits = q
                             .provider
                             .split('+')
@@ -382,7 +401,7 @@ pub(super) fn pack(
                         String::new()
                     };
                     loop_words = format!(
-                        r#"{{"caller":{},"provider":{},"instructions":{size},"limit":{limit},"byte_offsets":{:?},{extra}"scope":"Structural cycle with a path to return. Bypass and unused results possible. No dataflow, execution, stack or linked guarantee."}}"#,
+                        r#"{{"caller":{},"provider":{},"instructions":{size},"limit":{limit},"byte_offsets":{:?},{inner}{extra}"scope":"Structural cycle with a path to return. Bypass and unused results possible. No dataflow, execution, stack or linked guarantee."}}"#,
                         jstr(q.caller),
                         jstr(q.provider),
                         report.component

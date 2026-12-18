@@ -217,7 +217,11 @@ packets=ops.fold+ops.next_pair+ops.third+ops.fourth
     --emit-abi native --static-lib native/lib.a --json
 ```
 
-`--inline-edge` requests all direct status calls for that pair. List
+`--inline-edge` requests all direct status calls for an ordinary pair.
+With `--value-calls` mark both source names explicitly, for example
+`--inline-edge value:pixels.different=value:tile.scan`. Demand the
+corresponding `pixels.value_different` entry. [Bitmap example](../../bitmap/wide/README.md#choosing-a-call-and-demanding-its-inner-loop).
+List
 multiple pairs with commas. Supply an explicit public entry check for
 each public caller, even one in the middle of a chain. Use a leaf check
 for no calls, a loop demand for specific words, or a linked call check

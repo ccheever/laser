@@ -154,10 +154,10 @@ pub(crate) fn build(
     let unroll = value("--unroll-loop");
     if loop_words
         .as_ref()
-        .is_some_and(|q| q.provider.contains('+'))
+        .is_some_and(|q| q.inner || q.provider.contains('+'))
         && (unroll.is_some() || value("--asm-for").is_some())
     {
-        return Err("loop packet lists exclude --unroll-loop and --asm-for".into());
+        return Err("loop packet lists exclude --unroll-loop and --asm-for, as does @inner".into());
     }
     if unroll.is_some()
         && (!graph
@@ -279,21 +279,24 @@ pub(crate) struct LoopWords<'a> {
     caller: &'a str,
     provider: &'a str,
     limit: Option<usize>,
+    inner: bool,
 }
 
 impl<'a> LoopWords<'a> {
     pub(crate) fn parse(s: &'a str) -> Result<Self, String> {
-        let error = "--require-loop-words expects module.caller=module.provider[+module.provider...][@positive_limit]";
+        let error = "--require-loop-words expects module.caller=module.provider[+module.provider...][@positive_limit|@inner:positive_limit]";
         let (caller, rest) = s.split_once('=').ok_or(error)?;
-        let (provider, limit) = if let Some((p, n)) = rest.split_once('@') {
+        let (provider, limit, inner) = if let Some((p, n)) = rest.split_once('@') {
+            let inner = n.strip_prefix("inner:");
+            let n = inner.unwrap_or(n);
             let bound = n
                 .parse::<usize>()
                 .ok()
                 .filter(|&v| v > 0 && v.to_string() == n)
                 .ok_or(error)?;
-            (p, Some(bound))
+            (p, Some(bound), inner.is_some())
         } else {
-            (rest, None)
+            (rest, None, false)
         };
         if provider.split('+').count() > 32 {
             return Err("--require-loop-words accepts at most 32 packets".into());
@@ -310,6 +313,7 @@ impl<'a> LoopWords<'a> {
             caller,
             provider,
             limit,
+            inner,
         })
     }
 }
@@ -319,6 +323,8 @@ fn loop_provider_lists_are_bounded_and_qualified() {
     let parse = |s: &str| LoopWords::parse(s).is_ok();
     let list = |n| format!("m.f={}@28", vec!["m.p"; n].join("+"));
     assert!(parse(&list(32)));
+    assert!(parse("m.f=m.p@inner:1"));
+    assert!(parse("m.f=m.p+m.q@inner:41"));
     assert!(!parse(&list(33)));
     for bad in [
         "m.f=+m.p",
@@ -326,6 +332,11 @@ fn loop_provider_lists_are_bounded_and_qualified() {
         "m.f=m.p++m.q",
         "m.f=m.p+q",
         "m.f=m.p+m.q@0",
+        "m.f=m.p@inner:0",
+        "m.f=m.p@inner:01",
+        "m.f=m.p@inner:",
+        "m.f=m.p@inner:1@2",
+        "m.f=m.p@inner:inner:3",
     ] {
         assert!(!parse(bad), "{bad}");
     }
@@ -396,7 +407,8 @@ fn emit(
     let ir = verified.ir_hash();
     let mask = verified.mask();
     let opts = EmitOptions {
-        inline_edges: settings.inline.for_module(module),
+        inline_edges: settings.inline.for_module(module, false),
+        value_inline_edges: settings.inline.for_module(module, true),
         force_all_checks: force,
         external_rt_h: true,
         symbol_prefix: prefix.into(),
@@ -444,7 +456,6 @@ fn emit(
             verified.variants().iter().map(|v| v.function()).collect(),
         ),
     };
-    settings.inline.record(module, &bundle.inline_sites)?;
     let mut edges = vec![];
     if let Some(list) = settings.pairs {
         if settings.value_calls {
@@ -457,6 +468,7 @@ fn emit(
             laser_emit_c::emit::append_value_results(verified, pair_options, list, &mut bundle)?;
         }
     }
+    settings.inline.record(module, &bundle.inline_sites)?;
     for view in settings.views.iter().filter(|v| v.module == module) {
         view.append(prefix, &mut bundle)?;
     }

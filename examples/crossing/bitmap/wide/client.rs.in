@@ -1,0 +1,70 @@
+// @ref LLP 0049.016.007#revision — same exported status and result
+// at both boundaries. Build the worker in a separate translation unit.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Slice {
+    ptr: *const u64,
+    len: u32,
+}
+
+#[repr(C)]
+pub struct Pair {
+    status: u64,
+    value: u64,
+}
+
+unsafe extern "C" {
+    fn dual_rs(a: Slice, b: Slice) -> Pair;
+}
+
+const INVALID: Pair = Pair {
+    status: 4,
+    value: 0,
+};
+
+fn normalize(p: Pair) -> Pair {
+    let status = p.status as u32 as u64;
+    Pair {
+        status,
+        value: if status == 0 { p.value } else { 0 },
+    }
+}
+
+/// # Safety
+/// Both inputs must be live shared arrays of the stated length.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn client(a: Slice, b: Slice) -> Pair {
+    if a.len != b.len || a.len % 4 != 0 {
+        return INVALID;
+    }
+    normalize(unsafe { dual_rs(a, b) })
+}
+
+/// # Safety
+/// Same shared inputs as client. The nonempty case has at least four words.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn split(a: Slice, b: Slice) -> Pair {
+    if a.len != b.len || a.len % 4 != 0 {
+        return INVALID;
+    }
+    if a.len == 0 {
+        return Pair {
+            status: 0,
+            value: 0,
+        };
+    }
+    let start = |x: Slice| Slice { len: 4, ..x };
+    let tail = |x: Slice| Slice {
+        ptr: unsafe { x.ptr.add(4) },
+        len: x.len - 4,
+    };
+    let head = normalize(unsafe { dual_rs(start(a), start(b)) });
+    if head.status != 0 {
+        return head;
+    }
+    let mut result = normalize(unsafe { dual_rs(tail(a), tail(b)) });
+    if result.status == 0 {
+        result.value = result.value.wrapping_add(head.value);
+    }
+    result
+}

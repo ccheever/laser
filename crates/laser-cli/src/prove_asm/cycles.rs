@@ -6,6 +6,7 @@ use super::{Edge, cycle};
 pub(super) struct Layout {
     pub offset: Option<usize>,
     pub component: Vec<usize>,
+    pub inner: Vec<usize>,
     pub starts: Vec<usize>,
     pub cleanup: Vec<usize>,
     pub single: bool,
@@ -22,17 +23,34 @@ fn straight(edges: &[Edge], spans: &[std::ops::Range<usize>]) -> Result<Vec<usiz
     let offsets = cycle(edges, first, past_last)?;
     let head = offsets[0] / 4;
     let latch = offsets[offsets.len() - 1] / 4;
+    if offsets.len() != latch - head + 1 {
+        return Err(
+            "expected one straight-line cycle with a single entry and conditional back edge".into(),
+        );
+    }
+    interval(edges, head, latch, spans)?;
+    Ok(offsets)
+}
+
+// @ref LLP 0049.016.008#revision — share the single-entry rule.
+// Only how we choose the endpoints differs for the local demand.
+fn interval(
+    edges: &[Edge],
+    head: usize,
+    latch: usize,
+    spans: &[std::ops::Range<usize>],
+) -> Result<(), String> {
+    let past_last = spans.last().unwrap().end;
     // After entry no path can skip a requested packet. The backend
     // can still use several trip-count tests after the last copy.
-    if offsets.len() != latch - head + 1
-        || !edges[head..latch]
-            .iter()
-            .enumerate()
-            .all(|(i, e)| match *e {
-                Edge::Next => true,
-                Edge::Jump(to, true) => head + i >= past_last && (to < head || to > latch),
-                _ => false,
-            })
+    if !edges[head..latch]
+        .iter()
+        .enumerate()
+        .all(|(i, e)| match *e {
+            Edge::Next => true,
+            Edge::Jump(to, true) => head + i >= past_last && (to < head || to > latch),
+            _ => false,
+        })
         || !matches!(edges[latch],Edge::Jump(to,true) if to==head)
         || edges
             .iter()
@@ -43,7 +61,29 @@ fn straight(edges: &[Edge], spans: &[std::ops::Range<usize>]) -> Result<Vec<usiz
             "expected one straight-line cycle with a single entry and conditional back edge".into(),
         );
     }
-    Ok(offsets)
+    Ok(())
+}
+
+fn immediate(
+    edges: &[Edge],
+    spans: &[std::ops::Range<usize>],
+) -> Result<(Vec<usize>, Vec<usize>), String> {
+    let first = spans[0].start;
+    let end = spans.last().unwrap().end;
+    let component = cycle(edges, first, end)?;
+    // No retry at a convenient outer latch. The head-to-latch path
+    // and the backedge make this whole interval part of the component.
+    let (head, latch) = edges
+        .iter()
+        .enumerate()
+        .skip(end)
+        .find_map(|(i, e)| match *e {
+            Edge::Jump(to, true) if to <= first => Some((to, i)),
+            _ => None,
+        })
+        .ok_or("expected a conditional back edge enclosing all packets")?;
+    interval(edges, head, latch, spans)?;
+    Ok((component, (head..=latch).map(|i| 4 * i).collect()))
 }
 
 // @ref LLP 0049.016.004#revision — count over the entire symbol.
@@ -53,9 +93,11 @@ pub(super) fn packets(
     patterns: &[&[u32]],
     edges: &[Edge],
     seen: &[bool],
+    inner: bool,
 ) -> Result<Layout, String> {
-    if !(2..=32).contains(&patterns.len()) || patterns.iter().any(|p| p.is_empty()) {
-        return Err("expected 2–32 nonempty loop packets".into());
+    let min = if inner { 1 } else { 2 };
+    if !(min..=32).contains(&patterns.len()) || patterns.iter().any(|p| p.is_empty()) {
+        return Err(format!("expected {min}–32 nonempty loop packets"));
     }
     let mut spans = Vec::new();
     for (index, &p) in patterns.iter().enumerate() {
@@ -97,11 +139,16 @@ pub(super) fn packets(
         };
         return Err(format!("packet {} at byte {} {reason}", i + 1, 4 * r.start));
     }
-    let component = straight(edges, &spans)?;
+    let (component, inner) = if inner {
+        immediate(edges, &spans)?
+    } else {
+        (straight(edges, &spans)?, Vec::new())
+    };
     let starts = spans.iter().map(|r| 4 * r.start).collect::<Vec<_>>();
     Ok(Layout {
         offset: Some(starts[0]),
         component,
+        inner,
         starts,
         ..Default::default()
     })
@@ -214,6 +261,7 @@ pub(super) fn inspect(
     Ok(Layout {
         offset: Some(4 * starts[0]),
         component,
+        inner: Vec::new(),
         starts: starts.into_iter().map(|i| i * 4).collect(),
         cleanup,
         single,

@@ -22,6 +22,7 @@ pub(super) struct Report {
     pub count: usize,
     pub offset: Option<usize>,
     pub component: Vec<usize>,
+    pub inner: Vec<usize>,
 }
 
 fn dump(file: &Path, options: &[&str]) -> Result<String, String> {
@@ -230,6 +231,7 @@ impl Table {
         name: &str,
         wanted: Option<&[u32]>,
         packets: &[&[u32]],
+        inner: bool,
         width: Option<usize>,
     ) -> Result<Report, String> {
         let range = self.export(name)?;
@@ -238,12 +240,13 @@ impl Table {
         let Layout {
             offset,
             component,
+            inner: interval,
             starts,
             cleanup,
             single,
-        } = if packets.len() > 1 {
+        } = if inner || packets.len() > 1 {
             let (seen, edges) = flow(&words, &[])?;
-            cycles::packets(&words, packets, &edges, &seen)?
+            cycles::packets(&words, packets, &edges, &seen, inner)?
         } else {
             placement(&words, wanted, !packets.is_empty(), width)?
         };
@@ -252,6 +255,7 @@ impl Table {
             cleanup,
             single,
             component,
+            inner: interval,
             listing: format!("{}\n{listing}", self.listing),
             count: words.len(),
             words,
@@ -493,11 +497,128 @@ mod tests {
     const NOP: u32 = 0xd503201f;
     const ADD: u32 = 0x8b010000;
 
+    // @ref LLP 0049.016.007#revision — outlining either private
+    // hop must override an apparently successful inline request.
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    #[test]
+    fn reject_private_hops_and_tail_transfers() {
+        let dir = std::env::temp_dir().join(format!("value-hops-{}", std::process::id()));
+        let stage =
+            crate::native_bundle::Bundle::new(Some(&dir), Some(&dir.join("lib.a"))).unwrap();
+        let c = stage.temp("hops.c");
+        let o = stage.temp("hops.o");
+        std::fs::write(
+            &c,
+            r#"
+typedef struct { unsigned long status, value; } Pair;
+#define NEVER __attribute__((noinline))
+#define INLINE __attribute__((always_inline))
+static NEVER unsigned local(unsigned long x, unsigned long *slot) {
+    *slot = x + 1;
+    return x == 1;
+}
+static INLINE Pair callee(unsigned long x) {
+    unsigned long value = 0;
+    unsigned code = local(x, &value);
+    return (Pair){code, code ? 0 : value};
+}
+Pair retained_worker(unsigned long x) {
+    Pair p;
+    [[clang::always_inline]] p = callee(x);
+    return p;
+}
+static NEVER unsigned caller(unsigned long x, unsigned long *slot) {
+    *slot = x + 2;
+    return x == 2;
+}
+Pair retained_caller(unsigned long x) {
+    unsigned long value = 0;
+    unsigned code = caller(x, &value);
+    return (Pair){code, code ? 0 : value};
+}
+extern Pair elsewhere(unsigned long);
+Pair tail(unsigned long x) { return elsewhere(x); }
+Pair leaf(unsigned long x) { return (Pair){0, x+1}; }
+"#,
+        )
+        .unwrap();
+        run(Command::new("clang")
+            .args(["-O3", "-std=c11", "-c"])
+            .arg(c)
+            .arg("-o")
+            .arg(&o))
+        .unwrap();
+        let table = Table::read(&o).unwrap();
+        let check = |name| table.inspect(&o, name, None, &[], false, None);
+        check("_leaf").unwrap();
+        for name in ["_retained_worker", "_retained_caller", "_tail"] {
+            let e = check(name).err().unwrap();
+            assert!(
+                e.contains("relocation")
+                    || e.contains("escapes")
+                    || e.contains("call or unsupported"),
+                "{name}: {e}"
+            );
+        }
+    }
+
+    #[test]
+    fn immediate_iteration_keeps_the_flush_cycle_separate() {
+        let pair: &[&[u32]] = &[&[ADD], &[NOP, NOP]];
+        let cond = |delta: i32| 0x54000001 | ((delta as u32 & 0x7ffff) << 5);
+        let check = |w: &[u32], inner: bool| {
+            let (seen, edges) = flow(w, &[])?;
+            cycles::packets(w, pair, &edges, &seen, inner)
+        };
+        // Either bypass the whole loop or flush after both packets.
+        // Index 4 exits early and index 5 repeats the immediate loop.
+        let words = [cond(7), ADD, NOP, NOP, cond(2), cond(-4), cond(-5), RET];
+        let ok = check(&words, true).unwrap();
+        assert_eq!(ok.starts, [4, 8]);
+        assert_eq!(ok.inner, [4, 8, 12, 16, 20]);
+        assert_eq!(ok.component, [4, 8, 12, 16, 20, 24]);
+        assert!(check(&words, false).is_err());
+        // CB(N)Z on the zero register is a structural branch, even
+        // when execution will always fall through to the flush.
+        let mut always_flush = words;
+        always_flush[5] = 0xb5ffff9f; // cbnz xzr, -16
+        assert!(check(&always_flush, true).is_ok());
+        // The first candidate exits backward to an outer header.
+        // Even if a later latch would fit, do not try a second one.
+        let outer = [cond(6), ADD, NOP, NOP, cond(-4), cond(-4), RET];
+        assert!(check(&outer, true).is_err());
+        // An early side exit after both operations is allowed. The
+        // enclosing component skips the disconnected word at index 5.
+        let gap = [ADD, NOP, NOP, cond(3), cond(-4), RET, cond(-6), RET];
+        let layout = check(&gap, true).unwrap();
+        assert_eq!(layout.component, [0, 4, 8, 12, 16, 24]);
+        assert_eq!(layout.inner.len(), 5);
+        // Global flow has an escape but the reachable packet component
+        // is closed. A return on another path cannot be used as evidence.
+        let closed = [cond(6), ADD, NOP, NOP, cond(-3), 0x17fffffc, RET];
+        let err = check(&closed, true).err().unwrap();
+        assert!(err.contains("path to return"), "{err}");
+        for bad in [
+            &[ADD, cond(4), NOP, NOP, cond(-4), RET][..],
+            &[ADD, NOP, NOP, cond(-3), cond(-2), RET],
+            &[ADD, NOP, NOP, cond(-3), RET, cond(-2)],
+            &[ADD, NOP, NOP, cond(-3), RET, cond(-3)],
+            &[ADD, NOP, NOP, cond(-3), RET, ADD],
+            &[ADD, NOP, NOP, cond(-3), 0x17fffffc, RET],
+            &[ADD, NOP, NOP, cond(-3) | 14, RET],
+            &[ADD, NOP, NOP, (cond(-3) & !1) | 14, RET],
+            &[ADD, NOP, NOP, 0x17fffffd, RET],
+            &[cond(4), ADD, NOP, NOP, RET],
+        ] {
+            assert!(check(bad, true).is_err(), "{bad:x?}");
+        }
+    }
+
     #[test]
     fn multiple_packets_need_one_uninterrupted_path_in_address_order() {
         let check = |w: &[u32], patterns: &[&[u32]]| {
             let (seen, edges) = flow(w, &[])?;
-            cycles::packets(w, patterns, &edges, &seen)
+            cycles::packets(w, patterns, &edges, &seen, false)
         };
         let back = 0x54ffffa1; // b.ne -12
         let body = [ADD, NOP, NOP, back, RET];

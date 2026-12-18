@@ -1,0 +1,9 @@
+pub fn split(a:Slice[u64],b:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  requires a.len==b.len
+  requires a.len%4==0
+  if a.len==0: return 0
+  let head=scan(a:a.take(4),b:b.take(4))
+  let rest=scan(a:a.tail(4),b:b.tail(4))
+  return head+%rest

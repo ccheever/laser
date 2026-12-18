@@ -77,6 +77,8 @@ pub struct EmitOptions {
     pub symbol_prefix: String,
     /// Qualified caller and callee in the primary grouped K implementation.
     pub inline_edges: BTreeSet<[String; 2]>,
+    /// Qualified source names in the separately routed value implementation.
+    pub value_inline_edges: BTreeSet<[String; 2]>,
 }
 
 impl Default for EmitOptions {
@@ -91,6 +93,7 @@ impl Default for EmitOptions {
             external_rt_h: false,
             symbol_prefix: "laser_".to_string(),
             inline_edges: BTreeSet::new(),
+            value_inline_edges: BTreeSet::new(),
         }
     }
 }
@@ -109,7 +112,7 @@ pub struct EmittedBundle {
     pub validated_pairs: Vec<u32>,
     /// Output store sites with a speculative fast loop and scalar fallback.
     pub range_sites: Vec<u32>,
-    /// Directed status assignments emitted before native optimization.
+    /// Directed call assignments emitted before native optimization.
     pub inline_sites: BTreeMap<[String; 2], usize>,
 }
 
@@ -449,7 +452,7 @@ impl<'a> CEmitter<'a> {
     }
 
     fn emit_unit(&mut self, copy: Option<(&str, &str)>) {
-        if !self.opts.inline_edges.is_empty() {
+        if !self.opts.inline_edges.is_empty() || !self.opts.value_inline_edges.is_empty() {
             self.c.push_str("#ifndef __clang__\n#error Inline edges need Clang\n#endif\n#pragma clang diagnostic error \"-Wignored-attributes\"\n#pragma clang diagnostic error \"-Wunknown-attributes\"\n");
         }
         // @ref LLP 0046.040.002.000#review-revision — in a header

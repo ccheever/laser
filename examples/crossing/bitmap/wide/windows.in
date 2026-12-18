@@ -1,0 +1,5 @@
+  let rest_a=a.tail(len)
+  let rest_b=b.tail(len)
+  for j in blocks(rest_a.len,4):
+    answer=answer+%odd(a:rest_a.tail(j).take(4),b:rest_b.tail(j).take(4))
+  return answer

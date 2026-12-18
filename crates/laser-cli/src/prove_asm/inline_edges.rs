@@ -8,6 +8,7 @@ type Edge = [String; 2];
 #[derive(Default)]
 pub(super) struct Plan {
     counts: BTreeMap<Edge, usize>,
+    values: bool,
 }
 
 impl Plan {
@@ -20,13 +21,32 @@ impl Plan {
             return Ok(Self::default());
         };
         let group = group.ok_or("--inline-edge needs --codegen-group")?;
-        if value_calls {
-            return Err("--inline-edge excludes --value-calls".into());
-        }
-        let mut plan = Self::default();
+        let mut plan = Self {
+            values: value_calls,
+            ..Default::default()
+        };
         let bad = "--inline-edge expects module.caller=module.callee pairs";
         for pair in list.split(',') {
             let (caller, callee) = pair.split_once('=').ok_or(bad)?;
+            // @ref LLP 0049.016.007#revision — the convention is
+            // explicit at both ends. A source name may begin with value_.
+            let (caller, callee) =
+                match (
+                    caller.strip_prefix("value:"),
+                    callee.strip_prefix("value:"),
+                    value_calls,
+                ) {
+                    (None, None, false) => (caller, callee),
+                    (Some(a), Some(b), true) => (a, b),
+                    (None, None, true) => return Err(
+                        "ordinary --inline-edge excludes --value-calls, use value: at both ends"
+                            .into(),
+                    ),
+                    (Some(_), Some(_), false) => {
+                        return Err("value: inline edges need --value-calls".into());
+                    }
+                    _ => return Err("--inline-edge needs the same convention at both ends".into()),
+                };
             for name in [caller, callee] {
                 let (module, function) = name.split_once('.').ok_or(bad)?;
                 if !is_valid_symbol_prefix(module) || !is_valid_symbol_prefix(function) {
@@ -65,6 +85,15 @@ impl Plan {
                     .find(|u| u.name == m)
                     .and_then(|u| u.functions.iter().find(|item| item.name == f))
                     .ok_or_else(|| format!("--inline-edge unknown function {name}"))?;
+                if self.values
+                    && !settings
+                        .pairs
+                        .is_some_and(|s| s.split(',').any(|p| p == name))
+                {
+                    return Err(format!(
+                        "--inline-edge value:{name} needs --value-result {name}"
+                    ));
+                }
                 if name != caller {
                     continue;
                 }
@@ -79,6 +108,12 @@ impl Plan {
                         "--inline-edge root {caller} must be a public export"
                     ));
                 }
+                let entry = if self.values {
+                    format!("{m}.value_{f}")
+                } else {
+                    caller.clone()
+                };
+                let caller = &entry;
                 if function.is_pub
                     && !(settings
                         .leaves
@@ -101,7 +136,10 @@ impl Plan {
         Ok(())
     }
 
-    pub(super) fn for_module(&self, module: &str) -> BTreeSet<Edge> {
+    pub(super) fn for_module(&self, module: &str, values: bool) -> BTreeSet<Edge> {
+        if self.values != values {
+            return BTreeSet::new();
+        }
         self.counts
             .keys()
             .filter(|[caller, _]| caller.split_once('.').unwrap().0 == module)
@@ -118,7 +156,8 @@ impl Plan {
             let [caller, callee] = edge;
             if caller.split_once('.').unwrap().0 == module {
                 *n = sites.get(edge).copied().filter(|&i| i > 0).ok_or_else(|| {
-                    format!("--inline-edge {caller}={callee} has no emitted status call")
+                    let kind = if self.values { "value" } else { "status" };
+                    format!("--inline-edge {caller}={callee} has no emitted {kind} call")
                 })?;
             }
         }
@@ -166,12 +205,17 @@ impl Plan {
         if self.counts.is_empty() {
             return String::new();
         }
+        let field = if self.values {
+            "value_assignments"
+        } else {
+            "status_assignments"
+        };
         let list = self
             .counts
             .iter()
             .map(|([a, b], n)| {
                 format!(
-                    r#"{{"caller":{},"callee":{},"status_assignments":{n}}}"#,
+                    r#"{{"caller":{},"callee":{},"{field}":{n}}}"#,
                     jstr(a),
                     jstr(b)
                 )
@@ -198,6 +242,20 @@ mod tests {
         assert!(plan(ok).is_ok());
         assert!(Plan::parse(Some(ok), None, false).is_err());
         assert!(Plan::parse(Some(ok), Some("a,b"), true).is_err());
+        let values = |list| Plan::parse(Some(list), Some("a,b"), true);
+        let valid = values("value:a.top=value:b.value_middle").unwrap();
+        assert!(valid.for_module("a", false).is_empty());
+        assert_eq!(valid.for_module("a", true).len(), 1);
+        assert!(plan("value:a.top=value:b.value_middle").is_err());
+        for bad in [
+            "a.f=b.g",
+            "value:a.f=b.g",
+            "a.f=value:b.g",
+            "value:a.f=value:b.g,value:b.g=value:a.f",
+            "value:a.f=value:b.g,value:a.f=value:b.g",
+        ] {
+            assert!(values(bad).is_err(), "{bad}");
+        }
         for bad in [
             "",
             "a.x",
@@ -226,6 +284,10 @@ mod tests {
 
     #[test]
     fn expansion_counts_diamonds_and_repeated_sites() {
+        let mut value = Plan::parse(Some("value:a.f=value:b.x"), Some("a,b"), true).unwrap();
+        let sites = |n| BTreeMap::from([(["a.f".into(), "b.x".into()], n)]);
+        value.record("a", &sites(256)).unwrap();
+        assert!(value.record("a", &sites(257)).is_err());
         let mut p = plan("a.f=b.x,a.f=b.y,b.x=b.z,b.y=b.z").unwrap();
         let set = |n| {
             BTreeMap::from([

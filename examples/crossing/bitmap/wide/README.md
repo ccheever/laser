@@ -166,3 +166,89 @@ and [Front](front/results.txt), [Dual](dual/results.txt) or
 [Four](four/results.txt) results. The block proofs cover the selected
 operations. The tests exercise the whole function. These variants
 have no new whole-application theorem.
+
+## Choosing a call and demanding its inner loop
+
+The two decisions are independent. For the grouped result ABI,
+mark both endpoints with `value:` followed by a qualified K
+source name. A prefix such as `fast_` never appears in the request.
+Require a policy on the **generated public caller**. Try these
+commands from this directory after setting the tool variables above.
+
+```sh
+work=$(mktemp -d)
+cp pixels.lsrk "$work/"
+sed '/^pub fn scan(/,$d' tile.lsrk > "$work/tile.lsrk"
+cat dual.in >> "$work/tile.lsrk"
+(
+  cd "$work"
+  "$LASER" build pixels.lsrk --release --json --prove-asm \
+    --asm-only tile.pair,tile.odd,tile.total --codegen-group tile,pixels \
+    --value-result pixels.different,tile.scan --value-calls \
+    --inline-edge value:pixels.different=value:tile.scan \
+    --require-loop-words pixels.value_different=tile.pair+tile.pair@inner:41 \
+    --emit-abi result --static-lib result/lib.a
+)
+```
+
+This requests every routed assignment from `different` to `scan`.
+For multiple pairs, repeat both markers in each comma-separated
+pair. Ordinary and routed requests cannot be mixed. Every public
+caller, including an intermediate, must have an explicit policy.
+`value_assignments` counts marked calls before optimization.
+Only `--require-linked-entries IMAGE` checks the finished program.
+Repeat the build against that image in a fresh output directory.
+
+`@inner:N` bounds the immediate loop containing one to 32 listed
+operations, including the conditional backward branch. Match the
+words in order with exact multiplicity in the entire symbol.
+After the last packet the first conditional branch back to or
+before the first packet fixes the loop. Earlier transfers within
+it may only exit after all operations. No jump may enter the
+interior. The checker can refuse an earlier backward exit even
+when another latch would fit. `inner.instructions` and
+`inner.byte_offsets` describe this interval. Top-level loop
+fields still describe the entire enclosing component. See
+[the limits](../../../../llp/0049.016.008-inner-iteration.rfc.md#revision).
+
+### Reproduce the boundary comparison
+
+Use the same libyuv checkout and tools as the original comparison.
+The [runner](boundary.py) adds the [split client](client.in),
+which computes the first 32 bytes and runs the same scan again
+on the rest. Both clients retain the separately callable worker.
+The [Rust client](client.rs.in) also keeps the status, zero on
+failure, preconditions and split. Separate objects, joint bitcode
+optimization and a same-crate inlined split are distinct controls.
+The latter is called `merged`. `assembly` runs guarded libyuv
+DotProd in chunks no larger than 32 KiB. The host supplies two
+valid shared slices and owns all allocation.
+
+```sh
+python3 -Bu boundary.py prepare "$work/clients" "$work/libyuv"
+python3 -Bu boundary.py measure "$work/clients"
+python3 -B boundary.py report "$work/clients"
+python3 -Bu boundary.py --windows prepare "$work/rest" "$work/libyuv"
+python3 -Bu boundary.py --windows measure "$work/rest"
+python3 -B boundary.py --windows report "$work/rest"
+```
+
+Pass an existing absolute path for the libyuv checkout if it is
+outside `$work`. Each prepare command needs a new output directory.
+Measure separately with the machine idle. Run `python3 -B boundary.py
+report boundary` and `python3 -B boundary.py --windows report windows`
+to reproduce the archived reports using only Python. The second study
+adds [checked tail slices](windows.in) to the same executable as the
+originals. Keep all comparisons within a run.
+
+The [primary report](boundary/results.csv) gives per-arm pooled
+median ns, a short indirect call for orientation, the median of
+placement medians of paired differences, then the paired ratio
+and its resampling interval. The ratio need not equal the quotient
+of pooled medians. The last four columns show layout sensitivity.
+The executable checks each result before timing. Timed batches
+also check status, total and unchanged inputs. The experiment
+checks linked words, entry lengths and direct call targets. It
+cannot prove which dynamic path a particular caller used.
+See the [study](../../../../llp/0049.016-frozen-audio.research.md#what-survives-a-second-call-boundary)
+for assessment.

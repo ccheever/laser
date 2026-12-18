@@ -172,6 +172,11 @@ fn append(
                     "--value-calls result also passed by address in {module}.{name}"
                 ));
             }
+            for (edge, count) in copy.inline_sites {
+                if bundle.inline_sites.insert(edge, count).is_some() {
+                    return Err("duplicate inline request across calling conventions".into());
+                }
+            }
             edges.extend(calls.edges);
         }
         bundle.c_source.push_str(&copy.c);
@@ -470,16 +475,29 @@ impl CEmitter<'_> {
             return None;
         };
         let caller = &self.module.func(f.id).name;
+        let edge = [format!("{}.{caller}", self.module.name), qualified];
+        let directed = self.opts.value_inline_edges.contains(&edge);
+        if directed {
+            *self.inline_sites.entry(edge.clone()).or_default() += 1;
+        }
         self.value_calls.as_mut()?.edges.push(ValueSite {
-            edge: [format!("{}.{caller}", self.module.name), qualified],
+            edge,
             caller_id: f.id.0,
             temporary: id.0,
         });
         let st = self.next_tmp();
         let prefix = &self.opts.symbol_prefix;
+        // @ref LLP 0049.016.007#revision — mark the routed assignment
+        // alone. Leave argument guards and success-only writeback intact.
+        if directed {
+            writeln!(self.c, "{pad}{prefix}k_pair_{name} _pair_{st};").unwrap();
+            write!(self.c, "{pad}[[clang::always_inline]] ").unwrap();
+        } else {
+            write!(self.c, "{pad}{prefix}k_pair_{name} ").unwrap();
+        }
         writeln!(
             self.c,
-            "{pad}{prefix}k_pair_{name} _pair_{st} = {prefix}value_{name}({});\n\
+            "_pair_{st} = {prefix}value_{name}({});\n\
              {pad}uint32_t _st_{st} = (uint32_t)_pair_{st}.status;\n\
              {pad}if (_st_{st} == LASER_OK) l_{} = ({})_pair_{st}.value;",
             args.join(", "),

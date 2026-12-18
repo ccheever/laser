@@ -1123,3 +1123,7 @@ mod linked_entries;
 
 #[path = "vector_bank.rs"]
 mod vector_bank;
+
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#[path = "value_edges.rs"]
+mod value_edges;
