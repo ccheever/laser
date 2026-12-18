@@ -188,6 +188,7 @@ impl<'a> Body<'a> {
                         text: "nop".into(),
                         at: raw.at,
                         calls: vec![],
+                        direct: Default::default(),
                     });
                 }
             } else {
@@ -277,6 +278,7 @@ impl Entry {
                 Some(op) => super::flow::effects(op, 0),
                 None => (1 << (word >> 16 & 31), 1 << (word & 31)),
             };
+            raw.direct.check(reads.into(), writes.into()).map_err(err)?;
             if !raw.calls.is_empty() {
                 if matches!(op, Some(Op::Branch(..) | Op::Ret)) {
                     return Err(err("control transfer in inline helper".into()));

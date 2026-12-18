@@ -283,7 +283,7 @@ impl<'a> Plan<'a> {
         (bank(0), bank(V), self.clobber & (1 << FLAGS) != 0)
     }
     pub fn connections(&self, pc: usize) -> impl Iterator<Item = &super::expand::Connection<'a>> {
-        self.body.rows[pc].calls.iter().flat_map(|c| &c.connections)
+        self.body.rows[pc].connections()
     }
     pub fn rows(&self) -> &[Row] {
         &self.rows
@@ -322,6 +322,9 @@ impl<'a> Plan<'a> {
         // after decoding. Entry-level clobbers alone are too permissive.
         let mut helpers = super::expand::FrameCheck::default();
         for (pc, (raw, e)) in self.body.rows.iter().zip(&report).enumerate() {
+            raw.direct
+                .check(e.reads, e.writes)
+                .map_err(|e| raw.error(&e))?;
             if raw.calls.is_empty() {
                 continue;
             }

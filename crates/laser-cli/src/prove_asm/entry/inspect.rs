@@ -352,19 +352,30 @@ fn report(args: &[String], json: bool) -> Result<String> {
                     format!(
                         concat!(
                             r#"{{"name":{},"argument":{},"register":{},"output":{},"#,
-                            r#""producer_call":{},"producer_exit":{}}}"#
+                            r#""producer_call":{},"producer_exit":{}{}}}"#
                         ),
                         jstr(c.name),
                         jstr(c.parameter),
                         jstr(c.register),
                         jstr(c.field),
                         c.call,
-                        c.producer
+                        c.producer,
+                        if c.reusable {
+                            r#","reusable":true"#
+                        } else {
+                            ""
+                        }
                     )
                 } else {
                     format!(
-                        "{}={}({}) from {}.{}@{}",
-                        c.parameter, c.name, c.register, c.call, c.field, c.producer
+                        "{}={}({}) from {}.{}@{}{}",
+                        c.parameter,
+                        c.name,
+                        c.register,
+                        c.call,
+                        c.field,
+                        c.producer,
+                        if c.reusable { " reusable" } else { "" }
                     )
                 }
             })

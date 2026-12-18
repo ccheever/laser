@@ -424,3 +424,128 @@ fn carry_budget_includes_building_the_graph() {
         assert!(check(n).unwrap_err().contains("work limit"));
     }
 }
+
+// @ref LLP 0049.019.005#revision-for-direct-operands
+#[test]
+fn instruction_results_are_occurrences_not_just_register_sets() {
+    let body = "machine arm64 f abi align 32:
+    clobber x0,x2
+    bind dst=w2
+    entry:
+        let saved=mov dst,#1
+        let total=add dst,saved,w0
+        str total,[x1]
+        mov w0,#0
+        ret";
+    let flat = body
+        .replace("let saved=", "")
+        .replace("let total=", "")
+        .replace("saved", "w2")
+        .replace("total", "w2");
+    assert_eq!(
+        Entry::parse(body).unwrap().words,
+        Entry::parse(&flat).unwrap().words
+    );
+    // Same register sets, and would encode the exact same instruction.
+    refused(&body.replace("dst,saved", "saved,dst"), "explicit input");
+    refused(
+        &body.replace("str total", "str dst"),
+        "unused inline result total",
+    );
+    refused(
+        &body.replace("str total", "let stored=str total"),
+        "explicit instruction destination",
+    );
+    refused(
+        &body.replace("let total=", "mov x2,#1\n        let total="),
+        "overwritten register",
+    );
+    refused(
+        &body.replace("let saved=", "let reusable saved="),
+        "inline out",
+    );
+    refused(
+        &body.replace("let total=add dst,saved,w0", "let total=movk dst,#2"),
+        "partial instruction result",
+    );
+    refused(
+        &body.replace("let total=add dst,saved,w0", "let total=mov v1.d[0],x3"),
+        "partial instruction result",
+    );
+    refused(
+        &body.replace("let total=", "let saved="),
+        "repeated inline result",
+    );
+    let stored = body.replace("str total,[x1]", "let p=mov x3,x1\n        str total,[p]");
+    Entry::parse(&stored).unwrap();
+    let label = body.replace(
+        "        let total=",
+        "        cbz w0,saved\n    saved:\n        let total=",
+    );
+    Entry::parse(&label).unwrap();
+}
+
+#[test]
+fn reusable_output_has_one_use_in_each_expansion() {
+    let code = "machine arm64 f abi align 32:
+    clobber x0,x2,x3
+    inline fn number(out y:w):
+        mov y,#2
+    inline fn put(out d:w,n:w):
+        mov d,n
+    entry:
+        let reusable seed=number(out y: w0).y
+        comptime for j in 2..<4:
+            put(out d: w[j],n: seed)
+        ret";
+    let flat = code
+        .replace(
+            "comptime for j in 2..<4:\n            put(out d: w[j],n: seed)",
+            "put(out d: w2,n: w0)\n        put(out d: w3,n: w0)",
+        )
+        .replace("let reusable seed=number(out y: w0).y", "number(out y: w0)");
+    assert_eq!(
+        Entry::parse(code).unwrap().words,
+        Entry::parse(&flat).unwrap().words
+    );
+    for (a, b, why) in [
+        ("reusable seed", "seed", "not reusable"),
+        ("w[j]", "x[j]", "expected w register"),
+        ("w[j]", "w[k]", "current iteration"),
+        ("2..<4", "0..<2", "overlapping inline register"),
+        ("2..<4", "32..<34", "invalid indexed register"),
+        ("out y:", "edit y:", "inline out result"),
+        (
+            "            put(",
+            "            mov w0,#2\n            put(",
+            "overwritten register",
+        ),
+        (
+            "            put(",
+            "            put(out d: w2,n: seed)\n            put(",
+            "expected one use",
+        ),
+        (
+            "        ret",
+            "        put(out d: w3,n: seed)\n        ret",
+            "already consumed",
+        ),
+    ] {
+        refused(&code.replace(a, b), why)
+    }
+    for (lhs, why) in [("==", "missing expanded use"), ("!=", "expected one use")] {
+        let arm = format!(
+            "comptime if j{lhs}2:\n                put(out d: w[j],n: seed)\n            else:\n                put(out d: w3,n: w0)"
+        );
+        refused(&code.replace("put(out d: w[j],n: seed)", &arm), why);
+    }
+    refused(
+        &code.replace("for j", "for seed").replace("w[j]", "w[seed]"),
+        "iteration name",
+    );
+    let high = code
+        .replace("2..<4", "18..<19")
+        .replace("w[j]", "x[j]")
+        .replace("d:w", "d:x");
+    refused(&high, "invalid register argument x[j]");
+}

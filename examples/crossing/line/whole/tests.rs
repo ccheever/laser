@@ -216,6 +216,13 @@ fn a_legal_destination_can_have_the_wrong_value() {
             "low(out bit: w2,value: w0)",
             "let mask=one(out bit: w2).bit\n\t\tlow(edit bit: mask,value: w0)",
         );
+    let direct = include_str!("edges/direct.lsrm").replace(
+        "mov w2, #1\n\t\tand w2, w0, w2\n\t\tcbnz w2, odd",
+        "let mask=mov w2,#1\n\t\tlet bit=and w2,w0,mask\n\t\tcbnz bit,odd",
+    );
+    assert!(direct.contains("let bit="));
+    let impersonator = direct.replace("and w2,w0,mask", "and mask,w0,w2");
+    assert!(inspect(&t, &impersonator, false, &[]).contains("explicit input"));
     let dropped = carried.replace("edit bit: mask", "edit bit: w2");
     assert!(inspect(&t, &dropped, false, &[]).contains("unused inline result mask"));
     let stale = carried.replace("low(edit bit: mask", "mov x2,#1\n\t\tlow(edit bit: mask");
@@ -240,6 +247,7 @@ fn a_legal_destination_can_have_the_wrong_value() {
     assert!(!t.0.join("bad/lib.a").exists());
     let wrong = extracted.replace("mov bit,#1", "mov bit,#2");
     for (file, body, ok) in [
+        ("direct", direct.as_str(), true),
         ("carried", carried.as_str(), true),
         ("extracted", extracted.as_str(), true),
         ("stale", wrong.as_str(), false),
@@ -295,6 +303,9 @@ fn symbolic_layout_reproduces_the_complete_linked_search() {
             .count(),
         17
     );
+    assert_eq!(extracted.matches("\"connections\":").count(), 18);
+    let jump = include_str!("hit-inline.lsrm").replace("br jump,", "mov x10,#0\n\t\tbr jump,");
+    assert!(inspect(&t, &jump, false, &[]).contains("dispatch"));
     let lost = include_str!("hit-inline.lsrm").replace("end: stop", "end: last");
     assert!(inspect(&t, &lost, false, &[]).contains("unused inline result stop"));
     assert!(extracted.contains(r#""iteration":19,"inline":[{"name":"halve","call":"#));
@@ -524,7 +535,9 @@ fn inline_results_cover_every_path_and_both_views() {
     let body = include_str!("fit-inline.lsrm");
     let report = inspect(&t, body, true, &[]);
     assert!(report.contains(r#""name":"half","argument":"prior","register":"x12","output":"d""#));
-    assert!(report.contains(r#""name":"bias","argument":"width","register":"w12","output":"d""#));
+    assert!(
+        report.contains(r#""name":"bias","argument":"register 2","register":"w12","output":"d""#)
+    );
     assert_eq!(report.matches(r#""producer_exit":46"#).count(), 2);
     let spaced = body
         .replace("let bias=half.w", "let bias = half .w")
@@ -536,9 +549,17 @@ fn inline_results_cover_every_path_and_both_views() {
     );
     for (from, to, why) in [
         ("prior: half", "prior: x8", "unused inline result half"),
-        ("width: bias", "width: w8", "unused inline result bias"),
-        ("width: bias", "width: w12", "unused inline result bias"),
-        ("width: bias", "width: half", "already consumed"),
+        (
+            "dup v28.4s,bias",
+            "dup v28.4s,w8",
+            "unused inline result bias",
+        ),
+        (
+            "dup v28.4s,bias",
+            "dup v28.4s,w12",
+            "unused inline result bias",
+        ),
+        ("dup v28.4s,bias", "dup v28.4s,half", "already consumed"),
         ("prior: half", "prior: bias", "expected x register"),
         (
             "let bias=half.w",
@@ -566,8 +587,8 @@ fn inline_results_cover_every_path_and_both_views() {
             "overwritten register",
         ),
         (
-            "broadcast(out lanes: v28,width: bias)",
-            "again:\n\t\tbroadcast(out lanes: v28,width: bias)\n\t\tcbnz w5,again",
+            "dup v28.4s,bias",
+            "again:\n\t\tdup v28.4s,bias\n\t\tcbnz w5,again",
             "repeated consumer",
         ),
     ] {
@@ -592,7 +613,7 @@ fn inline_results_cover_every_path_and_both_views() {
         .replace("tmp", "w11");
     let changed = inspect(&t, &reassign, true, &[]);
     assert!(changed.contains(r#""argument":"prior","register":"x11""#));
-    assert!(changed.contains(r#""argument":"width","register":"w11""#));
+    assert!(changed.contains(r#""argument":"register 2","register":"w11""#));
     // A write to one vector lane kills the pending vector result.
     let vector = body
         .replace(
@@ -600,12 +621,12 @@ fn inline_results_cover_every_path_and_both_views() {
             "\tinline fn plus(edit x:v,y:v):\n\t\tadd x.4s,x.4s,y.4s\n\tentry:",
         )
         .replace(
-            "scatter(edit sums: v4,mask: v31)",
-            "let extra=scatter(edit sums: v4,mask: v31).sums",
+            "trn1 v0.4s, v0.4s, v4.4s",
+            "let extra=trn1 v0.4s, v0.4s, v4.4s",
         )
-        .replace("add v0.4s, v0.4s, v4.4s", "plus(edit x: v0,y: extra)");
+        .replace("add v0.4s, v0.4s, v4.4s", "plus(edit x: v4,y: extra)");
     inspect(&t, &vector, true, &[]);
-    let clobber = vector.replace("plus(edit x: v0", "mov v4.s[0],w8\n\t\tplus(edit x: v0");
+    let clobber = vector.replace("plus(edit x: v4", "mov v0.s[0],w8\n\t\tplus(edit x: v4");
     assert!(inspect(&t, &clobber, false, &[]).contains("overwritten register"));
     // Post-indexed memory updates the base without naming it as Rd.
     let pointer = body
@@ -657,4 +678,131 @@ fn inline_results_follow_computed_destinations() {
         );
     let refusal = inspect(&t, &bypass, false, &[]);
     assert!(refusal.contains("stale inline result value"), "{refusal}");
+}
+
+// @ref LLP 0049.019.005#revision-for-direct-operands
+#[test]
+fn inline_operands_cannot_change_roles_or_escape_a_loop() {
+    let Some(t) = setup() else { return };
+    let body = include_str!("fit-inline.lsrm");
+    let good = inspect(&t, body, true, &[]);
+    assert_eq!(good.matches("\"reusable\":true").count(), 4);
+    assert_eq!(good.matches("\"connections\":").count(), 6);
+    for i in 4..8 {
+        assert!(good.contains(&format!(r#""iteration":{i},"inline":[{{"name":"scatter""#)));
+    }
+    let stale = body.replace("dup mask.4s,bytes", "").replace(
+        "let reusable mask=",
+        "dup v31.4s,w1\n\t\tlet reusable mask=",
+    );
+    assert!(inspect(&t, &stale, false, &[]).contains("output before definition"));
+    let call = "scatter(edit sums: v[i],mask: mask)";
+    for (from, to, why) in [
+        ("dup mask.4s,bytes", "", "undefined or inconsistent v31"),
+        (
+            "mov mask.d[0],ones",
+            "let partial=mov mask.d[0],ones",
+            "partial instruction",
+        ),
+        (
+            "mov mask.d[0],ones",
+            "let partial=fmov mask.d[1],ones",
+            "partial instruction",
+        ),
+        // No backedge can establish a connection on an unreachable cycle.
+        (
+            "\tLbig:",
+            "\t\tb Lsmall\n\tLbig:",
+            "unreachable instruction",
+        ),
+        ("let reusable mask", "let mask", "not reusable"),
+        ("4..<8", "28..<32", "overlapping inline register"),
+        ("4..<8", "32..<33", "invalid indexed register"),
+        ("4..<8", "8..<9", "invalid register argument"),
+        (
+            "b.hs Lbig",
+            "mov v31.s[0],w7\n\t\tb.hs Lbig",
+            "overwritten register",
+        ),
+        (
+            "b.hs Lbig",
+            "addp d31,v4.2d\n\t\tb.hs Lbig",
+            "overwritten register",
+        ),
+        (
+            "b.hs Lbig",
+            "cbz w5,skip\n\t\tmov v31.s[0],w7\n\tskip:\n\t\tb.hs Lbig",
+            "overwritten register",
+        ),
+        (
+            call,
+            "comptime if i<7:\n\t\t\t\tscatter(edit sums: v[i],mask: mask)\n\t\t\telse:\n\t\t\t\tscatter(edit sums: v[i],mask: v31)",
+            "missing expanded use",
+        ),
+        (
+            call,
+            "scatter(edit sums: v[i],mask: mask)\n\t\t\tscatter(edit sums: v[i],mask: mask)",
+            "expected one use",
+        ),
+        (
+            call,
+            "scatter(edit sums: v[i],mask: mask)\n\t\t\tmov v31.s[0],w7",
+            "overwritten register",
+        ),
+    ] {
+        let altered = body.replace(from, to);
+        assert_ne!(altered, body);
+        let msg = inspect(&t, &altered, false, &[]);
+        assert!(msg.contains(why), "{to} {msg}");
+    }
+    // This consumer would overwrite its own input on a returning edge.
+    // When the producer executes again on that edge, it refreshes it.
+    let simple = body.replace(
+        "\t\tcomptime for i in 4..<8:\n\t\t\tscatter(edit sums: v[i],mask: mask)",
+        "\t\tscatter(edit sums: mask,mask: v4)",
+    );
+    let refusal = inspect(&t, &simple, false, &[]);
+    assert!(refusal.contains("overwritten register"), "{refusal}");
+    let fresh = simple
+        .replace(
+            "\t\tlet reusable mask=",
+            "\trefresh:\n\t\tlet reusable mask=",
+        )
+        .replace("b.hs Lbig", "b.hs refresh");
+    inspect(&t, &fresh, true, &[]);
+    // The first output of a pair is an eligible producer. Neither
+    // destination can stand in for an input.
+    let pair = body.replace("ldp q0, q1", "let data=ldp q0, q1");
+    assert!(
+        inspect(&t, &pair.replace("stp q0, q1", "stp data, q1"), false, &[])
+            .contains("overwritten register")
+    );
+    let immediate = body.replace(
+        "ldp w9, w10, [x0, #32]",
+        "let value=ldp w9, w10, [x0, #32]\n\t\tadd w9,value,#0",
+    );
+    inspect(&t, &immediate, true, &[]);
+    for bad in ["ldp data, q3", "ldp q2, data"] {
+        assert!(
+            inspect(&t, &pair.replace("ldp q2, q3", bad), false, &[]).contains("explicit input")
+        );
+    }
+    let words = body
+        .replace("ldp w9, w10, [x0, #32]", "let val=ldp w9, w10, [x0, #32]")
+        .replace("stp w9, w10, [x3, #32]", "stp val, w10, [x3, #32]");
+    // The prefix edits the loaded value before the store.
+    assert!(inspect(&t, &words, false, &[]).contains("overwritten register"));
+    let lanes = body
+        .replace(
+            "trn1 v0.4s, v0.4s, v4.4s",
+            "let packed=trn1 v0.4s,v0.4s,v4.4s",
+        )
+        .replace("add v0.4s, v0.4s, v4.4s", "add v0.4s,packed.4s,v4.4s");
+    inspect(&t, &lanes, true, &[]);
+    let search = include_str!("hit-inline.lsrm");
+    let lost = search.replace("let stop=ldur", "ldur");
+    assert!(inspect(&t, &lost, false, &[]).contains("unknown register argument stop"));
+    let stale = search.replace("br jump,", "mov x10,x10\n\t\tbr jump,");
+    let log = inspect(&t, &stale, false, &[]);
+    assert!(log.contains("overwritten register"), "{log}");
 }

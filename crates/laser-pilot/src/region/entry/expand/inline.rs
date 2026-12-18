@@ -5,12 +5,15 @@ use expr::Constants;
 use std::collections::{BTreeMap, BTreeSet};
 
 mod effect;
+mod operand;
 mod result;
 use effect::{Flags, Frame};
 pub use effect::{FrameCheck, Site, Use};
+pub(in super::super) use operand::Direct;
+pub(super) use operand::Operands;
 pub use result::Connection;
 pub(super) use result::Results;
-use result::{Action, action};
+pub(super) use result::{Action, action};
 pub(in super::super) use result::{check as check_results, layout};
 
 #[derive(Clone, Copy, PartialEq)]
@@ -46,7 +49,7 @@ struct Param<'a> {
     mode: Mode,
     class: &'a str,
 }
-struct Helper<'a> {
+pub(super) struct Helper<'a> {
     line: usize,
     params: Vec<Param<'a>>,
     flags: Flags,
@@ -57,7 +60,7 @@ struct Helper<'a> {
 
 #[derive(Default)]
 pub(super) struct Helpers<'a> {
-    defs: BTreeMap<&'a str, Helper<'a>>,
+    pub(super) defs: BTreeMap<&'a str, Helper<'a>>,
     used: BTreeSet<usize>,
 }
 
@@ -86,7 +89,13 @@ impl<'a> Output<'a> {
             .ok_or("excessive machine expansion work")?;
         Ok(())
     }
-    pub fn push(&mut self, line: usize, text: String, at: Option<(&'a str, u32)>) -> Result<()> {
+    pub fn push(
+        &mut self,
+        line: usize,
+        text: String,
+        at: Option<(&'a str, u32)>,
+        direct: Direct<'a>,
+    ) -> Result<()> {
         if !text.ends_with(':') && !text.starts_with("align ") {
             self.instructions = self
                 .instructions
@@ -102,13 +111,10 @@ impl<'a> Output<'a> {
             text,
             at,
             calls: vec![],
+            direct,
         });
         Ok(())
     }
-}
-
-pub(super) fn invocation(text: &str) -> bool {
-    text.starts_with("let ") || called(text).is_some()
 }
 
 pub(super) fn called(text: &str) -> Option<&str> {
@@ -203,11 +209,11 @@ impl<'a> Helpers<'a> {
                         row.line
                     ));
                 }
-            } else if matches!(statement, Action::Instruction)
+            } else if let Action::Instruction(text, _) = statement
                 && !row.text.starts_with("comptime if ")
                 && row.text != "else:"
             {
-                let op = row.text.split_whitespace().next().unwrap_or("");
+                let op = text.split_whitespace().next().unwrap_or("");
                 if row.text.contains(':')
                     || !identifier(op)
                     || matches!(
@@ -287,10 +293,10 @@ impl<'a> Expansion<'_, 'a> {
                 results.check_name(key, regs, values, self.defs)?;
                 return results.view(key, base);
             }
-            Action::Instruction => return Err("expected inline call".into()),
+            Action::Instruction(..) => return Err("expected inline call".into()),
         };
-        if let Some((key, _)) = capture {
-            results.check_name(key, regs, values, self.defs)?;
+        if let Some(c) = &capture {
+            results.check_name(c.name, regs, values, self.defs)?;
         }
         let def = self
             .defs
@@ -307,8 +313,15 @@ impl<'a> Expansion<'_, 'a> {
         self.out.charge(def.cost + call.text.len())?;
         self.used.insert(def.line);
         let mut connections = Vec::new();
-        let (local, constants, frame) =
-            def.bind(args, regs, values, depth == 0, results, &mut connections)?;
+        let (local, constants, frame) = def.bind(
+            args,
+            regs,
+            values,
+            depth == 0,
+            results,
+            &mut connections,
+            call.line,
+        )?;
         let mut inner = Results::default();
         let start = self.out.lines.len();
         let mut tail = def.body.as_slice();
@@ -327,11 +340,22 @@ impl<'a> Expansion<'_, 'a> {
             };
             for row in selected {
                 self.used.insert(row.line);
-                let result = if invocation(row.text) {
-                    self.call(row, &local, &constants, &mut inner, depth + 1)
+                let result = if let Action::Instruction(s, capture) = action(row.text)? {
+                    let mut operands = Operands::new(s, row.line, &mut inner);
+                    let text = instruction(s, &local, &constants, &mut operands)
+                        .map_err(|e| format!("in {name} at line {}: {e}", row.line))?;
+                    let direct = operands.finish(
+                        capture,
+                        s,
+                        &local,
+                        &constants,
+                        self.defs,
+                        false,
+                        self.out.lines.len(),
+                    )?;
+                    self.out.push(row.line, text, self.at, direct)
                 } else {
-                    instruction(row.text, &local, &constants)
-                        .and_then(|text| self.out.push(row.line, text, self.at))
+                    self.call(row, &local, &constants, &mut inner, depth + 1)
                 };
                 result.map_err(|e| format!("in {name} at line {}: {e}", row.line))?;
             }
@@ -341,8 +365,8 @@ impl<'a> Expansion<'_, 'a> {
         if n == 0 {
             return Err(format!("inline {name} emitted no instructions"));
         }
-        if let Some((key, field)) = capture {
-            results.capture(key, field, def, &local, call.line, self.out.lines.len() - 1)?;
+        if let Some(c) = capture {
+            results.capture(c, def, &local, call.line, self.out.lines.len() - 1)?;
         }
         for (i, row) in self.out.lines[start..].iter_mut().enumerate() {
             row.calls.push(Site {
@@ -368,6 +392,7 @@ impl<'a> Helper<'a> {
         top: bool,
         results: &mut Results<'a>,
         connections: &mut Vec<Connection<'a>>,
+        line: usize,
     ) -> Result<(Bindings<'a>, Constants<'a>, Frame)> {
         let mut frame = Frame::new(self.flags);
         let mut local = Bindings::new();
@@ -394,11 +419,17 @@ impl<'a> Helper<'a> {
             if p.class == "const" {
                 constants.insert(p.name, expr::constant(arg, values)?);
             } else {
-                let dep = results.take(arg, p.name)?;
+                let dep = results.take(arg, p.name, line)?;
+                let indexed = if top {
+                    operand::indexed(arg, values)?
+                } else {
+                    None
+                };
                 let r = dep
                     .as_ref()
                     .map(|d| d.register)
                     .or_else(|| regs.get(arg).copied())
+                    .or(indexed)
                     .or_else(|| top.then_some(arg))
                     .ok_or_else(|| format!("unknown register argument {arg}"))?;
                 let (vector, index) =
@@ -425,7 +456,12 @@ impl<'a> Helper<'a> {
 
 // Parse operand tokens after reducing immediates in the closed constant
 // environment. Width suffixes, condition codes and zero are not bindings.
-fn instruction(text: &str, regs: &Bindings, values: &Constants) -> Result<String> {
+fn instruction(
+    text: &str,
+    regs: &Bindings,
+    values: &Constants,
+    operands: &mut Operands,
+) -> Result<String> {
     let text = expr::resolve_with(text, None, &Default::default(), Some(values))?;
     let Some((op, args)) = text.split_once(char::is_whitespace) else {
         return Ok(text);
@@ -459,16 +495,19 @@ fn instruction(text: &str, regs: &Bindings, values: &Constants) -> Result<String
                     | "lsl"
                     | "lsr"
                     | "uxtw"
-                    | "xzr"
-                    | "wzr"
             )
             || out.ends_with('[') && token.bytes().all(|b| b.is_ascii_digit())
         {
             out.push_str(token);
         } else {
             let (key, suffix) = token.split_at(token.find('.').unwrap_or(token.len()));
-            let reg = regs
-                .get(key)
+            let reg = operands
+                .resolve(
+                    key,
+                    regs.get(key)
+                        .copied()
+                        .or_else(|| matches!(key, "xzr" | "wzr").then_some(key)),
+                )?
                 .ok_or_else(|| format!("unbound inline operand {key}"))?;
             out.push_str(reg);
             out.push_str(suffix);

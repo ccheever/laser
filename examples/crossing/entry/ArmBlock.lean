@@ -32,7 +32,17 @@ inductive Addr where
   deriving DecidableEq
 
 inductive Action where
+  | nop
+  | copyWide (d a : Nat)
+  | loadWW (d e a : Nat) (off : Addr)
+  | longPairs (d a : Nat)
+  | addDouble (d a b : Nat)
+  | sumDouble (d a : Nat)
+  | lowDouble (d a : Nat)
+  | dupLast (d a : Nat)
   | mov (d n : Nat)
+  | keepWord (d : Nat) (high : Bool) (imm : Nat)
+  | insertDouble (d a : Nat) (high : Bool)
   | copy (d a : Nat)
   | clz (d a : Nat)
   | shr (d a b : Nat)
@@ -66,6 +76,7 @@ inductive Op where
   | branch (cond : Cond) (to : Nat)
   | zero (r to : Nat)
   | nonzero (r to : Nat)
+  | pairStoreW (d e a : Nat) (off : Addr)
   | pairStore (d e a : Nat) (off : Addr)
   | indirect (r : Nat)
   | ret
@@ -92,7 +103,13 @@ private def scalarOp (w d a b c imm v u : Nat) : Option Op := do
   guard (d < 18)
   if w &&& 0x9f000000 == 0x10000000 then
     return .act (.adr d (signed 21 1 (4*(w/32%2^19) + w/2^29%4)))
-  let k := (w/32%65536) * 2^(16*(w/2^21%2))
+  let k := (w/32%65536) * 2^(16*(w/2^21%4))
+  -- @ref LLP 0049.019.005#prove-the-mask — MOVN X
+  -- and MOVK W have different width, shift and read obligations.
+  if w &&& 0xff800000 == 0x92800000 then
+    return .act (.mov d (18446744073709551615-k))
+  if w &&& 0xffc00000 == 0x72800000 then
+    return .act (.keepWord d (w/2^21%2 == 1) (w/32%65536))
   if w &&& 0xffc00000 == 0x52800000 then return .act (.mov d k)
   if w &&& 0xffc00000 == 0x12800000 then return .act (.mov d (4294967295-k))
   if w &&& 0xffe0ffe0 == 0x2a0003e0 && b < 18 then return .act (.copy d b)
@@ -134,6 +151,16 @@ def decode (pc w : Nat) : Option Op := do
   let b := w/65536%32
   let c := w/4096%16
   let imm := w/1024%4096
+  -- @ref LLP 0049.019.005#prove-the-mask — close the mask's
+  -- interval under the other scalar, pair and NEON operations.
+  if w == 0xd503201f then return .act .nop
+  if w &&& 0xffe0ffe0 == 0xaa0003e0 && d < 18 && b < 18 then return .act (.copyWide d b)
+  let second := w/1024%32
+  if d < 18 && second < 18 && a < 18 then
+    let off := signed 7 4 (w/32768%128)
+    if w &&& 0xffc00000 == 0x29400000 && d != second then
+      return .act (.loadWW d second a off)
+    if w &&& 0xffc00000 == 0x29000000 then return .pairStoreW d second a off
   if w == 0xd65f03c0 then return .ret
   if w/2^26 == 5 then return .jump (← relative pc 26 (w%2^26))
   if w &&& 0xff000010 == 0x54000000 then
@@ -159,9 +186,17 @@ def decode (pc w : Nat) : Option Op := do
     if v == 0x6ea03c00 then return .act (.vectorCmp true d a b)
     if v == 0x4e802800 then return .act (.transposeEven d a b)
     if v == 0x4e000000 then return .act (.table d a b)
+    if v == 0x4ee08400 then return .act (.addDouble d a b)
     if v == 0x4ea08400 then return .act (.vectorAdd d a b)
   let u := w &&& 0xfffffc00
+  if vector d && vector a then
+    if u == 0x6ea02800 then return .act (.longPairs d a)
+    if u == 0x5ef1b800 then return .act (.sumDouble d a)
+    if u == 0x4e1c0400 then return .act (.dupLast d a)
+  if u == 0x9e660000 && d < 18 && vector a then return .act (.lowDouble d a)
   if u == 0x4eb1b800 && vector d && vector a then return .act (.sum d a)
+  if (u == 0x4e081c00 || u == 0x4e181c00) && vector d && a < 18 then
+    return .act (.insertDouble d a (u == 0x4e181c00))
   if u == 0x4e040c00 && vector d && a < 18 then return .act (.dup d a)
   if u == 0x1e260000 && d < 18 && vector a then return .act (.lowLane d a)
   if vector d && a < 18 then
@@ -199,6 +234,11 @@ def Vec.lookup (v indices : Vec) :=
   let lane := fun i => byteAt i + 256 * byteAt (i+1) +
     65536 * byteAt (i+2) + 16777216 * byteAt (i+3)
   Vec.mk (lane 0) (lane 4) (lane 8) (lane 12)
+
+def Vec.lo64 (v : Vec) := W v.a + W v.b * 4294967296
+def Vec.hi64 (v : Vec) := W v.c + W v.d * 4294967296
+def Vec.pair64 (x y : Nat) : Vec :=
+  ⟨W x,W (x/4294967296),W y,W (y/4294967296)⟩
 
 def Vec.sum (v : Vec) := W (v.a + v.b + v.c + v.d)
 
@@ -258,7 +298,34 @@ def compareLane (equal : Bool) (a b : Nat) :=
 def leading (n : Nat) := if n = 0 then 32 else 31 - n.log2
 
 def exec (e : Env) (pc : Nat) (s : State) : Action → Option State
+  | .nop => some s
+  | .copyWide d a => some (s.set d (X (s.r a)))
+  | .loadWW d b a off => do
+    let p := off.get s (s.r a)
+    return (s.set d (← e.load s p)).set b (← e.load s (p+4))
+  | .longPairs d a =>
+    let v := s.v a
+    some (s.vec d (Vec.pair64 (W v.a + W v.b) (W v.c + W v.d)))
+  | .addDouble d a b =>
+    let v := s.v a
+    let u := s.v b
+    some (s.vec d (Vec.pair64 (v.lo64+u.lo64) (v.hi64+u.hi64)))
+  | .sumDouble d a =>
+    let v := s.v a
+    some (s.vec d (Vec.pair64 (v.lo64+v.hi64) 0))
+  | .lowDouble d a => some (s.set d (s.v a).lo64)
+  | .dupLast d a =>
+    let k := W (s.v a).d
+    some (s.vec d ⟨k,k,k,k⟩)
   | .mov d k => some (s.set d k)
+  | .keepWord d high imm =>
+    let x := s.low d
+    some (s.set d (if high then 65536*imm + x%65536 else 65536*(x/65536) + imm))
+  | .insertDouble d a high =>
+    let old := s.v d
+    let lo := W (s.r a)
+    let hi := W (s.r a / 4294967296)
+    some (s.vec d (if high then ⟨old.a,old.b,lo,hi⟩ else ⟨lo,hi,old.c,old.d⟩))
   | .copy d a => some (s.set d (s.low a))
   | .clz d a => some (s.set d (leading (s.low a)))
   | .shr d a b => some (s.set d (s.low a / 2^(s.low b % 32)))
@@ -305,7 +372,7 @@ def next (e : Env) (pc : Nat) (s : State) : Op → Option (Nat × State)
   | .branch c d => some (if s.f.test c then d else pc+1,s)
   | .zero a d => some (if s.low a == 0 then d else pc+1,s)
   | .nonzero a d => some (if s.low a = 0 then pc+1 else d,s)
-  | .pairStore .. => none
+  | .pairStoreW .. | .pairStore .. => none
   | .indirect a => do
     let off := X (s.r a + 18446744073709551616 - e.origin)
     guard (off%4 == 0)

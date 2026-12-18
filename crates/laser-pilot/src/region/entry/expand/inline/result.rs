@@ -3,37 +3,57 @@
 use super::{Bindings, Constants, Helper, Line, Mode, Result, called, name_ok, register};
 use std::collections::BTreeMap;
 
-pub(super) enum Action<'a> {
-    Call(&'a str, &'a str, Option<(&'a str, &'a str)>),
-    View(&'a str, &'a str),
-    Instruction,
+pub(in super::super) struct Capture<'a> {
+    pub name: &'a str,
+    pub field: &'a str,
+    pub reusable: bool,
 }
 
-pub(super) fn action(text: &str) -> Result<Action<'_>> {
-    let (expr, capture) = if let Some(binding) = text.strip_prefix("let ") {
-        let (name, rhs) = binding
-            .split_once('=')
-            .ok_or("expected let result=call(...).field")?;
-        let name = name.trim();
-        let (base, field) = rhs
-            .trim()
+pub(in super::super) enum Action<'a> {
+    Call(&'a str, &'a str, Option<Capture<'a>>),
+    View(&'a str, &'a str),
+    Instruction(&'a str, Option<&'a str>),
+}
+
+pub(in super::super) fn action(text: &str) -> Result<Action<'_>> {
+    let Some(binding) = text.strip_prefix("let ") else {
+        return match called(text) {
+            Some(name) => Ok(Action::Call(name, super::arguments(name, text)?, None)),
+            None => Ok(Action::Instruction(text, None)),
+        };
+    };
+    let (key, rhs) = binding
+        .split_once('=')
+        .ok_or("expected let result=instruction or call(...).field")?;
+    let key = key.trim();
+    let reusable = key.starts_with("reusable ");
+    let key = key.strip_prefix("reusable ").unwrap_or(key).trim_start();
+    let rhs = rhs.trim();
+    // Only a call has a trailing field. Dots on ISA operands stay intact.
+    if let Some(name) = called(rhs) {
+        let (expr, field) = rhs
             .rsplit_once('.')
             .ok_or("expected inline result projection")?;
-        let (base, field) = (base.trim_end(), field.trim_start());
-        if field == "w" && called(base).is_none() {
-            return Ok(Action::View(name, base));
-        }
-        (base, Some((name, field)))
-    } else {
-        (text, None)
-    };
-    if let Some(name) = called(expr) {
-        return Ok(Action::Call(name, super::arguments(name, expr)?, capture));
+        let capture = Capture {
+            name: key,
+            field: field.trim_start(),
+            reusable,
+        };
+        return Ok(Action::Call(
+            name,
+            super::arguments(name, expr.trim_end())?,
+            Some(capture),
+        ));
     }
-    if capture.is_some() {
-        return Err("expected inline call result".into());
+    if reusable {
+        return Err("reusable requires an inline out result".into());
     }
-    Ok(Action::Instruction)
+    if let Some(base) = rhs.strip_suffix(".w")
+        && super::identifier(base.trim_end())
+    {
+        return Ok(Action::View(key, base.trim_end()));
+    }
+    Ok(Action::Instruction(rhs, Some(key)))
 }
 
 #[derive(Clone, Copy)]
@@ -44,19 +64,31 @@ pub struct Connection<'a> {
     pub parameter: &'a str,
     pub producer: usize,
     pub call: usize,
-    slot: u128,
+    pub reusable: bool,
+    pub(super) slot: u128,
 }
 
 struct ResultName<'a> {
     origin: Connection<'a>,
     consumed: bool,
     viewed: bool,
+    local: bool,
 }
 
 #[derive(Default)]
-pub(in super::super) struct Results<'a>(BTreeMap<&'a str, ResultName<'a>>);
+struct Iteration<'a> {
+    number: usize,
+    locals: Vec<&'a str>,
+    imports: BTreeMap<&'a str, (usize, &'a str, usize)>,
+}
+
+#[derive(Default)]
+pub(in super::super) struct Results<'a>(BTreeMap<&'a str, ResultName<'a>>, Option<Iteration<'a>>);
 
 impl<'a> Results<'a> {
+    pub fn has(&self, key: &str) -> bool {
+        self.0.contains_key(key)
+    }
     pub fn finish(&self) -> Result<()> {
         if let Some((name, r)) = self.0.iter().find(|(_, r)| !r.consumed) {
             return Err(format!(
@@ -85,42 +117,83 @@ impl<'a> Results<'a> {
         }
         Ok(())
     }
+    pub fn begin_iteration(&mut self, number: usize) {
+        self.1.get_or_insert_with(Iteration::default).number = number;
+    }
+    pub fn end_iteration(&mut self, last: bool) -> Result<()> {
+        let Some(iter) = self.1.as_mut() else {
+            return Err("missing iteration".into());
+        };
+        for key in iter.locals.drain(..) {
+            if !self.0.remove(key).is_some_and(|r| r.consumed) {
+                return Err(format!("unused inline result {key}"));
+            }
+        }
+        for (key, (_, _, count)) in &iter.imports {
+            if *count != iter.number + 1 {
+                return Err(format!("missing expanded use of reusable result {key}"));
+            }
+        }
+        if last {
+            self.1 = None;
+        }
+        Ok(())
+    }
+    fn insert(&mut self, origin: Connection<'a>) {
+        if let Some(iter) = &mut self.1 {
+            iter.locals.push(origin.name)
+        }
+        self.0.insert(
+            origin.name,
+            ResultName {
+                origin,
+                consumed: false,
+                viewed: false,
+                local: self.1.is_some(),
+            },
+        );
+    }
     pub(super) fn capture(
         &mut self,
-        name: &'a str,
-        field: &'a str,
+        c: Capture<'a>,
         def: &Helper,
         local: &Bindings<'a>,
         call: usize,
         producer: usize,
     ) -> Result<()> {
-        if !def
-            .params
-            .iter()
-            .any(|p| p.name == field && matches!(p.mode, Mode::Edit | Mode::Out))
-        {
-            return Err(format!("expected edit or out result, found {field}"));
+        if !def.params.iter().any(|p| {
+            p.name == c.field
+                && matches!(p.mode, Mode::Edit | Mode::Out)
+                && (!c.reusable || p.mode == Mode::Out)
+        }) {
+            return Err(if c.reusable {
+                "reusable requires an inline out result".into()
+            } else {
+                format!("expected edit or out result, found {}", c.field)
+            });
         }
-        let reg = local[field];
+        let reg = local[c.field];
+        self.define(c, reg, call, producer)
+    }
+    pub(super) fn define(
+        &mut self,
+        c: Capture<'a>,
+        reg: &'a str,
+        call: usize,
+        producer: usize,
+    ) -> Result<()> {
         let (vector, index) = register(reg).ok_or("invalid result register")?;
         let slot = 1u128 << (index + if vector { 32 } else { 0 });
-        let origin = Connection {
-            name,
-            field,
+        self.insert(Connection {
+            name: c.name,
+            field: c.field,
             register: reg,
             parameter: "",
             producer,
             call,
             slot,
-        };
-        self.0.insert(
-            name,
-            ResultName {
-                origin,
-                consumed: false,
-                viewed: false,
-            },
-        );
+            reusable: c.reusable,
+        });
         Ok(())
     }
     fn available(&mut self, key: &str) -> Result<&mut ResultName<'a>> {
@@ -128,6 +201,9 @@ impl<'a> Results<'a> {
             .0
             .get_mut(key)
             .ok_or_else(|| format!("unknown inline result {key}"))?;
+        if self.1.is_some() && !value.local {
+            return Err("an inline view must be declared in the producer's scope".into());
+        }
         if value.consumed {
             return Err(format!("inline result {key} already consumed"));
         }
@@ -139,6 +215,9 @@ impl<'a> Results<'a> {
             "w14", "w15", "w16", "w17",
         ];
         let source = self.available(base)?;
+        if source.origin.reusable {
+            return Err("reusable results require the original register class".into());
+        }
         if source.viewed || !source.origin.register.starts_with('x') {
             return Err(format!("expected an unviewed x result for {base}.w"));
         }
@@ -151,21 +230,39 @@ impl<'a> Results<'a> {
             register,
             ..source.origin
         };
-        self.0.insert(
-            name,
-            ResultName {
-                origin,
-                consumed: false,
-                viewed: false,
-            },
-        );
+        self.insert(origin);
         Ok(())
     }
-    pub(super) fn take(&mut self, key: &str, parameter: &'a str) -> Result<Option<Connection<'a>>> {
-        if !self.0.contains_key(key) {
+    // One source site, once per expansion. A late first use, omitted
+    // iteration or second syntactic occurrence cannot hide in the loop.
+    pub(super) fn take(
+        &mut self,
+        key: &str,
+        parameter: &'a str,
+        line: usize,
+    ) -> Result<Option<Connection<'a>>> {
+        let Some(value) = self.0.get_mut(key) else {
             return Ok(None);
+        };
+        if let Some(iter) = &mut self.1
+            && !value.local
+        {
+            if !value.origin.reusable {
+                return Err(format!("result {key} is not reusable in comptime for"));
+            }
+            let expected = iter
+                .imports
+                .entry(value.origin.name)
+                .or_insert((line, parameter, 0));
+            if *expected != (line, parameter, iter.number) || (iter.number == 0 && value.consumed) {
+                return Err(format!(
+                    "expected one use of reusable result {key} in every iteration"
+                ));
+            }
+            expected.2 += 1;
+        } else if value.consumed {
+            return Err(format!("inline result {key} already consumed"));
         }
-        let value = self.available(key)?;
         value.consumed = true;
         Ok(Some(Connection {
             parameter,
@@ -178,6 +275,11 @@ impl<'a> Results<'a> {
 // of instructions. Labels can name their first word only. Convert the
 // expansion's raw row numbers to word positions once layout is known.
 pub(in super::super::super) fn layout(row: &mut Line, positions: &[usize]) -> Result<()> {
+    for dep in &mut row.direct.inputs {
+        dep.producer = *positions
+            .get(dep.producer)
+            .ok_or("invalid instruction result position")?;
+    }
     for site in &mut row.calls {
         for dep in &mut site.connections {
             dep.producer = *positions
@@ -192,10 +294,7 @@ pub(in super::super::super) fn check<'a>(
     rows: &[Line],
     graph: impl Iterator<Item = (u128, &'a [usize])>,
 ) -> Result<()> {
-    if !rows
-        .iter()
-        .any(|r| r.calls.iter().any(|c| !c.connections.is_empty()))
-    {
+    if !rows.iter().any(|r| r.connections().next().is_some()) {
         return Ok(());
     }
     check_edges(rows, graph, 1_048_576)
@@ -228,7 +327,7 @@ pub(super) fn check_edges<'a>(
     let mut generation = 0;
     let mut pending = Vec::new();
     for (pc, row) in rows.iter().enumerate() {
-        for dep in row.calls.iter().flat_map(|c| &c.connections) {
+        for dep in row.connections() {
             generation += 1;
             pending.push(pc);
             while let Some(next) = pending.pop() {
@@ -246,7 +345,7 @@ pub(super) fn check_edges<'a>(
                     if pred == dep.producer {
                         continue;
                     }
-                    if pred == pc {
+                    if pred == pc && !dep.reusable {
                         return Err(fail(pred, "repeated consumer"));
                     }
                     if writes[pred] & dep.slot != 0 {

@@ -32,7 +32,7 @@ def query(laser, fn, image=None, *, helpers=False):
     return row
 
 
-def build(root, laser, *, helpers=False):
+def build(root, laser, *, helpers=False, exchange=False):
     root.mkdir()
     cc = ["clang", "-O3", "-mcpu=native"]
     rust = ["rustc", "-O", "-C", "target-cpu=native", "-C", "panic=abort",
@@ -81,6 +81,8 @@ def build(root, laser, *, helpers=False):
         p.write_text(src)
         run(*cc, "-c", p, "-o", root/(name+".o"))
     objects = [root/(s+".o") for s in ("whole", "neon", "rain", "gold", "rustasm")]
+    if exchange:
+        objects[0], objects[3] = objects[3], objects[0]
     evidence = {}
     for layout in LAYOUTS:
         exe = root/layout
@@ -104,8 +106,8 @@ def build(root, laser, *, helpers=False):
     print(run(root/"verify", "check"), flush=True)
 
 
-def measure(root):
-    rng = random.Random(155)
+def measure(root, seed=155):
+    rng = random.Random(seed)
     with gzip.open(root/"paired.csv.gz", "xt") as f:
         print("session,layout,trial,seed,n,full,pass,arm,reps,ns", file=f)
         for s in range(8):
@@ -117,6 +119,26 @@ def measure(root):
                     for line in lines:
                         print(s, layout, t, seed, line, sep=",", file=f)
             print("session",s,flush=True)
+
+
+# @ref LLP 0049.019.005#measure-placement — the same two functions
+# can be linked at each other's addresses without touching any other arm.
+def exchange(root, laser, *, reverse=False):
+    root.mkdir()
+    a, b = root/"original", root/"swapped"
+    build(a, laser, helpers=True)
+    build(b, laser, helpers=True, exchange=True)
+    original, swapped = [json.loads((p/"linked.json").read_text()) for p in (a,b)]
+    for layout in LAYOUTS:
+        expected = original[layout]["addresses"].copy()
+        for fn in OPS:
+            k, asm = "_whole_"+fn, "_gold_"+fn
+            expected[k], expected[asm] = expected[asm], expected[k]
+        assert swapped[layout]["addresses"] == expected, layout
+    for path in ((b,a) if reverse else (a,b)):
+        print(path.name, flush=True)
+        measure(path, 166)
+        report(path/"paired.csv.gz")
 
 
 def report(path):
@@ -179,11 +201,14 @@ if __name__ == "__main__":
         sys.exit("assertions required")
     if len(sys.argv)==1:
         report(HERE/"paired.csv.gz")
+    elif len(sys.argv)==4 and sys.argv[3] in ("--exchange","--exchange-reverse"):
+        exchange(Path(sys.argv[2]).resolve(), Path(sys.argv[1]).resolve(),
+                 reverse=sys.argv[3]=="--exchange-reverse")
     elif len(sys.argv)==4 and sys.argv[3]=="--refusals":
         refusals(Path(sys.argv[2]).resolve(), Path(sys.argv[1]).resolve())
     else:
         if len(sys.argv) != 3 and not (len(sys.argv) == 4 and sys.argv[3] == "--helpers"):
-            sys.exit("expected LASER DIRECTORY [--helpers | --refusals]")
+            sys.exit("expected LASER DIRECTORY [--helpers | --refusals | --exchange | --exchange-reverse]")
         out=Path(sys.argv[2]).resolve()
         build(out, Path(sys.argv[1]).resolve(), helpers=len(sys.argv)==4)
         measure(out)

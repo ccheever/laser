@@ -143,13 +143,53 @@ fn inline_prefix_carries_the_first_result_and_rejects_a_stale_caller() {
         log.contains("'Line.Inline.broadcast' depends on axioms"),
         "{log}"
     );
+    // @ref LLP 0049.019.005#revision-for-direct-operands — stable
+    // registers alone cannot establish the bytes of a mask.
+    compile(&t, "Frame", include_str!("../../../entry/Frame.lean"));
+    let mask = include_str!("Mask.lean");
+    let checked = compile(&t, "Mask", mask);
+    for theorem in ["pattern", "scatter", "reuse"] {
+        assert!(
+            checked.contains(&format!("'Line.Mask.{theorem}' depends on axioms")),
+            "{checked}"
+        );
+    }
+    let wrong = body.replace("#0x0302", "#0x0303");
+    assert!(linked(&t, &wrong, false, &[]).contains("differs at word 13"));
+    link(&t, &CONTROL.replace("#0x0302", "#0x0303"));
+    compile(&t, "Image", &linked(&t, &wrong, true, &[]));
+    let refusal = lean(&t, "Mask", mask, false);
+    assert!(
+        refusal.contains("decide") && refusal.contains("false"),
+        "{refusal}"
+    );
+    link(&t, CONTROL);
+    // Even with the explicit connection removed, the decoded frame
+    // proof refuses a clobber after the final table use on a backedge.
+    let clobber = body
+        .replace("let reusable mask=pattern", "pattern")
+        .replace("out mask: v31).mask", "out mask: v31)")
+        .replace("v[i],mask: mask", "v[i],mask: v31")
+        .replace("dup v7.4s, v2.s[3]", "dup v31.4s, v2.s[3]");
+    assert!(linked(&t, &clobber, false, &[]).contains("differs at word 73"));
+    link(
+        &t,
+        &CONTROL.replace("dup v7.4s, v2.s[3]", "dup v31.4s, v2.s[3]"),
+    );
+    compile(&t, "Image", &linked(&t, &clobber, true, &[]));
+    let refusal = lean(&t, "Mask", mask, false);
+    assert!(
+        refusal.contains("decide") && refusal.contains("false"),
+        "{refusal}"
+    );
+    link(&t, CONTROL);
     let raw = body
         .replace("let half=prefix", "prefix")
         .replace("x12).d\n\t\tlet bias=half.w", "x12)")
         .replace("prior: half", "prior: x12")
-        .replace("width: bias", "width: w12");
+        .replace("dup v28.4s,bias", "dup v28.4s,w12");
     assert_eq!(actual, linked(&t, &raw, true, &[]));
-    let vector = raw.replace("width: w12", "width: w8");
+    let vector = raw.replace("dup v28.4s,w12", "dup v28.4s,w8");
     assert!(linked(&t, &vector, false, &[]).contains("differs at word 69"));
     link(&t, &CONTROL.replace("dup v28.4s, w12", "dup v28.4s, w8"));
     prepare(&linked(&t, &vector, true, &[]));

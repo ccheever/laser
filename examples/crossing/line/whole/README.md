@@ -132,8 +132,9 @@ for another. A raw call can still make this mistake.
 
 ## Pass a particular helper result
 
-Use `let` to name one `edit` or `out` at the end of a call.
-Pass it to a later helper in the same scope. In [fit](fit-inline.lsrm)
+Use `let` to name one `edit` or `out` at the end of a call, or
+the first destination of an instruction. Use that name as a
+helper argument or an explicit input register in the same scope. In [fit](fit-inline.lsrm)
 both the next scalar group and a later SIMD broadcast need the
 first group's endpoint. Here are the relevant lines, with the
 limit check and independent vector work omitted.
@@ -142,34 +143,68 @@ limit check and independent vector work omitted.
 let half=prefix(edit start: x1,prior: x8,edit a: x9,edit b: x10,edit c: x11,edit d: x12).d
 let bias=half.w
 prefix(edit start: x4,prior: half,edit a: x13,edit b: x14,edit c: x15,edit d: x16)
-broadcast(out lanes: v28,width: bias)
+dup v28.4s,bias
 ```
 
 The producer chooses `x12`. The optional `.w` view names its
 low 32 bits as `w12`. Neither declaration inserts a move.
 Declare the view before passing the original. Each name needs
-exactly one argument, used before its first write. That actual
-cannot share a register with another argument. Replacing even
+one source use before the next write. A helper argument cannot
+share a register with another argument. Replacing even
 one of the two names above with a register leaves a missing use.
 
 An intervening write through either width invalidates a pending
 connection. Each path that reaches the consumer must have passed
 the producer since the last use. A path can skip the consumer.
-Use `bind` for a register you intend to read across iterations.
-An inline body or `comptime for` iteration has its own fresh
-result names. [Search](hit-inline.lsrm) uses one connection
-inside `halve` for each of the 17 generated steps.
+A `bind` names a physical register across writes. A `let` names
+a specific result. Neither destination of `ldp` can count as an
+input. Use a helper with a full `out` definition to name the
+second result or finish a partial write such as `movk`.
 
-`query entry --json` shows `connections` on the first word of the
-consuming call. `producer_exit` is the last word of the producing
-call, counted from zero. In fit, word 46 feeds 47 and 69.
+An inline body or `comptime for` iteration has fresh result names.
+[Search](hit-inline.lsrm) defines `stop` in the selected arm of
+`comptime if`. The following call to `choose` uses it once per
+generated step. At entry, `let jump=add ...` feeds
+`br jump,step[*],Lfound`. All 18 targets still need checking.
+
+`query entry --json` shows `connections` on each consuming
+instruction or the first word of a consuming call. `producer_exit`
+is the final word of the producer, counting from zero. In fit,
+word 46 feeds 47 and 69.
 [Broadcast](proof/Broadcast.lean) independently proves that the
 successful path broadcasts the exact first endpoint to all four
 lanes, given the bound on the two groups' sum. The connection
 check alone cannot establish that bound or detect a wrong algorithm.
 See [the trial](../../../../llp/0049.019.005-inline-machine-helpers.rfc.md#check-both-uses).
 
+## Keep one value across a loop
+
+In [fit](fit-inline.lsrm), name the mask once outside the runtime
+loop, then use it in a generated group inside that loop.
+
+```
+let reusable mask=pattern(out bytes: w1,out ones: x4,out mask: v31).mask
+...
+comptime for i in 4..<8:
+	scatter(edit sums: v[i],mask: mask)
+```
+
+Only a helper's `out` result can be `reusable`. Write one use.
+That use may repeat at runtime, and the compiler checks the path
+back to it. A write to any lane of `v31` on the way requires a
+fresh producer. If the use is inside a `comptime for`, it must
+expand once per iteration at the same source location. As a
+helper argument at entry, `v[i]` chooses a physical register by
+the current iteration. The ordinary class, overlap and reserved
+register checks apply to each expansion.
+
+Word 16 feeds words 60 through 63. [Mask](proof/Mask.lean) checks
+the value and four table results on a register trace through the
+linked loop. It assumes successful steps. It proves neither memory
+safety nor termination. See [the limits](../../../../llp/0049.019.005-inline-machine-helpers.rfc.md#prove-the-mask).
+
 ```sh
+cargo test --offline -p laser-cli --test outcomes inline_operands -- --nocapture
 cargo test --offline -p laser-cli --test outcomes inline_results -- --nocapture
 cargo test --offline -p laser-cli --test outcomes inline_prefix -- --nocapture
 cargo test --offline -p laser-cli --test outcomes inline_flags -- --nocapture
@@ -240,7 +275,14 @@ and check for skip notices. The tests require successful linked
 demand and rejection of unsupported build selection. To repeat
 the six-way comparison with the extracted helpers, run
 `python3 -B "$q/replay.py" "$laser" "$d/helpers" --helpers`
-with a fresh output directory.
+with a fresh output directory. To exchange the addresses of
+the two byte-identical entries with the handwritten control, run
+both orders in fresh directories.
+
+```sh
+python3 -B "$q/replay.py" "$laser" "$d/forward" --exchange
+python3 -B "$q/replay.py" "$laser" "$d/reverse" --exchange-reverse
+```
 
 ```sh
 cd examples/crossing/line/whole

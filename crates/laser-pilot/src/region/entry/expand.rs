@@ -11,9 +11,16 @@ pub(super) struct Line<'a> {
     pub text: String,
     pub at: Option<(&'a str, u32)>,
     pub calls: Vec<inline::Site<'a>>,
+    pub direct: inline::Direct<'a>,
 }
 
-impl Line<'_> {
+impl<'a> Line<'a> {
+    pub fn connections(&self) -> impl Iterator<Item = &Connection<'a>> {
+        self.direct
+            .inputs
+            .iter()
+            .chain(self.calls.iter().flat_map(|site| &site.connections))
+    }
     pub fn error(&self, e: &str) -> String {
         let mut message = format!("machine line {}", self.line);
         if let Some((name, k)) = self.at {
@@ -121,15 +128,15 @@ struct Raw<'a> {
     text: &'a str,
 }
 
-fn instruction(s: &str, map: &Bindings) -> String {
+fn instruction(s: &str, map: &Bindings, operands: &mut inline::Operands) -> Result<String> {
     let Some((op, args)) = s.split_once(char::is_whitespace) else {
-        return s.to_owned();
+        return Ok(s.to_owned());
     };
     // A branch label never occupies a register operand, even if its
     // spelling would otherwise match a binding. Keep layout expressions
     // in the label namespace and arrangement suffixes in the ISA.
     if op == "b" || op.starts_with("b.") || op == "align" {
-        return s.to_owned();
+        return Ok(s.to_owned());
     }
     let (mut rest, suffix) = if matches!(op, "adr" | "br" | "cbz" | "cbnz") {
         args.split_at(args.find(',').unwrap_or(args.len()))
@@ -145,7 +152,8 @@ fn instruction(s: &str, map: &Bindings) -> String {
                 .unwrap_or(rest.len());
             let (token, tail) = rest.split_at(n);
             if depth == 0 && !out.ends_with(['.', '#']) {
-                out.push_str(map.get(token).copied().unwrap_or(token));
+                let ordinary = map.get(token).copied().unwrap_or(token);
+                out.push_str(operands.resolve(token, Some(ordinary))?.unwrap_or(token));
             } else {
                 out.push_str(token);
             }
@@ -162,7 +170,7 @@ fn instruction(s: &str, map: &Bindings) -> String {
         }
     }
     out.push_str(suffix);
-    out
+    Ok(out)
 }
 
 // Both loop indices and helper constants use the same one-level suites.
@@ -245,17 +253,30 @@ impl<'a> Builder<'a> {
         at: Option<(&'a str, u32)>,
         results: &mut inline::Results<'a>,
     ) -> Result<()> {
-        let s = raw.text;
-        if inline::invocation(s) {
+        let inline::Action::Instruction(s, capture) = inline::action(raw.text)? else {
             return self
                 .helpers
                 .invoke(raw, results, at, &self.bindings, &mut self.output);
-        }
+        };
+        let mut operands = inline::Operands::new(s, raw.line, results);
         let index = |text: &str| {
             if let Some((var, n)) = at
                 && text.len() >= var.len() + 2
             {
-                text.replace(&format!("[{var}]"), &format!("[{n}]"))
+                // Only a label or a lane has a suffix [i]. A memory
+                // operand [p] is never an iteration substitution.
+                let pattern = format!("[{var}]");
+                let mut out = String::new();
+                let mut start = 0;
+                for (pos, _) in text.match_indices(&pattern) {
+                    if text[..pos].ends_with(|c: char| c.is_ascii_alphanumeric() || c == '_') {
+                        out.push_str(&text[start..pos]);
+                        out.push_str(&format!("[{n}]"));
+                        start = pos + pattern.len();
+                    }
+                }
+                out.push_str(&text[start..]);
+                out
             } else {
                 text.to_owned()
             }
@@ -281,12 +302,27 @@ impl<'a> Builder<'a> {
             if s.starts_with("bind ") || s.starts_with("comptime ") {
                 return Err("misplaced machine declaration".into());
             }
-            instruction(&index(s), &self.bindings)
+            instruction(&index(s), &self.bindings, &mut operands)?
         };
-        self.output.push(raw.line, text, at)
+        let constants = at.into_iter().map(|(v, k)| (v, i64::from(k))).collect();
+        let direct = operands.finish(
+            capture,
+            s,
+            &self.bindings,
+            &constants,
+            &self.helpers.defs,
+            true,
+            self.output.lines.len(),
+        )?;
+        self.output.push(raw.line, text, at, direct)
     }
 
-    fn repeat(&mut self, head: &'a str, body: &[Raw<'a>]) -> Result<()> {
+    fn repeat(
+        &mut self,
+        head: &'a str,
+        body: &[Raw<'a>],
+        results: &mut inline::Results<'a>,
+    ) -> Result<()> {
         let (var, range) = head
             .strip_suffix(':')
             .and_then(|s| s.split_once(" in "))
@@ -297,6 +333,7 @@ impl<'a> Builder<'a> {
         if !variable(var)
             || self.bindings.contains_key(var)
             || self.helpers.has(var)
+            || results.has(var)
             || body.is_empty()
         {
             return Err("empty comptime loop or invalid iteration name".into());
@@ -327,12 +364,12 @@ impl<'a> Builder<'a> {
         self.output.charge(cost.saturating_mul(count as usize))?;
         for i in 0..count {
             let k = if down { start - i } else { start + i };
-            let mut results = inline::Results::default();
+            results.begin_iteration(i as usize);
             let mut tail = body;
             while let [raw, rest @ ..] = tail {
                 tail = rest;
                 let mut emit = |this: &mut Self, r: &Raw<'a>| {
-                    this.emit(r, Some((var, k)), &mut results)
+                    this.emit(r, Some((var, k)), results)
                         .map_err(|e| format!("line {} ({var}={k}): {e}", r.line))
                 };
                 if let Some(test) = raw.text.strip_prefix("comptime if ") {
@@ -353,7 +390,9 @@ impl<'a> Builder<'a> {
                     emit(self, raw)?;
                 }
             }
-            results.finish().map_err(|e| format!("{var}={k}: {e}"))?;
+            results
+                .end_iteration(i + 1 == count)
+                .map_err(|e| format!("{var}={k}: {e}"))?;
         }
         Ok(())
     }
@@ -386,6 +425,7 @@ pub(super) fn prepare<'a>(
         r.text.starts_with("comptime ")
             || r.text.starts_with("bind ")
             || r.text.starts_with("inline ")
+            || r.text.starts_with("let ")
     });
     if structured {
         for r in &raw {
@@ -427,7 +467,7 @@ pub(super) fn prepare<'a>(
             let n = tail.iter().take_while(|x| x.indent > r.indent).count();
             let (body, following) = tail.split_at(n);
             tail = following;
-            b.repeat(head, body)
+            b.repeat(head, body, &mut results)
         } else {
             b.emit(r, None, &mut results)
         };

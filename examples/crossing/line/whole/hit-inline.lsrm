@@ -6,15 +6,13 @@ machine arm64 hit abi align 32:
 		clobber nzcv
 		cmp end,pos
 		csel base,next,base,ls
-	inline fn probe(base:x,out ptr:x,out last:w,k:const):
-		add ptr,base,#(4<<k)
-		comptime if k>12:
-			ldur last,[ptr,#-4]
-		else:
-			ldr last,[base,#((4<<k)-4)]
 	inline fn halve(edit base:x,out ptr:x,out last:w,pos:w,k:const):
 		clobber nzcv
-		let stop=probe(base: base,out ptr: ptr,out last: last,k: k).last
+		add ptr,base,#(4<<k)
+		comptime if k>12:
+			let stop=ldur last,[ptr,#-4]
+		else:
+			let stop=ldr last,[base,#((4<<k)-4)]
 		choose(edit base: base,next: ptr,end: stop,pos: pos)
 	entry:
 		cmp capacity,#256,lsl #12
@@ -33,11 +31,11 @@ machine arm64 hit abi align 32:
 		// Descend from a P-word window to eight words.
 		// A CLZ of 28 skips all steps. Each smaller value adds one.
 		adr target,Lfound-(28*stride(step,Lfound))
-		add target,target,x6,lsl #(log2(stride(step,Lfound)))
+		let jump=add target,target,x6,lsl #(log2(stride(step,Lfound)))
 		sub x5,line,#32
 		dup v0.4s,position
 		choose(edit base: line,next: next,end: end,pos: position)
-		br target,step[*],Lfound
+		br jump,step[*],Lfound
 	comptime for k in 19..>2:
 		step[k]:
 			halve(edit base: line,out ptr: next,out last: end,pos: position,k: k)
