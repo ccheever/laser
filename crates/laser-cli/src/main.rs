@@ -88,6 +88,12 @@ fn main() {
     }
     // @ref LLP 0046.025#revision — a subset is never a standalone
     // request and cannot be ignored by a different dispatch path.
+    if options.iter().any(|s| s.starts_with("--machine-entry"))
+        && (args[0] != "build" || !options.iter().any(|s| s == "--prove-asm"))
+    {
+        eprintln!("--machine-entry requires build --prove-asm");
+        process::exit(2);
+    }
     if options.iter().any(|s| s.starts_with("--fixed-view"))
         && (args[0] != "build" || !["--prove-asm", "--emit-caller", "--value-result"]
             .iter().all(|flag| options.iter().any(|s| s == flag)))
@@ -305,6 +311,7 @@ fn print_help() {
            laser build <file.lsrk> --release --emit-object-listing <new-dir> [--lean|--tier1-only] [--static-lib <lib.a>] [--emit-abi <dir>] [--json] (standalone native, requires llvm-objdump)\n\
            laser build <file.lsrk> --release --prefix-output <function> [--guard-ranges] [--inline-records] --emit-abi <dir> [--static-lib <lib.a>] [--json] (experimental checked output, Lean required)\n\
            laser build <file.lsrk> --release --inline-record <function> [--asm|--check-asm] --emit-abi <dir> [--static-lib <lib.a>] [--json] (experimental record hint)\n\
+           laser build <file.lsrk> --release --prove-asm --machine-entry FILE.lsrm [--require-linked-entries IMAGE] --emit-abi DIR --static-lib DIR/libNAME.a [--json] (experimental Darwin Arm64)\n\
            laser build <file.lsrk> --release (--prove-asm [--asm-only NAME[,NAME...] | --asm-for PUBLIC_OPERATION] [--emit-caller MODULE.FN[,MODULE.FN...] [--open-calls] [--fixed-view MODULE.FN=N[,...]] [--require-model-eq A=B[,C=D...] [--model-reference FILE.lsrk [--require-model-reference-id HEX]]]] [--require-loop-words CALLER=PROVIDER[+PROVIDER...][@N|@inner:N] [--unroll-loop MODULE.FN=WIDTH[+ACC] [--require-linked-fold zero=IMAGE|raw=IMAGE]]] | --portable-blocks) [--codegen-group MODULE,MODULE... [--group-no-builtins] [--inline-edge CALLER=CALLEE[,...] | --inline-edge value:CALLER=value:CALLEE[,...]]] [--value-result MODULE.FN[,MODULE.FN...] [--value-calls]] [--require-object-leaf MODULE.FN[,MODULE.FN...]] [--require-linked-entries IMAGE [--require-linked-call MODULE.FN=SYMBOL[,...]]] [--storage sibling.lsrk] [--inline-record <function>] --emit-abi <new-dir> --static-lib <new-dir/libNAME.a> [--json] (experimental Lean model, native Arm64)\n\
            laser build <entry.lsrk> --release --inline-record <import> --emit-abi <new-dir> --static-lib <new-dir/libNAME.a> [--lean] [--json] (experimental checked import)\n\
            laser build <file.lsrk> --release --inline-records --emit-abi <dir> [--static-lib <lib.a>] [--json] (experimental private loop hints, Lean required)\n\
@@ -368,6 +375,7 @@ pub(crate) fn first_positional(args: &[String]) -> Option<&str> {
                 | "--require-loop-words"
                 | "--unroll-loop"
                 | "--require-linked-fold"
+                | "--machine-entry"
                 | "--require-linked-entries"
                 | "--require-linked-call"
                 | "--inline-edge"

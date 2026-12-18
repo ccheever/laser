@@ -1,0 +1,14 @@
+machine arm64 deposit abi align 32:
+	clobber x0, x4
+	entry:
+		cbz w1, empty
+		ldr w4, [x0]
+		eor x4, x4, x2
+		str w4, [x0]
+		str w4, [x3]
+		mov x0, #0
+		ret
+	empty:
+		str w2, [x3]
+		mov x0, #0
+		ret

@@ -1,0 +1,183 @@
+//! @ref LLP 0049.019.001#evidence — one authored Darwin Arm64 definition.
+//! Keep the checked source, operands, object, library and selected image
+//! distinct. The Lean model never consults the assembler's disassembly.
+use super::{image, native, object_leaf};
+use crate::{
+    jstr,
+    native_bundle::{Bundle, io, write},
+};
+use laser_emit_c::{EmitOptions, is_valid_symbol_prefix, try_emit_module};
+use laser_pilot::region::entry::Entry;
+use laser_sunfish::blake3_hex;
+use laser_verify::BoundModule;
+use std::{fs, path::Path, process::Command};
+mod source;
+
+fn replay(stage: &Bundle, proof: &str) -> Result<(), String> {
+    const PIN: &str = include_str!("../../../../lean/LaserCheck/lean-toolchain");
+    let path = stage.out.join("selection.lean");
+    write(&path, proof)?;
+    let mut cmd = Command::new("lean");
+    cmd.current_dir(&stage.out)
+        .env("ELAN_TOOLCHAIN", PIN.trim())
+        .args(["-j2", "-M", "2048", "-DwarningAsError=true", "--stdin"])
+        .stdin(fs::File::open(&path).map_err(io)?);
+    let report = laser_verify::lean_mask::bounded_replay(
+        &mut cmd, &stage.temp("report"), 65536, 45,
+    ).map_err(|e|format!("machine entry rejected (operands, defined registers, clobbers, guards, effects, result or status): {e}"))?;
+    let axioms = "depends on axioms: [propext, Classical.choice, Quot.sound]";
+    let expected = format!("'Laser.Entry.projection' {axioms}\n'Laser.Entry.equivalent' {axioms}");
+    if report.trim() != expected || fs::read(&path).map_err(io)? != proof.as_bytes() {
+        return Err("unexpected entry proof or axioms".into());
+    }
+    Ok(())
+}
+
+fn object(stage: &Bundle, entry: &Entry, symbol: &str) -> Result<String, String> {
+    // Numeric directives are generated only from typed instruction words.
+    let mut asm = format!(
+        ".text\n.globl {symbol}\n.p2align {}\n{symbol}:\n",
+        entry.align.trailing_zeros()
+    );
+    for w in &entry.words {
+        asm.push_str(&format!("\t.long 0x{w:08x}\n"));
+    }
+    let file = stage.temp("entry.s");
+    write(&file, &asm)?;
+    let obj = stage.temp("entry.o");
+    native::run(
+        Command::new("clang")
+            .args(["-arch", "arm64", "-c"])
+            .arg(&file)
+            .arg("-o")
+            .arg(&obj),
+    )?;
+    let digest = blake3_hex(&fs::read(&obj).map_err(io)?);
+    let table = object_leaf::Table::read(&obj)?;
+    let report = table.inspect(&obj, symbol, None, &[], false, None)?;
+    if report.words != entry.words
+        || table.export(symbol)?.start != 0
+        || blake3_hex(&fs::read(&obj).map_err(io)?) != digest
+    {
+        return Err("object differs from the requested public procedure".into());
+    }
+    write(&stage.out.join("object.txt"), &report.listing)?;
+    Ok(digest)
+}
+
+fn linked(bytes: &[u8], entry: &Entry, symbol: &str) -> Result<String, String> {
+    let (addr, start) = image::symbols(bytes)
+        .and_then(|s| s.entry(symbol, entry.words.len() * 4))
+        .ok_or_else(|| format!("expected one Darwin Arm64 executable entry for {symbol}"))?;
+    if addr % u64::from(entry.align) != 0 {
+        return Err(format!(
+            "linked {symbol} misses {} byte alignment",
+            entry.align
+        ));
+    }
+    for (i, w) in entry.words.iter().enumerate() {
+        let pos = start + 4 * i;
+        if bytes.get(pos..pos + 4) != Some(w.to_le_bytes().as_slice()) {
+            return Err(format!("linked {symbol} differs at word {i}"));
+        }
+    }
+    Ok(format!(
+        r#"{{"image_blake3":"{}","address":"0x{addr:x}","file_offset":{start}}}"#,
+        blake3_hex(bytes)
+    ))
+}
+
+pub(super) fn build(
+    stage: &Bundle,
+    v: &BoundModule<'_>,
+    path: &Path,
+    prefix: &str,
+    image: Option<&Path>,
+    json: bool,
+) -> Result<String, String> {
+    let text = fs::read_to_string(path).map_err(io)?;
+    let entry = Entry::parse(&text)?;
+    let program = source::program(v, &entry.name)?;
+    let m = v.module();
+    let name = &entry.name;
+    let symbol = format!("_{prefix}{name}");
+    if !is_valid_symbol_prefix(prefix) || !is_valid_symbol_prefix(&symbol) {
+        return Err("invalid entry symbol".into());
+    }
+    let image_data = image.map(|p| fs::read(p).map_err(io)).transpose()?;
+    let link = image_data
+        .as_deref()
+        .map(|bytes| linked(bytes, &entry, &symbol))
+        .transpose()?
+        .unwrap_or_else(|| "null".into());
+    let proof = format!(
+        "{}\n{}def words : List Nat := {:?}\ndef clobbers : List Nat := {:?}\ndef authored : List Instr := [{}]\n{}",
+        include_str!("entry/model.lean"),
+        program,
+        entry.words,
+        entry.clobber,
+        entry.operands.join(", "),
+        include_str!("entry/check.lean.in")
+    );
+    let bindings = try_emit_module(
+        m,
+        EmitOptions {
+            external_rt_h: true,
+            symbol_prefix: prefix.into(),
+            ..Default::default()
+        },
+    )?;
+    let module = &m.name;
+    write(&stage.out.join(format!("{module}.h")), &bindings.c_header)?;
+    write(&stage.out.join(format!("{module}.rs")), &bindings.rust_ffi)?;
+    write(&stage.out.join("portable.lsrw"), v.witness())?;
+    write(&stage.out.join("portable.json"), v.verdict())?;
+    let digest = object(stage, &entry, &symbol)?;
+    replay(stage, &proof)?;
+    let archive = native::pack_entry(stage, stage.temp("entry.o"), digest.clone())?;
+    let report = format!(
+        concat!(
+            r#"{{"mode":"machine_entry","target":"arm64-apple-darwin","function":{},"symbol":{},"#,
+            r#""source_blake3":"{}","machine_blake3":"{}","ir_hash":"{}","interface_blake3":"{}","#,
+            r#""witness_blake3":"{}","proof_blake3":"{}","object_blake3":"{}","archive_blake3":"{}","#,
+            r#""alignment":{},"clobbers":{:?},"words":{:?},"approved_sites":{},"#,
+            r#""model":"ordered-u32-trace","linked":{},"runtime_binding_verified":false}}"#
+        ),
+        jstr(&format!("{module}.{name}")),
+        jstr(&symbol),
+        blake3_hex(v.source().as_bytes()),
+        blake3_hex(text.as_bytes()),
+        v.ir_hash(),
+        v.interface(),
+        blake3_hex(v.witness().as_bytes()),
+        blake3_hex(proof.as_bytes()),
+        digest,
+        archive,
+        entry.align,
+        entry.clobber,
+        entry.words,
+        v.mask().approved_sites,
+        link
+    );
+    write(&stage.out.join("selection.json"), &report)?;
+    if blake3_hex(&fs::read(&stage.archive).map_err(io)?) != archive
+        || fs::read(path).map_err(io)? != text.as_bytes()
+        || (image.map(|p| fs::read(p).map_err(io)).transpose()? != image_data)
+    {
+        return Err("archive, machine source or linked image changed during proof".into());
+    }
+    Ok(if json {
+        report
+    } else {
+        format!(
+            "{symbol}: {} proved entry words, {} byte alignment, linked comparison {}",
+            entry.words.len(),
+            entry.align,
+            if image.is_some() {
+                "passed"
+            } else {
+                "not requested"
+            }
+        )
+    })
+}

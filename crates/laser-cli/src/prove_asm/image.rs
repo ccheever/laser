@@ -149,6 +149,7 @@ impl Symbols<'_> {
             if sym[4] != 0x0f
                 || u32::from(sym[5]) != text.number
                 || sym[6] & 0x80 != 0
+                || sym[7] & 1 != 0 // N_SYMBOL_RESOLVER is not a direct definition.
                 || found.replace(u64_at(sym, 8)?).is_some()
             {
                 return None;

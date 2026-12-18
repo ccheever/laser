@@ -285,3 +285,16 @@ distribution and application switches stay deferred.
 adds the follow-up experiments in `examples/crossing/`. The only
 compiler change corrects a false rejection in the existing experimental
 K region checker. Production selection stays unchanged.
+
+## Scope movement — authored public entries, 2026-12-18
+
+[observed] Charlie Cheever asked to give K authors maximum
+control and test it against independent assembly with the
+compiler frozen. The [line reproduction](../llp/0049.019-frozen-line.research.md#decision)
+could not select an authored graph as the public procedure.
+
+[inferred] Extend the experimental Arm64 build with
+[explicit public entry selection](../llp/0049.019.001-public-machine-entry.rfc.md).
+Keep default compilation, existing private graphs, port adoption
+and production Rust unchanged. The paired views trial leaves
+the current reading list. No backend replacement or new gate.

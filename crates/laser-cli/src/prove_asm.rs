@@ -19,6 +19,7 @@ use std::{
 
 mod caller;
 mod entries;
+mod entry;
 mod fixed_view;
 mod graph;
 mod image;
@@ -182,8 +183,12 @@ pub(crate) fn build(
             Some((kind == "zero", Path::new(file)))
         }
     };
+    let machine = value("--machine-entry");
+    if machine.is_some() && (graph || !cfg!(target_os = "macos")) {
+        return Err("--machine-entry needs standalone K on Darwin Arm64".into());
+    }
     let entries = entries::Request::parse(
-        value("--require-linked-entries"),
+        value("--require-linked-entries").filter(|_| machine.is_none()),
         value("--require-linked-call"),
         graph,
         leaves,
@@ -253,6 +258,26 @@ pub(crate) fn build(
         };
         (ir, spec)
     })?;
+    // @ref LLP 0049.019.001#trial — the public definition itself must
+    // be the selected procedure. No downstream fallback or C wrapper.
+    if let Some(file) = machine {
+        let report = entry::build(
+            &stage,
+            &verified,
+            Path::new(file),
+            prefix,
+            value("--require-linked-entries").map(Path::new),
+            json,
+        )?;
+        if fs::read(path).map_err(io)? != src.as_bytes()
+            || fs::read(&witness).map_err(io)? != verified.witness().as_bytes()
+        {
+            return Err("portable entry or witness changed during proof".into());
+        }
+        stage.publish()?;
+        println!("{report}");
+        return Ok(());
+    }
     let result = emit(
         &mut settings,
         None,

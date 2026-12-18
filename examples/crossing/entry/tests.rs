@@ -1,0 +1,170 @@
+//! @ref LLP 0049.019.001#revision — a refusal must not leave a library.
+use super::{LASER, Trial};
+use std::{fs, process::Command};
+
+const K: &str = include_str!("deposit.lsrk");
+const CODE: &str = include_str!("deposit.lsrm");
+
+fn ready() -> bool {
+    laser_verify::find_lean_check_bin().is_some()
+        && ["llvm-ar", "llvm-objdump", "lean", "clang"]
+            .iter()
+            .all(|tool| {
+                Command::new(tool)
+                    .arg("--version")
+                    .env(
+                        "ELAN_TOOLCHAIN",
+                        include_str!("../../../lean/LaserCheck/lean-toolchain").trim(),
+                    )
+                    .output()
+                    .is_ok_and(|o| o.status.success())
+            })
+}
+
+fn select(t: &Trial, code: &str, dest: &str, flags: &[&str], ok: bool) -> String {
+    t.write("entry.lsrm", code);
+    let lib = format!("{dest}/lib.a");
+    let mut args = vec![
+        "build",
+        "deposit.lsrk",
+        "--release",
+        "--prove-asm",
+        "--machine-entry",
+        "entry.lsrm",
+        "--emit-abi",
+        dest,
+        "--static-lib",
+        &lib,
+        "--json",
+    ];
+    args.extend_from_slice(flags);
+    let log = t.run(LASER, &args, ok);
+    assert_eq!(t.0.join(dest).exists(), ok, "{log}");
+    log
+}
+
+#[test]
+fn explicit_entry_cannot_fall_back() {
+    if !ready() {
+        return;
+    }
+    let t = Trial::new("demand-entry");
+    t.write("deposit.lsrk", K);
+    for flags in [
+        &["--force-all-checks"][..],
+        &["--asm-only", "deposit"],
+        &["--portable-blocks"],
+        &["--machine-entry", "entry.lsrm"],
+        &["--require-linked-entries", "missing"],
+    ] {
+        select(&t, CODE, "bad", flags, false);
+    }
+    for (from, to) in [
+        ("deposit", "other"),
+        ("align 32", "align 9"),
+        ("x0, x4", "x0, x0"),
+        ("cbz w1", "cbz x1"),
+        ("eor x4, x4, x2", "subs x4, x4, #0"),
+        ("cbz w1, empty", "b entry"),
+        ("str w4, [x0]", "str x4, [x0]"),
+        ("ldr w4", "ldr w31"),
+        ("empty:", "empty:\n\t\tret"),
+        ("eor x4, x4, x2", ".long 0"),
+    ] {
+        select(&t, &CODE.replace(from, to), "bad", &[], false);
+    }
+    select(
+        &t,
+        CODE.trim_end().strip_suffix("ret").unwrap(),
+        "bad",
+        &[],
+        false,
+    );
+    t.write(
+        "deposit.lsrk",
+        &K.replace("if cells.len==0: return value", ""),
+    );
+    select(&t, CODE, "bad", &[], false);
+}
+
+#[test]
+fn equal_return_does_not_authorize_a_different_effect() {
+    if !ready() {
+        return;
+    }
+    let t = Trial::new("entry-trace");
+    t.write("deposit.lsrk", K);
+    for (from, to) in [
+        ("x0, x4", "x0"),
+        ("mov x0, #0", "mov x0, #1"),
+        ("cbz w1", "cbnz w1"),
+        ("eor x4, x4, x2", "eor x4, x4, x1"),
+        ("ldr w4, [x0]", "ldr w4, [x0,#4]"),
+        ("str w4, [x0]", "str w2, [x0]\n\t\tstr w4, [x0]"),
+        ("str w2, [x3]", "str w2, [x3]\n\t\tstr w2, [x3]"),
+        ("str w2, [x3]", "str w4, [x3]"),
+        ("str w2, [x3]", "str w1, [x3]"),
+        ("str w4, [x0]", "str w4, [x2]"),
+    ] {
+        let log = select(&t, &CODE.replace(from, to), "bad", &[], false);
+        assert!(
+            log.contains("machine entry rejected"),
+            "{from} -> {to}: {log}"
+        );
+    }
+}
+
+#[test]
+fn compare_aligned_link_and_last_word() {
+    if !ready() {
+        return;
+    }
+    let t = Trial::new("entry-link");
+    t.write("deposit.lsrk", K);
+    let report = select(&t, CODE, "ok", &[], true);
+    assert!(report.contains(r#""linked":null"#));
+    assert_eq!(
+        report.trim(),
+        fs::read_to_string(t.0.join("ok/selection.json")).unwrap()
+    );
+    t.write(
+        "client.c",
+        r#"#include "ok/deposit.h"
+int main(void) {
+    uint32_t a[]={3,17}, out=0;
+    if(laser_deposit((LaserMutSliceU32){a,2},9,&out)||a[0]!=10||a[1]!=17||out!=10) return 1;
+    return laser_deposit((LaserMutSliceU32){0,0},23,&out)||out!=23;
+}"#,
+    );
+    t.run("clang", &["client.c", "ok/lib.a", "-o", "client"], true);
+    t.run("./client", &[], true);
+    let flags = ["--require-linked-entries", "client"];
+    let log = select(&t, CODE, "check", &flags, true);
+    assert!(log.contains(r#""linked":{"image_blake3""#));
+    let skipped = CODE.replace("cbz w1, empty", "b empty");
+    assert!(select(&t, &skipped, "bad", &[], false).contains("unreachable instruction"));
+    let different = include_str!("different.lsrm");
+    select(&t, different, "rescheduled", &[], true);
+    select(&t, different, "bad", &flags, false);
+    // Link independent fixtures, never execute them. Only the final
+    // instruction differs in the first one. Alignment fails in the second.
+    for (skip, last, why) in [(0, "nop", "word 9"), (4, "ret", "alignment")] {
+        t.write(
+            "fixture.s",
+            &format!(
+                ".text\n.p2align 5\n.space {skip}\n.globl _laser_deposit\n_laser_deposit:\n\
+            cbz w1, Lempty\nldr w4,[x0]\neor x4,x4,x2\nstr w4,[x0]\nstr w4,[x3]\nmov x0,#0\nret\n\
+            Lempty:\nstr w2,[x3]\nmov x0,#0\n{last}\n"
+            ),
+        );
+        t.run("clang", &["client.c", "fixture.s", "-o", "fixture"], true);
+        let log = select(
+            &t,
+            CODE,
+            "bad",
+            &["--require-linked-entries", "fixture"],
+            false,
+        );
+        assert!(log.contains(why), "{log}");
+    }
+}

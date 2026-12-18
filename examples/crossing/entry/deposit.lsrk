@@ -1,0 +1,8 @@
+@export_abi
+pub fn deposit(edit cells:Slice[u32],value:u32)->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if cells.len==0: return value
+	let next=cells[0]^value
+	cells[0]=next
+	return next

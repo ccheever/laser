@@ -1,0 +1,79 @@
+#!/bin/bash
+# @ref LLP 0049.019.001#revision — invoke at the repository root.
+set -euo pipefail
+j=examples/crossing/entry
+export OUT_DIR="$(mktemp -d "${TMPDIR:-/tmp}/laser-entry.XXXXXXXX")"
+out="$OUT_DIR"
+echo "$out"
+target=${CARGO_TARGET_DIR:-target}/debug
+compiler=${LASER_ENTRY_COMPILER:-$target/laser}
+cargo build --offline -p laser-cli -p laser-ir -p laser-pilot
+select_entry() {
+    local folder="$1" spec="$2" body="$3" prefix="$4"
+    shift 4
+    "$compiler" build "$j/$spec.lsrk" --release --prove-asm \
+        --machine-entry "$j/$body.lsrm" --symbol-prefix "$prefix" --json \
+        --emit-abi "$out/$folder" --static-lib "$out/$folder/lib.a" "$@" >"$out/$folder.json"
+}
+all_entries() {
+    local group="$1"
+    shift
+    select_entry "${group}one" deposit deposit laser_ "$@"
+    select_entry "${group}two" deposit different alt_ "$@"
+    select_entry "${group}three" mix mix laser_ "$@"
+}
+all_entries ""
+python3 - "$out" <<'PY'
+from pathlib import Path
+import json, sys
+out = Path(sys.argv[1])
+with (out / "expected.rs").open("w") as f:
+    for version in ("one", "two", "three"):
+        words = json.loads((out / f"{version}.json").read_text())["words"]
+        print(f"const {version.upper()}: &[u32] = &{words};", file=f)
+PY
+flags=(--edition 2024 -C target-cpu=native -O)
+rustc "${flags[@]}" --emit=obj -C llvm-args=-align-all-functions=5 "$j/matched.rs" -o "$out/matched.o"
+rustc "${flags[@]}" "$j/check.rs" -L dependency="$target/deps" \
+    --extern laser_ir="$target/liblaser_ir.rlib" --extern laser_pilot="$target/liblaser_pilot.rlib" \
+    -C link-arg="$out/matched.o" -C link-arg="$out/one/lib.a" -C link-arg="$out/two/lib.a" \
+    -C link-arg="$out/three/lib.a" -o "$out/client"
+all_entries linked- --require-linked-entries "$out/client"
+"$out/client" "$j/deposit.lsrk" "$j/mix.lsrk"
+"$out/client" > "$out/timings.csv"
+python3 "$j/results.py" "$out"
+
+# Keep this fresh-author probe separate from the measured client.
+select_entry transfer merge merge laser_
+python3 - "$out" <<'PY'
+from pathlib import Path
+import json, sys
+out = Path(sys.argv[1])
+words = json.loads((out / "transfer.json").read_text())["words"]
+(out / "merge_words.rs").write_text(f"const WORDS: &[u32] = &{words};\n")
+PY
+rustc "${flags[@]}" "$j/transfer.rs" -L dependency="$target/deps" \
+    --extern laser_ir="$target/liblaser_ir.rlib" --extern laser_pilot="$target/liblaser_pilot.rlib" \
+    -C link-arg="$out/transfer/lib.a" -o "$out/transfer-client"
+select_entry linked-transfer merge merge laser_ --require-linked-entries "$out/transfer-client"
+"$out/transfer-client" "$j/merge.lsrk"
+
+# A/A relocated copy and a seven-word schedule through one call site.
+select_entry copy deposit deposit copy_
+select_entry seven deposit seven seven_
+python3 - "$out" <<'PY'
+from pathlib import Path
+import json, sys
+out = Path(sys.argv[1])
+with (out / "control_words.h").open("w") as f:
+    for version in ("one", "copy", "seven"):
+        words = json.loads((out / f"{version}.json").read_text())["words"]
+        print("static const uint32_t", version, "[] = {", ",".join(map(str, words)), "};", file=f)
+PY
+clang -O3 -mcpu=native -I "$out" "$j/control.c" "$out/matched.o" \
+    "$out/one/lib.a" "$out/copy/lib.a" "$out/seven/lib.a" -o "$out/control"
+select_entry control-one deposit deposit laser_ --require-linked-entries "$out/control"
+select_entry control-copy deposit deposit copy_ --require-linked-entries "$out/control"
+select_entry control-seven deposit seven seven_ --require-linked-entries "$out/control"
+"$out/control" > "$out/control.csv"
+python3 "$j/results.py" "$out/control.csv"

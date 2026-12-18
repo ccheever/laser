@@ -1,0 +1,13 @@
+@export_abi
+pub fn merge(left:Slice[u32],right:Slice[u32],edit dst:Slice[u32],mask:u32)->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if left.len==0: return mask
+	if right.len==0: return mask
+	if dst.len==0: return mask
+	let a=left[0]
+	let b=right[0]
+	let prior=dst[0]
+	let next=((a^mask)|b)&prior
+	dst[0]=next
+	return dst[0]

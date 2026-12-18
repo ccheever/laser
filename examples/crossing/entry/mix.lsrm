@@ -1,0 +1,19 @@
+machine arm64 mix abi align 32:
+	clobber x0, x7, x8
+	entry:
+		cbz w2, finish
+	check_dst:
+		cbnz w4, update
+	src_only:
+		ldr w0, [x1]
+		b finish
+	update:
+		ldr w7, [x1]
+		ldr w8, [x3]
+		eor x0, x7, x0
+		add x0, x0, x8
+		str w0, [x3]
+	finish:
+		str w0, [x5]
+		mov x0, #0
+		ret

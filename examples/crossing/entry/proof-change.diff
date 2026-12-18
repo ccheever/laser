@@ -1,0 +1,122 @@
+--- author/deposit.lean
++++ revised/deposit.lean
+@@ -29,0 +30,17 @@
++def operate {width : Nat} (op : MathOp) (a b : BitVec width) : BitVec width :=
++  match op with
++  | .plus => a + b
++  | .minus => a - b
++  | .bxor => a ^^^ b
++  | .band => a &&& b
++  | .bor => a ||| b
++
++-- A dirty upper half of a register cannot change the modeled word.
++theorem projection (op : MathOp) (a b : BitVec 64) :
++    (operate op a b).setWidth 32 = operate op (a.setWidth 32) (b.setWidth 32) := by
++  have h : 32 ≤ 64 := by decide
++  cases op <;> simp only [operate, BitVec.setWidth_xor, BitVec.setWidth_or,
++    BitVec.setWidth_and, BitVec.sub_eq_add_neg, BitVec.neg_eq_not_add,
++    BitVec.setWidth_add _ _ h, BitVec.setWidth_not h]
++  rfl
++
+@@ -35,8 +52 @@
+-    let a := x.eval args samples
+-    let b := y.eval args samples
+-    match op with
+-    | .plus => a + b
+-    | .minus => a - b
+-    | .bxor => a ^^^ b
+-    | .band => a &&& b
+-    | .bor => a ||| b
++    operate op (x.eval args samples) (y.eval args samples)
+@@ -55,0 +66,33 @@
++
++-- Data registers can have arbitrary upper bits at entry. A W load
++-- zero-extends its value. Only a W store, W test or W result discards
++-- the high half of a computed X register.
++abbrev Wide := Nat → BitVec 64
++
++def low (args : Wide) : Inputs := fun n => (args n).setWidth 32
++
++def E.wide (regs : Wide) (samples : Inputs) : E → BitVec 64
++  | .arg n => regs n
++  | .sample n => (samples n).setWidth 64
++  | .lit n => BitVec.ofNat 64 n
++  | .calc op x y => operate op (x.wide regs samples) (y.wide regs samples)
++
++theorem E.narrow (e : E) (regs : Wide) (samples : Inputs) :
++    (e.wide regs samples).setWidth 32 = e.eval (low regs) samples := by
++  induction e with
++  | arg => rfl
++  | sample => simp [wide, eval, BitVec.setWidth_setWidth_of_le]
++  | lit => simp [wide, eval]
++  | «calc» op x y ih jh => rw [wide, projection, ih, jh, eval]
++
++def Trace.runWide (regs : Wide) (mem : Memory) (samples : Inputs) (n : Nat) :
++    Trace → Word × Memory
++  | .done v => ((v.wide regs samples).setWidth 32, mem)
++  | .read r i k =>
++    k.runWide regs mem (fun j => if j = n then mem r i else samples j) (n+1)
++  | .write r i v k =>
++    let next := fun b j => if b = r ∧ j = i then (v.wide regs samples).setWidth 32 else mem b j
++    k.runWide regs next samples n
++  | .zero v y z =>
++    if (v.wide regs samples).setWidth 32 = 0
++    then y.runWide regs mem samples n else z.runWide regs mem samples n
+@@ -56,0 +100,4 @@
++theorem Trace.refines (t : Trace) (regs : Wide) (mem : Memory) (samples : Inputs) (n : Nat) :
++    t.runWide regs mem samples n = t.run (low regs) mem samples n := by
++  induction t generalizing mem samples n <;> simp_all only [runWide, run, E.narrow]
++
+@@ -68,0 +116,34 @@
++-- Even allowing arbitrary read results at each decision, no executed
++-- access is outside its view. The fact set is derived from the trace.
++def Trace.bounded (args : Inputs) : Trace → Prop
++  | .done _ => True
++  | .read r i k | .write r i _ k =>
++    i < (args (r+1)).toNat ∧ k.bounded args
++  | .zero v y z =>
++    ∀ samples, if v.eval args samples = 0 then y.bounded args else z.bounded args
++
++theorem bounded_of_guarded (t : Trace) (args : Inputs) (facts : List Nat)
++    (good : ∀ i ∈ facts, args i ≠ 0) (h : t.guarded facts = true) : t.bounded args := by
++  induction t generalizing facts with
++  | done => trivial
++  | read r i k ih | write r i _ k ih =>
++    simp only [Trace.guarded, Bool.and_eq_true, beq_iff_eq, List.contains_iff_mem] at h
++    have g := good _ h.1.2
++    rw [Trace.bounded, h.1.1]
++    refine ⟨?_, ih facts good h.2⟩
++    exact Nat.pos_of_ne_zero (fun e => g (BitVec.eq_of_toNat_eq e))
++  | zero v y z left right =>
++    simp only [Trace.guarded, Bool.and_eq_true] at h
++    rw [Trace.bounded]
++    intro s
++    split
++    · exact left facts good h.1
++    · rename_i nz
++      apply right _ _ h.2
++      cases v <;> try exact good
++      simp only [E.eval] at nz
++      exact fun i hi => by
++        rcases List.mem_cons.mp hi with rfl | m
++        · exact nz
++        · exact good i m
++
+@@ -186,0 +268 @@
++    guard out.isNone
+@@ -226 +308 @@
+-theorem equivalent (args : Inputs) (mem : Memory) :
++theorem equivalent (regs : Wide) (mem : Memory) :
+@@ -229,2 +311,3 @@
+-      actual.map (Trace.run args mem (fun _ => 0) 0) =
+-        some (t.run args mem (fun _ => 0) 0) := by
++      t.bounded (low regs) ∧
++      actual.map (Trace.runWide regs mem (fun _ => 0) 0) =
++        some (t.run (low regs) mem (fun _ => 0) 0) := by
+@@ -237 +320,3 @@
+-    exact ⟨t, decoded, rfl, rfl, Option.some.inj safe, rfl⟩
++    exact ⟨t, decoded, rfl, rfl, Option.some.inj safe,
++      bounded_of_guarded t (low regs) [] (by simp) (Option.some.inj safe),
++      congrArg some (t.refines regs mem (fun _ => 0) 0)⟩
+@@ -238,0 +324 @@
++#print axioms projection

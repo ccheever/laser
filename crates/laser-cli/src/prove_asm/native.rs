@@ -125,6 +125,20 @@ fn join(stage: &Bundle, inputs: Vec<Member>) -> Result<(Member, String), String>
     ))
 }
 
+pub(super) fn pack_entry(stage: &Bundle, path: PathBuf, digest: String) -> Result<String, String> {
+    stage.pack(std::slice::from_ref(&path))?;
+    let archive = hash(&stage.archive)?;
+    verify_archive(
+        stage,
+        &[Member {
+            path,
+            digest,
+            modules: vec![],
+        }],
+    )?;
+    Ok(archive)
+}
+
 fn verify_archive(stage: &Bundle, members: &[Member]) -> Result<(), String> {
     let list = text(Command::new("llvm-ar").arg("t").arg(&stage.archive))?;
     if !list.lines().eq(members.iter().map(Member::name)) {

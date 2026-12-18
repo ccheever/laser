@@ -54,6 +54,11 @@ pub(crate) fn validate_experiment(args: &[String], flag: &str) -> Result<(), Str
                     .ok_or_else(|| format!("missing {a} argument"))?;
                 a.as_str()
             }
+            "--machine-entry" if flag == "--prove-asm" => {
+                it.next().filter(|s| !s.starts_with('-') && s.ends_with(".lsrm") && Path::new(s).is_file())
+                    .ok_or("--machine-entry expects an existing .lsrm file")?;
+                a.as_str()
+            }
             "--require-linked-fold" if flag == "--prove-asm" => {
                 it.next().filter(|s| !s.is_empty() && !s.starts_with('-'))
                     .ok_or("--require-linked-fold expects zero=IMAGE or raw=IMAGE")?;
@@ -149,6 +154,12 @@ pub(crate) fn validate_experiment(args: &[String], flag: &str) -> Result<(), Str
         if !seen.insert(key) {
             return Err(format!("duplicate {key}"));
         }
+    }
+    if seen.contains("--machine-entry") && seen.iter().any(|&k| !matches!(k,
+        "--machine-entry" | "--prove-asm" | "--release" | "--emit-abi" | "--static-lib"
+        | "--symbol-prefix" | "--json" | "--lean" | "--require-linked-entries"))
+    {
+        return Err("--machine-entry excludes other selection and transformation options".into());
     }
     if seen.contains("--asm-for") && seen.contains("--asm-only") {
         return Err("--asm-for and --asm-only are mutually exclusive".into());

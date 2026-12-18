@@ -1,6 +1,7 @@
 //! @ref LLP 0046.044#revision — experimental source graphs for inspection
 //! and differential replay. They are deliberately absent from native selection.
 use laser_ir::columns;
+pub mod entry;
 mod flow;
 mod isa;
 mod lanes;
