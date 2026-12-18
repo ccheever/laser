@@ -1,198 +1,141 @@
--- @ref LLP 0049.019.004#carry-a-nested-edit-to-paired-stores
-import ArmEdit
+-- @ref LLP 0049.019.004#carry-a-proof-across-schedules
+import Path
 import ClearSource
 namespace Willow
-open ArmBlock Laser.Dispatch Laser.Portable
+open ArmBlock ArmBlock.Path Laser.Portable Laser.Dispatch
 set_option maxRecDepth 8192
-set_option maxHeartbeats 160000
+set_option maxHeartbeats 2000000
 
-def frame : Frame := ⟨gpr.contains,simd.contains,nzcv⟩
-theorem layout : words.length = 19 ∧ frame.check words = true := by decide +kernel
-theorem pc0 : fetch words 0 = some (.zero 1 17) := by decide +kernel
-theorem pc1 : fetch words 1 = some (.act (.cmp 1 (.imm 65536))) := by decide +kernel
-theorem pc2 : fetch words 2 = some (.branch .hi 17) := by decide +kernel
-theorem pc3 : fetch words 3 = some (.act (.mov 3 31)) := by decide +kernel
-theorem pc4 : fetch words 4 = some (.act (.and32 3 1 3)) := by decide +kernel
-theorem pc5 : fetch words 5 = some (.nonzero 3 17) := by decide +kernel
-theorem pc6 : fetch words 6 = some (.act (.dup 0 3)) := by decide +kernel
-theorem pc7 : fetch words 7 = some (.pairStore 0 0 0 (.plus 0)) := by decide +kernel
-theorem pc8 : fetch words 8 = some (.pairStore 0 0 0 (.plus 32)) := by decide +kernel
-theorem pc9 : fetch words 9 = some (.pairStore 0 0 0 (.plus 64)) := by decide +kernel
-theorem pc10 : fetch words 10 = some (.pairStore 0 0 0 (.plus 96)) := by decide +kernel
-theorem pc11 : fetch words 11 = some (.act (.add true 0 0 (.imm 128))) := by decide +kernel
-theorem pc12 : fetch words 12 = some (.act (.subs32 1 1 32)) := by decide +kernel
-theorem pc13 : fetch words 13 = some (.branch .ne 7) := by decide +kernel
-theorem pc14 : fetch words 14 = some (.act (.store 3 2 (.plus 0))) := by decide +kernel
-theorem pc15 : fetch words 15 = some (.act (.mov 0 0)) := by decide +kernel
-theorem pc16 : fetch words 16 = some (.ret) := by decide +kernel
-theorem pc17 : fetch words 17 = some (.act (.mov 3 4294967295)) := by decide +kernel
-theorem pc18 : fetch words 18 = some (.jump 14) := by decide +kernel
+-- The file has no schedule parameters. Unique register and label
+-- candidates come from the inspected frame and decoded control flow.
+-- The entry and iteration proofs must establish their proposed roles.
+def loopPC := exactlyOne (backwardTests words)
+def retPC := exactlyOne (returns words)
+def resultReg := exactlyOne (gpr.filter (· > 1))
+def fillReg := exactlyOne simd
+def bytes := words.length * 4
 
-structure Ready (e : Env) (s : State) : Prop where
-  empty : s.result = none
-  slot : s.r 2 = e.output
-  fits : e.output+4 ≤ 18446744073709551616
+def Ready (e : Env) (s : State) := s.result = none ∧ s.r 2 = e.output
+def Live (e : Env) (s : State) (p n : Nat) :=
+  Ready e s ∧ s.r 0 = p ∧ W (s.r 1) = n ∧ W (s.r resultReg) = 0 ∧
+    s.v fillReg = ⟨0,0,0,0⟩
 
-def Finishes (e : Env) (pc : Nat) (s : State) (w : Writes) (x : Nat) :=
-  ∃ t, Edit.Runs words e pc s w 16 t ∧ t.r 0 = 0 ∧ t.result = some x
+def entryPost (e : Env) (p n : Nat) : Post
+  | .cut k, t, w => k = loopPC ∧ valid n ∧ Live e t p n ∧ w = []
+  | .ret k, t, w => k = retPC ∧ ¬valid n ∧ t.r 0 = 0 ∧
+      t.result = some 4294967295 ∧ w = []
 
-theorem plain {e pc s op k u w x}
-    (f : fetch words pc = some op) (h : next e pc s op = some (k,u))
-    (t : Finishes e k u w x) : Finishes e pc s w x := by
-  obtain ⟨v,r,a,b⟩ := t
-  exact ⟨v,.plain f h r,a,b⟩
+theorem startMachine (e s p n) (ready : Ready e s) (base : s.r 0 = p)
+    (count : W (s.r 1) = n) (fits : e.output+4 ≤ 18446744073709551616) :
+    Reaches words [loopPC] e 0 s (entryPost e p n) := by
+  obtain ⟨empty,out⟩ := ready
+  have fit : X e.output = e.output := Nat.mod_eq_of_lt (by omega)
+  have range : W n = n := by rw [← count,word32]
+  have mask : n &&& 31 = n%32 := Nat.and_two_pow_sub_one_eq_mod n 5
+  have low : W (n%32) = n%32 := Nat.mod_eq_of_lt (by omega)
+  linked_path
+  conv in loopPC => cbv
+  by_cases nz : n = 0 <;> by_cases big : n > 65536 <;> by_cases div : n%32 = 0
+  all_goals try omega
+  all_goals run_path
+  all_goals simp only [entryPost,Live,Ready,valid]
+  all_goals try (conv in (occs := *) retPC => cbv)
+  all_goals try (conv in loopPC => cbv)
+  all_goals run_path
+  simp [resultReg,fillReg,exactlyOne,gpr,simd]
+  omega
 
-theorem resultSlot (e s) (h : Ready e s) :
-    Finishes e 14 s [] (s.low 3) := by
-  let t := {s with result := some (s.low 3)}
-  refine ⟨t.set 0 0,.plain pc14 (to:=15) (t:=t) ?_ (.plain pc15 rfl .same),rfl,rfl⟩
-  have fit : X e.output = e.output := Nat.mod_eq_of_lt (by have := h.fits; omega)
-  simp [t,next,exec,h.empty,Addr.get,h.slot,fit,guard]
 
-theorem bad (e s) (h : Ready e s) : Finishes e 17 s [] 4294967295 :=
-  plain pc17 (k:=18) (u:=s.set 3 4294967295) rfl
-    (plain pc18 (k:=14) (u:=s.set 3 4294967295) rfl
-      (resultSlot _ _ ⟨h.empty,h.slot,h.fits⟩))
+-- A proposed iteration width. It must divide the public granularity,
+-- and the proof below has to recover that exact update and write count.
+def width := exactlyOne ((decodeAll words).filterMap fun op => match op with
+  | some (.act (.subs32 1 1 n)) => some n
+  | _ => none)
+theorem size : width > 0 ∧ 32%width = 0 := by decide +kernel
 
-theorem zeroPair {e pc s off p n} (f : fetch words pc = some (.pairStore 0 0 0 off))
-    (ready : Ready e s) (zero : s.v 0 = ⟨0,0,0,0⟩)
-    (address : off.get s (s.r 0) = p) (aligned : p%4 = 0)
-    (bound : p+32 ≤ 18446744073709551616)
-    (tail : ∀ env, Ready env s → Finishes env (pc+1) s (cells (p+32) 0 n) 0) :
-    Finishes e pc s (cells p 0 (n+8)) 0 := by
-  obtain ⟨t,r,a,b⟩ := tail (Edit.replay e (Edit.pair p (s.v 0) (s.v 0)))
-    ⟨ready.empty,ready.slot,ready.fits⟩
-  have run := Edit.Runs.store f ready.empty address aligned bound r
-  rw [zero] at run
-  exact ⟨t,run,a,b⟩
+def again (e : Env) (p n : Nat) : Post
+  | .cut k, t, w => k = loopPC ∧ n ≠ 0 ∧ Live e t (p+4*width) n ∧ w = cells p 0 width
+  | .ret k, t, w => k = retPC ∧ n = 0 ∧ t.r 0 = 0 ∧ t.result = some 0 ∧ w = cells p 0 width
 
-theorem tile {p k : Nat} {s : State} (e) (ready : Ready e s)
-    (base : s.r 0 = p) (zero : s.v 0 = ⟨0,0,0,0⟩)
-    (align : p%4 = 0) (extent : p+128 ≤ 18446744073709551616)
-    (tail : ∀ env, Ready env s → Finishes env 11 s (cells (p+128) 0 k) 0) :
-    Finishes e 7 s (cells p 0 (k+32)) 0 := by
-  have addr (i) (b : i ≤ 96) : Addr.get s (s.r 0) (.plus i) = p+i := by
-    rw [Addr.get,base]
-    exact Nat.mod_eq_of_lt (by omega)
-  refine zeroPair (n:=k+24) pc7 ready zero (addr 0 (by decide)) align (by omega) ?_
-  intro e1 a
-  refine zeroPair (n:=k+16) pc8 a zero (addr 32 (by decide)) (by omega) (by omega) ?_
-  intro e2 b
-  refine zeroPair (n:=k+8) pc9 b zero (addr 64 (by decide)) (by omega) (by omega) ?_
-  intro e3 c
-  exact zeroPair (n:=k) pc10 c zero (addr 96 (by decide)) (by omega) (by omega) tail
-
-theorem remaining (n : Nat) (small : n+32 ≤ 65536) :
-    W (n+32+4294967296-32) = n := by
-  have h : n+32+4294967296-32 = n+4294967296 := by omega
+theorem subCount (n k : Nat) (small : n+k ≤ 65536) :
+    subWord (n+k) k = n := by
+  unfold subWord
+  have h : n+k+4294967296-k = n+4294967296 := by omega
   rw [h,W,Nat.add_mod_right]
   exact Nat.mod_eq_of_lt (by omega)
 
--- Factor the back edge out of the tile proof. The updated pointer
--- can wrap on the final iteration, when it is no longer dereferenced.
-theorem advance (p n : Nat) (e s) (ready : Ready e s) (base : s.r 0 = p)
-    (result : s.low 3 = 0) (len : s.low 1 = n+32) (small : n+32 ≤ 65536)
-    (tail : ∀ u, Ready e u → u.r 0 = X (p+128) → u.low 1 = n → u.v 0 = s.v 0 → u.low 3 = 0 →
-      n ≠ 0 → Finishes e 7 u (cells (p+128) 0 n) 0) :
-    Finishes e 11 s (cells (p+128) 0 n) 0 := by
-  let t := s.set 0 (X (p+128))
-  refine plain pc11 (k:=12) (u:=t) (by simp [next,exec,clip,Operand.get,base,t]) ?_
-  have count : t.low 1 = n+32 := len
-  let u := (t.set 1 n).flags (compare32 (n+32) 32)
-  refine plain pc12 (k:=13) (u:=u) ?_ ?_
-  · rw [next,exec,count,remaining n small]
-    rfl
-  have state : Ready e u := ⟨ready.empty,ready.slot,ready.fits⟩
-  have fl : u.f = compare32 (n+32) 32 := rfl
-  have lower : u.low 1 = n := Nat.mod_eq_of_lt (by omega : n < 4294967296)
-  by_cases h : n = 0
-  · rw [h] at fl ⊢
-    exact plain pc13 (k:=14) (u:=u)
-      (by simp [next,fl,Flags.test,compare32]) (by
-        have r := resultSlot e u state
-        rw [show u.low 3 = 0 from result] at r
-        exact r)
-  · refine plain pc13 (k:=7) (u:=u) ?_ (tail u state rfl lower rfl result h)
-    · simp [next,fl,Flags.test,compare32,h]
+theorem iteration (e s p n)
+    (live : Live e s p (n+width)) (fits : e.output+4 ≤ 18446744073709551616)
+    (align : p%4 = 0) (extent : p+4*(n+width) ≤ 18446744073709551616)
+    (small : n+width ≤ 65536) :
+    Reaches words [loopPC] e loopPC s (again e p n) := by
+  have low : W n = n := Nat.mod_eq_of_lt (by omega)
+  have diff := subCount n width small
+  conv at diff in (occs := *) width => cbv
+  conv at live in (occs := *) width => cbv
+  conv at small in (occs := *) width => cbv
+  conv at extent in (occs := *) width => cbv
+  simp only [Live,Ready,resultReg,fillReg,exactlyOne,gpr,simd] at live
+  simp at live
+  obtain ⟨⟨empty,out⟩,base,count,z,v⟩ := live
+  have fit : X e.output = e.output := Nat.mod_eq_of_lt (by omega)
+  have addr (x : Nat) (b : x < 18446744073709551616) : X x = x := Nat.mod_eq_of_lt b
+  linked_path
+  conv in (occs := *) loopPC => cbv
+  by_cases nz : n = 0
+  case' pos => rw [nz] at diff count
+  all_goals run_path
+  all_goals simp only [again,Live,Ready]
+  all_goals conv in (occs := *) width => cbv
+  all_goals try simp (disch := omega) only [rewind]
+  all_goals try simp (disch := omega) [addr]
+  · conv in retPC => cbv
+    repeat' first | apply And.intro | rfl | omega
+  · conv in loopPC => cbv
+    simp [resultReg,fillReg,exactlyOne,gpr,simd,out,z,v,nz]
+    repeat' first | apply And.intro | rfl | omega
 
+def frame : Frame := ⟨gpr.contains,simd.contains,nzcv⟩
+theorem layout : frame.check words = true ∧ fetch words retPC = some .ret := by decide +kernel
 
-theorem machineLoop (n p : Nat) (e s) (ready : Ready e s)
-    (base : s.r 0 = p) (len : s.low 1 = n) (ok : valid n) (result : s.low 3 = 0)
-    (zero : s.v 0 = ⟨0,0,0,0⟩) (align : p%4 = 0)
-    (extent : p+4*n ≤ 18446744073709551616) :
-    Finishes e 7 s (cells p 0 n) 0 := by
+-- Each successive visit consumes exactly width words. This condition is
+-- on the whole segment, independent of the position of the decrement.
+theorem drain (n p e s) (live : Live e s p n) (nz : n ≠ 0) (div : width ∣ n)
+    (fits : e.output+4 ≤ 18446744073709551616)
+    (align : p%4 = 0) (extent : p+4*n ≤ 18446744073709551616) (small : n ≤ 65536) :
+    ∃ t, Edit.Runs words e loopPC s (cells p 0 n) retPC t ∧ t.r 0 = 0 ∧ t.result = some 0 := by
   induction n using Nat.strongRecOn generalizing p e s with
   | ind n ih =>
-    unfold valid at ok
-    obtain ⟨m,rfl⟩ : ∃ m, n = m+32 := ⟨n-32,by omega⟩
-    refine tile e ready base zero align (by omega) ?_
-    intro env h
-    refine advance p m env s h base result len ok.2.1 ?_
-    intro u a addr b vec z nz
-    rw [show X (p+128) = p+128 from Nat.mod_eq_of_lt (by omega)] at addr
-    exact ih m (by omega) (p+128) env u a addr b ⟨nz,by omega,by omega⟩
-      z (vec.trans zero) (by omega) (by omega)
-
-
-theorem masked (e s) (h : Ready e s) (p n : Nat) (base : s.r 0 = p)
-    (len : s.low 1 = n) (nz : n ≠ 0) (small : n ≤ 65536)
-    (storage : valid n → p%4 = 0 ∧ p+4*n ≤ 18446744073709551616) :
-    Finishes e 3 s (writes p n) (output n) := by
-  let t := s.set 3 31
-  refine plain pc3 (k:=4) (u:=t) rfl ?_
-  let u := t.set 3 (n%32)
-  have mask : n &&& 31 = n%32 := Nat.and_two_pow_sub_one_eq_mod n 5
-  have size : t.low 1 = n := len
-  have bits : t.low 3 = 31 := rfl
-  refine plain pc4 (k:=5) (u:=u) ?_ ?_
-  · rw [next,exec,size,bits,mask]; rfl
-  have low : u.low 3 = n%32 := Nat.mod_eq_of_lt (by omega : n%32 < 4294967296)
-  by_cases test : n%32 = 0
-  · have ok : valid n := ⟨nz,small,test⟩
-    rw [writes,output,ite_eq_left ok,ite_eq_left ok]
-    refine plain pc5 (k:=6) (u:=u) (by simp [next,low,test]) ?_
-    let v := u.vec 0 ⟨0,0,0,0⟩
-    refine plain pc6 (k:=7) (u:=v) ?_ ?_
-    · simp [next,exec,v,low,test]
-    exact machineLoop n p e v ⟨h.empty,h.slot,h.fits⟩ base len ok (low.trans test) rfl
-      (storage ok).1 (storage ok).2
-  · have no : ¬valid n := fun ok => test ok.2.2
-    rw [writes,output,ite_eq_right no,ite_eq_right no]
-    exact plain pc5 (k:=17) (u:=u) (by simp [next,low,test])
-      (bad e u ⟨h.empty,h.slot,h.fits⟩)
-
-theorem machine (e s) (h : Ready e s) (p n : Nat) (base : s.r 0 = p)
-    (len : s.low 1 = n)
-    (storage : valid n → p%4 = 0 ∧ p+4*n ≤ 18446744073709551616) :
-    Finishes e 0 s (writes p n) (output n) := by
-  by_cases nz : n = 0
-  · rw [nz]
-    exact plain pc0 (k:=17) (u:=s) (by simp [next,len,nz]) (bad e s h)
-  refine plain pc0 (k:=1) (u:=s) (by simp [next,len,nz]) ?_
-  let t := s.flags (compare32 n 65536)
-  refine plain pc1 (k:=2) (u:=t) ?_ ?_
-  · rw [next,exec,len]; rfl
-  have state : Ready e t := ⟨h.empty,h.slot,h.fits⟩
-  by_cases small : n ≤ 65536
-  · refine plain pc2 (k:=3) (u:=t) ?_ (masked e t state p n base len nz small storage)
-    simp [next,t,State.flags,compare32,Flags.test]
-    omega
-  · have no : ¬valid n := fun ok => small ok.2.1
-    rw [writes,output,ite_eq_right no,ite_eq_right no]
-    refine plain pc2 (k:=17) (u:=t) ?_ (bad e t state)
-    simp [next,t,State.flags,compare32,Flags.test]
-    omega
-
+    have pos := size.1
+    have le := Nat.le_of_dvd (Nat.pos_of_ne_zero nz) div
+    obtain ⟨m,rfl⟩ : ∃ m, n = m+width := ⟨n-width,by omega⟩
+    obtain ⟨exit,t,w,_,r,h⟩ := iteration e s p m live fits align extent small
+    cases exit with
+    | ret k =>
+      obtain ⟨rfl,rfl,a,b,rfl⟩ := h
+      rw [Nat.zero_add]
+      exact ⟨t,r,a,b⟩
+    | cut k =>
+      obtain ⟨rfl,more,state,rfl⟩ := h
+      have dvd := (Nat.dvd_add_iff_left (Nat.dvd_refl width)).mpr div
+      obtain ⟨u,tail,a,b⟩ := ih m (by omega) (p+4*width)
+        (Edit.replay e (cells p 0 width)) t state more dvd fits (by omega) (by omega) (by omega)
+      have joined := r.thenRun tail
+      rw [cells_join,Nat.add_comm width] at joined
+      exact ⟨u,joined,a,b⟩
 
 -- The caller supplies an exclusive writable history loan and a distinct
 -- live ABI slot in normal memory. Rejection needs no history access.
-structure Placed (e : Env) (s : State) : Prop extends Ready e s where
-  image : e.origin%32 = 0 ∧ e.origin+76 ≤ 18446744073709551616
+structure Placed (e : Env) (s : State) : Prop where
+  empty : s.result = none
+  slot : s.r 2 = e.output
+  fits : e.output+4 ≤ 18446744073709551616
+  image : e.origin%32 = 0 ∧ e.origin+bytes ≤ 18446744073709551616
   result : e.output%4 = 0
-  apart : e.output+4 ≤ e.origin ∨ e.origin+76 ≤ e.output
+  apart : e.output+4 ≤ e.origin ∨ e.origin+bytes ≤ e.output
   storage : valid (s.low 1) →
     s.r 0%4 = 0 ∧ s.r 0+4*s.low 1 ≤ 18446744073709551616 ∧
-    (s.r 0+4*s.low 1 ≤ e.origin ∨ e.origin+76 ≤ s.r 0) ∧
+    (s.r 0+4*s.low 1 ≤ e.origin ∨ e.origin+bytes ≤ s.r 0) ∧
     (s.r 0+4*s.low 1 ≤ e.output ∨ e.output+4 ≤ s.r 0)
 
 def post (e : Env) (p n q : Nat) :=
@@ -209,14 +152,32 @@ theorem safeSlot {e s} (h : Placed e s) : Edit.Slot e (writes (s.r 0) (s.low 1))
     omega
   · contradiction
 
+theorem machine (e s) (h : Placed e s) :
+    ∃ t, Edit.Runs words e 0 s (writes (s.r 0) (s.low 1)) retPC t ∧
+      t.r 0 = 0 ∧ t.result = some (output (s.low 1)) := by
+  obtain ⟨exit,t,w,_,r,a⟩ :=
+    startMachine e s (s.r 0) (s.low 1) ⟨h.empty,h.slot⟩ rfl rfl h.fits
+  cases exit with
+  | ret k =>
+    obtain ⟨rfl,no,status,res,rfl⟩ := a
+    rw [writes,output,ite_eq_right no,ite_eq_right no]
+    exact ⟨t,r,status,res⟩
+  | cut k =>
+    obtain ⟨rfl,ok,live,rfl⟩ := a
+    rw [writes,output,ite_eq_left ok,ite_eq_left ok]
+    have div := Nat.dvd_trans (Nat.dvd_of_mod_eq_zero size.2) (Nat.dvd_of_mod_eq_zero ok.2.2)
+    have region := h.storage ok
+    obtain ⟨u,run,status,res⟩ := drain _ _ _ _ live ok.1 div h.fits region.1 region.2.1 ok.2.1
+    exact ⟨u,r.thenRun run,status,res⟩
+
 theorem clear (e s) (h : Placed e s) :
-    Edit.Agrees e s 16 (allowance (s.low 1)) (writes (s.r 0) (s.low 1)) (output (s.low 1)) ∧
+    Edit.Agrees e s retPC (allowance (s.low 1)) (writes (s.r 0) (s.low 1)) (output (s.low 1)) ∧
     (∀ q, (Edit.replay e (writes (s.r 0) (s.low 1))).read q = post e (s.r 0) (s.low 1) q) ∧
-    (∀ q, (e.origin ≤ q ∧ q < e.origin+76) ∨ q = e.output →
+    (∀ q, (e.origin ≤ q ∧ q < e.origin+bytes) ∨ q = e.output →
       post e (s.r 0) (s.low 1) q = e.read q) := by
-  refine ⟨Edit.connect (safeSlot h) signature.2.2 h.empty h.slot layout.2 pc16
+  refine ⟨Edit.connect (safeSlot h) signature.2.2 h.empty h.slot layout.1 layout.2
     (portable e.read s.r rfl rfl)
-    (machine e s h.toReady _ _ rfl rfl fun ok => ⟨(h.storage ok).1,(h.storage ok).2.1⟩),
+    (machine e s h),
     ?_,?_⟩
   · intro q
     by_cases ok : valid (s.low 1)

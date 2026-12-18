@@ -1,4 +1,5 @@
 // @ref LLP 0049.019.004#carry-a-nested-edit-to-paired-stores
+// @ref LLP 0049.019.004#carry-a-proof-across-schedules
 // A paired local experiment. Only the implementation of clear varies.
 #include "history.h"
 #include <assert.h>
@@ -8,9 +9,11 @@
 
 typedef uint32_t Clear(LaserMutSliceU32, uint32_t *);
 extern Clear tile_clear, natural_clear, tuned_clear, local_clear;
-enum { cap = 65536, variants = 5 };
+extern Clear split_clear, ahead_clear, single_clear;
+enum { cap = 65536, variants = 8 };
 static Clear *const entries[variants] = {
-    tile_clear, willow_clear, natural_clear, tuned_clear, local_clear
+    tile_clear, willow_clear, natural_clear, tuned_clear, local_clear,
+    split_clear, ahead_clear, single_clear
 };
 static _Alignas(64) uint32_t data[cap + 48], want[cap + 48], input[32];
 
@@ -59,13 +62,13 @@ static void series(unsigned offset) {
     const unsigned sizes[] = {32,512,4096,65536};
     for (unsigned mode = 0; mode < 2; ++mode) {
         for (unsigned i = 0; i < sizeof sizes / sizeof *sizes; ++i) {
-            for (unsigned r = 0; r < 35; ++r) {
+            for (unsigned r = 0; r < 5*variants; ++r) {
                 double ns[variants];
                 for (unsigned j = 0; j < variants; ++j) {
-                    unsigned k = (r + (r/5 % 2 ? variants - j : j)) % variants;
+                    unsigned k = (r + (r/variants % 2 ? variants - j : j)) % variants;
                     ns[k] = measure(entries[k], sizes[i], mode, data + offset);
                 }
-                if (r < 5) continue;
+                if (r < variants) continue;
                 printf("%u,%u,%u,%u,%u", offset, mode, sizes[i], r, r%variants);
                 for (unsigned j = 0; j < variants; ++j) printf(",%.5f", ns[j]);
                 putchar('\n');
@@ -74,13 +77,14 @@ static void series(unsigned offset) {
     }
 }
 
-int main(void) {
+int main(int argc, char **argv) {
     for (unsigned i = 0; i < 32; ++i) input[i] = i * 10;
     for (unsigned i = 1; i <= cap/32; ++i) compare(32*i, 1+i%4);
     const uint32_t invalid[] = {0,1,31,33,63,65,65535,65537,65568};
     for (unsigned i = 0; i < sizeof invalid / sizeof *invalid; ++i)
         compare(invalid[i], 1+i%4);
-    puts("offset,integrated,words,round,first,tile,willow,natural,tuned,local");
-    series(0);
-    series(1);
+    puts("offset,integrated,words,round,first,tile,willow,natural,tuned,local,split,ahead,single");
+    const unsigned first = argc == 2 && !strcmp(argv[1], "--reverse");
+    series(first);
+    series(1-first);
 }

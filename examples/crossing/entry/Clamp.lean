@@ -2,7 +2,8 @@
 -- The K loop decrements to the ceiling, the Arm64 body uses CSEL.
 import Bridge
 -- @ref LLP 0049.019.004#name-facts-in-the-source
-import Names
+import Path
+open ArmBlock.Path
 open Laser.Portable Laser.Dispatch ArmBlock
 namespace Clamp
 
@@ -55,28 +56,61 @@ theorem source (e : Env) (s : State) :
   rw [runSource,budget,transfer h,prependWrites,applyWrites,← resume_run]
   exact decrements _ _ _ _ _ atT (Nat.le_refl _)
 
-def body : List Action :=
-  [.cmp 0 (.lsl 1 0),.select false 0 0 1 .ls,.store 0 2 (.plus 0),.mov 0 0]
+-- @ref LLP 0049.019.004#carry-a-proof-across-schedules
+theorem readOnly {ws e pc s w k t} (r : Edit.Runs ws e pc s w k t) (empty : w = []) :
+    Runs ws e pc s k t := by
+  induction r with
+  | same => exact .same
+  | plain f h _ ih => exact .step f h (ih empty)
+  | store => contradiction
+
+def retPC := exactlyOne (returns words)
+
+def outcome (x : Nat) (exit : Exit) (t : State) (w : Writes) :=
+  exit = .ret retPC ∧ t.r 0 = 0 ∧ t.result = some x ∧ w = []
 
 theorem agreement (e : Env) (s : State) (empty : s.result = none)
     (slot : s.r 2 = e.output) (fits : e.output+4 ≤ 18446744073709551616) :
-    Agrees e s 4 (budget (W (s.r 0))) (min (W (s.r 0)) (W (s.r 1))) := by
+    Agrees e s retPC (budget (W (s.r 0))) (min (W (s.r 0)) (W (s.r 1))) := by
   refine connect empty slot (source e s) ?_
-  have code : matchesAt words 0 body = true := by decide +kernel
-  have out : X e.output = e.output := Nat.mod_eq_of_lt (by omega)
-  have ls (a b : Nat) : (compare32 a b).test .ls = decide (a ≤ b) := by
-    apply Bool.eq_iff_iff.mpr; simp [Flags.test,compare32]; omega
-  let t := (s.flags (compare32 (W (s.r 0)) (W (s.r 1)))).set 0 (min (W (s.r 0)) (W (s.r 1)))
-  have done : segment e 0 s body =
-      some ({t with result := some (min (W (s.r 0)) (W (s.r 1)))}.set 0 0) := by
-    by_cases le : W (s.r 0) ≤ W (s.r 1)
-    · rw [Nat.min_eq_left le]
-      simp [body,segment,exec,clip,State.set,State.flags,State.low,Operand.get,Addr.get,
-        ls,le,empty,slot,out,t,Nat.min_eq_left le,guard,show ∀ n,W (W n)=W n from fun n => Nat.mod_mod _ _]
-    · have gt := Nat.le_of_not_ge le
-      rw [Nat.min_eq_right gt]
-      simp [body,segment,exec,clip,State.set,State.flags,State.low,Operand.get,Addr.get,
-        ls,le,empty,slot,out,t,Nat.min_eq_right gt,guard,show ∀ n,W (W n)=W n from fun n => Nat.mod_mod _ _]
-  exact ⟨_,compose code done,by decide +kernel,rfl,rfl⟩
+  have path : Reaches words [] e 0 s (outcome (min (W (s.r 0)) (W (s.r 1)))) := by
+    have out : X e.output = e.output := Nat.mod_eq_of_lt (by omega)
+    have ls (a b : Nat) : (compare32 a b).test .ls = decide (a ≤ b) := by
+      apply Bool.eq_iff_iff.mpr; simp [Flags.test,compare32]; omega
+    linked_path
+    by_cases le : W (s.r 0) ≤ W (s.r 1) <;> run_path
+    · simp [outcome]
+      rfl
+    · simp [outcome,Nat.min_eq_right (Nat.le_of_not_ge le)]
+      rfl
+  obtain ⟨exit,t,w,fetched,r,ret,status,result,clean⟩ := path
+  subst exit
+  exact ⟨t,readOnly r clean,fetched,status,result⟩
 #print axioms agreement
+
+-- The scalar model above also works for abstract addresses. A caller
+-- needs a live word slot disjoint from the linked procedure.
+abbrev ImageFits (origin : Nat) :=
+  origin%32 = 0 ∧ origin+4*words.length ≤ 18446744073709551616
+
+-- The slot at 0 passes the linear separation test, but RET would wrap to 0.
+example : 0+4 ≤ 18446744073709551600 ∧
+    18446744073709551600 + 4*words.length > 18446744073709551616 ∧
+    ¬ImageFits 18446744073709551600 := by decide +kernel
+example : ¬ImageFits 4 := by decide +kernel
+example : ¬ImageFits 18446744073709551616 := by decide +kernel
+
+theorem placed (e : Env) (s : State) (empty : s.result = none)
+    (slot : s.r 2 = e.output) (align : e.output%4 = 0)
+    (fits : e.output+4 ≤ 18446744073709551616)
+    (image : ImageFits e.origin)
+    (apart : e.origin+4*words.length ≤ e.output ∨ e.output+4 ≤ e.origin) :
+    Agrees e s retPC (budget (W (s.r 0))) (min (W (s.r 0)) (W (s.r 1))) ∧
+    ImageFits e.origin ∧ Edit.Slot e [] ∧
+    ∀ q, e.origin ≤ q → q < e.origin+4*words.length →
+      update e.read e.output (min (W (s.r 0)) (W (s.r 1))) q = e.read q := by
+  refine ⟨agreement e s empty slot fits,image,⟨align,fits,by simp⟩,?_⟩
+  intro q lo hi
+  exact ite_eq_right (by omega)
+#print axioms placed
 end Clamp

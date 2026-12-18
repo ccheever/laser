@@ -9,6 +9,9 @@ set_option maxHeartbeats 4000000
 set_option maxRecDepth 8192
 
 def W (x : Nat) := x % 4294967296
+-- @ref LLP 0049.019.004#carry-a-proof-across-schedules
+-- Normalize the low register before expanding modular subtraction.
+def subWord (x y : Nat) := W (x+4294967296-y)
 def X (x : Nat) := x % 18446744073709551616
 
 inductive Cond where
@@ -242,7 +245,7 @@ def exec (e : Env) (pc : Nat) (s : State) : Action → Option State
     some (s.set d (clip wide (s.r a + 18446744073709551616 - X (b.get s wide))))
   | .and32 d a b => some (s.set d ((s.low a) &&& (s.low b)))
   | .subs32 d a i =>
-    some ((s.set d (W (s.low a + 4294967296 - i))).flags (compare32 (s.low a) i))
+    some ((s.set d (subWord (s.low a) i)).flags (compare32 (s.low a) i))
   | .adr d addr => some (s.set d (addr.get s (e.origin + 4*pc)))
   | .cmp a b => some (s.flags (compare32 (s.low a) (W (b.get s false))))
   | .ccmp a b c k => some (s.flags (if s.f.test c then compare32 (s.low a) (s.low b)

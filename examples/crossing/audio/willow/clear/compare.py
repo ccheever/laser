@@ -1,5 +1,6 @@
 """Replay a Willow clear comparison on Darwin Arm64. Pass the laser binary.
 @ref LLP 0049.019.004#carry-a-nested-edit-to-paired-stores
+@ref LLP 0049.019.004#carry-a-proof-across-schedules
 """
 import csv
 import json
@@ -20,47 +21,57 @@ def run(*args):
 
 def compare():
     spec = willow / "history.lsrk"
-    query = [laser, "query", "entry", spec, here / "clear.lsrm"]
-    image = json.loads(run(*query, "--json"))
-    assert image["selectable"] is False and len(image["words"]) == 19
-    # Transport exactly the inspector's words into an experimental object.
-    # Recheck the linked interval in every executable before running it.
-    (work / "tile.S").write_text(".text\n.p2align 5\n.globl _tile_clear\n_tile_clear:\n" +
-                                 "".join(f".long {w}\n" for w in image["words"]))
-    run("clang", "-c", "tile.S")
+    sources = {"tile": here / "clear.lsrm"}
+    for name in ("split", "ahead", "single"):
+        sources[name] = here / "paths" / (name + ".lsrm")
+    queries = {}
+    for name, body in sources.items():
+        query = [laser, "query", "entry", spec, body, "--symbol-prefix", name + "_"]
+        image = json.loads(run(*query, "--json"))
+        if image["selectable"] or image["symbol"] != f"_{name}_clear":
+            raise ValueError("unexpected entry")
+        # Transport the exact inspector words into a temporary object.
+        assembly = (".text\n.p2align 5\n" + f".globl _{name}_clear\n_{name}_clear:\n" +
+                    "".join(f".long {w}\n" for w in image["words"]))
+        (work / (name + ".S")).write_text(assembly)
+        run("clang", "-c", name + ".S")
+        query.extend(["--proof-input", "--with-source"])
+        queries[name] = query, run(*query)
     run(laser, "build", spec, "--release", "--symbol-prefix", "willow_",
         "--emit-abi", "native", "--static-lib", "native/lib.a")
     for name in ("history", "local"):
         run("rustc", "--edition=2024", "--crate-type=lib", "--emit=obj", "-Copt-level=3",
             "-Ctarget-cpu=native", "-Cpanic=abort", rust / (name + ".rs"), "-o", name + ".o")
-    expected = run(*query, "--proof-input", "--with-source")
 
-    def exercise(source, *flags):
-        run("clang", "-O3", "-mcpu=native", "-Inative", *flags, source, "tile.o",
-            "history.o", "local.o", "native/lib.a", "-o", "measure")
-        actual = run(*query, "--proof-input", "--with-source", "--symbol-prefix", "tile_",
-                     "--require-linked-entries", "measure")
-        if actual != expected:
-            raise ValueError("linked proof input changed")
-        return run("./measure")
+    def exercise(source, *flags, args=()):
+        run("clang", "-O3", "-mcpu=native", "-Inative", *flags, source,
+            *(name + ".o" for name in sources), "history.o", "local.o", "native/lib.a",
+            "-o", "measure")
+        for name, (query, expected) in queries.items():
+            actual = run(*query, "--require-linked-entries", "measure")
+            if actual != expected:
+                raise ValueError(f"linked proof input changed for {name}")
+        return run("./measure", *args)
 
-    for name in ("tile", "willow", "natural", "tuned", "local"):
+    for name in (*sources, "willow", "natural", "tuned", "local"):
         report = exercise(willow / "test.c", "-Dwillow_clear=" + name + "_clear")
         assert report.startswith("OK.")
-    return exercise(here / "compare.c", "-Wall", "-Wextra", "-Werror")
+    return exercise(here / "compare.c", "-Wall", "-Wextra", "-Werror", args=sys.argv[3:])
 
 
-def summarize(lines):
+def summarize(lines, subject="tile"):
     groups = {}
     for row in csv.DictReader(lines):
         groups.setdefault((row["offset"], row["integrated"], row["words"]), []).append(row)
     assert len(groups) == 16
     for key, rows in groups.items():
-        assert len(rows) == 30
-        s = " ".join(key) + " %.2f" % statistics.median(float(r["tile"]) for r in rows)
-        for other in ("willow", "natural", "tuned", "local"):
-            d = sorted(100*(float(r["tile"])/float(r[other])-1) for r in rows)
-            s += "  %+.1f [%+.1f,%+.1f]" % (statistics.median(d), d[9], d[20])
+        assert len(rows) in (30, 32)
+        s = " ".join(key) + " %.2f" % statistics.median(float(r[subject]) for r in rows)
+        for other in rows[0]:
+            if other in (subject, "offset", "integrated", "words", "round", "first"):
+                continue
+            d = sorted(100*(float(r[subject])/float(r[other])-1) for r in rows)
+            s += "  %+.1f [%+.1f,%+.1f]" % (statistics.median(d), d[9], d[-10])
         print(s)
 
 

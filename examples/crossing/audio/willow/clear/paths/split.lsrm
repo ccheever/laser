@@ -1,0 +1,25 @@
+machine arm64 clear abi align 32:
+	clobber x0,x1,x7,v5,nzcv
+	bind history=x0,len=w1,out=x2,result=w7
+	entry:
+		mov result,len
+		cbz result,Lbad
+		cmp result,#16,lsl #12
+		b.hi Lbad
+		mov result,#31
+		and result,len,result
+		cbnz result,Lbad
+		dup v5.4s,result
+	Ltile:
+		subs len,len,#16
+		stp q5,q5,[history]
+		add history,history,#64
+		stp q5,q5,[history,#-32]
+		b.ne Ltile
+	Ldone:
+		str result,[out]
+		mov w0,#0
+		ret
+	Lbad:
+		mov result,#-1
+		b Ldone

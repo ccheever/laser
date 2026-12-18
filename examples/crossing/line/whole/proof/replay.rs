@@ -365,38 +365,74 @@ fn direct_scalar_entry_refines_a_portable_loop() {
     let Some(t) = setup() else { return };
     let body = include_str!("../../../entry/clamp.lsrm");
     t.write("line.lsrk", include_str!("../../../entry/clamp.lsrk"));
-    link(
-        &t,
-        ".text\n.p2align 5\n.globl _gold_clamp\n_gold_clamp:\n\
-        cmp w0,w1\ncsel w0,w0,w1,ls\nstr w0,[x2]\nmov w0,#0\nret\n",
-    );
+    let asm = ".text\n.p2align 5\n.globl _gold_clamp\n_gold_clamp:\n\
+        cmp w0,w1\ncsel w0,w0,w1,ls\nstr w0,[x2]\nmov w0,#0\nret\n";
+    link(&t, asm);
     let input = linked(&t, body, true, &[]);
-    for (name, source) in [
-        ("ArmBlock", include_str!("../../../entry/ArmBlock.lean")),
-        ("Frame", include_str!("../../../entry/Frame.lean")),
-        ("Image", input.as_str()),
-        ("Names", NAMES),
-        ("Bridge", include_str!("../../../entry/Bridge.lean")),
-    ] {
-        compile(&t, name, source);
-    }
+    // @ref LLP 0049.019.004#carry-a-proof-across-schedules
+    compile(&t, "ArmBlock", include_str!("../../../entry/ArmBlock.lean"));
+    compile(&t, "Frame", include_str!("../../../entry/Frame.lean"));
+    let prepare = |img: &str| {
+        for (name, source) in [
+            ("Image", img),
+            ("Names", NAMES),
+            ("Bridge", include_str!("../../../entry/Bridge.lean")),
+            ("Nested", include_str!("../../../entry/Nested.lean")),
+            ("Effects", include_str!("../../../entry/Effects.lean")),
+            ("ArmEdit", include_str!("../../../entry/ArmEdit.lean")),
+            ("Path", include_str!("../../../entry/Path.lean")),
+        ] {
+            compile(&t, name, source);
+        }
+    };
+    prepare(&input);
     let checked = compile(&t, "Clamp", include_str!("../../../entry/Clamp.lean"));
     assert!(
         checked.contains("'Clamp.agreement' depends on axioms"),
+        "{checked}"
+    );
+    assert!(
+        checked.contains("'Clamp.placed' depends on axioms"),
         "{checked}"
     );
     let shifted = include_str!("../../../entry/clamp.lsrk")
         .replace("var n=value", "let original=value\n\tvar n=value")
         .replace("n=n-1", "let before=n\n\t\tn=n-1");
     t.write("line.lsrk", &shifted);
-    compile(&t, "Image", &linked(&t, body, true, &[]));
-    compile(&t, "Names", NAMES);
-    compile(&t, "Bridge", include_str!("../../../entry/Bridge.lean"));
+    prepare(&linked(&t, body, true, &[]));
     compile(&t, "Clamp", include_str!("../../../entry/Clamp.lean"));
     for (decl, reg) in [("x0", "nzcv"), ("nzcv", "x0")] {
         let wrong = body.replace("x0,nzcv", decl);
         assert!(linked(&t, &wrong, false, &[]).contains(&format!("undeclared clobber {reg}")));
     }
+    // Same register frame and ABI, but the reversed CSEL returns the maximum.
+    let reversed = body.replace("value,value,limit,ls", "value,limit,value,ls");
+    link(&t, &asm.replace("w0,w0,w1,ls", "w0,w1,w0,ls"));
+    prepare(&linked(&t, &reversed, true, &[]));
+    compile(
+        &t,
+        "Max",
+        r#"import Path
+open ArmBlock ArmBlock.Path Laser.Dispatch
+def e : Env := ⟨64,fun _ => none,256⟩
+def s : State := ⟨fun i => if i = 0 then 4 else if i = 1 then 9 else 256,
+  fun _ => ⟨0,0,0,0⟩,⟨false,false⟩,none⟩
+example : Reaches words [] e 0 s (fun x t w =>
+    x = .ret 4 ∧ t.result = some 9 ∧ w = []) := by
+  apply derive
+  exact ⟨rfl,rfl,rfl⟩
+"#,
+    );
+    let err = lean(
+        &t,
+        "Clamp",
+        include_str!("../../../entry/Clamp.lean"),
+        false,
+    );
+    assert!(
+        err.contains("Clamp.lean:") && err.contains("error:") && !err.contains("timeout"),
+        "{err}"
+    );
     // The independent frame check also rejects incomplete data in a
     // standalone proof input, even if no frontend is involved.
     let bad = input.replace("def nzcv : Bool := true", "def nzcv : Bool := false");

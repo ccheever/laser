@@ -10,18 +10,15 @@ def args (n : Nat) : State :=
 
 example : Placed env (args 65536) := by
   constructor
-  · constructor <;> decide +kernel
   all_goals decide +kernel
 example : Placed env (args 65537) := by
   constructor
-  · constructor <;> decide +kernel
   all_goals decide +kernel
 -- A pointer wrapping after the last cell is permitted. Moving the
 -- buffer up one word would wrap a store. The result must be separate.
 def moved (base : Nat) := (args 32).set 0 base
 example : Placed env (moved (2^64-128)) := by
   constructor
-  · constructor <;> decide +kernel
   all_goals decide +kernel
 example : ¬Placed env (moved (2^64-124)) := by
   intro h
@@ -31,7 +28,9 @@ example : ¬Placed env (moved (2^64-124)) := by
 example : ¬Placed env (moved 64) := by
   intro h
   have := (h.storage (by decide +kernel)).2.2.1
+  have len : 0 < bytes := by decide +kernel
   simp [moved,State.set,env,State.low,args,W] at this
+  omega
 example : ¬Placed env (moved 160) := by
   intro h
   have := (h.storage (by decide +kernel)).2.2.2
