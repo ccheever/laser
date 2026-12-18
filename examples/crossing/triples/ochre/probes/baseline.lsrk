@@ -1,0 +1,16 @@
+record Pair:
+  lo:u64
+  hi:u64
+
+fn vector(lo,hi,a,b,c,d:u64)->Pair:
+  facets no_gc, fuel
+  certify no_alloc
+  let p=(a&0xffffffff)*%(c&0xffffffff)
+  let q=(a>>32)*%(c>>32)
+  return Pair(lo:lo+%p,hi:hi+%q)
+
+pub fn sample(a,b:u64)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  let pair=vector(lo:0,hi:0,a:,b:0,c:b,d:0)
+  return pair.lo+%pair.hi

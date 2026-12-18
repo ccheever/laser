@@ -1,0 +1,614 @@
+
+first0:	file format mach-o arm64
+
+Disassembly of section __TEXT,__text:
+
+00000001000017a4 <_windows_value_split>:
+1000017a4: aa0103e9    	mov	x9, x1
+1000017a8: aa0003e8    	mov	x8, x0
+1000017ac: d2800001    	mov	x1, #0x0                ; =0
+1000017b0: 52800080    	mov	w0, #0x4                ; =4
+1000017b4: 6b03013f    	cmp	w9, w3
+1000017b8: 540006a1    	b.ne	0x10000188c <_windows_value_split+0xe8>
+1000017bc: 1200052a    	and	w10, w9, #0x3
+1000017c0: 3500066a    	cbnz	w10, 0x10000188c <_windows_value_split+0xe8>
+1000017c4: 34000609    	cbz	w9, 0x100001884 <_windows_value_split+0xe0>
+1000017c8: d2800001    	mov	x1, #0x0                ; =0
+1000017cc: 52800020    	mov	w0, #0x1                ; =1
+1000017d0: 927e752a    	and	x10, x9, #0xfffffffc
+1000017d4: b40005ca    	cbz	x10, 0x10000188c <_windows_value_split+0xe8>
+1000017d8: 927e746a    	and	x10, x3, #0xfffffffc
+1000017dc: b400058a    	cbz	x10, 0x10000188c <_windows_value_split+0xe8>
+1000017e0: aa0803e0    	mov	x0, x8
+1000017e4: d280000a    	mov	x10, #0x0               ; =0
+1000017e8: ad400400    	ldp	q0, q1, [x0]
+1000017ec: ad400c42    	ldp	q2, q3, [x2]
+1000017f0: 6e221c00    	eor.16b	v0, v0, v2
+1000017f4: 6e231c21    	eor.16b	v1, v1, v3
+1000017f8: 4e205800    	cnt.16b	v0, v0
+1000017fc: 4e205821    	cnt.16b	v1, v1
+100001800: 4e218400    	add.16b	v0, v0, v1
+100001804: 6e303800    	uaddlv.16b	h0, v0
+100001808: 0e023c01    	umov.h	w1, v0[0]
+10000180c: 1280006c    	mov	w12, #-0x4              ; =-4
+100001810: 8b0c012e    	add	x14, x9, x12
+100001814: 52800080    	mov	w0, #0x4                ; =4
+100001818: 8b0c006c    	add	x12, x3, x12
+10000181c: 6b0c01df    	cmp	w14, w12
+100001820: 54000381    	b.ne	0x100001890 <_windows_value_split+0xec>
+100001824: aa0103eb    	mov	x11, x1
+100001828: 120005c9    	and	w9, w14, #0x3
+10000182c: aa0a03e1    	mov	x1, x10
+100001830: 350002e9    	cbnz	w9, 0x10000188c <_windows_value_split+0xe8>
+100001834: 91008049    	add	x9, x2, #0x20
+100001838: 9100810a    	add	x10, x8, #0x20
+10000183c: 710011df    	cmp	w14, #0x4
+100001840: 540002c1    	b.ne	0x100001898 <_windows_value_split+0xf4>
+100001844: f27e759f    	tst	x12, #0xfffffffc
+100001848: 540002e0    	b.eq	0x1000018a4 <_windows_value_split+0x100>
+10000184c: aa0a03e0    	mov	x0, x10
+100001850: aa0903e2    	mov	x2, x9
+100001854: ad400400    	ldp	q0, q1, [x0]
+100001858: ad400c42    	ldp	q2, q3, [x2]
+10000185c: 6e221c00    	eor.16b	v0, v0, v2
+100001860: 6e231c21    	eor.16b	v1, v1, v3
+100001864: 4e205800    	cnt.16b	v0, v0
+100001868: 4e205821    	cnt.16b	v1, v1
+10000186c: 4e218400    	add.16b	v0, v0, v1
+100001870: 6e303800    	uaddlv.16b	h0, v0
+100001874: 0e023c01    	umov.h	w1, v0[0]
+100001878: d2800000    	mov	x0, #0x0                ; =0
+10000187c: 8b0b0021    	add	x1, x1, x11
+100001880: d65f03c0    	ret
+100001884: d2800000    	mov	x0, #0x0                ; =0
+100001888: d2800001    	mov	x1, #0x0                ; =0
+10000188c: d65f03c0    	ret
+100001890: aa0a03e1    	mov	x1, x10
+100001894: d65f03c0    	ret
+100001898: 927c6dc8    	and	x8, x14, #0xfffffff0
+10000189c: eb2c411f    	cmp	x8, w12, uxtw
+1000018a0: 54000089    	b.ls	0x1000018b0 <_windows_value_split+0x10c>
+1000018a4: d2800001    	mov	x1, #0x0                ; =0
+1000018a8: 52800020    	mov	w0, #0x1                ; =1
+1000018ac: d65f03c0    	ret
+1000018b0: 121e05cf    	and	w15, w14, #0xc
+1000018b4: aa0b03ed    	mov	x13, x11
+1000018b8: 121c6dd0    	and	w16, w14, #0xfffffff0
+1000018bc: 34000890    	cbz	w16, 0x1000019cc <_windows_value_split+0x228>
+1000018c0: 5280000b    	mov	w11, #0x0               ; =0
+1000018c4: d2800008    	mov	x8, #0x0                ; =0
+1000018c8: 5287fe11    	mov	w17, #0x3ff0            ; =16368
+1000018cc: 1400000a    	b	0x1000018f4 <_windows_value_split+0x150>
+1000018d0: 6e703802    	uaddlv.8h	s2, v0
+1000018d4: 6e703823    	uaddlv.8h	s3, v1
+1000018d8: 0e043c41    	mov.s	w1, v2[0]
+1000018dc: 0e043c63    	mov.s	w3, v3[0]
+1000018e0: 8b030021    	add	x1, x1, x3
+1000018e4: 8b080028    	add	x8, x1, x8
+1000018e8: 0b05008b    	add	w11, w4, w5
+1000018ec: 6b10017f    	cmp	w11, w16
+1000018f0: 54000702    	b.hs	0x1000019d0 <_windows_value_split+0x22c>
+1000018f4: 4b0b020c    	sub	w12, w16, w11
+1000018f8: 6b11019f    	cmp	w12, w17
+1000018fc: 1a913184    	csel	w4, w12, w17, lo
+100001900: 2a0b03e5    	mov	w5, w11
+100001904: 6f00e400    	movi.2d	v0, #0000000000000000
+100001908: 6f00e401    	movi.2d	v1, #0000000000000000
+10000190c: 7100419f    	cmp	w12, #0x10
+100001910: 54fffe03    	b.lo	0x1000018d0 <_windows_value_split+0x12c>
+100001914: d37df0ac    	lsl	x12, x5, #3
+100001918: 8b0c012b    	add	x11, x9, x12
+10000191c: 8b0c014c    	add	x12, x10, x12
+100001920: aa0403e1    	mov	x1, x4
+100001924: aa0c03e0    	mov	x0, x12
+100001928: aa0b03e2    	mov	x2, x11
+10000192c: ad400c02    	ldp	q2, q3, [x0]
+100001930: ad401444    	ldp	q4, q5, [x2]
+100001934: ad411c06    	ldp	q6, q7, [x0, #0x20]
+100001938: 6e241c42    	eor.16b	v2, v2, v4
+10000193c: 6e251c63    	eor.16b	v3, v3, v5
+100001940: ad411444    	ldp	q4, q5, [x2, #0x20]
+100001944: 4e205842    	cnt.16b	v2, v2
+100001948: 4e205863    	cnt.16b	v3, v3
+10000194c: 6e241cc6    	eor.16b	v6, v6, v4
+100001950: 6e251ce7    	eor.16b	v7, v7, v5
+100001954: 4e2058c6    	cnt.16b	v6, v6
+100001958: 4e2058e7    	cnt.16b	v7, v7
+10000195c: 4e268442    	add.16b	v2, v2, v6
+100001960: 6e206840    	uadalp.8h	v0, v2
+100001964: 4e278463    	add.16b	v3, v3, v7
+100001968: 6e206861    	uadalp.8h	v1, v3
+10000196c: 91010180    	add	x0, x12, #0x40
+100001970: 91010162    	add	x2, x11, #0x40
+100001974: ad400c02    	ldp	q2, q3, [x0]
+100001978: ad401444    	ldp	q4, q5, [x2]
+10000197c: ad411c06    	ldp	q6, q7, [x0, #0x20]
+100001980: 6e241c42    	eor.16b	v2, v2, v4
+100001984: 6e251c63    	eor.16b	v3, v3, v5
+100001988: ad411444    	ldp	q4, q5, [x2, #0x20]
+10000198c: 4e205842    	cnt.16b	v2, v2
+100001990: 4e205863    	cnt.16b	v3, v3
+100001994: 6e241cc6    	eor.16b	v6, v6, v4
+100001998: 6e251ce7    	eor.16b	v7, v7, v5
+10000199c: 4e2058c6    	cnt.16b	v6, v6
+1000019a0: 4e2058e7    	cnt.16b	v7, v7
+1000019a4: 4e268442    	add.16b	v2, v2, v6
+1000019a8: 6e206840    	uadalp.8h	v0, v2
+1000019ac: 4e278463    	add.16b	v3, v3, v7
+1000019b0: 6e206861    	uadalp.8h	v1, v3
+1000019b4: 9102016b    	add	x11, x11, #0x80
+1000019b8: d1004021    	sub	x1, x1, #0x10
+1000019bc: 9102018c    	add	x12, x12, #0x80
+1000019c0: f1003c3f    	cmp	x1, #0xf
+1000019c4: 54fffb08    	b.hi	0x100001924 <_windows_value_split+0x180>
+1000019c8: 17ffffc2    	b	0x1000018d0 <_windows_value_split+0x12c>
+1000019cc: d2800008    	mov	x8, #0x0                ; =0
+1000019d0: 3400028f    	cbz	w15, 0x100001a20 <_windows_value_split+0x27c>
+1000019d4: 927e05cb    	and	x11, x14, #0xc
+1000019d8: d37df1cc    	lsl	x12, x14, #3
+1000019dc: 92796d8c    	and	x12, x12, #0x7ffffff80
+1000019e0: 8b0c0122    	add	x2, x9, x12
+1000019e4: 8b0c0140    	add	x0, x10, x12
+1000019e8: ad400400    	ldp	q0, q1, [x0]
+1000019ec: ad400c42    	ldp	q2, q3, [x2]
+1000019f0: 6e221c00    	eor.16b	v0, v0, v2
+1000019f4: 6e231c21    	eor.16b	v1, v1, v3
+1000019f8: 4e205800    	cnt.16b	v0, v0
+1000019fc: 4e205821    	cnt.16b	v1, v1
+100001a00: 4e218400    	add.16b	v0, v0, v1
+100001a04: 6e303800    	uaddlv.16b	h0, v0
+100001a08: 0e023c01    	umov.h	w1, v0[0]
+100001a0c: 8b080028    	add	x8, x1, x8
+100001a10: 91008042    	add	x2, x2, #0x20
+100001a14: 91008000    	add	x0, x0, #0x20
+100001a18: f100116b    	subs	x11, x11, #0x4
+100001a1c: 54fffe61    	b.ne	0x1000019e8 <_windows_value_split+0x244>
+100001a20: d2800000    	mov	x0, #0x0                ; =0
+100001a24: 8b0d0101    	add	x1, x8, x13
+100001a28: d65f03c0    	ret
+
+0000000100001e38 <_small_value_split>:
+100001e38: aa0103e9    	mov	x9, x1
+100001e3c: aa0003e8    	mov	x8, x0
+100001e40: d2800001    	mov	x1, #0x0                ; =0
+100001e44: 52800080    	mov	w0, #0x4                ; =4
+100001e48: 6b03013f    	cmp	w9, w3
+100001e4c: 540000e1    	b.ne	0x100001e68 <_small_value_split+0x30>
+100001e50: 1200052a    	and	w10, w9, #0x3
+100001e54: 350000aa    	cbnz	w10, 0x100001e68 <_small_value_split+0x30>
+100001e58: 7100113f    	cmp	w9, #0x4
+100001e5c: 54000082    	b.hs	0x100001e6c <_small_value_split+0x34>
+100001e60: d2800000    	mov	x0, #0x0                ; =0
+100001e64: d2800001    	mov	x1, #0x0                ; =0
+100001e68: d65f03c0    	ret
+100001e6c: aa0803e0    	mov	x0, x8
+100001e70: d280000a    	mov	x10, #0x0               ; =0
+100001e74: ad400400    	ldp	q0, q1, [x0]
+100001e78: ad400c42    	ldp	q2, q3, [x2]
+100001e7c: 6e221c00    	eor.16b	v0, v0, v2
+100001e80: 6e231c21    	eor.16b	v1, v1, v3
+100001e84: 4e205800    	cnt.16b	v0, v0
+100001e88: 4e205821    	cnt.16b	v1, v1
+100001e8c: 4e218400    	add.16b	v0, v0, v1
+100001e90: 6e303800    	uaddlv.16b	h0, v0
+100001e94: 0e023c01    	umov.h	w1, v0[0]
+100001e98: 1280006c    	mov	w12, #-0x4              ; =-4
+100001e9c: 8b0c012e    	add	x14, x9, x12
+100001ea0: 52800080    	mov	w0, #0x4                ; =4
+100001ea4: 8b0c006c    	add	x12, x3, x12
+100001ea8: 6b0c01df    	cmp	w14, w12
+100001eac: 54000321    	b.ne	0x100001f10 <_small_value_split+0xd8>
+100001eb0: aa0103eb    	mov	x11, x1
+100001eb4: 120005c9    	and	w9, w14, #0x3
+100001eb8: aa0a03e1    	mov	x1, x10
+100001ebc: 35fffd69    	cbnz	w9, 0x100001e68 <_small_value_split+0x30>
+100001ec0: 91008049    	add	x9, x2, #0x20
+100001ec4: 9100810a    	add	x10, x8, #0x20
+100001ec8: 710011df    	cmp	w14, #0x4
+100001ecc: 54000261    	b.ne	0x100001f18 <_small_value_split+0xe0>
+100001ed0: f27e759f    	tst	x12, #0xfffffffc
+100001ed4: 54000280    	b.eq	0x100001f24 <_small_value_split+0xec>
+100001ed8: aa0a03e0    	mov	x0, x10
+100001edc: aa0903e2    	mov	x2, x9
+100001ee0: ad400400    	ldp	q0, q1, [x0]
+100001ee4: ad400c42    	ldp	q2, q3, [x2]
+100001ee8: 6e221c00    	eor.16b	v0, v0, v2
+100001eec: 6e231c21    	eor.16b	v1, v1, v3
+100001ef0: 4e205800    	cnt.16b	v0, v0
+100001ef4: 4e205821    	cnt.16b	v1, v1
+100001ef8: 4e218400    	add.16b	v0, v0, v1
+100001efc: 6e303800    	uaddlv.16b	h0, v0
+100001f00: 0e023c01    	umov.h	w1, v0[0]
+100001f04: d2800000    	mov	x0, #0x0                ; =0
+100001f08: 8b0b0021    	add	x1, x1, x11
+100001f0c: d65f03c0    	ret
+100001f10: aa0a03e1    	mov	x1, x10
+100001f14: d65f03c0    	ret
+100001f18: 927c6dc8    	and	x8, x14, #0xfffffff0
+100001f1c: eb2c411f    	cmp	x8, w12, uxtw
+100001f20: 54000089    	b.ls	0x100001f30 <_small_value_split+0xf8>
+100001f24: d2800001    	mov	x1, #0x0                ; =0
+100001f28: 52800020    	mov	w0, #0x1                ; =1
+100001f2c: d65f03c0    	ret
+100001f30: 121e05cf    	and	w15, w14, #0xc
+100001f34: aa0b03ed    	mov	x13, x11
+100001f38: 121c6dd0    	and	w16, w14, #0xfffffff0
+100001f3c: 34000890    	cbz	w16, 0x10000204c <_small_value_split+0x214>
+100001f40: 5280000b    	mov	w11, #0x0               ; =0
+100001f44: d2800008    	mov	x8, #0x0                ; =0
+100001f48: 5287fe11    	mov	w17, #0x3ff0            ; =16368
+100001f4c: 1400000a    	b	0x100001f74 <_small_value_split+0x13c>
+100001f50: 6e703802    	uaddlv.8h	s2, v0
+100001f54: 6e703823    	uaddlv.8h	s3, v1
+100001f58: 0e043c41    	mov.s	w1, v2[0]
+100001f5c: 0e043c63    	mov.s	w3, v3[0]
+100001f60: 8b030021    	add	x1, x1, x3
+100001f64: 8b080028    	add	x8, x1, x8
+100001f68: 0b05008b    	add	w11, w4, w5
+100001f6c: 6b10017f    	cmp	w11, w16
+100001f70: 54000702    	b.hs	0x100002050 <_small_value_split+0x218>
+100001f74: 4b0b020c    	sub	w12, w16, w11
+100001f78: 6b11019f    	cmp	w12, w17
+100001f7c: 1a913184    	csel	w4, w12, w17, lo
+100001f80: 2a0b03e5    	mov	w5, w11
+100001f84: 6f00e400    	movi.2d	v0, #0000000000000000
+100001f88: 6f00e401    	movi.2d	v1, #0000000000000000
+100001f8c: 7100419f    	cmp	w12, #0x10
+100001f90: 54fffe03    	b.lo	0x100001f50 <_small_value_split+0x118>
+100001f94: d37df0ac    	lsl	x12, x5, #3
+100001f98: 8b0c012b    	add	x11, x9, x12
+100001f9c: 8b0c014c    	add	x12, x10, x12
+100001fa0: aa0403e1    	mov	x1, x4
+100001fa4: aa0c03e0    	mov	x0, x12
+100001fa8: aa0b03e2    	mov	x2, x11
+100001fac: ad400c02    	ldp	q2, q3, [x0]
+100001fb0: ad401444    	ldp	q4, q5, [x2]
+100001fb4: ad411c06    	ldp	q6, q7, [x0, #0x20]
+100001fb8: 6e241c42    	eor.16b	v2, v2, v4
+100001fbc: 6e251c63    	eor.16b	v3, v3, v5
+100001fc0: ad411444    	ldp	q4, q5, [x2, #0x20]
+100001fc4: 4e205842    	cnt.16b	v2, v2
+100001fc8: 4e205863    	cnt.16b	v3, v3
+100001fcc: 6e241cc6    	eor.16b	v6, v6, v4
+100001fd0: 6e251ce7    	eor.16b	v7, v7, v5
+100001fd4: 4e2058c6    	cnt.16b	v6, v6
+100001fd8: 4e2058e7    	cnt.16b	v7, v7
+100001fdc: 4e268442    	add.16b	v2, v2, v6
+100001fe0: 6e206840    	uadalp.8h	v0, v2
+100001fe4: 4e278463    	add.16b	v3, v3, v7
+100001fe8: 6e206861    	uadalp.8h	v1, v3
+100001fec: 91010180    	add	x0, x12, #0x40
+100001ff0: 91010162    	add	x2, x11, #0x40
+100001ff4: ad400c02    	ldp	q2, q3, [x0]
+100001ff8: ad401444    	ldp	q4, q5, [x2]
+100001ffc: ad411c06    	ldp	q6, q7, [x0, #0x20]
+100002000: 6e241c42    	eor.16b	v2, v2, v4
+100002004: 6e251c63    	eor.16b	v3, v3, v5
+100002008: ad411444    	ldp	q4, q5, [x2, #0x20]
+10000200c: 4e205842    	cnt.16b	v2, v2
+100002010: 4e205863    	cnt.16b	v3, v3
+100002014: 6e241cc6    	eor.16b	v6, v6, v4
+100002018: 6e251ce7    	eor.16b	v7, v7, v5
+10000201c: 4e2058c6    	cnt.16b	v6, v6
+100002020: 4e2058e7    	cnt.16b	v7, v7
+100002024: 4e268442    	add.16b	v2, v2, v6
+100002028: 6e206840    	uadalp.8h	v0, v2
+10000202c: 4e278463    	add.16b	v3, v3, v7
+100002030: 6e206861    	uadalp.8h	v1, v3
+100002034: 9102016b    	add	x11, x11, #0x80
+100002038: d1004021    	sub	x1, x1, #0x10
+10000203c: 9102018c    	add	x12, x12, #0x80
+100002040: f1003c3f    	cmp	x1, #0xf
+100002044: 54fffb08    	b.hi	0x100001fa4 <_small_value_split+0x16c>
+100002048: 17ffffc2    	b	0x100001f50 <_small_value_split+0x118>
+10000204c: d2800008    	mov	x8, #0x0                ; =0
+100002050: 3400028f    	cbz	w15, 0x1000020a0 <_small_value_split+0x268>
+100002054: 927e05cb    	and	x11, x14, #0xc
+100002058: d37df1cc    	lsl	x12, x14, #3
+10000205c: 92796d8c    	and	x12, x12, #0x7ffffff80
+100002060: 8b0c0122    	add	x2, x9, x12
+100002064: 8b0c0140    	add	x0, x10, x12
+100002068: ad400400    	ldp	q0, q1, [x0]
+10000206c: ad400c42    	ldp	q2, q3, [x2]
+100002070: 6e221c00    	eor.16b	v0, v0, v2
+100002074: 6e231c21    	eor.16b	v1, v1, v3
+100002078: 4e205800    	cnt.16b	v0, v0
+10000207c: 4e205821    	cnt.16b	v1, v1
+100002080: 4e218400    	add.16b	v0, v0, v1
+100002084: 6e303800    	uaddlv.16b	h0, v0
+100002088: 0e023c01    	umov.h	w1, v0[0]
+10000208c: 8b080028    	add	x8, x1, x8
+100002090: 91008042    	add	x2, x2, #0x20
+100002094: 91008000    	add	x0, x0, #0x20
+100002098: f100116b    	subs	x11, x11, #0x4
+10000209c: 54fffe61    	b.ne	0x100002068 <_small_value_split+0x230>
+1000020a0: d2800000    	mov	x0, #0x0                ; =0
+1000020a4: 8b0d0101    	add	x1, x8, x13
+1000020a8: d65f03c0    	ret
+
+00000001000024b8 <_peer_value_split>:
+1000024b8: aa0103e9    	mov	x9, x1
+1000024bc: d2800001    	mov	x1, #0x0                ; =0
+1000024c0: 5280008a    	mov	w10, #0x4               ; =4
+1000024c4: 6b03013f    	cmp	w9, w3
+1000024c8: 54001101    	b.ne	0x1000026e8 <_peer_value_split+0x230>
+1000024cc: 12000528    	and	w8, w9, #0x3
+1000024d0: 350010c8    	cbnz	w8, 0x1000026e8 <_peer_value_split+0x230>
+1000024d4: 7100113f    	cmp	w9, #0x4
+1000024d8: 54000082    	b.hs	0x1000024e8 <_peer_value_split+0x30>
+1000024dc: d2800001    	mov	x1, #0x0                ; =0
+1000024e0: d2800000    	mov	x0, #0x0                ; =0
+1000024e4: d65f03c0    	ret
+1000024e8: ad400400    	ldp	q0, q1, [x0]
+1000024ec: ad400c42    	ldp	q2, q3, [x2]
+1000024f0: 6e221c00    	eor.16b	v0, v0, v2
+1000024f4: 6e231c21    	eor.16b	v1, v1, v3
+1000024f8: 4e205800    	cnt.16b	v0, v0
+1000024fc: 4e205821    	cnt.16b	v1, v1
+100002500: 4e218400    	add.16b	v0, v0, v1
+100002504: 6e303800    	uaddlv.16b	h0, v0
+100002508: 0e023c01    	umov.h	w1, v0[0]
+10000250c: f240053f    	tst	x9, #0x3
+100002510: 540000a0    	b.eq	0x100002524 <_peer_value_split+0x6c>
+100002514: d2800001    	mov	x1, #0x0                ; =0
+100002518: 5280008a    	mov	w10, #0x4               ; =4
+10000251c: aa0a03e0    	mov	x0, x10
+100002520: d65f03c0    	ret
+100002524: aa0103e8    	mov	x8, x1
+100002528: 1280006a    	mov	w10, #-0x4              ; =-4
+10000252c: 8b0a012e    	add	x14, x9, x10
+100002530: 9100804a    	add	x10, x2, #0x20
+100002534: 9100800b    	add	x11, x0, #0x20
+100002538: 710011df    	cmp	w14, #0x4
+10000253c: 540001c1    	b.ne	0x100002574 <_peer_value_split+0xbc>
+100002540: aa0b03e0    	mov	x0, x11
+100002544: aa0a03e2    	mov	x2, x10
+100002548: ad400400    	ldp	q0, q1, [x0]
+10000254c: ad400c42    	ldp	q2, q3, [x2]
+100002550: 6e221c00    	eor.16b	v0, v0, v2
+100002554: 6e231c21    	eor.16b	v1, v1, v3
+100002558: 4e205800    	cnt.16b	v0, v0
+10000255c: 4e205821    	cnt.16b	v1, v1
+100002560: 4e218400    	add.16b	v0, v0, v1
+100002564: 6e303800    	uaddlv.16b	h0, v0
+100002568: 0e023c01    	umov.h	w1, v0[0]
+10000256c: aa0103e9    	mov	x9, x1
+100002570: 1400005c    	b	0x1000026e0 <_peer_value_split+0x228>
+100002574: 121e05cf    	and	w15, w14, #0xc
+100002578: 721c6dd0    	ands	w16, w14, #0xfffffff0
+10000257c: 54000880    	b.eq	0x10000268c <_peer_value_split+0x1d4>
+100002580: 5280000c    	mov	w12, #0x0               ; =0
+100002584: d2800009    	mov	x9, #0x0                ; =0
+100002588: 5287fe11    	mov	w17, #0x3ff0            ; =16368
+10000258c: 1400000a    	b	0x1000025b4 <_peer_value_split+0xfc>
+100002590: 6e703802    	uaddlv.8h	s2, v0
+100002594: 6e703823    	uaddlv.8h	s3, v1
+100002598: 0e043c41    	mov.s	w1, v2[0]
+10000259c: 0e043c63    	mov.s	w3, v3[0]
+1000025a0: 8b030021    	add	x1, x1, x3
+1000025a4: 8b090029    	add	x9, x1, x9
+1000025a8: 0b05008c    	add	w12, w4, w5
+1000025ac: 6b10019f    	cmp	w12, w16
+1000025b0: 54000702    	b.hs	0x100002690 <_peer_value_split+0x1d8>
+1000025b4: 4b0c020d    	sub	w13, w16, w12
+1000025b8: 6b1101bf    	cmp	w13, w17
+1000025bc: 1a9131a4    	csel	w4, w13, w17, lo
+1000025c0: 2a0c03e5    	mov	w5, w12
+1000025c4: 6f00e400    	movi.2d	v0, #0000000000000000
+1000025c8: 6f00e401    	movi.2d	v1, #0000000000000000
+1000025cc: 710041bf    	cmp	w13, #0x10
+1000025d0: 54fffe03    	b.lo	0x100002590 <_peer_value_split+0xd8>
+1000025d4: d37df0ad    	lsl	x13, x5, #3
+1000025d8: 8b0d014c    	add	x12, x10, x13
+1000025dc: 8b0d016d    	add	x13, x11, x13
+1000025e0: aa0403e1    	mov	x1, x4
+1000025e4: aa0d03e0    	mov	x0, x13
+1000025e8: aa0c03e2    	mov	x2, x12
+1000025ec: ad400c02    	ldp	q2, q3, [x0]
+1000025f0: ad401444    	ldp	q4, q5, [x2]
+1000025f4: ad411c06    	ldp	q6, q7, [x0, #0x20]
+1000025f8: 6e241c42    	eor.16b	v2, v2, v4
+1000025fc: 6e251c63    	eor.16b	v3, v3, v5
+100002600: ad411444    	ldp	q4, q5, [x2, #0x20]
+100002604: 4e205842    	cnt.16b	v2, v2
+100002608: 4e205863    	cnt.16b	v3, v3
+10000260c: 6e241cc6    	eor.16b	v6, v6, v4
+100002610: 6e251ce7    	eor.16b	v7, v7, v5
+100002614: 4e2058c6    	cnt.16b	v6, v6
+100002618: 4e2058e7    	cnt.16b	v7, v7
+10000261c: 4e268442    	add.16b	v2, v2, v6
+100002620: 6e206840    	uadalp.8h	v0, v2
+100002624: 4e278463    	add.16b	v3, v3, v7
+100002628: 6e206861    	uadalp.8h	v1, v3
+10000262c: 910101a0    	add	x0, x13, #0x40
+100002630: 91010182    	add	x2, x12, #0x40
+100002634: ad400c02    	ldp	q2, q3, [x0]
+100002638: ad401444    	ldp	q4, q5, [x2]
+10000263c: ad411c06    	ldp	q6, q7, [x0, #0x20]
+100002640: 6e241c42    	eor.16b	v2, v2, v4
+100002644: 6e251c63    	eor.16b	v3, v3, v5
+100002648: ad411444    	ldp	q4, q5, [x2, #0x20]
+10000264c: 4e205842    	cnt.16b	v2, v2
+100002650: 4e205863    	cnt.16b	v3, v3
+100002654: 6e241cc6    	eor.16b	v6, v6, v4
+100002658: 6e251ce7    	eor.16b	v7, v7, v5
+10000265c: 4e2058c6    	cnt.16b	v6, v6
+100002660: 4e2058e7    	cnt.16b	v7, v7
+100002664: 4e268442    	add.16b	v2, v2, v6
+100002668: 6e206840    	uadalp.8h	v0, v2
+10000266c: 4e278463    	add.16b	v3, v3, v7
+100002670: 6e206861    	uadalp.8h	v1, v3
+100002674: 9102018c    	add	x12, x12, #0x80
+100002678: d1004021    	sub	x1, x1, #0x10
+10000267c: 910201ad    	add	x13, x13, #0x80
+100002680: f1003c3f    	cmp	x1, #0xf
+100002684: 54fffb08    	b.hi	0x1000025e4 <_peer_value_split+0x12c>
+100002688: 17ffffc2    	b	0x100002590 <_peer_value_split+0xd8>
+10000268c: d2800009    	mov	x9, #0x0                ; =0
+100002690: 3400028f    	cbz	w15, 0x1000026e0 <_peer_value_split+0x228>
+100002694: 927e05cc    	and	x12, x14, #0xc
+100002698: d37df1cd    	lsl	x13, x14, #3
+10000269c: 92796dad    	and	x13, x13, #0x7ffffff80
+1000026a0: 8b0d0142    	add	x2, x10, x13
+1000026a4: 8b0d0160    	add	x0, x11, x13
+1000026a8: ad400400    	ldp	q0, q1, [x0]
+1000026ac: ad400c42    	ldp	q2, q3, [x2]
+1000026b0: 6e221c00    	eor.16b	v0, v0, v2
+1000026b4: 6e231c21    	eor.16b	v1, v1, v3
+1000026b8: 4e205800    	cnt.16b	v0, v0
+1000026bc: 4e205821    	cnt.16b	v1, v1
+1000026c0: 4e218400    	add.16b	v0, v0, v1
+1000026c4: 6e303800    	uaddlv.16b	h0, v0
+1000026c8: 0e023c01    	umov.h	w1, v0[0]
+1000026cc: 8b090029    	add	x9, x1, x9
+1000026d0: 91008042    	add	x2, x2, #0x20
+1000026d4: 91008000    	add	x0, x0, #0x20
+1000026d8: f100118c    	subs	x12, x12, #0x4
+1000026dc: 54fffe61    	b.ne	0x1000026a8 <_peer_value_split+0x1f0>
+1000026e0: d280000a    	mov	x10, #0x0               ; =0
+1000026e4: 8b080121    	add	x1, x9, x8
+1000026e8: aa0a03e0    	mov	x0, x10
+1000026ec: d65f03c0    	ret
+
+0000000100002af8 <_both_value_split>:
+100002af8: aa0103e9    	mov	x9, x1
+100002afc: d2800001    	mov	x1, #0x0                ; =0
+100002b00: 5280008a    	mov	w10, #0x4               ; =4
+100002b04: 6b03013f    	cmp	w9, w3
+100002b08: 540010e1    	b.ne	0x100002d24 <_both_value_split+0x22c>
+100002b0c: 12000528    	and	w8, w9, #0x3
+100002b10: 350010a8    	cbnz	w8, 0x100002d24 <_both_value_split+0x22c>
+100002b14: 7100113f    	cmp	w9, #0x4
+100002b18: 54000082    	b.hs	0x100002b28 <_both_value_split+0x30>
+100002b1c: d2800001    	mov	x1, #0x0                ; =0
+100002b20: d2800000    	mov	x0, #0x0                ; =0
+100002b24: d65f03c0    	ret
+100002b28: ad400400    	ldp	q0, q1, [x0]
+100002b2c: ad400c42    	ldp	q2, q3, [x2]
+100002b30: 6e221c00    	eor.16b	v0, v0, v2
+100002b34: 6e231c21    	eor.16b	v1, v1, v3
+100002b38: 4e205800    	cnt.16b	v0, v0
+100002b3c: 4e205821    	cnt.16b	v1, v1
+100002b40: 4e218400    	add.16b	v0, v0, v1
+100002b44: 6e303800    	uaddlv.16b	h0, v0
+100002b48: 0e023c01    	umov.h	w1, v0[0]
+100002b4c: f240053f    	tst	x9, #0x3
+100002b50: 540000a0    	b.eq	0x100002b64 <_both_value_split+0x6c>
+100002b54: d2800001    	mov	x1, #0x0                ; =0
+100002b58: 5280008a    	mov	w10, #0x4               ; =4
+100002b5c: aa0a03e0    	mov	x0, x10
+100002b60: d65f03c0    	ret
+100002b64: aa0103e8    	mov	x8, x1
+100002b68: 1280006a    	mov	w10, #-0x4              ; =-4
+100002b6c: 8b0a012f    	add	x15, x9, x10
+100002b70: 9100804a    	add	x10, x2, #0x20
+100002b74: 9100800b    	add	x11, x0, #0x20
+100002b78: 710011ff    	cmp	w15, #0x4
+100002b7c: 540001c1    	b.ne	0x100002bb4 <_both_value_split+0xbc>
+100002b80: aa0b03e0    	mov	x0, x11
+100002b84: aa0a03e2    	mov	x2, x10
+100002b88: ad400400    	ldp	q0, q1, [x0]
+100002b8c: ad400c42    	ldp	q2, q3, [x2]
+100002b90: 6e221c00    	eor.16b	v0, v0, v2
+100002b94: 6e231c21    	eor.16b	v1, v1, v3
+100002b98: 4e205800    	cnt.16b	v0, v0
+100002b9c: 4e205821    	cnt.16b	v1, v1
+100002ba0: 4e218400    	add.16b	v0, v0, v1
+100002ba4: 6e303800    	uaddlv.16b	h0, v0
+100002ba8: 0e023c01    	umov.h	w1, v0[0]
+100002bac: aa0103e9    	mov	x9, x1
+100002bb0: 1400005b    	b	0x100002d1c <_both_value_split+0x224>
+100002bb4: 927e05ee    	and	x14, x15, #0xc
+100002bb8: 721c6df0    	ands	w16, w15, #0xfffffff0
+100002bbc: 54000880    	b.eq	0x100002ccc <_both_value_split+0x1d4>
+100002bc0: 5280000c    	mov	w12, #0x0               ; =0
+100002bc4: d2800009    	mov	x9, #0x0                ; =0
+100002bc8: 5287fe11    	mov	w17, #0x3ff0            ; =16368
+100002bcc: 1400000a    	b	0x100002bf4 <_both_value_split+0xfc>
+100002bd0: 6e703802    	uaddlv.8h	s2, v0
+100002bd4: 6e703823    	uaddlv.8h	s3, v1
+100002bd8: 0e043c41    	mov.s	w1, v2[0]
+100002bdc: 0e043c63    	mov.s	w3, v3[0]
+100002be0: 8b030021    	add	x1, x1, x3
+100002be4: 8b090029    	add	x9, x1, x9
+100002be8: 0b05008c    	add	w12, w4, w5
+100002bec: 6b10019f    	cmp	w12, w16
+100002bf0: 54000702    	b.hs	0x100002cd0 <_both_value_split+0x1d8>
+100002bf4: 4b0c020d    	sub	w13, w16, w12
+100002bf8: 6b1101bf    	cmp	w13, w17
+100002bfc: 1a9131a4    	csel	w4, w13, w17, lo
+100002c00: 2a0c03e5    	mov	w5, w12
+100002c04: 6f00e400    	movi.2d	v0, #0000000000000000
+100002c08: 6f00e401    	movi.2d	v1, #0000000000000000
+100002c0c: 710041bf    	cmp	w13, #0x10
+100002c10: 54fffe03    	b.lo	0x100002bd0 <_both_value_split+0xd8>
+100002c14: d37df0ad    	lsl	x13, x5, #3
+100002c18: 8b0d014c    	add	x12, x10, x13
+100002c1c: 8b0d016d    	add	x13, x11, x13
+100002c20: aa0403e1    	mov	x1, x4
+100002c24: aa0d03e0    	mov	x0, x13
+100002c28: aa0c03e2    	mov	x2, x12
+100002c2c: ad400c02    	ldp	q2, q3, [x0]
+100002c30: ad401444    	ldp	q4, q5, [x2]
+100002c34: ad411c06    	ldp	q6, q7, [x0, #0x20]
+100002c38: 6e241c42    	eor.16b	v2, v2, v4
+100002c3c: 6e251c63    	eor.16b	v3, v3, v5
+100002c40: ad411444    	ldp	q4, q5, [x2, #0x20]
+100002c44: 4e205842    	cnt.16b	v2, v2
+100002c48: 4e205863    	cnt.16b	v3, v3
+100002c4c: 6e241cc6    	eor.16b	v6, v6, v4
+100002c50: 6e251ce7    	eor.16b	v7, v7, v5
+100002c54: 4e2058c6    	cnt.16b	v6, v6
+100002c58: 4e2058e7    	cnt.16b	v7, v7
+100002c5c: 4e268442    	add.16b	v2, v2, v6
+100002c60: 6e206840    	uadalp.8h	v0, v2
+100002c64: 4e278463    	add.16b	v3, v3, v7
+100002c68: 6e206861    	uadalp.8h	v1, v3
+100002c6c: 910101a0    	add	x0, x13, #0x40
+100002c70: 91010182    	add	x2, x12, #0x40
+100002c74: ad400c02    	ldp	q2, q3, [x0]
+100002c78: ad401444    	ldp	q4, q5, [x2]
+100002c7c: ad411c06    	ldp	q6, q7, [x0, #0x20]
+100002c80: 6e241c42    	eor.16b	v2, v2, v4
+100002c84: 6e251c63    	eor.16b	v3, v3, v5
+100002c88: ad411444    	ldp	q4, q5, [x2, #0x20]
+100002c8c: 4e205842    	cnt.16b	v2, v2
+100002c90: 4e205863    	cnt.16b	v3, v3
+100002c94: 6e241cc6    	eor.16b	v6, v6, v4
+100002c98: 6e251ce7    	eor.16b	v7, v7, v5
+100002c9c: 4e2058c6    	cnt.16b	v6, v6
+100002ca0: 4e2058e7    	cnt.16b	v7, v7
+100002ca4: 4e268442    	add.16b	v2, v2, v6
+100002ca8: 6e206840    	uadalp.8h	v0, v2
+100002cac: 4e278463    	add.16b	v3, v3, v7
+100002cb0: 6e206861    	uadalp.8h	v1, v3
+100002cb4: 9102018c    	add	x12, x12, #0x80
+100002cb8: d1004021    	sub	x1, x1, #0x10
+100002cbc: 910201ad    	add	x13, x13, #0x80
+100002cc0: f1003c3f    	cmp	x1, #0xf
+100002cc4: 54fffb08    	b.hi	0x100002c24 <_both_value_split+0x12c>
+100002cc8: 17ffffc2    	b	0x100002bd0 <_both_value_split+0xd8>
+100002ccc: d2800009    	mov	x9, #0x0                ; =0
+100002cd0: b400026e    	cbz	x14, 0x100002d1c <_both_value_split+0x224>
+100002cd4: d37df1ec    	lsl	x12, x15, #3
+100002cd8: 92796d8c    	and	x12, x12, #0x7ffffff80
+100002cdc: 8b0c0142    	add	x2, x10, x12
+100002ce0: 8b0c0160    	add	x0, x11, x12
+100002ce4: ad400400    	ldp	q0, q1, [x0]
+100002ce8: ad400c42    	ldp	q2, q3, [x2]
+100002cec: 6e221c00    	eor.16b	v0, v0, v2
+100002cf0: 6e231c21    	eor.16b	v1, v1, v3
+100002cf4: 4e205800    	cnt.16b	v0, v0
+100002cf8: 4e205821    	cnt.16b	v1, v1
+100002cfc: 4e218400    	add.16b	v0, v0, v1
+100002d00: 6e303800    	uaddlv.16b	h0, v0
+100002d04: 0e023c01    	umov.h	w1, v0[0]
+100002d08: 8b090029    	add	x9, x1, x9
+100002d0c: 91008042    	add	x2, x2, #0x20
+100002d10: 91008000    	add	x0, x0, #0x20
+100002d14: f10011ce    	subs	x14, x14, #0x4
+100002d18: 54fffe61    	b.ne	0x100002ce4 <_both_value_split+0x1ec>
+100002d1c: d280000a    	mov	x10, #0x0               ; =0
+100002d20: 8b080121    	add	x1, x9, x8
+100002d24: aa0a03e0    	mov	x0, x10
+100002d28: d65f03c0    	ret

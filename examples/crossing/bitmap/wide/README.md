@@ -252,3 +252,46 @@ checks linked words, entry lengths and direct call targets. It
 cannot prove which dynamic path a particular caller used.
 See the [study](../../../../llp/0049.016-frozen-audio.research.md#what-survives-a-second-call-boundary)
 for assessment.
+
+### Reproduce the shared-length trial
+
+Use `--shared` in place of `--windows` for all three steps above,
+with a fresh directory. For instance, from this directory with
+the same environment and Lean 4.36.0 on PATH, run
+
+```sh
+python3 -Bu boundary.py --shared prepare "$work/pairs" "$work/libyuv"
+python3 -Bu pairing.py "$work/pairs"
+python3 -Bu boundary.py --shared measure "$work/pairs"
+python3 -B boundary.py --shared report "$work/pairs"
+python3 -B boundary.py --shared report shared | cmp - shared/results.csv
+```
+
+`pairing.py` appends [one theorem](Pairing.lean.in) to each
+unmodified generated file and requires three ill-bound models
+to fail at the application of the theorem. It consumes only
+model files from a fresh local build. With the same archive
+recompiled in a different folder it can also check the archive
+against `native/lib.a`. The [record](shared/proof.txt) identifies
+both archives and the common worker text. The [spans](shared/spans.csv)
+include linked addresses and SHA-256 for every image. See the
+[split](shared/split.txt) and [control](shared/controls.txt) listings.
+
+| Time series | Entry | Build |
+| --- | --- | --- |
+| window_split | windows_value_split | windows/native/lib.a |
+| small | small_value_split | small/native/lib.a |
+| peer and repeat | peer_value_split | peer/native/lib.a |
+| both | both_value_split | both/native/lib.a |
+| aligned | both_value_different | both/native/lib.a |
+| windows | windows_value_different | windows/native/lib.a |
+| merged and bounded | merged and bounded | plain_worker.o |
+| matched and tuned | dual_rs and tuned | plain_worker.o |
+| assembly | guarded_dot | driver.o with yuv.o |
+
+Only `small` changes just the empty guard. `peer` also binds the
+equal-length view in the client. `both` additionally changes
+the worker. `aligned` denotes its ordinary unsplit wrapper.
+No new pointer alignment requirement applies. `bounded` is
+the same-crate Rust split with the stronger guard and shared
+length. See [the assessment](../../../../llp/0049.016.009-paired-views.rfc.md#assessment).

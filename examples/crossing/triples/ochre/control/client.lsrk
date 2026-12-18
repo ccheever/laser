@@ -1,0 +1,11 @@
+from "patch.lsrk" import plain
+
+pub fn score(a:Slice[u32],b:Slice[u32])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  requires a.len==b.len
+  requires a.len%3==0
+  if a.len==0: return 0
+  let dc=plain(a:a.take(3),b:b.take(3))
+  let ac=plain(a:a.tail(3),b:b.tail(3))
+  return dc*%4+%ac

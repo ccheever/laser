@@ -28,6 +28,11 @@ def controls(w, yuv):
     merged = client[client.index("fn normalize"):client.index("/// # Safety")]
     merged += client[client.rindex("/// # Safety"):].replace("fn split(","fn merged(").replace(
         "dual_rs(", "scan_chains::<false>(")
+    if SHARED:
+        # Match both K changes separately from the original Rust split.
+        bounded = change(merged[merged.index("/// # Safety"):], "fn merged(", "fn bounded(")
+        bounded = change(bounded, "if a.len == 0 {", "if a.len < 4 {")
+        merged += "\n"+change(bounded, "    let start =", "    let b = Slice { len: a.len, ..b };\n    let start =")
     rust = ["rustc","--edition=2024","-Copt-level=3","-Ctarget-cpu=native",
             "-Cpanic=abort","--crate-type=lib"]
     for kind in ("plain","joint"):
@@ -52,13 +57,13 @@ ROUTES = {
     "split_inline":"fast_value_split", "split":"base_value_split",
     "split_rs":"split", "split_joint":"joint_split","merged":"merged", "repeat":"fast_value_different",
 }
-WINDOWS = "--windows" in sys.argv
+SHARED = "--shared" in sys.argv
+WINDOWS = "--windows" in sys.argv or SHARED
 BUILDS = ("base","fast")
 if WINDOWS:
-    sys.argv.remove("--windows")
+    sys.argv.remove("--shared" if SHARED else "--windows")
     BUILDS += ("windows",)
     ROUTES.update(windows="windows_value_different",window_split="windows_value_split")
-TRIALS = range(2*len(ROUTES))
 PAIRS = [("inline",b) for b in ("wrapper","direct","matched","client","joint",
                                 "tuned","assembly","repeat")]+[
     ("split_inline",b) for b in ("split","split_rs","split_joint","merged")]+[
@@ -68,6 +73,32 @@ PAIRS = [("inline",b) for b in ("wrapper","direct","matched","client","joint",
 if WINDOWS:
     PAIRS = [("windows",b) for b in ("inline","matched","tuned","assembly")] + [
         ("window_split",b) for b in ("split_inline","merged","split_joint")]+[("inline","repeat")]
+
+
+if SHARED:
+    BUILDS += ("small","peer","both")
+    ROUTES = {k:ROUTES[k] for k in ("matched","tuned","assembly","windows","window_split","merged")}
+    ROUTES.update(small="small_value_split",peer="peer_value_split",both="both_value_split",
+                  aligned="both_value_different",bounded="bounded",repeat="peer_value_split")
+    PAIRS = [("small","window_split"),("peer","small"),("peer","window_split"),
+             ("both","peer"),("both","window_split"),("bounded","merged"),("peer","repeat")]
+    PAIRS += [(a,b) for a in ("peer","both") for b in ("merged","bounded")]
+    PAIRS += [("aligned",b) for b in ("windows","matched","tuned","assembly")]
+
+TRIALS = range(2*len(ROUTES))
+
+
+def shared_source(name, scan, client):
+    if name in ("small","peer","both"):
+        client = change(client, "if a.len==0:", "if a.len<4:")
+    if name in ("peer","both"):
+        client = change(client, "  let head=", "  let peer=b.take(a.len)\n  let head=")
+        client = change(change(client, "b:b.take(", "b:peer.take("), "b:b.tail(", "b:peer.tail(")
+    if name=="both":
+        scan = change(scan, "  if a.len==4: return odd(a:,b:)",
+                      "  let peer=b.take(a.len)\n  if a.len==4: return odd(a:,b:peer)")
+        scan = change(change(scan, "b.take(len)", "peer.take(len)"), "b.tail(len)", "peer.tail(len)")
+    return scan,client
 
 
 def benchmark():
@@ -98,10 +129,12 @@ def compile_k(w, name, image=None):
     if image is None:
         d.mkdir()
         scan = (HERE/"tile.lsrk").read_text().split("pub fn scan(")[0]+(HERE/"dual.in").read_text()
-        if name=="windows":
+        if name in ("windows","small","peer","both"):
             scan = scan[:scan.index("  let remaining=")]+(HERE/"windows.in").read_text()
+        client = (HERE/"pixels.lsrk").read_text()+"\n"+(HERE/"client.in").read_text()
+        scan,client = shared_source(name,scan,client)
         (d/"tile.lsrk").write_text(scan)
-        (d/"pixels.lsrk").write_text((HERE/"pixels.lsrk").read_text()+"\n"+(HERE/"client.in").read_text())
+        (d/"pixels.lsrk").write_text(client)
     out = "native" if image is None else "linked"
     flags = ["--require-linked-entries",image] if image else []
     if name!="base":
@@ -110,8 +143,9 @@ def compile_k(w, name, image=None):
                   "--require-object-leaf","pixels.value_split,tile.value_scan"]
     else:
         flags += ["--require-object-leaf","tile.value_scan"]
+    caller = "pixels.different,pixels.split" if SHARED and name in ("peer","windows") else "pixels.different"
     text = run(d,os.environ["LASER"],"build","pixels.lsrk","--release","--json","--prove-asm",
-               "--asm-only","tile.pair,tile.odd,tile.total","--emit-caller","pixels.different",
+               "--asm-only","tile.pair,tile.odd,tile.total","--emit-caller",caller,
                "--codegen-group","tile,pixels","--value-result","pixels.different,pixels.split,tile.scan",
                "--value-calls","--symbol-prefix",name+"_",*flags,
                "--emit-abi",out,"--static-lib",out+"/lib.a")
@@ -145,6 +179,12 @@ EXTRA = ["client","joint_client","joint_dual_rs","split","joint_split","guarded_
          "HammingDistance_NEON_DotProd","merged","base_value_different","base_value_split","floor_call"]
 
 
+if SHARED:
+    EXTRA.append("bounded")
+    for name in ("small","peer","both"):
+        LEAVES[name+"/native/lib.a"] = [name+"_value_"+s for s in ("different","split","scan")]
+
+
 def inspect(w, image, objects, out):
     linked_words = base.symbols(w,image,objects)
     address = {"_"+k:x[0] for k,x in linked_words.items()}
@@ -158,6 +198,8 @@ def inspect(w, image, objects, out):
         calls[name]=[int(s,16) for s in re.findall(r"\bbl\s+0x(\w+)",body)]
     assert len(address)==len(objects)+len(EXTRA)
     assert not calls["_merged"]
+    if SHARED:
+        assert not calls["_bounded"]
     for client,worker,n in [
         ("base_value_different","base_value_scan",1),("base_value_split","base_value_scan",1),
         ("client","dual_rs",1),("split","dual_rs",2),
@@ -178,7 +220,7 @@ def assemble(w):
     pins = re.findall(r"0x([0-9a-f]{8})", (HERE/"tile.lsrk").read_text().split("// Combining")[0])
     assert len(pins)==16
     for name,head in heads.items():
-        if not name.startswith(("base_","fast_","windows_")):
+        if "_value_" not in name:
             continue
         words = objects[name][1]
         hits = [i for i in range(len(words)) if words[i:i+16]==pins]
@@ -206,7 +248,9 @@ def assemble(w):
                 (w/"spaces.s").write_text("\n".join(pads)+"\n")
                 (w/"placement").write_text("\n".join(layout+["_"+k for k in rest])+"\n")
                 exe = order+str(i)
-                run(w,"clang","-Wl,-order_file,placement","spaces.s","driver.o",*LEAVES,
+                # Shared times fewer arms but still audits the original objects.
+                retain = ["-Wl,-u,_fast_value_split,-u,_base_value_scan"] if SHARED else []
+                run(w,"clang","-Wl,-order_file,placement",*retain,"spaces.s","driver.o",*LEAVES,
                     "plain_entry.o","joint.o","yuv.o","-o",exe)
                 addresses = inspect(w,exe,objects,out)
                 assert names==sorted(names,key=lambda k:addresses["_"+k])
@@ -308,6 +352,6 @@ def report(w):
 
 if __name__=="__main__":
     if not __debug__ or len(sys.argv)<3:
-        raise SystemExit("boundary.py [--windows] prepare DIR LIBYUV | measure DIR | report DIR")
+        raise SystemExit("boundary.py [--windows | --shared] prepare DIR LIBYUV | measure DIR | report DIR")
     args = [Path(path).resolve() for path in sys.argv[2:]]
     {"prepare":prepare,"measure":measure,"report":report}[sys.argv[1]](*args)

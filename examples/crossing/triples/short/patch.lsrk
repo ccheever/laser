@@ -1,0 +1,9 @@
+pub fn plain(a:Slice[u32],b:Slice[u32])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  requires a.len==b.len
+  requires a.len%3==0
+  var sum:u64=0
+  for i in 0..<a.len:
+    sum=sum+%as_u64(a[i])*%as_u64(b[i])
+  return sum

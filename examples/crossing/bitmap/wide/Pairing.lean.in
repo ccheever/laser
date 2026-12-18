@@ -1,0 +1,85 @@
+
+-- @ref LLP 0049.016.009#revision — append to either generated client.
+namespace Laser.Machine.Caller.Paired
+
+abbrev Worker := List Word → List Word → Option Word
+
+def Accepts (w : Nat) (x y : List Word) : Prop :=
+  x.length < 2^32 ∧ y.length < 2^32 ∧ x.length = y.length ∧ x.length % w = 0
+
+-- A provider only owes a result on the declared domain. No permission to
+-- mutate a list or assume a disjoint origin is expressible in this model.
+def Implements (w : Nat) (f spec : Worker) : Prop :=
+  ∀ x y, Accepts w x y → f x y = spec x y
+
+def invoke (w : Nat) (head rest : Worker) (combine : Word → Word → Word)
+    (a b : List Word) : Option Word := do
+  let x ← first a w
+  let y ← first b w
+  let h ← head x y
+  let u ← suffix a w
+  let v ← suffix b w
+  let r ← rest u v
+  pure (combine h r)
+
+def client (shared : Bool) (w : Nat) (head rest : Worker)
+    (combine : Word → Word → Word) (a b : List Word) : Option Word := do
+  requireTrue (decide (a.length < 2^32))
+  requireTrue (decide (b.length < 2^32))
+  requireTrue (decide (a.length = b.length))
+  requireTrue (decide ((← modulo a.length w) = 0))
+  if (if shared then decide (a.length < w) else decide (a.length = 0)) then
+    pure 0
+  else
+    let peer ← if shared then first b a.length else pure b
+    invoke w head rest combine a peer
+
+theorem replaceWorkers {w : Nat} (positive : 0 < w) {head rest spec : Worker}
+    (hh : Implements w head spec) (hr : Implements w rest spec)
+    (combine : Word → Word → Word) (shared : Bool) :
+    client shared w head rest combine = client false w spec spec combine := by
+  funext a b
+  have nz := Nat.ne_of_gt positive
+  by_cases ha : a.length < 2^32
+  · by_cases hb : b.length < 2^32
+    · by_cases he : a.length = b.length
+      · by_cases hd : b.length % w = 0
+        · by_cases empty : b.length = 0
+          · simp [client, requireTrue, modulo, he, nz, empty, positive]
+          · have dvd := Nat.dvd_of_mod_eq_zero hd
+            have bw := Nat.le_of_dvd (Nat.pos_of_ne_zero empty) dvd
+            have aw : w ≤ a.length := by omega
+            have p : Accepts w (a.take w) (b.take w) := by
+              unfold Accepts
+              rw [List.length_take, List.length_take, Nat.min_eq_left aw, Nat.min_eq_left bw]
+              exact ⟨Nat.lt_of_le_of_lt aw ha, Nat.lt_of_le_of_lt bw hb, rfl, Nat.mod_self w⟩
+            have q : Accepts w (a.drop w) (b.drop w) := by
+              have tail := Nat.mod_eq_zero_of_dvd (Nat.dvd_sub dvd (Nat.dvd_refl w))
+              simp only [Accepts, List.length_drop]
+              exact ⟨by omega, by omega, by omega, by rw [he]; exact tail⟩
+            cases shared <;>
+              simp [client, modulo, requireTrue, he, hb, hd, nz, empty, Nat.not_lt.mpr bw,
+                first, invoke, suffix, bw, hh _ _ p, hr _ _ q]
+        · simp [client, requireTrue, modulo, he, hb, nz, hd]
+      · simp [client, requireTrue, ha, hb, he]
+    · simp [client, requireTrue, ha, hb]
+  · simp [client, requireTrue, ha]
+
+-- The only part depending on compiler names. Definitional equality must
+-- identify the *actual* arguments, both checks, the two calls and their sum.
+theorem binding (run : Dispatch) (fuel : Nat) :
+    entry1 run fuel =
+      client USE_PEER 4 (fn0_3 run fuel) (fn0_3 run fuel) (· + ·) := by
+  rfl
+
+theorem selected (fuel : Nat) :
+    entry1 (applyBlock machine) fuel =
+      client false 4 (fn0_3 (applyBlock portable) fuel)
+        (fn0_3 (applyBlock portable) fuel) (· + ·) := by
+  rw [binding]
+  apply replaceWorkers (by decide) <;> intro x y _ <;> rw [dispatch_eq]
+
+#print axioms replaceWorkers
+#print axioms binding
+#print axioms selected
+end Laser.Machine.Caller.Paired
