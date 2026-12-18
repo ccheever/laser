@@ -21,6 +21,11 @@ extern Clear willow_clear;
 extern Push willow_push;
 extern Peek willow_peek;
 #endif
+#ifdef CROSS
+extern Clear plain_clear, marker_clear, local_clear;
+extern Push plain_push, marker_push;
+extern Peek plain_peek, marker_peek, local_peek;
+#endif
 static const Arm arms[] = {
     {"reed",reed_clear,reed_push,reed_peek},
     {"natural",natural_clear,natural_push,natural_peek},
@@ -31,6 +36,13 @@ static const Arm arms[] = {
     {"loop",loop_clear,loop_push,loop_peek},
 #endif
     {"expert",expert_clear,expert_push,expert_peek},
+#ifdef CROSS
+    {"local",local_clear,tuned_push,local_peek},
+    {"stores",local_clear,tuned_push,tuned_peek},
+    {"plain",plain_clear,plain_push,plain_peek},
+    {"marker",marker_clear,marker_push,marker_peek},
+    {"loop",loop_clear,loop_push,loop_peek},
+#endif
     {"repeat",reed_clear,reed_push,reed_peek}
 };
 enum { COUNT=sizeof arms/sizeof *arms };

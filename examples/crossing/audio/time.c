@@ -19,6 +19,7 @@ static U word(void) {
 typedef struct {
     U c,n,steps,start,offset;
     Wide first,repeat;
+    U destination;
 } Job;
 
 static Wide simulate(Job j) {
@@ -39,7 +40,11 @@ static Wide simulate(Job j) {
 }
 
 static Job prepare(U shape,U trial) {
-    Job j={capacity[shape],length[shape],period[shape],0,4*(trial%4),0,0};
+    Job j={capacity[shape],length[shape],period[shape],0,4*(trial%4),0,0,4*(trial%4)};
+#ifdef CROSS
+    j.offset=4*((trial/2)%4);
+    j.destination=4*((trial/8)%4);
+#endif
     j.start=trial%2 ? j.c-32 : 0;
     assert(j.n*j.steps<=MAX_CAP && j.n*j.steps%j.c==0);
     rng=125+trial*17+shape;
@@ -71,13 +76,12 @@ static void verify(const Arm *a,Read h,U p,int clear) {
 }
 
 __attribute__((noinline))
-static double measure(const Arm *a,Job j,U kind) {
-    Write writable={memory+j.offset,j.c};
+static double measure(const Arm *a,Job j,U kind,Wide *duration,U reps,int warm) {
+    Write writable={memory+j.destination,j.c};
     Read h={writable.ptr,j.c};
     U failure=0,out=UINT32_MAX,p=j.start;
     assert(!a->clear(writable,&out) && out==0);
     U calls=kind==CLEAR ? 1 : j.steps;
-    U reps=1+524288u/(kind==CLEAR ? j.c : j.n*j.steps);
     Wide sum=0,got=0;
     Wide start=clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
     for (U r=0;r<reps;++r) {
@@ -99,8 +103,9 @@ static double measure(const Arm *a,Job j,U kind) {
     Wide elapsed=clock_gettime_nsec_np(CLOCK_UPTIME_RAW)-start;
     Wide expect=kind==FULL ? reps*j.first : kind==STREAM ? j.first+(reps-1)*j.repeat : 0;
     assert(!failure && sum==expect && elapsed>0);
-    verify(a,h,p,kind==CLEAR);
-    return (double)elapsed/(reps*calls);
+    if (!warm) verify(a,h,p,kind==CLEAR);
+    *duration=elapsed;
+    return (double)elapsed/((Wide)reps*calls);
 }
 
 int main(int argc,char **argv) {
@@ -111,10 +116,31 @@ int main(int argc,char **argv) {
         U round=(t+trial)%(3*KINDS),kind=round%KINDS;
         Job j=prepare(round/KINDS,trial);
         for (U pass=0;pass<2;++pass) for (U i=0;i<COUNT;++i) {
-            const Arm *a=arms+((trial/4+(pass?COUNT-1-i:i))%COUNT);
-            double ns=measure(a,j,kind);
+            U rotation=trial/4;
+#ifdef CROSS
+            rotation=trial;
+#endif
+            const Arm *a=arms+((rotation+(pass?COUNT-1-i:i))%COUNT);
+            U reps=1+524288u/(kind==CLEAR ? j.c : j.n*j.steps);
+            Wide elapsed=0;
+#ifdef CROSS
+            // The calibration pass is separate. Every measured arm,
+            // link and pass now does identical work per phase and size.
+            static const U fixed[KINDS][3]={
+                {23552,512,512}, {10240,448,480},
+                {10240,448,480}, {278528,40960,1408}
+            };
+            measure(a,j,kind,&elapsed,reps,1);
+            reps=fixed[kind][round/KINDS];
+            double ns=measure(a,j,kind,&elapsed,reps,0);
+            printf("%u,%u,%s,%u,%u,%s,%.6f,%u,%u,%llu,%u\n",
+                   j.c,j.n,kinds[kind],j.start,pass,a->name,ns,
+                   j.offset,j.destination,(unsigned long long)elapsed,reps);
+#else
+            double ns=measure(a,j,kind,&elapsed,reps,0);
             printf("%u,%u,%s,%u,%u,%s,%.6f\n",
                     j.c,j.n,kinds[kind],j.start,pass,a->name,ns);
+#endif
         }
     }
 }

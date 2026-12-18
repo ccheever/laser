@@ -140,3 +140,61 @@ python3 -B results.py zero | cmp - zero/results.txt
 python3 -B build.py "$work/zero" "$work/ffmpeg" --replication --alternate --matched --zero
 python3 -B results.py "$work/zero" --measure
 ```
+
+## Follow-up after independent review
+
+The [crossed comparison](cross/results.txt) is the sensitivity run
+to use for the revised harness. Use the same tools and paths as above.
+
+```sh
+python3 -B results.py cross | cmp - cross/results.txt
+python3 -B build.py "$work/cross" "$work/ffmpeg" --replication --alternate --matched --cross
+python3 -B results.py "$work/cross" --measure
+"$work/pilot" marker/history.lsrk "$work/cross/plain/history.lsrk"
+```
+
+Here one process per placement and trial measures ten implementations
+and a duplicate of Reed in both directions. The 32 trial IDs span
+four source offsets, four destination offsets and two cursor starts.
+Offsets are in words from a 64-byte aligned base. Input, age sequence
+and order remain deterministic per trial. Each timed entry receives
+a separate warmup of its own work. It checks the warmup return
+values and skips the large post-run memory scan until after timing.
+Every arm, pass and placement uses the counts below. Replay checks
+the duration floor of 1 ms, counts, offsets and denominators from
+the raw rows. Processes share a machine.
+
+| Capacity | Push cycles | Stream cycles | Full cycles | Clears |
+|---|---|---|---|---|
+| 512 | 23,552 | 10,240 | 10,240 | 278,528 |
+| 4,096 | 512 | 448 | 448 | 40,960 |
+| 65,536 | 512 | 480 | 480 | 1,408 |
+
+| Entry | Difference |
+|---|---|
+| `reed`, `repeat` | Same original K entries compiled with LLVM 22 |
+| `natural`, `tuned` | Original Rust entries with system clear |
+| `willow` | Independent tiled K with its own clear |
+| `expert`, `loop` | Same C ring with handwritten or compiler-generated clip |
+| `stores` | Tuned Rust with only the self-contained clear substituted |
+| `local` | [Rust](rust/local.rs) with four paired stores per tile, original tuned push and combined alignment checks on read |
+| `plain` | K with the plain zero loop and resulting runtime call |
+| `marker` | [K](marker/history.lsrk) with a reserved first value per empty tile |
+
+`build.py` checks FFmpeg call targets, resolves linked clear calls
+to the indirect symbol for `bzero` and checks the self-contained
+arms. `results.py` checks the identical linked pushes of Willow,
+Plain and Marker and the identical reads of Willow and Plain.
+These last comparisons are intentionally specific to this machine
+code experiment and can fail on a different native compiler.
+
+The four earlier datasets retain their original measurements.
+For the original timer and oracle use
+[68361a04e](https://github.com/ccheever/laser/commit/68361a04eb6c554948046919416078f8eb50bdc5).
+The recorded Rust source hash in those datasets includes one
+additional final newline removed for repository formatting. Rebuilding
+the normalized file produced an identical Rust object. The revised
+oracle checks all 31 misalignment residues in capacities, lengths and
+cursors, non-null zero-length buffers, previous contents below 65,536
+and a one-tile write before the first complete overwrite. It keeps the public caller
+precondition that storage covers every declared length.

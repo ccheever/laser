@@ -51,6 +51,10 @@ the independent Rust comparisons and the production adoption bar.
 [observed] The [frozen pyramid](0049.015-frozen-pyramid.research.md#decision)
 fell short. Its [extent follow-up](0049.015.001-reusing-extents.rfc.md#revision)
 is a toolchain change after the experiment. The count starts at zero.
+The [audio history](0049.016-frozen-audio.research.md#decision-after-review)
+then exposed separate representation, initialization and exact
+selection costs. The second author supplied a different schedule for
+comparison. Only the original counts. The streak remains zero.
 
 ### What to let an author decide
 

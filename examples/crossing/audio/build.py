@@ -70,6 +70,16 @@ def controls(w,ffmpeg):
         "_"+a+"_"+op for a in ("tuned","natural") for op in ("clear","push","peek")}
 
 
+def entry(name,op,names):
+    if name=="repeat":
+        return names[0]
+    if name=="stores":
+        return "local" if op=="clear" else "tuned"
+    if name=="local" and op=="push":
+        return "tuned"
+    return name
+
+
 def dispatch(w,exe,positions,names):
     # Check both read-only arrays (oracle and timer). On this linker,
     # __TEXT maps from file offset zero and contains the string literals.
@@ -86,8 +96,8 @@ def dispatch(w,exe,positions,names):
             slot=int(address,16)+32*i
             label=offset+entries[slot]-base
             assert 0<=label<len(data) and data[label:].startswith(name.encode()+b"\0")
-            symbol=names[0] if name=="repeat" else name
             for j,op in enumerate(("clear","push","peek"),1):
+                symbol=entry(name,op,names)
                 assert entries[slot+8*j]==positions["_"+symbol+"_"+op]
     return tables
 
@@ -109,7 +119,23 @@ def inspect(w,exe,positions,out):
     linked.inspect(exe,positions,out=out)
 
 
-def build(w,ffmpeg,alt,replication,matched,zero):
+def check_clears(w,exe):
+    # Resolve the actual indirect symbol, not the nearest symbol printed
+    # by the disassembler. The external arms are separate diagnostics.
+    text=(w/(exe.name+".s")).read_text()
+    symbols=run(w,"llvm-objdump","--macho","--indirect-symbols",exe)
+    targets={int(a,16) for a in re.findall(r"(?m)^(0x\w+)\s+\d+\s+_bzero$",symbols)}
+    assert targets
+    for arm in ("tuned","natural","expert","loop","plain","reed","willow","local","marker"):
+        body=text.split("<_"+arm+"_clear>:\n")[1].split("\n\n")[0]
+        calls=[int(a,16) for a in re.findall(r"\bbl\s+(0x\w+)",body)]
+        if arm in ("tuned","natural","expert","loop","plain"):
+            assert len(calls)==1 and calls[0] in targets,arm
+        else:
+            assert not calls,arm
+
+
+def build(w,ffmpeg,alt,replication,matched,zero,cross):
     w.mkdir()
     identity={k:digest(os.environ[k]) for k in TOOLS}
     if not replication and identity!=TOOLS:
@@ -118,7 +144,9 @@ def build(w,ffmpeg,alt,replication,matched,zero):
     identity["matched_backend"]=matched
     if zero and not (alt and matched):
         raise ValueError("--zero needs --alternate --matched")
-    arms=results.arms(alt,zero)
+    if cross and (zero or not (alt and matched)):
+        raise ValueError("--cross requires --alternate --matched without --zero")
+    arms=results.arms(alt,zero,cross)
     subject=arms[0]
     driver=HERE
     if zero:
@@ -127,7 +155,8 @@ def build(w,ffmpeg,alt,replication,matched,zero):
         for f in ("oracle.c","time.c","control.c"):
             (driver/f).write_bytes((HERE/f).read_bytes())
         (driver/"api.h").write_text((HERE/"api.h").read_text().replace("reed","plain"))
-    m.NAMES=["_"+a+"_"+op for a in arms[:-1] for op in ("clear","push","peek")]
+    m.NAMES=["_"+a+"_"+op for a in arms[:-1] for op in ("clear","push","peek")
+             if entry(a,op,arms)==a]
     m.NAMES.append("_ff_vector_clip_int32_neon")
     controls(w,ffmpeg)
     libraries=[archive(w,subject,matched)]
@@ -136,12 +165,27 @@ def build(w,ffmpeg,alt,replication,matched,zero):
     flags=["clang","-O3","-mcpu=native","-std=c11","-Wall","-Wextra","-Werror","-I"+subject]
     if alt:
         flags.append("-DALTERNATE")
+    if cross:
+        flags.append("-DCROSS")
+        libraries.extend(archive(w,s,True) for s in ("plain","marker"))
+        run(w,"rustc","--edition=2024","--crate-type=lib","--emit=obj","-Copt-level=3",
+            "-Ctarget-cpu=native","-Cpanic=abort",HERE/"rust/local.rs","-o","local.o")
+        assert not run(w,"llvm-nm","-u","local.o").strip()
+        identity["rust/local.rs"]=digest(HERE/"rust/local.rs")
+        for s in ("plain","marker"):
+            identity[s+"/history.lsrk"]=digest(w/s/"history.lsrk")
+        for s in ("reed","willow","marker"):
+            undef=run(w,"llvm-nm","-u",s+"/native/lib.a")
+            assert not re.search(r"(?m)^\s*_\w",undef)
+        assert "_bzero" in run(w,"llvm-nm","-u","plain/native/lib.a")
     for source,obj,extra in [("time","driver",[]),("oracle","oracle",[]),
                               ("control","loop",[]),("control","expert",["-DUSE_EXPERT"])]:
         run(w,*flags,*extra,"-c",driver/(source+".c"),"-o",obj+".o")
     m.LIBS=["oracle.o","expert.o","clip.o","rust.o",*(p.relative_to(w) for p in libraries)]
-    if not alt:
+    if not alt or cross:
         m.LIBS.append("loop.o")
+    if cross:
+        m.LIBS.append("local.o")
     if not replication:
         reed="a402fcfe5e13519016b8ba364dd1c6645d286a6759c3760634fa008be5a584b7" if matched else (
             "c41e662ce12d31037a8eb835bfda9ec0451fde79af8c8810a2aad51c54c6298e")
@@ -158,6 +202,8 @@ def build(w,ffmpeg,alt,replication,matched,zero):
             tables=dispatch(w,exe,positions,arms)
             print(exe.name,"dispatch",*tables)
             inspect(w,exe,positions,out)
+            if cross:
+                check_clears(w,exe)
             identity[exe.name]=digest(exe)
             log=run(w,exe)
             (w/(exe.name+".log")).write_text(log)
@@ -182,7 +228,8 @@ if __name__=="__main__":
     parser.add_argument("--alternate",action="store_true")
     parser.add_argument("--replication",action="store_true")
     parser.add_argument("--zero",action="store_true")
+    parser.add_argument("--cross",action="store_true")
     args=parser.parse_args()
     if not __debug__:
         raise RuntimeError("Assertions required")
-    build(args.work.resolve(),args.ffmpeg.resolve(),args.alternate,args.replication,args.matched,args.zero)
+    build(args.work.resolve(),args.ffmpeg.resolve(),args.alternate,args.replication,args.matched,args.zero,args.cross)

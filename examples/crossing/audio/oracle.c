@@ -72,7 +72,9 @@ static void stream(const Arm *a,U c,U offset,U fill,U seed) {
         static const U caps[]={0,1,MAX_LIMIT,255,65535,MAX_LIMIT-1};
         U limit=step<6 ? caps[step] : random_word()%(MAX_LIMIT+1);
         U n=32*(1+random_word()%(c/32));
-        if (step==0 || step==3) n=c;
+        // First observe a mix of untouched and overwritten tiles.
+        if (step==0) { n=32; limit=MAX_LIMIT; }
+        if (step==3) n=c;
         if (step==1) n=32;
         if (step==2) n=c-32 ? c-32 : c;
         if (step==3 || step%5==4) {
@@ -109,7 +111,30 @@ static void bad(const Arm *a) {
     assert(!a->push((Read){samples,64},(Write){base,64},32,7,&out) && out==32);
     memcpy(saved,samples,sizeof samples);
     memcpy(snapshot,storage,sizeof storage);
-    static const U invalid[]={0,1,31,33,65535,65537,65568};
+    // Reject every nonzero low-five-bit pattern independently.
+    for (U j=1;j<32;++j) {
+        Write odd={base,32+j};
+        out=0;
+        assert(!a->clear(odd,&out) && out==UINT32_MAX);
+        assert(!memcmp(snapshot,storage,sizeof storage));
+        out=0;
+        assert(!a->push((Read){samples,32},odd,0,1,&out) && out==UINT32_MAX);
+        assert(!memcmp(snapshot,storage,sizeof storage));
+        value=0;
+        assert(!a->peek((Read){base,32+j},0,0,&value) && value==UINT64_MAX);
+        assert(!memcmp(snapshot,storage,sizeof storage));
+        out=0;
+        assert(!a->push((Read){samples,32+j},(Write){base,64},0,1,&out) && out==UINT32_MAX);
+        assert(!memcmp(snapshot,storage,sizeof storage));
+        out=0;
+        assert(!a->push((Read){samples,32},(Write){base,64},j,1,&out) && out==UINT32_MAX);
+        assert(!memcmp(snapshot,storage,sizeof storage));
+        value=0;
+        assert(!a->peek((Read){base,64},j,0,&value) && value==UINT64_MAX);
+        assert(!memcmp(snapshot,storage,sizeof storage));
+        rejected+=6;
+    }
+    static const U invalid[]={0,1,2,16,30,31,33,34,48,65534,65535,65537,65568};
     for (U i=0;i<sizeof invalid/sizeof *invalid;++i) {
         U c=invalid[i];
         U *p=c ? base : NULL;
@@ -124,7 +149,20 @@ static void bad(const Arm *a) {
         assert(!memcmp(snapshot,storage,sizeof storage));
         rejected+=3;
     }
+    // A zero-length slice can also have a non-null base.
+    out=0;
+    assert(!a->clear((Write){base,0},&out) && out==UINT32_MAX);
+    assert(!memcmp(snapshot,storage,sizeof storage));
+    out=0;
+    assert(!a->push((Read){samples,0},(Write){base,64},0,1,&out) && out==UINT32_MAX);
+    assert(!memcmp(snapshot,storage,sizeof storage));
+    value=0;
+    assert(!a->peek((Read){base,0},0,0,&value) && value==UINT64_MAX);
+    assert(!memcmp(snapshot,storage,sizeof storage));
+    rejected+=3;
     static const U args[][3]={
+        {2,0,1},{16,0,1},{30,0,1},{34,0,1},{48,0,1},
+        {32,2,1},{32,16,1},{32,30,1},{32,34,1},{32,48,1},
         {0,0,1},{1,0,1},{31,0,1},{33,0,1},{96,0,1},{65568,0,1},{32,1,1},
         {32,64,1},{32,UINT32_MAX,1},{32,32,MAX_LIMIT+1},{64,0,UINT32_MAX}
     };
@@ -135,7 +173,7 @@ static void bad(const Arm *a) {
         assert(out==UINT32_MAX && !memcmp(snapshot,storage,sizeof storage));
         ++rejected;
     }
-    static const U queries[][2]={{1,0},{64,0},{UINT32_MAX,0},{0,64},{32,UINT32_MAX}};
+    static const U queries[][2]={{2,0},{16,0},{30,0},{34,0},{48,0},{1,0},{64,0},{UINT32_MAX,0},{0,64},{32,UINT32_MAX}};
     for (U i=0;i<sizeof queries/sizeof *queries;++i) {
         value=0;
         assert(!a->peek((Read){base,64},queries[i][0],queries[i][1],&value));
@@ -151,6 +189,7 @@ void check(void) {
         for (U i=0;i<sizeof sizes/sizeof *sizes;++i) {
             stream(arms+k,sizes[i],4,0x55aa55aa,27+i);
             stream(arms+k,sizes[i],8,0xaa55aa55,27+i);
+            stream(arms+k,sizes[i],12,17,27+i);
         }
         bad(arms+k);
     }

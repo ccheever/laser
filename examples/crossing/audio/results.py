@@ -18,22 +18,26 @@ SHAPES=((512,96),(4096,480),(65536,16384))
 KINDS=("stream","full","push","clear")
 
 
-def arms(alt,zero=False):
+def arms(alt,zero=False,cross=False):
+    if cross:
+        return ("reed","natural","tuned","willow","expert","local","stores","plain","marker","loop","repeat")
     return ("plain" if zero else "reed","natural","tuned","willow" if alt else "loop","expert","repeat")
 
 
 def measure(w,identity):
+    cross="marker/history.lsrk" in identity
     rng=random.Random(141)
     jobs=[(o,i) for o in ORDERS for i in LINKS]
     for o,i in jobs:
         name=o+str(i)
         assert digest(w/name)==identity[name]
     with (w/"samples.csv").open("x") as out:
-        print("order,link,trial,c,n,kind,start,pass,arm,ns",file=out)
+        fields=",src,dst,elapsed,reps" if cross else ""
+        print("order,link,trial,c,n,kind,start,pass,arm,ns"+fields,file=out)
         for t in rng.sample(list(TRIALS),len(TRIALS)):
             for o,i in rng.sample(jobs,len(jobs)):
                 rows=run(w,w/(o+str(i)),str(t)).splitlines()
-                assert len(rows)==144
+                assert len(rows)==(264 if cross else 144)
                 for line in rows:
                     print(o,i,t,line,sep=",",file=out)
     identity["samples.csv"]=digest(w/"samples.csv")
@@ -48,6 +52,15 @@ def paired(path,names):
             key=(r["order"],int(r["link"]),t,c,n,r["kind"])
             assert int(r["start"])==(c-32 if t%2 else 0)
             arm=r["arm"],int(r["pass"])
+            if "marker" in names:
+                assert int(r["src"])==4*((t//2)%4) and int(r["dst"])==4*((t//8)%4)
+                assert int(r["elapsed"])>=1000000 and int(r["reps"])>0
+                counts={"push":(23552,512,512),"clear":(278528,40960,1408),
+                        "stream":(10240,448,480),"full":(10240,448,480)}
+                assert int(r["reps"])==counts[r["kind"]][SHAPES.index((c,n))]
+                steps=1 if r["kind"]=="clear" else {512:16,4096:128,65536:4}[c]
+                y=int(r["elapsed"])/(int(r["reps"])*steps)
+                assert abs(y-float(r["ns"]))<=0.00000051
             group=samples.setdefault(key,{})
             x=float(r["ns"])
             assert isfinite(x) and x>0 and arm not in group
@@ -69,10 +82,24 @@ def joint(rows):
     return values[99],values[3899]
 
 
-def report(w,alt,zero):
-    names=arms(alt,zero)
+def report(w,alt,zero,cross):
+    names=arms(alt,zero,cross)
     a="willow" if alt and not zero else names[0]
     pairs=[(a,b) for b in names if b not in (a,"repeat")]+[(names[0],"repeat"),("tuned","expert")]
+    if cross:
+        pairs=[(k,b) for k in ("reed","willow","plain","marker")
+               for b in ("natural","tuned","local","expert")]
+        pairs.extend([("reed","repeat"),("willow","reed"),("plain","willow"),
+                      ("marker","willow"),("local","tuned"),("loop","expert"),
+                      ("local","stores"),("stores","tuned"),("willow","stores")])
+    if cross:
+        with (w/"linked.csv").open() as f:
+            code={(r["exe"],r["symbol"]):r["sha256"] for r in csv.DictReader(f)}
+        for order in ORDERS:
+            for i in LINKS:
+                e=order+str(i)
+                assert code[e,"_willow_push"]==code[e,"_marker_push"]==code[e,"_plain_push"]
+                assert code[e,"_willow_peek"]==code[e,"_plain_peek"]
     data=paired(w/"samples.csv",names)
     for kind in KINDS:
         for c,n in SHAPES:
@@ -98,8 +125,11 @@ if __name__=="__main__":
         raise RuntimeError("Assertions required")
     root=args.work.resolve()
     ids=json.loads((root/"objects.json").read_text())
+    cross="marker/history.lsrk" in ids
+    if cross:
+        TRIALS=range(32)
     if args.measure:
         measure(root,ids)
     for filename in ("samples.csv","linked.csv","positions.csv"):
         assert digest(root/filename)==ids[filename]
-    report(root,"willow/history.lsrk" in ids,"plain/history.lsrk" in ids)
+    report(root,"willow/history.lsrk" in ids,not cross and "plain/history.lsrk" in ids,cross)

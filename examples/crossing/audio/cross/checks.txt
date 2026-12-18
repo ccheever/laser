@@ -1,0 +1,20 @@
+reed 2752ef7c4a24ab3d2f2de2a9ebda354e2c96b2adec4f19291a4a32251e4b66e5 24 24
+willow ed19695ab315b5b6e142f7b3fa54bfb5bb56ca2dbe2210eb5127542e5407b511 135 135
+plain b0cada10a3f1dc7f38bc39fa26a3c4c0e9fbac46838b14368d4a643771c2a0cc 132 132
+marker acf57c379687385dc78952788d2c9a8a04b19a4419117177a0ca46c268084d3b 133 133
+first0 dispatch 0000000100008000 0000000100008180
+first0 10 implementations, 6720 accepted blocks, 142800000 sample reads, 2590 rejections
+first1 dispatch 0000000100008000 0000000100008180
+first1 10 implementations, 6720 accepted blocks, 142800000 sample reads, 2590 rejections
+first2 dispatch 0000000100008000 0000000100008180
+first2 10 implementations, 6720 accepted blocks, 142800000 sample reads, 2590 rejections
+first3 dispatch 0000000100008000 0000000100008180
+first3 10 implementations, 6720 accepted blocks, 142800000 sample reads, 2590 rejections
+last0 dispatch 0000000100008000 0000000100008180
+last0 10 implementations, 6720 accepted blocks, 142800000 sample reads, 2590 rejections
+last1 dispatch 0000000100008000 0000000100008180
+last1 10 implementations, 6720 accepted blocks, 142800000 sample reads, 2590 rejections
+last2 dispatch 0000000100008000 0000000100008180
+last2 10 implementations, 6720 accepted blocks, 142800000 sample reads, 2590 rejections
+last3 dispatch 0000000100008000 0000000100008180
+last3 10 implementations, 6720 accepted blocks, 142800000 sample reads, 2590 rejections
