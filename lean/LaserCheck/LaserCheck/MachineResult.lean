@@ -129,6 +129,21 @@ def ones : Nat → Word → Nat
 
 def laneCount (x : Word) : Byte := BitVec.ofNat 8 (ones 8 x)
 
+-- @ref LLP 0049.012.000#revision — the low byte has index zero.
+def joinBytes (f : Nat → Byte) : (n : Nat) → BitVec (8*n)
+  | 0 => 0
+  | k+1 => (f k ++ joinBytes f k).cast (by omega)
+
+def pack (f : Nat → Byte) : Word := joinBytes f 8
+
+-- @ref LLP 0049.013.000#revision — the machine reads each element
+-- from k consecutive bytes. Each full instruction operates independently
+-- on the low and high halves, including a tied accumulator.
+def element (k : Nat) (f : Nat → Byte) (i : Nat) : Nat :=
+  (joinBytes (fun j => f (k*i+j)) k).toNat
+
+def partByte (k i : Nat) (x : Nat) := lane (BitVec.ofNat 64 x) (i%k)
+
 -- @ref LLP 0046.027#revision — model each half of a vector.
 -- All byte operations are modular. No range hypothesis is built into
 -- the decoder. In particular a horizontal byte sum can return zero.
@@ -139,6 +154,8 @@ inductive Lanes where
   | bic (x y : Lanes)
   | count (x : Lanes)
   | add (x y : Lanes)
+  | pairs (k : Nat) (x : Lanes)
+  | wide (k : Nat) (x y : Lanes)
 
 def Lanes.read (w : Nat → Word) (i : Nat) : Lanes → Byte
   | .word j => lane (w j) i
@@ -147,6 +164,18 @@ def Lanes.read (w : Nat → Word) (i : Nat) : Lanes → Byte
   | .bic x y => x.read w i &&& ~~~(y.read w i)
   | .count x => laneCount ((x.read w i).setWidth 64)
   | .add x y => x.read w i + y.read w i
+  | .pairs k x =>
+    let j := 2 * (i/(2*k))
+    partByte (2*k) i (element k (x.read w) j + element k (x.read w) (j+1))
+  | .wide k x y =>
+    partByte k i (element k (x.read w) (i/k) + element k (y.read w) (i/k))
+
+def wideTotal (k : Nat) (f : Nat → Byte) : Nat → Nat
+  | 0 => 0
+  | i+1 => wideTotal k f i + element k f i
+
+def wideReduce (w : Nat → Word) (k : Nat) (x y : Lanes) : Word :=
+  (BitVec.ofNat (16*k) (wideTotal k (x.read w) (8/k) + wideTotal k (y.read w) (8/k))).setWidth 64
 
 def sumLanes (w : Nat → Word) (x : Lanes) : Nat → Nat
   | 0 => 0
@@ -163,13 +192,6 @@ def reverseLanes (x : Word) : Nat → Word
   | 0 => 0
   | n+1 => (reverseLanes x n <<< 8) ||| (lane x n).setWidth 64
 
--- @ref LLP 0049.012.000#revision — the low byte has index zero.
-def joinBytes (f : Nat → Byte) : (n : Nat) → BitVec (8*n)
-  | 0 => 0
-  | k+1 => (f k ++ joinBytes f k).cast (by omega)
-
-def pack (f : Nat → Byte) : Word := joinBytes f 8
-
 def bytePop (x : Word) := pack fun i =>
   BitVec.ofNat 8 (ones 8 ((lane x i).setWidth 64))
 
@@ -180,6 +202,21 @@ def byteTotal (x : Word) : Nat → Nat
   | 0 => 0
   | k+1 => byteTotal x k + (lane x k).toNat
 
+
+-- Portable operations extract a field directly from the original word.
+def fieldNat (k : Nat) (x : Word) (i : Nat) :=
+  (x.extractLsb' (8*(k*i)) (8*k)).toNat
+
+def pairSum (k : Nat) (x : Word) := pack fun i =>
+  let j := 2 * (i/(2*k))
+  partByte (2*k) i (fieldNat k x j + fieldNat k x (j+1))
+
+def fieldAdd (k : Nat) (x y : Word) := pack fun i =>
+  partByte k i (fieldNat k x (i/k) + fieldNat k y (i/k))
+
+def fieldTotal (k : Nat) (x : Word) : Nat → Nat
+  | 0 => 0
+  | i+1 => fieldTotal k x i + fieldNat k x i
 
 -- A common language for symbolic values, never read from source text.
 inductive Value where
@@ -202,6 +239,10 @@ inductive Value where
   | pop8 (x : Value)
   | add8 (x y : Value)
   | sum8 (x : Value)
+  | pairs (k : Nat) (x : Value)
+  | wide (k : Nat) (x y : Value)
+  | total (k : Nat) (x : Value)
+  | wideReduce (k : Nat) (x y : Lanes)
   | readLane (x : Lanes) (i : Nat)
   | halfLane (x : Lanes)
 
@@ -240,6 +281,10 @@ mutual
     | .pop8 x => bytePop (eval w x)
     | .add8 x y => byteAdd (eval w x) (eval w y)
     | .sum8 x => BitVec.ofNat 64 (byteTotal (eval w x) 8)
+    | .pairs k x => pairSum k (eval w x)
+    | .wide k x y => fieldAdd k (eval w x) (eval w y)
+    | .total k x => BitVec.ofNat 64 (fieldTotal k (eval w x) (8/k))
+    | .wideReduce k x y => wideReduce w k x y
     | .readLane x i => (x.read w i).setWidth 64
     | .halfLane x => (x.read w 0).setWidth 64 ||| ((x.read w 1).setWidth 64 <<< 8)
   def evalState (w : Nat → Word) : List Value → List Word
@@ -265,6 +310,12 @@ inductive Node where
   | pop8 (x : Nat)
   | add8 (x y : Nat)
   | sum8 (x : Nat)
+  | pair8 (x : Nat)
+  | pair16 (x : Nat)
+  | add16 (x y : Nat)
+  | add32 (x y : Nat)
+  | sum16 (x : Nat)
+  | sum32 (x : Nat)
   | loop (n : Nat) (initial : List Nat) (u : Update)
   | slot (base i : Nat)
 
@@ -329,6 +380,12 @@ def portable (p : Program) : Option (List Value) := do
       | .pop8 x => do pure (.pop8 (← atNode x))
       | .add8 x y => do pure (.add8 (← atNode x) (← atNode y))
       | .sum8 x => do pure (.sum8 (← atNode x))
+      | .pair8 x => do pure (.pairs 1 (← atNode x))
+      | .pair16 x => do pure (.pairs 2 (← atNode x))
+      | .add16 x y => do pure (.wide 2 (← atNode x) (← atNode y))
+      | .add32 x y => do pure (.wide 4 (← atNode x) (← atNode y))
+      | .sum16 x => do pure (.total 2 (← atNode x))
+      | .sum32 x => do pure (.total 4 (← atNode x))
       | .loop n initial u => do
         guard (p.body.length + initial.length + u.body.length + u.next.length ≤ 256)
         guard (1 ≤ n && n ≤ 64 && u.valid initial.length)
@@ -348,6 +405,8 @@ def portable (p : Program) : Option (List Value) := do
 inductive VectorValue where
   | full (lo hi : Lanes)
   | half (halfword : Value)
+  | single (word : Value)
+  | double (word : Value)
   | low (byte : Value)
 
 structure File where
@@ -389,6 +448,11 @@ def vectorStep (s : File) (w d n m : Nat) : Option File := do
     return t.putV d (.full (.word lo) (.word (lo+1)))
   let v ← s.v n
   let mov := w &&& 0xfffffc00
+  if mov == 0x0e043c00 then
+    let .single r := v | none
+    return s.put d r
+  if mov == 0x4e083c00 then
+    if let .double r := v then return s.put d r
   if mov == 0x4e083c00 || mov == 0x4e183c00 then
     let .full a b := v | none
     let x := if mov == 0x4e083c00 then a else b
@@ -397,10 +461,11 @@ def vectorStep (s : File) (w d n m : Nat) : Option File := do
     match v with
     | .half h => return s.put d h
     | .full x _ => return s.put d (.halfLane x)
-    | .low _ => none
+    | _ => none
   if w &&& 0xffe1fc00 == 0x0e013c00 then
     let i := m / 2
     match v with
+    | .single _ | .double _ => none
     | .low a =>
       guard (i == 0)
       return s.put d a
@@ -420,11 +485,27 @@ def vectorStep (s : File) (w d n m : Nat) : Option File := do
     | 0x4e601c00 => some Lanes.bic
     | 0x6e201c00 => some Lanes.eor
     | 0x4e208400 => some Lanes.add
+    | 0x4e608400 => some (Lanes.wide 2)
+    | 0x4ea08400 => some (Lanes.wide 4)
+    | 0x4ee08400 => some (Lanes.wide 8)
     | _ => none
   if let some f := combine then
     let .full c e ← s.v m | none
     return s.putV d (.full (f a c) (f b e))
-  match w &&& 0xfffffc00 with
+  -- Decode Q, U, size and opcode, ignoring only the two register fields.
+  let pair := match mov with
+    | 0x6e202800 | 0x6e206800 => some 1
+    | 0x6e602800 | 0x6e606800 => some 2
+    | 0x6ea02800 | 0x6ea06800 => some 4
+    | _ => none
+  if let some k := pair then
+    if mov &&& 0x4000 != 0 then
+      let .full c e ← s.v d | none
+      return s.putV d (.full (.wide (2*k) c (.pairs k a)) (.wide (2*k) e (.pairs k b)))
+    return s.putV d (.full (.pairs k a) (.pairs k b))
+  match mov with
+  | 0x6e703800 => return s.putV d (.single (.wideReduce 2 a b))
+  | 0x6eb03800 => return s.putV d (.double (.wideReduce 4 a b))
   | 0x4e205800 => return s.putV d (.full (.count a) (.count b))
   | 0x4e31b800 => return s.putV d (.low (.reduce 8 a b))
   | 0x6e303800 => return s.putV d (.half (.reduce 16 a b))

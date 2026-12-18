@@ -53,6 +53,7 @@ pub struct MachineLeaf {
     reads_flags: bool,
     flags: Option<Producer>,
     pinned: bool,
+    widening: bool,
     block: bool,
     inline: bool,
     inputs: Vec<MachineLocation>,
@@ -67,6 +68,8 @@ enum Vector {
     Bytes,
     Low,
     Half,
+    Single,
+    Double,
 }
 
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
@@ -132,7 +135,11 @@ impl State {
         self.leaf.writes.insert(format!("x{r}"));
     }
     fn bytes(&self, src: &str) -> Result<usize> {
-        let n = reg(src, 'v', ".16b")?;
+        self.full(src, ".16b")
+    }
+
+    fn full(&self, src: &str, shape: &str) -> Result<usize> {
+        let n = reg(src, 'v', shape)?;
         if self.vector[n] != Vector::Bytes {
             return Err("need 16 initialized byte lanes".into());
         }
@@ -337,6 +344,47 @@ impl State {
                     word(0xd3400000, d, n, start) | last << 10,
                 ))
             }
+            // @ref LLP 0049.013.000#revision — both operands read the old
+            // register file. Only UADALP needs an initialized accumulator.
+            ("uaddlp" | "uadalp", [dst, src]) => {
+                self.leaf.widening = true;
+                let (from, to, size) = if dst.ends_with(".8h") {
+                    (".16b", ".8h", 0)
+                } else if dst.ends_with(".4s") {
+                    (".8h", ".4s", 1)
+                } else {
+                    (".4s", ".2d", 2)
+                };
+                let n = self.full(src, from)?;
+                let (d, base) = if op == "uadalp" {
+                    (self.full(dst, to)?, 0x6e206800)
+                } else {
+                    (reg(dst, 'v', to)?, 0x6e202800)
+                };
+                self.vector(d, Vector::Bytes);
+                Ok((
+                    format!("{op} v{d}{to}, v{n}{from}"),
+                    word(base | size << 22, d, n, 0),
+                ))
+            }
+            ("add", [d, n, m]) if d.starts_with('v') && !d.ends_with(".16b") => {
+                self.leaf.widening = true;
+                let (shape, size) = if d.ends_with(".8h") {
+                    (".8h", 1)
+                } else if d.ends_with(".4s") {
+                    (".4s", 2)
+                } else {
+                    (".2d", 3)
+                };
+                let d = reg(d, 'v', shape)?;
+                let n = self.full(n, shape)?;
+                let m = self.full(m, shape)?;
+                self.vector(d, Vector::Bytes);
+                Ok((
+                    format!("add v{d}{shape}, v{n}{shape}, v{m}{shape}"),
+                    word(0x4e208400 | size << 22, d, n, m),
+                ))
+            }
             // @ref LLP 0046.018#proposal — OR reads both full vectors
             // before updating the destination, including tied operands.
             ("orr" | "bic" | "eor" | "add", [d, n, m]) if d.starts_with('v') => {
@@ -431,13 +479,38 @@ impl State {
             }
             // @ref LLP 0046.027#revision — distinguish both defined bytes
             // from a single low byte or a complete vector.
+            ("uaddlv", [dst, src]) if dst.starts_with('s') || dst.starts_with('d') => {
+                self.leaf.widening = true;
+                let (scalar, from, shape, opcode) = if dst.starts_with('s') {
+                    ('s', ".8h", Vector::Single, 0x6e703800)
+                } else {
+                    ('d', ".4s", Vector::Double, 0x6eb03800)
+                };
+                let n = self.full(src, from)?;
+                let d = reg(dst, scalar, "")?;
+                self.vector(d, shape);
+                Ok((
+                    format!("uaddlv {scalar}{d}, v{n}{from}"),
+                    word(opcode, d, n, 0),
+                ))
+            }
             ("uaddlv", [dst, src]) => {
                 let n = self.bytes(src)?;
                 let d = reg(dst, 'h', "")?;
                 self.vector(d, Vector::Half);
                 Ok((format!("uaddlv h{d}, v{n}.16b"), word(0x6e303800, d, n, 0)))
             }
-            // @ref LLP 0046.032#revision — only full vectors define D lanes.
+            // @ref LLP 0049.013.000#revision — after a scalar write only
+            // the matching lane-zero extraction is available.
+            ("umov", [dst, src]) if src.ends_with(".s[0]") => {
+                let d = reg(dst, 'w', "")?;
+                let n = reg(src, 'v', ".s[0]")?;
+                if self.vector[n] != Vector::Single {
+                    return Err("expected a scalar S reduction".into());
+                }
+                self.write(d);
+                Ok((format!("umov w{d}, v{n}.s[0]"), word(0x0e043c00, d, n, 0)))
+            }
             ("umov", [dst, src]) if src.contains(".d[") => {
                 let d = reg(dst, 'x', "")?;
                 let (name, lane) = src
@@ -446,7 +519,9 @@ impl State {
                     .ok_or("expected vN.d[lane]")?;
                 let n = reg(name, 'v', "")?;
                 let lane = number(lane, 2)?;
-                if self.vector[n] != Vector::Bytes {
+                if self.vector[n] != Vector::Bytes
+                    && !(lane == 0 && self.vector[n] == Vector::Double)
+                {
                     return Err("undefined doubleword lane".into());
                 }
                 self.write(d);
@@ -472,8 +547,10 @@ impl State {
                     .ok_or("expected vN.b[lane]")?;
                 let n = reg(src, 'v', "")?;
                 let lane = number(i, 16)?;
-                if self.vector[n] == Vector::Empty
-                    || self.vector[n] == Vector::Low && lane != 0
+                if matches!(
+                    self.vector[n],
+                    Vector::Empty | Vector::Single | Vector::Double
+                ) || self.vector[n] == Vector::Low && lane != 0
                     || self.vector[n] == Vector::Half && lane > 1
                 {
                     return Err("undefined byte lane".into());
@@ -530,6 +607,10 @@ impl MachineLeaf {
     }
     pub fn layout(&self) -> &[MachineInput] {
         &self.layout
+    }
+    /// Select optional proof lemmas. The decoder still reads the raw words.
+    pub fn uses_widening(&self) -> bool {
+        self.widening
     }
     pub fn pinned(&self) -> bool {
         self.pinned
@@ -652,6 +733,7 @@ impl MachineLeaf {
                 reads_flags: false,
                 flags: None,
                 pinned: pins.is_some(),
+                widening: false,
                 block,
                 inline,
                 inputs,

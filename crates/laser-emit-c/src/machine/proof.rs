@@ -27,13 +27,26 @@ theorem asClaim (p : Program) : Equivalent p ↔ claim p := by
 
 // @ref LLP 0049.012.000#revision — normalize only the applicable
 // packet. A sibling can use the older count-loop proof in this script.
-fn uses_packed(stmts: &[IrStmt]) -> bool {
-    stmts.iter().any(|s| {
+fn packed_proof(stmts: &[IrStmt], widening: bool) -> &'static str {
+    // @ref LLP 0049.013.000#revision — the portable body can use
+    // scalar arithmetic even when the selected instructions widen.
+    if widening {
+        WIDENING_PROOF
+    } else if stmts.iter().any(|s| {
         matches!(s, IrStmt::BuiltinCall { name, .. } if super::packed_tag(name).is_some())
-    })
+    }) {
+        PACKED_PROOF
+    } else {
+        ""
+    }
 }
 
 const PACKED_PROOF: &str = r#"  all_goals try simp only [pack_count, pack_add, pack_word,
+    pack_bor, pack_eor, pack_bic, horizontal16, sum_packed, BitVec.ofNat_add, complement]
+"#;
+
+const WIDENING_PROOF: &str = r#"  all_goals try simp (disch := decide) only [pack_pairs, pack_wide,
+    wide_exact, pair_last, add_last, pack_count, pack_add, pack_word,
     pack_bor, pack_eor, pack_bic, horizontal16, sum_packed, BitVec.ofNat_add, complement]
 "#;
 
@@ -259,6 +272,7 @@ impl<'a> Proved<'a> {
         let mut loops = false;
         let mut maximum = false;
         let mut packed = false;
+        let mut widening = false;
         let mut projection = false;
         let (mut fixed, mut reverse, mut indexed) = (false, false, false);
         for block in &all {
@@ -274,7 +288,8 @@ impl<'a> Proved<'a> {
                 continue;
             };
             fixed = true;
-            packed |= uses_packed(&block.function.body);
+            widening |= leaf.uses_widening();
+            packed |= !packed_proof(&block.function.body, leaf.uses_widening()).is_empty();
             loops |= block
                 .function
                 .body
@@ -304,6 +319,9 @@ impl<'a> Proved<'a> {
         let (lanes, bytes) = lanes
             .split_once("-- Packed lemmas.")
             .ok_or("missing packed proofs")?;
+        let (bytes, pairs) = bytes
+            .split_once("-- Widening lemmas.")
+            .ok_or("missing widening proofs")?;
         let proof = PROOF
             .replace("@LOOP@", if loops { LOOP_PROOF } else { "" })
             .replace("@MAXIMUM@", if maximum { ", peak_lt" } else { "" });
@@ -347,6 +365,9 @@ impl<'a> Proved<'a> {
         }
         if packed {
             script.push_str(bytes)
+        }
+        if widening {
+            script.push_str(pairs)
         }
         let claim = if fixed {
             CLAIM
@@ -485,7 +506,7 @@ impl<'a> Proved<'a> {
             script.push_str(
                 &proof
                     .replace("@INDEX@", &i.to_string())
-                    .replace("@PACKED@", if uses_packed(&f.body) { PACKED_PROOF } else { "" })
+                    .replace("@PACKED@", packed_proof(&f.body, leaf.uses_widening()))
                     .replace("@FINISH@", finish),
             );
             if leaf.stores().is_none() && let Some(body) = &mut fixed_declarations {

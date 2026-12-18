@@ -1114,3 +1114,5 @@ mod steps;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 #[path = "linked_fold.rs"]
 mod linked_fold;
+#[path = "widen.rs"]
+mod widen;

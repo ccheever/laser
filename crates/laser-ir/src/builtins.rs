@@ -89,6 +89,43 @@ pub const PURE_BUILTINS: &[PureBuiltinSpec] = &[
         ret: U64,
         int_bounds: None,
     },
+    // @ref LLP 0049.013.000#revision — independent packed lanes, low bits first.
+    PureBuiltinSpec {
+        name: "u8x8_pair_sum",
+        params: &[U64],
+        ret: U64,
+        int_bounds: None,
+    },
+    PureBuiltinSpec {
+        name: "u16x4_pair_sum",
+        params: &[U64],
+        ret: U64,
+        int_bounds: None,
+    },
+    PureBuiltinSpec {
+        name: "u16x4_add_wrap",
+        params: &[U64, U64],
+        ret: U64,
+        int_bounds: None,
+    },
+    PureBuiltinSpec {
+        name: "u32x2_add_wrap",
+        params: &[U64, U64],
+        ret: U64,
+        int_bounds: None,
+    },
+    PureBuiltinSpec {
+        name: "u16x4_sum",
+        params: &[U64],
+        ret: U64,
+        int_bounds: None,
+    },
+    PureBuiltinSpec {
+        name: "u32x2_sum",
+        params: &[U64],
+        ret: U64,
+        int_bounds: None,
+    },
     PureBuiltinSpec {
         name: "f64_floor",
         params: &[F64],

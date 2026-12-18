@@ -44,6 +44,12 @@ fn packed_tag(name: &str) -> Option<(&'static str, usize)> {
         "u8x8_popcnt" => ("pop8", 1),
         "u8x8_add_wrap" => ("add8", 2),
         "u8x8_sum" => ("sum8", 1),
+        "u8x8_pair_sum" => ("pair8", 1),
+        "u16x4_pair_sum" => ("pair16", 1),
+        "u16x4_add_wrap" => ("add16", 2),
+        "u32x2_add_wrap" => ("add32", 2),
+        "u16x4_sum" => ("sum16", 1),
+        "u32x2_sum" => ("sum32", 1),
         _ => return None,
     })
 }

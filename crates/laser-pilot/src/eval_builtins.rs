@@ -144,6 +144,34 @@ pub(crate) fn eval_pure_builtin(name: &str, vals: &[Val]) -> Option<Val> {
         ("u8x8_sum", [Val::Int(n)]) => Some(Val::Int(
             (*n as u64).to_le_bytes().into_iter().map(i128::from).sum(),
         )),
+        // @ref LLP 0049.013.000#revision — each pair widens before summing.
+        ("u8x8_pair_sum" | "u16x4_pair_sum", [Val::Int(n)]) => {
+            let width = if name == "u8x8_pair_sum" { 8 } else { 16 };
+            let mask = (1u64 << width) - 1;
+            let mut out = 0;
+            for i in (0..64).step_by(2 * width) {
+                let pair = (*n as u64) >> i;
+                out |= ((pair & mask) + ((pair >> width) & mask)) << i;
+            }
+            Some(Val::Int(out as i128))
+        }
+        ("u16x4_add_wrap" | "u32x2_add_wrap", [Val::Int(a), Val::Int(b)]) => {
+            let width = if name == "u16x4_add_wrap" { 16 } else { 32 };
+            let mask = (1u64 << width) - 1;
+            let mut out = 0;
+            for i in (0..64).step_by(width) {
+                let sum = (((*a as u64) >> i) & mask) + (((*b as u64) >> i) & mask);
+                out |= (sum & mask) << i;
+            }
+            Some(Val::Int(out as i128))
+        }
+        ("u16x4_sum" | "u32x2_sum", [Val::Int(n)]) => {
+            let width = if name == "u16x4_sum" { 16 } else { 32 };
+            let mask = (1i128 << width) - 1;
+            Some(Val::Int(
+                (0..64).step_by(width).map(|i| (*n >> i) & mask).sum(),
+            ))
+        }
         ("popcnt64", [Val::Int(n)]) => Some(Val::Int((*n as u64).count_ones() as i128)),
         ("ctz32", [Val::Int(n)]) => Some(Val::Int((*n as u32).trailing_zeros() as i128)),
         ("ctz64", [Val::Int(n)]) => Some(Val::Int((*n as u64).trailing_zeros() as i128)),

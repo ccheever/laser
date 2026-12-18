@@ -249,7 +249,7 @@ theorem projection (xs : Lanes) (w : Nat → Word) (i : Nat) (hi : i < 8)
     (v : Value) (h : xs.scalar? = some v) : xs.read w i = lane (eval w v) i := by
   induction xs generalizing v with
   | word j => simp [Lanes.scalar?] at h; subst v; rfl
-  | count | add => simp [Lanes.scalar?] at h
+  | count | add | pairs | wide => simp [Lanes.scalar?] at h
   | bor x y hx hy | eor x y hx hy | bic x y hx hy =>
     cases a : x.scalar? <;> cases b : y.scalar? <;> simp [Lanes.scalar?, a, b] at h
     subst v
@@ -339,5 +339,82 @@ theorem pack_bic (w : Nat → Word) (x y : Lanes) :
   rw [BitVec.extractLsb'_and]
   congr 1
   exact (lane_not _ i hi).symm
+
+end Laser.Machine
+
+-- Widening lemmas.
+namespace Laser.Machine
+
+-- @ref LLP 0049.013.000#revision — relate an element assembled by the
+-- decoder from little-endian bytes to an independent word extraction.
+theorem element_pack (f : Nat → Byte) (k j : Nat) (ok : k*j + k ≤ 8) :
+    element k f j = fieldNat k (pack f) j := by
+  have part (n : Nat) (le : n ≤ k) :
+      joinBytes (fun i => f (k*j+i)) n = (pack f).extractLsb' (8*(k*j)) (8*n) := by
+    induction n with
+    | zero => apply BitVec.eq_of_getLsbD_eq; intro i hi; omega
+    | succ n ih =>
+      rw [joinBytes, ih (by omega), ← lane_pack f (k*j+n) (by omega)]
+      unfold lane
+      rw [BitVec.extractLsb'_append_extractLsb'_eq_extractLsb' (by omega : 8*(k*j+n) = 8*(k*j)+8*n)]
+      apply BitVec.eq_of_getLsbD_eq; intro i hi; simp [hi]
+  exact congrArg BitVec.toNat (part k (Nat.le_refl _))
+
+theorem pack_pairs (k : Nat) (size : k = 1 ∨ k = 2 ∨ k = 4) (w : Nat → Word) (x : Lanes) :
+    pack ((Lanes.pairs k x).read w) = pairSum k (pack (x.read w)) := by
+  apply by_lane
+  intro i hi
+  rw [pairSum, lane_pack _ _ hi, lane_pack _ _ hi, Lanes.read,
+      element_pack _ _ _ (by rcases size with rfl|rfl|rfl <;> omega),
+      element_pack _ _ _ (by rcases size with rfl|rfl|rfl <;> omega)]
+
+theorem pack_wide (k : Nat) (size : k = 2 ∨ k = 4 ∨ k = 8)
+    (w : Nat → Word) (x y : Lanes) :
+    pack ((Lanes.wide k x y).read w) = fieldAdd k (pack (x.read w)) (pack (y.read w)) := by
+  apply by_lane
+  intro i hi
+  have fit : k*(i/k)+k ≤ 8 := by rcases size with rfl|rfl|rfl <;> omega
+  rw [fieldAdd, lane_pack _ _ hi, lane_pack _ _ hi, Lanes.read,
+      element_pack _ _ _ fit, element_pack _ _ _ fit]
+
+theorem pair_last (x : Word) :
+    pairSum 4 x = BitVec.ofNat 64 (fieldTotal 4 x (8/4)) := by
+  apply by_lane
+  intro i hi
+  rw [pairSum, lane_pack _ _ hi]
+  simp only [partByte, show i/(2*4) = 0 by omega, show i%(2*4) = i by omega]
+  change lane _ i = lane (BitVec.ofNat 64 (fieldTotal 4 x 2)) i
+  simp [fieldTotal]
+
+theorem add_last (x y : Word) : fieldAdd 8 x y = x + y := by
+  apply by_lane
+  intro i hi
+  rw [fieldAdd, lane_pack _ _ hi]
+  simp [partByte, Nat.mod_eq_of_lt hi, Nat.div_eq_of_lt hi, fieldNat, BitVec.ofNat_add]
+
+theorem total_pack (k : Nat) (size : k = 2 ∨ k = 4) (f : Nat → Byte) :
+    wideTotal k f (8/k) = fieldTotal k (pack f) (8/k) := by
+  suffices ∀ n, n ≤ 8/k → wideTotal k f n = fieldTotal k (pack f) n from this _ (Nat.le_refl _)
+  intro n hn
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [wideTotal, fieldTotal, ih (by omega), element_pack _ _ _ (by rcases size with rfl|rfl <;> omega)]
+
+theorem total_bound (k : Nat) (x : Word) (n : Nat) :
+    fieldTotal k x n ≤ (2^(8*k)-1)*n := by
+  induction n with
+  | zero => simp [fieldTotal]
+  | succ n ih =>
+    have lt : fieldNat k x n < 2^(8*k) := BitVec.isLt _
+    rw [fieldTotal, Nat.mul_succ]
+    omega
+
+theorem wide_exact (k : Nat) (size : k = 2 ∨ k = 4) (w : Nat → Word) (x y : Lanes) :
+    wideReduce w k x y = BitVec.ofNat 64
+      (fieldTotal k (pack (x.read w)) (8/k) + fieldTotal k (pack (y.read w)) (8/k)) := by
+  rw [wideReduce, total_pack k size, total_pack k size, widen_exact]
+  exact Nat.lt_of_le_of_lt (Nat.add_le_add (total_bound ..) (total_bound ..))
+    (by rcases size with rfl|rfl <;> decide)
 
 end Laser.Machine

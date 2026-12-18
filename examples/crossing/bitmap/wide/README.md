@@ -1,0 +1,118 @@
+# Widening pair sums in two K programs
+
+This is the follow-up to the [frozen competition](../README.md).
+The competition keeps its original compiler and submissions.
+The implementation here needs [the new instructions](../../../../llp/0049.013.000-widening-pairs.rfc.md).
+Neither the author nor the algorithm is independent of the previous trial.
+
+[The checked scan](tile.lsrk) combines two byte counts before
+widening adjacent pairs. Look at `pair`, `total` and the cap in
+`scan` together. Each 64-byte step contributes at most 32 to
+each halfword, so the limit is 2047 steps or 16376 words. The
+two partials must be reduced separately. The odd 32-byte row
+uses a different operation that can return 256.
+
+[Ordered bins](samples.lsrk) make output positions observable
+and exercise all three widths. The [C oracle](positions.c)
+covers every value of two adjacent bytes at each position, with
+two seed patterns and a separate in-place case. Run the
+[compiler tests](../../../../crates/laser-cli/tests/outcomes/widen.rs)
+for native and portable execution and the refusal cases.
+
+## Reproduce
+
+Use an Arm64 Mac with dot product support, LLVM 22, Rust,
+Python 3 and the repository's pinned Lean. From the checkout
+root, using the same libyuv revision as [before](../README.md),
+run the following in a fresh output directory.
+
+```sh
+work=$(mktemp -d)
+export PATH="/opt/homebrew/opt/llvm@22/bin:/opt/homebrew/opt/lld@22/bin:$PATH"
+export CARGO_TARGET_DIR="$work/build"
+cargo build --release --offline -p laser-cli
+(cd lean/LaserCheck && lake build)
+export LASER="$work/build/release/laser"
+export LASER_LEAN_CHECK="$PWD/lean/LaserCheck/.lake/build/bin/laser-lean-check"
+cargo test --offline -p laser-cli --test outcomes selected_imports::widen
+git clone https://chromium.googlesource.com/libyuv/libyuv.git "$work/libyuv"
+git -C "$work/libyuv" checkout --detach bf53e344621b84b0f1fa9245a59e1ab4b641bf3a
+cd examples/crossing/bitmap/wide
+python3 -Bu trial.py "$work/study"
+python3 -Bu prove.py "$work/study"
+python3 -Bu comparison.py "$work/study" "$work/libyuv"
+python3 -Bu paired_bitmap.py "$work/study/samples.csv"
+```
+
+To read the saved [measurements](samples.csv) use
+`python3 -B paired_bitmap.py`. Ratios below one favor the
+numerator. [The link log](links.txt) lists the six K scans
+in table order, then natural, tuned and matched Rust and both
+direct assembly controls. Addresses are reported in that
+column order even when placement is reversed.
+
+| Scan | Update per accumulator | Maximum steps |
+|---|---|---:|
+| gold | original two byte additions | 15 |
+| wide | two dependent UADALP | 2047 |
+| split | two UADDLP with separate halfword additions | 2047 |
+| short | same as wide | 15 |
+| early | add bytes first, then one UADALP | 2047 |
+| byte | add bytes first, then one byte addition | 15 |
+
+`matched` implements `wide`. `tuned` uses four rows and its
+own reduction. `repeat` calls the identical `wide` function
+a second time. The `p` prefix denotes portable K. Direct
+libyuv routines omit shape checks and are excluded above
+32 KiB. Their checked wrappers chunk longer inputs. Every
+arm uses the same word slices, including eight-byte offsets.
+Timings are warm repeated calls. Code placement is a potential
+confound even when the same executable measures both arms.
+
+## Evidence
+
+[The proof script](prove.py) adapts the invariant and
+capacity of the original list induction and checks the
+unchanged theorem against the actual generated caller for
+each of `early`, `wide` and `split`. It imports the original
+byte bound. [Bounds](Bounds.lean) generalizes the field merge
+and batch bound. [Checked](Checked.lean) checks the decoded
+output positions using direct shifts and moduli and challenges
+the word decoder independently of the parser. [Early](Early.lean)
+and [Schedule](Schedule.lean) handle different dependency chains.
+The evidence covers the modeled dispatch on input lists with
+the original length and fuel premises.
+
+The [two intentional errors](negative.c) are fixtures generated
+in the output directory. Both pass block equivalence, fail the
+application proof and give zero on all-opposite arrays with
+both [modeled dispatches](Wrong.lean) and both compiled forms.
+Only the typed caller is proved. Translating the source,
+lowering the caller, implementing the ABI, maintaining valid
+borrows and modeling the target faithfully remain assumptions.
+
+## Placement and schedule control
+
+`python3 -Bu aligned.py "$work/study"` builds the follow-up
+in the same study directory after `trial.py`. It generates a
+second Rust function from [the first](matched.rs), changing
+only the accumulator updates and symbol name. It checks
+the words before and after linking. For each function,
+the loop head is the target of the shortest backward
+conditional branch enclosing a byte UADALP. The script
+pads before each entry so that all five heads have the
+same address modulo 64, then checks the linked addresses
+and repeats the 3490 correctness cases per link. It uses
+four placements in both orders and 24 processes per link.
+The `repeat` control now duplicates `early`.
+
+The reported ratios first summarize a link order with the
+same resampling procedure as the first study, then give the
+four individual placement medians. Matching the loop head
+leaves differences in entry alignment, layout inside the
+body and calling overhead. It cannot separate those costs.
+
+`python3 -B aligned.py` analyzes the [saved follow-up](aligned.csv).
+[Addresses](aligned.txt) are listed in link order. In the first
+order they refer to early K, serial K, early Rust, serial Rust
+and tuned Rust. Reverse those columns in the last order.

@@ -1,0 +1,91 @@
+record Halves:
+  w:u64
+  x:u64
+  y:u64
+  z:u64
+
+// Keep two vectors of unsigned halfword counts in v0 and v1 across steps.
+fn pair(w,x,y,z:u64,a,b:Slice[u64])->Halves:
+  unsafe asm arm64 block inline inputs v0.d[0] v0.d[1] v1.d[0] v1.d[1] x0 x2 outputs w v0.d[0] x v0.d[1] y v1.d[0] z v1.d[1] "ldp q2, q3, [x0]" "ldp q4, q5, [x2]" "ldp q6, q7, [x0, #32]" "eor v2.16b, v2.16b, v4.16b" "eor v3.16b, v3.16b, v5.16b" "ldp q4, q5, [x2, #32]" "cnt v2.16b, v2.16b" "cnt v3.16b, v3.16b" "eor v6.16b, v6.16b, v4.16b" "eor v7.16b, v7.16b, v5.16b" "cnt v6.16b, v6.16b" "cnt v7.16b, v7.16b" "add v2.16b, v2.16b, v6.16b" "uadalp v0.8h, v2.16b" "add v3.16b, v3.16b, v7.16b" "uadalp v1.8h, v3.16b" words 0xad400c02 0xad401444 0xad411c06 0x6e241c42 0x6e251c63 0xad411444 0x4e205842 0x4e205863 0x6e241cc6 0x6e251ce7 0x4e2058c6 0x4e2058e7 0x4e268442 0x6e206840 0x4e278463 0x6e206861
+  facets no_gc, fuel
+  certify no_alloc
+  let a0=a[0]
+  let a1=a[1]
+  let a2=a[2]
+  let a3=a[3]
+  let a4=a[4]
+  let a5=a[5]
+  let a6=a[6]
+  let a7=a[7]
+  let b0=b[0]
+  let b1=b[1]
+  let b2=b[2]
+  let b3=b[3]
+  let b4=b[4]
+  let b5=b[5]
+  let b6=b[6]
+  let b7=b[7]
+  let p=u16x4_add_wrap(w,u8x8_pair_sum(u8x8_add_wrap(u8x8_popcnt(a0^b0),u8x8_popcnt(a4^b4))))
+  let q=u16x4_add_wrap(x,u8x8_pair_sum(u8x8_add_wrap(u8x8_popcnt(a1^b1),u8x8_popcnt(a5^b5))))
+  let r=u16x4_add_wrap(y,u8x8_pair_sum(u8x8_add_wrap(u8x8_popcnt(a2^b2),u8x8_popcnt(a6^b6))))
+  let s=u16x4_add_wrap(z,u8x8_pair_sum(u8x8_add_wrap(u8x8_popcnt(a3^b3),u8x8_popcnt(a7^b7))))
+  return Halves(w:p,x:q,y:r,z:s)
+
+// Combining the two halves of one row reaches at most 16 per lane.
+// The horizontal sum can reach 256, so it must widen.
+fn odd(a,b:Slice[u64])->u64:
+  unsafe asm arm64 block inline inputs x0 x2 output x1 "ldp q0, q1, [x0]" "ldp q2, q3, [x2]" "eor v0.16b, v0.16b, v2.16b" "eor v1.16b, v1.16b, v3.16b" "cnt v0.16b, v0.16b" "cnt v1.16b, v1.16b" "add v0.16b, v0.16b, v1.16b" "uaddlv h0, v0.16b" "umov w1, v0.h[0]" words 0xad400400 0xad400c42 0x6e221c00 0x6e231c21 0x4e205800 0x4e205821 0x4e218400 0x6e303800 0x0e023c01
+  facets no_gc, fuel
+  certify no_alloc
+  let a0=a[0]
+  let a1=a[1]
+  let a2=a[2]
+  let a3=a[3]
+  let b0=b[0]
+  let b1=b[1]
+  let b2=b[2]
+  let b3=b[3]
+  let p=u8x8_add_wrap(u8x8_popcnt(a0^b0),u8x8_popcnt(a2^b2))
+  let q=u8x8_add_wrap(u8x8_popcnt(a1^b1),u8x8_popcnt(a3^b3))
+  return u8x8_sum(p)+%u8x8_sum(q)
+
+// Widen each vector separately. Adding their halfwords together could wrap.
+fn total(w,x,y,z:u64)->u64:
+  unsafe asm arm64 block inline inputs v0.d[0] v0.d[1] v1.d[0] v1.d[1] output x1 "uaddlv s2, v0.8h" "uaddlv s3, v1.8h" "umov w1, v2.s[0]" "umov w3, v3.s[0]" "add x1, x1, x3" words 0x6e703802 0x6e703823 0x0e043c41 0x0e043c63 0x8b030021
+  facets no_gc, fuel
+  certify no_alloc
+  return (u16x4_sum(w)+%u16x4_sum(x))+%(u16x4_sum(y)+%u16x4_sum(z))
+
+pub fn scan(a:Slice[u64],b:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  requires a.len==b.len
+  requires a.len%4==0
+  if a.len==4: return odd(a:,b:)
+  let len=a.len-a.len%8
+  let first=a.take(len)
+  let second=b.take(len)
+  var i:u32=0
+  var answer:u64=0
+  while i<len:
+    invariant i<=len
+    var n=len-i
+    // 2047 steps contribute at most 2047 * 2 * 2 * 8 = 65504 to each halfword.
+    if n>16376: n=16376
+    let left=first.tail(i).take(n)
+    let right=second.tail(i).take(n)
+    var w:u64=0
+    var x:u64=0
+    var y:u64=0
+    var z:u64=0
+    for j in blocks(left.len,8):
+      let next=pair(w:,x:,y:,z:,a:left.tail(j).take(8),b:right.tail(j).take(8))
+      w=next.w
+      x=next.x
+      y=next.y
+      z=next.z
+    answer=answer+%total(w:,x:,y:,z:)
+    i=i+%n
+  if a.len%8==4:
+    answer=answer+%odd(a:a.tail(len),b:b.tail(len))
+  return answer

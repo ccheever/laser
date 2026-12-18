@@ -1,0 +1,122 @@
+// Adjacent samples accumulate into wider bins. The returned bin order matters.
+fn bin8(a,b,c,d:u64)->u64:
+  unsafe asm arm64 block inline inputs v0.d[0] v0.d[1] v1.d[0] v1.d[1] output x1 "uadalp v0.8h, v1.16b" "umov x1, v0.d[1]"
+  facets no_gc, fuel
+  certify no_alloc
+  return u16x4_add_wrap(b,u8x8_pair_sum(d))
+
+pub fn high8(a,b,c,d:u64)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return bin8(a:,b:,c:,d:)
+
+fn inplace8(a,b:u64)->u64:
+  unsafe asm arm64 block inline inputs v0.d[0] v0.d[1] output x1 "uadalp v0.8h, v0.16b" "umov x1, v0.d[0]"
+  facets no_gc, fuel
+  certify no_alloc
+  return u16x4_add_wrap(a,u8x8_pair_sum(a))
+
+pub fn low8(a,b:u64)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return inplace8(a:,b:)
+
+fn bin16(a,b,c,d:u64)->u64:
+  unsafe asm arm64 block inline inputs v0.d[0] v0.d[1] v1.d[0] v1.d[1] output x1 "uadalp v0.4s, v1.8h" "umov x1, v0.d[1]"
+  facets no_gc, fuel
+  certify no_alloc
+  return u32x2_add_wrap(b,u16x4_pair_sum(d))
+
+pub fn high16(a,b,c,d:u64)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return bin16(a:,b:,c:,d:)
+
+fn inplace16(a,b:u64)->u64:
+  unsafe asm arm64 block inline inputs v0.d[0] v0.d[1] output x1 "uadalp v0.4s, v0.8h" "umov x1, v0.d[0]"
+  facets no_gc, fuel
+  certify no_alloc
+  return u32x2_add_wrap(a,u16x4_pair_sum(a))
+
+pub fn low16(a,b:u64)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return inplace16(a:,b:)
+
+fn bin32(a,b,c,d:u64)->u64:
+  unsafe asm arm64 block inline inputs v0.d[0] v0.d[1] v1.d[0] v1.d[1] output x1 "uadalp v0.2d, v1.4s" "umov x1, v0.d[1]"
+  facets no_gc, fuel
+  certify no_alloc
+  return b+%u32x2_sum(d)
+
+pub fn high32(a,b,c,d:u64)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return bin32(a:,b:,c:,d:)
+
+fn inplace32(a,b:u64)->u64:
+  unsafe asm arm64 block inline inputs v0.d[0] v0.d[1] output x1 "uadalp v0.2d, v0.4s" "umov x1, v0.d[0]"
+  facets no_gc, fuel
+  certify no_alloc
+  return a+%u32x2_sum(a)
+
+pub fn low32(a,b:u64)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return inplace32(a:,b:)
+
+fn totals(a,b:u64)->u64:
+  unsafe asm arm64 block inline inputs v0.d[0] v0.d[1] output x1 "uaddlv d0, v0.4s" "umov x1, v0.d[0]"
+  facets no_gc, fuel
+  certify no_alloc
+  return u32x2_sum(a)+%u32x2_sum(b)
+
+pub fn all32(a,b:u64)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return totals(a:,b:)
+
+
+fn cascade(a,b:u64)->u64:
+  unsafe asm arm64 block inline inputs v0.d[0] v0.d[1] output x1 "uaddlp v0.8h, v0.16b" "uaddlp v0.4s, v0.8h" "uaddlp v0.2d, v0.4s" "umov x1, v0.d[1]"
+  facets no_gc, fuel
+  certify no_alloc
+  return u32x2_sum(u16x4_pair_sum(u8x8_pair_sum(b)))
+
+pub fn reduce(a,b:u64)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return cascade(a:,b:)
+
+fn blend(a,b,c,d:u64)->u64:
+  unsafe asm arm64 block inline inputs v0.d[0] v0.d[1] v1.d[0] v1.d[1] output x1 "add v0.4s, v0.4s, v1.4s" "add v0.2d, v0.2d, v1.2d" "umov x1, v0.d[0]"
+  facets no_gc, fuel
+  certify no_alloc
+  return u32x2_add_wrap(a,c)+%c
+
+pub fn mix(a,b,c,d:u64)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return blend(a:,b:,c:,d:)
+
+fn addTwo(a,b,c,d:u64)->u64:
+  unsafe asm arm64 block inline inputs v0.d[0] v0.d[1] v1.d[0] v1.d[1] output x1 "add v0.2d, v0.2d, v1.2d" "umov x1, v0.d[1]"
+  facets no_gc, fuel
+  certify no_alloc
+  return b+%d
+
+pub fn addHigh(a,b,c,d:u64)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return addTwo(a:,b:,c:,d:)
+
+fn halfTotals(a,b,c,d:u64)->u64:
+  unsafe asm arm64 block inline inputs v0.d[0] v0.d[1] v1.d[0] v1.d[1] output x1 "add v0.8h, v0.8h, v1.8h" "uaddlv s0, v0.8h" "umov w1, v0.s[0]"
+  facets no_gc, fuel
+  certify no_alloc
+  return u16x4_sum(u16x4_add_wrap(a,c))+%u16x4_sum(u16x4_add_wrap(b,d))
+
+pub fn both16(a,b,c,d:u64)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return halfTotals(a:,b:,c:,d:)

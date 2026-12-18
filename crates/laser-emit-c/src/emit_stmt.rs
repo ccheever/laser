@@ -1282,6 +1282,10 @@ impl<'a> CEmitter<'a> {
                             | "popcnt64"
                             | "u8x8_popcnt"
                             | "u8x8_sum"
+                            | "u8x8_pair_sum"
+                            | "u16x4_pair_sum"
+                            | "u16x4_sum"
+                            | "u32x2_sum"
                     ) && args.len() == 1
                     {
                         let a = self.emit_checked_expr(&args[0].1, f, indent);
@@ -1294,16 +1298,17 @@ impl<'a> CEmitter<'a> {
                             };
                             let _ = writeln!(self.c, "{pad}l_{} = lk_scalar_{call};", d.0);
                         }
-                    } else if name == "u8x8_add_wrap" && args.len() == 2 {
+                    } else if matches!(
+                        name.as_str(),
+                        "u8x8_add_wrap" | "u16x4_add_wrap" | "u32x2_add_wrap"
+                    ) && args.len() == 2
+                    {
                         let a = self.emit_checked_expr(&args[0].1, f, indent);
                         let b = self.emit_checked_expr(&args[1].1, f, indent);
                         if let Some(d) = dst {
                             self.uses_portable_scalar = true;
-                            let _ = writeln!(
-                                self.c,
-                                "{pad}l_{} = lk_scalar_u8x8_add_wrap({a}, {b});",
-                                d.0
-                            );
+                            let _ =
+                                writeln!(self.c, "{pad}l_{} = lk_scalar_{name}({a}, {b});", d.0);
                         }
                     } else if name == "f64_fmod" && args.len() == 2 {
                         let a = self.emit_checked_expr(&args[0].1, f, indent);

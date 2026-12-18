@@ -23,6 +23,13 @@ pub fn test_packed() -> bool:
   let x=u8x8_popcnt(0xff7f3f1f0f070301)
   let y=u8x8_add_wrap(x,0xff00ff00ff00ffff)
   return x==0x0807060504030201 and y==0x0707050503030100 and u8x8_sum(0xffffffffffffffff)==2040
+pub fn test_pairs() -> bool:
+  let m:u64=0xffffffffffffffff
+  let a=u8x8_pair_sum(0x8001400208031004)
+  let b=u16x4_pair_sum(0xffff00010002ffff)
+  let c=u16x4_add_wrap(m,0x0001000000020001)
+  let d=u32x2_add_wrap(m,0x0000000100000002)
+  return a==0x00810042000b0014 and b==0x0001000000010001 and c==0x0000ffff00010000 and d==1 and u16x4_sum(m)==262140 and u32x2_sum(m)==8589934590
 pub fn test_numbers() -> bool:
   return f64_fmod(725.0,360.0)==5.0 and f64_floor(-0.25)== -1.0 and f64_trunc(-2.75)== -2.0 and ones(15)==4 and wide(0x8000000000000001)==2
 "#;
@@ -89,6 +96,8 @@ function run(x,y) {
     row.push(z^sum)
     rows.push(row.map(v=>v.toString(16)).join(' '))
 }
+assert.equal(e.laser_test_pairs(p),0)
+assert.equal(view.getUint8(0),1)
 const edges=[0n,1n,3n,bit-1n,bit,bit+1n,2n*bit-1n,2n*bit,7n*bit+11n,
     1022n*bit,1023n*bit-1n,1023n*bit,1023n*bit+1n,1075n*bit-1n,1075n*bit,
     inf-1n,inf,inf+1n,nan,0xaaaaaaaaaaaaaaaan,0x5555555555555555n]
@@ -109,6 +118,8 @@ const DRIVER: &str = r#"
 int main(void) {
     FILE *f=fopen("vectors","r");
     if(!f) return 1;
+    _Bool ok=0;
+    if(laser_test_pairs(&ok)||!ok) return 10;
     unsigned long long x,y,r,d,t,a,b,c,h;
     uint64_t z;
     uint32_t v;
@@ -240,6 +251,12 @@ fn numbers_respect_function_resolution_and_types() {
         "u8x8_popcnt(n)",
         "u8x8_sum(w,w)",
         "u8x8_add_wrap(n,w)",
+        "u8x8_pair_sum(n)",
+        "u16x4_pair_sum(n)",
+        "u16x4_sum(w,w)",
+        "u32x2_sum(n)",
+        "u16x4_add_wrap(n,w)",
+        "u32x2_add_wrap(w,edit x:w)",
         "u8x8_add_wrap(w)",
         "u8x8_add_wrap(w,edit x:w)",
         "f64_floor(n)",
