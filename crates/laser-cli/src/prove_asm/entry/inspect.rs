@@ -193,6 +193,7 @@ fn report(args: &[String], json: bool) -> Result<String> {
     let (mut prefix, mut image, mut proof, mut structured) = (None, None, false, false);
     let mut bits = None;
     let mut with_source = false;
+    let mut companions = Vec::new();
     while let Some(opt) = options.next() {
         match opt {
             "--json" if !structured => structured = true,
@@ -207,6 +208,16 @@ fn report(args: &[String], json: bool) -> Result<String> {
             }
             "--proof-input" if !proof && !json => proof = true,
             "--with-source" if !with_source => with_source = true,
+            "--also-source" => {
+                let name = options
+                    .next()
+                    .filter(|s| !s.is_empty() && !s.starts_with('-'))
+                    .ok_or("expected --also-source function")?;
+                if companions.len() >= 8 || companions.contains(&name) {
+                    return Err("expected up to 8 distinct companion sources".into());
+                }
+                companions.push(name);
+            }
             "--symbol-prefix" if prefix.is_none() => {
                 prefix = Some(
                     options
@@ -225,6 +236,9 @@ fn report(args: &[String], json: bool) -> Result<String> {
             }
             _ => return Err(format!("invalid or duplicate query entry option {opt}")),
         }
+    }
+    if !companions.is_empty() && !with_source {
+        return Err("--also-source requires --with-source".into());
     }
     if with_source && !proof {
         return Err("--with-source requires --proof-input".into());
@@ -258,9 +272,16 @@ fn report(args: &[String], json: bool) -> Result<String> {
         .map(|n| super::source::scalar(&m, plan.name()).map(|s| (n, s)))
         .transpose()?;
     let portable = with_source
-        .then(|| super::portable::input(&m, &plan))
+        .then(|| super::portable::input(&m, &plan, &companions))
         .transpose()?;
-    let replay = certificate(&stage.0, &words, &effects, &plan.labels(), refinement, portable)?;
+    let replay = certificate(
+        &stage.0,
+        &words,
+        &effects,
+        &plan.labels(),
+        refinement,
+        portable,
+    )?;
     if proof {
         return replay.ok_or("no computed dispatch".into());
     }

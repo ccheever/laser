@@ -4,7 +4,7 @@ import Bridge
 open Laser.Portable Laser.Dispatch ArmBlock
 namespace Clamp
 
-def loopAt := program.drop 1
+def loopAt := resume (program.drop 1)
 
 theorem decrements (mem : Memory) (s : Locals) (a b n : Nat)
     (input : s 0 = some (.scalar a)) (limit : s 1 = some (.scalar b))
@@ -12,7 +12,7 @@ theorem decrements (mem : Memory) (s : Locals) (a b n : Nat)
     run mem (2*n+2) s loopAt = .value (min n b) := by
   induction n generalizing s with
   | zero =>
-    simp [loopAt,program,run,tick,Test.eval,Expr.eval,Cmp.apply,limit,current]
+    simp [loopAt,resume,program,primary,run,tick,Test.eval,Expr.eval,Cmp.apply,limit,current]
   | succ n ih =>
     by_cases more : n+1 > b
     · have h := ih (put s 2 (.scalar n)) input limit rfl (by omega)
@@ -21,12 +21,12 @@ theorem decrements (mem : Memory) (s : Locals) (a b n : Nat)
       conv =>
         lhs
         rw [run]
-        simp [loopAt,program,tick,Test.eval,Expr.eval,Cmp.apply,current,limit,more,input,bound]
+        simp [loopAt,resume,program,primary,tick,Test.eval,Expr.eval,Cmp.apply,current,limit,more,input,bound]
         rw [run]
         simp [tick,Expr.eval,Math.apply,current,checked]
       rfl
     · rw [Nat.min_eq_left (by omega)]
-      simp [loopAt,program,run,tick,Test.eval,Expr.eval,Cmp.apply,more,limit,current]
+      simp [loopAt,resume,program,primary,run,tick,Test.eval,Expr.eval,Cmp.apply,more,limit,current]
 
 theorem source (e : Env) (s : State) :
     runSource e s (2*W (s.r 0)+3) = .value (min (W (s.r 0)) (W (s.r 1))) := by
@@ -35,7 +35,7 @@ theorem source (e : Env) (s : State) :
     (W (s.r 1)) (W (s.r 0)) rfl rfl rfl (Nat.le_refl _)
   unfold runSource
   rw [run]
-  simp [program,tick,Expr.eval,initial,params]
+  simp [program,primary,tick,Expr.eval,initial,params]
   exact proof
 
 def body : List Action :=

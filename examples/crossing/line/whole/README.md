@@ -215,13 +215,21 @@ cargo test --offline -p laser-cli --test outcomes \
 
 The [test](proof/replay.rs) builds a fresh temporary Lean library.
 It independently assembles each control, demands the matching linked
-entry and compiles the inspector's `--proof-input --with-source`
-as `Image.lean`. That opt-in mode adds the named portable function's
-typed statements, parameter order, executable semantics and declared
-clobbers. It works for a direct entry too. It rejects unsupported
-translation, including mutation of slices, u64 and lowered loop guards.
-It still requires a separate author proof. A successful query alone
-makes no claim of equal results.
+entry and compiles the inspector's
+`--proof-input --with-source --also-source fit` as `Image.lean`.
+`--with-source` adds typed portable statements, parameter order,
+executable semantics and declared clobbers for the primary function.
+It works for a direct entry too. Each optional `--also-source NAME`
+adds one portable definition from the same module. These are
+`other0` through `other7`, in request order. The primary and
+companions share a 2,048-node limit. Names are UTF-8 byte lists.
+A companion carries no claim about any machine implementation.
+
+The model covers checked u32 and u64 words, casts, u32 views,
+edits, simple while loops, counted loops and break. Unsupported
+operations, including lowered loop guards and calls, fail export.
+Authors still supply proofs. A successful query alone makes no
+claim of equal results.
 
 [Bridge](../../entry/Bridge.lean) checks the declared frame against
 the emitted words. [Linked](proof/Linked.lean) proves the machine
@@ -231,6 +239,17 @@ answer, restricting all reads to the initialized prefix.
 answer for sorted, initialized words under the stated input conditions.
 The length guard keeps the loop within 21 probes and 110 portable
 statement steps. These count proof steps, independent of Pilot fuel.
+
+[Effects](../../entry/Effects.lean) replays ordered writes.
+[Batch](proof/Batch.lean) specifies a maximal extension.
+[Advance](proof/Advance.lean) proves that the exported portable
+`fit` computes that extension in at most `8*adv.len+14` steps.
+[Compose](proof/Compose.lean) feeds its post-memory and decoded
+count into the search proof. `Line.Edit.compose` covers successful
+and rejected shapes. `Line.Edit.reuse` shortens a valid prefix
+without erasing the suffix. [Trials](proof/Trials.lean) instantiates
+growth, a decreased limit and rejection. Neither the machine `fit`
+nor the calling code is verified by this proof.
 
 The second schedule moves ten loads before their independent adds.
 Neither control is run. Test both schedules, a different portable
@@ -249,15 +268,17 @@ Use an empty scratch directory and the pinned toolchain.
 q=examples/crossing/line/whole
 p=$(mktemp -d)
 cp "$q"/../../entry/ArmBlock.lean "$q"/../../entry/Frame.lean \
-  "$q"/../../entry/Bridge.lean "$q"/Prefix.lean "$q"/proof/*.lean "$p/"
+  "$q"/../../entry/Bridge.lean "$q"/../../entry/Effects.lean \
+  "$q"/Prefix.lean "$q"/proof/*.lean "$p/"
 "$laser" query entry "$q/../coral/line.lsrk" "$q/hit-blocks.lsrm" \
   --symbol-prefix whole_ --require-linked-entries "$d/run/first0" \
-  --proof-input --with-source > "$p/Image.lean" &&
+  --proof-input --with-source --also-source fit > "$p/Image.lean" &&
 (
   export ELAN_TOOLCHAIN="$(cat lean/LaserCheck/lean-toolchain)"
   cd "$p" || exit 1
   export LEAN_PATH=.
-  for m in ArmBlock Frame Prefix Window Shape Dispatch Tail Tiny Hit Image Bridge Linked Source Examples
+  for m in ArmBlock Frame Prefix Window Shape Dispatch Tail Tiny Hit Image Bridge Linked Source Examples \
+           Effects Batch Advance Compose Trials
   do
     lean -j2 -DwarningAsError=true -o "$m.olean" "$m.lean" || exit 1
   done
@@ -265,8 +286,11 @@ cp "$q"/../../entry/ArmBlock.lean "$q"/../../entry/Frame.lean \
 ```
 
 [LLP 0049.019.004](../../../../llp/0049.019.004-block-facts.rfc.md#one-proof-for-generated-blocks)
-records the limitations. In particular, the caller must establish the
-prefix invariant on the accepted path. Trust still includes the K
+records the search limitations. The [edit experiment](../../../../llp/0049.019.004-block-facts.rfc.md#carry-a-prefix-through-an-edit)
+requires a valid initial prefix and initialized advances on the
+accepted path. The output slot, image and data ranges must be
+disjoint, aligned and within the address bounds. The memory model
+uses aligned u32 cells at byte addresses. Trust still includes the K
 frontend, the exporter and the semantics of each modeled operation.
 Regenerate the input from current files and the intended linked
 image. Old proof inputs describe the old program. No ordinary

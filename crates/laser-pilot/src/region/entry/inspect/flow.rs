@@ -68,6 +68,12 @@ struct State {
     flags: Option<Test>,
     stored: bool,
 }
+// @ref LLP 0049.019.004#carry-a-prefix-through-an-edit — companion
+// sources obey the same public signature and physical slot bound.
+pub fn check_source_abi(m: &IrModule, name: &str) -> Result<()> {
+    State::initial(m, name).map(drop)
+}
+
 impl State {
     fn initial(m: &IrModule, name: &str) -> Result<Self> {
         let f = m

@@ -1,4 +1,5 @@
 //! @ref LLP 0049.019.004#connect-the-portable-loop
+//! @ref LLP 0049.019.004#carry-a-prefix-through-an-edit
 //! Export the checked K body as data. No source strings, proof scripts,
 //! proposed answers or unchecked arithmetic shortcuts cross this boundary.
 use laser_ir::{IrModule, IrStmt, PureExpr, ScalarTy, Ty};
@@ -7,6 +8,7 @@ use laser_syntax::{BinOp, ParamMode};
 
 type Result<T> = std::result::Result<T, String>;
 const U32: Ty = Ty::Scalar(ScalarTy::U32);
+const U64: Ty = Ty::Scalar(ScalarTy::U64);
 const BOOL: Ty = Ty::Scalar(ScalarTy::Bool);
 
 // Bound the complete generated program, including nested expressions.
@@ -23,18 +25,33 @@ impl Budget {
     fn expr(&mut self, x: &PureExpr, depth: usize) -> Result<String> {
         self.take(depth)?;
         Ok(match x {
-            PureExpr::Local(i, U32, _) => format!("(.get {})", i.0),
+            PureExpr::Local(i, U32 | U64, _) => format!("(.get {})", i.0),
             PureExpr::Int(n, U32, _) if u32::try_from(*n).is_ok() => format!("(.lit {n})"),
+            PureExpr::Int(n, U64, _) if u64::try_from(*n).is_ok() => format!("(.lit64 {n})"),
+            PureExpr::Cast {
+                expr,
+                to,
+                sign_ext_bits: 0,
+                span: _,
+            } if matches!(expr.ty(), U32 | U64) && matches!(to, ScalarTy::U32 | ScalarTy::U64) => {
+                let op = if *to == ScalarTy::U64 {
+                    "widen"
+                } else {
+                    "narrow"
+                };
+                format!("(.{op} {})", self.expr(expr, depth + 1)?)
+            }
             PureExpr::SliceLen { slice, span: _ } => format!("(.length {})", slice.0),
             PureExpr::Binary {
                 op,
                 lhs,
                 rhs,
-                ty: U32,
+                ty: ty @ (U32 | U64),
                 unchecked: false,
                 site_id: _,
                 span: _,
             } => {
+                let calc = if *ty == U64 { "calc64" } else { "calc" };
                 let name = match op {
                     BinOp::Add => "add",
                     BinOp::Sub => "sub",
@@ -49,15 +66,15 @@ impl Budget {
                     BinOp::BitXor => "bxor",
                     BinOp::Shl => "shl",
                     BinOp::Shr => "shr",
-                    _ => return Err("portable model needs a u32 operation".into()),
+                    _ => return Err("portable model needs a word operation".into()),
                 };
                 format!(
-                    "(.calc .{name} {} {})",
+                    "(.{calc} .{name} {} {})",
                     self.expr(lhs, depth + 1)?,
                     self.expr(rhs, depth + 1)?
                 )
             }
-            _ => return Err("portable model needs u32 values and immutable u32 views".into()),
+            _ => return Err("portable model needs u32 or u64 values and u32 views".into()),
         })
     }
 
@@ -93,7 +110,7 @@ impl Budget {
             BinOp::Le => "le",
             BinOp::Gt => "gt",
             BinOp::Ge => "ge",
-            _ => return Err("portable model needs u32 comparisons".into()),
+            _ => return Err("portable model needs word comparisons".into()),
         };
         Ok(format!(
             "(.cmp .{name} {} {})",
@@ -128,6 +145,41 @@ impl Budget {
                     site_id: _,
                     span: _,
                 } => format!(".load {} {} {}", dst.0, slice.0, self.expr(index, d)?),
+                IrStmt::SliceStore {
+                    slice,
+                    index,
+                    value,
+                    unchecked: false,
+                    site_id: _,
+                    span: _,
+                } => format!(
+                    ".store {} {} {}",
+                    slice.0,
+                    self.expr(index, d)?,
+                    self.expr(value, d)?
+                ),
+                IrStmt::ForCounted {
+                    iv,
+                    start,
+                    end,
+                    invariants,
+                    body,
+                    span: _,
+                } if start.ty() == U32 && end.ty() == U32 => {
+                    let inv = invariants
+                        .iter()
+                        .map(|i| self.test(i, d))
+                        .collect::<Result<Vec<_>>>()?;
+                    format!(
+                        ".counted {} {} {} [{}] {}",
+                        iv.0,
+                        self.expr(start, d)?,
+                        self.expr(end, d)?,
+                        inv.join(", "),
+                        self.block(body, d)?
+                    )
+                }
+                IrStmt::Break(_) => ".leave".into(),
                 IrStmt::If {
                     cond,
                     then_body,
@@ -164,7 +216,7 @@ impl Budget {
                 } => format!(".finish {}", self.expr(x, d)?),
                 _ => {
                     return Err(concat!(
-                        "statement outside read-only portable model ",
+                        "statement outside portable model ",
                         "(while needs a pure guard and no decreases clause)"
                     )
                     .into());
@@ -176,23 +228,24 @@ impl Budget {
     }
 }
 
-// Plan::obligations has checked the named function, public ABI, effects
-// (including output in x0..x7) and absence of contracts. Unrelated
-// functions are never interpreted. Require the pre-elision IR here.
-pub(super) fn input(m: &IrModule, plan: &Plan<'_>) -> Result<String> {
+// Only the primary procedure is paired with a machine image. Companions
+// share its checked module and node budget. They export source data only.
+fn definition(budget: &mut Budget, m: &IrModule, name: &str) -> Result<String> {
+    laser_pilot::region::entry::inspect::check_source_abi(m, name)?;
     let f = m
         .functions
         .iter()
-        .find(|f| f.name == plan.name())
+        .find(|f| f.name == name)
         .ok_or("missing entry")?;
-    if f.ret_ty != U32 {
-        return Err("portable model needs a u32 result".into());
+    if name.len() > 256 {
+        return Err("portable function name exceeds 256 bytes".into());
     }
     let mut params = Vec::new();
     for id in &f.params {
         let p = &f.locals[id.0 as usize];
         let tag = match (p.ty, p.mode) {
             (U32, ParamMode::In) => "scalar",
+            (U64, ParamMode::In) => "long",
             (
                 Ty::Slice {
                     elem: ScalarTy::U32,
@@ -200,26 +253,58 @@ pub(super) fn input(m: &IrModule, plan: &Plan<'_>) -> Result<String> {
                 },
                 ParamMode::In,
             ) => "view",
-            _ => return Err("portable model needs u32 or immutable Slice[u32] parameters".into()),
+            (
+                Ty::Slice {
+                    elem: ScalarTy::U32,
+                    writable: true,
+                },
+                ParamMode::InOut,
+            ) => "edit",
+            _ => return Err("unsupported portable parameter".into()),
         };
         params.push(format!(".{tag} {}", id.0));
     }
-    let body = Budget(2048).block(&f.body, 0)?;
-    let (gpr, simd, flags) = plan.declared_frame();
     Ok(format!(
+        "⟨{:?}, [{}], {},\n {}⟩",
+        name.as_bytes(),
+        params.join(", "),
+        f.ret_ty == U64,
+        budget.block(&f.body, 0)?
+    ))
+}
+
+pub(super) fn input(m: &IrModule, plan: &Plan<'_>, companions: &[&str]) -> Result<String> {
+    use std::fmt::Write as _;
+    let mut budget = Budget(2048);
+    let primary = definition(&mut budget, m, plan.name())?;
+    let (gpr, simd, flags) = plan.declared_frame();
+    let mut out = format!(
         concat!(
             "{}\nnamespace Laser.Portable\n",
-            "def params : List Param := [{}]\n",
+            "def primary : Definition := {}\n",
+            "def params := primary.params\ndef program := primary.body\n",
             "theorem slots : output params < 8 := by decide +kernel\n",
-            "def program : List Stmt :=\n {}\n",
             "def gpr : List Nat := {:?}\ndef simd : List Nat := {:?}\n",
-            "def nzcv : Bool := {}\nend Laser.Portable\n"
+            "def nzcv : Bool := {}\n"
         ),
         include_str!("portable.lean"),
-        params.join(", "),
-        body,
+        primary,
         gpr,
         simd,
         flags
-    ))
+    );
+    for (index, &name) in companions.iter().enumerate() {
+        if name == plan.name() {
+            return Err("primary cannot also be a companion".into());
+        }
+        let data = definition(&mut budget, m, name)?;
+        writeln!(out, "def other{index} : Definition := {data}").unwrap();
+        writeln!(
+            out,
+            "theorem slots{index} : output other{index}.params < 8 := by decide +kernel"
+        )
+        .unwrap();
+    }
+    out.push_str("end Laser.Portable\n");
+    Ok(out)
 }

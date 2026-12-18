@@ -7,7 +7,7 @@ set_option maxHeartbeats 3000000
 
 -- PC in the generated portable program immediately before the loop.
 -- The loop, guard, invariants, probe and updates come from checked K.
-def loopAt := program.drop 3
+def loopAt := resume (program.drop 3)
 
 structure AtLoop (i : Input) (s : Locals) (lo hi : Nat) : Prop where
   line : s 0 = some (.view i.base i.cap)
@@ -50,7 +50,7 @@ theorem iteration (v : Ready i) (p : AtLoop i env lo top) (above : lo < top)
   have midpoint : (lo+top)/2 = lo+(top-lo)/2 := by omega
   by_cases accept : i.e (m+1) ≤ i.x <;>
     dsimp [m] at midOK incOK found data inside accept <;>
-    simp [*, loopAt, program, Laser.Portable.run, tick, Test.eval, Expr.eval, Math.apply,
+    simp [*, loopAt, resume, program, primary, Laser.Portable.run, tick, Test.eval, Expr.eval, Math.apply,
     Cmp.apply, checked, Laser.Portable.load, p.line, p.position, p.lower, p.upper]
 
 -- k bounds the number of remaining probes. The exit guard and return
@@ -63,11 +63,11 @@ theorem search (v : Ready i) (k : Nat) (p : AtLoop i env lo top)
   | zero =>
     have e : top = lo := by omega
     subst top
-    simp [loopAt,program,Laser.Portable.run,tick,Test.eval,Expr.eval,Cmp.apply,p.lower,p.upper,rank]
+    simp [loopAt,resume,program,primary,Laser.Portable.run,tick,Test.eval,Expr.eval,Cmp.apply,p.lower,p.upper,rank]
   | succ k ih =>
     by_cases e : top = lo
     · subst top
-      simp [loopAt,program,Laser.Portable.run,tick,Test.eval,Expr.eval,Cmp.apply,p.lower,p.upper,rank]
+      simp [loopAt,resume,program,primary,Laser.Portable.run,tick,Test.eval,Expr.eval,Cmp.apply,p.lower,p.upper,rank]
     have above : lo < top := by omega
     rw [show 5*(k+1)+2 = 5*k+2+5 by omega, iteration v p above fits]
     let d := (top-lo)/2
@@ -95,11 +95,11 @@ theorem source {s : State} (a : Args i s) (ready : i.ok → Ready i) :
     runSource (restrict i) s 110 = .value i.spec := by
   let start := initial s.r params 0
   have line : start 0 = some (.view i.base i.cap) := by
-    simp [start,initial,params,a.line,show word (s.r 1) = i.cap from a.cap]
+    simp [start,initial,params,primary,a.line,show word (s.r 1) = i.cap from a.cap]
   have count : start 1 = some (.scalar i.n) := by
-    simp [start,initial,params,show word (s.r 2) = i.n from a.used]
+    simp [start,initial,params,primary,show word (s.r 2) = i.n from a.used]
   have pos : start 2 = some (.scalar i.x) := by
-    simp [start,initial,params,show word (s.r 3) = i.x from a.pos]
+    simp [start,initial,params,primary,show word (s.r 3) = i.x from a.pos]
   change Laser.Portable.run _ _ start _ = _
   by_cases ok : i.ok
   · have v := ready ok
@@ -112,19 +112,20 @@ theorem source {s : State} (a : Args i s) (ready : i.ok → Ready i) :
     have first : Laser.Portable.run (restrict i).read 110 start program =
         Laser.Portable.run (restrict i).read 107 t loopAt := by
       rw [Laser.Portable.run]
-      simp [tick,program,Test.eval,Expr.eval,Cmp.apply,checked,line,count,cap,n]
+      simp [tick,program,primary,Test.eval,Expr.eval,Cmp.apply,checked,line,count,cap,n]
       rw [Laser.Portable.run]
       simp [tick,Expr.eval,checked]
       rw [Laser.Portable.run]
       simp [tick,Expr.eval,count]
+      rw [Laser.Portable.run, Laser.Portable.run]
       rfl
     rw [first]
     simpa [Input.totalRank] using h
   · rw [Input.spec,ite_eq_right ok,Laser.Portable.run]
     by_cases cap : i.cap > 1048576
-    · simp [program,tick,Expr.eval,Test.eval,Cmp.apply,checked,line,cap,Laser.Portable.run]
+    · simp [program,primary,tick,Expr.eval,Test.eval,Cmp.apply,checked,line,cap,Laser.Portable.run]
     · have n : i.n > i.cap := by unfold Input.ok at ok; omega
-      simp [program,tick,Expr.eval,Test.eval,Cmp.apply,checked,line,count,cap,n,Laser.Portable.run]
+      simp [program,primary,tick,Expr.eval,Test.eval,Cmp.apply,checked,line,count,cap,n,Laser.Portable.run]
 
 -- Total result agreement for every admissible input, including rejection.
 -- No premise that either implementation succeeds or even terminates.

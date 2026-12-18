@@ -1,4 +1,5 @@
 //! @ref LLP 0049.019.004#one-proof-for-generated-blocks
+//! @ref LLP 0049.019.004#carry-a-prefix-through-an-edit
 //! Inspect two independently assembled schedules. Never run either image.
 use super::{LASER, SPEC, Trial, setup};
 
@@ -51,23 +52,25 @@ fn link(t: &Trial, control: &str) {
 }
 
 fn image(t: &Trial, body: &str, ok: bool) -> String {
+    linked(t, body, ok, &["--also-source", "fit"])
+}
+
+fn linked(t: &Trial, body: &str, ok: bool, extra: &[&str]) -> String {
     t.write("body.lsrm", body);
-    t.run(
-        LASER,
-        &[
-            "query",
-            "entry",
-            "line.lsrk",
-            "body.lsrm",
-            "--symbol-prefix",
-            "gold_",
-            "--require-linked-entries",
-            "control",
-            "--proof-input",
-            "--with-source",
-        ],
-        ok,
-    )
+    let mut args = vec![
+        "query",
+        "entry",
+        "line.lsrk",
+        "body.lsrm",
+        "--symbol-prefix",
+        "gold_",
+        "--require-linked-entries",
+        "control",
+        "--proof-input",
+        "--with-source",
+    ];
+    args.extend_from_slice(extra);
+    t.run(LASER, &args, ok)
 }
 
 #[test]
@@ -109,6 +112,15 @@ fn one_continuation_for_two_linked_searches() {
         );
     link(&t, CONTROL);
     let ordinary = image(&t, BODY, true);
+    let single = linked(&t, super::FIT, true, &[]);
+    let fit = single
+        .split_once("def primary : Definition := ")
+        .unwrap()
+        .1
+        .split_once("\ndef params")
+        .unwrap()
+        .0;
+    assert!(ordinary.contains(&format!("def other0 : Definition := {fit}\ntheorem slots0")));
     assert!(image(&t, &early, false).contains("differs at word 46"));
     link(&t, &assembly);
     let changed = image(&t, &early, true);
@@ -128,6 +140,21 @@ fn one_continuation_for_two_linked_searches() {
             log.contains("'Line.Search.agreement' depends on axioms"),
             "{log}"
         );
+        for (name, source) in [
+            ("Effects", include_str!("../../../entry/Effects.lean")),
+            ("Batch", include_str!("Batch.lean")),
+            ("Advance", include_str!("Advance.lean")),
+            ("Compose", include_str!("Compose.lean")),
+            ("Trials", include_str!("Trials.lean")),
+        ] {
+            let log = compile(&t, name, source);
+            if name == "Compose" {
+                assert!(
+                    log.contains("'Line.Edit.compose' depends on axioms"),
+                    "{log}"
+                );
+            }
+        }
         // Require the kernel to see the requested order at all ten sites.
         // Compare decoded words independently of labels and proof metadata.
         let schedule = format!(
@@ -140,6 +167,28 @@ fn one_continuation_for_two_linked_searches() {
             &format!("{}{schedule}", include_str!("Examples.lean")),
         );
     }
+
+    // The wrong slot still gives the right packed result on the growing
+    // witness. Recompile all image-dependent premises and demand that
+    // the unchanged producer proof itself fail.
+    t.write("line.lsrk", &SPEC.replace("line[count]", "line[count+1]"));
+    let moved = image(&t, &early, true);
+    for (name, body) in [
+        ("Image", moved.as_str()),
+        ("Bridge", include_str!("../../../entry/Bridge.lean")),
+        ("Linked", include_str!("Linked.lean")),
+        ("Source", include_str!("Source.lean")),
+        ("Effects", include_str!("../../../entry/Effects.lean")),
+        ("Batch", include_str!("Batch.lean")),
+    ] {
+        compile(&t, name, body);
+    }
+    let log = lean(&t, "Advance", include_str!("Advance.lean"), false);
+    assert!(
+        log.contains("unsolved goals"),
+        "{}",
+        log.chars().take(500).collect::<String>()
+    );
 
     // Same image, different semantics. In particular a successful
     // machine-only proof cannot establish agreement by itself.
@@ -181,7 +230,7 @@ fn direct_scalar_entry_refines_a_portable_loop() {
         ".text\n.p2align 5\n.globl _gold_clamp\n_gold_clamp:\n\
         cmp w0,w1\ncsel w0,w0,w1,ls\nstr w0,[x2]\nmov w0,#0\nret\n",
     );
-    let input = image(&t, body, true);
+    let input = linked(&t, body, true, &[]);
     for (name, source) in [
         ("ArmBlock", include_str!("../../../entry/ArmBlock.lean")),
         ("Frame", include_str!("../../../entry/Frame.lean")),
@@ -353,10 +402,14 @@ example : run (fun p => if p=4096 then some 2 else if p=8196 then some 4 else no
     compile(&t, "Slots", &input);
     let extra = source.replace("c:u32", "c,extra:u32");
     assert!(export(&t, &extra, 7, false).contains("result pointer must fit"));
-    let unsupported = source
+    let wide = source
         .replace("a:u32", "a:u64")
         .replace("10000*a", "10000*as_u32(a)");
-    assert!(export(&t, &unsupported, 7, false).contains("immutable Slice[u32]"));
+    assert!(export(&t, &wide, 7, true).contains(".long 0"));
+    let unsupported = source
+        .replace("a:u32", "a:i32")
+        .replace("10000*a", "10000*as_u32(a)");
+    assert!(export(&t, &unsupported, 7, false).contains("expected u32, u64 or u32 views"));
 }
 
 #[test]
@@ -401,7 +454,255 @@ example : run (fun p => if p ≥ 4096 ∧ p < 4112 then some 7 else none) 110
         args.extend_from_slice(flags);
         t.run(LASER, &args, false)
     };
-    assert!(query(&["--with-source", "--proof-input"]).contains("u32 result"));
+    assert!(query(&["--also-source", "hit", "--proof-input"]).contains("requires --with-source"));
+    for (flags, why) in [
+        (
+            vec!["--also-source", "hit", "--also-source", "hit"],
+            "distinct companion",
+        ),
+        (vec!["--also-source", "fit"], "primary cannot"),
+        (vec!["--also-source", "absent"], "missing specification"),
+        (vec!["--also-source"], "expected --also-source"),
+    ] {
+        let mut options = vec!["--with-source", "--proof-input"];
+        options.extend(flags);
+        let log = query(&options);
+        assert!(log.contains(why), "{log}");
+    }
+    let mut many = vec!["--with-source", "--proof-input"];
+    for name in ["a", "b", "c", "d", "e", "f", "g", "h", "i"] {
+        many.extend(["--also-source", name]);
+    }
+    assert!(query(&many).contains("up to 8"));
     assert!(query(&["--with-source"]).contains("requires --proof-input"));
     assert!(query(&["--with-source", "--with-source", "--proof-input"]).contains("duplicate"));
+}
+
+// Exercise the same edit semantics outside the prefix/search family.
+// Change the loop bound after entry, break out of a nested while, then
+// break past an unentered loop. Every write targets the same address.
+#[test]
+fn overwrite_and_break_match_pilot() {
+    use laser_pilot::Val::{Int, Slice};
+    let Some(t) = setup() else { return };
+    let source = "@export_abi
+pub fn probe(n:u32, edit cells: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  certify no_alloc
+  var count=n
+  for j in 0..<count:
+    invariant j<n
+    count=0
+    while j<n:
+      let x=cells[0]
+      cells[0]=x+1
+      break
+    if j==2: break
+    for k in 0..<1:
+      cells[0]=cells[0]+k
+  return cells[0]
+";
+    let mut args = [Int(4), Slice(vec![Int(7), Int(11)])];
+    let answer = pilot(&module(source), "probe", &mut args);
+    assert_eq!(answer, ".value 10");
+    assert!(matches!(&args[1],Slice(words) if matches!(words.as_slice(),[Int(10),Int(11)])));
+    let mut input = export(&t, source, 3, true);
+    input.push_str(
+        "
+open Laser.Portable
+def regs : Nat → Nat | 0 => 4 | 1 => 4096 | 2 => 2 | _ => 0
+def mem : Memory | 4096 => some 7 | 4100 => some 11 | _ => none
+def log := run mem 100 (initial regs params 0) program
+-- Malformed store data must fail even outside the typed producer.
+example : run mem 1 (initial regs params 0) [.store 1 (.lit 0) (.lit64 4294967296)] =
+    .stuck := by decide +kernel
+example : log = .wrote 4096 8 (.wrote 4096 8 (.wrote 4096 9
+    (.wrote 4096 9 (.wrote 4096 10 (.value 10))))) := by decide +kernel
+",
+    );
+    compile(&t, "Image", &input);
+    compile(&t, "Effects", include_str!("../../../entry/Effects.lean"));
+    compile(
+        &t,
+        "Overwrite",
+        "import Effects
+open Laser.Portable
+example : log.replay mem 4096 = some 10 ∧ log.replay mem 4100 = some 11 := by decide +kernel
+example : Returns mem (initial regs params 0) program 10 (log.replay mem) :=
+  returns_of_run (by decide +kernel : log.answer = some 10)
+",
+    );
+    let bad = source.replace("j<n\n    count", "j==0\n    count");
+    // Pilot withholds writeback on a trap. Only the success path can
+    // compare caller-visible slots. The trace below is internal.
+    let mut fresh = [Int(4), Slice(vec![Int(7), Int(11)])];
+    assert_eq!(pilot(&module(&bad), "probe", &mut fresh), ".stuck");
+    assert!(matches!(&fresh[1],Slice(words) if matches!(words.as_slice(),[Int(7),Int(11)])));
+    let mut bad_input = export(&t, &bad, 3, true);
+    bad_input.push_str(
+        "
+open Laser.Portable
+def regs : Nat → Nat | 0 => 4 | 1 => 4096 | 2 => 2 | _ => 0
+def mem : Memory | 4096 => some 7 | 4100 => some 11 | _ => none
+example : run mem 100 (initial regs params 0) program =
+  .wrote 4096 8 (.wrote 4096 8 .stuck) := by decide +kernel
+",
+    );
+    compile(&t, "BadInvariant", &bad_input);
+}
+
+// Check the actual producer, including edits that the return value alone
+// cannot distinguish. Altered specifications are never run as machine code.
+#[test]
+fn producer_edits_match_pilot_and_distinguish_misplaced_stores() {
+    use laser_pilot::Val::{Int, Slice};
+    use std::fmt::Write;
+    let Some(t) = setup() else { return };
+    link(&t, CONTROL);
+    for (original, replacement, slots, answer, changes) in [
+        (
+            "line[count]",
+            "line[count]",
+            [5, 5, 7, 91],
+            (3 << 32) | 7,
+            vec![(1, 5), (2, 7)],
+        ),
+        (
+            "line[count]",
+            "line[count+1]",
+            [5, 91, 5, 7],
+            (3 << 32) | 7,
+            vec![(2, 5), (3, 7)],
+        ),
+        (
+            "if next>as_u64(limit): break",
+            "",
+            [5, 5, 7, 8],
+            (4 << 32) | 8,
+            vec![(1, 5), (2, 7), (3, 8)],
+        ),
+    ] {
+        let source = SPEC.replace(original, replacement);
+        let m = module(&source);
+        t.write("line.lsrk", &source);
+        let mut input = image(&t, BODY, true);
+        input.push_str(
+            "
+open Laser.Portable
+def regs (used lim : Nat) : Nat → Nat
+  | 0 => 8192 | 1 => 3 | 2 => 4096 | 3 => 4 | 4 => used | 5 => lim | _ => 0
+def mem (old : Nat) : Memory
+  | 4096 => some old | 4100 | 4104 | 4108 => some 91
+  | 8192 => some 0 | 8196 => some 2 | 8200 => some 1 | _ => none
+def produce (used lim old : Nat) :=
+  run (mem old) 64 (initial (regs used lim) other0.params 0) other0.body
+",
+        );
+        let mut cases = vec![(1, 7, 5, slots, answer, changes)];
+        if original == replacement {
+            let max = u32::MAX as i128;
+            cases.extend([
+                (1, 4, 5, [5, 91, 91, 91], (1 << 32) | 5, vec![]),
+                (
+                    1,
+                    max,
+                    max,
+                    [max, max, 91, 91],
+                    (2 << 32) | max,
+                    vec![(1, max)],
+                ),
+                (0, 2, 5, [0, 2, 91, 91], (2 << 32) | 2, vec![(0, 0), (1, 2)]),
+                (4, 0, 5, [5, 91, 91, 91], (4 << 32) | 91, vec![]),
+                (5, 7, 5, [5, 91, 91, 91], u64::MAX as i128, vec![]),
+            ]);
+        }
+        for (used, lim, old, after, packed, writes) in cases {
+            let mut args = [
+                Slice(vec![Int(0), Int(2), Int(1)]),
+                Slice(vec![Int(old), Int(91), Int(91), Int(91)]),
+                Int(used),
+                Int(lim),
+            ];
+            let result = pilot(&m, "fit", &mut args);
+            assert_eq!(result, format!(".value {packed}"));
+            assert!(
+                matches!(&args[1],Slice(w) if w.iter().zip(after).all(|(x,y)| matches!(x,Int(n) if *n==y)) && w.len()==4)
+            );
+            let log = writes.into_iter().rev().fold(result, |tail, (j, x)| {
+                format!(".wrote {} {x} ({tail})", 4096 + 4 * j)
+            });
+            writeln!(
+                input,
+                "example : produce {used} {lim} {old} = {log} := by decide +kernel"
+            )
+            .unwrap();
+        }
+        compile(&t, "Edit", &input);
+    }
+}
+
+#[test]
+fn companion_wide_arithmetic_matches_pilot() {
+    use laser_pilot::Val::Int;
+    use std::fmt::Write;
+    let Some(t) = setup() else { return };
+    link(&t, CONTROL);
+    let source = format!(
+        "{SPEC}
+@export_abi
+pub fn probe(a,b:u64, op:u32) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if op==0: return a+b
+  if op==1: return a-b
+  if op==2: return a*b
+  if op==3: return a/b
+  if op==4: return a%b
+  if op==5: return a+%b
+  if op==6: return a-%b
+  if op==7: return a*%b
+  if op==8: return a&b
+  if op==9: return a|b
+  if op==10: return a^b
+  if op==11: return a<<b
+  if op==12: return a>>b
+  return as_u64(as_u32(a))
+"
+    );
+    t.write("line.lsrk", &source);
+    let m = module(&source);
+    let mut input = linked(
+        &t,
+        BODY,
+        true,
+        &["--also-source", "fit", "--also-source", "probe"],
+    );
+    input.push_str(
+        "
+open Laser.Portable
+def wide (a b op : Nat) := run (fun _ => none) 32
+  (initial (fun j => if j=0 then a else if j=1 then b else op) other1.params 0)
+  other1.body
+example : other1.wideResult = true ∧ output other1.params = 3 := by decide +kernel
+",
+    );
+    let max = u64::MAX as i128;
+    for op in 0..=13 {
+        for (a, b) in [
+            (0, 7),
+            (9, 0),
+            (13, 3),
+            (max, max),
+            (1 << 63, 64),
+            (max, 65),
+        ] {
+            let result = pilot(&m, "probe", &mut [Int(a), Int(b), Int(op)]);
+            writeln!(
+                input,
+                "example : wide {a} {b} {op} = {result} := by decide +kernel"
+            )
+            .unwrap();
+        }
+    }
+    compile(&t, "Wide", &input);
 }

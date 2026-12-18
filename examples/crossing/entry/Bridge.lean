@@ -5,6 +5,10 @@ import Image
 import Frame
 open ArmBlock Laser.Dispatch Laser.Portable
 
+-- A read-only u32 comparison cannot discard an edit or a high result.
+theorem sourceSignature : primary.wideResult = false ∧ params.any Param.editable = false := by
+  decide +kernel
+
 def clobbers : Frame := ⟨gpr.contains, simd.contains, nzcv⟩
 theorem frameCheck : clobbers.check words = true := by decide +kernel
 
@@ -27,5 +31,5 @@ theorem connect {e : Env} {s : State} {pc budget result : Nat}
   refine ⟨empty,slot,?_,t,r,ret,status,value,Frame.preserved frameCheck r⟩
   intro extra
   unfold runSource at *
-  exact (stable (by rw [source]; simp) extra).trans source
+  exact (stable (by rw [source]; rfl) extra).trans source
 #print axioms connect
