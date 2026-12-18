@@ -1,0 +1,12 @@
+exact shape 0 bits 0
+guard shape 0 bits 0
+portable shape 0 bits 0
+skip shape 0 bits 0
+swap shape 2 bits 3584
+omit shape 12 bits 0
+store shape 2 bits 896
+153 cuts, 120 distinguish a stale seed at the boundary
+decoder 2184 + 8192 cases, fresh and reused
+solver controls and 480 seeded graphs passed
+mini functions 66 code 14133 passes 147 visits 9559 adjacent 7812
+dashboard functions 47 code 11729 passes 102 visits 7747 adjacent 6475

@@ -1,0 +1,44 @@
+ms version 4.8 ok
+ms split 1237.2 ok
+base emitted 19 elided 68 prefix 2
+base build_ms 2174.349 proof_ms 1920.87 ir d021917bcf42df4fd61c84f817c044dd14c90378b0cf27aaf53cf679eb52875c archive cb5c818c7b3d2d1384d8a05a8a0154cc3dba2efb992db184c463b228d5ca891d
+ms base_clang 143.7 ok
+ms base_link 86.9 ok
+ms base_witness 10.1 ok
+ms prepare 1900.6 ok
+provenance base 37b3e3462def924651b91747e0fe1c74d825796b2b96bacb458b3839f410a967 result0_eb78e3078b973bab166c2e6ab5d2ce67d6411a148f6f38032425e58b86042cb9 local 0a7f21f5dc639fbf6e73491bf3b830df102ddaf3e67ca0a2a08712f50c646f92
+ms base_import 623.9 ok
+rename emitted 19 elided 68 prefix 2
+rename build_ms 2144.02 proof_ms 1903.884 ir d021917bcf42df4fd61c84f817c044dd14c90378b0cf27aaf53cf679eb52875c archive cb5c818c7b3d2d1384d8a05a8a0154cc3dba2efb992db184c463b228d5ca891d
+ms rename_clang 144.3 ok
+ms rename_link 83.7 ok
+ms rename_witness 9.6 ok
+provenance rename e9283f6f40ad708856afe07eb604bb0dd207fcd12f25b139482723a0576e9ddc result0_f808e34471d746ffc7bfa5689a4adfe39d40e330ac374119bed4b1f2cd6504b8 local 0a7f21f5dc639fbf6e73491bf3b830df102ddaf3e67ca0a2a08712f50c646f92
+ms rename_import 552.3 ok
+caller emitted 19 elided 68 prefix 2
+caller build_ms 2092.035 proof_ms 1845.182 ir 09afd425166a0226594995b2f4b13bfe3406acef71a0a74e2311a9cf343a52fa archive 0a2d6849a7f1d126aa881f76737b2e649372636aba55df018c66c3785ac5fb43
+ms caller_clang 155.7 ok
+ms caller_link 82.9 ok
+ms caller_witness 9.9 ok
+provenance caller a34af1ce84f04ac4231253c773dcf53d67122120402968dae5b6e455fa6b4c9f result0_22f431a0ce38eba20a2c015be1c71fbc857008af2b80a90ba5cfee39f87c11ce local 0a7f21f5dc639fbf6e73491bf3b830df102ddaf3e67ca0a2a08712f50c646f92
+ms caller_import 534.8 ok
+wire emitted 30 elided 15 prefix None
+wire build_ms 220.429 proof_ms na ir 1753b2544fb984f082fb6ed3ee89cae1d4b4eb4388977ed727d673750b02f161 archive e12f7053795531e97c8bc756d20f176f2bb1f56ec702779df8e7caa5912cab13
+ms wire_clang 149.6 ok
+ms wire_link 87.0 ok
+local emitted 30 elided 15 prefix None
+local build_ms 237.395 proof_ms na ir 1753b2544fb984f082fb6ed3ee89cae1d4b4eb4388977ed727d673750b02f161 archive e12f7053795531e97c8bc756d20f176f2bb1f56ec702779df8e7caa5912cab13
+ms local_clang 159.3 ok
+ms local_link 84.1 ok
+status emitted 30 elided 15 prefix None
+status build_ms 227.62 proof_ms na ir bd9dfec5efebe9d135a516a281d5acdc8478af5b7482c04a08a40e13ec4a617c archive 73f019fc613bca71a3346f8c0c91b96308a90c28c99ab308e2b3c3df9a56d00c
+ms status_clang 146.9 ok
+ms status_link 85.9 ok
+ms fresh0 1843.9 ok
+ms fresh1 2003.6 refused
+ms warm0 584.6 ok
+ms warm1 602.1 refused
+ms dependency0 1716.0 ok
+ms dependent0 617.7 ok
+ms dependency1 1744.1 ok
+ms dependent1 649.2 refused

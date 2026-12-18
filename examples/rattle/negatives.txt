@@ -1,0 +1,10 @@
+interchanged refused LSR0105
+views refused LSR1001
+correct emitted 0 elided 2 prefix None
+mislabel emitted 0 elided 2 prefix None
+duplicate emitted 6 elided 23 prefix None
+duplicate detected tests::interleaved_restarts
+duplicate detected tests::destroy_then_reuse_a_slot_while_the_other_stays_live
+superseded emitted 6 elided 22 prefix None
+superseded detected tests::interleaved_restarts
+superseded detected tests::row_frame_and_queue_are_independent

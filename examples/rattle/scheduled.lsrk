@@ -1,0 +1,131 @@
+const NONE: u32=0xffffffff
+const ALL: u64=0xffffffffffffffff
+
+fn valid(graph, edges: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  certify no_alloc
+  let n=graph.len
+  if (n&3)!=0 or (edges.len&1)!=0: return false
+  var end:u32=0
+  var i:u32=0
+  while n-i>=4:
+    invariant i<=n
+    let a=graph[i]
+    let b=graph[i+1]
+    if a!=NONE and (a>=n or (a&3)!=0): return false
+    if b!=NONE and (b>=n or (b&3)!=0): return false
+    if graph[i+2]!=end: return false
+    let next=graph[i+3]
+    if next<end or (next&1)!=0 or next>edges.len: return false
+    end=next
+    i=i+4
+  if end!=edges.len: return false
+  var k:u32=0
+  while end-k>=2:
+    invariant k<=end
+    let h=edges[k]
+    if h>=n or (h&3)!=0: return false
+    k=k+%2
+  return true
+
+// @ref LLP 0050.001.002#skipping-a-row-can-invalidate-the-next-carry
+@export_abi
+pub fn solve(graph,edges: Slice[u32], defs,uses: Slice[u64], edit incoming, edit after: Slice[u64], limit: u64) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  let n=graph.len
+  if limit==ALL or defs.len!=n or uses.len!=n or incoming.len!=n or after.len!=n: return ALL
+  if not valid(graph:,edges:): return ALL
+  for i in 0..<n:
+    if (incoming[i]|after[i])!=0: return ALL
+  var passes:u64=0
+  while passes<limit:
+    let first=passes==0
+    passes=passes+%1
+    var changed:u64=0
+    var dirty=false
+    var p:u64=0
+    var q:u64=0
+    var r:u64=0
+    var s:u64=0
+    var i=n
+    while i>=4:
+      invariant i<=n
+      i=i-4
+      let a=graph[i]
+      let b=graph[i+1]
+      let start=graph[i+2]
+      let end=graph[i+3]
+      let adjacent=a==i+4 and b==NONE and start==end
+      // A skipped row leaves stale registers. Only the adjacent fast
+      // path after a computed row can read them. Joins always reload.
+      if first or dirty or not adjacent:
+        var v0:u64=0
+        var v1:u64=0
+        var v2:u64=0
+        var v3:u64=0
+        if adjacent:
+          v0=p
+          v1=q
+          v2=r
+          v3=s
+        else:
+          if a!=NONE:
+            let left=incoming.tail(a)
+            v0=left[0]
+            v1=left[1]
+            v2=left[2]
+            v3=left[3]
+          if b!=NONE:
+            let right=incoming.tail(b)
+            v0=v0|right[0]
+            v1=v1|right[1]
+            v2=v2|right[2]
+            v3=v3|right[3]
+        v0=v0&(defs[i]^ALL)
+        v1=v1&(defs[i+1]^ALL)
+        v2=v2&(defs[i+2]^ALL)
+        v3=v3&(defs[i+3]^ALL)
+        var k=start
+        while end-k>=2:
+          invariant k<=end
+          let h=edges[k]
+          let reg=edges[k+1]
+          let exc=incoming.tail(h)
+          let mask=(as_u64(1)<<(reg&63))^ALL
+          var e0=exc[0]
+          var e1=exc[1]
+          var e2=exc[2]
+          var e3=exc[3]
+          if (reg>>6)==0: e0=e0&mask
+          if (reg>>6)==1: e1=e1&mask
+          if (reg>>6)==2: e2=e2&mask
+          if (reg>>6)==3: e3=e3&mask
+          v0=v0|e0
+          v1=v1|e1
+          v2=v2|e2
+          v3=v3|e3
+          k=k+2
+        let old=after.tail_mut(i)
+        var delta:u64=0
+        if not first:
+          delta=(v0^old[0])|(v1^old[1])|(v2^old[2])|(v3^old[3])
+        dirty=delta!=0
+        if first or dirty:
+          p=v0|uses[i]
+          q=v1|uses[i+1]
+          r=v2|uses[i+2]
+          s=v3|uses[i+3]
+          if first: delta=p|q|r|s
+          changed=changed|delta
+          old[0]=v0
+          old[1]=v1
+          old[2]=v2
+          old[3]=v3
+          let current=incoming.tail_mut(i)
+          current[0]=p
+          current[1]=q
+          current[2]=r
+          current[3]=s
+    if changed==0: return passes
+  return 0

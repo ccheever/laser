@@ -1,0 +1,21 @@
+bench laser_run 610714961fdbfe79dbde2c3df0ebcc8dabce814415e7e33a397218688c7d0e42 0x100056230 0x10005628c instructions 50 visited 50 branches 7
+bench guard_run 610714961fdbfe79dbde2c3df0ebcc8dabce814415e7e33a397218688c7d0e42 0x100056768 0x1000567c8 instructions 46 visited 46 branches 6
+bench skip_run 610714961fdbfe79dbde2c3df0ebcc8dabce814415e7e33a397218688c7d0e42 0x100057204 0x1000572c0 instructions 76 visited 76 branches 8
+bench laser_solve 610714961fdbfe79dbde2c3df0ebcc8dabce814415e7e33a397218688c7d0e42 0x1000562f8 0x10005653c instructions 284 visited 284 branches 58
+preceding 4b030028/sub 7100111f/cmp 54000fc3/b.lo 8b050089/add 8b0500ca/add
+bench guard_solve 610714961fdbfe79dbde2c3df0ebcc8dabce814415e7e33a397218688c7d0e42 0x100056820 0x100056a28 instructions 281 visited 281 branches 60
+preceding 54000301/b.ne 6b13029f/cmp 540002c1/b.ne 8b050089/add 8b0500ca/add
+exact-O2 laser_run eb1beb5fab64f300d47fe1a98530734a0f49a183351cb0d97e992f72f0283245 0x100000738 0x100000794 instructions 47 visited 47 branches 8
+exact-O3 laser_run d5fe998f22ca31695e08071fd1bbd11118b10569c59303e2e793dfe3b26d380b 0x100000930 0x10000098c instructions 50 visited 50 branches 7
+exact-count laser_run d276d3e5ad96b7ad1b70d0c3d2673751f717cab137bf340a27fbd74234637a9d 0x100000a08 0x100000a74 instructions 54 visited 54 branches 7
+exact 0 visits 0
+exact 3 visits 0
+exact 4 visits 1
+exact 8 visits 2
+skip-O2 skip_run ac10146eb14d9011d9650820d1864e4ec923bcb2939f48cead916fb363e30159 0x100000738 0x1000007f4 instructions 73 visited 73 branches 9
+skip-O3 skip_run a066096791c6fceb5b8fc4af4d8aa46fa25068137eda6c1ef4eeeef5478433ad 0x100000930 0x1000009ec instructions 76 visited 76 branches 8
+skip-count skip_run 1d4ca7708e66dba9786446fb20529b01ec3a9f7ac1cf439ea64600599bb4f210 0x100000a08 0x100000ad4 instructions 80 visited 80 branches 8
+skip 0 visits 0
+skip 3 visits 0
+skip 4 visits 0
+skip 8 visits 1

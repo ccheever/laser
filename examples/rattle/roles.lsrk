@@ -1,0 +1,18 @@
+record Definitions:
+  words: u64
+record Uses:
+  words: u64
+
+fn combine(defs: Definitions, uses: Uses) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return uses.words|(defs.words^0xffffffffffffffff)
+
+@export_abi
+pub fn run(d,u: Slice[u64]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if d.len==0 or u.len==0: return 0
+  let defs=Definitions(words:d[0])
+  let uses=Uses(words:u[0])
+  return combine(defs:,uses:)
