@@ -34,7 +34,17 @@ impl Registers {
 }
 
 impl MachineLeaf {
-    pub(in super::super) fn bind(&self, body: &[&str], pairs: &[&str]) -> Result<(Self, String)> {
+    #[cfg(test)]
+    fn bind(&self, body: &[&str], pairs: &[&str]) -> Result<(Self, String)> {
+        self.bind_at(body, pairs, &Default::default())
+    }
+
+    pub(in super::super) fn bind_at(
+        &self,
+        body: &[&str],
+        pairs: &[&str],
+        origins: &super::Origins,
+    ) -> Result<(Self, String)> {
         if !self.block || !self.inline || self.pinned {
             return Err("bind needs an unpinned inline block".into());
         }
@@ -70,7 +80,7 @@ impl MachineLeaf {
             return Err("bind aliases occupied registers".into());
         }
         let units = self.layout.iter().map(|i| i.unit).collect::<Vec<_>>();
-        let leaf = Self::parse_mapped(body, &units, true, &registers)?;
+        let leaf = Self::parse_mapped(body, &units, true, &registers, origins)?;
         if self.layout != leaf.layout
             || self.flags != leaf.flags
             || self.reads_flags != leaf.reads_flags

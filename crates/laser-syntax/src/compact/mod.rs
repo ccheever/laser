@@ -8,6 +8,7 @@ mod machine;
 mod modular;
 pub use modular::ModularLanes;
 mod reverse;
+mod rows;
 pub use reverse::ReverseLoop;
 pub use machine::{MachineInput, MachineLeaf, MachineLocation, ResultStores};
 pub use assembly::{AsmVariant, Instruction as AsmInstruction, Operand as AsmOperand};
@@ -44,11 +45,13 @@ struct Line<'s> {
     number: usize,
     depth: usize,
     tokens: Vec<&'s str>,
+    machine: Option<&'s str>,
     comment: Option<&'s str>,
 }
 
 fn lines(src: &str) -> Result<Vec<Line<'_>>> {
     let mut style = None;
+    let mut suite = false;
     let mut out = Vec::new();
     for (j, raw) in src.lines().enumerate() {
         let number = j + 1;
@@ -62,6 +65,7 @@ fn lines(src: &str) -> Result<Vec<Line<'_>>> {
                 number,
                 depth: 0,
                 tokens: vec![],
+                machine: None,
                 comment: None,
             });
             continue;
@@ -81,6 +85,27 @@ fn lines(src: &str) -> Result<Vec<Line<'_>>> {
         let depth = if tabs { indent.len() } else { indent.len() / 2 };
         if depth > MAX_DEPTH {
             return Err(fail("block nesting exceeds 64 levels"));
+        }
+        // @ref LLP 0049.018.000#revision — an immediate or lane suffix
+        // is not a K expression. Keep its spelling through validation.
+        if suite && depth >= 2 && !content.starts_with("//") {
+            if depth != 2 {
+                return Err(fail("expected one level below the assembly header"));
+            }
+            let (text, comment) = match content.find("//") {
+                Some(i) => (&content[..i], Some(&content[i..])),
+                None => (content, None),
+            };
+            out.push(Line {
+                notices: vec![],
+                declaration: None,
+                number,
+                depth,
+                tokens: vec![],
+                machine: Some(text.trim_end_matches(' ')),
+                comment,
+            });
+            continue;
         }
         let mut tokens = vec![];
         let mut brackets = vec![];
@@ -117,12 +142,16 @@ fn lines(src: &str) -> Result<Vec<Line<'_>>> {
         if !brackets.is_empty() {
             return Err(fail("close delimiters on the same line"));
         }
+        if !tokens.is_empty() {
+            suite = depth == 1 && rows::opener(&tokens);
+        }
         out.push(Line {
             notices: vec![],
             declaration: None,
             number,
             depth,
             tokens,
+            machine: None,
             comment,
         });
     }
@@ -171,6 +200,7 @@ fn expand_chains(rows: Vec<Line<'_>>) -> Result<Vec<Line<'_>>> {
                 number: row.number,
                 depth: row.depth,
                 tokens: vec!["else", ":"],
+                machine: None,
                 comment: None,
             });
             levels.push(d);
@@ -734,8 +764,12 @@ pub fn format(src: &str, layout: Layout) -> Result<String> {
             range = prev == ".." && word == "<";
             prev = word;
         }
+        // @ref LLP 0049.018.002#revision — preserve raw atoms and pin spelling.
+        if let Some(text) = line.machine {
+            out.push_str(&rows::format(text, readable)?);
+        }
         if let Some(c) = line.comment {
-            if !prev.is_empty() {
+            if !prev.is_empty() || line.machine.is_some() {
                 out.push_str("  ")
             }
             out.push_str(c);

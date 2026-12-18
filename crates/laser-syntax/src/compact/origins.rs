@@ -56,7 +56,7 @@ impl SourceMap {
         for (row, raw) in rows.iter().zip(source.split_inclusive('\n')) {
             let end = raw.trim_end_matches(['\r', '\n']).len();
             let start = end - raw[..end].trim_start_matches([' ', '\t']).len();
-            if !row.tokens.is_empty() {
+            if !row.tokens.is_empty() || row.machine.is_some() {
                 parents.truncate(row.depth);
             }
             let span = Span::new((cursor + start) as u32, (cursor + end) as u32);
@@ -68,7 +68,7 @@ impl SourceMap {
                 declaration: None,
                 expansion: "statement",
             });
-            if !row.tokens.is_empty() {
+            if !row.tokens.is_empty() || row.machine.is_some() {
                 parents.push(row.number);
             }
             cursor += raw.len();

@@ -63,12 +63,82 @@ it need their own alignment analysis.
 
 ## Instructions
 
+For a longer alternative, put one instruction on each indented
+line. [This complete example](rows.lsrk) includes a fixed leaf
+and an eight-product block. Each still has a portable K body.
+
+```lsrk
+pub fn shape(desc: u64) -> u64:
+	unsafe asm arm64 fixed:
+		ubfx x0,x0,#4,#4 @0xd3441c00
+		ret @0xd65f03c0
+	facets no_gc, fuel
+	return (desc>>4)&15
+```
+
+Use `block:` or `block inline:` for a sequence without `ret`.
+In a block, either omit the map or put `inputs` and one result
+row first. The labels follow the function signature in order.
+For example, `inputs a:x0,b:x2,c:x4,d:x6` followed by `output x8`
+names four inputs and one result. A record can use
+`outputs lo:v0.d[0],hi:v0.d[1]` or `stores x4`. Put a sibling
+`unsafe asm arm64 bind` at the header's indentation. Only unpinned
+inline blocks support it.
+
+Write `@0x` and eight hex digits on every instruction or none.
+Use a space after the mnemonic and before a pin. Keep atoms such
+as `#32`, `v0.d[1]` and `[x0,#32]` intact. Use `//` for comments.
+`laser fmt` defaults to tabs and tight commas inside the block.
+`--spaces` uses two spaces per level. `--readable` also adds
+a space after each comma. The formatter preserves quotation style.
+Scalar templates, reverse loops and separate `.lsrm` graphs keep
+their existing syntax.
+
+### Compare the registers and the result
+
+A label catches an out-of-order parameter. Swapping the registers in
+`b:x2,c:x4` leaves the labels valid. In `products`, that edit leaves
+the instruction words identical and changes which views reach them.
+Inspect `inputs` and `views` alongside `code`. With only the first
+element of each view nonzero, `1×2 + 3×4` gives 14 and the swap
+gives 11. The [Rust oracle](rows_oracle.rs) checks short views,
+overflow, overlapping reads and this asymmetric case.
+
+From the repository root on Darwin Arm64 with the Lean checker
+available, run the following in a fresh directory for outputs.
+
+```sh
+tool=target/release/laser
+src=examples/direct/rows.lsrk
+work=$(mktemp -d)
+"$tool" fmt "$src" --check
+"$tool" query machine "$src" products --proof-input
+"$tool" build "$src" --release --prove-asm \
+  --emit-abi "$work/ok" --static-lib "$work/ok/librows.a"
+sed 's/b:x2,c:x4/b:x4,c:x2/' "$src" > "$work/rows.lsrk"
+"$tool" build "$work/rows.lsrk" --release --check-asm \
+  --emit-abi "$work/swap" --static-lib "$work/swap/librows.a"
+for dir in "$work/ok" "$work/swap"
+do
+  cp examples/direct/rows_oracle.rs "$dir/"
+  rustc --edition 2024 -O "$dir/rows_oracle.rs" -L "$dir" -l static=rows -o "$dir/test"
+done
+"$work/ok/test"
+"$work/swap/test" --swapped
+```
+
+The second test expects a contract violation from differential
+execution. Model equivalence, native comparison and checking
+the final linked bytes are separate claims.
+
+### Quoted shorthand
+
 ```text
 unsafe asm arm64 fixed "rev x0, x0" "ret" words 0xdac00c00 0xd65f03c0
 unsafe asm arm64 block "rev x0, x0" words 0xdac00c00
 ```
 
-Choose one line immediately below a matching function signature. The
+Place the alternative immediately below a matching function signature. The
 first form has a private leaf ending in `ret`. The second places the
 sequence in its C bridge. Optional word pins cover the full sequence.
 Use at most 64 instructions. `query machine` shows the expected words.
@@ -90,10 +160,13 @@ Use at most 64 instructions. `query machine` shows the expected words.
   `hs` and `lo` on the carry. Only `subs` also permits `hi` and `ls`.
   Use two initialized source registers. Flags must come from the
   current body. `query machine` reports flag reads and writes.
-- For each `Slice[u8]` or `Slice[u64]` read a prefix of
+- For each `Slice[u8]`, `Slice[u32]` or `Slice[u64]` read a prefix of
   16, 32, 48 or 64 bytes. Begin the portable body with ordered reads
   starting at zero. For bytes use `data.read_u64_le(0)`, then
-  `data.read_u64_le(8)`. For words use `data[0]`, then `data[1]`.
+  `data.read_u64_le(8)`. For u64 words use `data[0]`, then `data[1]`.
+  For u32 inputs widen with `as_u64(data[0])` or widen the
+  loaded local. See the [unsigned vector operations](../crossing/products/README.md#how-to-author-a-block)
+  for `umull`, `umull2`, `umlal` and `umlal2`.
   Interleave these streams freely, preserving order within each one.
   The views may overlap. Every view must be valid for its own length.
   The caller's writable result is separate from them all. The guards

@@ -50,6 +50,7 @@ impl Expanded {
             number: self.number,
             depth: self.depth,
             tokens: self.words.iter().map(String::as_str).collect(),
+            machine: None,
             comment: None,
         }
     }

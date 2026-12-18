@@ -1,0 +1,51 @@
+// @ref LLP 0049.018.000#revision — adjacent pins cover every instruction.
+pub fn shape(desc: u64) -> u64:
+	unsafe asm arm64 fixed:
+		ubfx x0,x0,#4,#4 @0xd3441c00
+		ret @0xd65f03c0
+	facets no_gc, fuel
+	return (desc>>4)&15
+
+// Sum the first four products of a and b and the first four of c and d.
+pub fn products(a, b, c, d: Slice[u32]) -> u64:
+	unsafe asm arm64 block:
+		inputs a:x0,b:x2,c:x4,d:x6
+		output x8
+		ldr q16,[x0]
+		ldr q17,[x2]
+		umull v0.2d,v16.2s,v17.2s
+		umull2 v1.2d,v16.4s,v17.4s
+		ldr q18,[x4]
+		ldr q19,[x6]
+		umlal v0.2d,v18.2s,v19.2s
+		umlal2 v1.2d,v18.4s,v19.4s
+		add v0.2d,v0.2d,v1.2d
+		umov x8,v0.d[0]
+		umov x9,v0.d[1]
+		add x8,x8,x9
+	facets no_gc, fuel
+	let x0=as_u64(a[0])
+	let y0=as_u64(b[0])
+	let p0=x0*%y0
+	let x1=as_u64(a[1])
+	let y1=as_u64(b[1])
+	let p1=x1*%y1
+	let x2=as_u64(a[2])
+	let y2=as_u64(b[2])
+	let p2=x2*%y2
+	let x3=as_u64(a[3])
+	let y3=as_u64(b[3])
+	let p3=x3*%y3
+	let x4=as_u64(c[0])
+	let y4=as_u64(d[0])
+	let p4=x4*%y4
+	let x5=as_u64(c[1])
+	let y5=as_u64(d[1])
+	let p5=x5*%y5
+	let x6=as_u64(c[2])
+	let y6=as_u64(d[2])
+	let p6=x6*%y6
+	let x7=as_u64(c[3])
+	let y7=as_u64(d[3])
+	let p7=x7*%y7
+	return (((p0+%p4)+%(p2+%p6))+%((p1+%p5)+%(p3+%p7)))

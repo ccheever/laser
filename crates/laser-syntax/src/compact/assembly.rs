@@ -4,6 +4,7 @@
 use super::{
     Line, Result,
     expressions::{name, signature},
+    rows,
 };
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -69,7 +70,13 @@ impl AsmVariant {
         &self.instructions
     }
 
-    fn parse(header: &[&str], arch: &str, body: &[&str], line: usize) -> Result<Self> {
+    fn parse(
+        header: &[&str],
+        arch: &str,
+        body: &[&str],
+        line: usize,
+        suite: &rows::Suite<'_>,
+    ) -> Result<Self> {
         signature(header)?;
         let header = header.strip_prefix(&["pub"]).unwrap_or(header);
         let ["fn", id, "(", params @ .., ")", "->", ty, ":"] = header else {
@@ -181,7 +188,8 @@ impl AsmVariant {
             if arch != "arm64" || width != 64 {
                 return Err("fixed leaves require arm64 and a u64 result".into());
             }
-            let leaf = super::MachineLeaf::parse(ops, &units, block)?;
+            suite.check(&variant.inputs)?;
+            let leaf = super::MachineLeaf::parse_at(ops, &units, block, &suite.origins)?;
             if record != (leaf.output_registers().len() > 1) {
                 return Err("named outputs require a record result and vice versa".into());
             }
@@ -291,10 +299,17 @@ pub(super) fn extract<'a>(lines: Vec<Line<'a>>) -> Result<(Vec<Line<'a>>, Vec<As
     let mut ordinary: Vec<Line<'a>> = Vec::new();
     let mut variants: Vec<AsmVariant> = vec![];
     let mut header: Option<Vec<&str>> = None;
-    let mut template: Option<(usize, Vec<&str>)> = None;
+    let mut template: Option<(usize, rows::Suite<'a>)> = None;
     let mut instances = Vec::new();
     let mut start = 0;
-    for row in lines {
+    let mut lines = lines.into_iter().peekable();
+    while let Some(row) = lines.next() {
+        if row.machine.is_some() {
+            return Err(format!(
+                "K line {}: orphaned assembly instruction",
+                row.number
+            ));
+        }
         let t = row.tokens.as_slice();
         if t == ["unsafe", "asm"] {
             return Err(format!(
@@ -323,18 +338,22 @@ pub(super) fn extract<'a>(lines: Vec<Line<'a>>) -> Result<(Vec<Line<'a>>, Vec<As
                         "bind needs an unattributed private function and a local name",
                     ));
                 }
-                let (index, ops) = template
+                let (index, source) = template
                     .as_ref()
                     .ok_or_else(|| err("bind must follow its inline block"))?;
                 let base = &variants[*index];
                 if instances.len() >= 32 {
                     return Err(err("at most 32 register instances per module"));
                 }
+                let ops: Vec<_> = source.tokens.iter().map(String::as_str).collect();
                 let (leaf, map) = base
                     .fixed()
                     .ok_or_else(|| err("bind needs an inline block"))?
-                    .bind(ops, pairs)
-                    .map_err(|e| err(&e))?;
+                    .bind_at(&ops[1..], pairs, &source.origins)
+                    .map_err(|e| match e.strip_prefix("K line ") {
+                        Some(original) => err(&format!("remapping original line {original}")),
+                        None => err(&e),
+                    })?;
                 instances.push((start, *id, row.number));
                 AsmVariant {
                     binding: Some((base.function.clone(), map)),
@@ -347,10 +366,26 @@ pub(super) fn extract<'a>(lines: Vec<Line<'a>>) -> Result<(Vec<Line<'a>>, Vec<As
                 if body.first() == Some(&"bind") {
                     return Err(err("expected unsafe asm arm64 bind name(v0=v3)"));
                 }
-                let v = AsmVariant::parse(h, arch, body, row.number).map_err(|e| err(&e))?;
-                template = match (*arch, body) {
-                    ("arm64", ["block", ops @ ..]) => Some((variants.len(), ops.to_vec())),
-                    _ => None,
+                // @ref LLP 0049.018.000#revision — own the original operands
+                // until all sibling binds have been independently checked.
+                let mut suite = rows::Suite::default();
+                let operands;
+                let body = if rows::opener(t) {
+                    suite = rows::Suite::collect(body, row.number, &mut lines)?;
+                    operands = suite.tokens.iter().map(String::as_str).collect::<Vec<_>>();
+                    operands.as_slice()
+                } else {
+                    body
+                };
+                let v = AsmVariant::parse(h, arch, body, row.number, &suite)
+                    .map_err(|e| if e.starts_with("K line ") { e } else { err(&e) })?;
+                template = if *arch == "arm64" && body.first() == Some(&"block") {
+                    if suite.tokens.is_empty() {
+                        suite.tokens = body.iter().map(|s| s.to_string()).collect();
+                    }
+                    Some((variants.len(), suite))
+                } else {
+                    None
                 };
                 v
             };
@@ -414,6 +449,7 @@ pub(super) fn extract<'a>(lines: Vec<Line<'a>>) -> Result<(Vec<Line<'a>>, Vec<As
                 depth: r.depth,
                 notices: vec![],
                 declaration: None,
+                machine: None,
                 comment: None,
             });
         }

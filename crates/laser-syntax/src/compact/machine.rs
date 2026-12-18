@@ -1,7 +1,9 @@
 //! @ref LLP 0046.007#dataflow — the only exposed strings are reconstructed
 //! from enumerated forms and range-checked register and lane numbers.
 mod bind;
+mod interface;
 use super::Result;
+use super::rows::{Origins, located};
 use bind::Registers;
 use std::collections::BTreeSet;
 
@@ -128,17 +130,6 @@ fn reg(arg: &str, class: char, suffix: &str) -> Result<usize> {
         return Err("expected vector register in 0..8 or 16..32".into());
     }
     Ok(n)
-}
-
-fn location<'a>(register: &str, ops: &'a [&'a str]) -> Result<(MachineLocation, &'a [&'a str])> {
-    if let [".", "d", "[", i, "]", tail @ ..] = ops {
-        Ok((
-            MachineLocation::Lane(reg(register, 'v', "")?, number(i, 2)?),
-            tail,
-        ))
-    } else {
-        Ok((MachineLocation::X(reg(register, 'x', "")?), ops))
-    }
 }
 
 impl State<'_> {
@@ -664,8 +655,18 @@ impl MachineLeaf {
         self.pinned
     }
 
-    pub(super) fn parse(body: &[&str], units: &[u8], block: bool) -> Result<Self> {
-        Self::parse_mapped(body, units, block, &Registers::identity())
+    #[cfg(test)]
+    fn parse(body: &[&str], units: &[u8], block: bool) -> Result<Self> {
+        Self::parse_at(body, units, block, &Origins::default())
+    }
+
+    pub(super) fn parse_at(
+        body: &[&str],
+        units: &[u8],
+        block: bool,
+        origins: &Origins,
+    ) -> Result<Self> {
+        Self::parse_mapped(body, units, block, &Registers::identity(), origins)
     }
 
     fn parse_mapped(
@@ -673,6 +674,7 @@ impl MachineLeaf {
         units: &[u8],
         block: bool,
         registers: &Registers,
+        origins: &Origins,
     ) -> Result<Self> {
         let inputs = units.len();
         if !(1..=6).contains(&inputs) {
@@ -686,82 +688,11 @@ impl MachineLeaf {
             if !block {
                 return Err("register maps require an Arm64 block".into());
             }
-            // @ref LLP 0046.038#revision — consume one location per
-            // formal before pairing lanes. A view needs a live X base.
-            let mut mapped = Vec::with_capacity(inputs);
-            let mut suffix = rest;
-            for &unit in units {
-                let Some((&name, tail)) = suffix.split_first() else {
-                    return Err(format!("expected {inputs} input registers then output xN"));
-                };
-                let (r, rest) = location(name, tail)
-                    .map_err(|e| format!("expected {inputs} input registers: {e}"))?;
-                if unit != 0 && !matches!(r, MachineLocation::X(_)) {
-                    return Err("view inputs require X registers".into());
-                }
-                if mapped.contains(&r) {
-                    return Err(format!("duplicate input register {r}"));
-                }
-                mapped.push(r);
-                suffix = rest;
-            }
-            for &r in &mapped {
-                if let MachineLocation::Lane(v, i) = r
-                    && !mapped.contains(&MachineLocation::Lane(v, 1 - i))
-                {
-                    return Err(format!("both D lanes of v{v} are required as inputs"));
-                }
-            }
-            match suffix {
-                ["output", result, ops @ ..] => {
-                    (mapped, vec![MachineLocation::X(reg(result, 'x', "")?)], ops)
-                }
-                ["stores", name, ops @ ..] => {
-                    let base = reg(name, 'x', "")?;
-                    if mapped.contains(&MachineLocation::X(base)) {
-                        return Err("result base must be distinct from every input".into());
-                    }
-                    stores = Some(ResultStores { base, count: 0 });
-                    (mapped, vec![], ops)
-                }
-                ["outputs", pairs @ ..] => {
-                    let mut rest = pairs;
-                    // @ref LLP 0046.020#revision — a field may itself be
-                    // called words. Only seek pins after the first quote.
-                    let mut results = vec![];
-                    while let [field, register, ops @ ..] = rest {
-                        if field.starts_with('"') {
-                            break;
-                        }
-                        // @ref LLP 0046.033#revision — the bridge snapshots eight results.
-                        if results.len() == 8 {
-                            return Err("expected 2–8 named register outputs".into());
-                        }
-                        if register.starts_with('"') {
-                            return Err(format!("missing output register for {field}"));
-                        }
-                        if !super::expressions::name(field) || fields.iter().any(|f| f == *field) {
-                            return Err(format!("invalid or repeated result field {field}"));
-                        }
-                        let (r, ops) = location(register, ops)?;
-                        if results.contains(&r) {
-                            return Err(format!("duplicate output register {r}"));
-                        }
-                        fields.push(field.to_string());
-                        results.push(r);
-                        rest = ops;
-                    }
-                    if !(2..=8).contains(&results.len()) {
-                        return Err("expected 2–8 named register outputs".into());
-                    }
-                    (mapped, results, rest)
-                }
-                _ => {
-                    return Err(format!(
-                        "expected {inputs} input registers then output xN or outputs"
-                    ));
-                }
-            }
+            let (mapped, suffix) =
+                interface::inputs(rest, units).map_err(|e| located(origins.input, e))?;
+            let (outputs, ops) = interface::outputs(suffix, &mapped, &mut fields, &mut stores)
+                .map_err(|e| located(origins.result, e))?;
+            (mapped, outputs, ops)
         } else {
             (
                 (0..inputs).map(MachineLocation::X).collect(),
@@ -773,7 +704,8 @@ impl MachineLeaf {
             Some(i) => (&body[..i], Some(&body[i + 1..])),
             None => (body, None),
         };
-        if !(1..=64).contains(&ops.len()) || (!block && ops.last() != Some(&"\"ret\"")) {
+        let has_ret = !block && ops.last() == Some(&"\"ret\"");
+        if !(1..=64).contains(&ops.len()) || (!block && !has_ret && origins.lines.is_empty()) {
             return Err("expected 1–64 fixed instructions ending with a quoted ret".into());
         }
         let inputs = inputs.into_iter().map(|p| registers.location(p)).collect();
@@ -812,7 +744,10 @@ impl MachineLeaf {
             }
         }
         let mut slots = [None; 8];
-        for token in &ops[..ops.len() - usize::from(!block)] {
+        // @ref LLP 0049.018.000#revision — only local failures have an
+        // instruction origin. Whole-block checks belong to the declaration.
+        let at = |i: usize, e: String| located(origins.lines.get(i).copied(), e);
+        for (i, token) in ops[..ops.len() - usize::from(has_ret)].iter().enumerate() {
             let raw = token
                 .strip_prefix('"')
                 .and_then(|s| s.strip_suffix('"'))
@@ -821,11 +756,15 @@ impl MachineLeaf {
                 if state.leaf.stores.is_some_and(|s| {
                     s.count != 0 || raw.starts_with("stp ") || raw.starts_with("str ")
                 }) {
-                    state.store(raw, &mut slots)?
+                    state.store(raw, &mut slots)
                 } else {
-                    state.step(raw)?
-                };
+                    state.step(raw)
+                }
+                .map_err(|e| at(i, e))?;
             state.leaf.code.push(instruction);
+        }
+        if !block && !has_ret {
+            return Err("end a fixed suite with ret".into());
         }
         for (input, mask) in state.leaf.layout.iter_mut().zip(state.chunks) {
             input.bytes = match mask {
@@ -873,7 +812,10 @@ impl MachineLeaf {
                     .filter(|s| s.len() == 8 && s.bytes().all(|b| b.is_ascii_hexdigit()))
                     .and_then(|s| u32::from_str_radix(s, 16).ok());
                 if value != Some(*word) {
-                    return Err(format!("instruction {} requires word 0x{word:08x}", i + 1));
+                    return Err(at(
+                        i,
+                        format!("instruction {} requires word 0x{word:08x}", i + 1),
+                    ));
                 }
             }
         }
