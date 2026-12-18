@@ -1,0 +1,6 @@
+@export_abi
+pub fn pick(value:u32)->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if (value&1)==0: return 0
+	return 1

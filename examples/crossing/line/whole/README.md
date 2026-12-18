@@ -75,9 +75,10 @@ lean -DwarningAsError=true "$d/dispatch.lean"
 cargo test --offline -p laser-cli --test outcomes entry:: -- --nocapture
 ```
 
-Run the nine tests with the repository checker available and
+Set `LASER_LEAN_CHECK` to the absolute path of the built checker.
+Run the ten tests with the repository checker available and
 check for skip notices. The tests include the four earlier proof
-entry cases and five whole procedure cases. They require successful
+entry cases and six whole procedure cases. They require successful
 linked demand and rejection of unsupported build selection.
 
 ```sh

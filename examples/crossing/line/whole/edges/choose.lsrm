@@ -1,0 +1,21 @@
+machine arm64 pick abi align 32:
+	clobber x0, x2, x3, x4, nzcv
+	entry:
+		mov w2, #1
+		and w2, w0, w2
+		adr x3, even
+		adr x4, odd
+		cmp w2, #0
+		csel x3, x3, x4, eq
+		br x3, even, odd
+	even:
+		b result0
+	odd:
+		mov w2, #1
+		b finish
+	result0:
+		mov w2, #0
+	finish:
+		str w2, [x1]
+		mov w0, #0
+		ret

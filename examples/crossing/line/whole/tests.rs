@@ -20,7 +20,12 @@ fn setup() -> Option<Trial> {
                 .is_ok_and(|o| o.status.success())
         })
     {
-        eprintln!("SKIPPED whole entry tests: need llvm-mc, clang, Lean and laser-lean-check");
+        let message = "whole entry tests need llvm-mc, clang, Lean and laser-lean-check";
+        // An explicitly configured proof run must never count missing
+        // prerequisites as successful entry coverage.
+        assert!(std::env::var_os("LASER_LEAN_CHECK").is_none(), "{message}");
+        use std::io::Write;
+        writeln!(std::io::stderr(), "SKIPPED: {message}").unwrap();
         return None;
     }
     let t = Trial::new("whole-entry");
@@ -70,12 +75,21 @@ fn compare_both_intervals_without_selection() {
             "--static-lib",
             "out/lib.a",
         ];
-        t.run(LASER, &args, false);
+        let why = if body == FIT {
+            "internal alignment requires entry inspection"
+        } else {
+            "unsupported register v0 in private leaf convention"
+        };
+        let refusal = t.run(LASER, &args, false);
+        assert!(refusal.contains(why), "{refusal}");
         assert!(!t.0.join("out").exists());
     }
     let changed = include_str!("fit-registers.lsrm");
     inspect(&t, changed, true, &[]);
     assert!(inspect(&t, changed, false, &link).contains("word 68"));
+    let schedule = include_str!("fit-schedule.lsrm");
+    inspect(&t, schedule, true, &[]);
+    assert!(inspect(&t, schedule, false, &link).contains("word 32"));
 }
 
 #[test]
@@ -168,4 +182,38 @@ fn joins_forget_write_authority() {
         true,
         &[],
     );
+}
+
+#[test]
+fn a_legal_destination_can_have_the_wrong_value() {
+    let Some(t) = setup() else { return };
+    t.write("line.lsrk", include_str!("edges/branched/pick.lsrk"));
+    for (file, body, ok) in [
+        ("correct", include_str!("edges/direct.lsrm"), true),
+        ("wrong", include_str!("edges/inverted.lsrm"), false),
+    ] {
+        let description = inspect(&t, body, true, &[]);
+        assert!(description.contains("\"proved\":false"));
+        let lib = format!("{file}/lib.a");
+        let result = t.run(
+            LASER,
+            &[
+                "build",
+                "line.lsrk",
+                "--release",
+                "--prove-asm",
+                "--machine-entry",
+                "body.lsrm",
+                "--emit-abi",
+                file,
+                "--static-lib",
+                &lib,
+            ],
+            ok,
+        );
+        assert_eq!(t.0.join(&lib).exists(), ok);
+        if !ok {
+            assert!(result.contains("machine entry rejected"), "{result}")
+        }
+    }
 }
