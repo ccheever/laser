@@ -4,6 +4,8 @@
 use super::{Body, Entry, Labels, Result};
 use laser_ir::IrModule;
 use std::{fmt::Write as _, path::Path, process::Command};
+mod address;
+pub use address::{Addresses, Index, Route, Transfer};
 mod decode;
 mod flow;
 
@@ -27,7 +29,8 @@ pub struct Effects {
     pub writes: u128,
     pub edges: Vec<usize>,
     pub access: Option<Access>,
-    pub dispatch: Option<Dispatch>,
+    pub dispatch: Option<Addresses>,
+    pub needs_scalar_proof: bool,
 }
 
 #[derive(Debug)]
@@ -41,17 +44,6 @@ pub struct Access {
     pub uxtw: bool,
     pub offset: i32,
     pub post: bool,
-}
-
-#[derive(Debug)]
-pub struct Dispatch {
-    pub clz: usize,
-    pub lo: u32,
-    pub hi: u32,
-    pub adr: usize,
-    pub add: usize,
-    pub min: u32,
-    pub max: u32,
 }
 
 const V: usize = 32;
@@ -265,13 +257,26 @@ impl<'a> Plan<'a> {
     pub fn align(&self) -> u32 {
         self.body.align
     }
+    pub fn labels(&self) -> Vec<usize> {
+        let mut pcs = self.body.labels.values().copied().collect::<Vec<_>>();
+        pcs.sort_unstable();
+        pcs.dedup();
+        pcs
+    }
     pub fn declared(&self) -> Vec<String> {
         names(self.clobber)
     }
     pub fn rows(&self) -> &[Row] {
         &self.rows
     }
-    pub fn inspect(&self, m: &IrModule, stage: &Path) -> Result<(Vec<u32>, Vec<Effects>)> {
+    // This produces obligations, never authority to select or execute.
+    // A requested scalar replay must discharge every symbolic branch.
+    pub fn obligations(
+        &self,
+        m: &IrModule,
+        stage: &Path,
+        symbolic: bool,
+    ) -> Result<(Vec<u32>, Vec<Effects>)> {
         let words = encode(stage, self)?;
         if words.len() != self.rows.len() {
             return Err("expected one word per instruction".into());
@@ -293,7 +298,7 @@ impl<'a> Plan<'a> {
         {
             return Err("inspection and proof encoders disagree".into());
         }
-        let report = flow::analyze(self, m, &words)?;
+        let report = flow::analyze(self, m, &words, symbolic)?;
         Ok((words, report))
     }
 }

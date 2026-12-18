@@ -43,6 +43,7 @@ pub(super) enum Op {
     Ccmp(usize, usize, u32, u32),
     Select(usize, usize, usize, bool, bool),
     Clz(usize, usize),
+    And(usize, usize, usize),
     Data(usize, usize, Option<usize>),
     Mem(Mem),
 }
@@ -84,6 +85,9 @@ pub(super) fn decode(pc: usize, w: u32) -> Result<Op> {
         return Ok(Adr(d, 4 * pc as i64 + i64::from(delta)));
     }
     if w & 0x1f800000 == 0x12800000 {
+        if !wide && w & (1 << 22) != 0 {
+            return Err(bad());
+        }
         let imm = u64::from((w >> 5) & 65535) << (16 * ((w >> 21) & 3));
         let mask = if wide { u64::MAX } else { u32::MAX as u64 };
         return match (w >> 29) & 3 {
@@ -93,8 +97,15 @@ pub(super) fn decode(pc: usize, w: u32) -> Result<Op> {
             _ => Err(bad()),
         };
     }
+    if !wide && w & (1 << 15) != 0 && (w & 0x1f000000 == 0x0a000000 || w & 0x1f200000 == 0x0b000000)
+    {
+        return Err(bad());
+    }
     if w & 0x7fe0ffe0 == 0x2a0003e0 {
         return Ok(Copy(d, b, wide));
+    }
+    if w & 0xffe0fc00 == 0x0a000000 {
+        return Ok(And(d, a, b));
     }
     if w & 0x1f000000 == 0x0a000000 && w & (3 << 29) != 3 << 29 {
         return Ok(Data(d, a, Some(b)));
@@ -103,6 +114,7 @@ pub(super) fn decode(pc: usize, w: u32) -> Result<Op> {
         0x11000000 => Some(Arg::Imm(((w >> 10) & 4095) << (12 * ((w >> 22) & 1)))),
         0x0b000000 | 0x0b800000 if (w >> 21) & 1 == 0 => Some(match (w >> 22) & 3 {
             0 => Arg::Reg(b, (w >> 10) & 63),
+            3 => return Err(bad()),
             _ => Arg::Other(b),
         }),
         0x0b000000 if (w >> 22) & 1 == 0 && (w >> 13) & 7 == 2 && (w >> 10) & 7 <= 4 => {
@@ -216,6 +228,11 @@ pub(super) fn decode(pc: usize, w: u32) -> Result<Op> {
 
 #[test]
 fn validate_extended_register_fields() {
+    assert!(decode(0, 0x0bc20020).is_err());
+    for w in [0x52c00000, 0x0a008000, 0x0b008000] {
+        assert!(decode(0, w).is_err());
+        assert!(decode(0, w | (1 << 31)).is_ok());
+    }
     let add = 0x8b244843; // add x3, x2, w4, uxtw #2
     assert!(matches!(
         decode(0, add),

@@ -35,18 +35,76 @@ Integer immediates take decimal or hex literals. Spell a label
 displacement in bytes, e.g. `adr x10, found-448`. Supply every
 possible destination of a computed jump, comma-separated after
 the register, e.g. `br x10, first, second, found`. Address
-formation supports a local ADR plus a shifted zero-extended
-32-bit leading-zero count. `align 32` inserts enough NOP words
-to reach the next 32-byte boundary if necessary. No assembler
-directives, macros, constant expressions or literal encodings.
+formation supports local addresses, copies, conditional selection,
+joins and addition of shifted, bounded values. `align 32` inserts
+NOPs up to the next 32-byte boundary. No assembler directives
+or literal instruction encodings.
 
-The JSON rows use zero-based word positions. `--proof-input`
-prints the Lean dispatch calculation for an entry with an indirect
-jump. Register flow, operand encoding and the inferred input
-range remain trusted. This query checks a supplied linked
-interval when requested. It never selects an implementation
-for a build. Memory bounds, termination and equivalence remain
-open. Keep the production implementation unchanged.
+## Write a family of blocks
+
+[The compact search](hit-blocks.lsrm) constructs the same
+135 words as [the original](hit.lsrm). Use `bind name=x0`
+after `clobber` to name a physical register with its width.
+Keep the clobber list physical. A write through w0 changes x0.
+A binding offers no protection against overwriting a live value.
+
+```
+    adr target,Lfound-(28*stride(step,Lfound))
+    add target,target,x6,lsl #(log2(stride(step,Lfound)))
+    ...
+    br target,step[*],Lfound
+comptime for k in 19..>2:
+    step[k]:
+        add next,line,#(4<<k)
+        comptime if k>12:
+            ldur end,[next,#-4]
+        else:
+            ldr end,[line,#((4<<k)-4)]
+        cmp end,position
+        csel line,next,line,ls
+Lfound:
+```
+
+The loop generates indices 19 through 3. Both `..<` and `..>`
+exclude the endpoint. Use tabs or consistent spaces. An indented
+`comptime if` compares the index to an unsigned constant. Supply
+both arms. No nested loops. Use `#(expression)` for checked
+arithmetic. Label differences are bytes. `stride(step,Lfound)`
+requires the same positive distance between consecutive steps
+including the last gap to `Lfound`. The shift requires an exact
+power of two. One instruction always occupies one word.
+
+## Inspect control and results
+
+The JSON rows use zero-based word positions and report the
+source line and iteration. `--proof-input` prints the Lean
+dispatch proof for an entry with an indirect jump. It checks
+incoming alternatives and destination coverage conditional on
+the extracted graph, register writes, labels and inferred ranges.
+Use `--require-linked-entries` to check the aligned image interval.
+This query never selects an implementation for a build.
+
+For a pure u32 to u32 entry of at most 64 forward words, try
+`--refine-bits N` with N from 1 through 8. This asks Lean to
+prove that N low bits determine the observed decisions and result
+on both sides. It compares all representatives after establishing
+that fact. An insufficient N, an unsupported instruction or a
+mismatch can each prevent proof. The optional mode checks the
+actual address at each visited jump in the scalar model. The
+ordinary interval approximation can conservatively refuse
+[the repeated index](edges/repeated.lsrm).
+
+```sh
+cd examples/crossing/line/whole/edges
+laser query entry pick.lsrk repeated.lsrm --refine-bits 1 --json
+laser query entry pick.lsrk frozen/trial.lsrm --refine-bits 2 --proof-input
+# Expected refusal despite identical possible destinations
+laser query entry pick.lsrk frozen/wrong.lsrm --refine-bits 2
+```
+
+The scalar result concerns the decoded word model and K terms.
+Memory bounds, termination and equivalence for the full search
+remain open. Keep Rust in production.
 
 ## Reproduce the measurements
 
@@ -104,11 +162,15 @@ to show how the supplied listing became the two K files. The
 current compiler reads those files directly. Neither the helper
 nor the independent assembly file participates in the query.
 
-The [seven proof changes](dispatch-refusals.txt) apply to the
-generated `dispatch.lean` from the command above. Word and bit
-indices start at zero in `def words`. For the final three rows
-substitute the indicated values only in `def jump17`. Replay a
-fresh copy for each change. All should fail at `checked17`.
+The [seven historical proof changes](dispatch-refusals.txt)
+use the original certificate format. To repeat them now, flip
+the same zero-based word and bit positions one by one in `def words`.
+For each remaining case change only `def jump17`. Replace the
+lower bound 8 with 4, the upper bound 1048576 with 2097152,
+or remove destination 82. Replay a fresh copy for each change.
+Each must fail. The [tests](tests.rs) also alter the incoming
+arms, write sets, local label list and register operands in
+standalone Lean inputs.
 
 ## Exercise the existing K caller
 

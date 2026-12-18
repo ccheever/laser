@@ -189,3 +189,27 @@ pub(super) fn program(v: &BoundModule<'_>, entry: &Entry) -> Result<String> {
         args.join(", ")
     ))
 }
+
+// @ref LLP 0049.019.004#revision — inspect the same ANF terms as the
+// build proof. The result is never an approval of portable check sites.
+pub(super) fn scalar(m: &laser_ir::IrModule, name: &str) -> Result<String> {
+    // Flow has already established the declaration and ABI constraints.
+    let [f] = m.functions.as_slice() else {
+        return Err("scalar refinement needs one standalone function".into());
+    };
+    if f.name != name {
+        return Err("missing entry".into());
+    }
+    let [id] = f.params.as_slice() else {
+        return Err("refinement needs one u32 argument".into());
+    };
+    let p = &f.locals[id.0 as usize];
+    if f.ret_ty != U32 || p.ty != U32 || p.mode != ParamMode::In {
+        return Err("refinement needs one u32 argument and u32 result".into());
+    }
+    Ok(format!(
+        "def params : List Param := [.scalar {}]\ndef program : List Stmt := {}\n",
+        id.0,
+        stmts(&f.body, &mut 256)?
+    ))
+}

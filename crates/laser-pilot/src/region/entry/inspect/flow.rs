@@ -1,7 +1,9 @@
 //! @ref LLP 0049.019.003#obligations — a must analysis over decoded
 //! definitions. Roots are permissions, never evidence of address bounds.
 use super::{
-    Access, Dispatch, Effects, FLAGS, IrModule, Plan, Result, V, allowed,
+    Access, Effects, FLAGS, Index, IrModule, Plan, Result, Transfer, V,
+    address::Facts,
+    allowed,
     decode::{Arg, Mem, Op, decode},
     names,
 };
@@ -18,25 +20,19 @@ enum Val {
     Clz(usize, usize),
     View(usize, bool),
     Out(u32),
-    Pc(usize, i64),
-    Table {
-        adr: usize,
-        add: usize,
-        base: i64,
-        clz: usize,
-        lo: u32,
-        hi: u32,
-        shift: u32,
-    },
+    Bounded(Index),
+    Code(usize),
+    Symbolic, // address pending a path-sensitive scalar replay
 }
 use Val::*;
 impl Val {
     fn scalar(self) -> bool {
-        matches!(self, Data | Range(..) | Clz(..) | Zero)
+        matches!(self, Data | Range(..) | Clz(..) | Bounded(_) | Zero)
     }
     fn bounds(self) -> (u32, u32) {
         match self {
             Range(a, b) => (a, b),
+            Bounded(index) => index.bounds(),
             Zero => (0, 0),
             _ => (0, u32::MAX),
         }
@@ -44,39 +40,6 @@ impl Val {
     fn join(self, other: Self) -> Self {
         if self == other {
             self
-        } else if let (
-            Table {
-                adr,
-                add,
-                clz,
-                base,
-                shift,
-                lo,
-                hi,
-            },
-            Table {
-                adr: a,
-                add: b,
-                clz: c,
-                base: z,
-                shift: s,
-                lo: l,
-                hi: h,
-            },
-        ) = (self, other)
-            && (adr, add, clz, base, shift) == (a, b, c, z, s)
-        {
-            // The same calculation reaches the join with a wider range
-            // as more predecessors arrive. Keep the reaching definitions.
-            Table {
-                adr,
-                add,
-                clz,
-                base,
-                shift,
-                lo: lo.min(l),
-                hi: hi.max(h),
-            }
         } else if self.scalar() && other.scalar() {
             let (a, b) = self.bounds();
             let (c, d) = other.bounds();
@@ -177,13 +140,16 @@ impl State {
         })
     }
 
-    fn join(&mut self, other: &Self) -> Result<bool> {
+    fn join(&mut self, other: &Self, facts: &mut Facts) -> Result<bool> {
         if self.stored != other.stored {
             return Err("inconsistent result write at join".into());
         }
         let old = *self;
         for (x, y) in self.g.iter_mut().zip(other.g) {
-            *x = x.join(y)
+            *x = match (*x, y) {
+                (Code(a), Code(b)) => Code(facts.union(a, b)?),
+                _ => x.join(y),
+            }
         }
         self.vector &= other.vector;
         self.dirty |= other.dirty;
@@ -220,6 +186,8 @@ struct Step<'a> {
     state: State,
     effects: Effects,
     plan: &'a Plan<'a>,
+    facts: &'a mut Facts,
+    symbolic: bool,
     pc: usize,
 }
 
@@ -350,23 +318,22 @@ impl Step<'_> {
             Arg::Reg(n, _) | Arg::Extended(n) | Arg::Other(n) => self.read(n)?,
         };
         let val = match (left, right, rhs) {
-            (Pc(adr, base), Clz(src, clz), Arg::Reg(_, shift))
-                if wide && !sub && !flags && shift <= 12 =>
-            {
-                let (lo, hi) = self.state.g[src].bounds();
-                Table {
-                    adr,
-                    clz,
-                    lo,
-                    hi,
-                    add: self.pc,
-                    base,
-                    shift,
-                }
+            (Symbolic, v, Arg::Reg(..)) if wide && !sub && !flags && v.scalar() => Symbolic,
+            (Code(id), v, Arg::Reg(_, shift)) if wide && !sub && !flags => {
+                let index = match v {
+                    Clz(source, pc) => {
+                        let (lo, hi) = self.state.g[source].bounds();
+                        Index::Zeros { pc, source, lo, hi }
+                    }
+                    Bounded(index) => index,
+                    _ => return Err("unresolved dispatch index".into()),
+                };
+                Code(
+                    self.facts
+                        .extend(id, Transfer::Add(self.pc, index, shift))?,
+                )
             }
-            (Pc(..), _, _) => {
-                return Err("unresolved dispatch arithmetic, expected a live CLZ index".into());
-            }
+            (Code(_), _, _) => return Err("unsupported dispatch arithmetic".into()),
             (View(a, _), View(b, _), Arg::Reg(_, 0)) if wide && sub && a == b => Data,
             (View(..), v, _) if wide && v.scalar() => left,
             (v, u, _) if v.scalar() && u.scalar() => Data,
@@ -401,6 +368,7 @@ impl Step<'_> {
         let observes = match op {
             Op::Copy(_, _, false)
             | Op::Select(_, _, _, false, _)
+            | Op::And(..)
             | Op::Clz(..)
             | Op::Ccmp(..)
             | Op::Arith { wide: false, .. } => false,
@@ -454,7 +422,7 @@ impl Step<'_> {
         Ok(())
     }
 
-    fn step(&mut self, op: Op) -> Result<()> {
+    fn step(&mut self, op: Op, word: u32) -> Result<()> {
         let next = self.pc + 1;
         match op {
             Op::Nop => (),
@@ -462,23 +430,46 @@ impl Step<'_> {
                 d,
                 if v == 0 {
                     Zero
+                } else if word & 0x7f800000 == 0x52800000 && v <= u64::from(u32::MAX) {
+                    Bounded(Index::Literal {
+                        pc: self.pc,
+                        value: v as u32,
+                    })
                 } else {
                     Range(v as u32, v as u32)
                 },
             )?,
             Op::Copy(d, a, wide) => {
                 let x = self.read(a)?;
-                if !x.scalar() && !matches!((wide, x), (true, View(..))) {
-                    return Err("cannot copy address as data".into());
+                let v = match x {
+                    Code(id) if wide => Code(self.facts.extend(id, Transfer::Move(self.pc))?),
+                    View(..) | Symbolic if wide => x,
+                    Clz(..) | Bounded(_) if d != a => Data,
+                    _ if x.scalar() => x,
+                    _ => return Err("cannot copy address as data".into()),
+                };
+                self.write(d, v)?
+            }
+            Op::And(d, a, b) => {
+                let (l, r) = (self.data(a)?, self.data(b)?);
+                let mut result = Data;
+                for (v, source, left) in [(l, b, true), (r, a, false)] {
+                    if let Bounded(Index::Literal {
+                        pc: literal,
+                        value: mask,
+                    }) = v
+                    {
+                        result = Bounded(Index::Mask {
+                            pc: self.pc,
+                            source,
+                            literal,
+                            mask,
+                            left,
+                        });
+                        break;
+                    }
                 }
-                self.write(
-                    d,
-                    if matches!(x, Clz(..)) && d != a {
-                        Data
-                    } else {
-                        x
-                    },
-                )?
+                self.write(d, result)?
             }
             Op::Data(d, a, b) => {
                 self.data(a)?;
@@ -491,7 +482,11 @@ impl Step<'_> {
                 self.data(a)?;
                 self.write(d, if a == 31 { Data } else { Clz(a, self.pc) })?;
             }
-            Op::Adr(d, addr) => self.write(d, Pc(self.pc, addr))?,
+            Op::Adr(d, _) if self.symbolic => self.write(d, Symbolic)?,
+            Op::Adr(d, addr) => {
+                let id = self.facts.initial(self.pc, addr)?;
+                self.write(d, Code(id))?
+            }
             Op::Arith { .. } => self.arith(op)?,
             Op::Mem(m) => self.memory(m)?,
             Op::Ccmp(a, b, cond, fallback) => {
@@ -516,9 +511,20 @@ impl Step<'_> {
                 self.data(FLAGS)?;
                 let l = self.read(a)?;
                 let r = self.read(b)?;
-                let v = if l.scalar() && r.scalar() {
-                    if plain { l.join(r) } else { Data }
-                } else if wide && plain && l == r && matches!(l, View(..)) {
+                let v = if wide
+                    && plain
+                    && let (Code(a), Code(b)) = (l, r)
+                {
+                    let x = self.facts.extend(a, Transfer::Choose(self.pc, true))?;
+                    let y = self.facts.extend(b, Transfer::Choose(self.pc, false))?;
+                    Code(self.facts.union(x, y)?)
+                } else if l.scalar() && r.scalar() {
+                    match l.join(r) {
+                        Clz(..) | Bounded(_) => Data,
+                        v if plain => v,
+                        _ => Data,
+                    }
+                } else if wide && plain && l == r && matches!(l, View(..) | Symbolic) {
                     l
                 } else {
                     return Err("incompatible select operands".into());
@@ -534,46 +540,30 @@ impl Step<'_> {
                 return Ok(());
             }
             Op::Dispatch(reg) => {
-                let Table {
-                    adr,
-                    clz,
-                    lo,
-                    hi,
-                    add,
-                    base,
-                    shift,
-                } = self.read(reg)?
-                else {
+                let address = self.read(reg)?;
+                if address == Symbolic {
+                    self.effects.needs_scalar_proof = true;
+                    self.effects.edges = self.plan.rows[self.pc].targets.clone();
+                    return Ok(());
+                }
+                let Code(id) = address else {
                     return Err("unresolved dispatch address".into());
                 };
-                let (min, max) = (hi.leading_zeros(), lo.leading_zeros());
-                for k in min..=max {
-                    let addr = base + (i64::from(k) << shift);
-                    if addr < 0 || addr % 4 != 0 {
-                        return Err("dispatch leaves procedure or misses alignment".into());
-                    }
-                    self.effects.edges.push(addr as usize / 4);
-                }
+                let evidence = self.facts.get(id);
+                self.effects.edges = evidence.destinations()?;
+                let declared = &self.plan.rows[self.pc].targets;
                 if self
                     .effects
                     .edges
                     .iter()
-                    .any(|t| !self.plan.rows[self.pc].targets.contains(t))
+                    .any(|t| declared.binary_search(t).is_err())
                 {
                     return Err(format!(
-                        "dispatch range {min}..={max} reaches words {:?}, differs from declared targets",
+                        "dispatch reaches words {:?}, differs from declared targets",
                         self.effects.edges
                     ));
                 }
-                self.effects.dispatch = Some(Dispatch {
-                    clz,
-                    lo,
-                    hi,
-                    adr,
-                    add,
-                    min,
-                    max,
-                });
+                self.effects.dispatch = Some(evidence.clone());
                 return Ok(());
             }
             Op::Ret => {
@@ -589,13 +579,19 @@ impl Step<'_> {
     }
 }
 
-pub(super) fn analyze(plan: &Plan, m: &IrModule, words: &[u32]) -> Result<Vec<Effects>> {
+pub(super) fn analyze(
+    plan: &Plan,
+    m: &IrModule,
+    words: &[u32],
+    symbolic: bool,
+) -> Result<Vec<Effects>> {
     let n = words.len();
     let mut states = vec![None; n];
     states[0] = Some(State::initial(m, plan.name())?);
     let mut queue = VecDeque::from([0]);
     let mut report: Vec<_> = (0..n).map(|_| Effects::default()).collect();
     let mut steps = 0;
+    let mut facts = Facts::default();
     while let Some(pc) = queue.pop_front() {
         steps += 1;
         if steps > n * 128 {
@@ -606,10 +602,12 @@ pub(super) fn analyze(plan: &Plan, m: &IrModule, words: &[u32]) -> Result<Vec<Ef
             effects: Effects::default(),
             plan,
             pc,
+            facts: &mut facts,
+            symbolic,
         };
         let error = |e: String| format!("machine line {} (word {pc}): {e}", plan.rows[pc].line);
         let op = decode(pc, words[pc]).map_err(error)?;
-        s.step(op).map_err(error)?;
+        s.step(op, words[pc]).map_err(error)?;
         s.upper(op, words[pc]).map_err(error)?;
         for (i, &to) in s.effects.edges.iter().enumerate() {
             if to >= n {
@@ -624,7 +622,7 @@ pub(super) fn analyze(plan: &Plan, m: &IrModule, words: &[u32]) -> Result<Vec<Ef
                     states[to] = Some(next);
                     true
                 }
-                Some(prev) => prev.join(&next).map_err(error)?,
+                Some(prev) => prev.join(&next, s.facts).map_err(error)?,
             };
             if changed {
                 queue.push_back(to)

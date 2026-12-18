@@ -277,3 +277,180 @@ fn symbolic_layout_reproduces_the_complete_linked_search() {
         assert!(msg.contains(why), "{key} -> {change}: {msg}");
     }
 }
+
+// @ref LLP 0049.019.004#revision — the low-bit bound is an obligation.
+// Both spellings use the same machine bodies and the same proof checker.
+#[test]
+fn result_refinement_survives_different_control_flow() {
+    let Some(t) = setup() else { return };
+    for spec in [
+        include_str!("edges/pick.lsrk"),
+        include_str!("edges/branched/pick.lsrk"),
+    ] {
+        t.write("line.lsrk", spec);
+        for body in [
+            include_str!("edges/direct.lsrm"),
+            include_str!("edges/choose.lsrm"),
+            include_str!("edges/join.lsrm"),
+            include_str!("edges/mask.lsrm"),
+            include_str!("edges/frozen/trial.lsrm"),
+        ] {
+            let report = inspect(&t, body, true, &["--refine-bits", "2"]);
+            assert!(report.contains("\"all_u32_inputs\":true"));
+            assert!(report.contains("\"selectable\":false"));
+        }
+    }
+}
+
+#[test]
+fn legal_edges_do_not_authorize_wrong_results_or_missing_bits() {
+    let Some(t) = setup() else { return };
+    t.write("line.lsrk", include_str!("edges/pick.lsrk"));
+    let reversed = include_str!("edges/choose.lsrm").replace("x4, eq", "x4, ne");
+    let swapped = include_str!("edges/join.lsrm").replace("cbz ", "cbnz ");
+    for (body, bits) in [
+        (include_str!("edges/inverted.lsrm"), "1"),
+        (reversed.as_str(), "1"),
+        (swapped.as_str(), "1"),
+        (include_str!("edges/frozen/wrong.lsrm"), "2"),
+        (include_str!("edges/frozen/trial.lsrm"), "1"),
+        (include_str!("edges/direct.lsrm"), "0"),
+    ] {
+        let info = inspect(&t, body, true, &[]);
+        assert!(info.contains("\"scalar_model_refinement\":null"));
+        let msg = inspect(&t, body, false, &["--refine-bits", bits]);
+        assert!(
+            msg.contains(if bits == "0" {
+                "expected --refine-bits"
+            } else {
+                "agrees mask actual expected"
+            }),
+            "{msg}"
+        );
+    }
+    t.write(
+        "line.lsrk",
+        &include_str!("edges/pick.lsrk").replace("value&1", "value"),
+    );
+    let why = inspect(
+        &t,
+        include_str!("edges/direct.lsrm"),
+        false,
+        &["--refine-bits", "1"],
+    );
+    assert!(why.contains("agrees mask actual expected"), "{why}");
+}
+
+#[test]
+fn address_provenance_and_entry_labels_are_obligations() {
+    let Some(t) = setup() else { return };
+    t.write("line.lsrk", include_str!("edges/pick.lsrk"));
+    let mask = include_str!("edges/mask.lsrm");
+    let copy = mask
+        .replace("x0, x2, x3", "x0, x2, x3, x4")
+        .replace("br x3,", "mov x4, x3\n\t\tbr x4,");
+    inspect(&t, &copy, true, &["--refine-bits", "1"]);
+    for (old, new) in [
+        ("lsl #2", "lsl #1"),
+        ("even, odd", "even"),
+        ("even, odd", "even, odd, finish"),
+        ("adr x3, even", "adr x3, even+4"),
+        ("adr x3, even", "adr x3, even\n\t\tmov w3,#1"),
+        ("w0, w2", "w0, w0"),
+        ("mov w2, #1", "mov x2,#4294967296"),
+        ("br x3,", "mov w3,#0\n\t\tbr x3,"),
+    ] {
+        let body = mask.replace(old, new);
+        assert_ne!(body, mask);
+        inspect(&t, &body, false, &[]);
+    }
+}
+
+#[test]
+fn a_symbolic_address_preserves_repeated_definitions() {
+    let Some(t) = setup() else { return };
+    t.write("line.lsrk", include_str!("edges/pick.lsrk"));
+    let repeated = include_str!("edges/repeated.lsrm");
+    let over = inspect(&t, repeated, false, &[]);
+    assert!(over.contains("dispatch reaches words [6, 7, 8]"), "{over}");
+    let verified = inspect(&t, repeated, true, &["--refine-bits", "1"]);
+    assert!(verified.contains("\"checked_by\":\"scalar_model_refinement\""));
+    assert!(verified.contains("\"dispatch_conditional_blake3\":null"));
+    // One legal destination is removed. Even if independently reachable
+    // by fallthrough, it must not be a possible undeclared jump.
+    let missing = repeated
+        .replace("even,odd", "even")
+        .replace("b finish", "cbz w2,finish");
+    let changed = repeated.replace(
+        "add x3,x3,x2,lsl #2",
+        "add x3,x3,x2,lsl #2\n\t\t\tmov w2,#0",
+    );
+    for bad in [missing, changed] {
+        let msg = inspect(&t, &bad, false, &["--refine-bits", "1"]);
+        assert!(msg.contains("agrees mask actual expected"), "{msg}");
+    }
+}
+
+#[test]
+fn replay_checks_both_arms_and_physical_registers_without_rust() {
+    let Some(t) = setup() else { return };
+    t.write("line.lsrk", include_str!("edges/pick.lsrk"));
+    let cert = |s: &str, more: &[&str]| {
+        t.write("body.lsrm", s);
+        let mut args = vec!["query", "entry", "line.lsrk", "body.lsrm", "--proof-input"];
+        args.extend_from_slice(more);
+        t.run(LASER, &args, true)
+    };
+    let refuse = |input: String, why: &str| {
+        t.write("changed.lean", &input);
+        let o = Command::new("lean")
+            .current_dir(&t.0)
+            .env(
+                "ELAN_TOOLCHAIN",
+                include_str!("../../../../lean/LaserCheck/lean-toolchain").trim(),
+            )
+            .args(["-j2", "-DwarningAsError=true", "changed.lean"])
+            .output()
+            .unwrap();
+        let log = String::from_utf8_lossy(&o.stdout);
+        assert!(
+            !o.status.success() && log.contains(why) && log.contains("is false"),
+            "{log}"
+        );
+    };
+    let input = cert(include_str!("edges/choose.lsrm"), &[]);
+    refuse(
+        input.replace(", ⟨3, [.choose 5 false]⟩", ""),
+        "Jump.inputs flow words jump6",
+    );
+    refuse(
+        input.replace("([3], 0)", "([3], 8)"),
+        "Jump.inputs flow words jump6",
+    );
+    refuse(
+        input.replace(
+            "def labels : List Nat := [0, 7, 8,",
+            "def labels : List Nat := [0, 7,",
+        ),
+        "Jump.ok words labels jump6",
+    );
+    let code = "machine arm64 pick abi align 32:
+    clobber x0,x2,x3,x4
+    entry:
+        mov w2,#1
+        and w2,w0,w2
+        mov x4,x2
+        mov x3,x4
+        str w3,[x1]
+        mov w0,#0
+        ret";
+    let input = cert(code, &["--refine-bits", "1"]);
+    // Replace the intermediate with XZR, then LR. Neither is a local.
+    for reg in [31u32, 30] {
+        let pair = |r: u32| format!("{}, {}", 0xaa0203e0u32 + r, 0xaa0003e3u32 + (r << 16));
+        refuse(
+            input.replace(&pair(4), &pair(reg)),
+            "agrees mask actual expected",
+        );
+    }
+}
