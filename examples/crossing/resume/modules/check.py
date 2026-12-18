@@ -43,14 +43,27 @@ def compile_lean(w, name, claim=None, rejection=None):
     src.with_suffix(".log").write_text(log)
     print(w.name, name, round(time.monotonic()-start, 3), flush=True)
     if rejection:
-        require(p.returncode == 1 and rejection in log and
-                (("type mismatch" in log.lower()) if name != "Pin" else "decide" in log), log[:600])
+        diagnostic = {"Pin": "decide", "Probe": "tactic `rfl` failed"}.get(name,"type mismatch")
+        require(p.returncode == 1 and rejection in log and diagnostic in log.lower(), log[:600])
     else:
-        lines = [f"'{claim}' depends on axioms: {AXIOMS}"] if claim else []
+        claims = claim if isinstance(claim, dict) else ({claim: AXIOMS} if claim else {})
+        lines = [f"'{name}' depends on axioms: {deps}" for name,deps in claims.items()]
         require(p.returncode == 0 and log.splitlines() == lines, log[:600])
 
 
-def isolate(w):
+# @ref LLP 0049.017.010.000#use-the-existing-open-program
+def quotation(q):
+    # Only export the existing loop-free open client. Recheck the real
+    # open and closed definitions in Bind for every provider and edit.
+    def section(first, stop):
+        require(q.count("\n"+first)==1 and q.count("\n"+stop)==1, first)
+        return q[q.index("\n"+first):q.index("\n"+stop)]
+    return ("import LaserCheck.EditClient\nnamespace Quoted\nopen Laser.Edit\n"
+            + section("abbrev Operation :=", "def sites0 ")
+            + section("def open1 ", "def client1Code ") + "\nend Quoted\n")
+
+
+def isolate(w, q):
     w.mkdir()
     # No provider, generated question or other project artifacts on LEAN_PATH.
     (w/"LaserCheck").mkdir()
@@ -62,11 +75,13 @@ def isolate(w):
     require(prefix.startswith("import Question\n"), "Prefix imports changed")
     (w/"Prefix.lean").write_text(prefix.replace("import Question", "import LaserCheck.EditClient", 1))
     compile_lean(w, "Prefix")
+    (w/"Quoted.lean").write_text(quotation(q))
+    compile_lean(w, "Quoted")
     for name in ["Consumer", "Falsify"]:
         shutil.copy(HERE/(name+".lean"), w)
         compile_lean(w, name, "ImportLaw.consumer" if name == "Consumer" else None)
     require([l for l in (w/"Consumer.lean").read_text().splitlines()
-             if l.startswith("import ")] == ["import Prefix"], "consumer imports")
+             if l.startswith("import ")] == ["import Prefix", "import Quoted"], "consumer imports")
 
 
 def snapshot(w):
@@ -200,10 +215,124 @@ def mutations(root, control):
     print("Rejected six stale bindings and a changed open hook", flush=True)
 
 
+# @ref LLP 0049.017.010.000#decision-test
+def edits(root):
+    for name, guard, body in [
+        ("equivalent", "if n<1: return 4294967299", None),
+        ("missing", "", """
+def zero : Heap := fun _ => 0
+def noneCopied : Operation := fun _ _ h => some (.done ⟨0,h⟩)
+-- Nonempty source with a zero first element. The actual copy law
+-- supplies zero committed words. Subtracting one then fails.
+example : count copy s d 2 zero = ⟨0,zero⟩ := by rfl
+example : (observe copy s d 2 zero).status = 4294967299 := by rfl
+example : K.seq (Direct.open1 (fun _ _ => none) (fun _ => noneCopied) 0)
+    (start s d 2 zero) = none := by rfl
+"""),
+        ("twice", "let m=split(src:, edit dst:, cut:)\n\tif m==0: return 4294967299\n\tif n==0: return 4294967299", """
+def onSite (i : Nat) : Operation := fun fuel _ before =>
+  if fuel != 41 then none else
+  if i = 0 then some (.done ⟨1,fun _ => 7⟩)
+  else if i = 1 && before 4 == 7 then some (.done ⟨2,fun p => if p = 4 then 19 else 21⟩)
+  else none
+def resultAt (f : Nat → Operation) : Option Nat := do
+  let .done a ← K.seq (Direct.open1 (fun _ _ => none) f 41) (start s d 2 h) | none
+  return a.status
+-- Vary abstract returns independently. Observe position zero from
+-- the first count, in the second post-state. These are route probes.
+example : resultAt onSite = some 19 := by rfl
+example : resultAt (fun _ => onSite 0) = some 7 := by rfl
+example : resultAt (fun _ => onSite 1) = none := by rfl
+example : Direct.sites1.map (·.dst) = [3,5] := by rfl
+example : ∀ (svc : Service Direct.trial Direct.caller) n,
+    Direct.client1Code svc.invoke n =
+      Direct.open1 (fun _ => svc.invoke) (fun _ => Direct.client0.apply svc) n := by
+  intros
+  rfl
+""")]:
+        w = root/name
+        sources(w, "A")
+        app = w/"app.lsrk"
+        app.write_text(app.read_text().replace("if n==0: return 4294967299",guard))
+        question = project(w)
+        (w/"Question.lean").write_text(question)
+        compile_lean(w, "Question")
+        if body is None:
+            (w/"Quoted.lean").write_text(quotation(question))
+            compile_lean(w,"Quoted")
+            shutil.copy(HERE/"Consumer.lean",w)
+            compile_lean(w,"Consumer","ImportLaw.consumer")
+            shutil.copy(HERE/"Bind.lean",w)
+            compile_lean(w,"Bind","Binding.observer")
+        else:
+            (w/"Test.lean").write_text("import Question\nimport Falsify\n"
+                "open Laser.Edit Laser.Edit.Prefix ImportLaw Controls\n"+body)
+            compile_lean(w,"Test")
+
+
+def second_target(root):
+    # Replace just the second use with an identical provider under a
+    # different name. Its placement and the first use are unchanged.
+    w = root/"twin"
+    sources(w,"A")
+    twin = (w/"provider.lsrk").read_text().replace("pub fn split(", "pub fn other(")
+    (w/"twin.lsrk").write_text(twin)
+    src = (root/"twice/app.lsrk").read_text().replace("let m=split(", "let m=other(")
+    (w/"app.lsrk").write_text('from "twin.lsrk" import other\n'+src)
+    q = run(LASER, "query", "region", w/"app.lsrk", w/"code.lsrm",
+            "--value-input", "--caller", "worker.checked", "--project-clients",
+            "provider.split,twin.other,app.last")
+    (w/"Question.lean").write_text(q)
+    compile_lean(w,"Question")
+    (w/"Twin.lean").write_text("""import Question
+open Laser.Edit Direct
+def key (s : String) := s.toUTF8.data.toList.map UInt8.toNat
+def site (m f : String) (d : Nat) : Site :=
+  ⟨key "app",key "last",key m,key f,d,[.read 0,.edit 1,.scalar 2]⟩
+example : sites2 = [site "provider" "split" 3, site "twin" "other" 5] := by rfl
+example : sites2 ≠ [site "provider" "split" 3, site "provider" "split" 5] := by
+  intro h
+  have bad := congrArg (fun ss => ss.map (·.targetModule)) h
+  exact (by decide : [key "provider",key "twin"] ≠ [key "provider",key "provider"]) bad
+example (svc : Service trial caller) (n : Nat) :
+    client2Code svc.invoke n =
+      open2 (fun _ => svc.invoke) (fun i => if i = 0 then client0.apply svc
+        else client1.apply svc) n := by rfl
+example (h : K.Hook) (n : Nat) : client0Code h n = client1Code h n := by rfl
+""")
+    compile_lean(w,"Twin")
+    # Equal implementations would hide a swapped hook in the closed theorem.
+    # Repeat the actual two-site probe with distinguishable operations.
+    probe = (root/"twice/Test.lean").read_text().split("example : ∀")[0]
+    probe = probe.replace("Direct.open1", "Direct.open2").replace("Direct.sites1","Direct.sites2")
+    (w/"Probe.lean").write_text(probe)
+    compile_lean(w,"Probe")
+    stale = root/"hook2"
+    stale.mkdir()
+    require(q.count("(_imports 1)")==1,"ambiguous second import")
+    (stale/"Question.lean").write_text(q.replace("(_imports 1)","(_imports 0)"))
+    compile_lean(stale,"Question")
+    (stale/"Probe.lean").write_text(probe)
+    compile_lean(stale,"Probe",rejection="resultAt onSite")
+
+
 def main(root, control):
     root.mkdir()
     iso = root/"isolated"
-    isolate(iso)
+    # Conditional law only. It imports neither the decoder nor the consumer.
+    shutil.copy(HERE/"Publish.lean",root)
+    compile_lean(root, "Publish", {
+        "Publish.currentRead": "[propext]",
+        "Publish.republished": "[propext, Quot.sound]",
+        "Publish.inhabited": "[propext, Quot.sound]",
+        "Publish.advance": "[propext, Quot.sound]",
+        "Publish.authorized": "[propext]",
+        "Publish.disjoint": AXIOMS,
+        "Publish.retry": "[propext, Quot.sound]",
+        "Publish.stale": "[propext]",
+    })
+    sources(root/'source','A')
+    isolate(iso, project(root/'source'))
     stamp = snapshot(iso)
     print("Isolated",stamp,flush=True)
     for schedule in ["A","B"]:
@@ -215,6 +344,8 @@ def main(root, control):
         require(leaf == pin and closed(first) == closed(again) and first != again,
                 "rename must change declaration IDs, not the leaf or closed body")
     mutations(root,project(root/"Aone"))
+    edits(root)
+    second_target(root)
     require(stamp == snapshot(iso), "consumer was rebuilt")
     print("Same consumer artifact across both schedules and all placements")
 

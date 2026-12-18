@@ -1,0 +1,20 @@
+
+// @ref LLP 0049.017.010.001#actual-provider-and-cheaper-alternative
+// A private alternate operation. The current PC is available before
+// advancing. A failed walk still writes every completed PC.
+pub fn direct_last(code: Slice[u8], edit pcs: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  var pc:u32=0
+  var count:u32=0
+  var saved:u64=4294967296
+  for i in 0..<code.len:
+    if pc==code.len: break
+    let wire=code[pc]
+    let n=TABLE.read_u16_le(as_u32(wire)<<1)&15
+    if n==0 or n>code.len-pc or count==pcs.len: return 4294967296
+    pcs[count]=pc
+    saved=as_u64(pc)
+    pc+=n
+    count+=1
+  return saved

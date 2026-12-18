@@ -1,0 +1,16 @@
+
+// @ref LLP 0049.017.010.001#what-survives-a-retry
+// Return a historical scalar only after two successful publications
+// and an application error. All three edits have ordinary K semantics.
+pub fn retry(a,b,c: Slice[u8], edit pcs: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  let first=decode_pcs(a, edit pcs: pcs)
+  if first.status!=0: return 4294967297
+  let second=decode_pcs(b, edit pcs: pcs)
+  if second.status!=0: return 4294967298
+  if second.count==0: return 4294967299
+  let saved=as_u64(pcs[second.count-1])
+  let again=decode_pcs(c, edit pcs: pcs)
+  if again.status!=0: return saved
+  return 4294967300

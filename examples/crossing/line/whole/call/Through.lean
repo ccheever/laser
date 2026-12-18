@@ -1,5 +1,6 @@
 -- @ref LLP 0049.019.007#derive-the-caller-obligations
 import Invoke
+import Continue
 namespace Line.Edit.Joint
 open ArmBlock ArmBlock.Link Laser.Portable
 set_option maxRecDepth 8192
@@ -54,15 +55,21 @@ theorem through {how : Channel} {bytes : Nat} (contract : Supplies how caller.op
       (by change area c 10008; exact ⟨by decide,.inr (.inr (by decide))⟩) run2 ret2 result
     rw [h.mem] at finish
     exact finish
-  refine ⟨_,Link.pair (s:=sourceCpu c s base mark bytes) callerWords room (fullArea c mark) rfl lrOk
-    (by unfold connects; decide +kernel) (List.Mem.tail _ (.head _)) (.head _)
-    pre align call ((kept.1 30 (by decide +kernel)).trans link) status
-    (Link.stable (a:=writer) (by decide +kernel) kept)
-    post (by rw [h.top]; omega) tail h.top h.released
-    ((preserved.1 29 (by decide +kernel)).trans h.frame)
-    ((preserved.1 30 (by decide +kernel)).trans h.link) zero ?_,rfl⟩
+  -- @ref LLP 0049.017.010.002#revised-experiment
+  -- Same step as the repeated scalar call, here with a wide edited leaf.
+  have back := (preserved.1 30 (by decide +kernel)).trans h.link
   have final := Link.stable (a:=mainEntry) (by decide +kernel) preserved
-  exact ⟨final.1,final.2.1,fun bad => by contradiction⟩
+  have path : Continues base (area c) linkedEntries caller.origin caller.ops
+      (sourceCpu c s base mark bytes) (s.r 30) (fun t => t = j.back v (delivered c q mark)) := by
+    refine nextCall (a:=writer) (by unfold invokes; decide +kernel) (List.Mem.tail _ (.head _))
+      pre align call ⟨(kept.1 30 (by decide +kernel)).trans link,status⟩
+      (Link.stable (a:=writer) (by decide +kernel) kept) ?_
+    exact lastCall (a:=mainEntry) (by unfold tails; decide +kernel) (.head _)
+      post (by rw [h.top]; omega) tail back
+      ⟨final.1,final.2.1,fun bad => by contradiction⟩ rfl
+  obtain ⟨_,exec,stableRegs,rfl⟩ := path
+  exact ⟨_,⟨callerWords,room,fullArea c mark,rfl,exec,h.top,h.released,
+    (preserved.1 29 (by decide +kernel)).trans h.frame,back,zero,lrOk,stableRegs⟩,rfl⟩
 
 #print axioms through
 end Line.Edit.Joint

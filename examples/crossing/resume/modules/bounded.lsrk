@@ -1,0 +1,42 @@
+
+// The observer maps every error to the same sentinel. It can stop at
+// capacity without reading the next opcode. This law would be wrong
+// for decode_pcs itself, where the failure kind is observable.
+pub fn bounded_last(code: Slice[u8], edit pcs: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  var stop=code.len
+  if pcs.len<stop: stop=pcs.len
+  var pc:u32=0
+  var saved:u64=4294967296
+  for i in 0..<stop:
+    if pc==code.len: return saved
+    let wire=code[pc]
+    let n=as_u32(WIDTHS[as_u32(wire)])
+    if n==0 or n>code.len-pc: return 4294967296
+    pcs[i]=pc
+    saved=as_u64(pc)
+    pc+=n
+  if pc==code.len: return saved
+  return 4294967296
+
+// @ref LLP 0049.017.010.001#actual-provider-and-cheaper-alternative
+// The branch above the addition establishes that it fits. See
+// Publish.advance for the arithmetic obligation, separate from K export.
+pub fn advancing_last(code: Slice[u8], edit pcs: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  var stop=code.len
+  if pcs.len<stop: stop=pcs.len
+  var pc:u32=0
+  var saved:u64=4294967296
+  for i in 0..<stop:
+    if pc>=code.len: return saved
+    let left=code.len-pc
+    let n=as_u32(WIDTHS[as_u32(code[pc])])
+    if n==0 or n>left: return 4294967296
+    pcs[i]=pc
+    saved=as_u64(pc)
+    pc=pc+%n
+  if pc==code.len: return saved
+  return 4294967296

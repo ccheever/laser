@@ -4,6 +4,9 @@ use super::{CONTROL, Trial, compile, linked, setup};
 #[path = "registers.rs"]
 mod registers;
 
+#[path = "cascade.rs"]
+mod cascade;
+
 const PLACE: &str = include_str!("place.lsrm");
 const ABI: &str = include_str!("abi.S");
 const HIT: &str = include_str!("../hit-inline.lsrm");
@@ -70,6 +73,7 @@ fn replay(
         ("Carry", include_str!("../../../entry/Carry.lean")),
         ("Storage", include_str!("Storage.lean")),
         ("Invoke", include_str!("Invoke.lean")),
+        ("Continue", include_str!("../../../entry/Continue.lean")),
         ("Through", include_str!("Through.lean")),
         ("Demand", include_str!("../../../entry/Demand.lean")),
         ("Probe", include_str!("Probe.lean")),
@@ -401,6 +405,7 @@ fn linked_caller_other_pair() {
         ] {
             compile(&t, name, src);
         }
+        compile(&t, "Parity", include_str!("Parity.lean"));
         let log = compile(&t, "Other", include_str!("Other.lean"));
         for thm in ["Two.supplied", "Two.portable", "Two.two"] {
             assert!(log.contains(&format!("'{thm}' depends on axioms")), "{log}");

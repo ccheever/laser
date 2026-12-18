@@ -708,3 +708,22 @@ cargo test --offline -p laser-cli --test outcomes whole_entry::proof::calls::reg
 The second command builds and checks all three pairs before timing
 each layout. The four proof inputs and the timing corpus differ.
 See [scope and costs](../../../../llp/0049.019.007-linked-callers.rfc.md#carry-words-in-preserved-registers).
+
+### Check the second return
+
+On the same Darwin Arm64 proof toolchain run
+
+```sh
+cargo test --offline -p laser-cli --test outcomes whole_entry::proof::calls::cascade -- --nocapture
+cargo test --offline -p laser-cli --test outcomes whole_entry::proof::calls::registers::carry_and_spill -- --nocapture
+```
+
+[The repeated caller](call/cascade.lsrm) clamps twice and sends
+the second result to parity. [The test](call/cascade.rs) assembles
+independent instructions and inspects each final image. It proves
+the actual route and result before running four positive images.
+[The wrong-answer proof](call/Ignored.lean) checks a fifth image
+without running it. The line test reuses the same invocation step and
+checks its own incoming setup, register operations and rank together.
+These are manually linked trials. [The assessment](../../../../llp/0049.017.010.004-whole-call-evidence.rfc.md#assessment)
+states what remains open for source binding and selection.

@@ -32,8 +32,9 @@ including both worker and other imports. For each site, one of
 and target function ID. IDs are local to a module. They help locate
 a regenerated call, and can change after a private edit.
 
-The driver compiles [Consumer](Consumer.lean) before producing
-any provider questions. Each binding checks the open and closed
+The driver resolves one provider to export the open client. It then
+compiles [Consumer](Consumer.lean) in isolation with the generated
+quotation, before building any provider proof. Each binding checks the open and closed
 commands and site data. The test changes the hook on one open call
 while leaving the closed code untouched. [Copy](Copy.lean) asks for
 a particular semantics. The generated `Pin.lean` asks for particular
@@ -78,3 +79,36 @@ paired intervals, put one CSV in a fresh directory as `samples.csv`
 and run `python3 -B modules/measure.py summarize DIRECTORY`.
 The cache, scratch files and machine instructions are local to a
 run. None of these experiments changes ordinary build selection.
+
+## Reuse and retry
+
+[LLP 0049.017.010](../../../../llp/0049.017.010-composing-verified-programs.research.md#assessment)
+extends the same commands above. Use a fresh work directory.
+`check.py` compiles [the conditional law](Publish.lean) separately
+and checks its axiom reports. The edits include a second import to
+an identical provider. Distinct abstract returns expose an accidental
+change to the second ordinal even if both providers return equal data.
+
+`measure.py ibex` regenerates the two Ibex3 apps, checks the table
+against Rust, reproduces the typed export refusal and tests
+[retries](retry.lsrk) on the same storage. It compares the guarded
+observation and [direct variants](bounded.lsrk). These variants
+preserve the sentinel and scratch contract only. `guard2` repeats
+`guard`, `direct` uses the full table and `table` uses the extracted
+widths. `bounded` limits stores by both lengths. `advancing` also
+uses a guarded modular addition. Rust `flat` and `tuned` observe
+a record. `word` and `byte` return the value directly. `limited`
+uses the same length bound as K. `abi` and `limit_abi` call the
+byte and bounded Rust bodies across a separate object boundary.
+Keep the rustup proxies on PATH ahead of an installed toolchain
+so the explicit `+1.99.1` arguments select the intended tools.
+
+[Final samples](data/retry-pc.csv) include the independent poisoned
+case in setup. [The preceding run](data/retained-pc.csv) has the same
+timed arms. The `*-pc.csv` files starting with `direct`, `width`,
+`bounded`, `repeat`, `limited`, `subtract`, `advance` and `finish`
+are successive development controls. Only `finish` and later use
+separate Rust object code for ABI timing. Earlier constant statuses
+could disappear. The summarizer also recognizes the removed
+subtraction and early-return arms. See [costs and limits](../../../../llp/0049.017.010.001-published-storage.rfc.md#paired-results)
+before comparing any columns.

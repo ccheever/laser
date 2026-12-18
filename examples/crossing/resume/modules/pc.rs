@@ -6,19 +6,11 @@ mod flat;
 #[path = "decode.rs"]
 mod k;
 mod observe;
+mod retry;
 mod samples;
 use k::Boundary;
-const ABSENT: u64 = 1 << 32;
-
-const WIDTH: [u8; 256] = {
-    let mut widths = [0; 256];
-    let mut i = 0;
-    while i < 256 {
-        widths[i] = include_bytes!("layout.bin")[2 * i] & 15;
-        i += 1;
-    }
-    widths
-};
+mod walk;
+use walk::*;
 
 fn failure(pc: usize, written: usize, status: u8, wire: u8) -> Boundary {
     Boundary {
@@ -90,6 +82,7 @@ fn observe_count(b: Boundary, pcs: &[u32]) -> u64 {
 }
 
 fn check(code: &[u8], cap: usize) {
+    retry::check(code, cap);
     let mut want = vec![u32::MAX; cap + 1];
     let b = oracle(code, &mut want[..cap]);
     let expected = observe_count(b, &want[..cap]);
@@ -114,6 +107,7 @@ fn check(code: &[u8], cap: usize) {
 }
 
 fn main() {
+    retry::cases();
     for code in [&[][..], &[0x70, 2, 1], &[1, 255], &[1, 0x70], &[1, 1]] {
         for cap in 0..4 {
             check(code, cap)
@@ -160,6 +154,11 @@ fn main() {
                 .iter()
                 .map(|&(code, n)| (code, vec![77; if mode == "half" { n / 2 } else { n }]))
                 .collect();
+            retry::measure(
+                &format!("{name}-{mode}-direct"),
+                (3_000_000 / rows).max(1),
+                &mut batches,
+            );
             for op in ["decode", "observe"] {
                 let obs = op == "observe";
                 samples::paired(

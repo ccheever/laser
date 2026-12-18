@@ -1,15 +1,12 @@
 -- @ref LLP 0049.019.007#revised-experiment
-import Legs
-import Clamp
+import Parity
 namespace Two
 open ArmBlock ArmBlock.Link Laser.Portable
 set_option maxRecDepth 8192
 
 def area : Area := fun p => p = 512 ∨ p = 516
-def empty : Memory := fun _ => none
 def start (s : State) : Cpu := ⟨s,empty,2048,none⟩
 def answer (s : State) := min (W (s.r 0)) (W (s.r 1))
-def parity (x : Nat) := W (W x &&& 1)
 
 theorem room : Separated caller linkedEntries 2032 2048 area := by
   have high : ∀ a ∈ linkedEntries, 2048 ≤ a.origin := by
@@ -21,31 +18,6 @@ theorem room : Separated caller linkedEntries 2032 2048 area := by
   rcases ok with rfl|rfl <;>
     exact ⟨by decide,by decide,.inl (by decide),.inl (by decide +kernel),
       fun a h => .inl (Nat.le_trans (by decide) (high a h))⟩
-
-theorem small (x : Nat) : x%2%4294967296 = x%2 := by omega
-
-theorem finish (b : Cpu) (out : b.regs.r 1 = 516) (clean : b.regs.result = none) :
-    ∃ t, Leaf area peer0 b t ∧ t.regs.r 0 = 0 ∧ t.regs.r 29 = b.regs.r 29 ∧
-      t.regs.r 30 = b.regs.r 30 ∧ scratch.kept b.regs t.regs ∧
-      t.mem = update b.mem 516 (parity (b.regs.r 0)) := by
-  let e : Env := ⟨peer0.origin,empty,516⟩
-  let op : List Action := [.mov 8 1,.and32 0 0 8,.store 0 1 (.plus 0),.mov 0 0]
-  let x := parity (b.regs.r 0)
-  let u := {((b.regs.set 8 1).set 0 x).set 0 0 with result := some x}
-  have done : ArmBlock.segment e 0 b.regs op = some u := by
-    simp [ArmBlock.segment,op,exec,State.set,State.low,Addr.get,out,clean,e,guard,X,u,x,parity,W,small]
-  have code : matchesAt peer0.words 0 op = true := by unfold op; decide +kernel
-  have access : Access area e b := ⟨clean,fun _ _ h => by contradiction⟩
-  refine ⟨b.back u (update b.mem 516 x),.narrow rfl access (.inr rfl) (ArmBlock.compose code done)
-    (by unfold op; decide +kernel) rfl,rfl,rfl,rfl,?_,rfl⟩
-  refine ⟨fun j h => ?_,fun _ _ => rfl,fun bad => by contradiction⟩
-  simp [scratch] at h
-  simp [Cpu.back,u,State.set,show j ≠ 0 by omega,show j ≠ 8 by omega]
-
-theorem portable (b : Cpu) :
-    run b.mem 1 (initial b.regs.r peer0.source.params 0) peer0.source.body =
-      .value (parity (b.regs.r 0)) := by
-  simp [peer0,other0,run,tick,initial,Expr.eval,Math.apply,checked,word,W,parity,small]
 
 theorem supplied (s : State) (slot : s.r 2 = 512) (clean : s.result = none) :
       ∃ a, enter 2032 caller.origin caller.ops (start s) = some a ∧ a.sp%16 = 0 ∧
@@ -83,7 +55,7 @@ theorem two (s : State) (lrOk : ReturnLink s) (slot : s.r 2 = 512) (clean : s.re
   have live := (keep.1 30 (by decide +kernel)).trans link
   obtain ⟨b,steps,data,arg,out,emptyResult,savedFp,savedLr,top,released⟩ :=
     supplyArgs v (update empty 512 (answer s)) (answer s) addr (by simp [update])
-  obtain ⟨t,second,zero,fp,lr,last,mem⟩ := finish b out emptyResult
+  obtain ⟨t,second,zero,fp,lr,last,mem⟩ := finish (area:=area) (.inr rfl) b out emptyResult
   have stack : t.sp = b.sp ∧ t.saved = b.saved := by cases second <;> exact ⟨rfl,rfl⟩
   refine ⟨t,Link.pair (s:=start s) callerWords room (fun _ _ h => by contradiction) rfl lrOk
     (by unfold connects; decide +kernel) (.head _) (List.Mem.tail _ (.head _))

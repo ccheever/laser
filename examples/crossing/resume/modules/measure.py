@@ -44,7 +44,21 @@ def summarize(w):
         for g,data in rows.items():
             print(g, {k:round(median(x.values()),2) for k,x in data.items()}, file=results)
             pairs = ("ia/ia2 ia/la ib/lb ia/ra ib/rb ia/tuned ib/tuned" if "ia" in data
-                     else "k/k2 k/matched k/tuned")
+                     else "direct/guard direct/guard2 direct/flat direct/tuned direct/word direct/byte"
+                     if "direct" in data else "k/k2 k/matched k/tuned")
+            if "table" in data:
+                pairs += " table/guard table/direct table/tuned table/byte"
+            if "bounded" in data:
+                pairs += " guard/guard2 bounded/guard bounded/table bounded/byte bounded/abi bounded/tuned"
+            if "limited" in data:
+                pairs += " bounded/limited bounded/limit_abi bounded/flat limited/byte"
+            # Archived experiments still have recorded samples.
+            if "remaining" in data:
+                pairs += " remaining/guard remaining/bounded remaining/limited remaining/limit_abi remaining/byte"
+            if "advancing" in data:
+                pairs += " advancing/guard advancing/bounded advancing/limited advancing/limit_abi advancing/byte advancing/tuned advancing/flat"
+            if "finishing" in data:
+                pairs += " finishing/guard finishing/advancing finishing/limited finishing/finish advancing/finish"
             for pair in pairs.split():
                 a,b = pair.split("/")
                 x = [data[a][r]/data[b][r] for r in range(1,17)]
@@ -119,6 +133,23 @@ def variations(w):
         collect(out,out/"copy")
 
 
+def width_trial(w, src):
+    import re
+    raw = (w/"layout.bin").read_bytes()
+    table = src.split("const TABLE: Slice[u8]=")[1].split("\nconst ")[0]
+    require(len(raw)==512 and raw==bytes(int(x,16) for x in re.findall(r"\\x([0-9a-f]{2})",table)),
+            "K and independent Rust layout differ")
+    widths = [b & 15 for b in raw[::2]]
+    lit = "\nconst WIDTHS: Slice[u8]=\n" + "".join(
+        '  b"' + "".join(f"\\x{b:02x}" for b in widths[i:i+16]) + '"\n'
+        for i in range(0,256,16))
+    direct = (HERE/"last.lsrk").read_text()
+    op = "TABLE.read_u16_le(as_u32(wire)<<1)&15"
+    require(direct.count(op)==1,"width expression changed")
+    byte = direct.replace("direct_last","byte_last").replace(op,"as_u32(WIDTHS[as_u32(wire)])")
+    return src+direct+lit+byte+(HERE/'bounded.lsrk').read_text()
+
+
 def ibex(w,engine):
     w.mkdir()
     sys.path.insert(0,str(BYTECODE))
@@ -126,8 +157,10 @@ def ibex(w,engine):
     apps = compare.fixtures(engine,engine/"target/release/ibex3c",w)
     compare.manifest(w,engine/"crates/ibex-bc",True)
     src = (BYTECODE/"decode.lsrk").read_text()
-    (w/"decode.lsrk").write_text(src.replace("record Boundary size 16","pub record Boundary size 16"))
-    shutil.copy(HERE/"observe.lsrk",w)
+    (w/"decode.lsrk").write_text(width_trial(w,src).replace("record Boundary size 16","pub record Boundary size 16"))
+    (w/"observe.lsrk").write_text((HERE/"observe.lsrk").read_text()+(HERE/"retry.lsrk").read_text())
+    for file in ["retry.rs", "walk.rs", "via.rs"]:
+        shutil.copy(HERE/file,w)
     app = w/"observe.lsrk"
     run(LASER,"check",app)
     run(LASER,"query","region",app,BASE/"one.lsrm","--value-input","--caller",
@@ -137,8 +170,10 @@ def ibex(w,engine):
     shutil.copy(HERE/"pc.rs",w/"main.rs")
     shutil.copy(HERE/"samples.rs",w)
     shutil.copy(BYTECODE/"flat.rs",w)
+    subprocess.run(["rustc","+1.99.1","--edition=2024","--crate-type","lib","--emit=obj",
+                    "-Copt-level=3","-Cpanic=abort","via.rs"],cwd=w,check=True)
     subprocess.run(["cargo","+1.99.1","rustc","--offline","--release","--",
-                    "-C","link-arg="+str(w/"libk.a")],cwd=w,check=True)
+                    "-C","link-arg="+str(w/"libk.a"),"-C","link-arg="+str(w/"via.o")],cwd=w,check=True)
     collect(w,w/"target/release/compare",apps)
 
 

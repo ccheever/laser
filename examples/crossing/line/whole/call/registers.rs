@@ -47,8 +47,10 @@ fn carry_and_spill_use_same_producer() {
             assert!(replay(&t, &image, false, bytes, false).is_none());
             placement(&t, before);
             if bytes == 16 {
+                compile(&t, "Actions", include_str!("../../../entry/Actions.lean"));
+                compile(&t, "Route", include_str!("Route.lean"));
                 let log = compile(&t, "CarryControls", include_str!("CarryControls.lean"));
-                for key in ["bank", "swapped", "shortFrame"] {
+                for key in ["bank", "swapped", "shortFrame", "transfer"] {
                     assert!(
                         log.contains(&format!("'Line.Edit.Joint.{key}' depends on axioms")),
                         "{log}"
