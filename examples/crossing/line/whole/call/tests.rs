@@ -1,6 +1,9 @@
 //! @ref LLP 0049.019.007#revised-experiment
 use super::{CONTROL, Trial, compile, linked, setup};
 
+#[path = "registers.rs"]
+mod registers;
+
 const PLACE: &str = include_str!("place.lsrm");
 const ABI: &str = include_str!("abi.S");
 const HIT: &str = include_str!("../hit-inline.lsrm");
@@ -29,9 +32,15 @@ fn common(t: &Trial) {
     }
 }
 
-fn replay(t: &Trial, image: &str, reload: bool, expect_failure: bool) -> Option<String> {
+fn replay(
+    t: &Trial,
+    image: &str,
+    reload: bool,
+    bytes: u32,
+    expect_failure: bool,
+) -> Option<String> {
     let request = format!(
-        "import Invoke\nopen Line.Edit.Joint\ndef requested : Channel := .{}\n",
+        "import Invoke\nopen Line.Edit.Joint\ndef requested : Channel := .{}\ndef reservation : Nat := {bytes}\n",
         if reload { "cell" } else { "packed" }
     );
     for (name, src) in [
@@ -58,12 +67,14 @@ fn replay(t: &Trial, image: &str, reload: bool, expect_failure: bool) -> Option<
         ("Open", include_str!("Open.lean")),
         ("Calls", include_str!("../../../entry/Calls.lean")),
         ("Legs", include_str!("../../../entry/Legs.lean")),
+        ("Carry", include_str!("../../../entry/Carry.lean")),
         ("Storage", include_str!("Storage.lean")),
         ("Invoke", include_str!("Invoke.lean")),
         ("Through", include_str!("Through.lean")),
         ("Demand", include_str!("../../../entry/Demand.lean")),
         ("Probe", include_str!("Probe.lean")),
         ("Request", request.as_str()),
+        ("Space", include_str!("Space.lean")),
         ("Checked", include_str!("Checked.lean")),
         ("Controls", include_str!("Controls.lean")),
     ] {
@@ -72,6 +83,7 @@ fn replay(t: &Trial, image: &str, reload: bool, expect_failure: bool) -> Option<
         }
         let log = compile(t, name, src);
         let keys: &[&str] = match name {
+            "Carry" => &["ArmBlock.Frame.kept.bank_eq"],
             "Legs" => &["ArmBlock.Link.pair"],
             "Replay" => &["ArmBlock.Inputs.execute"],
             "Open" => &["Line.Edit.Joint.free"],
@@ -176,7 +188,7 @@ fn linked_caller_both_directions() {
         for before in [true, false] {
             link(&t, before, reload, clear, ABI);
             let image = linked(&t, HIT, true, FLAGS);
-            assert!(replay(&t, &image, reload, false).is_none());
+            assert!(replay(&t, &image, reload, 32, false).is_none());
             placement(&t, before);
             let log = t.run("./control", &[], true);
             assert!(log.contains("8238 comparisons passed"), "{log}");
@@ -215,7 +227,7 @@ fn linked_caller_reordered() {
     for before in [true, false] {
         link(&t, before, false, false, &abi);
         let image = linked(&t, HIT, true, FLAGS);
-        assert!(replay(&t, &image, false, false).is_none());
+        assert!(replay(&t, &image, false, 32, false).is_none());
         placement(&t, before);
         let log = t.run("./control", &[], true);
         assert!(log.contains("8238 comparisons passed"), "{log}");
@@ -226,7 +238,7 @@ fn lost(t: &Trial) {
     let image = linked(t, HIT, true, FLAGS);
     // A real bad argument fails at the handoff. Independently
     // refute both ways to supply it, including the exact loss index.
-    let err = replay(t, &image, false, true).unwrap();
+    let err = replay(t, &image, false, 32, true).unwrap();
     assert!(
         err.contains("unsolved goals") && err.contains("case used"),
         "{err}"
@@ -236,9 +248,9 @@ fn lost(t: &Trial) {
         "Failure",
         r#"import Probe
 open Laser.Portable Line.Edit.Joint Line.Edit.Joint.Probe
-#eval diagnose .packed caller.ops
-theorem lost : diagnose .packed caller.ops = some (.countW2 3 0 (some 4)) := by decide +kernel
-theorem neither : ¬ ∃ how, Supplies how caller.ops := by
+#eval diagnose .packed caller.ops 32
+theorem lost : diagnose .packed caller.ops 32 = some (.countW2 3 0 (some 4)) := by decide +kernel
+theorem neither : ¬ ∃ how, Supplies how caller.ops 32 := by
   rintro ⟨how,h⟩
   cases how <;> exact refused (by decide +kernel) h
 #print axioms neither

@@ -5,13 +5,16 @@ open ArmBlock ArmBlock.Link Laser.Portable
 set_option maxRecDepth 8192
 variable {c : Case} {q : Fin 4294967296} {s : State} {base mark : Nat}
 
-theorem through {how : Channel} (contract : Supplies how caller.ops)
-    (aligned : base%16 = 0) (room : Separated caller linkedEntries base (base+32) (area c))
+theorem through {how : Channel} {bytes : Nat} (contract : Supplies how caller.ops bytes)
+    (stack : bytes%16 = 0)
+    (aligned : base%16 = 0) (room : Separated caller linkedEntries base (base+bytes) (area c))
     (lrOk : ReturnLink s) (entry : readyFor c s) (pos : W (s.r 7) = q.val) (mark : Nat) :
-    ∃ t, Run caller linkedEntries base (area c) (sourceCpu c s base mark) t ∧
+    ∃ t, Run caller linkedEntries base (area c) (sourceCpu c s base mark bytes) t ∧
       t.mem = delivered c q mark := by
   obtain ⟨a,pre,align,mem,link,ready,supplyArgs⟩ :=
     contract s base caller.origin (original c mark) aligned
+      (by rw [entry.1.line]; change 8192 < _; decide)
+      (by rw [entry.2.1]) (by rw [entry.2.1]; decide)
   have init := ready c entry
   obtain ⟨_,_,_,_,_,_,_,pc,t,run,empty,d,b,o,k,u,f,addr,val,last,ret,status,res,kept,extra⟩ :=
     (free init).producerRun
@@ -36,11 +39,11 @@ theorem through {how : Channel} (contract : Supplies how caller.ops)
       simp only [countFrom,reg,view,nextInput,Wide.decoded]
       rfl
     · exact Nat.mod_eq_of_lt (view c q).used32
-  obtain ⟨j,post,h⟩ := supplyArgs u m (view c q).n
-    ((kept.1 2 (by decide +kernel)).trans init.1.line)
-    ((kept.1 6 (by decide +kernel)).trans init.2.1) (by simp [m,marked,read])
+  obtain ⟨j,post,h⟩ := supplyArgs u m (view c q).n (by rw [entry.2.1]; simp [m,marked,read])
+  rw [kept.bank_eq] at post
   have args : Search.Args (view c q) j.regs :=
-    ⟨h.line,h.cap.trans entry.1.cap,h.used.trans count,h.pos.trans pos,h.out,h.free⟩
+    ⟨h.line.trans entry.1.line,h.cap.trans entry.1.cap,h.used.trans count,h.pos.trans pos,
+     h.out.trans (congrArg (· + 8) entry.2.1),h.free⟩
   obtain ⟨_,_,_,v,run2,ret2,zero,result,preserved⟩ := (searches.2.2.2.2 _ args).2.2
   have openSearch : Access (area c) (restrict (view c q)) j := by
     refine ⟨h.free,fun p x dataAt => ?_⟩
@@ -51,7 +54,7 @@ theorem through {how : Channel} (contract : Supplies how caller.ops)
       (by change area c 10008; exact ⟨by decide,.inr (.inr (by decide))⟩) run2 ret2 result
     rw [h.mem] at finish
     exact finish
-  refine ⟨_,Link.pair (s:=sourceCpu c s base mark) callerWords room (fullArea c mark) rfl lrOk
+  refine ⟨_,Link.pair (s:=sourceCpu c s base mark bytes) callerWords room (fullArea c mark) rfl lrOk
     (by unfold connects; decide +kernel) (List.Mem.tail _ (.head _)) (.head _)
     pre align call ((kept.1 30 (by decide +kernel)).trans link) status
     (Link.stable (a:=writer) (by decide +kernel) kept)

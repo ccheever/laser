@@ -20,7 +20,7 @@ def schedule (reload clear : Bool) :=
 def seed := (((exactFit.args.set 7 1176).set 29 4456).set 30 9792)
 def returned := (((seed.set 8 (value .exact)).set 0 0).set 30 1456).set 9 47
 def runSetup (ops : List CallOp) :=
-  (enter 16384 0 (schedule false false) (sourceCpu .exact seed 16384 54321)).bind fun a =>
+  (enter 16384 0 (schedule false false) (sourceCpu .exact seed 16384 54321 32)).bind fun a =>
     Link.segment 16384 (a.back returned (marked 54321 (view .exact 1176).env.read)) ops
 
 def field (ops : List CallOp) (j : Nat) := (runSetup ops).map fun t => t.regs.r j
@@ -40,8 +40,8 @@ theorem badSetup :
     field shuffle 1 = some 1176 ∧ field shuffle 3 = some 48 ∧
     field stale 2 = some 47 ∧ field stale 2 ≠ some (view .exact 1176).n ∧
     field (setupOps false false) 30 = some 9792 ∧ field lost 30 ≠ some 9792 ∧
-    Link.segment 16384 (sourceCpu .exact seed 16385 4) save = none ∧
-    Link.segment 16385 (sourceCpu .exact seed 16384 4) save = none := by decide +kernel
+    Link.segment 16384 (sourceCpu .exact seed 16385 4 32) save = none ∧
+    Link.segment 16385 (sourceCpu .exact seed 16384 4 32) save = none := by decide +kernel
 
 theorem discipline :
     balanced 0 false [] (schedule false false) = true ∧
@@ -85,26 +85,26 @@ def other : Channel := match requested with
   | .packed => .cell
   | .cell => .packed
 
-theorem distinct : ¬ Supplies other caller.ops := Probe.refused (by decide +kernel)
+theorem distinct : ¬ Supplies other caller.ops reservation := Probe.refused (by decide +kernel)
 
 -- A load alone cannot tell us which channel provides the argument.
 theorem unusedLoad : Supplies .packed
     [.push 32,.frame,.spill false 7 3 24,.branch true [],.load 9 6 4,
-     .offset 4 6 8,.move 0 2,.shift 2 8 32,.spill true 3 1 24,.pop 32,.branch false []] := by
+     .offset 4 6 8,.move 0 2,.shift 2 8 32,.spill true 3 1 24,.pop 32,.branch false []] 32 := by
   supply
 
 theorem challenges :
     let base := schedule false false
     let extra (ops : List CallOp) := base.take 4 ++ ops ++ base.drop 4
-    let probe := Probe.diagnose .packed
+    let probe := fun xs => Probe.diagnose .packed xs 32
     probe (base.set 4 (.spill true 3 1 16)) = some .capacityW1 ∧
     probe (base.set 7 (.move 2 9)) = some (.countW2 3 47 none) ∧
     probe (base.set 7 (.move 2 8)) = some (.countW2 3 13 none) ∧
     probe (extra [.move 10 8,.move 8 0,.move 10 0]) = some (.countW2 3 0 (some 6)) ∧
     probe (extra [.spill false 8 0 24,.move 8 0]) = some (.countW2 3 0 (some 5)) ∧
     probe (base.set 4 (.spill true 1 3 24)) = some (.stoppedAt (some 4)) ∧
-    Probe.diagnose .cell (base.set 7 (.load 2 6 0)) = some (.stoppedAt (some 7)) ∧
-    Probe.diagnose .cell ((schedule true false).set 6 (.move 6 2)) = some (.stoppedAt (some 7)) ∧
+    Probe.diagnose .cell (base.set 7 (.load 2 6 0)) 32 = some (.stoppedAt (some 7)) ∧
+    Probe.diagnose .cell ((schedule true false).set 6 (.move 6 2)) 32 = some (.stoppedAt (some 7)) ∧
     writable (.move 19 0) = false ∧ writable (.spill true 1 19 16) = false := by
   decide +kernel
 

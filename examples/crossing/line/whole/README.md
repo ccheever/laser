@@ -661,6 +661,7 @@ For both forwarders it contains
 import Invoke
 open Line.Edit.Joint
 def requested : Channel := .packed
+def reservation : Nat := 32
 ```
 
 Choose `.cell` for the reloads. [Checked](call/Checked.lean)
@@ -673,13 +674,37 @@ after building [Probe](call/Probe.lean), use
 ```lean
 import Probe
 open Laser.Portable Line.Edit.Joint Line.Edit.Joint.Probe
-#eval diagnose .packed caller.ops
+#eval diagnose .packed caller.ops 32
 ```
 
 For a concrete miss, `Probe.refused (by decide +kernel)` proves
-the corresponding `¬ Supplies .packed caller.ops`. The late-copy
+the corresponding `¬ Supplies .packed caller.ops 32`. The late-copy
 test reports `countW2 3 0 (some 4)`. It expected 3 and received
 0 in w2. At word 4, the two register probes first agree in all
 checked registers and private words. An empty report proves
-nothing. This adapter fixes the pointer addresses and the 32-byte
-reservation. See [the proof limits](../../../../llp/0049.019.007-linked-callers.rfc.md#derive-the-caller-obligations).
+nothing. The adapter now accepts a representable line pointer, an
+8-byte aligned result address with room for 16 bytes, and a declared
+stack reservation. The integrated proof still uses four specific
+producer inputs and addresses.
+
+#### Carry the arguments in registers
+
+Pair [this producer](call/fit-carry.lsrm) with [this caller](call/place-carry.lsrm).
+Set `reservation` to 16 for this schedule. The caller holds the two
+values in x17 and x16. The linker can use those registers in a stub.
+The [proof](call/Through.lean) requires an exact direct call and a
+frame proving the actual producer leaves those registers untouched.
+The old producer can silently change the answer if used with this
+caller. [Mismatch](call/Mismatch.lean) proves one such execution.
+The test never executes that image natively.
+
+On Darwin Arm64 with the proof tools above, run
+
+```sh
+cargo test --offline -p laser-cli --test outcomes whole_entry::proof::calls::registers
+cargo test --offline -p laser-cli --test outcomes whole_entry::proof::calls::registers::paired::integrated_callers -- --ignored --nocapture
+```
+
+The second command builds and checks all three pairs before timing
+each layout. The four proof inputs and the timing corpus differ.
+See [scope and costs](../../../../llp/0049.019.007-linked-callers.rfc.md#carry-words-in-preserved-registers).
