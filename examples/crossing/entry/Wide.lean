@@ -19,16 +19,28 @@ def End (ws : ArmBlock.Words) (e : Env) (pc : Nat) (s : State) (x : Nat)
 def returned (ws : ArmBlock.Words) (x : Nat) : Trace.Test :=
   fun _ k t w => decide (w = [] ∧ fetch ws k = some .ret ∧ t.r 0 = 0 ∧ t.result = some x)
 
-def finish (ws : ArmBlock.Words) (n x : Nat) (log : Writes) : Trace.Test :=
+-- @ref LLP 0049.019.005#first-eligible-visit
+def publication : Trace.Cut := fun _ op => match op with
+  | .output64 .. => true
+  | _ => false
+def exit : Trace.Cut := fun _ op => decide (op = .ret)
+
+def finish (ws : ArmBlock.Words) (x : Nat) (log : Writes) : Trace.Test :=
   fun e pc s w =>
     match fetch ws pc with
     | some (.output64 d a off) =>
       decide (w = log ∧ s.result = none ∧ off.get s (s.r a) = e.output ∧ X (s.r d) = x) &&
-      Trace.steps ws (returned ws x) n (publish e x) (pc+1) {s with result := some x} []
+      Trace.seek ws exit (returned ws x) (ws.length+1) true
+        (publish e x) (pc+1) {s with result := some x} []
     | _ => false
 
-theorem endOf {ws n x log e pc s w}
-    (h : finish ws n x log e pc s w = true) : w = log ∧ End ws e pc s x := by
+-- The limits bound proof search only. An immediately following RET
+-- needs no epilogue step. A second output or any edit there fails.
+def check (ws : ArmBlock.Words) (x : Nat) (log : Writes) :=
+  Trace.seek ws publication (finish ws x log) (4*ws.length+1) true
+
+theorem endOf {ws x log e pc s w}
+    (h : finish ws x log e pc s w = true) : w = log ∧ End ws e pc s x := by
   unfold finish at h
   split at h
   · rename_i d a off f
@@ -37,7 +49,7 @@ theorem endOf {ws n x log e pc s w}
     obtain ⟨k,t,v,steps,last⟩ := Trace.sound tail
     simp only [returned,List.nil_append,decide_eq_true_eq] at last
     obtain ⟨rfl,ret,status,res⟩ := last
-    exact ⟨same,empty,d,a,off,k,t,f,out,val,steps,ret,status,res,trivial⟩
+    exact ⟨same,empty,d,a,off,k,t,f,out,val,steps.run,ret,status,res,trivial⟩
   · contradiction
 
 def frame : Frame := ⟨gpr.contains,simd.contains,nzcv⟩
@@ -73,12 +85,12 @@ theorem connect {e s budget w x}
   exact ⟨pc,t,run,clear,d,a,off,k,u,f,addr,val,last,ret,status,res,
     ((Edit.preserved check run).chain publishKept).chain (Edit.preserved check last)⟩
 
-theorem executed {e s n tail x log}
-    (ok : Trace.steps words (finish words tail x log) n e 0 s [] = true) :
+theorem executed {e s x log}
+    (ok : check words x log e 0 s [] = true) :
     ∃ pc t, Edit.Runs words e 0 s log pc t ∧ End words (Edit.replay e log) pc t x := by
   obtain ⟨pc,t,w,run,done⟩ := Trace.sound ok
   obtain ⟨eq,last⟩ := endOf done
   rw [List.nil_append] at eq
   subst w
-  exact ⟨pc,t,run,last⟩
+  exact ⟨pc,t,run.run,last⟩
 end ArmBlock.Wide

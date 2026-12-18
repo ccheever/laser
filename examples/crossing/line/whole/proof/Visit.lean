@@ -1,52 +1,42 @@
 -- @ref LLP 0049.019.005#endpoints-and-a-concrete-execution
-import Wide
+-- @ref LLP 0049.019.005#first-eligible-visit
+import Sample
 import Mask
 namespace Line.Visit
 open ArmBlock Laser.Dispatch Laser.Portable
 set_option maxHeartbeats 4500000
 set_option maxRecDepth 16000
 
-structure Sample where
-  used : Nat
-  cap : Nat
-  scale : Nat
-  limit : Nat
-  overflow : Bool
-
-def exactFit : Sample := ⟨0,48,1,1176,false⟩
-def large : Sample := ⟨0,48,0x234567,0xa206d128,false⟩
-def retry : Sample := ⟨2,52,1,1176,true⟩
-def invalid : Sample := ⟨2,1,1,1176,false⟩
-
-def Sample.memory (c : Sample) (p : Nat) : Option Nat :=
-  if p % 4 ≠ 0 then none
-  else if 4096 ≤ p ∧ p < 4288 then
-    some (if c.overflow && p == 4284 then 4294967295 else c.scale * ((p-4096)/4+1))
-  else if 8192 ≤ p ∧ p < 8192+4*c.cap then
-    some (if c.used = 0 then 7777 else if p = 8192 then 3 else if p = 8196 then 7 else 7777)
-  else if p = 10000 then some 777 else if p = 10004 then some 888 else none
-def Sample.env (c : Sample) : Env := ⟨64,c.memory,10000⟩
-def Sample.args (c : Sample) : State :=
-  ⟨fun i => [4096,48,8192,c.cap,c.used,c.limit,10000][i]?.getD 32768,
-   fun _ => ⟨1,2,3,4⟩,⟨true,true⟩,none⟩
-def Sample.total (c : Sample) (n : Nat) :=
-  (if c.used = 2 then 7 else 0) + c.scale * (n*(n+1)/2)
-def Sample.records (c : Sample) (n : Nat) : Writes :=
-  (List.range n).map fun i => (8192+4*(c.used+i),c.total (i+1))
-
-def pack (n x : Nat) := n*4294967296+x
 open ArmBlock.Trace
 deriving instance DecidableEq for ArmBlock.Vec
 
-def second : Trace.Test := fun m k s w =>
-  decide (k = 60 ∧ w = exactFit.records 24 ∧ s.r 8 = 300 ∧ s.r 16 = 1176) &&
-  steps words (Wide.finish words 1 (pack 48 1176) (exactFit.records 48)) 33 m k s w
-def first : Trace.Test := fun m k s w =>
-  decide (k = 60 ∧ w = [] ∧ s.r 16 = 300) && steps words second 63 m k s w
-def started : Trace.Test := fun m k s w =>
-  decide (k = 17 ∧ w = [] ∧ s.v 31 = Mask.expected) && steps words first 43 m k s w
+-- Do not pass the loop on the way to setup, or accept a third
+-- visit to the consumer on the way to publishing the answer.
+def beforeLoop : Cut := fun k _ => k == Mask.setup || k == Mask.header || k == Mask.useMask
+def lastCut : Cut := fun k op => k == Mask.useMask || Wide.publication k op
 
-theorem twice : steps words started 16 exactFit.env 0 exactFit.args [] = true := by decide +kernel
+def second : Trace.Test := fun m k s w =>
+  decide (w = exactFit.records 24 ∧ s.r 8 = 300 ∧ s.r 16 = 1176) &&
+  seek words lastCut (Wide.finish words (pack 48 1176) (exactFit.records 48))
+    (words.length+1) false m k s w
+def first : Trace.Test := fun m k s w =>
+  decide (w = [] ∧ s.r 16 = 300) && visit words Mask.useMask second m k s w
+def setupBlock : Trace.Test := fun m k s w =>
+  decide (k = Mask.setup ∧ w = []) &&
+    match segment m k s Mask.build with
+    | none => false
+    | some t => visit words Mask.useMask first m Mask.header t w
+
+def checkBoth := seek words beforeLoop setupBlock (words.length+1) true
+  exactFit.env 0 exactFit.args []
+theorem twice : checkBoth = true := by decide +kernel
+
+-- One full block reaches the site. It cannot count as two visits.
+def single := { exactFit with cap := 24 }
+def accept : Trace.Test := fun _ _ _ _ => true
+example : visit words Mask.useMask accept single.env 0 single.args [] = true ∧
+    visit words Mask.useMask (visit words Mask.useMask accept) single.env 0 single.args [] = false :=
+  by decide +kernel
 
 -- Check the eight-byte caller slot against every write, including a
 -- write equal to the old value. Keep both halves observable.
@@ -70,7 +60,7 @@ theorem placed (c : Sample) (w : Writes) (l : layout c) (h : safe c w = true) :
 def agrees (c : Sample) (count width accepted : Nat) :=
   layout c ∧ safe c (c.records accepted) = true ∧
   Wide.Matches c.env c.args 500 (c.records accepted) (pack count width) ∧
-  let m := Wide.publish (Edit.replay c.env (c.records accepted)) (pack count width)
+  let m := published c accepted count width
   m.read 10000 = some width ∧ m.read 10004 = some count
 
 theorem sample (c : Sample) (count width accepted : Nat)
@@ -84,57 +74,86 @@ theorem sample (c : Sample) (count width accepted : Nat)
   refine ⟨valid,area,Wide.connect rfl rfl rfl (placed c _ valid area) (by decide +kernel) source write,?_⟩
   have low : W (pack count width) = width := by unfold W pack; omega
   have high : W (pack count width / 4294967296) = count := by unfold W pack; omega
-  simp [Wide.publish,Edit.pairW,Edit.replay,applyWrites,update,Sample.env,low,high]
+  simp [published,Wide.publish,Edit.pairW,Edit.replay,applyWrites,update,Sample.env,low,high]
 
-def CheckedUse (w : Writes) (v : State) :=
-  ∃ u, Edit.Runs words (Edit.replay exactFit.env w) 60 v [] 64 u ∧ Mask.Scattered v u
+-- The continuation begins in exactly the state the four lookups
+-- produced. Its writes therefore belong to this execution.
+def CheckedUse (e : Env) (v : State) (log : Writes) (last : Nat) (t : State) :=
+  ∃ u, Edit.Runs words e Mask.useMask v [] Mask.after u ∧ Mask.Scattered v u ∧
+    Edit.Runs words e Mask.after u log last t
 
--- Both uses belong to the same execution, with no possible choice
--- of the second memory. The first pass must have written 24 endpoints.
+theorem used {e s w v stop ready log last t}
+    (mask : s.v 31 = Mask.expected)
+    (run : Edit.Runs words e Mask.header s w Mask.useMask v)
+    (next : First words stop ready (Edit.replay e w) Mask.useMask v log last t)
+    (through : passes stop ready Mask.useMask Mask.lookups = true) :
+    CheckedUse (Edit.replay e w) v log last t := by
+  obtain ⟨u,steps,post,segment⟩ := Mask.afterEdits mask run
+  have rest := next.split Mask.code segment through
+  rw [Mask.length] at rest
+  exact ⟨u,steps,post,rest⟩
+
+-- Both visits are strict first arrivals. Each has its own verified
+-- continuation, including the same edit log used for source agreement.
 theorem twoVisits :
     agrees exactFit 48 1176 48 ∧
-    ∃ a b, Edit.Runs words exactFit.env 0 exactFit.args [] 60 a ∧ CheckedUse [] a ∧
-      Edit.Runs words exactFit.env 60 a (exactFit.records 24) 60 b ∧
-      CheckedUse (exactFit.records 24) b ∧
-      ∃ pc t w, Edit.Runs words (Edit.replay exactFit.env (exactFit.records 24)) 60 b w pc t ∧
+    Mask.Located ∧ ∃ atSetup start a b,
+      First words beforeLoop true exactFit.env 0 exactFit.args [] Mask.setup atSetup ∧
+      Edit.Runs words exactFit.env Mask.setup atSetup [] Mask.header start ∧
+      start.v 31 = Mask.expected ∧
+      First words (label Mask.useMask) false exactFit.env Mask.header start [] Mask.useMask a ∧
+      First words (label Mask.useMask) false exactFit.env Mask.useMask a
+        (exactFit.records 24) Mask.useMask b ∧
+      CheckedUse exactFit.env a (exactFit.records 24) Mask.useMask b ∧
+      ∃ pc t w,
+        First words lastCut false (Edit.replay exactFit.env (exactFit.records 24))
+          Mask.useMask b w pc t ∧
+        CheckedUse (Edit.replay exactFit.env (exactFit.records 24)) b w pc t ∧
         exactFit.records 24 ++ w = exactFit.records 48 ∧
         Wide.End words (Edit.replay exactFit.env (exactFit.records 48)) pc t (pack 48 1176) := by
-  obtain ⟨_,start,_,setup,h⟩ := Trace.sound twice
-  simp only [started,List.nil_append,Bool.and_eq_true,decide_eq_true_eq] at h
-  obtain ⟨⟨rfl,rfl,mask⟩,go⟩ := h
-  obtain ⟨_,a,_,one,h⟩ := Trace.sound go
+  obtain ⟨_,atSetup,_,initial,h⟩ := Trace.sound twice
+  simp only [setupBlock,List.nil_append,Bool.and_eq_true,decide_eq_true_eq] at h
+  obtain ⟨⟨rfl,rfl⟩,go⟩ := h
+  obtain ⟨start,setup,mask,built⟩ := Mask.pattern exactFit.env atSetup
+  change (match segment exactFit.env Mask.setup atSetup Mask.build with
+    | none => false
+    | some t => visit words Mask.useMask first exactFit.env Mask.header t []) = true at go
+  rw [built] at go
+  dsimp only at go
+  obtain ⟨a,_,one,h⟩ := visited go
   simp only [first,List.nil_append,Bool.and_eq_true,decide_eq_true_eq] at h
-  obtain ⟨⟨rfl,rfl,_⟩,go⟩ := h
-  obtain ⟨_,b,_,two,h⟩ := Trace.sound go
+  obtain ⟨⟨rfl,_⟩,go⟩ := h
+  obtain ⟨b,_,two,h⟩ := visited go
   simp only [second,List.nil_append,Bool.and_eq_true,decide_eq_true_eq] at h
-  obtain ⟨⟨rfl,rfl,_,_⟩,go⟩ := h
+  obtain ⟨⟨rfl,_,_⟩,go⟩ := h
   obtain ⟨pc,t,w,tail,done⟩ := Trace.sound go
   obtain ⟨log,stop⟩ := Wide.endOf done
   have final : Wide.End words (Edit.replay exactFit.env (exactFit.records 48)) pc t
       (pack 48 1176) := by
     rw [← log,Edit.replay_append]
     exact stop
-  refine ⟨?_,a,b,setup.thenRun one,Mask.afterEdits mask one,two,
-    Mask.afterEdits mask (one.thenRun two),pc,t,w,tail,log,final⟩
-  have run := two.thenRun tail
+  refine ⟨?_,Mask.layout,atSetup,start,a,b,initial,Edit.pureRun setup,mask,one,two,
+    used mask one.run two (by decide +kernel),pc,t,w,tail,
+    used mask (one.run.thenRun two.run) tail (by decide +kernel),log,final⟩
+  have run := two.run.thenRun tail.run
   rw [log] at run
   exact sample _ _ _ _ (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    ⟨pc,t,setup.thenRun (one.thenRun run),final⟩ (by decide) (by decide)
+    ⟨pc,t,initial.run.thenRun ((Edit.pureRun setup).thenRun (one.run.thenRun run)),final⟩ (by decide) (by decide)
 #print axioms twoVisits
 
 theorem overflowRetry : agrees retry 49 1135 47 := by
   apply sample
-  case write => exact Wide.executed (n:=248) (tail:=1) (by decide +kernel)
+  case write => exact Wide.executed (by decide +kernel)
   all_goals decide +kernel
 
 theorem fullBytes : agrees large 48 0xa206d128 48 := by
   apply sample
-  case write => exact Wide.executed (n:=155) (tail:=1) (by decide +kernel)
+  case write => exact Wide.executed (by decide +kernel)
   all_goals decide +kernel
 
 theorem badShape : agrees invalid 4294967295 4294967295 0 := by
   apply sample
-  case write => exact Wide.executed (n:=4) (tail:=1) (by decide +kernel)
+  case write => exact Wide.executed (by decide +kernel)
   all_goals decide +kernel
 #print axioms overflowRetry
 #print axioms fullBytes

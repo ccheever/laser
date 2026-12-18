@@ -286,7 +286,50 @@ fn definition(budget: &mut Budget, m: &IrModule, name: &str) -> Result<String> {
     ))
 }
 
-pub(super) fn input(m: &IrModule, plan: &Plan<'_>, companions: &[&str]) -> Result<String> {
+// @ref LLP 0049.019.005#first-eligible-visit — optional search hints.
+// Serialize names as data. Never splice identifiers into a Lean term.
+fn label_data(plan: &Plan<'_>) -> Result<String> {
+    let names = plan.named_labels();
+    if names.len() > 4096 {
+        return Err("proof input exceeds 4096 named labels".into());
+    }
+    let mut budget = 65536usize;
+    let mut entries = Vec::with_capacity(names.len());
+    for (name, pc) in names {
+        if name.len() > 256 {
+            return Err("proof label exceeds 256 bytes".into());
+        }
+        budget = budget
+            .checked_sub(name.len())
+            .ok_or("proof label names exceed 64 KiB")?;
+        entries.push(format!("({:?}, {pc})", name.as_bytes()));
+    }
+    // A single large literal (even with inline nested lists) can hit
+    // Lean's recursion limit. Give each small group its own declaration.
+    use std::fmt::Write as _;
+    let mut out = String::new();
+    let ty = "List (List Nat × Nat)";
+    let data = if entries.len() <= 64 {
+        format!("[{}]", entries.join(", "))
+    } else {
+        let mut groups = Vec::new();
+        for (id, chunk) in entries.chunks(64).enumerate() {
+            let key = format!("labelGroup{id}");
+            writeln!(out, "private def {key} : {ty} := [{}]", chunk.join(", ")).unwrap();
+            groups.push(key);
+        }
+        format!("List.flatten [{}]", groups.join(", "))
+    };
+    writeln!(out, "def machineLabels : {ty} := {data}").unwrap();
+    Ok(out)
+}
+
+pub(super) fn input(
+    m: &IrModule,
+    plan: &Plan<'_>,
+    companions: &[&str],
+    with_labels: bool,
+) -> Result<String> {
     use std::fmt::Write as _;
     let mut budget = Budget(2048);
     let primary = definition(&mut budget, m, plan.name())?;
@@ -323,6 +366,31 @@ pub(super) fn input(m: &IrModule, plan: &Plan<'_>, companions: &[&str]) -> Resul
         .collect::<Vec<_>>()
         .join(", ");
     writeln!(out, "def companions : List Definition := [{names}]").unwrap();
+    if with_labels {
+        out.push_str(&label_data(plan)?);
+    }
     out.push_str("end Laser.Portable\n");
     Ok(out)
+}
+
+#[test]
+fn proof_label_limits_count_aliases_and_never_truncate() {
+    let emit = |count: usize, width: usize| {
+        let mut text = String::from("machine arm64 f abi align 4:\n\tclobber x0\n\tentry:\n");
+        for n in 0..count {
+            let name = format!("p{n:04}");
+            text.push_str(&format!("\t{name:a<width$}:\n"));
+        }
+        text.push_str("\t\tret\n");
+        label_data(&Plan::parse(&text).unwrap())
+    };
+    assert!(emit(1, 256).is_ok());
+    assert!(emit(1, 257).unwrap_err().contains("256 bytes"));
+    assert!(emit(255, 256).is_ok());
+    assert!(emit(256, 256).unwrap_err().contains("64 KiB"));
+    let full = emit(4095, 5).unwrap();
+    assert_eq!(full.matches("private def labelGroup").count(), 64);
+    assert!(full.contains("List.flatten [labelGroup0, labelGroup1,"));
+    assert!(full.contains(", labelGroup63]"));
+    assert!(emit(4096, 5).unwrap_err().contains("4096 named labels"));
 }

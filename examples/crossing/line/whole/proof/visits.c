@@ -1,9 +1,13 @@
 // @ref LLP 0049.019.005#endpoints-and-a-concrete-execution
+// @ref LLP 0049.019.005#first-eligible-visit
 // Link the four concrete examples with the independently built controls.
 // Only the Lean model checks store order. This checks the observable ABI.
+#ifdef NDEBUG
+#error "The native comparison requires assertions"
+#endif
 #include "api.h"
 ENTRY(spec);
-static void sample(Fit *fit, U used, U capacity, U scale, U limit,
+static void sample(const Arm *a, U used, U capacity, U scale, U limit,
                    int poison, U count, U width) {
     U input[48], before[48], line[54], want[54];
     for (U i = 0; i < 48; ++i) {
@@ -29,18 +33,28 @@ static void sample(Fit *fit, U used, U capacity, U scale, U limit,
         assert(count == UINT32_MAX && width == UINT32_MAX);
     }
     W out = ((W)888 << 32) | 777;
-    U rc = fit((Read){input,48}, (Edit){line + 1,capacity}, used, limit, &out);
+    U rc = a->fit((Read){input,48}, (Edit){line + 1,capacity}, used, limit, &out);
     assert(!rc && (U)out == width && (out >> 32) == count);
     assert(!memcmp(input, before, sizeof input));
     assert(!memcmp(line, want, sizeof line));
+    if (used == 0 && scale == 1) {
+        // Consume the actual fit result, including the exact tie at word 24.
+        for (U x = 299; x <= 301; ++x) {
+            U actual = UINT32_MAX, expected = 0;
+            while (expected < count && want[1 + expected] <= x) ++expected;
+            U status = a->hit((Read){line + 1,capacity}, (U)(out >> 32), x, &actual);
+            assert(!status);
+            assert(actual == expected && !memcmp(line, want, sizeof line));
+        }
+    }
 }
 
 static void cases(const Arm *a) {
-    sample(a->fit, 0, 48, 1, 1176, 0, 48, 1176);
-    sample(a->fit, 0, 48, 0x234567, 0xa206d128, 0, 48, 0xa206d128);
-    sample(a->fit, 2, 52, 1, 1176, 1, 49, 1135);
-    sample(a->fit, 2, 1, 1, 1176, 0, UINT32_MAX, UINT32_MAX);
-    printf("%s passed four cases\n", a->name);
+    sample(a, 0, 48, 1, 1176, 0, 48, 1176);
+    sample(a, 0, 48, 0x234567, 0xa206d128, 0, 48, 0xa206d128);
+    sample(a, 2, 52, 1, 1176, 1, 49, 1135);
+    sample(a, 2, 1, 1, 1176, 0, UINT32_MAX, UINT32_MAX);
+    printf("%s passed four fits and three hit queries\n", a->name);
 }
 int main(void) {
     live();

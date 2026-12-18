@@ -263,6 +263,11 @@ impl<'a> Plan<'a> {
     pub fn align(&self) -> u32 {
         self.body.align
     }
+    // @ref LLP 0049.019.005#first-eligible-visit — expose the existing
+    // post-expansion positions, including aliases, in stable name order.
+    pub fn named_labels(&self) -> impl ExactSizeIterator<Item = (&str, usize)> {
+        self.body.labels.iter().map(|(k, &pc)| (k.as_str(), pc))
+    }
     pub fn labels(&self) -> Vec<usize> {
         let mut pcs = self.body.labels.values().copied().collect::<Vec<_>>();
         pcs.sort_unstable();

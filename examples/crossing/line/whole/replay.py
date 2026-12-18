@@ -118,7 +118,7 @@ def visits(root, laser):
     for fn in OPS:
         query(laser, fn, exe, helpers=True)
     status = run(exe).splitlines()
-    assert status == [a+" passed four cases" for a in ("spec", *ARMS)]
+    assert status == [a+" passed four fits and three hit queries" for a in ("spec", *ARMS)]
     print(*status, sep="\n")
 
 

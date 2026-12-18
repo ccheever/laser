@@ -198,14 +198,21 @@ helper argument at entry, `v[i]` chooses a physical register by
 the current iteration. The ordinary class, overlap and reserved
 register checks apply to each expansion.
 
-Word 16 feeds words 60 through 63. [Mask](proof/Mask.lean) checks
+Use `Lpattern` and `Lbig` to mark the setup span, including
+alignment. The loop uses `Lscatter` and `Ladded` to enclose
+the generated table lookups. [Mask](proof/Mask.lean) checks
 the value and four lookup results on the same execution that
 records memory writes. [Live](../../entry/Live.lean) checks all
 decoded successors to carry a register through a region. Number
 the words before the region 0, the live words 1 and the rest 2.
 A successful path between two words numbered 1 stays live because
 no step can decrease the number. This is a preservation theorem.
-You still need to establish that the path starts and reaches the use.
+[Gate](../../entry/Gate.lean) checks where a path can enter.
+[Origin](proof/Origin.lean) proves that every successful execution
+from entry reaching any point in this loop executes the setup
+and has the expected mask there. This uses the actual setup
+instructions and preserves the surrounding ordered writes.
+It leaves the question of which inputs reach that point open.
 
 [Visit](proof/Visit.lean) supplies two visits on one real execution.
 The first uses an empty write log and the second uses the preceding
@@ -219,6 +226,8 @@ lists assumptions and limits. The four examples cannot establish
 correctness on arbitrary inputs or authorize a production build.
 
 ```sh
+export LASER_LEAN_CHECK="$PWD/lean/LaserCheck/.lake/build/bin/laser-lean-check"
+test -x "$LASER_LEAN_CHECK" || exit 1
 cargo test --offline -p laser-cli --test outcomes inline_operands -- --nocapture
 cargo test --offline -p laser-cli --test outcomes inline_results -- --nocapture
 cargo test --offline -p laser-cli --test outcomes inline_prefix -- --nocapture
@@ -226,6 +235,42 @@ cargo test --offline -p laser-cli --test outcomes two_visits -- --nocapture
 cargo test --offline -p laser-cli --test outcomes inline_flags -- --nocapture
 cargo test --offline -p laser-cli --test outcomes inline_outputs -- --nocapture
 ```
+
+## Follow a label through the actual execution
+
+Add `--with-labels` to `query entry --proof-input --with-source`.
+Use `--require-linked-entries` for claims about a linked image.
+The extra field `machineLabels` lists names as UTF-8 bytes paired
+with zero-based word positions after expansion and alignment.
+Different names can share a position. Export accepts up to 4,096
+names of at most 256 bytes each and 64 KiB of names in total.
+
+For example, in the Lean library for [hit](hit-inline.lsrm),
+with `Laser.Portable`, `Laser.Dispatch` and `ArmBlock.Trace` open,
+name a destination from a generated family.
+
+```lean
+def low := location machineLabels "step[3]"
+def reachesLow := visit words low (fun _ _ _ writes => decide (writes = []))
+```
+
+`location` requires one matching name at a declared position in
+the image. `visit` takes at least one step and finds the next
+occurrence of that **particular** label. To check the first
+dispatch destination, use `seek` with a predicate that accepts
+**every** label and check the name in the postcondition. Otherwise
+a jump to an earlier step could fall through the expected one.
+[Handoff](proof/Handoff.lean) exercises both on a line with
+48 endpoints. The two certificates share [a fixture](proof/Sample.lean).
+They check the two functions separately.
+
+[Trace](../../entry/Trace.lean) counts fetches, including the stop.
+`visit` budgets the number of words plus one. Use `seek` directly
+for a different bound or an immediately eligible stop. Exhaustion,
+an undecodable word and a failed postcondition all fail the check.
+The [tests](proof/visits.rs) change padding, instruction order and
+path lengths without changing the proof. The named positions
+never establish instruction semantics or select a build.
 
 ## Inspect control and results
 
@@ -291,8 +336,9 @@ and check for skip notices. The tests require successful linked
 demand and rejection of unsupported build selection. To repeat
 the six-way comparison with the extracted helpers, run
 `python3 -B "$q/replay.py" "$laser" "$d/helpers" --helpers`
-with a fresh output directory. Run the four concrete proof cases
-against compiled portable K and all six controls with
+with a fresh output directory. Run the four concrete fit cases
+and three searches over the first result against compiled
+portable K and all six controls with
 `python3 -B "$q/replay.py" "$laser" "$d/visits" --visits`.
 This compares final memory and status. The proof separately
 checks the ordered writes. To exchange the addresses of

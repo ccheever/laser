@@ -193,6 +193,7 @@ fn report(args: &[String], json: bool) -> Result<String> {
     let (mut prefix, mut image, mut proof, mut structured) = (None, None, false, false);
     let mut bits = None;
     let mut with_source = false;
+    let mut with_labels = false;
     let mut companions = Vec::new();
     while let Some(opt) = options.next() {
         match opt {
@@ -208,6 +209,7 @@ fn report(args: &[String], json: bool) -> Result<String> {
             }
             "--proof-input" if !proof && !json => proof = true,
             "--with-source" if !with_source => with_source = true,
+            "--with-labels" if !with_labels => with_labels = true,
             "--also-source" => {
                 let name = options
                     .next()
@@ -239,6 +241,9 @@ fn report(args: &[String], json: bool) -> Result<String> {
     }
     if !companions.is_empty() && !with_source {
         return Err("--also-source requires --with-source".into());
+    }
+    if with_labels && !with_source {
+        return Err("--with-labels requires --with-source".into());
     }
     if with_source && !proof {
         return Err("--with-source requires --proof-input".into());
@@ -272,7 +277,7 @@ fn report(args: &[String], json: bool) -> Result<String> {
         .map(|n| super::source::scalar(&m, plan.name()).map(|s| (n, s)))
         .transpose()?;
     let portable = with_source
-        .then(|| super::portable::input(&m, &plan, &companions))
+        .then(|| super::portable::input(&m, &plan, &companions, with_labels))
         .transpose()?;
     let replay = certificate(
         &stage.0,

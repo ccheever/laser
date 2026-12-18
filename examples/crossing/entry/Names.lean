@@ -8,6 +8,18 @@ def unique? : List α → Option α
   | [a] => some a
   | _ => none
 
+-- @ref LLP 0049.019.005#first-eligible-visit
+-- Names suggest where to look. The consumer still has to establish
+-- the meaning of the words there. Aliases at one position are legal.
+abbrev Locations := List (List Nat × Nat)
+def location? (table : Locations) (name : String) : Option Nat := do
+  let pc ← unique? (table.filterMap fun (key,k) => if key = spelling name then some k else none)
+  guard (pc < Laser.Dispatch.words.length ∧ pc ∈ Laser.Dispatch.labels)
+  return pc
+
+abbrev location (table : Locations) (name : String)
+    (ok : (location? table name).isSome := by decide +kernel) := (location? table name).get ok
+
 def companion? (name : String) :=
   unique? (companions.filter fun d => d.name == spelling name)
 
