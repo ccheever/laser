@@ -126,3 +126,88 @@ fn compact_checks_u32_addition_and_keeps_pointer_and_scalar_roles_distinct() {
     assert_ne!(skip, COPY);
     assert!(Region::parse(&m, &skip).is_err());
 }
+
+// @ref LLP 0049.014.001#revision — edits change the question independently
+// on the source, machine, contract and caller sides.
+#[test]
+fn edit_input_retains_all_four_boundaries() {
+    const SLIDE: &str = include_str!("../../../../../examples/crossing/integral/slide.lsrk");
+    const STEPS: &str = include_str!("../../../../../examples/crossing/integral/slide.lsrm");
+    let m = checked(SLIDE);
+    let g = good(&m, STEPS);
+    let body = g.value_input().unwrap();
+    let outer = g.caller_value_input("slide").unwrap();
+    assert!(outer.starts_with(&body));
+    for fragment in [
+        "K.minus ",
+        "K.rem ",
+        "(3, .count 0 4)",
+        "K.store 0 ",
+        "order := [0, 1, 2]",
+        "abbrev ConnectedTo := Connected trial caller",
+    ] {
+        assert!(outer.contains(fragment), "{fragment}");
+    }
+    assert!(!outer.contains("outgoing"));
+    for src in [
+        SLIDE.replace("-%outgoing", "+%outgoing"),
+        SLIDE.replace("requires sums.len%4==0", "requires sums.len%2==0"),
+    ] {
+        assert_ne!(good(&checked(&src), STEPS).value_input().unwrap(), body);
+    }
+    let swapped = SLIDE.replace(
+        "incoming:,outgoing:)",
+        "incoming:outgoing,outgoing:incoming)",
+    );
+    let swapped = checked(&swapped);
+    let other = good(&swapped, STEPS);
+    assert_eq!(other.value_input().unwrap(), body);
+    assert!(
+        other
+            .caller_value_input("slide")
+            .unwrap()
+            .contains("order := [0, 2, 1]")
+    );
+    for g in [
+        STEPS.replace("len(sums,4)", "len(sums,2)"),
+        STEPS.replace("sub v0.4s, v0.4s, v2.4s", "sub v0.4s, v2.4s, v0.4s"),
+    ] {
+        assert_ne!(good(&m, &g).value_input().unwrap(), body);
+    }
+    for src in [
+        SLIDE.replace(
+            "  if sums.len",
+            "  if sums.len!=0: sums[0]=0\n  if sums.len",
+        ),
+        SLIDE.replace("  return advance", "  let got=advance") + "  return got+%1\n",
+        SLIDE.replace("incoming:,outgoing:)", "incoming:,outgoing:incoming)"),
+    ] {
+        let m = checked(&src);
+        assert!(good(&m, STEPS).caller_value_input("slide").is_err());
+    }
+}
+
+#[test]
+fn prefix_scan_preserves_checked_and_wrapping_expressions() {
+    let m = checked(include_str!(
+        "../../../../../examples/crossing/integral/jade/area.lsrk"
+    ));
+    let g = good(
+        &m,
+        include_str!("../../../../../examples/crossing/integral/jade/tree.lsrm"),
+    );
+    let unit = g.caller_value_input("extend").unwrap();
+    for piece in [
+        "K.loop (K.conj",
+        "K.sub (K.len",
+        "K.check [(K.le",
+        "K.add (K.get",
+        "K.mul (K.len",
+        "K.times (K.len",
+        "K.disj (K.disj",
+        "K.shr (K.get",
+    ] {
+        assert!(unit.contains(piece), "{piece}");
+    }
+    assert!(g.caller_value_input("construct").is_err());
+}

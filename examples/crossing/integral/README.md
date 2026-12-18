@@ -97,3 +97,7 @@ changes one add to subtract for proof checking only. Examine
 `post/jade/Table.log` and `post/jade/Changed.log`. These lemmas
 cover the arithmetic on complete groups with abstract loads
 and stores. They do not authorize selecting a region.
+
+For full caller, source and direct-body proofs of the sliding
+window and the 40-word single-row scan, see the separate
+[edit outcome replay](outcomes/README.md).

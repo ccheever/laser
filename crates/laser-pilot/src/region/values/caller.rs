@@ -107,6 +107,9 @@ fn prefix(stmts: &[IrStmt]) -> Result<Vec<String>> {
 impl Region<'_> {
     /// The complete body input is a prefix of the caller question.
     pub fn caller_value_input(&self, name: &str) -> Result<String> {
+        if self.function.ret_ty == U32 {
+            return self.edit_caller(name);
+        }
         let (f, params) = self.caller(name)?;
         signature(f)?;
         let [root, rest @ ..] = params.as_slice() else {

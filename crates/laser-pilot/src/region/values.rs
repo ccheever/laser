@@ -1,6 +1,7 @@
 //! @ref LLP 0049.002#revision — quote checked IR and numeric direct
 //! words together. The result is a question, never an approval.
 mod caller;
+mod edits;
 use super::{Region, Result, Source, Width};
 use laser_ir::{IrFunction, IrStmt, PureExpr, ScalarTy, Ty};
 use laser_syntax::{BinOp, ParamMode};
@@ -200,6 +201,9 @@ impl Region<'_> {
     /// Standalone Lean input. No source names, text or author tactics are
     /// interpolated. An unsupported machine word makes both claims false.
     pub fn value_input(&self) -> Result<String> {
+        if self.function.ret_ty == U32 {
+            return self.edit_input();
+        }
         signature(self.function)?;
         let &[(out, Width::X)] = self.outputs.as_slice() else {
             return Err("value input requires one X result".into());
