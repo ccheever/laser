@@ -1,0 +1,15 @@
+  intro x y hx hy
+  obtain ⟨a,b,c,rfl⟩ : ∃ a b c, x = [a,b,c] := by
+    match x with
+    | [a,b,c] => exact ⟨a,b,c,rfl⟩
+    | [] | [_] | [_,_] | _::_::_::_::_ => simp at hx
+  obtain ⟨u,v,w,rfl⟩ : ∃ a b c, y = [a,b,c] := by
+    match y with
+    | [a,b,c] => exact ⟨a,b,c,rfl⟩
+    | [] | [_] | [_,_] | _::_::_::_::_ => simp at hy
+  change some (product a u + (product b v + product c w)) = _
+  simp [dot]
+
+-- This provider really differs outside the domain of the head slot.
+example : (Open.M_client.F_score.actual (applyBlock portable) 1).site0 [] [] = none := by rfl
+example : closed (applyBlock portable) 1 [] [] = some 0 := by rfl

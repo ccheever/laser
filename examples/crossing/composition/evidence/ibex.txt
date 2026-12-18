@@ -1,0 +1,5 @@
+ibex open 4.443s
+entry.score ['words.length', 'words.length']
+words.total ['words.count']
+words.length ['words.count']
+ibex client proved 1.935s

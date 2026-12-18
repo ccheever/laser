@@ -274,6 +274,7 @@ pub(super) fn build(
             &modules,
             names,
             settings.model_eq,
+            settings.open_calls,
             packets,
             &graph,
             frozen,

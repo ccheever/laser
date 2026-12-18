@@ -1,0 +1,24 @@
+
+-- @ref LLP 0049.017.000#revision — simpler handwritten binding control.
+namespace Laser.Machine.Caller.AliasControl
+
+abbrev Words := List (BitVec 32)
+abbrev Worker := Words → Words → Option Word
+
+def mirror (h r : Worker) (x y : Words) : Option Word := do
+  requireTrue (decide (x.length < 2^32))
+  requireTrue (decide (y.length < 2^32))
+  requireTrue (decide (x.length = y.length))
+  requireTrue (decide ((← modulo x.length 3) = 0))
+  if decide (x.length < 3) then pure 0
+  else
+    let peer ← first32 y x.length
+    let p ← h (← first32 x 3) (← first32 peer 3)
+    let q ← r (← suffix32 x 3) (← suffix32 peer 3)
+    pure (p * 4 + q)
+
+theorem close (run : Dispatch) (fuel : Nat) :
+    entry0 run fuel = mirror (entry1 run fuel) (entry1 run fuel) := by rfl
+
+#print axioms close
+end Laser.Machine.Caller.AliasControl

@@ -1,0 +1,189 @@
+
+-- @ref LLP 0049.017.003#revision — no reduction recognizer or loop hint.
+namespace Laser.Machine.Caller.Triples
+open Open.M_patch.F_plain
+abbrev W := BitVec 32
+abbrev Words := List W
+abbrev Worker := Words → Words → Option Word
+
+def product (x y : W) : Word := BitVec.ofNat 64 x.toNat * BitVec.ofNat 64 y.toNat
+
+def dot : Words → Words → Word
+  | x::xs, y::ys => product x y + dot xs ys
+  | _, _ => 0
+
+def mul : Calls := ⟨fun x y => some (x*y)⟩
+
+theorem selected_mul (fuel : Nat) : actual (applyBlock machine) fuel = mul := by
+  rw [dispatch_eq]
+  rfl
+
+theorem reduction (x y : Words) (eq : x.length = y.length) (fuel i : Nat) (sum : Word)
+    (start : i ≤ x.length) (enough : x.length - i < fuel) :
+    iterate (invoke_turn0 mul fuel x y) fuel (sum, i) =
+      some (sum + dot (x.drop i) (y.drop i), x.length) := by
+  induction fuel generalizing i sum with
+  | zero => omega
+  | succ n ih =>
+    by_cases more : i < x.length
+    · have next : i < y.length := by omega
+      rw [iterate]
+      simp only [invoke_turn0, more, decide_true, ite_true, List.getElem?_eq_getElem more,
+        List.getElem?_eq_getElem next, Option.map_some, mul, Option.bind_eq_bind, Option.bind_some,
+        pure]
+      rw [List.drop_eq_getElem_cons more, List.drop_eq_getElem_cons next, dot]
+      rw [← BitVec.add_assoc]
+      exact ih (i+1) (sum+product x[i] y[i]) (by omega) (by omega)
+    · have h : i = x.length := by omega
+      simp [iterate, invoke_turn0, h, dot]
+
+def Valid (x y : Words) : Prop :=
+  x.length < 2^32 ∧ x.length = y.length ∧ x.length % 3 = 0
+
+def Actual (fuel : Nat) := closed (applyBlock machine) fuel
+
+theorem worker (fuel : Nat) (x y : Words) (ok : Valid x y) (enough : x.length < fuel) :
+    Actual fuel x y = some (dot x y) := by
+  rcases ok with ⟨bound, eq, residue⟩
+  have bound' : y.length < 2^32 := by omega
+  have runs := reduction x y eq fuel 0 0 (by omega) (by omega)
+  simp at runs
+  unfold Actual
+  rw [binding, selected_mul]
+  simp [invoke, requireTrue, modulo, runs, bound', eq, show y.length % 3 = 0 by omega]
+
+-- The observation on a whole record has no reference to the K guard
+-- sequence, truncation of the peer, temporaries or generated workers.
+theorem wiring (h r : Worker) (fuel : Nat) (x y : Words) (ok : Valid x y)
+    (ax : 3 ≤ x.length) :
+    Open.M_client.F_score.invoke ⟨h,r⟩ fuel x y =
+      (do
+        let p ← h (x.take 3) (y.take 3)
+        let q ← r (x.drop 3) (y.drop 3)
+        pure (p * 4 + q)) := by
+  rcases ok with ⟨bound, eq, residue⟩
+  have by' : 3 ≤ y.length := by omega
+  have bound' : y.length < 2^32 := by omega
+  simp [Open.M_client.F_score.invoke, requireTrue, first32, suffix32, modulo, eq, bound',
+    show y.length % 3 = 0 by omega, Nat.not_lt.mpr by', by']
+
+theorem invalid (h r : Worker) (fuel : Nat) (x y : Words) (bad : ¬ Valid x y) :
+    Open.M_client.F_score.invoke ⟨h,r⟩ fuel x y = none := by
+  unfold Valid at bad
+  by_cases hx : x.length < 2^32
+  · by_cases hy : y.length < 2^32
+    · by_cases he : x.length = y.length
+      · have rem : y.length % 3 ≠ 0 := by omega
+        simp [Open.M_client.F_score.invoke, requireTrue, modulo, he, hy, rem]
+      · simp [Open.M_client.F_score.invoke, requireTrue, hx, hy, he]
+    · simp [Open.M_client.F_score.invoke, requireTrue, hx, hy]
+  · simp [Open.M_client.F_score.invoke, requireTrue, hx]
+
+def score (x y : Words) :=
+  dot (x.take 3) (y.take 3) * 4 + dot (x.drop 3) (y.drop 3)
+
+def Head (h : Worker) : Prop :=
+  ∀ x y, x.length = 3 → y.length = 3 → h x y = some (dot x y)
+def Tail (fuel : Nat) (r : Worker) : Prop :=
+  ∀ x y, Valid x y → x.length < fuel → r x y = some (dot x y)
+
+theorem consumer (h r : Worker) (fuel : Nat) (hh : Head h) (hr : Tail fuel r)
+    (x y : Words) (ok : Valid x y) (enough : x.length - 3 < fuel) :
+    Open.M_client.F_score.invoke ⟨h,r⟩ fuel x y = some (score x y) := by
+  have bound := ok.1
+  have eq := ok.2.1
+  have residue := ok.2.2
+  by_cases small : x.length < 3
+  · have hx : x = [] := List.eq_nil_of_length_eq_zero (by omega)
+    have hy : y = [] := List.eq_nil_of_length_eq_zero (by omega)
+    subst x y
+    rfl
+  have ax : 3 ≤ x.length := by omega
+  have by' : 3 ≤ y.length := by omega
+  have p := hh (x.take 3) (y.take 3) (by simp [ax]) (by simp [by'])
+  have q := hr (x.drop 3) (y.drop 3)
+    (by simp only [Valid, List.length_drop]; omega) (by simpa)
+  rw [wiring h r fuel x y ok ax, p, q]
+  rfl
+
+
+-- Binding uses only the declared domain. A relay contributes two
+-- extra representation guards. The visible application needs no edits.
+def relay (fuel : Nat) (x y : Words) : Option Word := do
+  requireTrue (decide (x.length < 2^32))
+  requireTrue (decide (y.length < 2^32))
+  let v ← Actual fuel x y
+  pure v
+
+theorem relayed (fuel : Nat) : Tail fuel (relay fuel) := by
+  intro x y ok enough
+  have hx := ok.1
+  have hy : y.length < 2^32 := by rw [← ok.2.1]; exact hx
+  simp [relay, hx, hy, requireTrue, worker fuel x y ok enough]
+
+theorem tail_binding (fuel : Nat) :
+    Tail fuel (Open.M_client.F_score.actual (applyBlock machine) fuel).site1 := by
+  first | exact worker fuel | exact relayed fuel
+
+theorem head_binding (fuel : Nat) (_h : 3 < fuel) :
+    Head (Open.M_client.F_score.actual (applyBlock machine) fuel).site0 := by
+  intro x y hx hy
+  have ok : Valid x y := by unfold Valid; omega
+  have enough : x.length < fuel := by omega
+  first | exact worker fuel x y ok enough | exact relayed fuel x y ok enough
+
+theorem correct (fuel : Nat) (x y : Words) (ok : Valid x y)
+    (h : 3 < fuel) (k : x.length - 3 < fuel) :
+    Open.M_client.F_score.closed (applyBlock machine) fuel x y = some (score x y) := by
+  rw [Open.M_client.F_score.binding]
+  exact consumer _ (Open.M_client.F_score.actual (applyBlock machine) fuel).site1 fuel (head_binding fuel h)
+    (tail_binding fuel) x y ok k
+
+theorem partition (x y : Words) (n : Nat) :
+    dot x y = dot (x.take n) (y.take n) + dot (x.drop n) (y.drop n) := by
+  induction n generalizing x y with
+  | zero => simp [dot]
+  | succ i ih =>
+    cases x <;> cases y <;> simp [dot]
+    rw [ih _ _, BitVec.add_assoc]
+
+theorem schedule (x y : Words) : score x y = dot (x.take 3) (y.take 3) * 3 + dot x y := by
+  unfold score
+  rw [partition x y 3, ← BitVec.add_assoc]
+  generalize dot (x.take 3) (y.take 3) = a
+  have h : a * 4 = a * 3 + a := by
+    rw [show (4 : Word) = 3 + 1 from rfl, BitVec.mul_add]
+    simp
+  rw [h]
+
+-- A narrower observation of the separate head is usable at weight
+-- four alone. A different consumer must discharge its own law.
+theorem hidden (a : Word) : (a + 0x4000000000000000) * 4 = a * 4 := by
+  rw [BitVec.add_mul, show (0x4000000000000000 : Word) * 4 = 0 by decide]
+  simp
+
+example : (0x4000000000000000 : Word) * 3 ≠ 0 := by decide
+example : dot [65536] [65536] ≠ 0 := by decide
+example : score [1,2,3] [1,2,3] ≠ 3 * 14 := by decide
+example : score [1,2,3,1,1,1] [1,2,3,1,1,1] ≠ 4 * 14 + 6 := by decide
+example : ([1,2] : List Nat).foldl (fun a b => 2*a+b) 0 ≠
+    [2,1].foldl (fun a b => 2*a+b) 0 := by decide
+
+def six : Words := [1,2,3,4,5,6]
+example : Open.M_client.F_score.invoke ⟨fun _ _ => some 1, fun _ _ => some 2⟩ 0 six six =
+    some 6 := by decide
+example : Open.M_client.F_score.invoke ⟨fun _ _ => none, fun _ _ => some 2⟩ 0 six six =
+    none := by decide
+example : Open.M_client.F_score.invoke ⟨fun _ _ => some 1, fun _ _ => none⟩ 0 six six =
+    none := by decide
+
+-- At fuel four both three-word calls fit, the six-word call does not.
+example : Open.M_client.F_score.closed (applyBlock portable) 4 six six = some 133 := by rfl
+example : closed (applyBlock portable) 4 six six = none := by rfl
+
+#print axioms wiring
+#print axioms invalid
+#print axioms hidden
+#print axioms correct
+#print axioms schedule
+end Laser.Machine.Caller.Triples

@@ -1,0 +1,27 @@
+
+-- @ref LLP 0049.017.000#revision — appended to the generic Paired definitions.
+theorem split_wiring (h r : Worker) (fuel : Nat) :
+    Open.M_pixels.F_split.invoke ⟨h,r⟩ fuel = client true 4 h r (· + ·) := by rfl
+
+theorem replace_split (h r spec : Worker) (fuel : Nat)
+    (hh : Implements 4 h spec) (hr : Implements 4 r spec) :
+    Open.M_pixels.F_split.invoke ⟨h,r⟩ fuel = client false 4 spec spec (· + ·) := by
+  rw [split_wiring]
+  exact replaceWorkers (by decide) hh hr _ _
+
+-- Identical callee aliases cannot detect this swap, even in the inner
+-- loop. These distinguishing providers add one then double, twice.
+def probe : Open.M_tile.F_scan.Calls where
+  site0 := fun _ _ => none
+  site1 := fun a b c d _ _ => some (a+1,b,c,d)
+  site2 := fun a b c d _ _ => some (a+a,b,c,d)
+  site3 := fun a _ _ _ => some a
+  site4 := fun _ _ => none
+
+def zeros : List Word := List.replicate 32 0
+example : Open.M_tile.F_scan.invoke probe 3 zeros zeros = some 6 := by rfl
+example : Open.M_tile.F_scan.invoke probe 2 zeros zeros = none := by rfl
+
+#print axioms split_wiring
+#print axioms replace_split
+end Laser.Machine.Caller.Paired

@@ -8,6 +8,7 @@ use std::fmt::Write;
 
 mod body;
 mod compare;
+mod context;
 mod fixed;
 mod fold;
 mod observation;
@@ -29,6 +30,12 @@ const PIN: &str = include_str!("../../../../lean/LaserCheck/lean-toolchain");
 type Result<T> = std::result::Result<T, String>;
 const WORD: Ty = Ty::Scalar(ScalarTy::U64);
 const INDEX: Ty = Ty::Scalar(ScalarTy::U32);
+// @ref LLP 0049.017.000#revision — keep input width distinct from
+// the accumulator. These are ordinary model arguments, never packets.
+const VIEW32: Ty = Ty::Slice {
+    elem: ScalarTy::U32,
+    writable: false,
+};
 const VIEW: Ty = Ty::Slice {
     elem: ScalarTy::U64,
     writable: false,
@@ -100,6 +107,7 @@ fn shape(m: &IrModule, t: Ty) -> Result<String> {
         WORD => Ok("Word".into()),
         INDEX => Ok("Nat".into()),
         VIEW => Ok("List Word".into()),
+        VIEW32 => Ok("List (BitVec 32)".into()),
         Ty::Scalar(ScalarTy::Bool) => Ok("Bool".into()),
         Ty::Record(id) => {
             let fields = &m.record(id).fields;
@@ -142,6 +150,8 @@ struct Export<'a> {
     active: BTreeSet<(usize, u32)>,
     done: BTreeMap<(usize, u32), Used>,
     used: Used,
+    opening: Option<Vec<context::Slot>>,
+    has_view32: bool,
     script: String,
 }
 
@@ -162,6 +172,9 @@ impl<'a> Export<'a> {
             self.used.include(used);
             return Ok(name);
         }
+        if self.opening.is_some() {
+            return Err("open caller reached an unmodeled dependency".into());
+        }
         if !self.active.insert(key) {
             return Err("recursive caller".into());
         }
@@ -171,13 +184,19 @@ impl<'a> Export<'a> {
             || f.facets.fail_sum.is_some()
             || f.params.iter().any(|p| {
                 let d = &f.locals[p.0 as usize];
-                d.mode != ParamMode::In || d.is_project || !matches!(d.ty, WORD | VIEW | INDEX)
+                d.mode != ParamMode::In
+                    || d.is_project
+                    || !matches!(d.ty, WORD | VIEW | VIEW32 | INDEX)
             })
         {
             return Err(format!(
                 "unsupported signature or contracts for {}.{}",
                 m.name, f.name
             ));
+        }
+        if !self.has_view32 && f.params.iter().any(|p| f.locals[p.0 as usize].ty == VIEW32) {
+            self.script.push_str(include_str!("caller/views32.lean"));
+            self.has_view32 = true;
         }
         // Save the parent's dependencies while visiting this function.
         let parent = std::mem::take(&mut self.used);
@@ -260,6 +279,7 @@ pub(super) struct Model {
 
 struct Equations {
     model: Model,
+    has_view32: bool,
     signatures: BTreeMap<String, compare::Root>,
 }
 
@@ -270,6 +290,8 @@ fn equations(
     graph: &str,
     side: Side,
     schedule: Option<&schedule::LoopSchedule>,
+    open_calls: bool,
+    shared_view32: bool,
 ) -> Result<Equations> {
     let (mut script, table, mut bindings) = providers::compose(units, packets, side)?;
     writeln!(script, "\n-- Graph BLAKE3 {graph}").unwrap();
@@ -296,6 +318,8 @@ fn equations(
         active: BTreeSet::new(),
         done: BTreeMap::new(),
         used: Used::default(),
+        opening: None,
+        has_view32: shared_view32,
         script,
     };
     let mut roots = vec![];
@@ -398,11 +422,16 @@ fn equations(
                 &mut reports,
             )?;
         }
+        let context = if open_calls {
+            context::emit(&mut ex, index, f, i, scope, &mut reports)?
+        } else {
+            String::new()
+        };
         let public = alias
             .map(|a| format!(r#","public":{}"#, jstr(&a)))
             .unwrap_or_default();
         roots.push(format!(
-            r#"{{"name":{},"id":{},"entry":"{entry}","body":"{scope}{target}","packets":{used:?}{public}}}"#,
+            r#"{{"name":{},"id":{},"entry":"{entry}","body":"{scope}{target}","packets":{used:?}{public}{context}}}"#,
             jstr(name),
             f.id.0
         ));
@@ -425,6 +454,7 @@ fn equations(
     }
     ex.script.push_str("end Laser.Machine.Caller\n");
     Ok(Equations {
+        has_view32: ex.has_view32,
         signatures,
         model: Model {
             script: ex.script,

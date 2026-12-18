@@ -1,0 +1,18 @@
+// @ref LLP 0049.017.002#revision — report the changed prefix on both exits.
+fn change(edit xs:Slice[u64], limit:u32)->u32:
+  facets no_gc, fuel
+  certify no_alloc
+  for i in 0..<xs.len:
+    if i==limit: return i
+    xs[i]=xs[i]+%1
+  return xs.len
+
+pub fn attempt(edit data:Slice[u64], cut:u32, limit:u32)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if cut>data.len: return 0
+  let n=change(edit xs:data.take_mut(cut),limit:)
+  var result=as_u64(n)
+  if cut<data.len: result=result+%data[cut]
+  if data.len>0: result=result+%data[0]
+  return result

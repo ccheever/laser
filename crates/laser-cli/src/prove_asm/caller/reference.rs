@@ -61,8 +61,17 @@ pub(in crate::prove_asm) fn reference(
         }
     }
     let source = digest("laser-model-sources-v1", sources);
-    let equations = equations(units, names, packets, &source, Side::Frozen, None)
-        .map_err(|e| format!("--model-reference: {e}"))?;
+    let equations = equations(
+        units,
+        names,
+        packets,
+        &source,
+        Side::Frozen,
+        None,
+        false,
+        false,
+    )
+    .map_err(|e| format!("--model-reference: {e}"))?;
     // Include ordered roots, actual equations, packets and common library.
     // Deliberately exclude the candidate, invocation paths and native flags.
     let m = &equations.model;
@@ -94,6 +103,7 @@ pub(in crate::prove_asm) fn export(
     units: &[BoundModule<'_>],
     names: &str,
     comparisons: Option<&str>,
+    open_calls: bool,
     packets: Vec<Packets>,
     graph: &str,
     frozen: Option<(Reference, f64)>,
@@ -106,14 +116,28 @@ pub(in crate::prove_asm) fn export(
     } else {
         Side::Solo
     };
+    // A reference and a live graph in the same file share their view
+    // operations. A pre-existing u64-only reference keeps its exact pin.
+    let shared_view32 = frozen.as_ref().is_some_and(|(r, _)| r.equations.has_view32);
     let Equations {
         mut model,
         mut signatures,
-    } = equations(units, names, packets, graph, side, schedule)?;
+        ..
+    } = equations(
+        units,
+        names,
+        packets,
+        graph,
+        side,
+        schedule,
+        open_calls,
+        shared_view32,
+    )?;
     if let Some((old, ms)) = frozen {
         let Equations {
             model: base,
             signatures: reference,
+            ..
         } = old.equations;
         if comparisons.is_none() {
             return Err("--model-reference requires --require-model-eq".into());

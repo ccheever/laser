@@ -28,6 +28,7 @@ pub(crate) fn validate_experiment(args: &[String], flag: &str) -> Result<(), Str
                 "--storage"
             }
             "--value-calls" | "--group-no-builtins" if matches!(flag, "--prove-asm" | "--portable-blocks") => a.as_str(),
+            "--open-calls" if flag == "--prove-asm" => a.as_str(),
             "--model-reference" if flag == "--prove-asm" => {
                 it.next().filter(|s| !s.starts_with('-') && s.ends_with(".lsrk") && Path::new(s).is_file())
                     .ok_or("--model-reference expects a K entry file")?;

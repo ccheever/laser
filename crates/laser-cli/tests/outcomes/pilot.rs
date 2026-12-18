@@ -95,3 +95,42 @@ fn pilot_allowance_resets_for_every_test_and_rejects_invalid_limits() {
             .contains("laser test")
     );
 }
+
+// @ref LLP 0049.017.000#revision — independent of the generated equations.
+#[test]
+fn open_calls_score_contract_and_overflow() {
+    use laser_ir::load_k_selection;
+    use laser_pilot::{ExecOutcome, PilotState, PilotTrap, Val};
+    let t = Trial::new("pilot-triples");
+    t.write(
+        "patch.lsrk",
+        include_str!("../../../../examples/crossing/triples/ochre/selected/patch.lsrk"),
+    );
+    t.write(
+        "client.lsrk",
+        include_str!("../../../../examples/crossing/triples/ochre/selected/client.lsrk"),
+    );
+    let (p, _) = load_k_selection(&t.0.join("client.lsrk")).unwrap();
+    assert!(!p.has_errors());
+    let root = p.modules.last().unwrap();
+    for n in 0..=24 {
+        let x = vec![u32::MAX; n];
+        for m in 0..=24 {
+            let y = (0..m).map(|i| u32::MAX - i as u32).collect::<Vec<_>>();
+            let slice = |v: &[u32]| Val::Slice(v.iter().map(|&i| Val::Int(i as i128)).collect());
+            let result = PilotState::new_program(root, &p.modules, 10000)
+                .eval_fn("score", &mut [slice(&x), slice(&y)]);
+            if n != m || n % 3 != 0 {
+                assert!(matches!(
+                    result,
+                    ExecOutcome::Trap(PilotTrap::ContractViolation { .. })
+                ));
+            } else {
+                let sum = (0..n)
+                    .map(|i| x[i] as u128 * y[i] as u128 * if i < 3 { 4 } else { 1 })
+                    .sum::<u128>() as u64;
+                assert_eq!(result, ExecOutcome::Return(Val::Int(sum as i128)));
+            }
+        }
+    }
+}

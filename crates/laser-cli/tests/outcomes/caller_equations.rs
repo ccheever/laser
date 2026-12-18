@@ -130,7 +130,7 @@ fn missing_or_unsupported_caller_does_not_publish() {
     assert!(msg.contains("--emit-caller"), "{msg}");
     t.write(
         "entry.lsrk",
-        &ROOT.replace("return paired(data:)", "return paired(data:)*%2"),
+        &ROOT.replace("return paired(data:)", "return paired(data:)-%2"),
     );
     let msg = build(&t, "fail", FLAGS);
     assert!(msg.contains("unsupported caller arithmetic"), "{msg}");

@@ -1,0 +1,9 @@
+fn triple(a:Slice[u32], b:Slice[u32])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  requires a.len==3
+  requires b.len==3
+  let x=as_u64(a[0])*%as_u64(b[0])
+  let y=as_u64(a[1])*%as_u64(b[1])
+  let z=as_u64(a[2])*%as_u64(b[2])
+  return x+%(y+%z)

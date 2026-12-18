@@ -66,7 +66,7 @@ fn frozen_identity_and_public_names_survive_reordering() {
     let mut flags = FLAGS.to_vec();
     flags[4] = "entry.apply,ref.entry.apply,ref.twice,ref.ref.twice";
     flags[6] = "ref.twice=ref.ref.twice,entry.apply=ref.entry.apply";
-    flags.extend(["--require-model-reference-id", pin]);
+    flags.extend(["--require-model-reference-id", pin, "--open-calls"]);
     fs::rename(t.0.join("old"), t.0.join("moved")).unwrap();
     flags[2] = "moved/entry.lsrk";
     t.write(
@@ -75,6 +75,9 @@ fn frozen_identity_and_public_names_survive_reordering() {
     );
     let proof2 = build(&t, "two", &flags);
     assert_eq!(id(&proof2), pin);
+    assert!(proof2.contains("Live.Open.M_entry.F_apply"));
+    assert!(fs::read_to_string(t.0.join("two/caller.lean"))
+        .unwrap().contains("Live.Open.M_ref.F_twice.binding"));
     assert!(proof2.contains(r#""pinned":true"#));
     flags[4] = "ref.ref.twice,ref.entry.apply,ref.twice,entry.apply";
     assert!(build(&t, "fail", &flags).contains("reference-id mismatch"));

@@ -1,0 +1,22 @@
+rgb base 1.963s
+rgb closed 3.929s
+rgb open 4.193s
+client.score ['patch.plain', 'patch.plain']
+patch.plain ['patch.product']
+rgb fc989a30e16181fc66aa41073b8299eb8b345d053a162a422d892311719d0069 archive and masks agree
+narrow open 3.746s
+client.score ['client.triple', 'patch.plain']
+patch.plain ['patch.product']
+local open 4.038s
+client.score ['client.forward', 'client.forward']
+patch.plain ['patch.product']
+relay open 4.006s
+patch.plain ['patch.product']
+client.score ['via.forward', 'via.forward']
+via.forward ['patch.plain']
+bitmap base 3.014s
+bitmap closed 5.488s
+bitmap open 5.549s
+pixels.split ['tile.scan', 'tile.scan']
+tile.scan ['tile.odd', 'tile.pair', 'tile.pair', 'tile.total', 'tile.odd']
+bitmap d3e51a71757a99ed045e24109546e78712eea3cb7a7ccfb05af3be5b8ebc4215 archive and masks agree

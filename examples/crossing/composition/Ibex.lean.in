@@ -1,0 +1,29 @@
+
+-- @ref LLP 0049.017.000#revision — use two abstract calls or one
+-- two-step traversal of exactly two four-word Ibex sets.
+namespace Laser.Machine.Caller.Ibex
+open Open
+abbrev Count := List Word → Option Word
+
+theorem same (f : Count) (xs : List Word) (n : xs.length = 8) (fuel : Nat) :
+    M_entry.F_score.invoke ⟨M_words.F_length.invoke ⟨f⟩ fuel,
+        M_words.F_length.invoke ⟨f⟩ fuel⟩ fuel xs 0 =
+      M_words.F_total.invoke ⟨f⟩ (fuel+3) xs := by
+  simp [M_entry.F_score.invoke, M_words.F_length.invoke, M_words.F_total.invoke,
+    iterate, M_words.F_total.invoke_turn0, n, requireTrue, minus, suffix]
+  cases f xs <;> simp
+  cases f (xs.drop 4) <;> simp
+
+theorem selected (xs : List Word) (n : xs.length = 8) (fuel : Nat) :
+    M_entry.F_score.closed (applyBlock machine) fuel xs 0 =
+      M_words.F_total.closed (applyBlock portable) (fuel+3) xs := by
+  rw [dispatch_eq, M_entry.F_score.binding, M_words.F_total.binding]
+  have len := M_words.F_length.binding (applyBlock portable) fuel
+  change M_entry.F_score.invoke ⟨M_words.F_length.closed (applyBlock portable) fuel,
+    M_words.F_length.closed (applyBlock portable) fuel⟩ fuel xs 0 = _
+  rw [len]
+  exact same (M_words.F_length.actual (applyBlock portable) fuel).site0 xs n fuel
+
+#print axioms same
+#print axioms selected
+end Laser.Machine.Caller.Ibex

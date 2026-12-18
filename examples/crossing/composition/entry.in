@@ -1,0 +1,8 @@
+from "words.lsrk" import length
+
+pub fn score(data:Slice[u64], bias:u64)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  let first=length(data:)
+  let second=length(data:data.tail(4))
+  return (first+%second)+%bias

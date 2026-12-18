@@ -102,6 +102,13 @@ fn main() {
         eprintln!("--model-reference requires build --prove-asm --emit-caller --require-model-eq");
         process::exit(2);
     }
+    if options.iter().any(|s| s.starts_with("--open-calls"))
+        && (args[0] != "build" || !["--prove-asm", "--emit-caller", "--open-calls"]
+            .iter().all(|flag| options.iter().any(|s| s == flag)))
+    {
+        eprintln!("--open-calls requires build --prove-asm --emit-caller");
+        process::exit(2);
+    }
     if options.iter().any(|s| s.starts_with("--require-model-eq"))
         && (args[0] != "build" || !options.iter().any(|s| s == "--prove-asm")
             || !options.iter().any(|s| s == "--emit-caller"))
@@ -298,7 +305,7 @@ fn print_help() {
            laser build <file.lsrk> --release --emit-object-listing <new-dir> [--lean|--tier1-only] [--static-lib <lib.a>] [--emit-abi <dir>] [--json] (standalone native, requires llvm-objdump)\n\
            laser build <file.lsrk> --release --prefix-output <function> [--guard-ranges] [--inline-records] --emit-abi <dir> [--static-lib <lib.a>] [--json] (experimental checked output, Lean required)\n\
            laser build <file.lsrk> --release --inline-record <function> [--asm|--check-asm] --emit-abi <dir> [--static-lib <lib.a>] [--json] (experimental record hint)\n\
-           laser build <file.lsrk> --release (--prove-asm [--asm-only NAME[,NAME...] | --asm-for PUBLIC_OPERATION] [--emit-caller MODULE.FN[,MODULE.FN...] [--fixed-view MODULE.FN=N[,...]] [--require-model-eq A=B[,C=D...] [--model-reference FILE.lsrk [--require-model-reference-id HEX]]]] [--require-loop-words CALLER=PROVIDER[+PROVIDER...][@N|@inner:N] [--unroll-loop MODULE.FN=WIDTH[+ACC] [--require-linked-fold zero=IMAGE|raw=IMAGE]]] | --portable-blocks) [--codegen-group MODULE,MODULE... [--group-no-builtins] [--inline-edge CALLER=CALLEE[,...] | --inline-edge value:CALLER=value:CALLEE[,...]]] [--value-result MODULE.FN[,MODULE.FN...] [--value-calls]] [--require-object-leaf MODULE.FN[,MODULE.FN...]] [--require-linked-entries IMAGE [--require-linked-call MODULE.FN=SYMBOL[,...]]] [--storage sibling.lsrk] [--inline-record <function>] --emit-abi <new-dir> --static-lib <new-dir/libNAME.a> [--json] (experimental Lean model, native Arm64)\n\
+           laser build <file.lsrk> --release (--prove-asm [--asm-only NAME[,NAME...] | --asm-for PUBLIC_OPERATION] [--emit-caller MODULE.FN[,MODULE.FN...] [--open-calls] [--fixed-view MODULE.FN=N[,...]] [--require-model-eq A=B[,C=D...] [--model-reference FILE.lsrk [--require-model-reference-id HEX]]]] [--require-loop-words CALLER=PROVIDER[+PROVIDER...][@N|@inner:N] [--unroll-loop MODULE.FN=WIDTH[+ACC] [--require-linked-fold zero=IMAGE|raw=IMAGE]]] | --portable-blocks) [--codegen-group MODULE,MODULE... [--group-no-builtins] [--inline-edge CALLER=CALLEE[,...] | --inline-edge value:CALLER=value:CALLEE[,...]]] [--value-result MODULE.FN[,MODULE.FN...] [--value-calls]] [--require-object-leaf MODULE.FN[,MODULE.FN...]] [--require-linked-entries IMAGE [--require-linked-call MODULE.FN=SYMBOL[,...]]] [--storage sibling.lsrk] [--inline-record <function>] --emit-abi <new-dir> --static-lib <new-dir/libNAME.a> [--json] (experimental Lean model, native Arm64)\n\
            laser build <entry.lsrk> --release --inline-record <import> --emit-abi <new-dir> --static-lib <new-dir/libNAME.a> [--lean] [--json] (experimental checked import)\n\
            laser build <file.lsrk> --release --inline-records --emit-abi <dir> [--static-lib <lib.a>] [--json] (experimental private loop hints, Lean required)\n\
            laser build <file.lsrk> --release --thin-lto --emit-abi <new-dir> --static-lib <new-dir/libNAME.a> [--symbol-prefix <pfx>] [--json] (experimental, requires llvm-ar and an LTO linker)\n\

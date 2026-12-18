@@ -38,6 +38,12 @@ impl Code {
         match e {
             E::Local(id, _, _) => self.read(*id),
             E::Int(n, t @ (WORD | INDEX), _) if *n >= 0 => Ok(format!("({n} : {})", shape(m, *t)?)),
+            E::Cast {
+                expr,
+                to: ScalarTy::U64,
+                sign_ext_bits: 0,
+                ..
+            } if expr.ty() == INDEX => Ok(format!("(BitVec.ofNat 64 {})", self.expr(m, expr)?)),
             E::SliceLen { slice, .. } => Ok(format!("{}.length", self.read(*slice)?)),
             E::FieldGet {
                 base,
@@ -59,6 +65,7 @@ impl Code {
                     (B::Sub, INDEX) => format!("(← minus {a} {b})"),
                     (B::Rem, INDEX) => format!("(← modulo {a} {b})"),
                     (B::WrapAdd, INDEX) => format!("(({a} + {b}) % 2^32)"),
+                    (B::WrapMul, WORD) => format!("({a} * {b})"),
                     (B::WrapAdd, WORD) => format!("({a} + {b})"),
                     _ => {
                         let sign = match op {
@@ -94,6 +101,12 @@ fn slots(ids: &[LocalId]) -> String {
     )
 }
 
+#[derive(Clone, Copy)]
+enum Test<'a> {
+    While(&'a E),
+    Range(LocalId, LocalId),
+}
+
 struct Body<'a, 'b> {
     ex: &'b mut Export<'a>,
     index: usize,
@@ -112,6 +125,7 @@ impl<'a> Body<'a, '_> {
         f: &'a IrFunction,
         args: &[(ParamMode, E)],
         zero_test: bool,
+        span: [u32; 2],
     ) -> Result<String> {
         let target = self.ex.function(module, f)?;
         if zero_test && let Some(Some(b)) = self.ex.table.get(&(module, f.id.0)) {
@@ -120,7 +134,10 @@ impl<'a> Body<'a, '_> {
         if args.len() != f.params.len() {
             return Err("caller arity".into());
         }
-        let mut s = format!("{target} run fuel");
+        let mut s = match &mut self.ex.opening {
+            Some(slots) => context::call(slots, self.ex.modules[module], f, span, target)?,
+            None => format!("{target} run fuel"),
+        };
         for ((mode, e), &id) in args.iter().zip(&f.params) {
             if *mode != ParamMode::In || e.ty() != f.locals[id.0 as usize].ty {
                 return Err("caller argument mismatch".into());
@@ -128,6 +145,14 @@ impl<'a> Body<'a, '_> {
             write!(s, " {}", c.expr(self.m, e)?).unwrap();
         }
         Ok(s)
+    }
+
+    fn width(&self, id: LocalId) -> &'static str {
+        if self.f.locals[id.0 as usize].ty == VIEW32 {
+            "32"
+        } else {
+            ""
+        }
     }
 
     fn statements(&mut self, c: &mut Code, ss: &[S], pad: &str, returning: bool) -> Result<()> {
@@ -143,6 +168,13 @@ impl<'a> Body<'a, '_> {
                     c.writes.insert(*dst);
                     (dst, ":=", c.expr(m, value)?)
                 }
+                S::SliceLoad {
+                    dst, slice, index, ..
+                } if self.f.locals[slice.0 as usize].ty == VIEW32 && index.ty() == INDEX => {
+                    let xs = c.read(*slice)?;
+                    let i = c.expr(m, index)?;
+                    (dst, "←", format!("({xs}[{i}]?).map BitVec.toNat"))
+                }
                 S::SliceTail {
                     dst,
                     slice,
@@ -152,7 +184,12 @@ impl<'a> Body<'a, '_> {
                 } => (
                     dst,
                     "←",
-                    format!("suffix {} {}", c.read(*slice)?, c.expr(m, off)?),
+                    format!(
+                        "suffix{} {} {}",
+                        self.width(*slice),
+                        c.read(*slice)?,
+                        c.expr(m, off)?
+                    ),
                 ),
                 S::SliceTake {
                     dst,
@@ -163,7 +200,12 @@ impl<'a> Body<'a, '_> {
                 } => (
                     dst,
                     "←",
-                    format!("first {} {}", c.read(*slice)?, c.expr(m, len)?),
+                    format!(
+                        "first{} {} {}",
+                        self.width(*slice),
+                        c.read(*slice)?,
+                        c.expr(m, len)?
+                    ),
                 ),
                 S::Call {
                     dst: Some(dst),
@@ -178,7 +220,14 @@ impl<'a> Body<'a, '_> {
                     (
                         dst,
                         "←",
-                        self.call(c, self.index, m.func(*callee), args, observes(*dst))?,
+                        self.call(
+                            c,
+                            self.index,
+                            m.func(*callee),
+                            args,
+                            observes(*dst),
+                            [span.start, span.end],
+                        )?,
                     )
                 }
                 S::BuiltinCall {
@@ -207,7 +256,35 @@ impl<'a> Body<'a, '_> {
                         .or_else(|| provider.imported_word_product(m, import))
                         .ok_or("import signature or record layout mismatch")?;
                     c.line(pad, format!("-- import {}..{}", span.start, span.end));
-                    (dst, "←", self.call(c, index, target, args, observes(*dst))?)
+                    (
+                        dst,
+                        "←",
+                        self.call(
+                            c,
+                            index,
+                            target,
+                            args,
+                            observes(*dst),
+                            [span.start, span.end],
+                        )?,
+                    )
+                }
+                S::ForCounted {
+                    iv,
+                    start: E::Int(0, INDEX, _),
+                    end: E::SliceLen { slice, .. },
+                    invariants,
+                    body,
+                    ..
+                } if self.f.locals[iv.0 as usize].ty == INDEX && self.schedule.is_none() => {
+                    if !c.scope.insert(*iv) {
+                        return Err("shadowed caller index".into());
+                    }
+                    c.line(pad, format!("let {} : Nat := 0", local(*iv)));
+                    self.loop_body(c, pad, Test::Range(*iv, *slice), body, invariants)?;
+                    c.scope.remove(iv);
+                    c.writes.remove(iv);
+                    continue;
                 }
                 S::While {
                     cond,
@@ -217,7 +294,7 @@ impl<'a> Body<'a, '_> {
                     invariants,
                     ..
                 } => {
-                    self.loop_body(c, pad, cond, body, invariants)?;
+                    self.loop_body(c, pad, Test::While(cond), body, invariants)?;
                     continue;
                 }
                 S::If {
@@ -283,18 +360,33 @@ impl<'a> Body<'a, '_> {
         &mut self,
         c: &mut Code,
         pad: &str,
-        cond: &E,
+        cond: Test<'_>,
         body: &[S],
         invariants: &[E],
     ) -> Result<()> {
         let mut step = c.nested();
-        let test = step.expr(self.m, cond)?;
+        let test = match cond {
+            Test::While(e) => step.expr(self.m, e)?,
+            Test::Range(i, xs) => {
+                format!("(decide ({} < {}.length))", step.read(i)?, step.read(xs)?)
+            }
+        };
         for inv in invariants {
             let p = step.expr(self.m, inv)?;
             step.line("    ", format!("requireTrue {p}"));
         }
         let outer = self.schedule.map(|_| std::mem::take(&mut self.ex.used));
         self.statements(&mut step, body, "    ", false)?;
+        if let Test::Range(i, xs) = cond {
+            // Counted bounds are evaluated once. Only re-read a stable
+            // length, and advance under i < length < 2^32.
+            if step.writes.contains(&i) || step.writes.contains(&xs) {
+                return Err("changing caller range".into());
+            }
+            step.writes.insert(i);
+            let v = local(i);
+            step.line("    ", format!("let {v} := {v} + 1"));
+        }
         if let (Some(plan), Some(old)) = (self.schedule, outer) {
             let bound = self.ex.table.iter().any(|(&(index, id), binding)| {
                 let Some(b) = binding else { return false };
@@ -383,8 +475,13 @@ theorem split_turn (run : Dispatch) (fuel : Nat){params} (groups : Nat) :
             c.line(pad, format!("let {carried} ← Schedule.{walk} {} {groups} ({name} run fuel{args}) fuel {carried}",plan.width));
             return Ok(());
         }
+        let env = if self.ex.opening.is_some() {
+            "Calls"
+        } else {
+            "Dispatch"
+        };
         writeln!(self.ex.script,
-            "def {name} (run : Dispatch) (fuel : Nat){params} (state : {shape}) : Option (Option ({shape})) := do\n  let {carried} := state\n  if {test} then do\n{}    pure (some {carried})\n  else pure none", step.text).unwrap();
+            "def {name} (run : {env}) (fuel : Nat){params} (state : {shape}) : Option (Option ({shape})) := do\n  let {carried} := state\n  if {test} then do\n{}    pure (some {carried})\n  else pure none", step.text).unwrap();
         c.line(
             pad,
             format!("let {carried} ← iterate ({name} run fuel{args}) fuel {carried}"),
@@ -400,7 +497,7 @@ pub(super) fn domain(f: &IrFunction) -> String {
     for &id in &f.params {
         let v = local(id);
         let n = match f.locals[id.0 as usize].ty {
-            VIEW => format!("{v}.length"),
+            VIEW | VIEW32 => format!("{v}.length"),
             INDEX => v,
             _ => continue,
         };

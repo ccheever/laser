@@ -1127,3 +1127,7 @@ mod vector_bank;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 #[path = "value_edges.rs"]
 mod value_edges;
+
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#[path = "open_calls.rs"]
+mod open_calls;

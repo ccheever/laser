@@ -1,0 +1,3 @@
+authored umlal rejected
+linked weight four accepted
+--portable-blocks: --require-linked-entries _ochre_value_score differs from object at byte 448
