@@ -117,8 +117,14 @@ def visits(root, laser):
         *(root/(s+".o") for s in ("whole", "neon", "rain", "gold", "rustasm")), lib, "-o", exe)
     for fn in OPS:
         query(laser, fn, exe, helpers=True)
+    # @ref LLP 0049.019.006#one-image — take the paired proof input
+    # from the same linked executable that supplies the native calls.
+    paired = run(laser, "query", "entry", F/"coral/line.lsrk", HERE/"hit-inline.lsrm",
+                 "--symbol-prefix", "whole_", "--require-linked-entries", exe, "--proof-input",
+                 "--with-source", "--with-labels", "--also-entry", HERE/"fit-inline.lsrm")
+    (root/"Image.lean").write_text(paired)
     status = run(exe).splitlines()
-    assert status == [a+" passed four fits and three hit queries" for a in ("spec", *ARMS)]
+    assert status == [a+" passed four fits and 36 hit queries" for a in ("spec", *ARMS)]
     print(*status, sep="\n")
 
 

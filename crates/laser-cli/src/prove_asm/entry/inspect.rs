@@ -1,6 +1,6 @@
 //! @ref LLP 0049.019.003#revision — query the entire named interval.
 //! This command never creates a linkable artifact or selects code.
-use super::{Command, blake3_hex, fs, io, is_valid_symbol_prefix, jstr, linked, write};
+use super::{Command, blake3_hex, fs, io, is_valid_symbol_prefix, jstr, write};
 use crate::native_bundle::Stage;
 use laser_pilot::region::entry::inspect::{Addresses, Effects, Index, Plan, Transfer, names};
 use std::fmt::Write as _;
@@ -75,21 +75,127 @@ fn routes(d: &Addresses, json: bool) -> String {
     format!("[{terms}]")
 }
 
-fn certificate(
-    stage: &Path,
-    words: &[u32],
-    effects: &[Effects],
-    labels: &[usize],
-    refinement: Option<(u32, String)>,
-    portable: Option<String>,
-) -> Result<Option<String>> {
-    let mut proof = format!(
-        "{}\ndef words : List Nat := {words:?}\ndef labels : List Nat := {labels:?}\n",
-        include_str!("dispatch.lean")
-    );
+// @ref LLP 0049.019.006#one-image — every peer follows the primary
+// entry path, including independent assembly and conditional dispatch.
+struct Checked<'a> {
+    plan: Plan<'a>,
+    symbol: String,
+    words: Vec<u32>,
+    effects: Vec<Effects>,
+    site: Option<super::Location>,
+}
+
+fn inspect<'a>(
+    m: &laser_ir::IrModule,
+    source: &'a str,
+    prefix: &str,
+    image: Option<&[u8]>,
+    refine: bool,
+) -> Result<Checked<'a>> {
+    let plan = Plan::parse(source)?;
+    let symbol = format!("_{prefix}{}", plan.name());
+    if !is_valid_symbol_prefix(&symbol) {
+        return Err("invalid symbol".into());
+    }
+    let stage = Stage::create(&std::env::temp_dir())?;
+    let (words, effects) = plan.obligations(m, &stage.0, refine)?;
+    let site = image
+        .map(|bytes| super::locate(bytes, &words, plan.align(), &symbol))
+        .transpose()?;
+    Ok(Checked {
+        plan,
+        symbol,
+        words,
+        effects,
+        site,
+    })
+}
+
+fn joint(
+    out: &mut String,
+    bytes: &[u8],
+    main: &Checked<'_>,
+    peers: &[Checked<'_>],
+    sources: usize,
+    with_labels: bool,
+) -> Result<()> {
+    out.push_str(include_str!("joint.lean"));
+    writeln!(
+        out,
+        "\ndef imageBlake3 : List Nat := {:?}",
+        blake3_hex(bytes).as_bytes()
+    )
+    .unwrap();
+    let mut names = Vec::new();
+    for (i, entry) in std::iter::once(main).chain(peers).enumerate() {
+        let site = entry.site.as_ref().ok_or("missing linked position")?;
+        let (key, data, ns, labels) = if i == 0 {
+            (
+                "mainEntry".to_string(),
+                "primary".to_string(),
+                String::new(),
+                "machineLabels".to_string(),
+            )
+        } else {
+            let n = i - 1;
+            let ns = format!("Peer{n}");
+            if with_labels {
+                writeln!(
+                    out,
+                    "namespace {ns}\n{}end {ns}",
+                    super::portable::label_data(&entry.plan)?
+                )
+                .unwrap();
+            }
+            (
+                format!("peer{n}"),
+                format!("other{}", sources + n),
+                format!("{ns}."),
+                format!("{ns}.machineLabels"),
+            )
+        };
+        let hints = if with_labels {
+            format!("some {labels}")
+        } else {
+            "none".to_string()
+        };
+        let (gpr, simd, flags) = entry.plan.declared_frame();
+        writeln!(out,
+            "def {key} : LinkedEntry := ⟨{data}, {:?}, {}, {}, {}, Laser.Dispatch.{ns}words, Laser.Dispatch.{ns}labels, {hints}, {gpr:?}, {simd:?}, {flags}⟩",
+            entry.symbol.as_bytes(), site.addr, site.start, entry.plan.align()).unwrap();
+        names.push(key);
+    }
+    writeln!(
+        out,
+        "def linkedEntries : List LinkedEntry := [{}]",
+        names.join(", ")
+    )
+    .unwrap();
+    out.push_str("theorem placed : placedEntries linkedEntries = true := by decide +kernel\nend Laser.Portable\n");
+    Ok(())
+}
+
+fn dispatch(
+    proof: &mut String,
+    axioms: &mut String,
+    entry: &Checked<'_>,
+    ns: &str,
+    refine: bool,
+) -> Result<usize> {
+    let Checked {
+        words,
+        effects,
+        plan,
+        ..
+    } = entry;
+    writeln!(
+        proof,
+        "def words : List Nat := {words:?}\ndef labels : List Nat := {:?}",
+        plan.labels()
+    )
+    .unwrap();
     let mut count = 0;
-    let mut axioms = String::new();
-    if effects.iter().any(|e| e.needs_scalar_proof) && refinement.is_none() {
+    if effects.iter().any(|e| e.needs_scalar_proof) && !refine {
         return Err("pending branch needs scalar refinement".into());
     }
     if effects.iter().any(|e| e.dispatch.is_some()) {
@@ -116,16 +222,35 @@ fn certificate(
             .unwrap();
             writeln!(
                 axioms,
-                "'Laser.Dispatch.incoming{pc}' depends on axioms: [propext]"
+                "'Laser.Dispatch.{ns}incoming{pc}' depends on axioms: [propext]"
             )
             .unwrap();
             writeln!(
                 axioms,
-                "'Laser.Dispatch.destinations{pc}' depends on axioms: [propext, Quot.sound]"
+                "'Laser.Dispatch.{ns}destinations{pc}' depends on axioms: [propext, Quot.sound]"
             )
             .unwrap();
             count += 1;
         }
+    }
+    Ok(count)
+}
+
+fn certificate(
+    stage: &Path,
+    main: &Checked<'_>,
+    peers: &[Checked<'_>],
+    refinement: Option<(u32, String)>,
+    portable: Option<String>,
+) -> Result<Option<String>> {
+    let Checked { words, effects, .. } = main;
+    let mut proof = format!("{}\n", include_str!("dispatch.lean"));
+    let mut axioms = String::new();
+    let mut count = dispatch(&mut proof, &mut axioms, main, "", refinement.is_some())?;
+    for (i, peer) in peers.iter().enumerate() {
+        writeln!(proof, "namespace Peer{i}").unwrap();
+        count += dispatch(&mut proof, &mut axioms, peer, &format!("Peer{i}."), false)?;
+        writeln!(proof, "end Peer{i}").unwrap();
     }
     if count == 0 && refinement.is_none() && portable.is_none() {
         return Ok(None);
@@ -195,6 +320,7 @@ fn report(args: &[String], json: bool) -> Result<String> {
     let mut with_source = false;
     let mut with_labels = false;
     let mut companions = Vec::new();
+    let mut paths = Vec::new();
     while let Some(opt) = options.next() {
         match opt {
             "--json" if !structured => structured = true,
@@ -210,12 +336,22 @@ fn report(args: &[String], json: bool) -> Result<String> {
             "--proof-input" if !proof && !json => proof = true,
             "--with-source" if !with_source => with_source = true,
             "--with-labels" if !with_labels => with_labels = true,
+            "--also-entry" => {
+                let path = options
+                    .next()
+                    .filter(|s| s.ends_with(".lsrm") && !s.starts_with('-'))
+                    .ok_or("expected --also-entry procedure.lsrm")?;
+                if companions.len() + paths.len() >= 8 || paths.contains(&path) {
+                    return Err("expected up to 8 distinct companions".into());
+                }
+                paths.push(path);
+            }
             "--also-source" => {
                 let name = options
                     .next()
                     .filter(|s| !s.is_empty() && !s.starts_with('-'))
                     .ok_or("expected --also-source function")?;
-                if companions.len() >= 8 || companions.contains(&name) {
+                if companions.len() + paths.len() >= 8 || companions.contains(&name) {
                     return Err("expected up to 8 distinct companion sources".into());
                 }
                 companions.push(name);
@@ -238,6 +374,9 @@ fn report(args: &[String], json: bool) -> Result<String> {
             }
             _ => return Err(format!("invalid or duplicate query entry option {opt}")),
         }
+    }
+    if !paths.is_empty() && (!with_source || image.is_none()) {
+        return Err("--also-entry requires --with-source and --require-linked-entries".into());
     }
     if !companions.is_empty() && !with_source {
         return Err("--also-source requires --with-source".into());
@@ -262,34 +401,57 @@ fn report(args: &[String], json: bool) -> Result<String> {
                 .into(),
         );
     }
-    let plan = Plan::parse(&source)?;
-    let symbol = format!("_{}{}", prefix.unwrap_or("laser_"), plan.name());
-    if !is_valid_symbol_prefix(&symbol) {
-        return Err("invalid symbol".into());
+    let bytes = image.map(fs::read).transpose().map_err(io)?;
+    let prefix = prefix.unwrap_or("laser_");
+    let main = inspect(&m, &source, prefix, bytes.as_deref(), bits.is_some())?;
+    let texts = paths
+        .into_iter()
+        .map(fs::read_to_string)
+        .collect::<std::io::Result<Vec<_>>>()
+        .map_err(io)?;
+    let peers = texts
+        .iter()
+        .map(|s| inspect(&m, s, prefix, bytes.as_deref(), false))
+        .collect::<Result<Vec<_>>>()?;
+    let sources = companions.len();
+    for p in &peers {
+        if companions.contains(&p.plan.name()) {
+            return Err("duplicate companion function".into());
+        }
+        companions.push(p.plan.name());
+    }
+    let refinement = bits
+        .map(|n| super::source::scalar(&m, main.plan.name()).map(|s| (n, s)))
+        .transpose()?;
+    let mut portable = with_source
+        .then(|| super::portable::input(&m, &main.plan, &companions, with_labels))
+        .transpose()?;
+    if !peers.is_empty() {
+        joint(
+            portable.as_mut().ok_or("missing source")?,
+            bytes.as_deref().ok_or("missing image")?,
+            &main,
+            &peers,
+            sources,
+            with_labels,
+        )?;
     }
     let stage = Stage::create(&std::env::temp_dir())?;
-    let (words, effects) = plan.obligations(&m, &stage.0, bits.is_some())?;
-    let link = image
-        .map(|p| linked(&fs::read(p).map_err(io)?, &words, plan.align(), &symbol))
-        .transpose()?
-        .unwrap_or_else(|| "null".into());
-    let refinement = bits
-        .map(|n| super::source::scalar(&m, plan.name()).map(|s| (n, s)))
-        .transpose()?;
-    let portable = with_source
-        .then(|| super::portable::input(&m, &plan, &companions, with_labels))
-        .transpose()?;
-    let replay = certificate(
-        &stage.0,
-        &words,
-        &effects,
-        &plan.labels(),
-        refinement,
-        portable,
-    )?;
+    let replay = certificate(&stage.0, &main, &peers, refinement, portable)?;
     if proof {
         return replay.ok_or("no computed dispatch".into());
     }
+    let Checked {
+        plan,
+        symbol,
+        words,
+        effects,
+        site,
+    } = main;
+    let link = site
+        .zip(bytes)
+        .map(|(site, bytes)| site.json(&bytes))
+        .unwrap_or_else(|| "null".into());
     let digest = replay
         .map(|s| jstr(&blake3_hex(s.as_bytes())))
         .unwrap_or_else(|| "null".into());

@@ -8,6 +8,9 @@ use super::{LASER, SPEC, Trial, setup};
 #[path = "../../../audio/willow/clear/tests.rs"]
 mod clear;
 
+#[path = "pair.rs"]
+mod pair;
+
 #[path = "visits.rs"]
 mod visits;
 

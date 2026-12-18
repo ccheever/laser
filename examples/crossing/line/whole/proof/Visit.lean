@@ -59,7 +59,7 @@ theorem placed (c : Sample) (w : Writes) (l : layout c) (h : safe c w = true) :
 
 def agrees (c : Sample) (count width accepted : Nat) :=
   layout c ∧ safe c (c.records accepted) = true ∧
-  Wide.Matches c.env c.args 500 (c.records accepted) (pack count width) ∧
+  Wide.Matches primary words Wide.frame (fun _ => True) c.env c.args 500 (c.records accepted) (pack count width) ∧
   let m := published c accepted count width
   m.read 10000 = some width ∧ m.read 10004 = some count
 
@@ -71,7 +71,7 @@ theorem sample (c : Sample) (count width accepted : Nat)
         Wide.End words (Edit.replay c.env (c.records accepted)) pc t (pack count width))
     (n : count < 4294967296) (v : width < 4294967296) :
     agrees c count width accepted := by
-  refine ⟨valid,area,Wide.connect rfl rfl rfl (placed c _ valid area) (by decide +kernel) source write,?_⟩
+  refine ⟨valid,area,Wide.connect primary words Wide.frame (fun _ => True) rfl rfl rfl (placed c _ valid area) (by decide +kernel) source write,?_⟩
   have low : W (pack count width) = width := by unfold W pack; omega
   have high : W (pack count width / 4294967296) = count := by unfold W pack; omega
   simp [published,Wide.publish,Edit.pairW,Edit.replay,applyWrites,update,Sample.env,low,high]

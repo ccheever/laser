@@ -288,7 +288,7 @@ fn definition(budget: &mut Budget, m: &IrModule, name: &str) -> Result<String> {
 
 // @ref LLP 0049.019.005#first-eligible-visit — optional search hints.
 // Serialize names as data. Never splice identifiers into a Lean term.
-fn label_data(plan: &Plan<'_>) -> Result<String> {
+pub(super) fn label_data(plan: &Plan<'_>) -> Result<String> {
     let names = plan.named_labels();
     if names.len() > 4096 {
         return Err("proof input exceeds 4096 named labels".into());

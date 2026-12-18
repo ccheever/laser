@@ -272,6 +272,42 @@ The [tests](proof/visits.rs) change padding, instruction order and
 path lengths without changing the proof. The named positions
 never establish instruction semantics or select a build.
 
+## Follow a result between linked procedures
+
+To include a second machine body, give `--also-entry` a path to
+the authored procedure. Both entries must match the same executable
+and symbol prefix. From this directory, with `image` set to the
+absolute path of the `visits` executable, run
+
+```sh
+p=$(mktemp -d)
+laser query entry ../coral/line.lsrk hit-inline.lsrm \
+  --symbol-prefix whole_ --require-linked-entries "$image" \
+  --proof-input --with-source --with-labels \
+  --also-entry fit-inline.lsrm > "$p/Image.lean"
+```
+
+`--also-source` and
+`--also-entry` share a limit of eight distinct additional functions.
+The source-only companions appear first. The main entry keeps the
+old `primary`, `words` and `machineLabels` interface. Use
+`Laser.Portable.linked "fit"` from [Delivery](../../entry/Delivery.lean)
+to get the corresponding definition, words, frame and position.
+Use `(linked "fit").location? "Ldone"` to look up a label **in that
+entry**. Names require `--with-labels`. A companion cannot use the
+primary's scalar refinement.
+
+[Joint](proof/Joint.lean) follows the ordered writes and both ABI
+output cells through a subsequent search. [Lines](proof/Lines.lean)
+checks four producer executions. The proof covers all search
+positions on these results. `forward` derives the same call
+using the top half of `x8` at return. The actual instructions a caller uses
+between calls, runtime addresses and general machine-level `fit`
+correctness remain open. The compiler replays placement and any
+dispatch obligations. Run the separate Lean proofs for the semantic
+claims. [LLP 0049.019.006](../../../../llp/0049.019.006-linked-handoffs.rfc.md)
+records the decision.
+
 ## Inspect control and results
 
 The JSON rows use zero-based word positions and report the
@@ -337,11 +373,12 @@ demand and rejection of unsupported build selection. To repeat
 the six-way comparison with the extracted helpers, run
 `python3 -B "$q/replay.py" "$laser" "$d/helpers" --helpers`
 with a fresh output directory. Run the four concrete fit cases
-and three searches over the first result against compiled
+and nine searches on each result against compiled
 portable K and all six controls with
 `python3 -B "$q/replay.py" "$laser" "$d/visits" --visits`.
-This compares final memory and status. The proof separately
-checks the ordered writes. To exchange the addresses of
+This compares final memory and status and saves the joint proof
+input in `$d/visits/Image.lean`. The proof separately checks the
+ordered writes. To exchange the addresses of
 the two byte-identical entries with the handwritten control, run
 both orders in fresh directories.
 
@@ -524,6 +561,32 @@ cp "$q"/../../entry/ArmBlock.lean "$q"/../../entry/Frame.lean \
            Effects Batch Advance Compose Trials
   do
     lean -j2 -DwarningAsError=true -o "$m.olean" "$m.lean" || exit 1
+  done
+)
+```
+
+To check the two linked entries together, follow the same recipe
+from the root with the output of `--visits` in `$d/visits`. The
+compiler has already compared both intervals of that executable
+and emitted the joint input. Regenerate it after any change.
+
+```sh
+q=examples/crossing/line/whole
+p=$(mktemp -d)
+cp "$d/visits/Image.lean" "$q"/Prefix.lean "$q"/proof/*.lean "$p/" &&
+for m in ArmBlock Frame Bridge Names Effects Nested ArmEdit Path Trace Wide Delivery
+do
+  cp "$q/../../entry/$m.lean" "$p/" || exit 1
+done &&
+(
+  export ELAN_TOOLCHAIN="$(cat lean/LaserCheck/lean-toolchain)"
+  cd "$p" || exit 1
+  export LEAN_PATH=.
+  for m in ArmBlock Frame Prefix Window Shape Dispatch Tail Tiny Hit Image Names Bridge \
+           Linked Source Effects Batch Advance Compose Nested ArmEdit Path Trace Wide \
+           Sample Delivery Joint Lines HandoffChecks
+  do
+    lean -j2 -M 2300 -DwarningAsError=true -o "$m.olean" "$m.lean" || exit 1
   done
 )
 ```

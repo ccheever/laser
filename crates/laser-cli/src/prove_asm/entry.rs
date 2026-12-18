@@ -68,7 +68,22 @@ fn object(stage: &Bundle, entry: &Entry, symbol: &str) -> Result<String, String>
     Ok(digest)
 }
 
-fn linked(bytes: &[u8], words: &[u32], align: u32, symbol: &str) -> Result<String, String> {
+// @ref LLP 0049.019.006#one-image — keep typed positions for a joint replay.
+struct Location {
+    addr: u64,
+    start: usize,
+}
+
+impl Location {
+    fn json(&self, bytes: &[u8]) -> String {
+        format!(
+            r#"{{"image_blake3":"{}","address":"0x{:x}","file_offset":{}}}"#,
+            blake3_hex(bytes), self.addr, self.start
+        )
+    }
+}
+
+fn locate(bytes: &[u8], words: &[u32], align: u32, symbol: &str) -> Result<Location, String> {
     let (addr, start) = image::symbols(bytes)
         .and_then(|s| s.entry(symbol, words.len() * 4))
         .ok_or_else(|| format!("expected one Darwin Arm64 executable entry for {symbol}"))?;
@@ -84,10 +99,11 @@ fn linked(bytes: &[u8], words: &[u32], align: u32, symbol: &str) -> Result<Strin
             return Err(format!("linked {symbol} differs at word {i}"));
         }
     }
-    Ok(format!(
-        r#"{{"image_blake3":"{}","address":"0x{addr:x}","file_offset":{start}}}"#,
-        blake3_hex(bytes)
-    ))
+    Ok(Location { addr, start })
+}
+
+fn linked(bytes: &[u8], words: &[u32], align: u32, symbol: &str) -> Result<String, String> {
+    Ok(locate(bytes, words, align, symbol)?.json(bytes))
 }
 
 pub(super) fn build(
