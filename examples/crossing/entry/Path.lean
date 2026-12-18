@@ -3,17 +3,6 @@ import ArmEdit
 namespace ArmBlock.Path
 open Laser.Portable
 
-abbrev Code := List (Option Op)
-def decodeAll (ws : Words) : Code := (List.range ws.length).map (fetch ws)
-
-theorem lookup (ws : Words) (pc : Nat) : (decodeAll ws)[pc]?.join = fetch ws pc := by
-  rw [decodeAll,List.getElem?_map]
-  by_cases h : pc < ws.length
-  · rw [List.getElem?_range h]; rfl
-  · rw [List.getElem?_eq_none (by simp; omega),fetch,
-      List.getElem?_eq_none (by omega)]
-    rfl
-
 -- Backward conditional targets are suggestions for the proof author. Every actual
 -- successor, including one from an indirect transfer, must be checked.
 def backwardTests (ws : Words) : List Nat :=

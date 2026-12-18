@@ -1,0 +1,16 @@
+machine arm64 cascade abi align 16:
+	clobber x0,x1,x2,x8,x9,nzcv
+	bind slot=x2,second=x3
+	entry:
+		stp x29,x30,[sp,#-16]!
+		mov x29,sp
+		bl clamp
+		ldr w0,[slot,#0]
+		mov x9,second
+		mov x1,x9
+		add slot,slot,#4
+		bl bound
+		ldr w0,[slot,#0]
+		add x1,slot,#4
+		ldp x29,x30,[sp],#16
+		b parity

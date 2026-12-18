@@ -74,13 +74,6 @@ private theorem layout {a} (pre : enter 16384 caller.origin caller.ops src = som
     State.set,Link.segment,localStep,guard,src,sourceCpu,Probe.init]
   rfl
 
-private theorem readOnly {ws e pc s w k t} (r : ArmBlock.Edit.Runs ws e pc s w k t)
-    (empty : w = []) : Runs ws e pc s k t := by
-  induction r with
-  | same => exact .same
-  | plain f h _ ih => exact .step f h (ih empty)
-  | store | storeW | storePost => contradiction
-
 set_option maxRecDepth 8192 in
 theorem wrongResult : ∃ t, Run caller linkedEntries 16384 (area .exact) src t ∧
     t.mem 10008 = some 48 ∧ (view .exact 0).spec = 0 := by
@@ -110,7 +103,7 @@ theorem wrongResult : ∃ t, Run caller linkedEntries 16384 (area .exact) src t 
     exact ⟨valid,by simp [read,marked,hp]⟩
   have tail := Leaf.narrow (a:=mainEntry) rfl access2
     (by change area .exact 10008; exact ⟨by decide,.inr (.inr (by decide))⟩)
-    (readOnly hit rfl) stop out
+    (hit.readOnly rfl) stop out
   have preserved := ArmBlock.Edit.preserved (f:=mainEntry.frame) (by decide +kernel) hit
   refine ⟨_,Link.pair (s:=src) lost.2.1 (space .exact) (fullArea .exact 0) rfl
     (by unfold ReturnLink; decide +kernel) lost.1 (List.Mem.tail _ (.head _)) (.head _)

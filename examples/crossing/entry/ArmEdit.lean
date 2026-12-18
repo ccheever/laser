@@ -46,6 +46,14 @@ theorem pureRun {ws e pc s k t} (r : ArmBlock.Runs ws e pc s k t) :
   | same => exact .same
   | step f h _ ih => exact .plain f h ih
 
+-- @ref LLP 0049.017.010.004#replacing-a-called-procedure
+theorem Runs.readOnly {ws e pc s w k t} (r : Runs ws e pc s w k t) (empty : w = []) :
+    ArmBlock.Runs ws e pc s k t := by
+  induction r with
+  | same => exact .same
+  | plain f h _ ih => exact .step f h (ih empty)
+  | store | storeW | storePost => contradiction
+
 theorem preserved {f : Frame} {ws e pc s w last u} (check : f.check ws = true)
     (run : Runs ws e pc s w last u) : f.kept s u := by
   induction run with

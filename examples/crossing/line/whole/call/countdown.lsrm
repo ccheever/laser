@@ -1,0 +1,12 @@
+machine arm64 bound abi align 32:
+	clobber x0,nzcv
+	bind value=w0,limit=w1
+	entry:
+		cmp value,limit
+		b.ls done
+		sub value,value,#1
+		b entry
+	done:
+		str value,[x2]
+		mov value,#0
+		ret

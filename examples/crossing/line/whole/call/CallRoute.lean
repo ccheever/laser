@@ -15,8 +15,11 @@ def requested (i : Nat) (a : LinkedEntry) (setup : List CallOp) :=
     decide (rest = setup ++ .branch true a.symbol :: after rest)
 
 def first := requested 0 mainEntry [.push 16,.frame]
-def direct := requested 1 mainEntry [.load 0 2 0,.move 1 3,.offset 2 2 4]
-def via := requested 1 mainEntry [.load 0 2 0,.move 9 3,.move 1 9,.offset 2 2 4]
+def directTo (worker : LinkedEntry) := requested 1 worker [.load 0 2 0,.move 1 3,.offset 2 2 4]
+def viaTo (worker : LinkedEntry) := requested 1 worker [.load 0 2 0,.move 9 3,.move 1 9,.offset 2 2 4]
+
+def direct := directTo mainEntry
+def via := viaTo mainEntry
 
 -- Deliberately separate an exact argument setup from what happens
 -- to the result. Test the real continuation with the memory channel

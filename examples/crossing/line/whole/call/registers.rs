@@ -48,7 +48,7 @@ fn carry_and_spill_use_same_producer() {
             placement(&t, before);
             if bytes == 16 {
                 compile(&t, "Actions", include_str!("../../../entry/Actions.lean"));
-                compile(&t, "Route", include_str!("Route.lean"));
+                compile(&t, "CallRoute", include_str!("CallRoute.lean"));
                 let log = compile(&t, "CarryControls", include_str!("CarryControls.lean"));
                 for key in ["bank", "swapped", "shortFrame", "transfer"] {
                     assert!(

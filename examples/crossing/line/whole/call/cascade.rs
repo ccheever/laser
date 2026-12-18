@@ -1,6 +1,9 @@
 //! @ref LLP 0049.017.010.004#one-occurrence
 use super::{Trial, compile, linked, setup};
 
+#[path = "substitution.rs"]
+mod substitution;
+
 const APP: &str = include_str!("cascade.lsrm");
 const ASM: &str = include_str!("cascade.S");
 const MAIN: &str = r#"
@@ -33,17 +36,12 @@ fn inspect(t: &Trial, code: &str, asm: &str, before: bool, ok: bool) -> String {
         &["-O3", "main.c", ordered[0], ordered[1], "-o", "control"],
         true,
     );
-    linked(
-        t,
-        include_str!("../../../entry/clamp.lsrm"),
-        ok,
-        &[
-            "--also-entry",
-            "parity.lsrm",
-            "--with-caller",
-            "cascade.lsrm",
-        ],
-    )
+    let mut extra = vec!["--also-entry", "parity.lsrm"];
+    if t.0.join("bound.lsrm").exists() {
+        extra.extend(["--also-entry", "bound.lsrm"]);
+    }
+    extra.extend(["--with-caller", "cascade.lsrm"]);
+    linked(t, include_str!("../../../entry/clamp.lsrm"), ok, &extra)
 }
 
 // @ref LLP 0049.017.010.005#profile-before-changing-reuse
@@ -71,7 +69,7 @@ fn replay(t: &Trial, image: &str) -> String {
         ("Clamp", include_str!("../../../entry/Clamp.lean")),
         ("Parity", include_str!("Parity.lean")),
         ("Cascade", include_str!("Cascade.lean")),
-        ("Route", include_str!("Route.lean")),
+        ("CallRoute", include_str!("CallRoute.lean")),
     ] {
         log.push_str(&compile(t, name, body));
     }
@@ -116,6 +114,7 @@ fn second_return() {
             let demand = format!(
                 r#"import Use
 open ArmBlock.Link
+example := combined (worker:=Laser.Portable.mainEntry) (by linked_layout) Cascade.same
 theorem demand : direct = {direct} ∧ via = {} := by decide +kernel
 #print axioms demand
 "#,

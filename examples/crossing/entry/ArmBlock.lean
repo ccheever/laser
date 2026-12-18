@@ -234,6 +234,20 @@ def decode (pc w : Nat) : Option Op := do
 abbrev Words := List Nat
 def fetch (ws : Words) (pc : Nat) := ws[pc]?.bind (decode pc)
 
+-- @ref LLP 0049.017.010.004#replacing-a-called-procedure
+namespace Path
+abbrev Code := List (Option Op)
+def decodeAll (ws : Words) : Code := (List.range ws.length).map (fetch ws)
+
+theorem lookup (ws : Words) (pc : Nat) : (decodeAll ws)[pc]?.join = fetch ws pc := by
+  rw [decodeAll,List.getElem?_map]
+  by_cases h : pc < ws.length
+  · rw [List.getElem?_range h]; rfl
+  · rw [List.getElem?_eq_none (by simp; omega),fetch,
+      List.getElem?_eq_none (by omega)]
+    rfl
+end Path
+
 structure Vec where
   a : Nat
   b : Nat

@@ -27,8 +27,7 @@ def generic(w):
         part("ArmEdit","namespace ArmBlock.Edit","theorem replay_result"),
         part("ArmEdit","def SlotFor","abbrev Slot"), "end ArmBlock.Edit",
         "namespace ArmBlock.Wide", part("Wide","def publish","def returned"),
-        "end ArmBlock.Wide", "namespace ArmBlock.Path",
-        part("Path","abbrev Code","-- Backward conditional"), "end ArmBlock.Path",
+        "end ArmBlock.Wide",
     ]
     (w/"ArmEdit.lean").write_text("\n".join(source))
 

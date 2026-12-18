@@ -14,13 +14,18 @@ def changed_inputs(folder, capture, check):
     with tempfile.TemporaryDirectory() as scratch:
         root = Path(scratch)
         source, obj = root/"Choices.lean", root/"Choices.olean"
-        for p in (source,obj):
+        # @ref LLP 0050.001.008#second-review — Choices depends on
+        # ArmBlock through several imports. Leave both old objects.
+        core = root/"ArmBlock.lean"
+        for p in (source,obj,core,root/"ArmBlock.olean"):
             p.write_bytes((folder/p.name).read_bytes())
         snapshot = capture(root)
         check(root,snapshot)
         for p, replacement in [
                 (source,replace(source.read_text(),"theorem savedValues","theorem renamed").encode()),
-                (obj,(folder/"Values.olean").read_bytes())]:
+                (obj,(folder/"Values.olean").read_bytes()),
+                (core,replace(core.read_text(),"def W (x : Nat) := x % 4294967296",
+                              "def W (x : Nat) := x % 256").encode())]:
             p.write_bytes(replacement)
             try:
                 check(root,snapshot)
@@ -29,8 +34,25 @@ def changed_inputs(folder, capture, check):
                     raise
             else:
                 raise ValueError(f"accepted changed {p.name}")
+            if p == core:
+                rebuild_width(folder,replacement)
             p.write_bytes((folder/p.name).read_bytes())
         check(root,snapshot)
+
+
+def rebuild_width(folder,changed):
+    # Start only after the stale pair has been refused. An actual
+    # transitive import must see the change and recover on repair.
+    for source,wrong in [(changed,True),((folder/"ArmBlock.lean").read_bytes(),False)]:
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            (root/"ArmBlock.lean").write_bytes(source)
+            (root/"Frame.lean").write_bytes((folder/"Frame.lean").read_bytes())
+            (root/"Pin.lean").write_text(
+                "import Frame\nexample : ArmBlock.W 256 = 256 := by decide +kernel\n")
+            compile_lean(root,"ArmBlock")
+            compile_lean(root,"Frame")
+            compile_lean(root,"Pin",rejection="Pin.lean:2:" if wrong else None)
 
 
 def controls(w, queries):

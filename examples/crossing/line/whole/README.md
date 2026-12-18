@@ -765,3 +765,55 @@ without running it. The line test reuses the same invocation step and
 checks its own incoming setup, register operations and rank together.
 These are manually linked trials. [The assessment](../../../../llp/0049.017.010.004-whole-call-evidence.rfc.md#assessment)
 states what remains open for source binding and selection.
+
+### Replace the second procedure
+
+Use the same Darwin Arm64 environment, with `LASER_LEAN_CHECK` set
+to the built checker so that missing tools fail the test. From the
+root, run the following commands.
+
+```sh
+d=examples/crossing/line/whole/call
+shasum -a 256 -c "$d/frozen.sha256"
+cargo test --offline -p laser-cli --test outcomes whole_entry::proof::calls::cascade::substitution -- --nocapture
+```
+
+[The caller](call/relay.lsrm) uses x9 in the second argument setup.
+[The provider test](call/substitution.rs) supplies a second name for
+[the same K definition](../../entry/clamp.lsrk). Compare
+[the rescheduled select](call/bound.lsrm) with [the loop](call/countdown.lsrm).
+For a result-only consumer both must pass. For a
+[five-instruction requirement](call/Tight.lean) the select must pass
+and the loop must fail. This bound counts the worker's RET and excludes
+the caller's BL. The test assembles an independent spelling of each
+implementation, checks the final Mach-O against the K source and
+replays the proof before running any positive image.
+
+For a local repair run the `failed_obligations` filter. Each expected
+refusal includes a variant, call site, theorem and diagnostic. For
+`sourceBinding` inspect the definition and parameter positions.
+For `behavior` check the chosen arguments and mapped results. A correct
+result with a lost `livePointer` needs a register or caller change.
+For `demand` inspect the second BL. Reapply the complete `same_consumer`
+test after a change. These are test diagnostics. No compiler flag
+authorizes this experimental path.
+
+Use this safe Rust control to check the same results and inspect the
+call, including a bypass with the worker still installed.
+
+```sh
+w=$(mktemp -d)
+for mode in plain countdown bypass; do
+  for kind in ordinary retained; do
+    exe="$w/$mode-$kind"
+    rustc +1.99.1 --edition 2024 -O -Dwarnings --cfg "$mode" --cfg "$kind" "$d/substitute.rs" -o "$exe"
+    "$exe"
+    llvm-objdump --disassemble-symbols=_consume,_second_limit "$exe"
+  done
+done
+```
+
+[Results, limits and decisions](../../../../llp/0050.001.008-one-contract-through-linking.rfc.md#assessment)
+include the costs of fresh replay. The digest list records the
+historical trial. It imposes no restriction on changing these files
+after the experiment.

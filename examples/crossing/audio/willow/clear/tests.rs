@@ -337,11 +337,7 @@ fn check_allocation(t: &Trial, base: &str) {
             "Observation",
             include_str!("../../../entry/Observation.lean"),
         ),
-        // In the byte replay these definitions already live in ArmEdit.
-        (
-            "Values",
-            concat!("import Path\n", include_str!("../../../entry/Values.lean")),
-        ),
+        ("Values", include_str!("../../../entry/Values.lean")),
         (
             "SameEffects",
             include_str!("../../../entry/SameEffects.lean"),

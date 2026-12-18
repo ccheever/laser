@@ -57,13 +57,6 @@ theorem source (e : Env) (s : State) :
   exact decrements _ _ _ _ _ atT (Nat.le_refl _)
 
 -- @ref LLP 0049.019.004#carry-a-proof-across-schedules
-theorem readOnly {ws e pc s w k t} (r : Edit.Runs ws e pc s w k t) (empty : w = []) :
-    Runs ws e pc s k t := by
-  induction r with
-  | same => exact .same
-  | plain f h _ ih => exact .step f h (ih empty)
-  | store | storeW | storePost => contradiction
-
 def retPC := exactlyOne (returns words)
 
 def outcome (x : Nat) (exit : Exit) (t : State) (w : Writes) :=
@@ -85,7 +78,7 @@ theorem agreement (e : Env) (s : State) (empty : s.result = none)
       rfl
   obtain ⟨exit,t,w,fetched,r,ret,status,result,clean⟩ := path
   subst exit
-  exact ⟨t,readOnly r clean,fetched,status,result⟩
+  exact ⟨t,r.readOnly clean,fetched,status,result⟩
 #print axioms agreement
 
 -- The scalar model above also works for abstract addresses. A caller
