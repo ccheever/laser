@@ -9,7 +9,7 @@ from build import HERE, run, replay, identity
 from prove import prove
 
 
-def slide(root):
+def columns(root):
     rng = random.Random(134)
     def values(n):
         return [rng.getrandbits(32) for _ in range(n)]
@@ -23,6 +23,10 @@ def slide(root):
                 print(*(str(q).replace(" ","") for q in (s,add,remove,"=>",1,expected)),file=cases)
         print("[1] [2] [3] => 0 [1]",file=cases)
         print("[1,2,3,4] [] [5,6,7,8] => 0 [1,2,3,4]",file=cases)
+
+
+def slide(root):
+    columns(root)
     log = run(root,os.environ["LASER"],"test-region",HERE/"slide.lsrk",HERE/"slide.lsrm",
               "--replay","columns","--exact-body","--caller","slide","--json")
     (root/"slide.json").write_text(log)

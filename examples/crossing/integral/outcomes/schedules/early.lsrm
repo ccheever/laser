@@ -1,0 +1,53 @@
+machine arm64 scan:
+  bind x0=base(row)
+  bind x1=base(prev)
+  bind x2=base(dst)
+  bind w3=len(row)
+  bind w4=len(row,4)
+  returns w0
+  start:
+    movi v24.16b, #0
+    lsr w4, w4, #0
+    lsr w3, w3, #0
+    mov x6, #3
+    and x3, x3, x6
+    cbz x4, remainder
+  group:
+    ldr q6, [x0], #16
+    movi v7.16b, #0
+    subs x4, x4, #1
+    perm v3.16b, v7.16b, v6.16b, [12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27], #ext
+    ldp q20, q21, [x1], #32
+    uaddl v18.8h, v6.8b, v3.8b
+    uaddl2 v19.8h, v6.16b, v3.16b
+    ldp q22, q23, [x1], #32
+    uaddw v20.4s, v20.4s, v18.4h
+    add v19.8h, v19.8h, v18.8h
+    uaddw2 v21.4s, v21.4s, v18.8h
+    uaddw v22.4s, v22.4s, v19.4h
+    add v20.4s, v20.4s, v24.4s
+    uaddw2 v23.4s, v23.4s, v19.8h
+    add v21.4s, v21.4s, v24.4s
+    add v22.4s, v22.4s, v24.4s
+    stp q20, q21, [x2], #32
+    add v23.4s, v23.4s, v24.4s
+    uaddw2 v24.4s, v24.4s, v19.8h
+    stp q22, q23, [x2], #32
+    b.ne group
+  remainder:
+    movi v1.16b, #0
+    cbz x3, done
+  single:
+    ldr w7, [x0], #4
+    ldr q23, [x1], #16
+    subs x3, x3, #1
+    movi v5.16b, #0
+    ins v1.d[0], x7
+    uaddl v5.8h, v1.8b, v5.8b
+    uaddw v24.4s, v24.4s, v5.4h
+    add v23.4s, v23.4s, v24.4s
+    str q23, [x2], #16
+    b.ne single
+  done:
+    mov x0, #1
+    ret

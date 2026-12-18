@@ -71,6 +71,10 @@ def scalar := K.check [] (K.seq [
   K.read 4 0 (K.get 3), K.read 5 2 (K.get 3), K.read 6 1 (K.get 3),
   K.store 0 (K.get 3) (K.plus (K.minus (K.get 4) (K.get 5)) (K.get 6))])
 
+theorem quoted (fuel : Nat) : Direct.trial.body fuel =
+    K.seq [K.counted 3 (K.lit 0) (K.len 0) scalar,K.ret (K.lit 1)] := by
+  simp only [Direct.trial,Direct.portable,scalar]
+
 def state (a : Input) (i : Nat) (x : Nat → Nat) : K.State :=
   ⟨a.views,updated a i,x⟩
 
@@ -84,21 +88,37 @@ theorem pixel (ctx : Ready a) (i : Nat) (hi : i < (a.views 0).len) (x : Nat → 
         word]
   exact update a i
 
-def ops (flip : Bool) : List Arm.Op := [
-  .narrow 3 3,.zero 3 10,.transfer true 0 0 false,.transfer true 1 1 true,
-  .transfer true 2 2 true,.modular 0 0 2 32 true,(if flip then .modular 0 0 1 32 false else .modular 0 1 0 32 false),
-  .transfer false 0 0 true,.subs 3 3 1,.ne 2,.mov 0 1,.ret]
+def code := Arm.image Direct.trial
 
-theorem decoded : ∃ b, Arm.decode Direct.trial.words = some (ops b) := by decide +kernel
+theorem decoded : Arm.decode Direct.trial.words = some code.ops := by decide +kernel
 
-def vector (flip : Bool) (p q r : Arm.Q) : Arm.Q :=
-  let diff := Arm.modular p r 32 true
-  if flip then Arm.modular diff q 32 false else Arm.modular q diff 32 false
+def ptr (j : Nat) := Arm.argument Direct.trial (.base j)
+def count := Arm.argument Direct.trial (.count 0 4)
 
-theorem chunk (ctx : Ready a) (i : Nat) (hi : i+4 ≤ (a.views 0).len) (flip : Bool) :
-    let load := fun j => Arm.fetch (updated a i) ((a.views j).base+i)
-    Arm.save (updated a i) ((a.views 0).base+i) (vector flip (load 0) (load 1) (load 2)) =
-      updated a (i+4) := by
+def At (a : Input) (i n : Nat) (s : Arm.State) : Prop :=
+  s.regs (ptr 0) = .ptr 0 i ∧ s.regs (ptr 1) = .ptr 1 i ∧ s.regs (ptr 2) = .ptr 2 i ∧
+  s.regs count = .num n ∧ s.heap = updated a i
+
+def pc (n : Nat) := if n = 0 then code.pc 2 else code.pc 1
+
+set_option linter.unusedSimpArgs false in
+theorem group (ctx : Ready a) (i n : Nat) (s : Arm.State)
+    (ok : At a i (n+1) s) (hi : i+4 ≤ (a.views 0).len) :
+    ∃ t, At a (i+4) n t ∧ ∀ fuel,
+      Arm.run code a.views (fuel+code.span 1) (code.pc 1) s =
+      Arm.run code a.views fuel (pc n) t := by
+  have h1 : i+4 ≤ (a.views 1).len := ctx.shape.1 ▸ hi
+  have h2 : i+4 ≤ (a.views 2).len := ctx.shape.2.1 ▸ hi
+  apply Arm.block
+  unfold pc At
+  unfold At at ok
+  generalize h : code = body
+  cbv at h
+  rw [←h]
+  simp [ptr,count,Arm.argument,Direct.trial] at ok ⊢
+  obtain ⟨hd,hs,ho,hc,mem⟩ := ok
+  simp [Arm.Code.span,Arm.Code.pc,Arm.cuts,Arm.check,Arm.step,Arm.access,Arm.move,Arm.State.set,Arm.State.put,
+    Arm.Gpr.x,Arm.Gpr.w,hd,hs,ho,hc,mem,hi,h1,h2]
   have freshAt (j k : Nat) (hj : j < 3) (hk : k < 4) :
       updated a i ((a.views j).base+(i+k)) = a.heap ((a.views j).base+(i+k)) :=
     fresh ctx j i (i+k) hj (by omega) (by omega)
@@ -109,62 +129,28 @@ theorem chunk (ctx : Ready a) (i : Nat) (hi : i+4 ≤ (a.views 0).len) (flip : B
     rw [Nat.add_assoc,Nat.add_assoc,Nat.add_assoc,
       fresh ctx j i i hj (Nat.le_refl _) (by omega),freshAt j 1 hj (by decide),
       freshAt j 2 hj (by decide),freshAt j 3 hj (by decide)]
-  dsimp only
-  rw [reads 0 (by decide),reads 1 (by decide),reads 2 (by decide)]
   have step (j : Nat) : updated a (j+1) =
       write (updated a j) ((a.views 0).base+j) (result a j) := (update a j).symm
+  simp only [reads 0 (by decide),reads 1 (by decide),reads 2 (by decide)]
   rw [step (i+3),step (i+2),step (i+1),step i]
-  cases flip <;> simp [Arm.save,vector,Arm.modular,Arm.pack,Arm.fetch,Arm.Q.get,
-    Nat.add_assoc,result,BitVec.add_comm]
+  simp [Arm.save,Arm.modular,Arm.pack,Arm.fetch,Arm.Q.get,Nat.add_assoc,result,
+    BitVec.sub_eq_add_neg,BitVec.neg_add,BitVec.neg_neg]
+  repeat' first | constructor | ac_rfl
 
-def code (flip : Bool) : Arm.Code := ⟨ops flip,0,0⟩
-structure At (a : Input) (i n : Nat) (s : Arm.State) : Prop where
-  dst : s.regs 0 = .ptr 0 i
-  src : s.regs 1 = .ptr 1 i
-  old : s.regs 2 = .ptr 2 i
-  left : s.regs 3 = .num n
-  mem : s.heap = updated a i
-
-def pc (n : Nat) := if n = 0 then 10 else 2
-
-theorem group (ctx : Ready a) (flip : Bool) (i n : Nat) (s : Arm.State)
-    (ok : At a i (n+1) s) (hi : i+4 ≤ (a.views 0).len) :
-    ∃ t, At a (i+4) n t ∧ ∀ fuel,
-      Arm.run (code flip) a.views (fuel+8) 2 s = Arm.run (code flip) a.views fuel (pc n) t := by
-  have h1 : i+4 ≤ (a.views 1).len := ctx.shape.1 ▸ hi
-  have h2 : i+4 ≤ (a.views 2).len := ctx.shape.2.1 ▸ hi
-  let ld := fun j => Arm.fetch (updated a i) ((a.views j).base+i)
-  let s1 := s.put 0 (ld 0)
-  let s2 := (s1.put 1 (ld 1)).set 1 (.ptr 1 (i+4))
-  let s3 := (s2.put 2 (ld 2)).set 2 (.ptr 2 (i+4))
-  let s4 := s3.put 0 (Arm.modular (ld 0) (ld 2) 32 true)
-  let s5 := s4.put 0 (vector flip (ld 0) (ld 1) (ld 2))
-  let s6 := {s5.set 0 (.ptr 0 (i+4)) with heap := updated a (i+4)}
-  let s7 := {s6.set 3 (.num n) with zero := some (n == 0)}
-  refine ⟨s7,⟨rfl,rfl,rfl,rfl,rfl⟩,?_⟩
-  intro fuel
-  rw [tick (.transfer true 0 0 false) rfl (by decide) (q:=3) (t:=s1) (by
-        simp [Arm.step,Arm.access,Arm.move,code,ok.dst,ok.mem,hi,ld,s1]),
-      tick (.transfer true 1 1 true) rfl (by decide) (q:=4) (t:=s2) (by
-        simp [Arm.step,Arm.access,Arm.move,code,s2,s1,Arm.State.put,ok.src,ok.mem,h1,ld]),
-      tick (.transfer true 2 2 true) rfl (by decide) (q:=5) (t:=s3) (by
-        simp [Arm.step,Arm.access,Arm.move,code,s3,s2,s1,Arm.State.put,Arm.State.set,
-              ok.old,ok.mem,h2,ld]),
-      tick (.modular 0 0 2 32 true) rfl (by decide) (q:=6) (t:=s4) rfl,
-      tick (if flip then .modular 0 0 1 32 false else .modular 0 1 0 32 false)
-        rfl (by cases flip <;> decide) (q:=7) (t:=s5) (by cases flip <;> rfl)]
-  have r0 : s5.regs 0 = .ptr 0 i := ok.dst
-  have hmem : s5.heap = updated a i := ok.mem
-  have data : s5.q 0 = vector flip (ld 0) (ld 1) (ld 2) := rfl
-  rw [tick (.transfer false 0 0 true) rfl (by decide) (q:=8) (t:=s6) (by
-        simp [Arm.step,Arm.access,Arm.move,code,r0,hmem,hi,s6,Arm.State.set,data,ld,
-              chunk ctx i hi flip]),
-      tick (.subs 3 3 1) rfl (by decide) (q:=9) (t:=s7) (by
-        have r3 : s6.regs 3 = .num (n+1) := ok.left
-        simp [Arm.step,Arm.Gpr.x,r3,s7]),
-      tick (.ne 2) rfl (by decide) (q:=pc n) (t:=s7) (by
-        have z : s7.zero = some (n == 0) := rfl
-        simp [Arm.step,z,pc])]
+set_option linter.unusedSimpArgs false in
+theorem beginRow (a : Input) (q : Nat → Arm.Q) :
+    let n := (a.views 0).len / 4
+    ∃ t, At a 0 n t ∧ ∀ fuel,
+      Arm.run code a.views (fuel+code.span 0) 0 (Arm.start Direct.trial.entry a q) =
+      Arm.run code a.views fuel (pc n) t := by
+  dsimp only
+  apply Arm.block
+  unfold pc At
+  generalize h : code = body
+  cbv at h
+  rw [←h]
+  simp [Arm.Code.span,Arm.Code.pc,Arm.cuts,Arm.check,Arm.step,Arm.start,Arm.State.set,
+    Arm.Gpr.x,Arm.Gpr.w,ptr,count,Arm.argument,Direct.trial,initial]
 
 def finish (a : Input) : Answer := ⟨1,updated a (a.views 0).len⟩
 
@@ -185,13 +171,13 @@ theorem four (ctx : Ready a) (i left : Nat) (x : Nat → Nat)
 abbrev Cursor := Nat × (Nat → Nat)
 def rel (a : Input) (n : Nat) (k : Cursor) (s : Arm.State) :=
   k.1+4*n = (a.views 0).len ∧ At a k.1 n s
-def done (a : Input) (flip : Bool) (k : Cursor) (s : Arm.State) :=
+def done (a : Input) (k : Cursor) (s : Arm.State) :=
   let left := (a.views 0).len-k.1
   remaining a k.1 left k.2 = some (.done (finish a)) ∧
-    ∃ fuel, Arm.run (code flip) a.views fuel (pc (left/4)) s = some (finish a)
+    ∃ fuel, Arm.run code a.views fuel (pc (left/4)) s = some (finish a)
 
-theorem loop (ctx : Ready a) (flip : Bool) :
-    ∀ n k s, rel a n k s → done a flip k s := by
+theorem loop (ctx : Ready a) :
+    ∀ n k s, rel a n k s → done a k s := by
   apply simulate
   · rintro ⟨i,x⟩ s ⟨hi,st⟩
     change i+4*0 = (a.views 0).len at hi
@@ -203,13 +189,17 @@ theorem loop (ctx : Ready a) (flip : Bool) :
       rw [eq]
       rfl
     · refine ⟨2, ?_⟩
-      change some (Answer.mk 1 s.heap) = _
-      rw [st.mem,finish,eq]
+      have hm := st.2.2.2.2
+      unfold pc
+      generalize h : code = body
+      cbv at h
+      rw [←h]
+      simp [Arm.run,Arm.step,Arm.Gpr.w,Arm.State.set,Arm.Code.pc,Arm.cuts,finish,eq,hm]
   · rintro n ⟨i,x⟩ s ⟨hi,st⟩
     change i+4*(n+1) = (a.views 0).len at hi
     have h : i+4 ≤ (a.views 0).len := by omega
     obtain ⟨y,ky⟩ := four ctx i (4*n) x h
-    obtain ⟨t,ht,run⟩ := group ctx flip i n s st h
+    obtain ⟨t,ht,run⟩ := group ctx i n s st h
     refine ⟨(i+4,y),t,⟨?_,ht⟩,?_⟩
     · dsimp; omega
     · simp only [done]
@@ -217,35 +207,25 @@ theorem loop (ctx : Ready a) (flip : Bool) :
           show (a.views 0).len-i = 4*n+4 by omega,
           show (4*n+4)/4=n+1 by omega, show (4*n)/4=n by omega, ky]
       rintro ⟨hK,fuel,hA⟩
-      exact ⟨hK,fuel+8,(run fuel).trans hA⟩
+      exact ⟨hK,fuel+code.span 1,(run fuel).trans hA⟩
 
 theorem agrees (ctx : Ready a) : Direct.trial.agrees a (finish a) := by
-  obtain ⟨b,matchWords⟩ := decoded
   let n := (a.views 0).len / 4
   have h : 0 + 4*n = (a.views 0).len := by
     have := ctx.shape.2.2
     unfold n
     omega
-  let start := fun q => Arm.start Direct.trial.entry a q
-  let next := fun q => (start q).set 3 (.num n)
-  have both (q : Nat → Arm.Q) := loop ctx b n (0,fun _ => 0) (next q)
-    ⟨h,⟨rfl,rfl,rfl,rfl,(initial a).symm⟩⟩
   constructor
-  · refine ⟨0,?_⟩
-    have hp := (both (fun _ => ⟨0,0,0,0⟩)).1
+  · obtain ⟨s,ok,_⟩ := beginRow a (fun _ => ⟨0,0,0,0⟩)
+    have hp := (loop ctx n (0,fun _ => 0) s ⟨h,ok⟩).1
     unfold remaining state at hp
     rw [initial] at hp
-    exact hp
-  · refine ⟨ops b,matchWords,?_⟩
+    exact ⟨0,by rw [quoted];exact hp⟩
+  · refine ⟨code.ops,decoded,?_⟩
     intro q
-    obtain ⟨fuel,hf⟩ := (both q).2
-    refine ⟨fuel+2, ?_⟩
-    change Arm.run (code b) a.views (fuel+2) 0 (start q) = _
-    rw [tick (.narrow 3 3) rfl (by decide) (q:=1) (t:=next q) rfl,
-        tick (.zero 3 10) rfl (by decide) (q:=pc n) (t:=next q) (by
-          have hz : (next q).regs 3 = .num n := rfl
-          simp [Arm.step,hz,Arm.Gpr.x,pc])]
-    exact hf
+    obtain ⟨s,ok,run⟩ := beginRow a q
+    obtain ⟨fuel,hf⟩ := (loop ctx n (0,fun _ => 0) s ⟨h,ok⟩).2
+    exact ⟨fuel+code.span 0,(run fuel).trans hf⟩
 
 theorem verified : Direct.ConnectedTo spec expect := by
   refine ⟨routes, ?_⟩

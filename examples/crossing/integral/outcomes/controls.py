@@ -9,6 +9,13 @@ import sys
 CASES = [
     ("commute",SLIDE,1,"v0.4s, v1.4s, v0.4s","v0.4s, v0.4s, v1.4s",True),
     ("checked",SCAN,0,"row.len*%4","row.len*4",True),
+    ("reassociate",SLIDE,1,"sub v0.4s, v0.4s, v2.4s\n    add v0.4s, v1.4s, v0.4s",
+                        "sub v16.4s, v2.4s, v1.4s\n    sub v0.4s, v0.4s, v16.4s",True),
+    ("earlycount",SLIDE,1,"    str q0, [x0], #16\n    subs x3, x3, #1",
+                          "    subs x3, x3, #1\n    str q0, [x0], #16",True),
+    ("separated",SCAN,1,"    lsr w3, w3, #0\n    mov x5, #3\n    and x3, x3, x5\n    lsr w4, w4, #0",
+                    "    mov x5, #3\n    lsr w3, w3, #0\n    lsr w4, w4, #0\n    and x3, x3, x5",True),
+    ("flags",SLIDE,1,"    b.ne column","    subs x6, x3, #1\n    b.ne column",False),
     ("tail",SLIDE,0," or sums.len%4!=0","",False),
     ("selective",SLIDE,0,"sums.len%4!=0","sums.len!=4",False),
     ("always",SLIDE,0,"sums.len%4!=0","sums.len>=0",False),
@@ -56,9 +63,13 @@ def control(root,tag,task,slot,old,new,positive):
     kind=("routes","unsolved goals")
     if tag=="call":
         kind=("forwarded","Tactic `decide` proved")
-    elif tag in ("views","stride","portable"):
-        kind=("agrees","Type mismatch" if tag=="portable" else "Application type mismatch")
-    elif tag in ("kscan","ktail"):
+    elif tag=="tailmask":
+        kind=("machine","unsolved goals")
+    elif tag in ("missing","empty"):
+        kind=("group","`simp` made no progress")
+    elif tag in ("views","stride","flags","pointer","sub"):
+        kind=("group","unsolved goals")
+    elif tag in ("portable","kscan","ktail"):
         kind=("quoted","unsolved goals")
     elif slot:
         kind=("decoded","Tactic `decide` proved")

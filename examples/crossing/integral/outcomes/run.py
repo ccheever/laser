@@ -1,4 +1,5 @@
 """Replay the checked caller, then bind the Lean question to the linked private body."""
+import argparse
 import json
 import os
 import re
@@ -79,6 +80,10 @@ def check(w,unit,lemma,tag,expected_error=None,image=None):
         path.write_text(src)
         rc,log=lean(w,path)
         require(rc==0,log[:480])
+    library = (ROOT/"lean/LaserCheck/LaserCheck/EditBlock.lean").read_text()
+    header, _, body = library.partition("\n")
+    require(header=="import LaserCheck.EditOutcome","block proof dependency")
+    src+=body+"\n"
     src+=(HERE/"Common.lean").read_text()+(HERE/(lemma+".lean")).read_text()
     if lemma=="SlideProof":
         src+="\nexample : Direct.AllEdits := Window.equivalent\n"
@@ -88,7 +93,7 @@ def check(w,unit,lemma,tag,expected_error=None,image=None):
         src+="\nexample : Direct.RoutesTo Prefix.spec := Prefix.routes\n"
         src+="example : Laser.Edit.Arm.decode Direct.trial.words = some Prefix.ops := Prefix.decoded\n"
         claims.extend([("Prefix.routes",std),("Prefix.decoded",kernel)])
-        if not expected_error or expected_error[0]=="quoted":
+        if not expected_error or expected_error[0] not in ("forwarded","routes","decoded"):
             for part in ("ScanMath","ScanArm","ScanK"):
                 src+="\n"+(HERE/(part+".lean")).read_text()
             claims.extend(("Prefix."+name,std) for name in ("partials","lastPixel","machine"))
@@ -113,14 +118,19 @@ def check(w,unit,lemma,tag,expected_error=None,image=None):
 def linked(w,task):
     src,graph,name,lemma = task
     if name=="slide":
-        replay.slide(w)
-        j=json.loads((w/"slide.json").read_text())
+        replay.columns(w)
+        cases = "columns"
     else:
         build.run(w,sys.executable,APP/"jade/fixture.py")
-        log=build.run(w,os.environ["LASER"],"test-region",src,graph,"--replay","cases",
-                      "--exact-body","--caller",name,"--json")
-        (w/"extend.json").write_text(log)
-        j=json.loads(log)
+        cases = "cases"
+    try:
+        log = build.run(w,os.environ["LASER"],"test-region",src,graph,"--replay",cases,
+                        "--exact-body","--caller",name,"--json")
+    except subprocess.CalledProcessError as failure:
+        (w/(name+".json")).write_text(failure.output)
+        raise ValueError(failure.output[:500]) from failure
+    (w/(name+".json")).write_text(log)
+    j = json.loads(log)
     unit,listing=question(w,src,graph,name)
     verify_link(w,name,j,listing)
     check(w,unit,lemma,lemma,image=(w/"image").read_bytes())
@@ -140,11 +150,21 @@ def verify_link(w,name,j,listing):
 
 
 if __name__=="__main__":
-    out=Path(sys.argv[1]).resolve()
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("out", type=Path)
+    choice=parser.add_mutually_exclusive_group()
+    choice.add_argument("--slide", type=Path)
+    choice.add_argument("--scan", type=Path)
+    args=parser.parse_args()
+    tasks=[SLIDE,SCAN]
+    if args.slide or args.scan:
+        src,_,name,lemma=SLIDE if args.slide else SCAN
+        tasks=[(src,(args.slide or args.scan).resolve(),name,lemma)]
+    out=args.out.resolve()
     out.mkdir()
     build.identity(out)
     digest_tool(out)
-    for task in [SLIDE,SCAN]:
+    for task in tasks:
         w=out/task[2]
         w.mkdir()
         linked(w,task)

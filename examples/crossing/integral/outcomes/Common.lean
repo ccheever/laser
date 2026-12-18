@@ -16,10 +16,3 @@ theorem forwarded (a : Input) : Direct.caller.args a = a := by
 def emptyInput : Input := ⟨fun _ => ⟨0,0⟩,fun _ => 0⟩
 theorem emptyValid (p : Profile) (h : p.edit < p.arity) : valid p emptyInput.views := by
   exact ⟨h, fun _ _ => ⟨by change 0 < limit; decide,by change 0+0 < 2^62; decide⟩, fun _ _ _ => Or.inl rfl⟩
-
-theorem tick {c : Arm.Code} {v : Views} {fuel p q : Nat} {s t : Arm.State}
-    (op : Arm.Op) (here : c.ops[p]? = some op) (active : op ≠ .ret)
-    (h : Arm.step c.edit v p s op = some (q,t)) :
-    Arm.run c v (fuel+1) p s = Arm.run c v fuel q t := by
-  rw [Arm.run,here]
-  cases op <;> first | contradiction | simp only [Option.bind_eq_bind, Option.bind_some, h]

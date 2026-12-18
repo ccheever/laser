@@ -29,18 +29,8 @@ theorem routes : Direct.RoutesTo spec := by
     simp [Direct.trial,K.accepts,K.start,K.lit,K.len,K.mul,K.binary,K.bounded,b,
           K.eq,K.le,K.cmp,he.2,he.1,cap]
 
-def ops : List Arm.Op := [
-  .clear 0,.clear 1,.narrow 3 3,.mov 5 3,.mask 3 3 5,.narrow 4 4,.zero 4 27,
-  .transfer true 2 0 true,.pair true 16 17 1,.pair true 18 19 1,.window 3 1 2 12,
-  .widen 4 2 3 8 false false,.widen 5 2 3 8 true false,.modular 5 5 4 16 false,
-  .widen 16 16 4 16 false true,.widen 17 17 4 16 true true,
-  .widen 18 18 5 16 false true,.widen 19 19 5 16 true true,
-  .modular 16 16 0 32 false,.modular 17 17 0 32 false,
-  .modular 18 18 0 32 false,.modular 19 19 0 32 false,.widen 0 0 5 16 true true,
-  .pair false 16 17 2,.pair false 18 19 2,.subs 4 4 1,.ne 7,
-  .zero 3 38,.load 5 0,.insert 1 5,.transfer true 4 1 true,.clear 2,
-  .widen 2 1 2 8 false false,.widen 0 0 2 16 false true,
-  .modular 4 4 0 32 false,.transfer false 4 2 true,.subs 3 3 1,.ne 28,.mov 0 1,.ret]
+def code := Arm.image Direct.trial
+def ops := code.ops
 
 theorem decoded : Arm.decode Direct.trial.words = some ops := by decide +kernel
 #print axioms routes

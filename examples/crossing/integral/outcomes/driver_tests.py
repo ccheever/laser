@@ -42,5 +42,5 @@ def verify(root, task, old, new, reason):
 
 if __name__ == "__main__":
     root = Path(sys.argv[1]).resolve()
-    verify(root, SLIDE, "K.minus", "K.plus", "Type mismatch")
+    verify(root, SLIDE, "K.minus", "K.plus", "unsolved goals")
     verify(root, SCAN, "(K.get 62) (K.get 6)", "(K.get 62) (K.get 5)", "unsolved goals")
