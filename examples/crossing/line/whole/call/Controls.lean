@@ -1,14 +1,27 @@
 -- @ref LLP 0049.019.007#revised-experiment
 import Checked
+import Probe
 namespace Line.Edit.Joint
 open ArmBlock ArmBlock.Link Laser.Portable Visit
 set_option maxRecDepth 16384
-set_option maxHeartbeats 2500000
+
+-- Fixed model inputs for mutation controls only, independent of the
+-- linked caller's actual schedule.
+def save : List CallOp := [.push 32,.frame,.spill false 3 7 16]
+
+def setupOps (reload clear : Bool) : List CallOp :=
+  (if clear then [.move 8 0] else []) ++
+  [.spill true 1 3 16,.pop 32,.move 0 2,
+    if reload then .load 2 6 4 else .shift 2 8 32,.offset 4 6 8]
+
+def schedule (reload clear : Bool) :=
+  save ++ [.branch true writer.symbol] ++ setupOps reload clear ++ [.branch false mainEntry.symbol]
 
 def seed := (((exactFit.args.set 7 1176).set 29 4456).set 30 9792)
 def returned := (((seed.set 8 (value .exact)).set 0 0).set 30 1456).set 9 47
 def runSetup (ops : List CallOp) :=
-  Link.segment 16384 (pass .exact 1176 seed returned 16384 54321) ops
+  (enter 16384 0 (schedule false false) (sourceCpu .exact seed 16384 54321)).bind fun a =>
+    Link.segment 16384 (a.back returned (marked 54321 (view .exact 1176).env.read)) ops
 
 def field (ops : List CallOp) (j : Nat) := (runSetup ops).map fun t => t.regs.r j
 
@@ -43,8 +56,9 @@ theorem discipline :
 -- PC-relative targets must name the beginning. Even a valid opcode
 -- with a nearby target or the wrong link bit must fail.
 theorem relocations :
-    let pc := caller.origin+12
-    let w := caller.words[3]?.getD 0
+    let i := (lead caller.ops).length
+    let pc := caller.origin+4*i
+    let w := caller.words[i]?.getD 0
     let op := CallOp.branch true writer.symbol
     op.check linkedEntries pc w false = true ∧
     op.check linkedEntries pc (w+1) false = false ∧
@@ -65,6 +79,38 @@ theorem masks :
     Inputs.needs live (.keepWord 7 true 1) = false ∧
     Inputs.needs live (.load 1 2 (.index 7 2)) = false ∧
     Inputs.needs live.flags (.csinc 1 31 31 .hi) = true := by decide +kernel
+-- Every successful image must also fail the opposite, explicit
+-- implementation demand. The counterexample is checked in the kernel.
+def other : Channel := match requested with
+  | .packed => .cell
+  | .cell => .packed
+
+theorem distinct : ¬ Supplies other caller.ops := Probe.refused (by decide +kernel)
+
+-- A load alone cannot tell us which channel provides the argument.
+theorem unusedLoad : Supplies .packed
+    [.push 32,.frame,.spill false 7 3 24,.branch true [],.load 9 6 4,
+     .offset 4 6 8,.move 0 2,.shift 2 8 32,.spill true 3 1 24,.pop 32,.branch false []] := by
+  supply
+
+theorem challenges :
+    let base := schedule false false
+    let extra (ops : List CallOp) := base.take 4 ++ ops ++ base.drop 4
+    let probe := Probe.diagnose .packed
+    probe (base.set 4 (.spill true 3 1 16)) = some .capacityW1 ∧
+    probe (base.set 7 (.move 2 9)) = some (.countW2 3 47 none) ∧
+    probe (base.set 7 (.move 2 8)) = some (.countW2 3 13 none) ∧
+    probe (extra [.move 10 8,.move 8 0,.move 10 0]) = some (.countW2 3 0 (some 6)) ∧
+    probe (extra [.spill false 8 0 24,.move 8 0]) = some (.countW2 3 0 (some 5)) ∧
+    probe (base.set 4 (.spill true 1 3 24)) = some (.stoppedAt (some 4)) ∧
+    Probe.diagnose .cell (base.set 7 (.load 2 6 0)) = some (.stoppedAt (some 7)) ∧
+    Probe.diagnose .cell ((schedule true false).set 6 (.move 6 2)) = some (.stoppedAt (some 7)) ∧
+    writable (.move 19 0) = false ∧ writable (.spill true 1 19 16) = false := by
+  decide +kernel
+
+#print axioms distinct
+#print axioms challenges
+#print axioms unusedLoad
 #print axioms overwrittenCount
 #print axioms badSetup
 #print axioms discipline

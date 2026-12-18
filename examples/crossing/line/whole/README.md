@@ -645,5 +645,41 @@ theorem proves the line-specific argument setup and memory outcome.
 Run the test above to replay it and the controls. An arbitrary caller
 with matching instructions can pass the query and fail the application
 proof. The inspector never selects an implementation. The second
-example, [two](call/two.lsrm), calls clamp then parity and uses a
-different result register in the replay.
+example, [two](call/two.lsrm), calls clamp then parity. It uses
+the same rule with x9, x13, x15 or no temporary address register.
+
+#### Change a schedule
+
+Compare [place](call/place.lsrm) with [place-copy](call/place-copy.lsrm).
+The second saves the two words in reverse order at offset 24,
+copies x8 to x10 before overwriting x8 and issues the shift before
+the frame restore. Neither requires a new proof script. The
+[tests](call/tests.rs) supply a small `Request.lean` for each run.
+For both forwarders it contains
+
+```lean
+import Invoke
+open Line.Edit.Joint
+def requested : Channel := .packed
+```
+
+Choose `.cell` for the reloads. [Checked](call/Checked.lean)
+uses `supply` to require the selected source. The proof allows
+the register and the initialized cell to disagree. It specializes
+to the real return when proving the full result. A failed proof
+may mean an unsupported schedule. To look for a counterexample
+after building [Probe](call/Probe.lean), use
+
+```lean
+import Probe
+open Laser.Portable Line.Edit.Joint Line.Edit.Joint.Probe
+#eval diagnose .packed caller.ops
+```
+
+For a concrete miss, `Probe.refused (by decide +kernel)` proves
+the corresponding `¬ Supplies .packed caller.ops`. The late-copy
+test reports `countW2 3 0 (some 4)`. It expected 3 and received
+0 in w2. At word 4, the two register probes first agree in all
+checked registers and private words. An empty report proves
+nothing. This adapter fixes the pointer addresses and the 32-byte
+reservation. See [the proof limits](../../../../llp/0049.019.007-linked-callers.rfc.md#derive-the-caller-obligations).

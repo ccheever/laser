@@ -1,0 +1,16 @@
+machine arm64 place abi align 16:
+	clobber x0,x1,x2,x3,x4,x5,x6,x7,x8,x9,x10,x11,x12,x13,x14,x15,x16,v0,v1,v2,v3,v4,v5,v6,v7,v16,v17,v28,v29,v31,nzcv
+	bind line=x2,slot=x6,packed=x8,carry=x10
+	entry:
+		stp x29,x30,[sp,#-32]!
+		mov x29,sp
+		stp w7,w3,[sp,#24]
+		bl fit
+		mov carry,packed
+		mov packed,x0
+		add x4,slot,#8
+		mov x0,line
+		lsr x2,carry,#32
+		ldp w3,w1,[sp,#24]
+		ldp x29,x30,[sp],#32
+		b hit

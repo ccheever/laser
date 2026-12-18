@@ -29,7 +29,11 @@ fn common(t: &Trial) {
     }
 }
 
-fn replay(t: &Trial, image: &str, expect_failure: bool) -> Option<String> {
+fn replay(t: &Trial, image: &str, reload: bool, expect_failure: bool) -> Option<String> {
+    let request = format!(
+        "import Invoke\nopen Line.Edit.Joint\ndef requested : Channel := .{}\n",
+        if reload { "cell" } else { "packed" }
+    );
     for (name, src) in [
         ("Image", image),
         ("Names", include_str!("../../../entry/Names.lean")),
@@ -53,9 +57,13 @@ fn replay(t: &Trial, image: &str, expect_failure: bool) -> Option<String> {
         ("Replay", include_str!("../../../entry/Replay.lean")),
         ("Open", include_str!("Open.lean")),
         ("Calls", include_str!("../../../entry/Calls.lean")),
+        ("Legs", include_str!("../../../entry/Legs.lean")),
         ("Storage", include_str!("Storage.lean")),
         ("Invoke", include_str!("Invoke.lean")),
         ("Through", include_str!("Through.lean")),
+        ("Demand", include_str!("../../../entry/Demand.lean")),
+        ("Probe", include_str!("Probe.lean")),
+        ("Request", request.as_str()),
         ("Checked", include_str!("Checked.lean")),
         ("Controls", include_str!("Controls.lean")),
     ] {
@@ -64,11 +72,20 @@ fn replay(t: &Trial, image: &str, expect_failure: bool) -> Option<String> {
         }
         let log = compile(t, name, src);
         let keys: &[&str] = match name {
+            "Legs" => &["ArmBlock.Link.pair"],
             "Replay" => &["ArmBlock.Inputs.execute"],
             "Open" => &["Line.Edit.Joint.free"],
+            "Probe" => &["Line.Edit.Joint.Probe.refused"],
             "Through" => &["Line.Edit.Joint.through"],
-            "Checked" => &["Line.Edit.Joint.checked", "Line.Edit.Joint.possible"],
+            "Checked" => &[
+                "Line.Edit.Joint.supplied",
+                "Line.Edit.Joint.checked",
+                "Line.Edit.Joint.possible",
+            ],
             "Controls" => &[
+                "Line.Edit.Joint.distinct",
+                "Line.Edit.Joint.challenges",
+                "Line.Edit.Joint.unusedLoad",
                 "Line.Edit.Joint.overwrittenCount",
                 "Line.Edit.Joint.badSetup",
                 "Line.Edit.Joint.discipline",
@@ -136,6 +153,19 @@ fn source(reload: bool, clear: bool) -> String {
     code
 }
 
+fn placement(t: &Trial, before: bool) {
+    let direction = if before {
+        "caller.origin < peer0.origin ∧ caller.origin < mainEntry.origin"
+    } else {
+        "peer0.origin < caller.origin ∧ mainEntry.origin < caller.origin"
+    };
+    compile(
+        t,
+        "Placement",
+        &format!("import Image\nopen Laser.Portable\nexample : {direction} := by decide +kernel\n"),
+    );
+}
+
 #[test]
 fn linked_caller_both_directions() {
     let Some(t) = setup() else { return };
@@ -146,22 +176,98 @@ fn linked_caller_both_directions() {
         for before in [true, false] {
             link(&t, before, reload, clear, ABI);
             let image = linked(&t, HIT, true, FLAGS);
-            assert!(replay(&t, &image, false).is_none());
-            let direction = if before {
-                "caller.origin < peer0.origin ∧ caller.origin < mainEntry.origin"
-            } else {
-                "peer0.origin < caller.origin ∧ mainEntry.origin < caller.origin"
-            };
-            compile(
-                &t,
-                "Placement",
-                &format!(
-                    "import Image\nopen Laser.Portable\nexample : {direction} := by decide +kernel\n"
-                ),
-            );
+            assert!(replay(&t, &image, reload, false).is_none());
+            placement(&t, before);
             let log = t.run("./control", &[], true);
-            assert!(log.contains("8233 comparisons passed"), "{log}");
+            assert!(log.contains("8238 comparisons passed"), "{log}");
         }
+    }
+}
+
+// Reverse the spilled words, move them up, save packed into x10
+// before destroying x8, and issue the consumers in a different order.
+const REORDERED: &str = include_str!("place-copy.lsrm");
+
+fn reshuffled_abi() -> String {
+    let (header, body) = ABI.split_once("    stp w3").unwrap();
+    let (_, check) = body.split_once("    b _gold_hit").unwrap();
+    format!(
+        "{header}    stp w7,w3,[sp,#24]
+    bl _gold_fit
+    mov x10,x8
+    mov x8,x0
+    add x4,x6,#8
+    mov x0,x2
+    lsr x2,x10,#32
+    ldp w3,w1,[sp,#24]
+    ldp x29,x30,[sp],#32
+    b _gold_hit{check}"
+    )
+}
+
+#[test]
+fn linked_caller_reordered() {
+    let Some(t) = setup() else { return };
+    prepare(&t);
+    common(&t);
+    let abi = reshuffled_abi();
+    t.write("place.lsrm", REORDERED);
+    for before in [true, false] {
+        link(&t, before, false, false, &abi);
+        let image = linked(&t, HIT, true, FLAGS);
+        assert!(replay(&t, &image, false, false).is_none());
+        placement(&t, before);
+        let log = t.run("./control", &[], true);
+        assert!(log.contains("8238 comparisons passed"), "{log}");
+    }
+}
+
+fn lost(t: &Trial) {
+    let image = linked(t, HIT, true, FLAGS);
+    // A real bad argument fails at the handoff. Independently
+    // refute both ways to supply it, including the exact loss index.
+    let err = replay(t, &image, false, true).unwrap();
+    assert!(
+        err.contains("unsolved goals") && err.contains("case used"),
+        "{err}"
+    );
+    let log = compile(
+        t,
+        "Failure",
+        r#"import Probe
+open Laser.Portable Line.Edit.Joint Line.Edit.Joint.Probe
+#eval diagnose .packed caller.ops
+theorem lost : diagnose .packed caller.ops = some (.countW2 3 0 (some 4)) := by decide +kernel
+theorem neither : ¬ ∃ how, Supplies how caller.ops := by
+  rintro ⟨how,h⟩
+  cases how <;> exact refused (by decide +kernel) h
+#print axioms neither
+"#,
+    );
+    assert!(
+        log.contains("countW2 3 0 (some 4)") && log.contains("'neither' depends on axioms"),
+        "{log}"
+    );
+}
+
+#[test]
+fn linked_caller_copy_too_late() {
+    let Some(t) = setup() else { return };
+    prepare(&t);
+    common(&t);
+    let abi = reshuffled_abi();
+    let early = REORDERED.replace(
+        "mov carry,packed\n\t\tmov packed,x0",
+        "mov packed,x0\n\t\tmov carry,packed",
+    );
+    let bad = abi.replace("mov x10,x8\n    mov x8,x0", "mov x8,x0\n    mov x10,x8");
+    assert_ne!(REORDERED, early);
+    assert_ne!(abi, bad);
+    t.write("place.lsrm", &early);
+    for before in [true, false] {
+        link(&t, before, false, false, &bad);
+        lost(&t);
+        placement(&t, before);
     }
 }
 
@@ -205,22 +311,8 @@ fn linked_caller_refusals() {
         assert!(err.contains("caller.checked"), "{err}");
         t.write("place.lsrm", &source(false, true));
         link(&t, before, false, true, ABI);
-        let image = linked(&t, HIT, true, FLAGS);
-        // Replay the same obligations up to Checked.lean. Only the
-        // implication from overwriting x8 to reloading should fail.
-        let err = replay(&t, &image, true).unwrap();
-        assert!(
-            err.contains("clear = true") && err.contains("reload = true"),
-            "{err}"
-        );
-        compile(
-            &t,
-            "Failure",
-            r#"import Through
-open Laser.Portable Line.Edit.Joint
-example : caller.ops = schedule false true := by decide +kernel
-"#,
-        );
+        lost(&t);
+        placement(&t, before);
     }
     for (a, b, message) in [
         ("bl fit", "bl ghost", "linked destination"),
@@ -254,9 +346,24 @@ fn linked_caller_other_pair() {
     t.write("parity.lsrm", include_str!("parity.lsrm"));
     compile(&t, "ArmBlock", include_str!("../../../entry/ArmBlock.lean"));
     compile(&t, "Frame", include_str!("../../../entry/Frame.lean"));
-    for reg in ["x9", "x13"] {
-        let abi = include_str!("two.S").replace("x9", reg);
-        let code = include_str!("two.lsrm").replace("x9", reg);
+    for reg in ["x9", "x13", "x15", "direct"] {
+        let (abi, code) = if reg == "direct" {
+            (
+                include_str!("two.S")
+                    .replace("add x9,", "add x1,")
+                    .replace("    mov x1,x9\n", ""),
+                include_str!("two.lsrm")
+                    .replace("add dst,", "add x1,")
+                    .replace("\t\tmov x1,dst\n", "")
+                    .replace(",x9,nzcv", ",nzcv")
+                    .replace("dst=x9,", ""),
+            )
+        } else {
+            (
+                include_str!("two.S").replace("x9", reg),
+                include_str!("two.lsrm").replace("x9", reg),
+            )
+        };
         t.write("two.lsrm", &code);
         super::link(&t, &abi);
         let image = linked(
@@ -277,12 +384,13 @@ fn linked_caller_other_pair() {
             ("Delivery", include_str!("../../../entry/Delivery.lean")),
             ("Bridge", include_str!("../../../entry/Bridge.lean")),
             ("Calls", include_str!("../../../entry/Calls.lean")),
+            ("Legs", include_str!("../../../entry/Legs.lean")),
             ("Clamp", include_str!("../../../entry/Clamp.lean")),
         ] {
             compile(&t, name, src);
         }
         let log = compile(&t, "Other", include_str!("Other.lean"));
-        for thm in ["Two.portable", "Two.two"] {
+        for thm in ["Two.supplied", "Two.portable", "Two.two"] {
             assert!(log.contains(&format!("'{thm}' depends on axioms")), "{log}");
         }
     }

@@ -1,8 +1,8 @@
 -- @ref LLP 0049.019.007#revised-experiment
 import Through
+import Request
 namespace Line.Edit.Joint
 open ArmBlock ArmBlock.Link Laser.Portable
-set_option maxHeartbeats 2000000
 set_option maxRecDepth 8192
 
 -- One inhabited placement for every supported line case. The
@@ -21,8 +21,10 @@ theorem space (c : Case) : Separated caller linkedEntries 16384 (16384+32) (area
   exact ⟨h.1,by omega,.inl (by omega),.inl (by omega),fun a h =>
     .inl (Nat.le_trans (by omega : p+4 ≤ 16416) (others a h))⟩
 
-def reload := caller.ops.contains (.load 2 6 4)
-def clear := caller.ops.contains (.move 8 0)
+-- The author selects the contract, independently of the linked code.
+theorem supplied : Supplies requested caller.ops := by
+  unfold requested
+  supply
 
 theorem checked (c : Case) (q : Fin 4294967296) (mark : Nat) (s : State)
     (lrOk : ReturnLink s) (entry : readyFor c s) (pos : W (s.r 7) = q.val) :
@@ -30,9 +32,7 @@ theorem checked (c : Case) (q : Fin 4294967296) (mark : Nat) (s : State)
       t.mem = delivered c q mark ∧
       t.mem 10000 = some (word (value c)) ∧ t.mem 10004 = some (view c q).n ∧
       t.mem 10008 = some (view c q).spec ∧ t.mem 10012 = some (W mark) := by
-  have ops : caller.ops = schedule reload clear := by decide +kernel
-  have safe : clear = true → reload = true := by decide +kernel
-  obtain ⟨t,run,eq⟩ := through ops safe (by decide) (space c) lrOk entry pos mark
+  obtain ⟨t,run,eq⟩ := through supplied (by decide) (space c) lrOk entry pos mark
   exact ⟨t,run,eq,by rw [eq]; exact cells c q mark⟩
 
 theorem possible (c : Case) (q : Fin 4294967296) :
@@ -40,6 +40,7 @@ theorem possible (c : Case) (q : Fin 4294967296) :
   ⟨(data c).args.set 7 q.val,by change 32768%4 = 0 ∧ 32768 < 18446744073709551616; decide,by cases c <;> exact ⟨by constructor <;> rfl,rfl,rfl⟩,
     Nat.mod_eq_of_lt q.isLt⟩
 
+#print axioms supplied
 #print axioms checked
 #print axioms possible
 end Line.Edit.Joint
