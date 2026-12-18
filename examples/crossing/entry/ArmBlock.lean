@@ -1,6 +1,8 @@
 -- @ref LLP 0049.019.004#one-proof-for-generated-blocks
 -- Partial little-endian Arm64 model for author proofs. Word PCs, byte
--- addresses. The only permitted write is one final disjoint u32 output.
+-- addresses. Read-only execution permits only a final u32 output. Paired
+-- stores must go through ArmEdit, preserving their memory effects.
+-- @ref LLP 0049.019.004#carry-a-nested-edit-to-paired-stores
 -- No SP, BL, implicit writeback, floating data or preserved temporaries.
 namespace ArmBlock
 set_option maxHeartbeats 4000000
@@ -34,6 +36,8 @@ inductive Action where
   | add (wide : Bool) (d a : Nat) (rhs : Operand)
   | sub (wide : Bool) (d a : Nat) (rhs : Operand)
   | adr (d : Nat) (off : Addr)
+  | and32 (d a b : Nat)
+  | subs32 (d a imm : Nat)
   | cmp (a : Nat) (rhs : Operand)
   | ccmp (a b : Nat) (cond : Cond) (fallback : Nat)
   | select (wide : Bool) (d a b : Nat) (cond : Cond)
@@ -55,6 +59,8 @@ inductive Op where
   | jump (to : Nat)
   | branch (cond : Cond) (to : Nat)
   | zero (r to : Nat)
+  | nonzero (r to : Nat)
+  | pairStore (d e a : Nat) (off : Addr)
   | indirect (r : Nat)
   | ret
   deriving DecidableEq
@@ -74,46 +80,9 @@ def relative (pc bits v : Nat) : Option Nat := do
 
 def vector (n : Nat) := n < 8 || (16 ≤ n && n < 32)
 
--- Admit an operand form only after checking the complete fixed bits.
--- Narrow writes and argument high bits have distinct semantics.
-def decode (pc w : Nat) : Option Op := do
-  guard (w < 2^32)
-  let d := w%32
-  let a := w/32%32
-  let b := w/65536%32
-  let c := w/4096%16
+private def scalarOp (w d a b c imm v u : Nat) : Option Op := do
   let wide := w ≥ 2^31
-  let imm := w/1024%4096
   let width := w%2^31
-  if w == 0xd65f03c0 then return .ret
-  if w/2^26 == 5 then return .jump (← relative pc 26 (w%2^26))
-  if w &&& 0xff000010 == 0x54000000 then
-    return .branch (← condition (w%16)) (← relative pc 19 (w/32%2^19))
-  if w &&& 0xff000000 == 0x34000000 && d < 18 then
-    return .zero d (← relative pc 19 (w/32%2^19))
-  if w &&& 0xfffffc1f == 0xd61f0000 && a < 18 then return .indirect a
-  if w &&& 0xffe00c10 == 0x7a400000 && a < 18 && b < 18 then
-    return .act (.ccmp a b (← condition c) (w%16))
-  if w &&& 0xff80001f == 0x7100001f && a < 18 then
-    return .act (.cmp a (.imm (imm * 2^(12 * (w/2^22%2)))))
-  if w &&& 0xffe0fc1f == 0x6b00001f && a < 18 && b < 18 then
-    return .act (.cmp a (.lsl b 0))
-  let v := w &&& 0xffe0fc00
-  if vector d && vector a && vector b then
-    if v == 0x6ea03400 then return .act (.vectorCmp false d a b)
-    if v == 0x6ea03c00 then return .act (.vectorCmp true d a b)
-    if v == 0x4ea08400 then return .act (.vectorAdd d a b)
-  let u := w &&& 0xfffffc00
-  if u == 0x4eb1b800 && vector d && vector a then return .act (.sum d a)
-  if u == 0x4e040c00 && vector d && a < 18 then return .act (.dup d a)
-  if u == 0x1e260000 && d < 18 && vector a then return .act (.lowLane d a)
-  if vector d && a < 18 then
-    let e := w/1024%32
-    if w &&& 0xffc00000 == 0xad400000 && vector e && d != e then
-      return .act (.loadQQ d e a (signed 7 16 (w/32768%128)))
-    if w &&& 0xffc00000 == 0x3dc00000 then return .act (.loadQ d a (.plus (16*imm)))
-    if w &&& 0xffe00c00 == 0x3cc00000 then
-      return .act (.loadQ d a (signed 9 1 (w/4096%512)))
   guard (d < 18)
   if w &&& 0x9f000000 == 0x10000000 then
     return .act (.adr d (signed 21 1 (4*(w/32%2^19) + w/2^29%4)))
@@ -124,6 +93,9 @@ def decode (pc w : Nat) : Option Op := do
   if w &&& 0xffe00c00 == 0x1a800400 && (a < 18 || a == 31) && (b < 18 || b == 31) then
     return .act (.csinc d a b (← condition c))
   guard (a < 18)
+  if w &&& 0xffe0fc00 == 0x0a000000 && b < 18 then return .act (.and32 d a b)
+  if w &&& 0xff800000 == 0x71000000 then
+    return .act (.subs32 d a (imm * 2^(12 * (w/2^22%2))))
   if u == 0x5ac01000 then return .act (.clz d a)
   if w &&& 0xffc00000 == 0xb9400000 then return .act (.load d a (.plus (4*imm)))
   if w &&& 0xffc00000 == 0xb9000000 then return .act (.store d a (.plus (4*imm)))
@@ -146,6 +118,50 @@ def decode (pc w : Nat) : Option Op := do
   if width &&& 0x7fe00000 == 0x0b400000 then return .act (.add (decide wide) d a (.lsr b amount))
   if width &&& 0x7fe00000 == 0x4b000000 then return .act (.sub (decide wide) d a (.lsl b amount))
   none
+
+-- Admit an operand form only after checking the complete fixed bits.
+-- Narrow writes and argument high bits have distinct semantics.
+def decode (pc w : Nat) : Option Op := do
+  guard (w < 2^32)
+  let d := w%32
+  let a := w/32%32
+  let b := w/65536%32
+  let c := w/4096%16
+  let imm := w/1024%4096
+  if w == 0xd65f03c0 then return .ret
+  if w/2^26 == 5 then return .jump (← relative pc 26 (w%2^26))
+  if w &&& 0xff000010 == 0x54000000 then
+    return .branch (← condition (w%16)) (← relative pc 19 (w/32%2^19))
+  if w &&& 0xff000000 == 0x34000000 && d < 18 then
+    return .zero d (← relative pc 19 (w/32%2^19))
+  if w &&& 0xff000000 == 0x35000000 && d < 18 then
+    return .nonzero d (← relative pc 19 (w/32%2^19))
+  if w &&& 0xfffffc1f == 0xd61f0000 && a < 18 then return .indirect a
+  if w &&& 0xffe00c10 == 0x7a400000 && a < 18 && b < 18 then
+    return .act (.ccmp a b (← condition c) (w%16))
+  if w &&& 0xff80001f == 0x7100001f && a < 18 then
+    return .act (.cmp a (.imm (imm * 2^(12 * (w/2^22%2)))))
+  if w &&& 0xffe0fc1f == 0x6b00001f && a < 18 && b < 18 then
+    return .act (.cmp a (.lsl b 0))
+  let v := w &&& 0xffe0fc00
+  if vector d && vector a && vector b then
+    if v == 0x6ea03400 then return .act (.vectorCmp false d a b)
+    if v == 0x6ea03c00 then return .act (.vectorCmp true d a b)
+    if v == 0x4ea08400 then return .act (.vectorAdd d a b)
+  let u := w &&& 0xfffffc00
+  if u == 0x4eb1b800 && vector d && vector a then return .act (.sum d a)
+  if u == 0x4e040c00 && vector d && a < 18 then return .act (.dup d a)
+  if u == 0x1e260000 && d < 18 && vector a then return .act (.lowLane d a)
+  if vector d && a < 18 then
+    let e := w/1024%32
+    if w &&& 0xffc00000 == 0xad000000 && vector e then
+      return .pairStore d e a (signed 7 16 (w/32768%128))
+    if w &&& 0xffc00000 == 0xad400000 && vector e && d != e then
+      return .act (.loadQQ d e a (signed 7 16 (w/32768%128)))
+    if w &&& 0xffc00000 == 0x3dc00000 then return .act (.loadQ d a (.plus (16*imm)))
+    if w &&& 0xffe00c00 == 0x3cc00000 then
+      return .act (.loadQ d a (signed 9 1 (w/4096%512)))
+  scalarOp w d a b c imm v u
 
 abbrev Words := List Nat
 def fetch (ws : Words) (pc : Nat) := ws[pc]?.bind (decode pc)
@@ -224,6 +240,9 @@ def exec (e : Env) (pc : Nat) (s : State) : Action → Option State
   | .add wide d a b => some (s.set d (clip wide (s.r a + b.get s wide)))
   | .sub wide d a b =>
     some (s.set d (clip wide (s.r a + 18446744073709551616 - X (b.get s wide))))
+  | .and32 d a b => some (s.set d ((s.low a) &&& (s.low b)))
+  | .subs32 d a i =>
+    some ((s.set d (W (s.low a + 4294967296 - i))).flags (compare32 (s.low a) i))
   | .adr d addr => some (s.set d (addr.get s (e.origin + 4*pc)))
   | .cmp a b => some (s.flags (compare32 (s.low a) (W (b.get s false))))
   | .ccmp a b c k => some (s.flags (if s.f.test c then compare32 (s.low a) (s.low b)
@@ -251,6 +270,8 @@ def next (e : Env) (pc : Nat) (s : State) : Op → Option (Nat × State)
   | .jump d => some (d,s)
   | .branch c d => some (if s.f.test c then d else pc+1,s)
   | .zero a d => some (if s.low a == 0 then d else pc+1,s)
+  | .nonzero a d => some (if s.low a = 0 then pc+1 else d,s)
+  | .pairStore .. => none
   | .indirect a => do
     let off := X (s.r a + 18446744073709551616 - e.origin)
     guard (off%4 == 0)

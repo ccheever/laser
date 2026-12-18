@@ -1,4 +1,5 @@
 -- @ref LLP 0049.019.004#one-proof-for-generated-blocks
+-- @ref LLP 0049.019.004#carry-a-nested-edit-to-paired-stores
 import ArmBlock
 namespace ArmBlock
 set_option maxHeartbeats 2000000
@@ -14,7 +15,8 @@ structure Frame where
 def Frame.permits (f : Frame) : Action → Bool
   | .mov d _ | .copy d _ | .clz d _ | .shr d _ _ | .add _ d _ _ | .sub _ d _ _
   | .adr d _ | .select _ d _ _ _ | .csneg d _ _ _ | .csinc d _ _ _ | .load d _ _
-  | .lowLane d _ => f.scalar d
+  | .lowLane d _ | .and32 d _ _ => f.scalar d
+  | .subs32 d _ _ => f.scalar d && f.flags
   | .dup d _ | .vectorCmp _ d _ _ | .vectorAdd d _ _ | .sum d _ | .loadQ d _ _ =>
     f.vector d
   | .loadQQ d e _ _ => f.vector d && f.vector e
@@ -58,6 +60,9 @@ theorem Frame.action {a : Action} (ok : f.permits a = true) (h : exec e pc s a =
     Option.some.injEq] at h <;> simp only [permits, Bool.and_eq_true] at ok
   all_goals try subst t; first | exact scalarSet ok _ | exact vectorSet ok _ |
     exact ⟨fun _ _ => rfl,fun _ _ => rfl,by simp [ok]⟩
+  case subs32 =>
+    subst t
+    exact (scalarSet ok.1 _).chain ⟨fun _ _ => rfl,fun _ _ => rfl,by simp [ok.2]⟩
   case load => obtain ⟨_,_,rfl⟩ := h; exact scalarSet ok _
   case loadQ => obtain ⟨_,_,rfl⟩ := h; exact vectorSet ok _
   case loadQQ =>
@@ -79,7 +84,7 @@ theorem Frame.step {a : Op} (check : f.check ws = true)
   case indirect =>
     obtain ⟨_,_,_,rfl⟩ := h
     exact ⟨fun _ _ => rfl,fun _ _ => rfl,fun _ => rfl⟩
-  case ret => contradiction
+  case ret | pairStore => contradiction
   all_goals obtain ⟨_,rfl⟩ := h; exact ⟨fun _ _ => rfl,fun _ _ => rfl,fun _ => rfl⟩
 
 theorem Frame.preserved (check : f.check ws = true) (r : Runs ws e pc s last u) :

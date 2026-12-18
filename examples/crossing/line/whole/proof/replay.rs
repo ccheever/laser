@@ -1,8 +1,12 @@
 //! @ref LLP 0049.019.004#one-proof-for-generated-blocks
 //! @ref LLP 0049.019.004#carry-a-prefix-through-an-edit
 //! @ref LLP 0049.019.004#name-facts-in-the-source
-//! Inspect two independently assembled schedules. Never run either image.
+//! @ref LLP 0049.019.004#carry-a-nested-edit-to-paired-stores
+//! Inspect independently assembled schedules. Never run either image.
 use super::{LASER, SPEC, Trial, setup};
+
+#[path = "../../../audio/willow/clear/tests.rs"]
+mod clear;
 
 const NAMES: &str = include_str!("../../../entry/Names.lean");
 const BODY: &str = include_str!("../hit-blocks.lsrm");
@@ -667,16 +671,70 @@ example : log = .wrote 4096 8 (.wrote 4096 8 (.wrote 4096 9
     );
     compile(&t, "Image", &input);
     compile(&t, "Effects", include_str!("../../../entry/Effects.lean"));
+    compile(&t, "Names", NAMES);
+    compile(&t, "Nested", include_str!("../../../entry/Nested.lean"));
     compile(
         &t,
         "Overwrite",
-        "import Effects
+        r#"import Effects
+import Nested
 open Laser.Portable
+-- The progress marker carries the original 4 after count becomes 0.
+-- Match the actual remaining code after the first inner break, including
+-- both the branch and second loop after it in the outer body.
+def scope := primary.root.inside (.induction "j") 0 4
+def body := scope.inside (.guard "j") 0 0
+def phase (k) := walk mem k (initial regs params 0) program
+def header := headSteps primary (primary.atLoop (.induction "j")) + 2 +
+  (scope.body.length - ((scope.focus (.guard "j")).get (by rfl)).length)
+def exited := header + 1 + body.body.length
+example : phase header = some ([],((phase header).get (by rfl)).2.1,
+    scope.atLoop (.guard "j")) := by rfl
+example : phase (header+1) = some ([],((phase (header+1)).get (by rfl)).2.1,
+    body.body ++ body.after) := by rfl
+example : phase exited = some ([(4096,8)],((phase exited).get (by rfl)).2.1,
+    body.after.tail) := by rfl
+example : ((phase exited).get (by rfl)).2.1 (primary.slot "count") = some (.scalar 0) := by rfl
+example : scope.after = progress (primary.atLoop (.induction "j")) 1 4 := by rfl
+-- Fallthrough from the untaken branch reaches k, with the same
+-- enclosing continuation. Shortening the captured stop changes the result.
+def untaken := scope.arm "j" false
+example : phase (exited+1) = some ([(4096,8)],((phase (exited+1)).get (by rfl)).2.1,
+    untaken.body ++ untaken.after) := by rfl
+def afterBreak := ((phase exited).get (by rfl)).2.1
+def resumed (stop : Nat) :=
+  let owner := primary.root.inside (.induction "j") 0 stop
+  let loop := owner.inside (.guard "j") 0 0
+  run (update mem 4096 8) 100 afterBreak loop.after.tail
+example : resumed 4 = .wrote 4096 8 (.wrote 4096 9
+    (.wrote 4096 9 (.wrote 4096 10 (.value 10)))) := by decide +kernel
+example : resumed 1 = .wrote 4096 8 (.value 8) := by decide +kernel
 example : log.replay mem 4096 = some 10 ∧ log.replay mem 4100 = some 11 := by decide +kernel
 example : Returns mem (initial regs params 0) program 10 (log.replay mem) :=
   returns_of_run (by decide +kernel : log.answer = some 10)
+"#,
+    );
+    // Break the inner counted loop on the first outer iteration.
+    // On the next, a return bypasses both progress markers.
+    let exit = source.replace(
+        "for k in 0..<1:\n      cells[0]=cells[0]+k",
+        "for k in 0..<2:\n      if j==0: break\n      return cells[0]",
+    );
+    let mut fresh = [Int(4), Slice(vec![Int(7), Int(11)])];
+    assert_eq!(pilot(&module(&exit), "probe", &mut fresh), ".value 9");
+    let mut exit_input = export(&t, &exit, 3, true);
+    exit_input.push_str(
+        "
+open Laser.Portable
+def beginAt (n : Nat) := initial (fun r => if r = 0 then n else if r = 1 then 4096 else 2) params 0
+def mem : Memory | 4096 => some 7 | _ => none
+example : run mem 100 (beginAt 0) program = .value 7 := by decide +kernel
+example : run mem 100 (beginAt 1) program = .wrote 4096 8 (.value 8) := by decide +kernel
+example : run mem 100 (beginAt 4) program = .wrote 4096 8 (.wrote 4096 9 (.value 9)) :=
+  by decide +kernel
 ",
     );
+    compile(&t, "Exit", &exit_input);
     let bad = source.replace("j<n\n    count", "j==0\n    count");
     // Pilot withholds writeback on a trap. Only the success path can
     // compare caller-visible slots. The trace below is internal.
