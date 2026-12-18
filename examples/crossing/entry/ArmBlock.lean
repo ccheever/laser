@@ -3,7 +3,8 @@
 -- addresses. Read-only execution permits only a final u32 output. Paired
 -- stores must go through ArmEdit, preserving their memory effects.
 -- @ref LLP 0049.019.004#carry-a-nested-edit-to-paired-stores
--- No SP, BL, implicit writeback, floating data or preserved temporaries.
+-- No SP, BL, floating data or preserved temporaries. Model explicit
+-- post-index immediate writeback only on the admitted W forms.
 namespace ArmBlock
 set_option maxHeartbeats 4000000
 set_option maxRecDepth 8192
@@ -34,6 +35,7 @@ inductive Addr where
 inductive Action where
   | nop
   | copyWide (d a : Nat)
+  | loadPost (d a : Nat) (off : Addr)
   | loadWW (d e a : Nat) (off : Addr)
   | longPairs (d a : Nat)
   | addDouble (d a b : Nat)
@@ -50,6 +52,9 @@ inductive Action where
   | sub (wide : Bool) (d a : Nat) (rhs : Operand)
   | adr (d : Nat) (off : Addr)
   | and32 (d a b : Nat)
+  -- @ref LLP 0049.019.005#endpoints-and-a-concrete-execution
+  | adds32 (d a imm : Nat)
+  | orShift (d a b k : Nat)
   | subs32 (d a imm : Nat)
   | cmpExtended (a b : Nat)
   | cmp (a : Nat) (rhs : Operand)
@@ -76,6 +81,8 @@ inductive Op where
   | branch (cond : Cond) (to : Nat)
   | zero (r to : Nat)
   | nonzero (r to : Nat)
+  | storePost (d a : Nat) (off : Addr)
+  | output64 (d a : Nat) (off : Addr)
   | pairStoreW (d e a : Nat) (off : Addr)
   | pairStore (d e a : Nat) (off : Addr)
   | indirect (r : Nat)
@@ -106,6 +113,8 @@ private def scalarOp (w d a b c imm v u : Nat) : Option Op := do
   let k := (w/32%65536) * 2^(16*(w/2^21%4))
   -- @ref LLP 0049.019.005#prove-the-mask — MOVN X
   -- and MOVK W have different width, shift and read obligations.
+  -- @ref LLP 0049.019.005#reuse-facts-through-memory-edits
+  if w &&& 0xff800000 == 0xd2800000 then return .act (.mov d k)
   if w &&& 0xff800000 == 0x92800000 then
     return .act (.mov d (18446744073709551615-k))
   if w &&& 0xffc00000 == 0x72800000 then
@@ -117,6 +126,13 @@ private def scalarOp (w d a b c imm v u : Nat) : Option Op := do
     return .act (.csinc d a b (← condition c))
   guard (a < 18)
   if w &&& 0xffe0fc00 == 0x0a000000 && b < 18 then return .act (.and32 d a b)
+  if w &&& 0xff800000 == 0x31000000 then
+    return .act (.adds32 d a (imm * 2^(12 * (w/2^22%2))))
+  if d != a then
+    let off := signed 9 1 (w/4096%512)
+    if w &&& 0xffe00c00 == 0xb8400400 then return .act (.loadPost d a off)
+    if w &&& 0xffe00c00 == 0xb8000400 then return .storePost d a off
+  if w &&& 0xffc00000 == 0xf9000000 then return .output64 d a (.plus (8*imm))
   if w &&& 0xff800000 == 0x71000000 then
     return .act (.subs32 d a (imm * 2^(12 * (w/2^22%2))))
   if u == 0x5ac01000 then return .act (.clz d a)
@@ -136,6 +152,7 @@ private def scalarOp (w d a b c imm v u : Nat) : Option Op := do
   let amount := w/1024%64
   if w &&& 0xffe0e000 == 0x8b204000 && amount%8 ≤ 4 then
     return .act (.add true d a (.uxtw b (amount%8)))
+  if w &&& 0xffe00000 == 0xaa000000 then return .act (.orShift d a b amount)
   guard (wide ∨ amount < 32)
   if width &&& 0x7fe00000 == 0x0b000000 then return .act (.add (decide wide) d a (.lsl b amount))
   if width &&& 0x7fe00000 == 0x0b400000 then return .act (.add (decide wide) d a (.lsr b amount))
@@ -300,6 +317,8 @@ def leading (n : Nat) := if n = 0 then 32 else 31 - n.log2
 def exec (e : Env) (pc : Nat) (s : State) : Action → Option State
   | .nop => some s
   | .copyWide d a => some (s.set d (X (s.r a)))
+  | .loadPost d a off => do
+    return (s.set d (← e.load s (s.r a))).set a (off.get s (s.r a))
   | .loadWW d b a off => do
     let p := off.get s (s.r a)
     return (s.set d (← e.load s p)).set b (← e.load s (p+4))
@@ -333,6 +352,10 @@ def exec (e : Env) (pc : Nat) (s : State) : Action → Option State
   | .sub wide d a b =>
     some (s.set d (clip wide (s.r a + 18446744073709551616 - X (b.get s wide))))
   | .and32 d a b => some (s.set d ((s.low a) &&& (s.low b)))
+  | .orShift d a b k => some (s.set d (X (s.r a ||| (s.r b <<< k))))
+  | .adds32 d a i =>
+    let total := s.low a + i
+    some ((s.set d (W total)).flags ⟨W total == 0, decide (total ≥ 4294967296)⟩)
   | .subs32 d a i =>
     some ((s.set d (subWord (s.low a) i)).flags (compare32 (s.low a) i))
   | .adr d addr => some (s.set d (addr.get s (e.origin + 4*pc)))
@@ -364,7 +387,7 @@ def exec (e : Env) (pc : Nat) (s : State) : Action → Option State
   | .table d a b => some (s.vec d ((s.v a).lookup (s.v b)))
   | .vectorAdd d a b => some (s.vec d ((s.v a).zip (fun x y => W (x+y)) (s.v b)))
   | .sum d a => some (s.vec d ⟨(s.v a).sum,0,0,0⟩)
-  | .lowLane d a => some (s.set d (s.v a).a)
+  | .lowLane d a => some (s.set d (W (s.v a).a))
 
 def next (e : Env) (pc : Nat) (s : State) : Op → Option (Nat × State)
   | .act a => (exec e pc s a).map (pc+1, ·)
@@ -372,7 +395,7 @@ def next (e : Env) (pc : Nat) (s : State) : Op → Option (Nat × State)
   | .branch c d => some (if s.f.test c then d else pc+1,s)
   | .zero a d => some (if s.low a == 0 then d else pc+1,s)
   | .nonzero a d => some (if s.low a = 0 then pc+1 else d,s)
-  | .pairStoreW .. | .pairStore .. => none
+  | .storePost .. | .output64 .. | .pairStoreW .. | .pairStore .. => none
   | .indirect a => do
     let off := X (s.r a + 18446744073709551616 - e.origin)
     guard (off%4 == 0)

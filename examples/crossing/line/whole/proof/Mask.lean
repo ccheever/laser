@@ -1,6 +1,6 @@
 -- @ref LLP 0049.019.005#prove-the-mask
-import Frame
-import Image
+-- @ref LLP 0049.019.005#reuse-facts-through-memory-edits
+import Live
 namespace Line.Mask
 open ArmBlock Laser.Dispatch
 set_option maxHeartbeats 1500000
@@ -17,17 +17,22 @@ example : decode 0 0x72c00020 = none := by decide +kernel
 -- 0, 1, 2 and 3 of a single little-endian 16-byte table.
 def expected : Vec := ⟨4294967295,4294967295,0x03020100,0x03020100⟩
 
+-- Take the setup from the linked words. Independent instructions
+-- may move. The semantic result, length and word coverage still bind.
 def build : List Action :=
-  [.mov 1 256, .keepWord 1 true 0x0302, .mov 4 18446744073709551615,
-   .dup 31 1, .insertDouble 31 4 false]
+  (List.range' 12 5).filterMap fun pc => match fetch words pc with
+    | some (.act a) => some a
+    | _ => none
 
 theorem pattern (e : Env) (s : State) :
     ∃ t, Runs words e 12 s 17 t ∧ t.v 31 = expected := by
   have code : matchesAt words 12 build = true := by decide +kernel
-  have step : ∃ t, segment e 12 s build = some t ∧ t.v 31 = expected :=
-    ⟨_,rfl,by simp [State.vec,State.set,State.low,W,expected]⟩
+  have step : ∃ t, segment e 12 s build = some t ∧ t.v 31 = expected := by
+    conv in build => cbv
+    exact ⟨_,rfl,by simp [State.vec,State.set,State.low,W,expected]⟩
   obtain ⟨t,run,value⟩ := step
-  exact ⟨t,compose code run,value⟩
+  have length : 12+build.length = 17 := by decide +kernel
+  exact ⟨t,length ▸ compose code run,value⟩
 
 theorem select (v : Vec) : v.lookup expected = ⟨0,0,W v.a,W v.a⟩ := by
   have reconstruct (n : Nat) :
@@ -63,40 +68,33 @@ theorem scatter (e : Env) (s : State) (mask : s.v 31 = expected) :
   refine ⟨d,p.thenRun (q.thenRun (r.thenRun u)),hd,?_,?_,?_,?_⟩
   all_goals simp (disch := decide) [shuffled,va,vb,vc,vd,kd,kc,kb,ka]
 
--- Keep only register state. The intervening loads may observe arbitrary
--- memory at each step. Pair stores advance the PC without writing any
--- register. This projection cannot establish access safety or termination.
+-- The phase change after the loop is checked against all decoded edges.
+-- No path assumption about any intervening PC or memory read.
 def protects : Frame := ⟨fun _ => true, fun j => j != 31, true⟩
-def inside (pc : Nat) := pc ∈ List.range' 17 70
-
-theorem closed : (List.range' 17 70).all
-    (fun pc => protects.allow (fetch words pc)) = true := by decide +kernel
+def region := Live.interval 17 87
+theorem closed : Live.check words region protects = true := by decide +kernel
 example : fetch words 86 = some (.branch .hs 24) := by decide +kernel
 
-inductive Walk : Nat → State → Nat → State → Prop where
-  | same : Walk pc s pc s
-  | step : inside pc → fetch words pc = some op →
-      next e pc s op = some (k,t) → Walk k t last u → Walk pc s last u
-  | store : inside pc → (fetch words pc = some (.pairStore d b a off) ∨
-      fetch words pc = some (.pairStoreW d b a off)) →
-      Walk (pc+1) s last u → Walk pc s last u
+theorem afterEdits {e s w v} (mask : s.v 31 = expected)
+    (run : Edit.Runs words e 17 s w 60 v) :
+    ∃ u, Edit.Runs words (Edit.replay e w) 60 v [] 64 u ∧ Scattered v u := by
+  have kept := (Live.through closed run).2 rfl rfl
+  obtain ⟨u,steps,post⟩ := scatter (Edit.replay e w) v ((kept.2.1 31 rfl).trans mask)
+  exact ⟨u,Edit.pureRun steps,post⟩
 
-theorem preserved (h : Walk pc s last t) : t.v 31 = s.v 31 := by
-  induction h with
-  | same => rfl
-  | step mem f n _ ih =>
-    have ok := List.all_eq_true.mp closed _ mem
-    rw [f] at ok
-    exact ih.trans ((Frame.permittedStep ok n).2.1 31 rfl)
-  | store _ _ _ ih => exact ih
-
--- Any visit to the four lookups from the initialization, including
--- after arbitrarily many trips around the backedge at word 86.
+-- The exact edit log survives the composition. The mask can be used
+-- after any number of visits through the same stores and backedge.
 theorem reuse (e : Env) (s : State) :
-    ∃ t, Runs words e 12 s 17 t ∧
-      ∀ v, Walk 17 t 60 v → ∃ u, Runs words e 60 v 64 u ∧ Scattered v u := by
+    ∃ t, Edit.Runs words e 12 s [] 17 t ∧
+      ∀ w v, Edit.Runs words e 17 t w 60 v →
+        ∃ u, Edit.Runs words e 12 s w 64 u ∧ Scattered v u := by
   obtain ⟨t,run,h⟩ := pattern e s
-  exact ⟨t,run,fun v walk => scatter e v ((preserved walk).trans h)⟩
+  have start := Edit.pureRun run
+  refine ⟨t,start,fun w v r => ?_⟩
+  obtain ⟨u,steps,post⟩ := afterEdits h r
+  have body := r.thenRun steps
+  rw [List.append_nil] at body
+  exact ⟨u,start.thenRun body,post⟩
 #print axioms pattern
 #print axioms scatter
 #print axioms reuse

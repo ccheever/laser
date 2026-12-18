@@ -12,6 +12,7 @@ fn prepare(t: &Trial, image: &str) {
         ("Frame", include_str!("../../../entry/Frame.lean")),
         ("ArmEdit", include_str!("../../../entry/ArmEdit.lean")),
         ("Path", include_str!("../../../entry/Path.lean")),
+        ("Live", include_str!("../../../entry/Live.lean")),
         ("ClearSource", include_str!("ClearSource.lean")),
     ] {
         compile(t, name, source);

@@ -43,8 +43,13 @@ carries the zero in the selected register across the back edge and
 checks `ret`. [Path](../../../entry/Path.lean) follows the words up to
 a proposed loop header or a return. The proof must resume at each
 reachable header with a strictly smaller remaining length on revisits.
-Both proofs reach the same list of word writes, result and replayed
-memory.
+The iteration no longer promises that the fill vector remains
+zero. [Live](../../../entry/Live.lean) supplies that fact in
+`drain` by checking every control edge after initialization. Each
+subsequent pass uses it for the actual paired stores. The same
+rule carries a [nonuniform lookup mask](../../../line/whole/proof/Mask.lean)
+through the text layout loop. Both Willow proofs reach the same
+list of word writes, result and replayed memory.
 [Checks](Checks.lean) include an asymmetric vector pair followed by
 a load, since eight zero lanes could conceal a lane-order mistake.
 [Negative tests](Negative.lean) include a load that observes the wrong

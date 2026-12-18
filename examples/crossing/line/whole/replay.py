@@ -106,6 +106,22 @@ def build(root, laser, *, helpers=False, exchange=False):
     print(run(root/"verify", "check"), flush=True)
 
 
+# @ref LLP 0049.019.005#endpoints-and-a-concrete-execution
+def visits(root, laser):
+    build(root, laser, helpers=True)
+    lib = root/"spec/lib.a"
+    run(laser, "build", F/"coral/line.lsrk", "--release",
+        "--symbol-prefix", "spec_", "--emit-abi", lib.parent, "--static-lib", lib, "--json")
+    exe = root/"visits"
+    run("clang", "-std=c11", "-O3", "-mcpu=native", "-I", root, HERE/"proof/visits.c",
+        *(root/(s+".o") for s in ("whole", "neon", "rain", "gold", "rustasm")), lib, "-o", exe)
+    for fn in OPS:
+        query(laser, fn, exe, helpers=True)
+    status = run(exe).splitlines()
+    assert status == [a+" passed four cases" for a in ("spec", *ARMS)]
+    print(*status, sep="\n")
+
+
 def measure(root, seed=155):
     rng = random.Random(seed)
     with gzip.open(root/"paired.csv.gz", "xt") as f:
@@ -201,6 +217,8 @@ if __name__ == "__main__":
         sys.exit("assertions required")
     if len(sys.argv)==1:
         report(HERE/"paired.csv.gz")
+    elif len(sys.argv)==4 and sys.argv[3]=="--visits":
+        visits(Path(sys.argv[2]).resolve(), Path(sys.argv[1]).resolve())
     elif len(sys.argv)==4 and sys.argv[3] in ("--exchange","--exchange-reverse"):
         exchange(Path(sys.argv[2]).resolve(), Path(sys.argv[1]).resolve(),
                  reverse=sys.argv[3]=="--exchange-reverse")
@@ -208,7 +226,7 @@ if __name__ == "__main__":
         refusals(Path(sys.argv[2]).resolve(), Path(sys.argv[1]).resolve())
     else:
         if len(sys.argv) != 3 and not (len(sys.argv) == 4 and sys.argv[3] == "--helpers"):
-            sys.exit("expected LASER DIRECTORY [--helpers | --refusals | --exchange | --exchange-reverse]")
+            sys.exit("expected LASER DIRECTORY [--helpers | --visits | --refusals | --exchange | --exchange-reverse]")
         out=Path(sys.argv[2]).resolve()
         build(out, Path(sys.argv[1]).resolve(), helpers=len(sys.argv)==4)
         measure(out)

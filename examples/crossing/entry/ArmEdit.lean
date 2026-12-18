@@ -12,6 +12,10 @@ def pair (p : Nat) (v u : Vec) : Writes :=
   [(p,W v.a),(p+4,W v.b),(p+8,W v.c),(p+12,W v.d),
    (p+16,W u.a),(p+20,W u.b),(p+24,W u.c),(p+28,W u.d)]
 
+-- @ref LLP 0049.019.005#reuse-facts-through-memory-edits
+-- The decoder only admits ordinary W registers for this form.
+def pairW (p x y : Nat) : Writes := [(p,W x),(p+4,W y)]
+
 def replay (e : Env) (w : Writes) := {e with read := applyWrites e.read w}
 
 -- No plain step can silently consume a paired store. The final return
@@ -25,13 +29,32 @@ inductive Runs (ws : Words) : Env → Nat → State → Writes → Nat → State
       s.result = none → off.get s (s.r a) = p → p%4 = 0 → p+32 ≤ 18446744073709551616 →
       Runs ws (replay e (pair p (s.v d) (s.v b))) (pc+1) s w last u →
       Runs ws e pc s (pair p (s.v d) (s.v b) ++ w) last u
+  | storeW {e pc s d b a off p w last u} :
+      fetch ws pc = some (.pairStoreW d b a off) →
+      s.result = none → off.get s (s.r a) = p → p%4 = 0 → p+8 ≤ 18446744073709551616 →
+      Runs ws (replay e (pairW p (s.r d) (s.r b))) (pc+1) s w last u →
+      Runs ws e pc s (pairW p (s.r d) (s.r b) ++ w) last u
+  | storePost {e pc s d a off w last u} :
+      fetch ws pc = some (.storePost d a off) →
+      s.result = none → s.r a%4 = 0 → s.r a+4 ≤ 18446744073709551616 →
+      Runs ws (replay e [(s.r a,s.low d)]) (pc+1) (s.set a (off.get s (s.r a))) w last u →
+      Runs ws e pc s ((s.r a,s.low d)::w) last u
+
+theorem pureRun {ws e pc s k t} (r : ArmBlock.Runs ws e pc s k t) :
+    Runs ws e pc s [] k t := by
+  induction r with
+  | same => exact .same
+  | step f h _ ih => exact .plain f h ih
 
 theorem preserved {f : Frame} {ws e pc s w last u} (check : f.check ws = true)
     (run : Runs ws e pc s w last u) : f.kept s u := by
   induction run with
   | same => exact ⟨fun _ _ => rfl,fun _ _ => rfl,fun _ => rfl⟩
   | plain f n _ ih => exact (Frame.step check f n).chain ih
-  | store _ _ _ _ _ _ ih => exact ih
+  | store _ _ _ _ _ _ ih | storeW _ _ _ _ _ _ ih => exact ih
+  | storePost h _ _ _ _ ih =>
+    have ok := Frame.permission check h
+    exact (scalarSet ok _).chain ih
 
 theorem replay_append (e : Env) (w x : Writes) :
     replay e (w++x) = replay (replay e w) x := by
@@ -51,6 +74,13 @@ theorem Runs.thenRun {ws e pc s w to t x last u}
     rw [List.append_assoc]
     rw [replay_append] at b
     exact .store h r g a l (ih b)
+  | storeW h r g a l _ ih =>
+    rw [List.append_assoc]
+    rw [replay_append] at b
+    exact .storeW h r g a l (ih b)
+  | storePost h r a l _ ih =>
+    rw [List.cons_append]
+    exact .storePost h r a l (ih b)
 
 theorem replay_result (m : Memory) (w : Writes) (x : Nat) :
     (prependWrites w (.value x)).replay m = applyWrites m w := by
@@ -76,9 +106,11 @@ open Laser.Dispatch
 
 -- A word slot must not overlap any edited cell, including stores whose
 -- value equals the original contents. Frame equality alone cannot show it.
-def Slot (e : Env) (w : Writes) : Prop :=
-  e.output%4 = 0 ∧ e.output+4 ≤ 18446744073709551616 ∧
-  ∀ p v, (p,v) ∈ w → p+4 ≤ e.output ∨ e.output+4 ≤ p
+def SlotFor (bytes : Nat) (e : Env) (w : Writes) : Prop :=
+  e.output%bytes = 0 ∧ e.output+bytes ≤ 18446744073709551616 ∧
+  ∀ p v, (p,v) ∈ w → p+4 ≤ e.output ∨ e.output+bytes ≤ p
+
+abbrev Slot := SlotFor 4
 
 theorem within {p v q x n} (h : (q,x) ∈ cells p v n) :
     p ≤ q ∧ q+4 ≤ p+4*n := by

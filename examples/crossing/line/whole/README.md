@@ -199,14 +199,30 @@ the current iteration. The ordinary class, overlap and reserved
 register checks apply to each expansion.
 
 Word 16 feeds words 60 through 63. [Mask](proof/Mask.lean) checks
-the value and four table results on a register trace through the
-linked loop. It assumes successful steps. It proves neither memory
-safety nor termination. See [the limits](../../../../llp/0049.019.005-inline-machine-helpers.rfc.md#prove-the-mask).
+the value and four lookup results on the same execution that
+records memory writes. [Live](../../entry/Live.lean) checks all
+decoded successors to carry a register through a region. Number
+the words before the region 0, the live words 1 and the rest 2.
+A successful path between two words numbered 1 stays live because
+no step can decrease the number. This is a preservation theorem.
+You still need to establish that the path starts and reaches the use.
+
+[Visit](proof/Visit.lean) supplies two visits on one real execution.
+The first uses an empty write log and the second uses the preceding
+24 endpoints. It checks four concrete inputs through the linked
+`ret`, including a failed 24-word block followed by scalar retry.
+[Wide](../../entry/Wide.lean) connects the eight-byte result and
+the ordered writes to portable K. [WordChecks](../../entry/WordChecks.lean)
+tests overlapping reads and writes on one editable object. The
+[trial](../../../../llp/0049.019.005-inline-machine-helpers.rfc.md#endpoints-and-a-concrete-execution)
+lists assumptions and limits. The four examples cannot establish
+correctness on arbitrary inputs or authorize a production build.
 
 ```sh
 cargo test --offline -p laser-cli --test outcomes inline_operands -- --nocapture
 cargo test --offline -p laser-cli --test outcomes inline_results -- --nocapture
 cargo test --offline -p laser-cli --test outcomes inline_prefix -- --nocapture
+cargo test --offline -p laser-cli --test outcomes two_visits -- --nocapture
 cargo test --offline -p laser-cli --test outcomes inline_flags -- --nocapture
 cargo test --offline -p laser-cli --test outcomes inline_outputs -- --nocapture
 ```
@@ -275,7 +291,11 @@ and check for skip notices. The tests require successful linked
 demand and rejection of unsupported build selection. To repeat
 the six-way comparison with the extracted helpers, run
 `python3 -B "$q/replay.py" "$laser" "$d/helpers" --helpers`
-with a fresh output directory. To exchange the addresses of
+with a fresh output directory. Run the four concrete proof cases
+against compiled portable K and all six controls with
+`python3 -B "$q/replay.py" "$laser" "$d/visits" --visits`.
+This compares final memory and status. The proof separately
+checks the ordered writes. To exchange the addresses of
 the two byte-identical entries with the handwritten control, run
 both orders in fresh directories.
 

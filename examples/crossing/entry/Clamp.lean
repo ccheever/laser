@@ -62,7 +62,7 @@ theorem readOnly {ws e pc s w k t} (r : Edit.Runs ws e pc s w k t) (empty : w = 
   induction r with
   | same => exact .same
   | plain f h _ ih => exact .step f h (ih empty)
-  | store => contradiction
+  | store | storeW | storePost => contradiction
 
 def retPC := exactlyOne (returns words)
 

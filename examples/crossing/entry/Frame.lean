@@ -14,13 +14,14 @@ structure Frame where
 
 def Frame.permits (f : Frame) : Action → Bool
   | .nop => true
-  | .loadWW d e _ _ => f.scalar d && f.scalar e
+  | .loadPost d e _ | .loadWW d e _ _ => f.scalar d && f.scalar e
   | .longPairs d _ | .addDouble d _ _ | .sumDouble d _ | .dupLast d _ => f.vector d
   | .copyWide d _ | .lowDouble d _
   | .keepWord d _ _ | .mov d _ | .copy d _ | .clz d _ | .shr d _ _ | .add _ d _ _ | .sub _ d _ _
   | .adr d _ | .select _ d _ _ _ | .csneg d _ _ _ | .csinc d _ _ _ | .load d _ _
   | .lowLane d _ | .and32 d _ _ => f.scalar d
-  | .subs32 d _ _ => f.scalar d && f.flags
+  | .orShift d _ _ _ => f.scalar d
+  | .adds32 d _ _ | .subs32 d _ _ => f.scalar d && f.flags
   | .insertDouble d _ _ | .transposeEven d _ _ | .table d _ _
   | .dup d _ | .vectorCmp _ d _ _ | .vectorAdd d _ _ | .sum d _ | .loadQ d _ _ =>
     f.vector d
@@ -30,6 +31,7 @@ def Frame.permits (f : Frame) : Action → Bool
 
 def Frame.allow (f : Frame) : Option Op → Bool
   | some (.act a) => f.permits a
+  | some (.storePost _ a _) => f.scalar a
   | some _ => true
   | none => false
 
@@ -65,9 +67,12 @@ theorem Frame.action {a : Action} (ok : f.permits a = true) (h : exec e pc s a =
     Option.some.injEq] at h <;> simp only [permits, Bool.and_eq_true] at ok
   all_goals try subst t; first | exact scalarSet ok _ | exact vectorSet ok _ |
     exact ⟨fun _ _ => rfl,fun _ _ => rfl,by simp [ok]⟩
-  case subs32 =>
+  case adds32 | subs32 =>
     subst t
     exact (scalarSet ok.1 _).chain ⟨fun _ _ => rfl,fun _ _ => rfl,by simp [ok.2]⟩
+  case loadPost =>
+    obtain ⟨_,_,rfl⟩ := h
+    exact (scalarSet ok.1 _).chain (scalarSet ok.2 _)
   case loadWW =>
     obtain ⟨_,_,_,_,rfl⟩ := h
     exact (scalarSet ok.1 _).chain (scalarSet ok.2 _)
@@ -86,18 +91,22 @@ theorem Frame.permittedStep {a : Op} (ok : f.allow (some a) = true)
   case indirect =>
     obtain ⟨_,_,_,rfl⟩ := h
     exact ⟨fun _ _ => rfl,fun _ _ => rfl,fun _ => rfl⟩
-  case ret | pairStore | pairStoreW => contradiction
+  case ret | storePost | output64 | pairStore | pairStoreW => contradiction
   all_goals obtain ⟨_,rfl⟩ := h; exact ⟨fun _ _ => rfl,fun _ _ => rfl,fun _ => rfl⟩
 
-theorem Frame.step {a : Op} (check : f.check ws = true)
-    (fetches : fetch ws pc = some a) (h : next e pc s a = some (to,t)) : f.kept s t := by
+theorem Frame.permission {a : Op} (check : f.check ws = true)
+    (fetches : fetch ws pc = some a) : f.allow (some a) = true := by
   have b : pc < ws.length := by
     apply Classical.byContradiction
     intro bad
     simp [fetch, List.getElem?_eq_none (Nat.le_of_not_lt bad)] at fetches
   have ok := List.all_eq_true.mp check pc (List.mem_range.mpr b)
   rw [fetches] at ok
-  exact permittedStep ok h
+  exact ok
+
+theorem Frame.step {a : Op} (check : f.check ws = true)
+    (fetches : fetch ws pc = some a) (h : next e pc s a = some (to,t)) : f.kept s t :=
+  permittedStep (permission check fetches) h
 
 theorem Frame.preserved (check : f.check ws = true) (r : Runs ws e pc s last u) :
     f.kept s u := by

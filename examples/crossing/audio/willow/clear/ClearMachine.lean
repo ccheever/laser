@@ -1,5 +1,7 @@
 -- @ref LLP 0049.019.004#carry-a-proof-across-schedules
 import Path
+-- @ref LLP 0049.019.005#endpoints-and-a-concrete-execution
+import Live
 import ClearSource
 namespace Willow
 open ArmBlock ArmBlock.Path Laser.Portable Laser.Dispatch
@@ -54,7 +56,8 @@ def width := exactlyOne ((decodeAll words).filterMap fun op => match op with
 theorem size : width > 0 ∧ 32%width = 0 := by decide +kernel
 
 def again (e : Env) (p n : Nat) : Post
-  | .cut k, t, w => k = loopPC ∧ n ≠ 0 ∧ Live e t (p+4*width) n ∧ w = cells p 0 width
+  | .cut k, t, w => k = loopPC ∧ n ≠ 0 ∧ Ready e t ∧ t.r 0 = p+4*width ∧
+    W (t.r 1) = n ∧ W (t.r resultReg) = 0 ∧ w = cells p 0 width
   | .ret k, t, w => k = retPC ∧ n = 0 ∧ t.r 0 = 0 ∧ t.result = some 0 ∧ w = cells p 0 width
 
 theorem subCount (n k : Nat) (small : n+k ≤ 65536) :
@@ -85,14 +88,14 @@ theorem iteration (e s p n)
   by_cases nz : n = 0
   case' pos => rw [nz] at diff count
   all_goals run_path
-  all_goals simp only [again,Live,Ready]
+  all_goals simp only [again,Ready]
   all_goals conv in (occs := *) width => cbv
   all_goals try simp (disch := omega) only [rewind]
   all_goals try simp (disch := omega) [addr]
   · conv in retPC => cbv
     repeat' first | apply And.intro | rfl | omega
   · conv in loopPC => cbv
-    simp [resultReg,fillReg,exactlyOne,gpr,simd,out,z,v,nz]
+    simp [resultReg,exactlyOne,gpr,out,z,nz]
     repeat' first | apply And.intro | rfl | omega
 
 def frame : Frame := ⟨gpr.contains,simd.contains,nzcv⟩
@@ -116,7 +119,14 @@ theorem drain (n p e s) (live : Live e s p n) (nz : n ≠ 0) (div : width ∣ n)
       rw [Nat.zero_add]
       exact ⟨t,r,a,b⟩
     | cut k =>
-      obtain ⟨rfl,more,state,rfl⟩ := h
+      obtain ⟨rfl,more,ready,base,count,zero,rfl⟩ := h
+      -- The iteration postcondition supplies no claim about the vector.
+      -- Its zero comes from the producer and the checked register frame.
+      have keep : ArmBlock.Live.check words (ArmBlock.Live.interval loopPC words.length)
+          ⟨fun _ => true,fun j => j != fillReg,true⟩ = true := by decide +kernel
+      have retained := (ArmBlock.Live.through keep r).2 (by decide +kernel) (by decide +kernel)
+      have state : Live e t (p+4*width) m :=
+        ⟨ready,base,count,zero,(retained.2.1 fillReg (by simp)).trans live.2.2.2.2⟩
       have dvd := (Nat.dvd_add_iff_left (Nat.dvd_refl width)).mpr div
       obtain ⟨u,tail,a,b⟩ := ih m (by omega) (p+4*width)
         (Edit.replay e (cells p 0 width)) t state more dvd fits (by omega) (by omega) (by omega)

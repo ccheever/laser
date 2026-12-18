@@ -41,6 +41,11 @@ theorem ge (a x : Nat) : W (compareLane true x a + bit a x) = 0 := by
   · have := Nat.lt_of_not_le h
     simp [compareLane, bit, h, show ¬x > a by omega, show x ≠ a by omega]; rfl
 
+-- @ref LLP 0049.019.005#endpoints-and-a-concrete-execution
+-- FMOV to W takes the low word. ADDV already returns that width.
+theorem sum32 (p : Vec) : p.sum < 4294967296 := Nat.mod_lt _ (by decide)
+theorem round (p : Vec) : W p.sum = p.sum := Nat.mod_eq_of_lt (sum32 _)
+
 theorem gtSum (i : Input) (o : Nat) :
     W ((maskGT i o).sum + 4) = rank i.e i.x o 4 := by
   rw [cnt]
@@ -103,7 +108,7 @@ theorem tail (c : Layout ws) (v : Ready i) (w : Window i s 8) :
     sub, l.vector]
   refine ⟨?_, l.out, l.free⟩
   simp only [setReg, ↓reduceIte, wordTwice]
-  rw [v.spec, eq]
+  rw [v.spec, eq, round]
   exact eight v b
 
 -- For 4..7 entries the last four overlap the first. A zero mask
@@ -129,8 +134,6 @@ theorem pairResult (v : Ready i) (d : Nat) (shape : d+4=i.n) (bound : d<4)
     unfold W at *
     split <;> omega
 
-theorem sum32 (p : Vec) : p.sum < 4294967296 := Nat.mod_lt _ (by decide)
-theorem round (p : Vec) : W p.sum = p.sum := Nat.mod_eq_of_lt (sum32 _)
 theorem wide (p : Vec) : X p.sum = p.sum := by
   have := sum32 p
   exact Nat.mod_eq_of_lt (by omega)

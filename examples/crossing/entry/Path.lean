@@ -56,6 +56,16 @@ def step (e : Env) (pc : Nat) (s : State) (go : Env → Nat → State → Writes
     let w := Edit.pair p (s.v d) (s.v b)
     s.result = none ∧ p%4 = 0 ∧ p+32 ≤ 18446744073709551616 ∧
       go (Edit.replay e w) (pc+1) s w
+  -- @ref LLP 0049.019.005#reuse-facts-through-memory-edits
+  | .pairStoreW d b a off =>
+    let p := off.get s (s.r a)
+    let w := Edit.pairW p (s.r d) (s.r b)
+    s.result = none ∧ p%4 = 0 ∧ p+8 ≤ 18446744073709551616 ∧
+      go (Edit.replay e w) (pc+1) s w
+  | .storePost d a off =>
+    let w := [(s.r a,s.low d)]
+    s.result = none ∧ s.r a%4 = 0 ∧ s.r a+4 ≤ 18446744073709551616 ∧
+      go (Edit.replay e w) (pc+1) (s.set a (off.get s (s.r a))) w
   | op => ordinary e pc s go op
 
 def wp (ops : Code) (cuts : List Nat) (post : Post) :
@@ -86,6 +96,15 @@ theorem consume {ws e pc s op go}
     refine ⟨pc+1,s,Edit.pair (off.get s (s.r a)) (s.v d) (s.v b),?_,go⟩
     rw [← List.append_nil (Edit.pair ..)]
     exact .store f empty rfl align bound .same
+  | pairStoreW d b a off =>
+    obtain ⟨empty,align,bound,go⟩ := h
+    refine ⟨pc+1,s,Edit.pairW (off.get s (s.r a)) (s.r d) (s.r b),?_,go⟩
+    rw [← List.append_nil (Edit.pairW ..)]
+    exact .storeW f empty rfl align bound .same
+  | storePost d a off =>
+    obtain ⟨empty,align,bound,go⟩ := h
+    exact ⟨pc+1,s.set a (off.get s (s.r a)),[(s.r a,s.low d)],
+      .storePost f empty align bound .same,go⟩
   | _ => exact pureStep _ f h
 
 theorem sound {ws cuts post fuel entered e pc s acc}
@@ -174,5 +193,5 @@ macro "linked_path" : tactic => `(tactic| (
 
 macro "run_path" : tactic => `(tactic|
   simp [wp,step,ordinary,next,exec,Operand.get,State.low,State.set,State.vec,
-    State.flags,clip,Option.join,guard,Edit.replay,Edit.pair, *])
+    State.flags,clip,Option.join,guard,Edit.replay,Edit.pair,Edit.pairW, *])
 end ArmBlock.Path
