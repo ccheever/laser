@@ -41,12 +41,15 @@ fn packed_proof(stmts: &[IrStmt], widening: bool) -> &'static str {
     }
 }
 
+// @ref LLP 0049.016.000#revision — normalize commutative arguments
+// before rfl expands two packed values. Never sort encoded operands.
 const PACKED_PROOF: &str = r#"  all_goals try simp only [pack_count, pack_add, pack_word,
+    byteAdd_comm, BitVec.xor_comm,
     pack_bor, pack_eor, pack_bic, horizontal16, sum_packed, BitVec.ofNat_add, complement]
 "#;
 
 const WIDENING_PROOF: &str = r#"  all_goals try simp (disch := decide) only [pack_pairs, pack_wide,
-    wide_exact, pair_last, add_last, pack_count, pack_add, pack_word,
+    fieldAdd_comm, byteAdd_comm, BitVec.xor_comm, wide_exact, pair_last, add_last, pack_count, pack_add, pack_word,
     pack_bor, pack_eor, pack_bic, horizontal16, sum_packed, BitVec.ofNat_add, complement]
 "#;
 
@@ -503,6 +506,11 @@ impl<'a> Proved<'a> {
                 "\ndef packet{i} : Program := ⟨{inputs:?}, {}, {codes:?}, {destination}, {layout:?}, {x}, {v}, {}, {}, {}, {words:?}, {}, {:?}⟩\n",
                 k.results.len(),leaf.reads_flags(),leaf.writes_flags(),!leaf.block(),k.lean(),k.results));
             let finish = if outputs.len() > 6 { WIDE } else { STANDARD };
+            // Keep failed equality checks symbolic too. Expanding every
+            // lane while comparing different inputs can exhaust replay.
+            if !packed_proof(&f.body, leaf.uses_widening()).is_empty() {
+                script.push_str("\nattribute [local irreducible] fieldAdd byteAdd in\n");
+            }
             script.push_str(
                 &proof
                     .replace("@INDEX@", &i.to_string())

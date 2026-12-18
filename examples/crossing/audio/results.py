@@ -44,7 +44,7 @@ def measure(w,identity):
     (w/"objects.json").write_text(json.dumps(identity,indent=2)+"\n")
 
 
-def paired(path,names):
+def paired(path,names,*,offsets=False):
     samples={}
     with path.open() as f:
         for r in csv.DictReader(f):
@@ -52,7 +52,7 @@ def paired(path,names):
             key=(r["order"],int(r["link"]),t,c,n,r["kind"])
             assert int(r["start"])==(c-32 if t%2 else 0)
             arm=r["arm"],int(r["pass"])
-            if "marker" in names:
+            if offsets or "marker" in names:
                 assert int(r["src"])==4*((t//2)%4) and int(r["dst"])==4*((t//8)%4)
                 assert int(r["elapsed"])>=1000000 and int(r["reps"])>0
                 counts={"push":(23552,512,512),"clear":(278528,40960,1408),

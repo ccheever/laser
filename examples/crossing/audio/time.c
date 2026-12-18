@@ -114,6 +114,9 @@ int main(int argc,char **argv) {
     U trial=(U)atoi(argv[1]);
     for (U t=0;t<3*KINDS;++t) {
         U round=(t+trial)%(3*KINDS),kind=round%KINDS;
+#ifdef CLEAR_POLICY
+        if (kind!=FULL && kind!=CLEAR) continue;
+#endif
         Job j=prepare(round/KINDS,trial);
         for (U pass=0;pass<2;++pass) for (U i=0;i<COUNT;++i) {
             U rotation=trial/4;

@@ -1,0 +1,8 @@
+base fold 7 same archive and entry
+swap fold 7 same archive and entry
+restore fold 8 same archive and entry
+edit fold 8 same archive and entry
+quad fold 11 same archive and entry
+quad next_pair 11 same archive and entry
+laser eb52883c0ff1a96d6ddfd58d3441cdf4b852de4adc4826190fa94e41f8a79cf8
+laser-lean-check 431d2ba27a0c69c9085947fa20b3d35c971327feeed2f5f3271779e2fc844159

@@ -299,6 +299,14 @@ theorem pack_count (w : Nat → Word) (x : Lanes) :
   rw [bytePop, lane_pack _ _ hi, lane_pack _ _ hi, lane_pack _ _ hi, Lanes.read]
   rfl
 
+-- @ref LLP 0049.016.000#revision — reorder arithmetic only after
+-- decoding both complete source registers and their result halves.
+theorem byteAdd_comm (x y : Word) : byteAdd x y = byteAdd y x := by
+  unfold byteAdd
+  congr 1
+  funext i
+  rw [Nat.add_comm]
+
 theorem pack_add (w : Nat → Word) (x y : Lanes) :
     pack ((Lanes.add x y).read w) = byteAdd (pack (x.read w)) (pack (y.read w)) := by
   apply by_lane
@@ -367,6 +375,12 @@ theorem pack_pairs (k : Nat) (size : k = 1 ∨ k = 2 ∨ k = 4) (w : Nat → Wor
   rw [pairSum, lane_pack _ _ hi, lane_pack _ _ hi, Lanes.read,
       element_pack _ _ _ (by rcases size with rfl|rfl|rfl <;> omega),
       element_pack _ _ _ (by rcases size with rfl|rfl|rfl <;> omega)]
+
+theorem fieldAdd_comm (k : Nat) (x y : Word) : fieldAdd k x y = fieldAdd k y x := by
+  unfold fieldAdd
+  congr 1
+  funext i
+  rw [Nat.add_comm]
 
 theorem pack_wide (k : Nat) (size : k = 2 ∨ k = 4 ∨ k = 8)
     (w : Nat → Word) (x y : Lanes) :

@@ -158,6 +158,7 @@ pub(super) fn pack(
         && settings.leaves.is_none()
         && settings.pairs.is_none()
         && settings.loop_words.is_none()
+        && settings.entries.is_none()
     {
         stage.pack(&paths.into_iter().map(|(path, _)| path).collect::<Vec<_>>())?;
         return Ok((String::new(), None));
@@ -249,7 +250,10 @@ pub(super) fn pack(
     } else {
         format!(r#""fixed_views":[{}],"#, fixed.join(","))
     };
-    let versions = tools(!combined.is_empty())?;
+    let mut versions = tools(!combined.is_empty())?;
+    if settings.no_builtins {
+        versions.push_str(r#","group_extra_c_flags":["-fno-builtin"]"#);
+    }
     let grouping = if combined.is_empty() {
         "null".to_owned()
     } else {
@@ -259,6 +263,8 @@ pub(super) fn pack(
     };
     let mut reports = vec![];
     let mut observed = vec![];
+    let mut targets = Vec::new();
+    let mut unchecked = Vec::new();
     for member in &members {
         let table = object_leaf::Table::read(&member.path)?;
         for (name, &(module, public, source)) in &exports {
@@ -272,6 +278,24 @@ pub(super) fn pack(
             );
             let qualified = format!("{module}.{name}");
             table.export(&symbol)?;
+            if public && let Some(request) = &settings.entries {
+                if let Some(&import) = request.calls.get(qualified.as_str()) {
+                    let (words, calls) = table
+                        .imported(&member.path, &symbol, import)
+                        .map_err(|e| format!("--require-linked-call {qualified}: {e}"))?;
+                    targets.push(entries::Target {
+                        function: qualified,
+                        symbol,
+                        member: member.name().to_owned(),
+                        words,
+                        calls,
+                    });
+                    continue;
+                }
+                if !leaves.contains(qualified.as_str()) {
+                    unchecked.push(qualified.clone());
+                }
+            }
             if public && leaves.remove(qualified.as_str()) {
                 let demanded = operation
                     .filter(|(root, _)| *root == format!("{module}.{source}"))
@@ -344,6 +368,15 @@ pub(super) fn pack(
                 write(&stage.out.join(&file), &report.listing)?;
                 observed.push(format!(r#"{{"function":{},"symbol":{},"member":{},"listing":{},"listing_blake3":"{}","instructions":{},"selected_offset":{}}}"#,
                     jstr(&qualified),jstr(&symbol),jstr(member.name()),jstr(&file),blake3_hex(report.listing.as_bytes()),report.count,report.offset.map_or("null".into(),|x|x.to_string())));
+                if settings.entries.is_some() {
+                    targets.push(entries::Target {
+                        function: qualified,
+                        symbol,
+                        member: member.name().to_owned(),
+                        words: report.words,
+                        calls: vec![],
+                    });
+                }
             }
         }
         if hash(&member.path)? != member.digest {
@@ -385,8 +418,13 @@ pub(super) fn pack(
         })
         .collect::<Vec<_>>()
         .join(",");
+    let linked = if let Some(req) = &settings.entries {
+        req.check(stage, targets, unchecked)?
+    } else {
+        String::new()
+    };
     let native = format!(
-        r#"{{{versions},{extensions}"value_results":"{pairs}","value_edges":[{routes}],"value_sites":[{ids}],"loop_words":{loop_words},"checks_scope":"K source sites before native optimization","leaf_scope":"Object control flow only. Register values, guard dominance and final linkage unverified.","group":{grouping},"members":[{}],"object_leaves":[{}],"archive_blake3":"{archive}"}}"#,
+        r#"{{{versions},{extensions}{linked}"value_results":"{pairs}","value_edges":[{routes}],"value_sites":[{ids}],"loop_words":{loop_words},"checks_scope":"K source sites before native optimization","leaf_scope":"Object control flow only. Register values, guard dominance and final linkage unverified.","group":{grouping},"members":[{}],"object_leaves":[{}],"archive_blake3":"{archive}"}}"#,
         reports.join(","),
         observed.join(",")
     );

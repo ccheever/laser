@@ -1,0 +1,21 @@
+first0 first route 0x1000005a4 base 0x1000005a4
+quad cycle 11 pairs 2 restore False
+base cycle 7 pairs 1 restore False
+swap cycle 7 pairs 1 restore False
+restore cycle 8 pairs 1 restore True
+edit cycle 8 pairs 1 restore True
+fused cycle 7 pairs 1 restore True
+twice cycle 8 pairs 2 restore False
+hand cycle 28 pairs 8 restore False
+first1 first route 0x1000005b4 base 0x1000005b4
+first2 first route 0x1000005c4 base 0x1000005c4
+first3 first route 0x1000005d4 base 0x1000005d4
+first positions {'base': 4, 'swap': 4, 'restore': 4, 'edit': 4, 'quad': 4, 'safe': 4, 'simd': 4, 'hand': 2, 'fused': 4, 'twice': 4}
+last0 first route 0x100000a88 base 0x100000a88
+last1 first route 0x100000a98 base 0x100000a98
+last2 first route 0x100000aa8 base 0x100000aa8
+last3 first route 0x100000ab8 base 0x100000ab8
+last positions {'base': 4, 'swap': 4, 'restore': 4, 'edit': 4, 'quad': 4, 'safe': 4, 'simd': 4, 'hand': 2, 'fused': 4, 'twice': 4}
+redirected first route 0x100001370 base 0x1000012d0
+quad fold cycle 11
+quad next_pair cycle 11

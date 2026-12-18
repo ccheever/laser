@@ -147,6 +147,23 @@ impl Table {
     }
 
     fn relocations(&self, range: &Range<u64>) -> Result<(), String> {
+        self.calls(range, None).map(|_| ())
+    }
+
+    // @ref LLP 0049.016.001#revision — an import can never satisfy
+    // a leaf demand. Resolve only exact, zero-addend call relocations.
+    fn calls(&self, range: &Range<u64>, import: Option<&str>) -> Result<Vec<usize>, String> {
+        if let Some(name) = import {
+            let found = self
+                .symbols()?
+                .filter(|s| s.last() == Some(&name))
+                .collect::<Vec<_>>();
+            if found.len() != 1 || !matches!(found[0].as_slice(), ["0000000000000000", "*UND*", _])
+            {
+                return Err(format!("expected one undefined import {name}"));
+            }
+        }
+        let mut calls = Vec::new();
         let header = if self.macho {
             "RELOCATION RECORDS FOR [__text]:"
         } else {
@@ -166,11 +183,45 @@ impl Table {
                     .next()
                     .ok_or("missing relocation offset")?)?;
                 if range.contains(&offset) {
-                    return Err(format!("relocation at {offset:#x}"));
+                    let Some(name) = import else {
+                        return Err(format!("relocation at {offset:#x}"));
+                    };
+                    let site = ((offset - range.start) / 4) as usize;
+                    let fields: Vec<_> = row.split_whitespace().collect();
+                    if !self.macho
+                        || offset % 4 != 0
+                        || calls.contains(&site)
+                        || !matches!(fields.as_slice(), [_, "ARM64_RELOC_BRANCH26", target] if *target==name)
+                    {
+                        return Err(format!(
+                            "unexpected relocation {row}, expected one direct call to {name}"
+                        ));
+                    }
+                    calls.push(site);
                 }
             }
         }
-        Ok(())
+        if import.is_some() && calls.is_empty() {
+            return Err("no relocation for required import".into());
+        }
+        calls.sort_unstable();
+        Ok(calls)
+    }
+
+    pub fn imported(
+        &self,
+        file: &Path,
+        name: &str,
+        import: &str,
+    ) -> Result<(Vec<u32>, Vec<usize>), String> {
+        let range = self.export(name)?;
+        let calls = self.calls(&range, Some(import))?;
+        let (_, words) = self.instructions(file, name, &range, "-dz")?;
+        let (seen, _) = flow(&words, &calls)?;
+        if !calls.iter().all(|&pc| seen[pc]) {
+            return Err(format!("unreachable call to {import}"));
+        }
+        Ok((words, calls))
     }
 
     pub fn inspect(
@@ -183,7 +234,34 @@ impl Table {
     ) -> Result<Report, String> {
         let range = self.export(name)?;
         self.relocations(&range)?;
-        let listing = dump(file, &["-drz", &format!("--disassemble-symbols={name}")])?;
+        let (listing, words) = self.instructions(file, name, &range, "-drz")?;
+        let Layout {
+            offset,
+            component,
+            starts,
+            cleanup,
+            single,
+        } = placement(&words, wanted, require_cycle, width)?;
+        Ok(Report {
+            starts,
+            cleanup,
+            single,
+            component,
+            listing: format!("{}\n{listing}", self.listing),
+            count: words.len(),
+            words,
+            offset,
+        })
+    }
+
+    fn instructions(
+        &self,
+        file: &Path,
+        name: &str,
+        range: &Range<u64>,
+        flags: &str,
+    ) -> Result<(String, Vec<u32>), String> {
+        let listing = dump(file, &[flags, &format!("--disassemble-symbols={name}")])?;
         let mut body = listing
             .lines()
             .skip_while(|s| !s.ends_with(&format!(" <{name}>:")));
@@ -213,23 +291,7 @@ impl Table {
         if range.end - range.start != 4 * words.len() as u64 {
             return Err("incomplete function extent".into());
         }
-        let Layout {
-            offset,
-            component,
-            starts,
-            cleanup,
-            single,
-        } = placement(&words, wanted, require_cycle, width)?;
-        Ok(Report {
-            starts,
-            cleanup,
-            single,
-            component,
-            listing: format!("{}\n{listing}", self.listing),
-            count: words.len(),
-            words,
-            offset,
-        })
+        Ok((listing, words))
     }
 }
 
@@ -286,19 +348,24 @@ fn inspect_words(
     Ok((layout.offset, layout.component))
 }
 
-fn placement(
-    words: &[u32],
-    wanted: Option<&[u32]>,
-    require_cycle: bool,
-    width: Option<usize>,
-) -> Result<Layout, String> {
+fn flow(words: &[u32], calls: &[usize]) -> Result<(Vec<bool>, Vec<Edge>), String> {
     let mut pending = vec![0usize];
     let mut seen = vec![false; words.len()];
     let mut returns = false;
     let edges = words
         .iter()
         .enumerate()
-        .map(|(i, &w)| edge(i, w, words.len()))
+        .map(|(i, &w)| {
+            if calls.binary_search(&i).is_ok() {
+                // BL returns to the next instruction under the imported ABI.
+                if w != 0x94000000 {
+                    return Err("expected BL with zero addend".into());
+                }
+                Ok(Edge::Next)
+            } else {
+                edge(i, w, words.len())
+            }
+        })
         .collect::<Result<Vec<_>, _>>()?;
     while let Some(pc) = pending.pop() {
         if pc >= seen.len() {
@@ -321,6 +388,16 @@ fn placement(
     if !returns {
         return Err("no reachable return".into());
     }
+    Ok((seen, edges))
+}
+
+fn placement(
+    words: &[u32],
+    wanted: Option<&[u32]>,
+    require_cycle: bool,
+    width: Option<usize>,
+) -> Result<Layout, String> {
+    let (seen, edges) = flow(words, &[])?;
     let Some(pattern) = wanted else {
         return if require_cycle {
             Err("missing loop pattern".into())

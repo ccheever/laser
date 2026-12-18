@@ -1,0 +1,151 @@
+# Demanding and retaining an implementation
+
+These are local Darwin Arm64 experiments for
+[LLP 0049.016](../../../../llp/0049.016-frozen-audio.research.md).
+The two comparisons answer different questions. The first measures the
+original audio workload. The second tests machine choices on an unrelated
+operation with two 64-bit results.
+
+Use the repository Lean toolchain, Rust, Python 3 with assertions, Xcode
+and a matching LLVM toolchain (22.1.8 here) with clang, llvm-link, llvm-ar,
+llvm-nm and llvm-objdump on PATH. Set LASER and LASER_LEAN_CHECK to absolute
+paths. The outcome tests can be run with
+`cargo test -p laser-cli --test outcomes linked_entries`.
+
+## Select and check
+
+From this directory use fresh absolute paths for the two output directories.
+Build first, link, then make the same request against the finished file.
+
+```sh
+work=$(mktemp -d)
+build_lanes() {
+    output=$1
+    shift
+    "$LASER" build entry.lsrk --release --prove-asm --asm-only ops.fold \
+        --require-loop-words entry.apply=ops.fold@7 \
+        --require-object-leaf ops.run --codegen-group ops,entry \
+        --emit-abi "$output" --static-lib "$output/lib.a" --json "$@"
+}
+build_lanes "$work/one"
+clang -O2 -I"$work/one" check.c "$work/one/lib.a" -o "$work/app"
+build_lanes "$work/two" --require-linked-entries "$work/app"
+"$work/app"
+```
+
+`second.in` is an alternative asm line. Replacing the one line in a
+scratch copy preserves the math and adds an instruction in the loop
+on this toolchain. Remove `@7` to inspect it. A seven-word demand should
+refuse that version. `shuffle.in` uses a different equation as specified
+in the test. Its XOR of bias and mask can run before or after the add.
+
+The object check concerns control flow, the selected packet and a static
+cycle size. The linked check requires the exact object extent at each
+named symbol, including the surrounding instructions. For a permitted
+import the branch immediate is resolved to a stub for an undefined
+external symbol. Actual runtime resolution, caller dataflow, reachability
+on particular inputs and the choice made by a client remain separate.
+The ordinary build never executes the submitted image for inspection.
+A caller of the C ABI must supply aligned, live, disjoint buffers.
+
+## Reproduce the observations
+
+Run both from this directory with fresh work directories. Build before
+timing. Run the measurements separately with the machine otherwise idle.
+The report mode also accepts the recorded directories `audio` and `handoff`.
+
+```sh
+python3 -B compare.py prepare "$work/audio"
+python3 -B compare.py measure "$work/audio"
+python3 -B compare.py report "$work/audio"
+python3 -B transfer.py prepare "$work/handoff"
+python3 -B transfer.py measure "$work/handoff"
+python3 -B transfer.py report "$work/handoff"
+```
+
+[Audio](../../../../llp/0049.016.001-linked-leaves.rfc.md#revision)
+uses the original oracle and crossed timer, retaining clear and full
+rotations. Forward and Plain use the same simple K loop. Only Forward
+uses `--group-no-builtins`. Willow uses the tiled source. Local and Stores
+both use Rust's assembly clear, with different peek functions. Tiles uses
+safe Rust tile fills inside the common ABI. Repeat dispatches to Forward.
+See [the original setup](../README.md) for the other Rust controls.
+Ratios are Forward divided by each other arm.
+
+[Handoff](../../../../llp/0049.016.002-machine-handoff.rfc.md)
+uses base, an operand swap, the destructive second schedule and a fresh
+edit. Safe uses Rust iterators inside the ABI, SIMD uses explicit vector
+intrinsics. Hand is a separately authored assembly control. Fused and
+Twice are assembly counterexamples to one static instruction budget.
+Repeat calls Base. Ratios are each arm divided by Base. The external
+inspection is specific to the known examples, single conditional back
+edges and reviewed pointer strides. The redirected table is separately
+linked and inspected only. No production choice depends on these scripts.
+
+## Repetition and unrolling
+
+The first timing run overlapped a workspace test run. `repeat`
+uses the same eight binaries after the workspace run. Compare
+its executable hashes to `handoff`. It repeats the same randomized
+schedule, seeds and inputs. It cannot provide independent samples.
+
+For the post-trial K experiment, use `transfer.py --quad` in all
+three commands and a new directory. The saved report can be replayed
+with `python3 -B transfer.py --quad report double`. The additional
+[implementation](quad.in) uses two differently bound instantiations
+of the same computation. Both are manually written. The selected
+blocks are checked one at a time in the same program, with archive
+identity checked on both builds. The old call shape, buffer contract
+and result are unchanged. The implementation uses scalar portable K
+for two remaining words. The timer uses multiples of four. The
+correctness pass also covers lengths that take the remainder.
+
+Tests vary the input and output addresses within 64-byte lines. Each
+placement uses sixteen trials, eight distinct alignment pairs,
+a rotated arm order and two opposite passes. The two small sizes
+process 16,777,216 words per batch, the largest 4,194,304.
+The hand assembly requests 32-byte alignment. It stays last and
+has two distinct positions within the cache line. The others
+have four. Fused and Twice occupy one assembly subsection and keep
+their order inside it. Transfer and timing results are specific to
+the recorded programs and platform.
+
+The names in the logs identify baseline entries, independent
+edits and comparator code. `safe` refers to a safe Rust iterator
+body inside the required unsafe FFI wrapper. The Rust and assembly
+controls do not have K's packet proof. All versions have the same
+runtime preconditions. None of these measurements establishes
+foreign caller behavior or production readiness.
+
+## Review follow-up
+
+Use `--audit` instead of `--quad` for the final comparison. This
+keeps Quad, replaces both Rust bodies with [lane and grouped-load
+controls](audit.rs), and varies the two buffer offsets independently.
+It includes the next even length above each exact multiple. Each
+pair of offsets in the first four word positions runs once per size
+and placement. For every call batch the checker reconstructs input
+words from the initialization formula. It checks both end guards,
+unchanged source, and the output against the original values.
+The untimed pass adds lengths 0 through 18 at all offset pairs,
+plus mismatched even lengths in both directions. Bias and mask
+vary between jobs. A second symbol in the same assembly file stays
+adjacent to the first. The original dispatch tuple is required for
+all normal links. The separately linked redirect must fail that
+tuple comparison with exactly the expected slot difference.
+
+All ratios use the arithmetic mean of two opposite passes per
+arm, then the median of the four placement medians. The first
+95% interval resamples placements and trials within placements.
+The joint interval resamples the same trial indices together across
+the four fixed placements. Each uses 4,000 seeded draws. The
+intervals describe these samples, with no correction for the
+number of comparisons. The duplicate measures temporal variation
+at one address. The larger inputs reuse the same storage and do
+not measure streaming beyond cache. Additional clients must
+test their own working sets and deployment layout.
+
+The exact independent instructions given to the two authors are in
+[the maintenance request](edit142.txt) and
+[the numerical brief](asm142.txt). The archive and image checks
+are separate from that authoring exercise.

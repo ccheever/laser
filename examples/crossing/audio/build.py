@@ -73,6 +73,8 @@ def controls(w,ffmpeg):
 def entry(name,op,names):
     if name=="repeat":
         return names[0]
+    if name=="tiles":
+        return "tiles" if op=="clear" else "tuned"
     if name=="stores":
         return "local" if op=="clear" else "tuned"
     if name=="local" and op=="push":

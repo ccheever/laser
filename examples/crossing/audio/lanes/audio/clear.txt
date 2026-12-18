@@ -1,0 +1,8 @@
+first0 plain, tuned, natural call 0x00000001000042f0 _bzero
+first1 plain, tuned, natural call 0x0000000100004300 _bzero
+first2 plain, tuned, natural call 0x0000000100004310 _bzero
+first3 plain, tuned, natural call 0x0000000100004320 _bzero
+last0 plain, tuned, natural call 0x00000001000042f0 _bzero
+last1 plain, tuned, natural call 0x0000000100004300 _bzero
+last2 plain, tuned, natural call 0x0000000100004310 _bzero
+last3 plain, tuned, natural call 0x0000000100004320 _bzero

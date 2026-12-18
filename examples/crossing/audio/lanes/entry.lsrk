@@ -1,0 +1,6 @@
+from "ops.lsrk" import run
+
+pub fn apply(input:Slice[u64],edit output:Slice[u64],bias,mask:u64)->u32:
+  facets no_gc, fuel
+  certify no_alloc
+  return run(input:,edit output:,bias:,mask:)

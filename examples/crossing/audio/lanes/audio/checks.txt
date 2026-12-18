@@ -1,0 +1,8 @@
+first0 8 implementations, 5376 accepted blocks, 114240000 sample reads, 2072 rejections
+first1 8 implementations, 5376 accepted blocks, 114240000 sample reads, 2072 rejections
+first2 8 implementations, 5376 accepted blocks, 114240000 sample reads, 2072 rejections
+first3 8 implementations, 5376 accepted blocks, 114240000 sample reads, 2072 rejections
+last0 8 implementations, 5376 accepted blocks, 114240000 sample reads, 2072 rejections
+last1 8 implementations, 5376 accepted blocks, 114240000 sample reads, 2072 rejections
+last2 8 implementations, 5376 accepted blocks, 114240000 sample reads, 2072 rejections
+last3 8 implementations, 5376 accepted blocks, 114240000 sample reads, 2072 rejections

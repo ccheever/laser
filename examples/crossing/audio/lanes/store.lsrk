@@ -1,0 +1,9 @@
+// A logical slot is one raw PCM32 word. All slots are initialized by clear.
+@export_abi
+pub fn reset(edit history:Slice[u32])->u32:
+  facets no_gc, fuel
+  certify no_alloc, no_trap
+  if history.len==0 or history.len>65536 or history.len%32!=0: return 0xffffffff
+  for i in 0..<history.len:
+    history[i]=0
+  return 0

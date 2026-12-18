@@ -50,7 +50,17 @@ pub fn compile_staged_object(source: &Path, object: &Path) -> Result<(), String>
 /// @ref LLP 0049.010.003#revision — preserve target and C flags.
 /// Use stable source names inside the intermediate modules.
 pub fn compile_group_input(source: &Path, bc: &Path) -> Result<(), String> {
-    let result = object_command("-O3")
+    compile_group_input_with_policy(source, bc, false)
+}
+
+/// @ref LLP 0049.016.001#revision — this policy influences optimization.
+/// The independent object check decides whether a function is call-free.
+pub fn compile_group_input_with_policy(source: &Path, bc: &Path, no_builtins: bool) -> Result<(), String> {
+    let mut cmd = object_command("-O3");
+    if no_builtins {
+        cmd.arg("-fno-builtin");
+    }
+    let result = cmd
         .current_dir(source.parent().ok_or("missing source directory")?)
         .args(["-emit-llvm", "-c"])
         .arg(source.file_name().ok_or("missing group source")?)

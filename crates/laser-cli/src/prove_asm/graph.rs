@@ -321,7 +321,11 @@ pub(super) fn build(
         "Checked {} K modules. Arm64 model results {choices:?}. Inspect the linked caller separately.",
         modules.len()
     );
-    let summary = if settings.linked.is_some() {
+    let summary = if settings.entries.is_some() {
+        format!(
+            "{summary} Matched the requested linked entry bytes and call policies. Runtime binding remains unchecked."
+        )
+    } else if settings.linked.is_some() {
         format!(
             "{summary} Replayed the named linked fold from its entry. Caller binding remains unchecked."
         )

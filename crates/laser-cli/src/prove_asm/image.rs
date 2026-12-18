@@ -36,7 +36,13 @@ fn field(s: &[u8], i: usize) -> Option<&[u8]> {
     Some(s.get(i..i + 16)?.split(|&c| c == 0).next()?)
 }
 
-fn entry(file: &[u8], name: &str, bytes: usize) -> Option<(u64, usize)> {
+pub(super) struct Symbols<'a> {
+    text: Text,
+    records: &'a [u8],
+    names: &'a [u8],
+}
+
+pub(super) fn symbols(file: &[u8]) -> Option<Symbols<'_>> {
     if u32_at(file, 0)? != 0xfeedfacf || u32_at(file, 4)? != 0x0100000c || u32_at(file, 12)? != 2 {
         return None;
     }
@@ -103,43 +109,72 @@ fn entry(file: &[u8], name: &str, bytes: usize) -> Option<(u64, usize)> {
     let strings = u32_at(tab, 16)? as usize;
     let names = file.get(strings..strings + u32_at(tab, 20)? as usize)?;
     let records = file.get(syms..syms + 16 * u32_at(tab, 12)? as usize)?;
-    let mut found = None;
-    for sym in records.chunks_exact(16) {
-        let key = names
-            .get(u32_at(sym, 0)? as usize..)?
-            .split(|&c| c == 0)
-            .next()?;
-        if key != name.as_bytes() {
-            continue;
+    Some(Symbols {
+        text,
+        records,
+        names,
+    })
+}
+
+impl Symbols<'_> {
+    // Match the exact nlist index supplied by the indirect symbol table.
+    pub fn imports(&self, index: u32, name: &str) -> bool {
+        let Some(sym) = self.records.chunks_exact(16).nth(index as usize) else {
+            return false;
+        };
+        sym[4] == 0x01
+            && sym[5] == 0
+            && u64_at(sym, 8) == Some(0)
+            && u32_at(sym, 0)
+                .and_then(|pos| self.names.get(pos as usize..))
+                .and_then(|s| s.split(|&c| c == 0).next())
+                == Some(name.as_bytes())
+    }
+
+    pub fn entry(&self, name: &str, bytes: usize) -> Option<(u64, usize)> {
+        let Self {
+            text,
+            names,
+            records,
+        } = self;
+        let mut found = None;
+        for sym in records.chunks_exact(16) {
+            let key = names
+                .get(u32_at(sym, 0)? as usize..)?
+                .split(|&c| c == 0)
+                .next()?;
+            if key != name.as_bytes() {
+                continue;
+            }
+            if sym[4] != 0x0f
+                || u32::from(sym[5]) != text.number
+                || sym[6] & 0x80 != 0
+                || found.replace(u64_at(sym, 8)?).is_some()
+            {
+                return None;
+            }
         }
-        if sym[4] != 0x0f
-            || u32::from(sym[5]) != text.number
-            || sym[6] & 0x80 != 0
-            || found.replace(u64_at(sym, 8)?).is_some()
-        {
+        let address = found?;
+        let start = address.checked_sub(text.address)? as usize;
+        if start % 4 != 0 || start.checked_add(bytes)? > text.bytes {
             return None;
         }
-    }
-    let address = found?;
-    let start = address.checked_sub(text.address)? as usize;
-    if start % 4 != 0 || start.checked_add(bytes)? > text.bytes {
-        return None;
-    }
-    for sym in records.chunks_exact(16) {
-        if u32::from(sym[5]) == text.number && sym[4] & 0xee == 0x0e {
-            let pos = u64_at(sym, 8)?;
-            if pos >= address && pos < address + bytes as u64 {
-                let key = names
-                    .get(u32_at(sym, 0)? as usize..)?
-                    .split(|&c| c == 0)
-                    .next()?;
-                if key != name.as_bytes() {
-                    return None;
+        for sym in records.chunks_exact(16) {
+            if u32::from(sym[5]) == text.number && sym[4] & 0xee == 0x0e {
+                let pos = u64_at(sym, 8)?;
+                if pos >= address && pos < address + bytes as u64 {
+                    let key = names
+                        .get(u32_at(sym, 0)? as usize..)?
+                        .split(|&c| c == 0)
+                        .next()?;
+                    if key != name.as_bytes() {
+                        return None;
+                    }
                 }
             }
         }
+        Some((address, text.offset + start))
     }
-    Some((address, text.offset + start))
 }
 
 pub(super) fn read(
@@ -151,9 +186,11 @@ pub(super) fn read(
 ) -> Result<Evidence, String> {
     let file = fs::read(path).map_err(io)?;
     let bytes = report.words.len() * 4;
-    let (address, offset) = entry(&file, symbol, bytes).ok_or_else(|| {
-        format!("--require-linked-fold expected one Darwin Arm64 executable entry {symbol}")
-    })?;
+    let (address, offset) = symbols(&file)
+        .and_then(|s| s.entry(symbol, bytes))
+        .ok_or_else(|| {
+            format!("--require-linked-fold expected one Darwin Arm64 executable entry {symbol}")
+        })?;
     let mut words = Vec::new();
     for (i, &expected) in report.words.iter().enumerate() {
         let word = u32_at(&file, offset + 4 * i).ok_or("short linked symbol")?;
@@ -174,4 +211,26 @@ pub(super) fn read(
         packet: packet.to_owned(),
         zero,
     })
+}
+
+#[test]
+fn indirect_table_index_must_name_an_actual_import() {
+    let mut records = [0u8; 32];
+    records[4] = 0x01;
+    records[20] = 0x0f;
+    records[21] = 1;
+    let table = Symbols {
+        text: Text {
+            number: 1,
+            address: 0,
+            bytes: 4,
+            offset: 0,
+        },
+        records: &records,
+        names: b"_bzero\0",
+    };
+    assert!(table.imports(0, "_bzero"));
+    assert!(!table.imports(1, "_bzero"));
+    assert!(!table.imports(2, "_bzero"));
+    assert!(!table.imports(0, "_memset"));
 }

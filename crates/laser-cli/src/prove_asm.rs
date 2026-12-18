@@ -18,6 +18,7 @@ use std::{
 };
 
 mod caller;
+mod entries;
 mod fixed_view;
 mod graph;
 mod image;
@@ -129,6 +130,10 @@ pub(crate) fn build(
     let pairs = value("--value-result");
     let group = value("--codegen-group");
     let leaves = value("--require-object-leaf");
+    let no_builtins = args.iter().any(|a| a == "--group-no-builtins");
+    if no_builtins && group.is_none() {
+        return Err("--group-no-builtins needs --codegen-group".into());
+    }
     let value_calls = args.iter().any(|a| a == "--value-calls");
     if value_calls && (pairs.is_none() || force) {
         return Err("--value-calls needs --value-result without --force-all-checks".into());
@@ -146,7 +151,13 @@ pub(crate) fn build(
         return Err("--emit-caller needs a checked K import graph".into());
     }
     let unroll = value("--unroll-loop");
-    if unroll.is_some() && (!graph || !value_calls || caller.is_none() || loop_words.is_none() || value("--asm-for").is_some()) {
+    if unroll.is_some()
+        && (!graph
+            || !value_calls
+            || caller.is_none()
+            || loop_words.is_none()
+            || value("--asm-for").is_some())
+    {
         return Err("--unroll-loop needs --emit-caller, --value-calls and --require-loop-words without --asm-for".into());
     }
     let linked = match value("--require-linked-fold") {
@@ -163,7 +174,17 @@ pub(crate) fn build(
             Some((kind == "zero", Path::new(file)))
         }
     };
+    let entries = entries::Request::parse(
+        value("--require-linked-entries"),
+        value("--require-linked-call"),
+        graph,
+        leaves,
+        loop_words.as_ref(),
+        linked.is_some(),
+    )?;
     let settings = Settings {
+        no_builtins,
+        entries,
         linked,
         unroll,
         views: fixed_view::parse(value("--fixed-view"), caller, pairs)?,
@@ -194,6 +215,9 @@ pub(crate) fn build(
         }
         let (report, summary) =
             graph::build(&settings, path, &src, lean, portable, only, operation)?;
+        if let Some(request) = &settings.entries {
+            request.unchanged()?;
+        }
         stage.publish()?;
         println!("{}", if json { report } else { summary });
         return Ok(());
@@ -279,6 +303,8 @@ impl<'a> LoopWords<'a> {
 }
 
 struct Settings<'a> {
+    no_builtins: bool,
+    entries: Option<entries::Request<'a>>,
     linked: Option<(bool, &'a Path)>,
     unroll: Option<&'a str>,
     views: Vec<fixed_view::View<'a>>,
@@ -432,7 +458,7 @@ fn emit(
     let grouped = group.is_some_and(|s| s.split(',').any(|m| m == module));
     let object = stage.temp(&format!("{module}.{}", if grouped { "bc" } else { "o" }));
     if grouped {
-        cc_driver::compile_group_input(&file("c"), &object)?;
+        cc_driver::compile_group_input_with_policy(&file("c"), &object, settings.no_builtins)?;
     } else {
         cc_driver::compile_staged_object(&file("c"), &object)?;
     }
@@ -596,7 +622,10 @@ fn emit(
         )
     };
     Ok(Unit {
-        packets: settings.caller.and(proof.as_ref()).map(|p| caller::Packets::new(module, p)),
+        packets: settings
+            .caller
+            .and(proof.as_ref())
+            .map(|p| caller::Packets::new(module, p)),
         edges,
         report,
         summary,

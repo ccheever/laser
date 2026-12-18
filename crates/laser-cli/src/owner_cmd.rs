@@ -27,7 +27,7 @@ pub(crate) fn validate_experiment(args: &[String], flag: &str) -> Result<(), Str
                     .ok_or("--storage expects a sibling .lsrk file")?;
                 "--storage"
             }
-            "--value-calls" if matches!(flag, "--prove-asm" | "--portable-blocks") => a.as_str(),
+            "--value-calls" | "--group-no-builtins" if matches!(flag, "--prove-asm" | "--portable-blocks") => a.as_str(),
             "--model-reference" if flag == "--prove-asm" => {
                 it.next().filter(|s| !s.starts_with('-') && s.ends_with(".lsrk") && Path::new(s).is_file())
                     .ok_or("--model-reference expects a K entry file")?;
@@ -46,6 +46,11 @@ pub(crate) fn validate_experiment(args: &[String], flag: &str) -> Result<(), Str
             "--require-model-eq" if flag == "--prove-asm" => {
                 it.next().filter(|s| !s.is_empty() && !s.starts_with('-'))
                     .ok_or("--require-model-eq expects module.left=module.right")?;
+                a.as_str()
+            }
+            "--require-linked-entries" | "--require-linked-call" if matches!(flag, "--prove-asm" | "--portable-blocks") => {
+                it.next().filter(|s| !s.is_empty() && !s.starts_with('-'))
+                    .ok_or_else(|| format!("missing {a} argument"))?;
                 a.as_str()
             }
             "--require-linked-fold" if flag == "--prove-asm" => {
