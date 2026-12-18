@@ -1,0 +1,67 @@
+record Counts:
+  p:u64
+  q:u64
+  r:u64
+  s:u64
+
+fn pair(p,q,r,s:u64,a,b:Slice[u64])->Counts:
+  unsafe asm arm64 block inline inputs v0.d[0] v0.d[1] v1.d[0] v1.d[1] x9 x10 outputs p v0.d[0] q v0.d[1] r v1.d[0] s v1.d[1] "ldp q2, q3, [x9]" "ldp q4, q5, [x10]" "eor v2.16b, v2.16b, v4.16b" "eor v3.16b, v3.16b, v5.16b" "ldp q4, q5, [x9, #32]" "ldp q6, q7, [x10, #32]" "cnt v2.16b, v2.16b" "cnt v3.16b, v3.16b" "eor v4.16b, v4.16b, v6.16b" "eor v5.16b, v5.16b, v7.16b" "cnt v4.16b, v4.16b" "cnt v5.16b, v5.16b" "add v2.16b, v2.16b, v4.16b" "add v3.16b, v3.16b, v5.16b" "add v0.16b, v0.16b, v2.16b" "add v1.16b, v1.16b, v3.16b"
+  facets no_gc, fuel
+  certify no_alloc
+  let [a0,a1,a2,a3,a4,a5,a6,a7]=a[0..+8]
+  let [b0,b1,b2,b3,b4,b5,b6,b7]=b[0..+8]
+  let px=u8x8_add_wrap(u8x8_popcnt(a0^b0),u8x8_popcnt(a4^b4))
+  let qx=u8x8_add_wrap(u8x8_popcnt(a1^b1),u8x8_popcnt(a5^b5))
+  let rx=u8x8_add_wrap(u8x8_popcnt(a2^b2),u8x8_popcnt(a6^b6))
+  let sx=u8x8_add_wrap(u8x8_popcnt(a3^b3),u8x8_popcnt(a7^b7))
+  return Counts(p:u8x8_add_wrap(p,px),q:u8x8_add_wrap(q,qx),r:u8x8_add_wrap(r,rx),s:u8x8_add_wrap(s,sx))
+
+fn finish(p,q,r,s:u64)->u64:
+  unsafe asm arm64 block inline inputs v0.d[0] v0.d[1] v1.d[0] v1.d[1] output x1 "uaddlv h2, v0.16b" "uaddlv h3, v1.16b" "umov w1, v2.h[0]" "umov w3, v3.h[0]" "add x1, x1, x3"
+  facets no_gc, fuel
+  certify no_alloc
+  return (u8x8_sum(p)+%u8x8_sum(q))+%(u8x8_sum(r)+%u8x8_sum(s))
+
+fn single(a,b:Slice[u64])->u64:
+  unsafe asm arm64 block inline inputs x0 x2 output x1 "ldp q0, q1, [x0]" "ldp q2, q3, [x2]" "eor v0.16b, v0.16b, v2.16b" "eor v1.16b, v1.16b, v3.16b" "cnt v0.16b, v0.16b" "cnt v1.16b, v1.16b" "add v0.16b, v0.16b, v1.16b" "uaddlv h0, v0.16b" "umov w1, v0.h[0]"
+  facets no_gc, fuel
+  certify no_alloc
+  let [a0,a1,a2,a3]=a[0..+4]
+  let [b0,b1,b2,b3]=b[0..+4]
+  let lo=u8x8_add_wrap(u8x8_popcnt(a0^b0),u8x8_popcnt(a2^b2))
+  let hi=u8x8_add_wrap(u8x8_popcnt(a1^b1),u8x8_popcnt(a3^b3))
+  return u8x8_sum(lo)+%u8x8_sum(hi)
+
+pub fn count(a:Slice[u64],b:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  requires a.len==b.len
+  requires a.len%4==0
+  if a.len==4: return single(a:,b:)
+  let end=a.len-a.len%8
+  let even_a=a.take(end)
+  let even_b=b.take(end)
+  var total:u64=0
+  if a.len%8==4:
+    total=single(a:a.tail(end),b:b.tail(end))
+  var i:u32=0
+  while i<even_a.len:
+    invariant i<=even_a.len
+    var n=even_a.len-i
+    // Fifteen pairs add at most 240 to each byte of the two counters.
+    if n>120: n=120
+    let left=even_a.tail(i).take(n)
+    let right=even_b.tail(i).take(n)
+    var p:u64=0
+    var q:u64=0
+    var r:u64=0
+    var s:u64=0
+    for j in blocks(left.len,8):
+      let t=pair(p:,q:,r:,s:,a:left.tail(j).take(8),b:right.tail(j).take(8))
+      p=t.p
+      q=t.q
+      r=t.r
+      s=t.s
+    total=total+%finish(p:,q:,r:,s:)
+    i=i+%n
+  return total

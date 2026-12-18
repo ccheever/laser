@@ -1,0 +1,8 @@
+from "compare.lsrk" import count
+
+pub fn different(a:Slice[u64],b:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  requires a.len==b.len
+  requires a.len%4==0
+  return count(a:,b:)
