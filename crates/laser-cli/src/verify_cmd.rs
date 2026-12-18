@@ -24,6 +24,7 @@ use laser_syntax::compact::SourceMap;
 
 mod checks;
 mod entry;
+mod edit;
 mod parents;
 mod machine;
 mod region;
@@ -609,7 +610,7 @@ fn query_positionals(args: &[String]) -> Vec<&str> {
 
 pub(crate) fn cmd_query(args: &[String], json: bool, target: Target) -> i32 {
     if args.len() < 2 {
-        eprintln!("usage: laser query <effects|facts|layout|machine|entry|region|checks|parents> ... [--std-dir <dir>] [--json]");
+        eprintln!("usage: laser query <effects|facts|layout|machine|entry|region|edit|checks|parents> ... [--std-dir <dir>] [--json]");
         return 2;
     }
     let std_dir = std_dir_arg(args);
@@ -620,6 +621,7 @@ pub(crate) fn cmd_query(args: &[String], json: bool, target: Target) -> i32 {
     let pos = query_positionals(&args[1..]);
     match args[0].as_str() {
         "entry" => crate::prove_asm::query(&args[1..],json),
+        "edit" => edit::query(&args[1..], json),
         "region" => region::query(&args[1..], json),
         "machine" => machine::query(&args[1..], json),
         "parents" => parents::query(&pos, json),

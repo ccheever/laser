@@ -1,0 +1,32 @@
+// @ref LLP 0049.017.010.001#revision-for-storage-identity
+pub fn guarded(code: Slice[u8], edit pcs: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if code.len==0 or code.len-1==0: return 1
+  return 0
+
+pub fn forced(code: Slice[u8], edit pcs: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if code.len!=0 or code.len-1==0: return 1
+  return 0
+
+pub fn twice(code: Slice[u8], edit pcs: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if pcs.len!=0:
+    pcs[0]=code.len
+    pcs[0]=0
+  return 0
+
+pub fn shifted(code: Slice[u8], edit pcs: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let x:u32=3
+  let y:u32=8
+  return (x<<code.len)+(y>>code.len)
+
+pub fn test_shift() -> bool:
+  var cells:FixedArray[u32,1]=fixed_new()
+  let data=b"01234567890123456789012345678901"
+  return shifted(code:data,edit pcs:cells.as_mut_slice())==11
+
+pub fn test_empty() -> bool:
+  var cells:FixedArray[u32,1]=fixed_new()
+  return guarded(code:b"",edit pcs:cells.as_mut_slice())==1

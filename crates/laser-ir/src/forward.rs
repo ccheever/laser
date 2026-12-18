@@ -92,7 +92,25 @@ impl IrModule {
         client: &IrModule,
         import: &ImportedFnMeta,
     ) -> Option<&IrFunction> {
-        use crate::{OwnershipKind, RecordDef, ScalarTy, Ty};
+        use crate::{ScalarTy, Ty};
+        let f = self.imported_scalar_product(client, import)?;
+        let Ty::Record(id) = f.ret_ty else { return None };
+        self.record(id)
+            .fields
+            .iter()
+            .all(|field| field.ty == Ty::Scalar(ScalarTy::U64))
+            .then_some(f)
+    }
+
+    // @ref LLP 0049.017.010.001#typed-edit-equations
+    // Identity and layout cross a module boundary. Numeric RecordIds do not.
+    // Each consumer still has to check the supported scalar widths.
+    pub fn imported_scalar_product(
+        &self,
+        client: &IrModule,
+        import: &ImportedFnMeta,
+    ) -> Option<&IrFunction> {
+        use crate::{OwnershipKind, RecordDef, Ty};
         let f = self.imported_parameters(import)?;
         let (Ty::Record(a), Ty::Record(b)) = (f.ret_ty, import.ret_ty) else {
             return None;
@@ -111,7 +129,7 @@ impl IrModule {
             && !src.fields.is_empty()
             && src.fields.len() == dst.fields.len()
             && src.fields.iter().zip(&dst.fields).all(|(a, b)| {
-                a.ty == Ty::Scalar(ScalarTy::U64)
+                matches!(a.ty, Ty::Scalar(_))
                     && a.ty == b.ty
                     && a.name == b.name
                     && a.offset == b.offset
@@ -138,6 +156,7 @@ impl IrModule {
         let f = matches.next()?;
         if matches.next().is_some()
             || !f.export_abi
+            || f.facets.fail_sum.is_some()
             || f.params.len() != import.params.len()
             || !f
                 .params
@@ -152,4 +171,28 @@ impl IrModule {
         }
         Some(f)
     }
+}
+
+// @ref LLP 0049.017.010.001#typed-edit-equations
+#[test]
+fn scalar_import_requires_identical_layout_and_infallible_provider() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../examples/crossing/resume/modules/typed/show.lsrk");
+    let p = crate::load_k_program(&path).unwrap();
+    assert!(!p.has_errors());
+    let mut modules = p.modules;
+    let i = modules.iter().position(|m| m.name == "plate").unwrap();
+    let mut provider = modules.swap_remove(i);
+    let client = modules.into_iter().find(|m| m.name == "show").unwrap();
+    let imp = &client.imported_fns[0];
+    let f = provider.imported_scalar_product(&client, imp).unwrap();
+    let crate::Ty::Record(id) = f.ret_ty else { panic!() };
+    assert!(provider.imported_word_product(&client, imp).is_none());
+    provider.records[id.0 as usize].fields[0].offset += 1;
+    assert!(provider.imported_scalar_product(&client, imp).is_none());
+    provider.records[id.0 as usize].fields[0].offset -= 1;
+    assert!(provider.imported_scalar_product(&client, imp).is_some());
+    let f = provider.functions.iter_mut().find(|f| f.name == "stage").unwrap();
+    f.facets.fail_sum = Some(crate::SumId(0));
+    assert!(provider.imported_scalar_product(&client, imp).is_none());
 }

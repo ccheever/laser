@@ -1,0 +1,20 @@
+// @ref LLP 0049.017.010.001#revision-for-storage-identity
+// Stage two bytes as words. The second byte controls whether
+// the first is available. On rejection the count is still one.
+pub record Stage size 16 align 4:
+  offset: u32 at 0
+  count: u32 at 4
+  written: u32 at 8
+  status: u8 at 12
+  marker: u8 at 13
+
+@export_abi
+pub fn stage(code: Slice[u8], edit pcs: Slice[u32]) -> Stage:
+  facets no_gc, fuel
+  certify no_alloc
+  if code.len<2 or pcs.len<2:
+    return Stage(offset:0,count:0,written:0,status:1,marker:0)
+  pcs[0]=as_u32(code[0])
+  let tag=code[1]
+  pcs[1]=as_u32(tag)
+  return Stage(offset:0,count:1,written:2,status:tag,marker:0)

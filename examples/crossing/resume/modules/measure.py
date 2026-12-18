@@ -178,5 +178,6 @@ def ibex(w,engine):
 
 
 if __name__ == "__main__":
+    from typed.proof import replay
     mode, *paths = sys.argv[1:]
-    {"copy":copy,"variations":variations,"ibex":ibex,"summarize":summarize}[mode](*map(lambda p:Path(p).resolve(),paths))
+    {"proof":replay,"copy":copy,"variations":variations,"ibex":ibex,"summarize":summarize}[mode](*map(lambda p:Path(p).resolve(),paths))

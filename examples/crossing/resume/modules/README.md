@@ -90,7 +90,7 @@ an identical provider. Distinct abstract returns expose an accidental
 change to the second ordinal even if both providers return equal data.
 
 `measure.py ibex` regenerates the two Ibex3 apps, checks the table
-against Rust, reproduces the typed export refusal and tests
+against Rust, reproduces the machine query refusal and tests
 [retries](retry.lsrk) on the same storage. It compares the guarded
 observation and [direct variants](bounded.lsrk). These variants
 preserve the sentinel and scratch contract only. `guard2` repeats
@@ -112,3 +112,43 @@ separate Rust object code for ABI timing. Earlier constant statuses
 could disappear. The summarizer also recognizes the removed
 subtraction and early-return arms. See [costs and limits](../../../../llp/0049.017.010.001-published-storage.rfc.md#paired-results)
 before comparing any columns.
+
+## Typed edit proofs
+
+After the Ibex3 run, use the same environment and the [pinned Lean
+toolchain](../../../../lean/LaserCheck/lean-toolchain). The first command
+prints the generated document. The second regenerates it in a fresh
+directory, including the comparisons and the independent layout data.
+
+```sh
+"$LASER" query edit "$work/pc/observe.lsrk" decode.decode_pcs \
+    observe.last_pc decode.advancing_last observe.retry --proof-input
+python3 -B modules/measure.py proof "$work/proof" "$work/pc"
+```
+
+List public K definitions in dependency order and end in the file's
+module. Each `open` service parameter stands for one static import site.
+The corresponding `closed` term supplies the resolved services. The
+exporter accepts read-only byte parameters and one edited u32 slice,
+unsigned scalar or flat record results, a subset of word expressions,
+checked views and local constant byte tables, counted loops, breaks
+and early exits. The [emitter](../../../../crates/laser-cli/src/verify_cmd/edit/body.rs)
+defines the exact subset. It rejects unsupported operations before
+printing the document. A successful query has made **no proof**.
+
+Read [the cursor](typed/Cursor.lean), [provider](typed/Decoder.lean),
+[fused loop](typed/Fused.lean) and [observer](typed/Observe.lean)
+in that order. [Retry](typed/Retry.lean) instantiates three calls
+on one shared word heap. [Contract](typed/Contract.lean) pins the
+metadata, checks widths, proves separation and reuses the observer
+with an unrelated [staging function](typed/plate.lsrk).
+[Memory](typed/Memory.lean) obtains byte views directly from
+successive heaps. [Examples](typed/Examples.lean) exercises changes
+to the source, including two writes to the same location. The driver
+also runs [arithmetic controls](typed/logic.lsrk) with Pilot and both
+native test arms. The universal proofs use the original programs.
+
+The generated equations describe portable typed IR. They assume
+live loans, valid view extents and byte separation. They do not
+prove the translator, physical ABI, instruction selection or any
+linked image. See [the assessment](../../../../llp/0049.017.010.001-published-storage.rfc.md#typed-application-results).
