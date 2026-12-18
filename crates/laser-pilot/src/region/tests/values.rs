@@ -269,3 +269,63 @@ fn clients_are_typed_extensions_of_the_guarded_question() {
             .is_err()
     );
 }
+
+// @ref LLP 0049.017.008#revision — a nested application needs the
+// actual, earlier definition. Only the guarded parent is a hook.
+#[test]
+fn nested_edit_clients_bind_values_and_order_before_resuming() {
+    const SOURCE: &str = include_str!("../../../../../examples/crossing/resume/part.lsrk");
+    const GRAPH: &str = include_str!("../../../../../examples/crossing/resume/one.lsrm");
+    let m = checked(SOURCE);
+    let g = good(&m, GRAPH);
+    let both = g.client_value_input("checked", "split,last").unwrap();
+    assert!(both.contains("K.Client.enter client0 _hook _fuel 3 [.read 0, .edit 1, .scalar 2]"));
+    assert!(both.contains("K.call _hook 9 [7, 8]"));
+    assert!(both.contains("K.read 5 1 (K.sub (K.get 4) (K.lit 1))"));
+    assert_eq!(both.matches("K.call _hook ").count(), 2);
+    for order in [
+        "last",
+        "last,split",
+        "split,split",
+        "advance,last",
+        "checked,split,last",
+    ] {
+        assert!(g.client_value_input("checked", order).is_err(), "{order}");
+    }
+    let renamed = checked(&SOURCE.replace("split(", "prefix("));
+    assert_eq!(
+        good(&renamed, GRAPH)
+            .client_value_input("checked", "prefix,last")
+            .unwrap(),
+        both
+    );
+    let wrong = checked(&SOURCE.replace("dst[n-1]", "dst[0]"));
+    assert_ne!(
+        good(&wrong, GRAPH)
+            .client_value_input("checked", "split,last")
+            .unwrap(),
+        both
+    );
+    // Isolate the callee width guard from the caller's u32-local filter.
+    let mut stale = checked(SOURCE);
+    stale
+        .functions
+        .iter_mut()
+        .find(|f| f.name == "split")
+        .unwrap()
+        .ret_ty = laser_ir::Ty::Scalar(laser_ir::ScalarTy::U64);
+    assert_eq!(
+        good(&stale, GRAPH)
+            .client_value_input("checked", "split,last")
+            .unwrap_err(),
+        "nested clients must return u32"
+    );
+    let extra = checked(&format!(
+        "{SOURCE}\nfn other(src:Slice[u32],edit dst:Slice[u32],cut:u32)->u64:\n\tfacets no_gc, fuel\n\treturn last(src:,edit dst:,cut:)\n"
+    ));
+    assert!(
+        good(&extra, GRAPH)
+            .client_value_input("checked", "split,last,other")
+            .is_err()
+    );
+}

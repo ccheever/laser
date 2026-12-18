@@ -141,6 +141,7 @@ inductive Op where
   | zero (a target : Nat)
   | ne (target : Nat)
   | load (d a : Nat)
+  | store (d a : Nat)
   | transfer (load : Bool) (d a : Nat) (post : Bool)
   | pair (load : Bool) (d b a : Nat)
   | clear (d : Nat)
@@ -171,6 +172,9 @@ def decodeAt (pc w : Nat) : Option Op := do
     if w &&& 0xffe0fc00 == 0x8a000000 && rhs w < 16 then return .mask d a (rhs w)
     if w &&& 0xffc00000 == 0xf1000000 then return .subs d a (bits w 10 12)
     if w &&& 0xfffffc00 == 0xb8404400 && d != a then return .load d a
+    -- @ref LLP 0049.017.008#revision — immediate +4 only. A writeback
+    -- base cannot also be the register supplying the stored word.
+    if w &&& 0xfffffc00 == 0xb8004400 && d != a then return .store d a
   match ← decodeVector w with
   | .single r x 16 load 1 16 => return .transfer load r x true
   | .single r x 16 load 2 0 => return .transfer load r x false
@@ -312,6 +316,12 @@ def step (edit : Nat) (v : Views) (pc : Nat) (s : State) : Op → Option (Nat ×
     if i < (v j).len then
       return (pc+1, (s.set d (.num (s.heap ((v j).base+i)).toNat)).set a (.ptr j (i+1)))
     else none
+  | .store d a => do
+    let .ptr j i := s.regs a | none
+    guard (j = edit ∧ i < (v j).len)
+    let value ← (s.regs d).w
+    let next := s.set a (.ptr j (i+1))
+    return (pc+1, {next with heap := write s.heap ((v j).base+i) (word value)})
   | .transfer load d a post => do return (pc+1,← access edit v s load d none a post)
   | .pair load d b a => do return (pc+1,← access edit v s load d (some b) a true)
   | .clear d => some (pc+1, s.put d ⟨0,0,0,0⟩)

@@ -14,6 +14,7 @@ const MODEL: &str = include_str!("../../../../../../lean/LaserCheck/LaserCheck/E
 pub(super) struct Context<'a> {
     client: &'a IrFunction,
     caller: &'a IrFunction,
+    earlier: &'a [&'a IrFunction],
     slot: usize,
     loops: Vec<String>,
 }
@@ -137,25 +138,71 @@ pub(super) fn statement(ctx: &Context<'_>, s: &IrStmt) -> Result<String> {
             is_try: false,
             on_err_drops,
             ..
-        } if *callee == ctx.caller.id
-            && args.len() == ctx.caller.params.len()
-            && on_err_drops.is_empty() =>
-        {
+        } if on_err_drops.is_empty() => {
+            // @ref LLP 0049.017.008#revision — only previously emitted
+            // clients can be nested. Resolve by IR identity, never by name.
+            let nested = ctx
+                .earlier
+                .iter()
+                .enumerate()
+                .find(|(_, f)| f.id == *callee);
+            let target = if *callee == ctx.caller.id {
+                ctx.caller
+            } else if let Some((_, f)) = nested {
+                if f.ret_ty != U32 {
+                    return Err("nested clients must return u32".into());
+                }
+                *f
+            } else {
+                return Err("unsupported client command or callee. List dependencies first".into());
+            };
+            if args.len() != target.params.len() || ctx.client.locals[dst.0 as usize].ty != U32 {
+                return Err("client call signature mismatch".into());
+            }
             let mut order = vec![];
-            for ((mode, arg), i) in args.iter().zip(&ctx.caller.params) {
+            for ((mode, arg), i) in args.iter().zip(&target.params) {
                 let PureExpr::Local(j, ty, _) = arg else {
-                    return Err("client call needs local views".into());
+                    return Err("client call needs local arguments".into());
                 };
-                let param = &ctx.caller.locals[i.0 as usize];
+                let param = &target.locals[i.0 as usize];
                 if param.mode != *mode
                     || param.ty != *ty
-                    || !matches!(mode, ParamMode::In | ParamMode::InOut)
+                    || ctx.client.locals[j.0 as usize].ty != *ty
                 {
                     return Err("client call mode mismatch".into());
                 }
-                order.push(j.0);
+                let kind = match (*ty, *mode) {
+                    (U32, ParamMode::In) if nested.is_some() => "scalar",
+                    (
+                        Ty::Slice {
+                            elem: ScalarTy::U32,
+                            writable: false,
+                        },
+                        ParamMode::In,
+                    ) => "read",
+                    (
+                        Ty::Slice {
+                            elem: ScalarTy::U32,
+                            writable: true,
+                        },
+                        ParamMode::InOut,
+                    ) => "edit",
+                    _ => return Err("client call mode mismatch".into()),
+                };
+                order.push(if nested.is_some() {
+                    format!(".{kind} {}", j.0)
+                } else {
+                    j.0.to_string()
+                });
             }
-            Ok(format!("K.call _hook {} {order:?}", dst.0))
+            let order = order.join(", ");
+            Ok(match nested {
+                Some((slot, _)) => format!(
+                    "K.Client.enter client{slot} _hook _fuel {} [{order}]",
+                    dst.0
+                ),
+                None => format!("K.call _hook {} [{order}]", dst.0),
+            })
         }
         _ => Err("unsupported client command or callee".into()),
     }
@@ -175,6 +222,7 @@ impl Region<'_> {
         );
         unit.push_str("\nnamespace Direct\nopen Laser.Edit\n");
         let mut seen = BTreeSet::new();
+        let mut earlier = vec![];
         for (slot, id) in clients.split(',').enumerate() {
             let (f, params) = self.caller(id)?;
             if !seen.insert(id)
@@ -216,6 +264,7 @@ impl Region<'_> {
             let mut ctx = Context {
                 client: f,
                 caller,
+                earlier: &earlier,
                 slot,
                 loops: vec![],
             };
@@ -236,6 +285,7 @@ impl Region<'_> {
                 f.ret_ty == U64
             )
             .unwrap();
+            earlier.push(f);
         }
         unit.push_str("end Direct");
         Ok(unit)

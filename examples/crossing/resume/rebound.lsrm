@@ -1,0 +1,17 @@
+// @ref LLP 0049.017.008#revision — compare the complete heap after an early stop.
+machine arm64 advance:
+	bind x8=base(src)
+	bind x10=base(dst)
+	bind w4=len(src)
+	returns w4
+	start:
+		lsr w4,w4,#0
+		cbz x4,done
+	next:
+		ldr w7,[x8],#4
+		cbz x7,done
+		str w7,[x10],#4
+		subs x4,x4,#1
+		b.ne next
+	done:
+		ret

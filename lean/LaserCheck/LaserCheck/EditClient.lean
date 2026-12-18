@@ -147,6 +147,37 @@ def Client.apply (f : Client p c) (svc : Service p c) (fuel : Nat)
   let s ← f.start args heap
   f.run svc fuel s
 
+-- @ref LLP 0049.017.008#revision — an earlier client can itself be
+-- called with the caller's current values and heap. Fresh locals never
+-- escape. Only a completed word return resumes the original frame.
+inductive Slot where
+  | scalar (i : Nat) | read (i : Nat) | edit (i : Nat)
+
+def Slot.argument (s : State) : Slot → Arg
+  | .scalar i => .scalar (s.locals i)
+  | .read i => .read (s.views i)
+  | .edit i => .edit (s.views i)
+
+def resume (s : State) (dst : Nat) : Option Result → Option Result
+  | some (.done a) =>
+    if a.status < limit then some (.more {s.set dst a.status with heap := a.heap}) else none
+  | _ => none
+
+def Client.enter (f : Client p c) (hook : Hook) (fuel dst : Nat)
+    (slots : List Slot) : Cmd := fun s =>
+  if f.wide then none else
+    resume s dst (do
+      let child ← f.start (slots.map (Slot.argument s)) s.heap
+      f.body hook fuel child)
+
+theorem Client.enter_apply (f : Client p c) (svc : Service p c) (fuel dst : Nat)
+    (slots : List Slot) (s : State) (narrow : f.wide = false) :
+    f.enter svc.invoke fuel dst slots s =
+    resume s dst (f.apply svc fuel (slots.map (Slot.argument s)) s.heap) := by
+  unfold Client.enter
+  rw [narrow]
+  rfl
+
 theorem Client.substitute (f : Client p c) (h : Connected p c spec expect)
     (svc : Service p c) (ht : svc.Total) : f.apply svc = f.apply h.service := by
   unfold Client.apply Client.run

@@ -1,0 +1,36 @@
+// @ref LLP 0049.017.008#revision — compare the complete heap after an early stop.
+fn advance(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	requires src.len<=dst.len
+	for i in 0..<src.len:
+		let value=src[i]
+		if value==0: return src.len-i
+		dst[i]=value
+	return 0
+
+pub fn checked(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if src.len>dst.len: return src.len
+	return advance(src:, edit dst:)
+
+pub fn split(src: Slice[u32], edit dst: Slice[u32], cut: u32) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if src.len>dst.len: return 0
+	if cut>src.len: return 0
+	let left=checked(src: src.take(cut), edit dst: dst.take_mut(cut))
+	if left!=0: return cut-left
+	let right=checked(src: src.tail(cut), edit dst: dst.tail_mut(cut))
+	return src.len-right
+
+pub fn last(src: Slice[u32], edit dst: Slice[u32], cut: u32) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	if src.len>dst.len: return 4294967296
+	if cut>src.len: return 4294967297
+	if src.len==0: return 4294967298
+	let n=split(src:, edit dst:, cut:)
+	if n==0: return 4294967299
+	return as_u64(dst[n-1])
