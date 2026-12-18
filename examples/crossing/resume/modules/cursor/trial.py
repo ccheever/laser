@@ -12,9 +12,11 @@ import subprocess
 
 from check import AXIOMS, LASER, compile_lean, require, run
 from cursor.model import HERE, replay
+from cursor.refusals import controls
 from typed.proof import replace
 
 SPEC = HERE/"walk.lsrk"
+TRANSFER = ("capacity", "flags", "moved")
 
 
 def schedules(w):
@@ -33,7 +35,7 @@ def schedules(w):
         if wide:
             body = replace(body, "add w9,w9,w13", "add x9,x9,x13")
         bodies[f"k{early}{saved}{wide}"] = body
-    for name in ("joined","capacity"):
+    for name in ("joined", *TRANSFER):
         bodies[name] = (HERE/(name+".lsrm")).read_text()
     queries = {}
     for name, body in bodies.items():
@@ -83,7 +85,7 @@ def link(w, queries, index):
 
 
 def verify(w, queries, d, exe, index):
-    lines = ["import LinkedWalk", "open PCs.Machine", "set_option maxRecDepth 4096",
+    lines = ["import PlacedWalk", "open PCs.Machine", "set_option maxRecDepth 4096",
              "set_option maxHeartbeats 1500000"]
     for name, (query, image) in queries.items():
         linked = json.loads(run(*query, "--require-linked-entries", exe))
@@ -97,15 +99,19 @@ def verify(w, queries, d, exe, index):
             f.seek(linked["linked"]["file_offset"])
             actual = [int.from_bytes(f.read(4),"little") for _ in image["words"]]
         require(actual == image["words"], name)
-        if name.startswith("k"):
-            flags = ",".join("true" if bit=="1" else "false" for bit in name[1:]) + ",.cursor"
+        if name in TRANSFER:
+            lines.append(f"theorem {name}Proof : Certificate {actual} :=")
+            lines.append("  transfer k000Proof (by decide +kernel) (by decide +kernel)")
         else:
-            flags = "false,false,false,."+name
-        lines.append(f"theorem {name} : matchesPlan {linked['words']} ⟨{flags}⟩ := by")
-        lines.append("  unfold matchesPlan")
-        lines.append("  exact ⟨by rfl,by rfl,by decide +kernel⟩")
-        lines.append(f"theorem {name}Proof : Certificate {actual} := certify {name}")
-        lines.append(f"#print axioms {name}Proof")
+            bits = "0001" if name == "joined" else name[1:]+"0"
+            flags = ",".join("true" if bit=="1" else "false" for bit in bits)
+            lines.append(f"theorem {name} : matchesPlan {actual} ⟨{flags}⟩ := by")
+            lines.append("  unfold matchesPlan")
+            lines.append("  exact ⟨by rfl,by rfl,by decide +kernel⟩")
+            lines.append(f"theorem {name}Proof : Certificate {actual} := certify {name}")
+        lines.append(f"theorem {name}Linked : Linked {actual} {address} :=")
+        lines.append(f"  place {name}Proof (by unfold Fits; decide +kernel)")
+        lines.append(f"#print axioms {name}Linked")
     # Bind a changed schedule to the original symbol. The old binary must fail.
     bad = queries["k001"][0].copy()
     bad[bad.index("k001_")] = "k000_"
@@ -114,7 +120,7 @@ def verify(w, queries, d, exe, index):
     (d/"refusal.txt").write_text(p.stderr)
     proof = w/"proof"
     (proof/"Plans.lean").write_text("\n".join(lines)+"\n")
-    compile_lean(proof, "Plans", {name+"Proof":AXIOMS for name in queries})
+    compile_lean(proof, "Plans", {name+"Linked":AXIOMS for name in queries})
     shutil.copy(proof/"Plans.lean",d)
     with (d/"linked.s").open("w") as out:
         subprocess.run(["llvm-objdump","-d",exe],stdout=out,check=True)
@@ -131,12 +137,22 @@ def verify(w, queries, d, exe, index):
             require(m, name)
             entry = int(m.group(1),16)
             block = text[m.end():].split("\n\n",1)[0]
+            if name == "flags_walk":
+                # Cross-check LLVM's disassembly against the Lean decoder
+                # at the changed subtraction, branch and destination.
+                require(re.search(rf"^{entry+60:x}:\s+7100056b\s+subs\s+w11, w11, #0x1\s*$",
+                                  block, re.M), name)
+                require(re.search(rf"^{entry+64:x}:\s+540000c0\s+b\.eq\s+0x{entry+88:x}\b",
+                                  block, re.M), name)
             if name in ("portable_walk","matched_walk"):
                 other = bool(index//2) if name=="matched_walk" else int(index in (1,2))
                 require(entry%64 == other*32,(name,entry%64))
             # For authored variants use the checked loop label. For these
             # controls take the unique backwards conditional branch.
             if name.removesuffix("_walk") in queries:
+                rows = queries[name.removesuffix("_walk")][1]["rows"]
+                require(rows[6]["instruction"] in ("mov w10,w9", "sub w14,w1,w9") and
+                        any(6 in op["edges"] for op in rows[7:]), name)
                 loop = entry+24
             else:
                 targets = [int(to,16) for pc,to in re.findall(
@@ -180,6 +196,7 @@ def cursor(w, trial):
     replay(w/"proof",trial,w/"walk.lsrk")
     setup(w,trial)
     queries = schedules(w)
+    controls(w, queries)
     for index in range(4):
         exercise(w,trial,queries,index)
     # Fresh paired samples in reverse placement order, with the same binaries.
@@ -199,7 +216,7 @@ def samples(path, *, legacy=False):
     expected.update(("joined_walk","matched_walk","portable_walk","limit_abi",
                      "limited","advancing","typed"))
     if not legacy:
-        expected.add("capacity_walk")
+        expected.update(name+"_walk" for name in TRANSFER)
     require(set(data)=={f"{name}-{mode}" for name in ("mini-react-runtime","sloppy-react-dashboard")
                        for mode in ("full","half")}, "incomplete fixture set")
     for group, arms in data.items():
@@ -210,7 +227,7 @@ def samples(path, *, legacy=False):
 
 def archive(w):
     """One row per paired observation, with the original ns precision."""
-    with (w/"capacity.csv").open("w") as out:
+    with (w/"route.csv").open("w") as out:
         writer = csv.writer(out,lineterminator="\n")
         header = None
         for series in ("samples","repeat"):
@@ -231,9 +248,12 @@ def summarize(path, *, legacy=False):
         plans = [k for k in sorted(arms) if k.startswith("k") or k=="joined_walk"]
         pairs = [(k,"matched_walk") for k in plans]
         pairs.extend(("joined_walk",k) for k in ["k000_walk","limit_abi","limited","portable_walk","advancing"])
-        if "capacity_walk" in arms:
-            pairs.extend(("capacity_walk",k) for k in
-                         ["matched_walk","k000_walk","joined_walk","limit_abi","limited","portable_walk","advancing"])
+        if not legacy:
+            for name in TRANSFER:
+                arm = name+"_walk"
+                pairs.extend((arm,k) for k in ["matched_walk","k000_walk","joined_walk",
+                             "limit_abi","limited","portable_walk","advancing","capacity_walk"]
+                             if arm != k)
         for a,b in pairs:
             xs = [arms[a][i]/arms[b][i] for i in range(1,17)]
             dist = sorted(median(rng.choices(xs,k=16)) for _ in range(5000))

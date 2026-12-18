@@ -131,12 +131,15 @@ def finalMemory (e : Env) (w : Writes) (t : State) : Option Memory :=
 -- A checked edit exposes both the full trace and the resulting memory.
 -- output is an ABI slot, outside the K edit. A caller must supply its
 -- actual loan and layout and prove that the trace stays inside the loan.
-def Agrees (e : Env) (s : State) (pc budget : Nat) (w : Writes) (x : Nat) :=
+-- @ref LLP 0049.017.010.003#moving-machine-control-flow
+-- Keep the same portable definition and declared frame when changing images.
+def Agrees (e : Env) (s : State) (pc budget : Nat) (w : Writes) (x : Nat)
+    (image : Words := words) :=
   Slot e w ∧ primary.wideResult = false ∧ s.result = none ∧ s.r (output params) = e.output ∧
   (∀ extra, run e.read (budget+extra) (initial s.r params 0) program =
       prependWrites w (.value x)) ∧
   Returns e.read (initial s.r params 0) program x (replay e w).read ∧
-  ∃ t, Runs words e 0 s w pc t ∧ fetch words pc = some .ret ∧ t.r 0 = 0 ∧
+  ∃ t, Runs image e 0 s w pc t ∧ fetch image pc = some .ret ∧ t.r 0 = 0 ∧
     t.result = some x ∧ finalMemory e w t = some (update (replay e w).read e.output x) ∧
     Frame.kept ⟨gpr.contains,simd.contains,nzcv⟩ s t
 

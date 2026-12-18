@@ -30,13 +30,16 @@ def generic(w):
         "end ArmBlock.Wide", "namespace ArmBlock.Path",
         part("Path","abbrev Code","-- Backward conditional"), "end ArmBlock.Path",
     ]
-    (w/"Access.lean").write_text("\n".join(source))
+    (w/"ArmEdit.lean").write_text("\n".join(source))
 
 
 def prepare(w):
     generic(w)
-    for name in ("ArmBlock", "Frame", "Access"):
+    for name in ("ArmBlock", "Frame", "ArmEdit"):
         compile_lean(w, name)
+    for name in ("Route", "FlagsLink", "MatchOps", "Routes", "RouteTests", "Move"):
+        shutil.copy(ENTRY/(name+".lean"), w)
+        compile_lean(w, name, "ArmBlock.Route.returned" if name=="Move" else None)
 
 def replay(w, trial, spec):
     from check import AXIOMS
@@ -46,10 +49,15 @@ def replay(w, trial, spec):
     q = renamed(query(spec, ["walk.walk"]), "Authored")
     (w/"Walk.lean").write_text("import LaserCheck.EditProduct\n"+q)
     compile_lean(w, "Walk")
+    shutil.copy(HERE/"ByteAccess.lean", w)
+    compile_lean(w, "ByteAccess")
+    shutil.copy(HERE/"MoveBytes.lean", w)
+    compile_lean(w, "MoveBytes", "ArmBlock.Route.published")
     for name, facts in [
-        ("WalkSource", "supplied rejected"), ("ByteAccess", ""), ("Schedule", ""),
+        ("WalkSource", "supplied rejected"), ("Schedule", ""),
         ("Steps", ""), ("Advance", ""), ("RunWalk", ""),
-        ("LinkedWalk", "arbitrary decoder"), ("Controls", ""),
+        ("LinkedWalk", "arbitrary decoder"), ("Controls", ""), ("Relayout", "transfer"),
+        ("PlacedWalk", "protects"),
     ]:
         shutil.copy(HERE/(name+".lean"), w)
         compile_lean(w, name, {"PCs.Machine."+f:AXIOMS for f in facts.split()})

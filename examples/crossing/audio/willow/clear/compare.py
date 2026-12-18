@@ -19,11 +19,24 @@ def run(*args):
     return subprocess.check_output(args, cwd=work, text=True)
 
 
+def checked_inputs(tile, route):
+    # The Lean test checks these same words, portable body and declared frame.
+    def words(text):
+        [line] = [s for s in text.splitlines() if s.startswith("def words ")]
+        return line+"\n"
+    def source(text):
+        return text[text.index("def primary : Definition"):]
+    joined = source(route) + words(tile) + words(route)
+    if source(tile) != source(route) or joined != (here/"route/inputs.txt").read_text():
+        raise ValueError("measured images differ from the Willow route proof inputs")
+
+
 def compare():
     spec = willow / "history.lsrk"
     sources = {"tile": here / "clear.lsrm"}
     for name in ("split", "ahead", "single"):
         sources[name] = here / "paths" / (name + ".lsrm")
+    sources["route"] = here / "route" / "trial.lsrm"
     queries = {}
     for name, body in sources.items():
         query = [laser, "query", "entry", spec, body, "--symbol-prefix", name + "_"]
@@ -37,6 +50,7 @@ def compare():
         run("clang", "-c", name + ".S")
         query.extend(["--proof-input", "--with-source"])
         queries[name] = query, run(*query)
+    checked_inputs(queries["tile"][1], queries["route"][1])
     run(laser, "build", spec, "--release", "--symbol-prefix", "willow_",
         "--emit-abi", "native", "--static-lib", "native/lib.a")
     for name in ("history", "local"):
@@ -65,7 +79,7 @@ def summarize(lines, subject="tile"):
         groups.setdefault((row["offset"], row["integrated"], row["words"]), []).append(row)
     assert len(groups) == 16
     for key, rows in groups.items():
-        assert len(rows) in (30, 32)
+        assert len(rows) in (30, 32, 36)
         s = " ".join(key) + " %.2f" % statistics.median(float(r[subject]) for r in rows)
         for other in rows[0]:
             if other in (subject, "offset", "integrated", "words", "round", "first"):

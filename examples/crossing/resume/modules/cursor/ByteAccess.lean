@@ -1,5 +1,5 @@
 -- @ref LLP 0049.017.010.001#byte-inputs-and-register-schedules
-import Access
+import ArmEdit
 namespace ArmBlock.ByteAccess
 open Laser.Portable
 set_option maxHeartbeats 800000

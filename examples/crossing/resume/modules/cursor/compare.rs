@@ -26,17 +26,17 @@ macro_rules! entries {
             let status = unsafe {
                 match id {
                     $($id => $name(a,b,c,&mut answer),)*
-                    12 => trial_limited(a,b,&mut answer),
-                    13 => return walk::limited(code,pcs),
-                    14 => return k::advancing_last(code,pcs).unwrap(),
-                    15 => return typed(code,pcs),
+                    14 => trial_limited(a,b,&mut answer),
+                    15 => return walk::limited(code,pcs),
+                    16 => return k::advancing_last(code,pcs).unwrap(),
+                    17 => return typed(code,pcs),
                     _ => unreachable!(),
                 }
             };
             LaserError::from_status(status).unwrap();
             answer
         }
-        const NAMES: [&str;16] = [$(stringify!($name),)*"limit_abi","limited","advancing","typed"];
+        const NAMES: [&str;18] = [$(stringify!($name),)*"limit_abi","limited","advancing","typed"];
     }
 }
 
@@ -49,7 +49,8 @@ entries!(
     5 => k101_walk,
     6 => k110_walk,
     7 => k111_walk,
-    8 => joined_walk, 9 => matched_walk, 10 => portable_walk, 11 => capacity_walk
+    8 => joined_walk, 9 => matched_walk, 10 => portable_walk, 11 => capacity_walk,
+    12 => flags_walk, 13 => moved_walk
 );
 
 fn view(s: &[u8]) -> LaserSlice<u8> {
@@ -105,7 +106,7 @@ fn check(code: &[u8], cap: usize, sizes: &[u8], ibex: bool) {
     } else {
         reference(code, &mut expected[1..=cap], sizes)
     };
-    for i in 0..if ibex { NAMES.len() } else { 12 } {
+    for i in 0..if ibex { NAMES.len() } else { NAMES.len() - 4 } {
         let mut got = vec![0xdeadbeef; cap + 2];
         let x = apply(i, code, &mut got[1..=cap], sizes);
         assert_eq!(x, answer, "{} cap {cap}", NAMES[i]);

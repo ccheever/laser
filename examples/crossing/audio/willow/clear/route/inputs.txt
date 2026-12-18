@@ -1,0 +1,17 @@
+def primary : Definition := ⟨[99, 108, 101, 97, 114], [.edit 0], false, [([104, 105, 115, 116, 111, 114, 121], 0), ([98, 108, 111, 99, 107], 1), ([116, 111, 112], 2), ([105], 3)],
+ [.branch (.either (.either (.cmp .eq (.length 0) (.lit 0)) (.cmp .gt (.length 0) (.lit 65536))) (.cmp .ne (.calc .rem (.length 0) (.lit 32)) (.lit 0))) [.finish (.lit 4294967295)] [],
+ .bind 4 (.calc .div (.length 0) (.lit 32)),
+ .counted 1 (.lit 0) (.get 4) [] [.bind 2 (.calc .bor (.calc .shl (.get 1) (.lit 5)) (.lit 31)),
+ .branch (.both (.cmp .lt (.get 2) (.length 0)) (.cmp .ge (.get 2) (.lit 31))) [.counted 3 (.calc .sub (.get 2) (.lit 31)) (.calc .add (.get 2) (.lit 1)) [] [.store 0 (.get 3) (.lit 0)]] []],
+ .finish (.lit 0)]⟩
+def params := primary.params
+def program := primary.body
+theorem slots : output params < 8 := by decide +kernel
+def gpr : List Nat := [0, 1, 3]
+def simd : List Nat := [0]
+def nzcv : Bool := true
+def companions : List Definition := []
+end Laser.Portable
+
+def words : List Nat := [872415777, 1900036159, 1409286632, 1384121315, 167968803, 889192835, 1308888160, 2902458368, 2902523904, 2902589440, 2902654976, 2432827392, 1895858209, 1426063169, 3103785027, 1384120320, 3596551104, 310378499, 402653180]
+def words : List Nat := [1900036159, 1409286312, 872415361, 1384121315, 167968803, 872415331, 310378499, 335544329, 1308888160, 2902458368, 2902523904, 2902589440, 2902654976, 2432827392, 1895858209, 1426063169, 3103785027, 1384120320, 3596551104]

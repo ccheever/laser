@@ -169,20 +169,23 @@ widths and index registers. It does not establish bounds or authorize
 selection. [joined.lsrm](cursor/joined.lsrm) changes the loop exit
 to use one conditional back edge. [capacity.lsrm](cursor/capacity.lsrm)
 tests the remaining trip count before branching on the cursor.
+[flags](cursor/flags.lsrm) reuses Z from a W subtraction and
+[moved](cursor/moved.lsrm) puts the failure block before the store.
 
 [trial.py](cursor/trial.py) varies three independent choices in the
 first file. From left to right the bits in `k101` indicate an early
 subtraction, indexing through the saved copy, and an X-register sum.
 A zero keeps the original choice. The eight combinations include
-the original. The joined and capacity-first loops are two additional
-handwritten K alternatives. All ten keep the same portable K source.
+the original. Four additional handwritten alternatives bring the
+total to twelve. All twelve keep the same portable K source.
 
 Each `runN` contains the linked executable, its disassembly, a JSON
 record per schedule, a refused mismatch, `Plans.lean`, `positions.csv`,
 `samples.csv` and `time.txt`. The driver rechecks each executable
 in reverse order and records `repeat.csv` and `repeat.txt`. The
-top-level [capacity.csv](data/capacity.csv) collects the original ns
-values with one row per paired round. The driver checks the actual
+new [route.csv](data/route.csv) collects ns per paired round for
+18 arms. [capacity.csv](data/capacity.csv) preserves the earlier
+16-arm run at `e63a207a5`. The driver checks the actual
 entry offsets and prints paired ratios for each placement. The compiler build, Lean
 and the differential tests run outside the measured inner loop.
 
@@ -201,3 +204,19 @@ adjacent views and a stale snapshot matter.
 See [the assessment](../../../../llp/0049.017.010.001-published-storage.rfc.md#linked-byte-results)
 for assumptions and costs, and [the frozen follow-up](../../../../llp/0049.017.010.001-published-storage.rfc.md#testing-capacity-first)
 for the branch order comparison.
+
+### Changing control flow without a new loop proof
+
+[The trial](../../../../llp/0049.017.010.003-shared-operations.rfc.md#moving-machine-control-flow)
+uses the same command and the same compiler. The first nine layouts
+still have direct proofs. For the other three,
+[Relayout](cursor/Relayout.lean) applies [MoveBytes](cursor/MoveBytes.lean)
+to the linked `k000` certificate and checks the new frame.
+[PlacedWalk](cursor/PlacedWalk.lean) checks code size at the reported
+link address. Its write exclusion theorem requires the actual loaded
+interval to fit and to be separate from scratch and the output slot.
+Read `runN/Plans.lean` for the exact address and word list.
+[Refusals](cursor/refusals.py) generates `proof/Wrong.lean` without
+executing changed code. The same input can fail against one reference
+and succeed against another. A failed search alone gives no verdict
+on the algorithm.

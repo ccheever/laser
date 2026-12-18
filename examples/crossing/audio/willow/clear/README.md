@@ -23,7 +23,7 @@ and vector registers are free choices within this experiment.
 
 Run from the repository root on Darwin Arm64. Set `LASER_LEAN_CHECK`
 to the built checker, and put Clang, llvm-mc and the pinned Lean on PATH.
-Expect two Willow tests and one test for each remaining filter. Check
+Expect three Willow tests and one test for each remaining filter. Check
 for skipped prerequisites even when the process succeeds.
 
 ```sh
@@ -107,6 +107,36 @@ subject. Positive means the subject took longer. Brackets give
 the 10th and 23rd ordered paired percentage differences. Each
 K machine body has no calls or stack operations and uses the
 same storage as tile.
+
+## Independent rearrangement
+
+The [author](route/notes.md) received the frozen K executable, the
+original portable definition and the original tile body.
+[The rearrangement](route/trial.lsrm) changes the test order,
+branch direction and location of the error block.
+[Change](route/Change.lean) reuses the original placement envelope
+for a same-size replacement. The test binds all three schedules
+to independently assembled words and proves a disagreement at
+65,536 words for [the boundary change](route/wrong.lsrm). Never
+execute the wrong variant. The proof uses the same source and
+frame throughout. [The report](../../../../../llp/0049.017.010.003-shared-operations.rfc.md#moving-machine-control-flow)
+describes the trust assumptions.
+
+The current driver adds `route` as the ninth entry. It measures
+nine warmups followed by 36 rounds in each group. To replay from
+this directory with the frozen Laser executable on Darwin Arm64,
+use fresh paths for the two output files.
+
+```sh
+python3 -B compare.py "$LASER" /tmp/clear-forward.csv
+python3 -B compare.py "$LASER" /tmp/clear-reverse.csv --reverse
+python3 -B -c 'import compare; compare.summarize(open("route/forward.csv"), "route")'
+```
+
+The [forward](route/forward.csv) and [reverse](route/reverse.csv)
+runs differ in buffer offset order. The last column holds the new
+schedule. For these samples brackets in the summary contain the
+10th to 27th paired differences in ascending order.
 
 ## Earlier five-entry trial
 

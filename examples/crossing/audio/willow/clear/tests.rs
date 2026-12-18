@@ -239,3 +239,66 @@ fn inline_outputs_cannot_keep_stale_bits() {
         );
     }
 }
+
+// @ref LLP 0049.017.010.003#moving-machine-control-flow
+// Only words and label locations may differ. In particular never import
+// a proof under a changed portable definition, signature or frame.
+fn alternative(base: &str, target: &str, name: &str) -> String {
+    let fixed = |image: &str| {
+        image
+            .lines()
+            .filter(|s| !s.starts_with("def words ") && !s.starts_with("def labels "))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    assert_eq!(fixed(base), fixed(target));
+    let mut words = target.lines().filter_map(|s| s.strip_prefix("def words "));
+    let body = words.next().unwrap();
+    assert!(words.next().is_none());
+    format!("def {name} {body}\n")
+}
+
+#[test]
+fn paired_willow_route_preserves_clear_and_rejects_inclusive_limit() {
+    let Some(t) = setup() else { return };
+    t.write("line.lsrk", include_str!("../history.lsrk"));
+    link(&t, include_str!("control.S"));
+    let base = linked(&t, include_str!("clear.lsrm"), true, &[]);
+    let asm = include_str!("route/control.S");
+    link(&t, asm);
+    let moved = linked(&t, include_str!("route/trial.lsrm"), true, &[]);
+    link(&t, &asm.replace("b.hi", "b.hs"));
+    let wrong = linked(&t, include_str!("route/wrong.lsrm"), true, &[]);
+    // One shared input binds the proof links to both measured symbols.
+    let words = |s: &str| {
+        s.lines()
+            .find(|line| line.starts_with("def words "))
+            .unwrap()
+            .to_owned()
+    };
+    let source = &moved[moved.find("def primary : Definition").unwrap()..];
+    let shared = format!("{source}{}\n{}\n", words(&base), words(&moved));
+    assert_eq!(shared, include_str!("route/inputs.txt"));
+    let input = alternative(&base, &moved, "replacement") + &alternative(&base, &wrong, "wrong");
+    prepare(&t, &base);
+    for (name, source) in [
+        ("ClearMachine", include_str!("ClearMachine.lean")),
+        ("Route", include_str!("../../../entry/Route.lean")),
+        ("FlagsLink", include_str!("../../../entry/FlagsLink.lean")),
+        ("MatchOps", include_str!("../../../entry/MatchOps.lean")),
+        ("Routes", include_str!("../../../entry/Routes.lean")),
+        ("RouteTests", include_str!("../../../entry/RouteTests.lean")),
+        ("Move", include_str!("../../../entry/Move.lean")),
+        ("MoveEdit", include_str!("../../../entry/MoveEdit.lean")),
+        ("Checks", include_str!("Checks.lean")),
+        ("Alternatives", input.as_str()),
+    ] {
+        compile(&t, name, source);
+    }
+    let check = compile(&t, "Change", include_str!("route/Change.lean"));
+    assert_eq!(
+        check.trim(),
+        "'Willow.rescheduled' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    );
+    eprintln!("linked Willow route checked by Lean including the boundary counterexample");
+}

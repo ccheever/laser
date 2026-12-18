@@ -7,17 +7,11 @@ namespace PCs.Machine
 set_option maxRecDepth 4096
 set_option maxHeartbeats 1200000
 
-inductive Exit where
-  | cursor | joined | capacity
-
 structure Plan where
   early : Bool
   saved : Bool
   wide : Bool
-  exit : Exit
-
-def Plan.bad (a : Plan) := match a.exit with | .capacity => 24 | _ => 19
-def Plan.done (a : Plan) := match a.exit with | .capacity => 19 | _ => 20
+  joined : Bool
 
 def minus : ArmBlock.Op := .act (.sub false 14 1 (.lsl 9 0))
 def save : ArmBlock.Op := .act (.copy 10 9)
@@ -25,31 +19,22 @@ def data (a : Plan) : ArmBlock.Op := .loadByte 13 0 (if a.saved then 10 else 9)
 def sizeByte : ArmBlock.Op := .loadByte 13 4 13
 
 def program (a : Plan) : List ArmBlock.Op :=
-  [.act (.cmp 5 (.imm 256)), .branch .ne a.bad, .act (.cmp 3 (.lsl 1 0)),
-   .act (.select false 11 3 1 .lo), .zero 11 a.bad, .act (.mov 9 0),
+  [.act (.cmp 5 (.imm 256)), .branch .ne 19, .act (.cmp 3 (.lsl 1 0)),
+   .act (.select false 11 3 1 .lo), .zero 11 19, .act (.mov 9 0),
    if a.early then minus else save, if a.early then save else data a,
    if a.early then data a else sizeByte, if a.early then sizeByte else minus,
-   .act (.cmp 13 (.imm 0)), .act (.ccmp 14 13 .ne 0), .branch .lo a.bad,
+   .act (.cmp 13 (.imm 0)), .act (.ccmp 14 13 .ne 0), .branch .lo 19,
    .storePost 9 2 (.plus 4), .act (.add a.wide 9 9 (.lsl 13 0)),
-   (match a.exit with
-     | .joined => .act (.subs32 11 11 1)
-     | _ => .act (.sub false 11 11 (.imm 1)))] ++
-  match a.exit with
-  | .cursor =>
-    [.act (.cmp 9 (.lsl 1 0)), .branch .hs 20, .nonzero 11 6,
-     .act (.mov 10 limit), .output64 10 6 (.plus 0), .act (.mov 0 0), .ret]
-  | .joined =>
-    [.act (.ccmp 9 1 .ne 2), .branch .lo 6, .jump 23,
-     .act (.mov 10 limit), .output64 10 6 (.plus 0), .act (.mov 0 0), .ret,
-     .act (.cmp 9 (.lsl 1 0)), .branch .hs 20, .jump 19]
-  | .capacity =>
-    [.zero 11 22, .act (.cmp 9 (.lsl 1 0)), .branch .lo 6,
-     .output64 10 6 (.plus 0), .act (.mov 0 0), .ret,
-     .act (.cmp 9 (.lsl 1 0)), .branch .hs 19, .act (.mov 10 limit), .jump 19]
+   if a.joined then .act (.subs32 11 11 1) else .act (.sub false 11 11 (.imm 1)),
+   if a.joined then .act (.ccmp 9 1 .ne 2) else .act (.cmp 9 (.lsl 1 0)),
+   if a.joined then .branch .lo 6 else .branch .hs 20,
+   if a.joined then .jump 23 else .nonzero 11 6,
+   .act (.mov 10 limit), .output64 10 6 (.plus 0), .act (.mov 0 0), .ret] ++
+  (if a.joined then [.act (.cmp 9 (.lsl 1 0)), .branch .hs 20, .jump 19] else [])
 
 def frame : ArmBlock.Frame := ⟨[0,2,9,10,11,13,14].contains,fun _ => false,true⟩
 def matchesPlan (ws : Words) (a : Plan) :=
-  ws.length = (program a).length ∧ Path.decodeAll ws = (program a).map some ∧ frame.check ws = true
+  ws.length = (if a.joined then 26 else 23) ∧ Path.decodeAll ws = (program a).map some ∧ frame.check ws = true
 
 variable {ws : Words} {a : Plan} {e : Env} {s : State} {c d t : View} {h : Heap}
   {es : List Event} {r : Row} {p n : Nat} {b : Bytes}

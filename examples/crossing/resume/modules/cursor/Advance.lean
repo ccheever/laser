@@ -12,7 +12,7 @@ theorem guardPC (ok : matchesPlan ws a) (mem : MemoryAt c d t e h b)
     (sizeT : t.len = 256) {w : Fin 256} (atPC : b (c.base+p) = w)
     (rest : ∀ z, Loop c d t e z p n → z.r 10 = p → z.r 13 = table b t w →
       Result ws c d t e
-        (if table b t w = 0 ∨ c.len-p < table b t w then a.bad else 13) z es r) :
+        (if table b t w = 0 ∨ c.len-p < table b t w then 19 else 13) z es r) :
     Result ws c d t e 6 s es r := by
   apply look ok mem state live sizeT atPC
   intro z st saved count diff
@@ -20,8 +20,8 @@ theorem guardPC (ok : matchesPlan ws a) (mem : MemoryAt c d t e h b)
   have left := Nat.lt_of_le_of_lt (Nat.sub_le c.len p) mem.code.1
   let v := z.flags (compare32 (z.low 13) 0)
   let u := v.flags (if v.f.test .ne then compare32 (v.low 14) (v.low 13) else ⟨false,false⟩)
-  have go : next e 12 u (.branch .lo a.bad) =
-      some ((if table b t w = 0 ∨ c.len-p < table b t w then a.bad else 13),u) := by
+  have go : next e 12 u (.branch .lo 19) =
+      some ((if table b t w = 0 ∨ c.len-p < table b t w then 19 else 13),u) := by
     have val : z.low 13 = table b t w := by simp [State.low,count,low small]
     have len : z.low 14 = c.len-p := by simp [State.low,diff,low left]
     have vm : v.low 13 = table b t w := val
@@ -63,8 +63,8 @@ theorem inc {i : Nat} (wide : Bool) (small : i < limit) : clip wide i = i := by
   · exact low small
   · exact full (Nat.lt_trans small (by decide))
 
-def resumePC (a : Plan) (c d : View) (p n : Nat) :=
-  if p = c.len then a.done else if n = d.len then a.bad else 6
+def resumePC (c d : View) (p n : Nat) :=
+  if p = c.len then 20 else if n = d.len then 19 else 6
 
 theorem advance (ok : matchesPlan ws a) (mem : MemoryAt c d t e h b)
     (st : Loop c d t e s p n) (live : p < c.len) (free : n < d.len)
@@ -72,7 +72,7 @@ theorem advance (ok : matchesPlan ws a) (mem : MemoryAt c d t e h b)
     (pos : 0 < k) (fits : p+k ≤ c.len)
     (rest : ∀ u, Loop c d t (ArmBlock.Edit.replay e [(4*(d.base+n),p)]) u (p+k) (n+1) →
       u.r 10 = p → Result ws c d t (ArmBlock.Edit.replay e [(4*(d.base+n),p)])
-        (resumePC a c d (p+k) (n+1)) u (.wrote (d.base+n) (word p)::es) r) :
+        (resumePC c d (p+k) (n+1)) u (.wrote (d.base+n) (word p)::es) r) :
     Result ws c d t e 13 s es r := by
   let e' := ArmBlock.Edit.replay e [(4*(d.base+n),p)]
   let z := s.set 2 (X (4*(d.base+n)+4))
@@ -103,7 +103,7 @@ theorem advance (ok : matchesPlan ws a) (mem : MemoryAt c d t e h b)
     have diff : W (y.r 11+18446744073709551616-X 1) = left := by
       rw [sub _ _ lpos,yl,low lsmall,Nat.sub_sub]
     simp only [next,exec,Operand.get,clip,Bool.false_eq_true,ite_false,diff,Option.map_some,u]
-  have cmp (i : Nat) : next e' i u (.act (.cmp 9 (.lsl 1 0))) = some (i+1,v) := by
+  have cmp : next e' 16 u (.act (.cmp 9 (.lsl 1 0))) = some (17,v) := by
     have xp : u.r 9 = p+k := rfl
     have xc : W (u.r 1) = c.len := st.size
     simp [next,exec,State.low,xp,low bound,Operand.get,xc,v]
@@ -116,7 +116,7 @@ theorem advance (ok : matchesPlan ws a) (mem : MemoryAt c d t e h b)
   rcases a with ⟨early,copy,wide,join⟩
   cases join
   · refine step (instruction ok 15) dec ?_
-    refine step (instruction ok 16) (cmp 16) ?_
+    refine step (instruction ok 16) cmp ?_
     refine step (instruction ok 17) branch ?_
     have tail := rest v post saved
     by_cases done : p+k = c.len
@@ -125,7 +125,7 @@ theorem advance (ok : matchesPlan ws a) (mem : MemoryAt c d t e h b)
     rw [ite_eq_right done]
     have vl : v.low 11 = left := low leftSmall
     refine step (instruction ok 18) ?_ tail
-    simp [next,vl,stop done,resumePC,done,Plan.bad]
+    simp [next,vl,stop done,resumePC,done]
   -- SUBS leaves Z set on the last slot. CCMP then forces C,
   -- forwarding either exit to one final comparison outside the loop.
   · let j := u.flags (compare32 (min c.len d.len - n) 1)
@@ -178,39 +178,11 @@ theorem advance (ok : matchesPlan ws a) (mem : MemoryAt c d t e h b)
         rwa [resumePC,ite_eq_left done] at tail
       rw [ite_eq_right done]
       refine step (instruction ok 25) rfl ?_
-      simpa only [resumePC,done,endLoop.resolve_left done,ite_false,ite_true,Plan.bad] using tail
+      simpa only [resumePC,done,endLoop.resolve_left done,ite_false,ite_true] using tail
     · rw [ite_eq_right endLoop]
       have again : Loop c d t e' x (p+k) (n+1) :=
         ⟨st.src,st.size,nextAddr,st.tab,st.out,st.empty,rfl,rfl⟩
       simp only [not_or] at endLoop
       simpa only [resumePC,endLoop.1,endLoop.2,ite_false] using rest x again saved
-
-  -- Capacity first. A full scratch buffer needs a separate end test,
-  -- while the hot path can branch back on the actual cursor comparison.
-  · refine step (instruction ok 15) dec ?_
-    have leftW : u.low 11 = left := low leftSmall
-    have gate : next e' 16 u (.zero 11 22) = some ((if left = 0 then 22 else 17),u) := by
-      simp [next,leftW]
-    refine step (instruction ok 16) gate ?_
-    have tail := rest v post saved
-    by_cases empty : left = 0
-    · rw [ite_eq_left empty]
-      refine step (instruction ok 22) (cmp 22) ?_
-      have test : next e' 23 v (.branch .hs 19) =
-          some ((if p+k = c.len then 19 else 24),v) := by
-        simp [next,v,State.flags,Flags.test,compare32,show p+k ≥ c.len ↔ p+k = c.len by omega]
-      refine step (instruction ok 23) test ?_
-      by_cases done : p+k = c.len
-      · rw [ite_eq_left done]
-        rwa [resumePC,ite_eq_left done] at tail
-      · rw [ite_eq_right done]
-        rwa [resumePC,ite_eq_right done,ite_eq_left ((stop done).mp empty)] at tail
-    rw [ite_eq_right empty]
-    refine step (instruction ok 17) (cmp 17) ?_
-    refine step (instruction ok 18) ?_ tail
-    by_cases done : p+k = c.len
-    · simp [next,v,State.flags,Flags.test,compare32,resumePC,done,Plan.done]
-    · simp [next,v,State.flags,Flags.test,compare32,resumePC,done,mt (stop done).mpr empty,
-        Nat.lt_of_le_of_ne fits done]
 
 end PCs.Machine

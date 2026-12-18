@@ -13,33 +13,21 @@ theorem full {p : Nat} (small : p < 2^64) : X p = p := Nat.mod_eq_of_lt small
 theorem endWalk (ok : matchesPlan ws a) (mem : MemoryAt c d t e h b)
     (empty : s.result = none) (out : s.r 6 = e.output)
     (events : r.events = es) (same : r.heap = h) (answer : X (s.r 10) = r.see d) :
-    Result ws c d t e a.done s es r := by
+    Result ws c d t e 20 s es r := by
   have limitOut := mem.endSlot
-  have output : Addr.get s (s.r 6) (.plus 0) = e.output := by
-    simp [Addr.get,out,full (show e.output < 2^64 by omega)]
-  have model : models e r.heap := by rw [same]; exact mem.mem
-  have suffix : fetch ws a.done = some (.output64 10 6 (.plus 0)) ∧
-      fetch ws (a.done+1) = some (.act (.mov 0 0)) ∧ fetch ws (a.done+2) = some .ret := by
-    rw [instruction ok,instruction ok,instruction ok]
-    rcases a with ⟨early,copy,wide,exit⟩
-    cases exit <;> exact ⟨rfl,rfl,rfl⟩
-  exact ⟨[],_,.finish ⟨empty,10,6,.plus 0,_,_,suffix.1,output,answer,
-    .plain suffix.2.1 rfl .same,suffix.2.2,rfl,rfl,rfl⟩,
-    events,model,mem.slot,mem.endSlot,by simp⟩
+  refine ⟨[],_,.finish ⟨empty,10,6,.plus 0,22,_,instruction ok 20,?_,answer,
+    .plain (instruction ok 21) rfl .same,instruction ok 22,rfl,rfl,rfl⟩,
+    events,?_,mem.slot,mem.endSlot,by simp⟩
+  · simp [Addr.get,out,full (show e.output < 2^64 by omega)]
+  · rw [same]
+    exact mem.mem
 
 theorem failure (ok : matchesPlan ws a) (mem : MemoryAt c d t e h b)
     (empty : s.result = none) (out : s.r 6 = e.output)
     (events : r.events = es) (same : r.heap = h) (answer : r.see d = limit) :
-    Result ws c d t e a.bad s es r := by
-  rcases a with ⟨early,copy,wide,exit⟩
-  cases exit
-  · refine step (instruction ok 19) rfl ?_
-    exact endWalk ok mem empty out events same answer.symm
-  · refine step (instruction ok 19) rfl ?_
-    exact endWalk ok mem empty out events same answer.symm
-  · refine step (instruction ok 24) rfl ?_
-    refine step (instruction ok 25) rfl ?_
-    exact endWalk ok mem empty out events same answer.symm
+    Result ws c d t e 19 s es r := by
+  refine step (instruction ok 19) rfl ?_
+  exact endWalk ok mem empty out events same answer.symm
 
 structure Loop (c d t : View) (e : Env) (s : State) (p n : Nat) : Prop where
   src : s.r 0 = c.base
@@ -109,7 +97,7 @@ theorem look (ok : matchesPlan ws a) (mem : MemoryAt c d t e h b)
     refine read sizeOp st.empty (show z.r 4 + w.val = t.base+w.val by rw [st.tab])
       ta atTable (mem.tab _ haveSize) ?_
     exact more _ ⟨st.src,st.size,st.dst,st.tab,st.out,st.empty,st.pc,st.left⟩ copied rfl rfl
-  rcases a with ⟨early,saved,wide,exit⟩
+  rcases a with ⟨early,saved,wide,joined⟩
   cases early
   · refine copyPC (instruction ok 6) state small ?_
     intro z st savedPC _
