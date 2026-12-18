@@ -301,4 +301,44 @@ fn paired_willow_route_preserves_clear_and_rejects_inclusive_limit() {
         "'Willow.rescheduled' depends on axioms: [propext, Classical.choice, Quot.sound]"
     );
     eprintln!("linked Willow route checked by Lean including the boundary counterexample");
+    check_allocation(&t, &base);
+}
+
+// @ref LLP 0049.017.010.003#following-values-across-register-choices
+fn check_allocation(t: &Trial, base: &str) {
+    let asm = include_str!("values/control.S");
+    link(t, asm);
+    let changed = linked(t, include_str!("values/trial.lsrm"), true, &[]);
+    link(t, &asm.replace("#128", "#96"));
+    let wrong = linked(t, include_str!("values/wrong.lsrm"), true, &[]);
+    let words = changed.lines().find(|s| s.starts_with("def words ")).unwrap();
+    let source = &changed[changed.find("def primary : Definition").unwrap()..];
+    assert_eq!(format!("{source}{words}\n"), include_str!("values/input.txt"));
+
+    // The only permitted change outside the words and labels is the
+    // explicitly named alternative frame. Check both target signatures.
+    let expected = base
+        .replace("def gpr : List Nat := [0, 1, 3]", "def gpr : List Nat := [0, 1, 9]")
+        .replace("def simd : List Nat := [0]", "def simd : List Nat := [4]");
+    assert_ne!(expected, base);
+    let input = alternative(&expected, &changed, "changed")
+        + &alternative(&expected, &wrong, "shortStride");
+    for (name, source) in [
+        ("Observation", include_str!("../../../entry/Observation.lean")),
+        // In the byte replay these definitions already live in ArmEdit.
+        ("Values", concat!("import Path\n", include_str!("../../../entry/Values.lean"))),
+        ("SameEffects", include_str!("../../../entry/SameEffects.lean")),
+        ("CarryValues", include_str!("../../../entry/CarryValues.lean")),
+        ("ValueTests", include_str!("../../../entry/ValueTests.lean")),
+        ("ValueEdit", include_str!("../../../entry/ValueEdit.lean")),
+        ("Reordered", input.as_str()),
+    ] {
+        compile(t, name, source);
+    }
+    let log = compile(t, "Reorder", include_str!("values/Reorder.lean"));
+    assert_eq!(
+        log.trim(),
+        "'Willow.allocated' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    );
+    eprintln!("linked Willow register allocation and stride counterexample checked by Lean");
 }

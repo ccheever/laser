@@ -78,7 +78,7 @@ python3 compare.py "$LASER" /tmp/willow-reversed.csv --reverse
 
 [compare.py](compare.py) transports the inspector's exact words
 through a temporary object, checks the linked interval before each
-execution, and runs [Willow's client](../test.c) eight times, changing
+execution, and runs [Willow's client](../test.c) ten times, changing
 only `clear`. No external script generates K instructions. The
 [paired client](compare.c) checks all 2,048 valid lengths and nine
 invalid ones for each entry, with sentinel words and four buffer
@@ -122,7 +122,7 @@ execute the wrong variant. The proof uses the same source and
 frame throughout. [The report](../../../../../llp/0049.017.010.003-shared-operations.rfc.md#moving-machine-control-flow)
 describes the trust assumptions.
 
-The current driver adds `route` as the ninth entry. It measures
+At `6b7044b29` the driver added `route` as the ninth entry. It measured
 nine warmups followed by 36 rounds in each group. To replay from
 this directory with the frozen Laser executable on Darwin Arm64,
 use fresh paths for the two output files.
@@ -137,6 +137,32 @@ The [forward](route/forward.csv) and [reverse](route/reverse.csv)
 runs differ in buffer offset order. The last column holds the new
 schedule. For these samples brackets in the summary contain the
 10th to 27th paired differences in ascending order.
+
+## Changing scalar and SIMD registers together
+
+The tenth [entry](values/trial.lsrm) uses x9 and v4 and issues
+the subtract before the four paired stores. The [author](values/notes.md)
+worked with frozen Laser. [Reorder](values/Reorder.lean) checks
+the new register contract and proves that the old one refuses it.
+The [stride counterexample](values/wrong.lsrm) fails the loop
+condition on reentry. Both versions report success for 64 words.
+The second tile starts at a different byte. Only run this comparison
+in Lean. The test and the benchmark both require the same
+[portable body, register declaration and words](values/input.txt).
+
+[Forward](values/forward.csv) and [reverse](values/reverse.csv)
+record 10 warmups followed by 40 measured rounds per group. The
+driver reports `values` by default. For these runs brackets
+give the middle 95% of 5,000 bootstrap medians of paired percentage
+differences within each group, seed 179. Replay from this directory.
+
+```sh
+python3 -B -c 'import compare; compare.summarize(open("values/forward.csv"), "values")'
+python3 -B -c 'import compare; compare.summarize(open("values/reverse.csv"), "values")'
+```
+
+See [the assessment](../../../../../llp/0049.017.010.003-shared-operations.rfc.md#following-values-across-register-choices)
+for the frozen executable, caller assumptions and results.
 
 ## Earlier five-entry trial
 

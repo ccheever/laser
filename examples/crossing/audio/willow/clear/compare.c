@@ -9,11 +9,11 @@
 
 typedef uint32_t Clear(LaserMutSliceU32, uint32_t *);
 extern Clear tile_clear, natural_clear, tuned_clear, local_clear;
-extern Clear split_clear, ahead_clear, single_clear, route_clear;
-enum { cap = 65536, variants = 9 };
+extern Clear split_clear, ahead_clear, single_clear, route_clear, values_clear;
+enum { cap = 65536, variants = 10 };
 static Clear *const entries[variants] = {
     tile_clear, willow_clear, natural_clear, tuned_clear, local_clear,
-    split_clear, ahead_clear, single_clear, route_clear
+    split_clear, ahead_clear, single_clear, route_clear, values_clear
 };
 static _Alignas(64) uint32_t data[cap + 48], want[cap + 48], input[32];
 
@@ -83,7 +83,7 @@ int main(int argc, char **argv) {
     const uint32_t invalid[] = {0,1,31,33,63,65,65535,65537,65568};
     for (unsigned i = 0; i < sizeof invalid / sizeof *invalid; ++i)
         compare(invalid[i], 1+i%4);
-    puts("offset,integrated,words,round,first,tile,willow,natural,tuned,local,split,ahead,single,route");
+    puts("offset,integrated,words,round,first,tile,willow,natural,tuned,local,split,ahead,single,route,values");
     const unsigned first = argc == 2 && !strcmp(argv[1], "--reverse");
     series(first);
     series(1-first);

@@ -41,6 +41,11 @@ def prepare(w):
         shutil.copy(ENTRY/(name+".lean"), w)
         compile_lean(w, name, "ArmBlock.Route.returned" if name=="Move" else None)
 
+    for name in ("Observation", "Values", "SameEffects", "CarryValues", "ValueTests"):
+        shutil.copy(ENTRY/(name+".lean"), w)
+        compile_lean(w, name, "ArmBlock.Values.returned" if name=="SameEffects" else None)
+
+
 def replay(w, trial, spec):
     from check import AXIOMS
     from typed.proof import query, renamed, replay as source
@@ -53,10 +58,12 @@ def replay(w, trial, spec):
     compile_lean(w, "ByteAccess")
     shutil.copy(HERE/"MoveBytes.lean", w)
     compile_lean(w, "MoveBytes", "ArmBlock.Route.published")
+    shutil.copy(HERE/"ValueBytes.lean", w)
+    compile_lean(w, "ValueBytes", "ArmBlock.Values.published")
     for name, facts in [
         ("WalkSource", "supplied rejected"), ("Schedule", ""),
         ("Steps", ""), ("Advance", ""), ("RunWalk", ""),
-        ("LinkedWalk", "arbitrary decoder"), ("Controls", ""), ("Relayout", "transfer"),
+        ("LinkedWalk", "arbitrary decoder"), ("Controls", ""), ("Relayout", "transfer reassign"),
         ("PlacedWalk", "protects"),
     ]:
         shutil.copy(HERE/(name+".lean"), w)

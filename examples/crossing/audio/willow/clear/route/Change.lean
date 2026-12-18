@@ -5,11 +5,11 @@ import Alternatives
 namespace Willow
 open ArmBlock Laser.Dispatch
 
-def Correct (target : ArmBlock.Words) :=
+def Correct (target : ArmBlock.Words) (allowed : Frame := frame) :=
   ∀ e s, Placed e s →
     e.origin+target.length*4 ≤ 18446744073709551616 ∧
     (∃ pc, Edit.Agrees e s pc (allowance (s.low 1))
-      (writes (s.r 0) (s.low 1)) (output (s.low 1)) target) ∧
+      (writes (s.r 0) (s.low 1)) (output (s.low 1)) target allowed) ∧
     (∀ q, (Edit.replay e (writes (s.r 0) (s.low 1))).read q = post e (s.r 0) (s.low 1) q) ∧
     (∀ q, (e.origin ≤ q ∧ q < e.origin+target.length*4) ∨ q = e.output →
       post e (s.r 0) (s.low 1) q = e.read q)

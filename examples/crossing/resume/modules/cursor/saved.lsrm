@@ -1,0 +1,35 @@
+machine arm64 walk abi align 32:
+	clobber x0,x2,x9,x10,x11,x13,x14,nzcv
+	bind code=x0,len=w1,pcs=x2,cap=w3,widths=x4,size=w5,out=x6
+	bind left=w11,remain=w13,pc=w10,last=w9,width=w14
+	entry:
+		cmp size,#256
+		b.ne bad
+		cmp cap,len
+		csel left,cap,len,lo
+		cbz left,bad
+		mov pc,#0
+	loop:
+		sub remain,len,pc
+		mov last,pc
+		ldrb width,[code,x9]
+		ldrb width,[widths,x14]
+		cmp width,#0
+		ccmp remain,width,#0,ne
+		b.lo bad
+		str last,[pcs],#4
+		add pc,last,width
+		subs left,left,#1
+		b.eq final
+		cmp pc,len
+		b.lo loop
+	done:
+		str x9,[out]
+		mov w0,#0
+		ret
+	final:
+		cmp pc,len
+		b.hs done
+	bad:
+		mov x9,#4294967296
+		b done

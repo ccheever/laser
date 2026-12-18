@@ -1,9 +1,36 @@
 """Exercise Route.check without executing any changed image."""
 # @ref LLP 0049.017.010.003#moving-machine-control-flow
 import json
+from pathlib import Path
+import tempfile
 
 from check import compile_lean, run
 from typed.proof import replace
+
+
+# @ref LLP 0050.001.006#implementation-decision — stale local imports.
+def changed_inputs(folder, capture, check):
+    # Never change the actual proof or load an altered object.
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        source, obj = root/"Choices.lean", root/"Choices.olean"
+        for p in (source,obj):
+            p.write_bytes((folder/p.name).read_bytes())
+        snapshot = capture(root)
+        check(root,snapshot)
+        for p, replacement in [
+                (source,replace(source.read_text(),"theorem savedValues","theorem renamed").encode()),
+                (obj,(folder/"Values.olean").read_bytes())]:
+            p.write_bytes(replacement)
+            try:
+                check(root,snapshot)
+            except ValueError as e:
+                if e.args != (("changed proof inputs",[p.name]),):
+                    raise
+            else:
+                raise ValueError(f"accepted changed {p.name}")
+            p.write_bytes((folder/p.name).read_bytes())
+        check(root,snapshot)
 
 
 def controls(w, queries):

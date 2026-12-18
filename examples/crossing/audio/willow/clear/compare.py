@@ -4,6 +4,7 @@
 """
 import csv
 import json
+import random
 import statistics
 import subprocess
 import sys
@@ -19,7 +20,7 @@ def run(*args):
     return subprocess.check_output(args, cwd=work, text=True)
 
 
-def checked_inputs(tile, route):
+def checked_inputs(tile, route, values):
     # The Lean test checks these same words, portable body and declared frame.
     def words(text):
         [line] = [s for s in text.splitlines() if s.startswith("def words ")]
@@ -29,6 +30,8 @@ def checked_inputs(tile, route):
     joined = source(route) + words(tile) + words(route)
     if source(tile) != source(route) or joined != (here/"route/inputs.txt").read_text():
         raise ValueError("measured images differ from the Willow route proof inputs")
+    if source(values) + words(values) != (here/"values/input.txt").read_text():
+        raise ValueError("measured image differs from the register allocation proof inputs")
 
 
 def compare():
@@ -37,6 +40,7 @@ def compare():
     for name in ("split", "ahead", "single"):
         sources[name] = here / "paths" / (name + ".lsrm")
     sources["route"] = here / "route" / "trial.lsrm"
+    sources["values"] = here / "values" / "trial.lsrm"
     queries = {}
     for name, body in sources.items():
         query = [laser, "query", "entry", spec, body, "--symbol-prefix", name + "_"]
@@ -50,7 +54,7 @@ def compare():
         run("clang", "-c", name + ".S")
         query.extend(["--proof-input", "--with-source"])
         queries[name] = query, run(*query)
-    checked_inputs(queries["tile"][1], queries["route"][1])
+    checked_inputs(queries["tile"][1], queries["route"][1], queries["values"][1])
     run(laser, "build", spec, "--release", "--symbol-prefix", "willow_",
         "--emit-abi", "native", "--static-lib", "native/lib.a")
     for name in ("history", "local"):
@@ -78,14 +82,28 @@ def summarize(lines, subject="tile"):
     for row in csv.DictReader(lines):
         groups.setdefault((row["offset"], row["integrated"], row["words"]), []).append(row)
     assert len(groups) == 16
+    rng = random.Random(179)
     for key, rows in groups.items():
-        assert len(rows) in (30, 32, 36)
+        current = "values" in rows[0]
+        if current:
+            if sorted(int(r["round"]) for r in rows) != list(range(10, 50)):
+                raise ValueError(f"incomplete paired rounds in {key}")
+            for r in rows:
+                if int(r["first"]) != int(r["round"]) % 10:
+                    raise ValueError(f"wrong first arm in {key}")
+        else:
+            assert len(rows) in (30, 32, 36)
         s = " ".join(key) + " %.2f" % statistics.median(float(r[subject]) for r in rows)
         for other in rows[0]:
             if other in (subject, "offset", "integrated", "words", "round", "first"):
                 continue
             d = sorted(100*(float(r[subject])/float(r[other])-1) for r in rows)
-            s += "  %+.1f [%+.1f,%+.1f]" % (statistics.median(d), d[9], d[-10])
+            if current:
+                medians = sorted(statistics.median(rng.choices(d, k=40)) for _ in range(5000))
+                lo, hi = medians[125], medians[4874]
+            else:
+                lo, hi = d[9], d[-10]
+            s += "  %+.1f [%+.1f,%+.1f]" % (statistics.median(d), lo, hi)
         print(s)
 
 
@@ -96,4 +114,4 @@ if __name__ == "__main__":
         data = compare()
     with Path(sys.argv[2]).open("x") as out:
         out.write(data)
-    summarize(data.splitlines())
+    summarize(data.splitlines(), "values")

@@ -160,6 +160,7 @@ paths from `examples/crossing/resume`. Use a fresh output directory.
 
 ```sh
 python3 -B modules/measure.py cursor "$work/cursor" "$work/pc"
+python3 -B modules/measure.py cursor-native "$work/cursor-native" "$work/pc"
 ```
 
 [walk.lsrk](cursor/walk.lsrk) takes the width table as a third
@@ -176,15 +177,19 @@ tests the remaining trip count before branching on the cursor.
 first file. From left to right the bits in `k101` indicate an early
 subtraction, indexing through the saved copy, and an X-register sum.
 A zero keeps the original choice. The eight combinations include
-the original. Four additional handwritten alternatives bring the
-total to twelve. All twelve keep the same portable K source.
+the original. Six additional handwritten alternatives bring the
+total to fourteen. All keep the same portable K source. [Saved](cursor/saved.lsrm)
+uses the copied cursor for indexing and writing. [Recover](cursor/recover.lsrm)
+computes the last cursor from the updated cursor and width at exit.
 
 Each `runN` contains the linked executable, its disassembly, a JSON
 record per schedule, a refused mismatch, `Plans.lean`, `positions.csv`,
 `samples.csv` and `time.txt`. The driver rechecks each executable
 in reverse order and records `repeat.csv` and `repeat.txt`. The
-new [route.csv](data/route.csv) collects ns per paired round for
-18 arms. [capacity.csv](data/capacity.csv) preserves the earlier
+[values](data/values.csv) and [native](data/values-native.csv)
+tables collect ns per paired round for 22 arms. Only the three
+external Rust scan controls change tuning in `cursor-native`.
+[route.csv](data/route.csv) preserves 18 arms at `6b7044b29`. [capacity.csv](data/capacity.csv) preserves the earlier
 16-arm run at `e63a207a5`. The driver checks the actual
 entry offsets and prints paired ratios for each placement. The compiler build, Lean
 and the differential tests run outside the measured inner loop.
@@ -209,7 +214,7 @@ for the branch order comparison.
 
 [The trial](../../../../llp/0049.017.010.003-shared-operations.rfc.md#moving-machine-control-flow)
 uses the same command and the same compiler. The first nine layouts
-still have direct proofs. For the other three,
+still have direct proofs. For three more,
 [Relayout](cursor/Relayout.lean) applies [MoveBytes](cursor/MoveBytes.lean)
 to the linked `k000` certificate and checks the new frame.
 [PlacedWalk](cursor/PlacedWalk.lean) checks code size at the reported
@@ -220,3 +225,30 @@ Read `runN/Plans.lean` for the exact address and word list.
 executing changed code. The same input can fail against one reference
 and succeed against another. A failed search alone gives no verdict
 on the algorithm.
+
+### Reusing the result after a register change
+
+The same commands also check [two register choices](../../../../llp/0049.017.010.003-shared-operations.rfc.md#following-values-across-register-choices).
+Read `proof/Choices.lean` for the explicit live register pairs
+and width premise. [CarryValues](../../entry/CarryValues.lean)
+checks those facts on entry and every back edge. It uses the
+decoder and [instruction effects](../../entry/Observation.lean)
+on both lists of words. [ValueBytes](cursor/ValueBytes.lean)
+carries a terminating trace to the other image. The link checks
+still require placement and the original register contract.
+
+Each invocation starts in a new directory. Within that invocation
+the driver checks the local Lean sources, objects, K sources in
+the proof folder and toolchain pin for changes before and after
+each `Plans` check. It tests refusal of a changed source and a
+changed object separately. See [Rattle's stale import](../../../../llp/0050.001.006-proof-reuse-trial.rfc.md#implementation-decision).
+No proof cache is shared between invocations.
+
+[Recovered Rust](cursor/recovered.rs) tries both cursor widths.
+`cursor` uses the same CPU defaults as earlier runs.
+`cursor-native` applies `-Ctarget-cpu=native` to matched Rust
+and each recovery control, building the latter separately.
+All three linked Rust bodies must match their object words.
+The native placements depend on rustc 1.99.1 on the recorded
+host. A changed loop offset can stop the experiment. Check the
+actual disassembly before adjusting the padding.
