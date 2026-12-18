@@ -170,3 +170,36 @@ StaleSource old proof refused 12.664 s
 
 Separate private link request for the separated control (query proof passed)
 {"passed":false,"error":"missing W normalization for counter x3"}
+
+Post-freeze compiler experiment, darwin-arm64, 2026-12-17.
+Compiler SHA-256 4df48b044419abfb14c54ea08cedc5c27379d9a5d13dbd91b3073a01e7d0d2cf
+Checker SHA-256 adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2
+N normalizes w3, M loads x5, A masks x3, G normalizes w4. Suffix 1 swaps AND inputs.
+All orders passed 64 cases, 62 direct calls, 40 words, maximum step bound 11542.
+All direct sites checked. Private tests only, proved=false selectable=false.
+Order   Direct linked body BLAKE3                                         Proof seconds
+GMNA0   f64763a9532d23b32d350e29bbf40ea8b69bdf835e77fe5f176b4f231b01b372   14.639
+GMNA1   2c0d2248033dc80534e8bc400c9901830d274b26e8589a9570c9170647d95416   15.165
+GNMA0   20c065ed8ca619f04c819326c523b7c4c03e2d3eec523d22db0af5b911bf3b3c   15.362
+GNMA1   8555a039c3a75a47389647f197801eb439ffeb19a4768beea15d1e437d558124   15.225
+MGNA0   00174249e9ec0cbb494361788dc4e7fba46062f005e3f112321c7442a1b5ef1b   12.636
+MGNA1   8c0e7b5f98183d48ab7882f9356df3c114b2726962b02df593513a26368057c5   12.621
+MNAG0   58b201433eaa883cc7cb507e0326a73de2f5c497c08aef39a1d90ca3d8ac7191   17.96
+MNAG1   b2b3001e7fd6cd9be1ce895fbb978a477b4b8c0b7354711e422cfeca5eb36704   17.956
+MNGA0   c68262cbd4cf946ef22ad7f9034d04bc6ab3d4d62db5fb6aa69c91b0bf179b8f   13.357
+MNGA1   81fb622e7175e78359db8d0abf4be9e825fe6d23bcdf94a0f1b54b18b156c8c4   13.153
+NGMA0   4532056e55b916cc7a44644e551bc8edcca6648fdb1ca5f6adc7e20473084b20   17.006
+NGMA1   92c3b34d40aee4e95dc75b701be5907530f0f07e8c9e0856882291fbf49ce6b9   17.33
+NMAG0   f6904730c0200f3347539244a62f6695a7e8c6e1cd5af8927e4802f520b8696f   13.356
+NMAG1   1e1d391d9a5c2e4a15deff508ee2f1e1a0aae8cefd9b8ad90d225d26ec0da7a9   13.496
+NMGA0   36ab87b25a7eebed7f44b65faadc3ff891da70d13e9fb3fc909e5ab4e53e580e   13.476
+NMGA1   af5845372f0d066c8b509a31508eecc850caf269b172bb376ba595acd29445d9   13.525
+
+Ibex3 initial_phases, 56 authored words, private exact body.
+Input SHA-256 for scan  6676f7ce4397c13007af9f991419ce1566ba854f142fa73c129c61cb497fb235
+Input SHA-256 for tails 764753f6a7204aa82433528638c6da9f7badc50c6de4ff23356bce03ab0b0ce2
+Run, cases, maximum step bound, linked exact routine BLAKE3
+base-scan 113 7232 00e74a8ab1c387cc1d2fb2f6136796ef316e34cd2739846bf8c8a9a56c6117b8
+base-tails 146 86 00e74a8ab1c387cc1d2fb2f6136796ef316e34cd2739846bf8c8a9a56c6117b8
+changed-scan 113 7232 149eac5dc341030812189da661b2029eb5fd574eda5ca13b0519cf2815621455
+changed-tails 146 86 149eac5dc341030812189da661b2029eb5fd574eda5ca13b0519cf2815621455

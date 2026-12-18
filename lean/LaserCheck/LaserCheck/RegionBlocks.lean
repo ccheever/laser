@@ -669,8 +669,24 @@ def windowOK (ws : Words) (code : List Site) (cs : List Clock) (ix : Index)
           ((c.stride == 1 || (ix.atPC pc).contains (.zeroBit c.dest 0)) &&
            (c.stride != 4 || (ix.atPC pc).contains (.zeroBit c.dest 1))))
 
+-- @ref LLP 0049.014.002#countdown-dependencies — check both paths
+-- from definition to use against the words and the checked CFG.
+-- A jump can skip a constant loaded before the W conversion even
+-- if every edge respects the ordinary counter lifetime.
+def maskFlow (ws : Words) (code : List Site) (c : Clock) (source finish : Nat) :=
+  let first := min c.start source
+  let temp := dst (ws.getD source 0)
+  (List.range ws.length).all fun pc =>
+    code[pc]?.any fun s =>
+      let w := ws.getD pc 0
+      (pc < first || pc ≥ finish || s.op.edges == [(pc+1,[])]) &&
+      (pc ≤ source || pc ≥ finish || !writes s.op w temp) &&
+      (pc ≤ c.start || pc ≥ finish || !writes s.op w c.dest) &&
+      s.op.edges.all fun (to,_) => to ≤ first || to > finish || to == pc+1
+
 def controlOK (ws : Words) (code : List Site) (cs : List Clock) (ix : Index) (c : Clock) : Bool :=
   (match c.form with
+    | .masked source finish => maskFlow ws code c source finish
     | .window parent paid => windowOK ws code cs ix c parent paid
     | .child parent =>
       c.start > 0 && c.mask == 0 && c.dest != c.input &&

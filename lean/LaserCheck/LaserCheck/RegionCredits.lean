@@ -227,6 +227,7 @@ namespace Laser.RegionCredits
 -- in for the local index. The input width belongs to the bound.
 inductive Form where
   | down
+  | masked (source apply : Nat)
   | up
   | widened (atPC : Nat)
   | wide
@@ -287,7 +288,9 @@ def Clock.window (c : Clock) := c.child && c.up
 def Clock.atEntry (c : Clock) := c.init.isNone
 def Clock.start (c : Clock) := c.init.getD 0
 def Clock.born (c : Clock) := if c.atEntry then 0 else
-  c.start + (if c.mask == 0 then 1 else 3)
+  match c.form with
+  | .masked _ finish => finish + 1
+  | _ => c.start + 1
 def Clock.live (c : Clock) (pc : Nat) := c.born ≤ pc && pc < c.stop
 def Clock.owns (c : Clock) (pc : Nat) := c.start ≤ pc && pc < c.stop
 def Clock.disjoint (a b : Clock) :=
@@ -310,13 +313,20 @@ def clockOK (ws : Words) (c : Clock) : Bool :=
   (if c.up then
     !c.atEntry && c.input != c.dest && c.mask == 0 && (c.form != .wide || c.stride == 1) &&
     (c.window || ws[c.start]? == some (0xd2800000 + c.dest))
-   else if c.atEntry then !c.child && c.dest == c.input && c.stride == 1 && c.mask == 0 else
-   ws[c.start]? == some (0x53007c00 + c.dest + 32*c.input) &&
-  (c.mask == 0 || (c.mask < 65536 &&
-    let v := ws.getD (c.start+1) 0
-    dst v < 16 && dst v != c.dest &&
-    v == 0xd2800000 + c.mask*32 + dst v &&
-    ws[c.start+2]? == some (0x8a000000 + 33*c.dest + dst v*65536))))
+   else match c.form with
+    | .masked source finish =>
+      !c.atEntry && c.start < finish && source < finish && source != c.start &&
+      c.mask > 0 && c.mask < 65536 &&
+      ws[c.start]? == some (0x53007c00 + c.dest + 32*c.input) &&
+      let v := ws.getD source 0
+      let r := dst v
+      r < 16 && r != c.dest && (source > c.start || r != c.input) &&
+      v == 0xd2800000 + c.mask*32 + r &&
+      let either := fun a b => ws[finish]? == some (0x8a000000 + c.dest + 32*a + 65536*b)
+      either c.dest r || either r c.dest
+    | _ => c.mask == 0 &&
+      (if c.atEntry then !c.child && c.dest == c.input && c.stride == 1
+       else ws[c.start]? == some (0x53007c00 + c.dest + 32*c.input)))
 
 def preservesScalarFlags (w : Nat) : Bool :=
   (w / 0x200000 == 0xd2800000 / 0x200000) ||

@@ -57,6 +57,49 @@ To see what an author receives before supplying a proof, run
 "$LASER" query region ../jade/area.lsrk ../jade/tree.lsrm --value-input --caller extend
 ```
 
+## Countdown schedules
+
+The [countdown trial](../../../../llp/0049.014.002-schedule-proofs.rfc.md#countdown-dependencies)
+came after the frozen experiments. From the same directory,
+reuse the output of `controls.py` to run the previously refused
+graph through the private link and full proof.
+
+```sh
+python3 -OBu run.py "$work/moved" --scan "$work/changes/separated/tree.lsrm"
+```
+
+For the complete four-instruction experiment, this enumerates
+the eight orders preserving both dependencies of the AND and
+both choices of input order for each. Each run needs a fresh
+output directory. Run these separately from the repository gate.
+
+```sh
+python3 - "$work" <<'PY'
+from itertools import permutations
+from pathlib import Path
+import subprocess, sys
+work = Path(sys.argv[1])
+source = Path("../jade/tree.lsrm").read_text()
+ops = ["lsr w3, w3, #0", "mov x5, #3", "and x3, x3, x5", "lsr w4, w4, #0"]
+join = "\n    ".join
+old = join(ops)
+if source.count(old) != 1:
+    raise ValueError("expected original scan setup")
+for order in permutations(range(4)):
+    if any(order.index(i) >= order.index(2) for i in (0, 1)):
+        continue
+    for flip in (0, 1):
+        name = "".join("NMAG"[i] for i in order) + str(flip)
+        chosen = ops.copy()
+        if flip:
+            chosen[2] = "and x3, x5, x3"
+        graph = work / (name + ".lsrm")
+        graph.write_text(source.replace(old, join(chosen[i] for i in order)))
+        subprocess.run([sys.executable, "-OBu", "run.py", work / name,
+                        "--scan", graph], check=True)
+PY
+```
+
 ## What to check
 
 1. `run.py` runs the original K caller through a private test link.

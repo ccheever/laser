@@ -7,6 +7,7 @@ use std::fmt;
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Form {
     Down,
+    Masked(usize, usize),
     Up,
     Widened(usize),
     Wide,
@@ -18,6 +19,7 @@ impl fmt::Display for Form {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Down => f.write_str(".down"),
+            Self::Masked(source, apply) => write!(f, ".masked {source} {apply}"),
             Self::Up => f.write_str(".up"),
             Self::Widened(n) => write!(f, ".widened {n}"),
             Self::Wide => f.write_str(".wide"),

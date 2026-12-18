@@ -6,12 +6,12 @@ namespace Laser.RegionCredits
 -- register at instruction zero. A masked initializer owns its full prefix.
 example : !(checkWord [] [] [⟨3,3,3,1,none,0,3,.down⟩] 0 0xd2800003
     ⟨16,16,0,0,0,[(1,[])]⟩) := by decide +kernel
-example : !Clock.disjoint ⟨1,3,2,1,some 0,0,5,.down⟩ ⟨2,3,2,1,some 4,3,10,.down⟩ := by decide +kernel
-example : Clock.disjoint ⟨1,3,2,1,some 0,0,5,.down⟩ ⟨2,3,2,1,some 5,3,10,.down⟩ := by decide +kernel
+example : !Clock.disjoint ⟨1,3,2,1,some 0,0,5,.down⟩ ⟨2,3,2,1,some 4,3,10,.masked 5 6⟩ := by decide +kernel
+example : Clock.disjoint ⟨1,3,2,1,some 0,0,5,.down⟩ ⟨2,3,2,1,some 5,3,10,.masked 6 7⟩ := by decide +kernel
 example : !clockOK [0x53007c62,0xd65f03c0] ⟨2,4,2,1,some 0,0,2,.down⟩ := by decide +kernel
 
 private def splitCounts : List Clock :=
-  [⟨0,3,2,2,some 9,0,18,.down⟩,⟨2,3,2,2,some 3,0,9,.down⟩,⟨5,3,5,1,some 12,3,18,.down⟩]
+  [⟨0,3,2,2,some 9,0,18,.down⟩,⟨2,3,2,2,some 3,0,9,.down⟩,⟨5,3,5,1,some 12,3,18,.masked 13 14⟩]
 private def pretest (w : Nat) (gain : List Nat) :=
   targets [] splitCounts 0 w ⟨16,16,0,0,0,[(2,[]),(1,gain)]⟩
 example : pretest 0x34000043 [0,2] && !pretest 0x34000043 [0,2,5] &&
@@ -309,5 +309,69 @@ example : gap 1 takenCredit 0xf9000029 && gap 1 takenCredit 0xb8004429 &&
     !gap 1 takenCredit 0x38200429 && !gap 1 takenCredit 0x28002829 := by decide +kernel
 
 example : writes ⟨16,0,0,16,0,[]⟩ 0xa9400801 2 := by decide +kernel
+
+end Laser.RegionCredits
+
+namespace Laser.RegionCredits
+
+-- @ref LLP 0049.014.002#countdown-dependencies — a full certificate
+-- for a loop of (w2 & 3) steps. A jump to the normalization skips
+-- only the mask producer. Its target and the reported edge agree.
+private def maskedLoop (jump := 1) (mid := 0x53007c84) (use := 0x8a050042)
+    (mask := 3) (origin := 1) (finish := 4) (norm := 0x53007c42) :=
+  let ws : Words := [0x14000000+jump,0xd2800065,norm,mid,use,
+    0xb40000a2,0xf1000442,0x4f00e400,0x54ffffc1,0xd65f03c0,0xd65f03c0]
+  let site := fun (es : List Edge) (positive : List Nat) (dec : Nat) =>
+    Site.mk ⟨dec,16,0,0,0,es⟩ positive
+  let next := fun pc => site [(pc,[])] [] 16
+  let code := [next jump,next 2,next 3,next 4,next 5,
+    site [(10,[]),(6,[2])] [] 16,site [(7,[])] [2] 2,
+    next 8,site [(6,[2]),(9,[])] [] 16,site [] [] 16,site [] [] 16]
+  validImage ws [] [⟨2,2,2,1,some 2,mask,11,.masked origin finish⟩]
+    [] ⟨[],[],[],[],[],[]⟩ code [⟨32,[(2,4)],[7,6,5,4,3,2,0,3,2,1,1],[]⟩]
+
+example : maskedLoop 1 && maskedLoop 1 (use := 0x8a0200a2) &&
+    maskedLoop 1 (mid := 0x4f00e405) := by decide +kernel
+example : !maskedLoop 2 && !maskedLoop 3 && !maskedLoop 4 && !maskedLoop 5 &&
+    !maskedLoop 1 (mid := 0xd28000e5) && !maskedLoop 1 (mid := 0xd28000e2) &&
+    !maskedLoop 1 (norm := 0x53007c82) && !maskedLoop 1 (use := 0x8a040042) &&
+    !maskedLoop 1 (mask := 7) && !maskedLoop 1 (origin := 3) &&
+    !maskedLoop 1 (finish := 3) := by decide +kernel
+
+end Laser.RegionCredits
+
+namespace Laser.RegionCredits
+
+-- Isolate the two-definition check. Other cursor and ownership rules
+-- could independently refuse these instructions in a full certificate.
+private def maskPath (mid : Nat) (cursor := 16) (move : Int := 0)
+    (later := false) (back := false) :=
+  let norm := 0x53007c62  -- lsr w2, w3, #0
+  let val := 0xd2800065  -- mov x5, #3
+  let words := (if later then [norm,val] else [val,norm]) ++
+    [mid,0x8a050042,if back then 0x17fffffd else 0xd65f03c0]
+  let step := fun (edges : List Edge) => Site.mk ⟨16,16,0,0,0,edges⟩ []
+  let code := [step [(1,[])],step [(2,[])],
+    Site.mk ⟨16,cursor,0,16,move,[(if mid == 0x14000002 then 4 else 3,[])]⟩ [],step [(4,[])],
+    step (if back then [(1,[])] else [])]
+  let source := if later then 1 else 0
+  let c : Clock := ⟨2,3,2,1,some (1-source),3,5,.masked source 3⟩
+  clockOK words c && maskFlow words code c source 3
+
+-- LDP second result, UMOV destination and post-index base respectively.
+example : [false,true].all (fun later =>
+    maskPath 0xa9401801 0 0 later && !maskPath 0xa9401401 0 0 later &&
+    maskPath 0x4e083c06 16 0 later && !maskPath 0x4e083c05 16 0 later &&
+    maskPath 0x3cc104c0 6 16 later && !maskPath 0x3cc104a0 5 16 later &&
+    !maskPath 0xa9400801 0 0 later && !maskPath 0x3cc10440 2 16 later &&
+    !maskPath 0x14000002 16 0 later &&
+    !maskPath 0x4e083c06 16 0 later true) := by decide +kernel
+
+-- A write to the input before normalization destroys its entry value.
+-- The same temporary becomes available after copying the input.
+example : !clockOK [0xd2800063,0x53007c62,0x8a030042,0xd65f03c0]
+    ⟨2,3,2,1,some 1,3,4,.masked 0 2⟩ &&
+    clockOK [0x53007c62,0xd2800063,0x8a030042,0xd65f03c0]
+    ⟨2,3,2,1,some 0,3,4,.masked 1 2⟩ := by decide +kernel
 
 end Laser.RegionCredits

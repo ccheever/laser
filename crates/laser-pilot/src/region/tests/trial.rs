@@ -691,3 +691,55 @@ fn explain_placement_and_unpaid_reentry() {
     );
     assert!(note.contains("91, 92, 91]"), "{note}");
 }
+
+// @ref LLP 0049.014.002#countdown-dependencies
+#[test]
+fn masked_counts_follow_definitions_across_independent_work() {
+    let m = checked(include_str!(
+        "../../../../../examples/crossing/integral/jade/area.lsrk"
+    ));
+    let text = include_str!("../../../../../examples/crossing/integral/jade/tree.lsrm");
+    let old = "lsr w3, w3, #0\n    mov x5, #3\n    and x3, x3, x5\n    lsr w4, w4, #0";
+    let new = "mov x5, #3\n    lsr w3, w3, #0\n    lsr w4, w4, #0\n    and x3, x3, x5";
+    let moved = text.replace(old, new);
+    for (src, form, mask) in [
+        (text.to_owned(), ".masked 3 4", 3),
+        (moved.clone(), ".masked 2 5", 3),
+        (moved.replace("x3, x3, x5", "x3, x5, x3"), ".masked 2 5", 3),
+        (
+            moved.replace("and x3", "mov x5, #7\n    and x3"),
+            ".masked 5 6",
+            7,
+        ),
+    ] {
+        let g = good(&m, &src);
+        let (proof, trial) = g.exact_candidate().unwrap();
+        let words = g.code.iter().map(|i| i.word).collect::<Vec<_>>();
+        assert!(trial.words.ends_with(&words));
+        assert!(proof.contains(&format!(",{form}⟩")));
+        assert!(trial.driver.contains(&format!("frame.reg[3][0]&{mask}u")));
+    }
+    // A write to either definition invalidates the old proposal.
+    for reg in [3, 5] {
+        let changed = moved.replace("and x3", &format!("add x{reg}, x{reg}, #1\n    and x3"));
+        let g = good(&m, &changed);
+        assert!(
+            g.exact_candidate()
+                .err()
+                .unwrap()
+                .contains("after W normalization")
+        );
+    }
+    // Both paths initialize x5, but the value reaching the AND is path dependent.
+    let fork = moved.replace(
+        "mov x5, #3",
+        "mov x5, #2\n    cbz w4, skip\n    mov x5, #3\n  skip:",
+    );
+    let g = good(&m, &fork);
+    assert!(
+        g.exact_candidate()
+            .err()
+            .unwrap()
+            .contains("after W normalization")
+    );
+}

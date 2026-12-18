@@ -15,6 +15,7 @@ CASES = [
                           "    subs x3, x3, #1\n    str q0, [x0], #16",True),
     ("separated",SCAN,1,"    lsr w3, w3, #0\n    mov x5, #3\n    and x3, x3, x5\n    lsr w4, w4, #0",
                     "    mov x5, #3\n    lsr w3, w3, #0\n    lsr w4, w4, #0\n    and x3, x3, x5",True),
+    ("flipped",SCAN,1,"and x3, x3, x5","and x3, x5, x3",True),
     ("flags",SLIDE,1,"    b.ne column","    subs x6, x3, #1\n    b.ne column",False),
     ("tail",SLIDE,0," or sums.len%4!=0","",False),
     ("selective",SLIDE,0,"sums.len%4!=0","sums.len!=4",False),

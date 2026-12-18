@@ -241,10 +241,11 @@ theorem machine (ctx : Ready a) (q : Nat → Q) :
     cbv at e
     rw [←e]
     have mask : n &&& 3 = n % 4 := Nat.and_two_pow_sub_one_eq_mod n 2
+    have flipped : 3 &&& n = n % 4 := (Nat.and_comm 3 n).trans mask
     have len : 4*(n/4)+n%4 = n := by omega
-    unfold n at mask len
+    unfold n at mask flipped len
     simp [Arm.Code.span,Arm.Code.pc,Arm.cuts,Arm.check,Arm.step,Arm.start,Direct.trial,ptr,count,Arm.argument,
-      Arm.State.set,Arm.State.put,Arm.Gpr.x,Arm.Gpr.w,n,mask,len,carry,output,zeros]
+      Arm.State.set,Arm.State.put,Arm.Gpr.x,Arm.Gpr.w,n,mask,flipped,len,carry,output,zeros]
   obtain ⟨t,ok,run⟩ := Arm.block entry
   obtain ⟨fuel,hf⟩ := groupLoop ctx (n%4) (by omega) (n/4) 0 t ok
   exact ⟨fuel+code.span 0,(run fuel).trans hf⟩

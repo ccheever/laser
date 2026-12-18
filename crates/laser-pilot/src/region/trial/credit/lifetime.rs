@@ -6,6 +6,43 @@ use super::{
 };
 use std::fmt::Write;
 
+// @ref LLP 0049.014.002#countdown-dependencies — locate the first
+// writer of the normalized value and the last writer of the other
+// operand. The checker reconstructs both definitions and all edges.
+fn masked(g: &Region, start: usize, input: usize, dest: usize) -> Option<(Form, u32, usize)> {
+    let stops =
+        |op, r| matches!(op, Op::Branch(..) | Op::Ret) || flow::effects(op, 0).1 & (1u64 << r) != 0;
+    let (apply, ins) = g
+        .code
+        .iter()
+        .enumerate()
+        .skip(start + 1)
+        .find(|(_, i)| stops(i.op, dest))?;
+    let Op::Bits(Logic::And, Width::X, d, a, b) = ins.op else {
+        return None;
+    };
+    if d != dest || (a == dest) == (b == dest) {
+        return None;
+    }
+    let temp = if a == dest { b } else { a };
+    let source = g.code[..apply].iter().rposition(|i| stops(i.op, temp))?;
+    if temp >= 16 || (source < start && temp == input) {
+        return None;
+    }
+    // Neither definition may be skipped by an incoming branch.
+    let interior = start.min(source) + 1..=apply;
+    if g.code
+        .iter()
+        .any(|i| matches!(i.op, Op::Branch(_, to) if interior.contains(&to)))
+    {
+        return None;
+    }
+    let Op::Move(_, mask @ 1..=65535) = g.code[source].op else {
+        return None;
+    };
+    Some((Form::Masked(source, apply), mask, apply + 1))
+}
+
 fn countdown(
     g: &Region,
     input: usize,
@@ -13,15 +50,11 @@ fn countdown(
     dest: usize,
     init: Option<usize>,
 ) -> Result<Option<Clock>> {
-    let mask = match init.and_then(|i| Some((g.code.get(i + 1)?.op, g.code.get(i + 2)?.op))) {
-        Some((Op::Move(v, k), Op::Bits(Logic::And, Width::X, r, a, b)))
-            if r == dest && a == r && b == v =>
-        {
-            k
-        }
-        _ => 0,
-    };
-    let born = init.map_or(0, |i| i + if mask == 0 { 1 } else { 3 });
+    let (form, mask, born) = init.and_then(|i| masked(g, i, input, dest)).unwrap_or((
+        Form::Down,
+        0,
+        init.map_or(0, |i| i + 1),
+    ));
     let mut stride = None;
     let mut stop = born;
     let mut seen = vec![false; g.code.len()];
@@ -59,7 +92,7 @@ fn countdown(
         _ => u64::from(u32::MAX),
     } / u64::from(stride);
     Ok(Some(Clock {
-        form: Form::Down,
+        form,
         slot: dest,
         input,
         dest,
@@ -138,6 +171,11 @@ pub(super) fn clocks(g: &Region) -> Result<Vec<Clock>> {
                     .iter()
                     .any(|i| matches!(i.op,Op::Sub(d,a,..) if d==r && a==r))
             {
+                if matches!(first.map(|i| i.op), Some(Op::Lsr(_, _, 0))) {
+                    return Err(format!(
+                        "could not trace counter x{r} after W normalization to its decrement"
+                    ));
+                }
                 return Err(format!("missing W normalization for counter x{r}"));
             }
         }
