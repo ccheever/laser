@@ -1,0 +1,72 @@
+48 32 64 first ns fern=254.24 natural=753.01 tuned=159.03 expert=191.38 repeat=253.94
+48 32 64 first fern/natural 0.336346 [0.328896, 0.339679] upper<=1:True
+48 32 64 first fern/tuned 1.597040 [1.582250, 1.629088] upper<=1:False
+48 32 64 first fern/expert 1.320689 [1.315916, 1.356632] upper<=1:False
+48 32 64 first fern/repeat 0.999782 [0.998844, 1.000335] upper<=1:False
+48 32 64 first tuned/expert 0.831655 [0.827407, 0.834788] upper<=1:True
+48 32 64 last ns fern=250.57 natural=742.61 tuned=158.88 expert=191.44 repeat=250.99
+48 32 64 last fern/natural 0.336348 [0.327075, 0.339502] upper<=1:True
+48 32 64 last fern/tuned 1.579797 [1.574922, 1.607263] upper<=1:False
+48 32 64 last fern/expert 1.310465 [1.303840, 1.334167] upper<=1:False
+48 32 64 last fern/repeat 0.999848 [0.999406, 1.000387] upper<=1:False
+48 32 64 last tuned/expert 0.831449 [0.825582, 0.833415] upper<=1:True
+640 384 64 first ns fern=26175.75 natural=121329.41 tuned=14501.28 expert=16398.44 repeat=26291.69
+640 384 64 first fern/natural 0.219721 [0.212092, 0.223518] upper<=1:True
+640 384 64 first fern/tuned 1.849014 [1.819408, 1.882661] upper<=1:False
+640 384 64 first fern/expert 1.624583 [1.613458, 1.640517] upper<=1:False
+640 384 64 first fern/repeat 0.999951 [0.998156, 1.002293] upper<=1:False
+640 384 64 first tuned/expert 0.883113 [0.872428, 0.890175] upper<=1:True
+640 384 64 last ns fern=26218.78 natural=120037.72 tuned=14785.16 expert=16574.22 repeat=26209.62
+640 384 64 last fern/natural 0.220452 [0.215652, 0.223289] upper<=1:True
+640 384 64 last fern/tuned 1.837204 [1.752932, 1.870946] upper<=1:False
+640 384 64 last fern/expert 1.616422 [1.602606, 1.643432] upper<=1:False
+640 384 64 last fern/repeat 1.000459 [0.998796, 1.001752] upper<=1:False
+640 384 64 last tuned/expert 0.886908 [0.869519, 0.892572] upper<=1:True
+1920 1088 64 first ns fern=225402.92 natural=1090760.50 tuned=138107.75 expert=149194.33 repeat=226263.83
+1920 1088 64 first fern/natural 0.215407 [0.210153, 0.218377] upper<=1:True
+1920 1088 64 first fern/tuned 1.677046 [1.639394, 1.728294] upper<=1:False
+1920 1088 64 first fern/expert 1.557355 [1.537528, 1.579234] upper<=1:False
+1920 1088 64 first fern/repeat 1.001103 [0.992113, 1.005841] upper<=1:False
+1920 1088 64 first tuned/expert 0.919048 [0.911687, 0.925084] upper<=1:True
+1920 1088 64 last ns fern=228441.00 natural=1123829.83 tuned=139010.50 expert=149694.58 repeat=234145.92
+1920 1088 64 last fern/natural 0.213108 [0.204373, 0.224284] upper<=1:True
+1920 1088 64 last fern/tuned 1.664521 [1.629918, 1.774798] upper<=1:False
+1920 1088 64 last fern/expert 1.548078 [1.524247, 1.596149] upper<=1:False
+1920 1088 64 last fern/repeat 0.998374 [0.990522, 1.002313] upper<=1:False
+1920 1088 64 last tuned/expert 0.923248 [0.909288, 0.930923] upper<=1:True
+48 32 0 first ns fern=170.53 natural=658.82 tuned=79.39 expert=111.83 repeat=170.55
+48 32 0 first fern/natural 0.256286 [0.249391, 0.259647] upper<=1:True
+48 32 0 first fern/tuned 2.154573 [2.150405, 2.228972] upper<=1:False
+48 32 0 first fern/expert 1.556173 [1.536995, 1.600885] upper<=1:False
+48 32 0 first fern/repeat 1.000025 [0.999752, 1.000425] upper<=1:False
+48 32 0 first tuned/expert 0.712269 [0.710167, 0.717092] upper<=1:True
+48 32 0 last ns fern=170.38 natural=658.21 tuned=79.27 expert=111.94 repeat=170.40
+48 32 0 last fern/natural 0.256408 [0.249204, 0.259116] upper<=1:True
+48 32 0 last fern/tuned 2.154697 [2.152891, 2.168157] upper<=1:False
+48 32 0 last fern/expert 1.529094 [1.525047, 1.540213] upper<=1:False
+48 32 0 last fern/repeat 0.999861 [0.999663, 0.999976] upper<=1:True
+48 32 0 last tuned/expert 0.708655 [0.706760, 0.711169] upper<=1:True
+640 384 0 first ns fern=26072.91 natural=118464.84 tuned=14542.97 expert=16393.25 repeat=26028.66
+640 384 0 first fern/natural 0.218286 [0.208501, 0.222496] upper<=1:True
+640 384 0 first fern/tuned 1.843190 [1.809029, 1.871442] upper<=1:False
+640 384 0 first fern/expert 1.623922 [1.600267, 1.640515] upper<=1:False
+640 384 0 first fern/repeat 1.000000 [0.997688, 1.002263] upper<=1:False
+640 384 0 first tuned/expert 0.884829 [0.870569, 0.889135] upper<=1:True
+640 384 0 last ns fern=26218.72 natural=116634.09 tuned=14580.75 expert=16445.28 repeat=26130.22
+640 384 0 last fern/natural 0.222065 [0.218430, 0.223801] upper<=1:True
+640 384 0 last fern/tuned 1.844067 [1.818205, 1.886854] upper<=1:False
+640 384 0 last fern/expert 1.624319 [1.614030, 1.642681] upper<=1:False
+640 384 0 last fern/repeat 0.999345 [0.998556, 1.002092] upper<=1:False
+640 384 0 last tuned/expert 0.884473 [0.868427, 0.889721] upper<=1:True
+1920 1088 0 first ns fern=231194.33 natural=1096020.83 tuned=139416.58 expert=147690.83 repeat=224145.83
+1920 1088 0 first fern/natural 0.214299 [0.208588, 0.218058] upper<=1:True
+1920 1088 0 first fern/tuned 1.655625 [1.621151, 1.742459] upper<=1:False
+1920 1088 0 first fern/expert 1.559751 [1.527861, 1.619134] upper<=1:False
+1920 1088 0 first fern/repeat 1.002147 [0.996425, 1.009223] upper<=1:False
+1920 1088 0 first tuned/expert 0.921345 [0.915256, 0.949522] upper<=1:True
+1920 1088 0 last ns fern=248121.50 natural=1136927.08 tuned=140072.83 expert=152694.42 repeat=227045.17
+1920 1088 0 last fern/natural 0.212152 [0.208114, 0.216729] upper<=1:True
+1920 1088 0 last fern/tuned 1.726664 [1.677502, 1.813527] upper<=1:False
+1920 1088 0 last fern/expert 1.571435 [1.508757, 1.649460] upper<=1:False
+1920 1088 0 last fern/repeat 1.006349 [0.999909, 1.045011] upper<=1:False
+1920 1088 0 last tuned/expert 0.914520 [0.885742, 0.923214] upper<=1:True

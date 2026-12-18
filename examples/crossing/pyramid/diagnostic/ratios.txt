@@ -1,0 +1,84 @@
+48 32 64 first ns four=243.96 eight=245.64 paired=213.31 sliced=241.74 tuned=206.28
+48 32 64 first four/tuned 1.203189 [1.152146, 1.214957] upper<=1:False
+48 32 64 first eight/tuned 1.200319 [1.167400, 1.218846] upper<=1:False
+48 32 64 first paired/tuned 1.054178 [1.042566, 1.063563] upper<=1:False
+48 32 64 first sliced/tuned 1.205026 [1.170583, 1.215093] upper<=1:False
+48 32 64 first four/paired 1.137041 [1.098689, 1.164528] upper<=1:False
+48 32 64 first eight/paired 1.136388 [1.114118, 1.164341] upper<=1:False
+48 32 64 last ns four=253.99 eight=260.97 paired=235.71 sliced=248.08 tuned=218.43
+48 32 64 last four/tuned 1.167494 [1.135394, 1.208950] upper<=1:False
+48 32 64 last eight/tuned 1.205247 [1.180413, 1.217434] upper<=1:False
+48 32 64 last paired/tuned 1.060916 [1.042761, 1.084288] upper<=1:False
+48 32 64 last sliced/tuned 1.186858 [1.158359, 1.216144] upper<=1:False
+48 32 64 last four/paired 1.093581 [1.074162, 1.153812] upper<=1:False
+48 32 64 last eight/paired 1.129696 [1.105504, 1.156681] upper<=1:False
+640 384 64 first ns four=20614.59 eight=20684.91 paired=17447.94 sliced=17555.97 tuned=18149.75
+640 384 64 first four/tuned 1.164304 [1.134130, 1.207719] upper<=1:False
+640 384 64 first eight/tuned 1.152311 [1.137991, 1.183179] upper<=1:False
+640 384 64 first paired/tuned 0.996136 [0.988369, 1.009998] upper<=1:False
+640 384 64 first sliced/tuned 0.988636 [0.978631, 1.008271] upper<=1:False
+640 384 64 first four/paired 1.165461 [1.147383, 1.200885] upper<=1:False
+640 384 64 first eight/paired 1.160698 [1.150950, 1.179817] upper<=1:False
+640 384 64 last ns four=21296.88 eight=21187.50 paired=18786.44 sliced=18317.72 tuned=18695.31
+640 384 64 last four/tuned 1.169666 [1.136181, 1.221123] upper<=1:False
+640 384 64 last eight/tuned 1.149509 [1.137478, 1.179332] upper<=1:False
+640 384 64 last paired/tuned 1.008965 [0.998704, 1.029191] upper<=1:False
+640 384 64 last sliced/tuned 0.985083 [0.978895, 1.000272] upper<=1:False
+640 384 64 last four/paired 1.158844 [1.124758, 1.206212] upper<=1:False
+640 384 64 last eight/paired 1.135521 [1.130220, 1.151153] upper<=1:False
+1920 1088 64 first ns four=181461.75 eight=180354.17 paired=156656.17 sliced=157663.25 tuned=157989.58
+1920 1088 64 first four/tuned 1.135966 [1.103755, 1.163523] upper<=1:False
+1920 1088 64 first eight/tuned 1.120075 [1.096403, 1.136984] upper<=1:False
+1920 1088 64 first paired/tuned 0.996447 [0.981421, 1.008124] upper<=1:False
+1920 1088 64 first sliced/tuned 0.994394 [0.971907, 1.011180] upper<=1:False
+1920 1088 64 first four/paired 1.141282 [1.125429, 1.162953] upper<=1:False
+1920 1088 64 first eight/paired 1.122658 [1.110752, 1.145362] upper<=1:False
+1920 1088 64 last ns four=184100.75 eight=182656.33 paired=159725.67 sliced=157454.83 tuned=164312.42
+1920 1088 64 last four/tuned 1.142112 [1.100121, 1.172814] upper<=1:False
+1920 1088 64 last eight/tuned 1.126606 [1.085104, 1.144585] upper<=1:False
+1920 1088 64 last paired/tuned 0.996224 [0.976989, 1.013410] upper<=1:False
+1920 1088 64 last sliced/tuned 0.991722 [0.976623, 1.001123] upper<=1:False
+1920 1088 64 last four/paired 1.138725 [1.118087, 1.170706] upper<=1:False
+1920 1088 64 last eight/paired 1.130039 [1.113704, 1.147274] upper<=1:False
+48 32 0 first ns four=137.32 eight=144.13 paired=111.03 sliced=141.52 tuned=102.74
+48 32 0 first four/tuned 1.376712 [1.325518, 1.408845] upper<=1:False
+48 32 0 first eight/tuned 1.407481 [1.358137, 1.422140] upper<=1:False
+48 32 0 first paired/tuned 1.126824 [1.081713, 1.149163] upper<=1:False
+48 32 0 first sliced/tuned 1.366221 [1.350913, 1.369529] upper<=1:False
+48 32 0 first four/paired 1.241342 [1.156709, 1.315406] upper<=1:False
+48 32 0 first eight/paired 1.226228 [1.187714, 1.326952] upper<=1:False
+48 32 0 last ns four=135.74 eight=144.22 paired=118.77 sliced=143.22 tuned=103.11
+48 32 0 last four/tuned 1.336656 [1.293992, 1.393213] upper<=1:False
+48 32 0 last eight/tuned 1.399737 [1.358227, 1.419304] upper<=1:False
+48 32 0 last paired/tuned 1.139014 [1.070441, 1.163429] upper<=1:False
+48 32 0 last sliced/tuned 1.369345 [1.351478, 1.384978] upper<=1:False
+48 32 0 last four/paired 1.155426 [1.113924, 1.298008] upper<=1:False
+48 32 0 last eight/paired 1.229278 [1.188477, 1.298734] upper<=1:False
+640 384 0 first ns four=21230.47 eight=21218.75 paired=18346.34 sliced=17768.22 tuned=18566.41
+640 384 0 first four/tuned 1.150358 [1.133380, 1.195954] upper<=1:False
+640 384 0 first eight/tuned 1.144118 [1.138085, 1.172096] upper<=1:False
+640 384 0 first paired/tuned 0.990375 [0.985544, 1.003864] upper<=1:False
+640 384 0 first sliced/tuned 0.986955 [0.974142, 1.004690] upper<=1:False
+640 384 0 first four/paired 1.164755 [1.148233, 1.205739] upper<=1:False
+640 384 0 first eight/paired 1.160284 [1.152253, 1.181161] upper<=1:False
+640 384 0 last ns four=21349.00 eight=21468.78 paired=18709.62 sliced=18240.88 tuned=18217.41
+640 384 0 last four/tuned 1.169506 [1.139179, 1.218548] upper<=1:False
+640 384 0 last eight/tuned 1.153108 [1.139138, 1.179816] upper<=1:False
+640 384 0 last paired/tuned 1.009342 [0.995831, 1.028472] upper<=1:False
+640 384 0 last sliced/tuned 0.982292 [0.973896, 1.005603] upper<=1:False
+640 384 0 last four/paired 1.155523 [1.129847, 1.197184] upper<=1:False
+640 384 0 last eight/paired 1.138638 [1.130283, 1.152251] upper<=1:False
+1920 1088 0 first ns four=181656.25 eight=182458.25 paired=161048.58 sliced=158968.75 tuned=160961.75
+1920 1088 0 first four/tuned 1.133845 [1.111197, 1.148363] upper<=1:False
+1920 1088 0 first eight/tuned 1.124541 [1.096969, 1.147777] upper<=1:False
+1920 1088 0 first paired/tuned 0.993748 [0.973340, 1.009712] upper<=1:False
+1920 1088 0 first sliced/tuned 0.996091 [0.983976, 1.005129] upper<=1:False
+1920 1088 0 first four/paired 1.142347 [1.120539, 1.157872] upper<=1:False
+1920 1088 0 first eight/paired 1.125506 [1.114230, 1.139672] upper<=1:False
+1920 1088 0 last ns four=182871.50 eight=183718.67 paired=159045.25 sliced=158246.50 tuned=162989.58
+1920 1088 0 last four/tuned 1.131084 [1.108377, 1.153461] upper<=1:False
+1920 1088 0 last eight/tuned 1.136454 [1.110373, 1.166304] upper<=1:False
+1920 1088 0 last paired/tuned 0.991689 [0.967417, 1.013944] upper<=1:False
+1920 1088 0 last sliced/tuned 0.989389 [0.973388, 1.006640] upper<=1:False
+1920 1088 0 last four/paired 1.150936 [1.119742, 1.183240] upper<=1:False
+1920 1088 0 last eight/paired 1.134082 [1.120161, 1.170129] upper<=1:False
