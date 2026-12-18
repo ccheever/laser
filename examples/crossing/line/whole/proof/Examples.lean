@@ -114,6 +114,6 @@ example : gpr = [0,2,5,6,7,8,10] ∧ simd = [0,1,2] ∧ nzcv = true := by decide
 
 def brokenRegs : Nat → Nat
   | 0 => 4096 | 1 | 2 => 4 | 3 => 1 | _ => 0
-example : run (fun p => some (if p = 4096 then 2 else 0)) 110
+example : run (fun p => some (if p = 4096 then 2 else 0)) Line.Search.budget
     (initial brokenRegs params 0) program = .value 4 ∧ Line.rank Line.broken 1 0 4 = 3 := by
   decide +kernel

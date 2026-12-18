@@ -264,12 +264,25 @@ fn definition(budget: &mut Budget, m: &IrModule, name: &str) -> Result<String> {
         };
         params.push(format!(".{tag} {}", id.0));
     }
+    let body = budget.block(&f.body, 0)?;
+    // @ref LLP 0049.019.004#name-facts-in-the-source — retain all
+    // same-spelled declarations. Never truncate an oversized name.
+    // It has no lookup entry, but the statement and slot still execute.
+    let mut bindings = Vec::new();
+    for local in f
+        .locals
+        .iter()
+        .filter(|l| !l.is_temp && !l.field_snapshot && l.name.len() <= 256)
+    {
+        bindings.push(format!("({:?}, {})", local.name.as_bytes(), local.id.0));
+    }
     Ok(format!(
-        "⟨{:?}, [{}], {},\n {}⟩",
+        "⟨{:?}, [{}], {}, [{}],\n {}⟩",
         name.as_bytes(),
         params.join(", "),
         f.ret_ty == U64,
-        budget.block(&f.body, 0)?
+        bindings.join(", "),
+        body
     ))
 }
 
@@ -305,6 +318,11 @@ pub(super) fn input(m: &IrModule, plan: &Plan<'_>, companions: &[&str]) -> Resul
         )
         .unwrap();
     }
+    let names = (0..companions.len())
+        .map(|i| format!("other{i}"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    writeln!(out, "def companions : List Definition := [{names}]").unwrap();
     out.push_str("end Laser.Portable\n");
     Ok(out)
 }

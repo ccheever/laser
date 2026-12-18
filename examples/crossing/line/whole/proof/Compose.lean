@@ -112,12 +112,12 @@ theorem compose (args : Start b r) (pre : i.ok → Ready i ∧ b.loaded i.env.re
     (extra : Nat) :
     let out := execute b r extra
     ∃ result, out.answer = some result ∧
-      Returns i.env.read (initial r other0.params 0) other0.body result (out.replay i.env.read) ∧
+      Returns i.env.read (initial r producer.params 0) producer.body result (out.replay i.env.read) ∧
       let j := b.after out result
       (if i.ok then ∃ n, Committed b out result n else
         out = .value 18446744073709551615 ∧ j.spec = 4294967295) ∧
-      Agrees (restrict j) (call j) 96 110 j.spec ∧
-      ∀ s, Args j s → Agrees (restrict j) s 96 110 j.spec := by
+      Agrees (restrict j) (call j) 96 Search.budget j.spec ∧
+      ∀ s, Args j s → Agrees (restrict j) s 96 Search.budget j.spec := by
   let out := execute b r extra
   suffices h : ∃ result, out.answer = some result ∧
       (if i.ok then ∃ n, Committed b out result n else
@@ -136,7 +136,7 @@ theorem compose (args : Start b r) (pre : i.ok → Ready i ∧ b.loaded i.env.re
     exact ⟨rfl,⟨n,c⟩,fun _ => c.fresh⟩
   · have e : out = .value 18446744073709551615 := by
       unfold out execute
-      rw [show 8*b.len+14+extra = 8*b.len+12+extra+2 by omega]
+      rw [show budget b.len+extra = stride*b.len+tailSteps+extra+entryBudget by unfold budget; omega]
       exact invalid args ok _ _
     refine ⟨18446744073709551615,?_⟩
     have bad : ¬ (b.after out 18446744073709551615).ok := by

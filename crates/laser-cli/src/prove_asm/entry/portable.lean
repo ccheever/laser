@@ -122,6 +122,9 @@ structure Definition where
   name : List Nat
   params : List Param
   wideResult : Bool
+  -- @ref LLP 0049.019.004#name-facts-in-the-source
+  -- Source names up to 256 bytes. These data may be non-unique.
+  bindings : List (List Nat × Nat)
   body : List Stmt
 
 def Param.editable : Param → Bool

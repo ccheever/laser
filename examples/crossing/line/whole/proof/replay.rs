@@ -1,8 +1,10 @@
 //! @ref LLP 0049.019.004#one-proof-for-generated-blocks
 //! @ref LLP 0049.019.004#carry-a-prefix-through-an-edit
+//! @ref LLP 0049.019.004#name-facts-in-the-source
 //! Inspect two independently assembled schedules. Never run either image.
 use super::{LASER, SPEC, Trial, setup};
 
+const NAMES: &str = include_str!("../../../entry/Names.lean");
 const BODY: &str = include_str!("../hit-blocks.lsrm");
 const CONTROL: &str = include_str!("../../gold/asm.S");
 const TOOLCHAIN: &str = include_str!("../../../../../lean/LaserCheck/lean-toolchain");
@@ -43,6 +45,37 @@ fn lean(t: &Trial, name: &str, source: &str, success: bool) -> String {
         ],
         success,
     )
+}
+
+// The same full proof must succeed on the reference program. For a
+// mutation, insist that the first error be inside the intended theorem.
+// Each case also reduces a concrete disagreement in the kernel.
+fn reject_at(t: &Trial, file: &str, proof: &str, obligation: &str) {
+    let log = lean(t, file, proof, false);
+    let diagnostic = log
+        .lines()
+        .find(|line| line.contains(": error"))
+        .expect("Lean error");
+    let line: usize = diagnostic
+        .strip_prefix(&format!("{file}.lean:"))
+        .and_then(|s| s.split(':').next())
+        .and_then(|s| s.parse().ok())
+        .unwrap_or_default();
+    let name = proof
+        .lines()
+        .take(line)
+        .filter_map(|s| s.strip_prefix("theorem "))
+        .last()
+        .and_then(|s| s.split_whitespace().next());
+    assert_eq!(name, Some(obligation), "{diagnostic}");
+    let expected = match obligation {
+        "accept" => "Insufficient number of fields for `⟨...⟩` constructor: Constructor `Eq.refl`",
+        "fit" => "Invalid `⟨...⟩` notation: The expected type `False`",
+        "source" | "iteration" => "Application type mismatch",
+        "exit" => "unsolved goals",
+        _ => panic!("missing diagnostic for {obligation}"),
+    };
+    assert!(diagnostic.contains(expected), "{diagnostic}");
 }
 
 fn link(t: &Trial, control: &str) {
@@ -129,9 +162,45 @@ fn one_continuation_for_two_linked_searches() {
     t.write("line.lsrk", &SPEC.replace("lo+((hi-lo)>>1)", "(lo+hi)>>1"));
     let average = image(&t, &early, true);
     assert_ne!(average, changed);
+    // Change all local numbers after the new bindings, both iteration
+    // lengths and the position of fit among the source companions.
+    let extra = format!(
+        "{SPEC}
+@export_abi
+pub fn extra(x:u32) -> u32:
+  facets no_gc, fuel
+  certify no_alloc
+  return x
+"
+    )
+    .replace("var width:u64", "let spare=line.len\n  var width:u64")
+    .replace(
+        "if used!=0: width=",
+        "if used!=0:\n    let last=used-1\n    width=",
+    )
+    .replace("if count>=", "let remain=line.len\n    if count>=")
+    .replace("var lo:u32", "let size=line.len\n  var lo:u32")
+    .replace("let mid=", "let previous=hi\n    let mid=")
+    .replace(
+        "if line[mid]<=x:",
+        "if line[mid]<=x:\n      let nextLo=mid+1",
+    );
+    t.write("line.lsrk", &extra);
+    let shifted = linked(
+        &t,
+        &early,
+        true,
+        &["--also-source", "extra", "--also-source", "fit"],
+    );
     t.write("line.lsrk", SPEC);
-    for (input, order) in [(ordinary, "near"), (changed, "early"), (average, "early")] {
+    for (input, order, shift) in [
+        (ordinary, "near", false),
+        (changed, "early", false),
+        (average, "early", false),
+        (shifted, "early", true),
+    ] {
         compile(&t, "Image", &input);
+        compile(&t, "Names", NAMES);
         compile(&t, "Bridge", include_str!("../../../entry/Bridge.lean"));
         let log = compile(&t, "Linked", include_str!("Linked.lean"));
         assert!(log.contains("'boundedHit' depends on axioms"), "{log}");
@@ -155,6 +224,18 @@ fn one_continuation_for_two_linked_searches() {
                 );
             }
         }
+        let cost = if shift {
+            "153 ∧ Line.Edit.budget 10 = 107"
+        } else {
+            "110 ∧ Line.Edit.budget 10 = 94"
+        };
+        compile(
+            &t,
+            "Costs",
+            &format!(
+                "import Compose\nexample : Line.Search.budget = {cost} := by decide +kernel\n"
+            ),
+        );
         // Require the kernel to see the requested order at all ten sites.
         // Compare decoded words independently of labels and proof metadata.
         let schedule = format!(
@@ -169,42 +250,97 @@ fn one_continuation_for_two_linked_searches() {
     }
 
     // The wrong slot still gives the right packed result on the growing
-    // witness. Recompile all image-dependent premises and demand that
-    // the unchanged producer proof itself fail.
-    t.write("line.lsrk", &SPEC.replace("line[count]", "line[count+1]"));
-    let moved = image(&t, &early, true);
-    for (name, body) in [
-        ("Image", moved.as_str()),
-        ("Bridge", include_str!("../../../entry/Bridge.lean")),
-        ("Linked", include_str!("Linked.lean")),
-        ("Source", include_str!("Source.lean")),
-        ("Effects", include_str!("../../../entry/Effects.lean")),
-        ("Batch", include_str!("Batch.lean")),
+    // witness. A changed lower bound skips the first advance, even
+    // though the loop still has the same name. Rebuild all premises.
+    for (old, new, obligation, actual) in [
+        (
+            "line[count]",
+            "line[count+1]",
+            "accept",
+            ".wrote 4104 5 (.wrote 4108 7 (.value (3*4294967296+7)))",
+        ),
+        (
+            "0..<adv.len",
+            "1..<adv.len",
+            "fit",
+            ".wrote 4100 7 (.value (2*4294967296+7))",
+        ),
     ] {
-        compile(&t, name, body);
+        t.write("line.lsrk", &SPEC.replace(old, new));
+        let moved = image(&t, &early, true);
+        for (name, body) in [
+            ("Image", moved.as_str()),
+            ("Names", NAMES),
+            ("Bridge", include_str!("../../../entry/Bridge.lean")),
+            ("Linked", include_str!("Linked.lean")),
+            ("Source", include_str!("Source.lean")),
+            ("Effects", include_str!("../../../entry/Effects.lean")),
+            ("Batch", include_str!("Batch.lean")),
+        ] {
+            compile(&t, name, body);
+        }
+        compile(
+            &t,
+            "BadEdit",
+            &format!(
+                r#"import Names
+open Laser.Portable
+def mem : Memory
+  | 4096 => some 5 | 8192 => some 0 | 8196 => some 2 | 8200 => some 1 | _ => none
+def args : Nat → Nat
+  | 0 => 8192 | 1 => 3 | 2 => 4096 | 3 => 4 | 4 => 1 | 5 => 7 | _ => 0
+def result := run mem 64 (initial args (companion "fit").params 0) (companion "fit").body
+example : result = {actual} ∧
+  result ≠ .wrote 4100 5 (.wrote 4104 7 (.value (3*4294967296+7))) := by decide +kernel
+"#
+            ),
+        );
+        reject_at(&t, "Advance", include_str!("Advance.lean"), obligation);
     }
-    let log = lean(&t, "Advance", include_str!("Advance.lean"), false);
-    assert!(
-        log.contains("unsolved goals"),
-        "{}",
-        log.chars().take(500).collect::<String>()
-    );
+
+    // An unused binding can still trap. Changing the guard also
+    // admits an invalid probe. Both fail on an empty line.
+    use laser_pilot::Val::{Int, Slice};
+    for (original, replacement, at) in [
+        (
+            "var lo:u32",
+            "let unused=line[used]\n  var lo:u32",
+            "source",
+        ),
+        ("while lo<hi:", "while lo<=hi:", "exit"),
+    ] {
+        let trap = SPEC.replace(original, replacement);
+        assert_eq!(
+            pilot(&module(&trap), "hit", &mut [Slice(vec![]), Int(0), Int(0)]),
+            ".stuck"
+        );
+        t.write("line.lsrk", &trap);
+        let mut changed = image(&t, &early, true);
+        changed.push_str(
+            "
+open Laser.Portable
+example : run (fun _ => none) 100 (initial (fun _ => 0) params 0) program = .stuck :=
+  by decide +kernel
+",
+        );
+        compile(&t, "Image", &changed);
+        compile(&t, "Names", NAMES);
+        compile(&t, "Bridge", include_str!("../../../entry/Bridge.lean"));
+        compile(&t, "Linked", include_str!("Linked.lean"));
+        reject_at(&t, "Trapping", include_str!("Source.lean"), at);
+    }
 
     // Same image, different semantics. In particular a successful
     // machine-only proof cannot establish agreement by itself.
     t.write("line.lsrk", &SPEC.replace("line[mid]<=x", "line[mid]<x"));
     let wrong = image(&t, &early, true);
     compile(&t, "Image", &wrong);
+    compile(&t, "Names", NAMES);
     compile(&t, "Bridge", include_str!("../../../entry/Bridge.lean"));
     compile(&t, "Linked", include_str!("Linked.lean"));
     let mismatch = compile(&t, "Disagree", include_str!("Disagree.lean"));
     assert!(mismatch.contains("'Counterexample.different' depends on axioms"));
-    let log = lean(&t, "Wrong", include_str!("Source.lean"), false);
-    assert!(
-        log.contains("unsolved goals"),
-        "{}",
-        log.chars().take(500).collect::<String>()
-    );
+    reject_at(&t, "Wrong", include_str!("Source.lean"), "iteration");
     t.write("line.lsrk", SPEC);
 
     // MOVZ W0,#0,LSL #16 has the same effect as MOVZ W0,#0. Exact
@@ -235,6 +371,7 @@ fn direct_scalar_entry_refines_a_portable_loop() {
         ("ArmBlock", include_str!("../../../entry/ArmBlock.lean")),
         ("Frame", include_str!("../../../entry/Frame.lean")),
         ("Image", input.as_str()),
+        ("Names", NAMES),
         ("Bridge", include_str!("../../../entry/Bridge.lean")),
     ] {
         compile(&t, name, source);
@@ -244,9 +381,17 @@ fn direct_scalar_entry_refines_a_portable_loop() {
         checked.contains("'Clamp.agreement' depends on axioms"),
         "{checked}"
     );
+    let shifted = include_str!("../../../entry/clamp.lsrk")
+        .replace("var n=value", "let original=value\n\tvar n=value")
+        .replace("n=n-1", "let before=n\n\t\tn=n-1");
+    t.write("line.lsrk", &shifted);
+    compile(&t, "Image", &linked(&t, body, true, &[]));
+    compile(&t, "Names", NAMES);
+    compile(&t, "Bridge", include_str!("../../../entry/Bridge.lean"));
+    compile(&t, "Clamp", include_str!("../../../entry/Clamp.lean"));
     for (decl, reg) in [("x0", "nzcv"), ("nzcv", "x0")] {
         let wrong = body.replace("x0,nzcv", decl);
-        assert!(image(&t, &wrong, false).contains(&format!("undeclared clobber {reg}")));
+        assert!(linked(&t, &wrong, false, &[]).contains(&format!("undeclared clobber {reg}")));
     }
     // The independent frame check also rejects incomplete data in a
     // standalone proof input, even if no frontend is involved.
@@ -705,4 +850,92 @@ example : other1.wideResult = true ∧ output other1.params = 3 := by decide +ke
         }
     }
     compile(&t, "Wide", &input);
+}
+
+#[test]
+fn names_are_optional_data_even_for_long_spelling() {
+    let Some(t) = setup() else { return };
+    let name = "s".repeat(256);
+    let long = format!("{name}z");
+    // These share every byte up to the boundary. Truncation would
+    // introduce a false ambiguity, or worse, the wrong binding.
+    let source = format!(
+        "@export_abi
+pub fn probe(value:u32) -> u32:
+  facets no_gc, fuel
+  certify no_alloc
+  let {name}=value
+  let {long}={name}+1
+  return {long}
+"
+    );
+    let data = export(&t, &source, 1, true);
+    compile(&t, "Image", &data);
+    compile(&t, "Names", NAMES);
+    compile(
+        &t,
+        "Long",
+        &format!(
+            r#"import Names
+open Laser.Portable
+set_option maxRecDepth 8192
+example : (primary.lookup "{name}").isSome ∧ primary.lookup "{long}" = none ∧
+    run (fun _ => none) 3 (initial (fun _ => 6) params 0) program = .value 7 := by decide +kernel
+"#
+        ),
+    );
+}
+
+#[test]
+fn source_names_require_unique_bindings_and_visible_loops() {
+    let Some(t) = setup() else { return };
+    let source = "@export_abi
+pub fn probe(n,limit:u32) -> u32:
+  facets no_gc, fuel
+  certify no_alloc
+  var x=n
+  if x>limit:
+    let delta=x-limit
+    x=x-delta
+  else:
+    let delta=limit-x
+    x=x+delta
+  while x>limit:
+    x=x-1
+  while x<limit:
+    x=x+1
+  if x>0:
+    while n>limit:
+      break
+  return x
+";
+    compile(&t, "Image", &export(&t, source, 2, true));
+    compile(&t, "Names", NAMES);
+    compile(
+        &t,
+        "Visibility",
+        r#"import Names
+open Laser.Portable
+example : (primary.lookup "x").isSome ∧ primary.lookup "delta" = none ∧
+    primary.lookup "missing" = none ∧ (companion? "probe").isSome = false ∧
+    (primary.loop? (.guard "x")).isSome = false ∧
+    (primary.loop? (.guard "n")).isSome = false ∧
+    (primary.loop? (.induction "x")).isSome = false := by decide +kernel
+"#,
+    );
+    for bad in [
+        r#"primary.slot "delta""#,
+        r#"primary.slot "missing""#,
+        r#"primary.atLoop (.guard "x")"#,
+        r#"primary.atLoop (.guard "n")"#,
+        r#"companion "absent""#,
+    ] {
+        let msg = lean(
+            &t,
+            "Ambiguous",
+            &format!("import Names\nopen Laser.Portable\ndef bad := {bad}\n"),
+            false,
+        );
+        assert!(msg.contains("decide") && msg.contains("false"), "{msg}");
+    }
 }

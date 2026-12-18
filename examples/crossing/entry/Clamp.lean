@@ -1,49 +1,66 @@
 -- @ref LLP 0049.019.004#connect-the-portable-loop
 -- The K loop decrements to the ceiling, the Arm64 body uses CSEL.
 import Bridge
+-- @ref LLP 0049.019.004#name-facts-in-the-source
+import Names
 open Laser.Portable Laser.Dispatch ArmBlock
 namespace Clamp
 
-def loopAt := resume (program.drop 1)
+def anchor := primary.atLoop (.guard "n")
+def loopAt := resume anchor
+def pre := headSteps primary anchor
+def stride := (bodyOf anchor).length + 1
+def budget (a : Nat) := stride*a+2+pre
+
+structure At (s : Locals) (a b n : Nat) : Prop where
+  value : s (primary.slot "value") = some (.scalar a)
+  limit : s (primary.slot "limit") = some (.scalar b)
+  counter : s (primary.slot "n") = some (.scalar n)
 
 theorem decrements (mem : Memory) (s : Locals) (a b n : Nat)
-    (input : s 0 = some (.scalar a)) (limit : s 1 = some (.scalar b))
-    (current : s 2 = some (.scalar n)) (bound : n ≤ a) :
-    run mem (2*n+2) s loopAt = .value (min n b) := by
+    (atLoop : At s a b n) (bound : n ≤ a) :
+    run mem (stride*n+2) s loopAt = .value (min n b) := by
   induction n generalizing s with
   | zero =>
-    simp [loopAt,resume,program,primary,run,tick,Test.eval,Expr.eval,Cmp.apply,limit,current]
+    obtain ⟨_,limit,current⟩ := atLoop
+    resolve_slots [limit current]
+    conv in loopAt => cbv
+    simp [run,tick,Test.eval,Expr.eval,Cmp.apply,limit,current]
   | succ n ih =>
+    obtain ⟨input,limit,current⟩ := atLoop
+    resolve_slots [input limit current]
     by_cases more : n+1 > b
-    · have h := ih (put s 2 (.scalar n)) input limit rfl (by omega)
-      rw [show min (n+1) b = min n b by omega, ← h]
-      rw [show 2*(n+1)+2 = (2*n+2)+2 by omega]
-      conv =>
-        lhs
-        rw [run]
-        simp [loopAt,resume,program,primary,tick,Test.eval,Expr.eval,Cmp.apply,current,limit,more,input,bound]
-        rw [run]
-        simp [tick,Expr.eval,Math.apply,current,checked]
-      rfl
-    · rw [Nat.min_eq_left (by omega)]
-      simp [loopAt,resume,program,primary,run,tick,Test.eval,Expr.eval,Cmp.apply,more,limit,current]
+    · have step : ∃ t, walk mem stride s loopAt = some ([],t,loopAt) ∧ At t a b n := by
+        conv in stride => cbv
+        conv in (occs := *) loopAt => cbv
+        simp [walk,tick,Test.eval,Expr.eval,Cmp.apply,Math.apply,checked,current,limit,more,input,bound]
+        exact ⟨input,limit,rfl⟩
+      obtain ⟨t,h,post⟩ := step
+      rw [show min (n+1) b = min n b by omega,Nat.mul_succ,Nat.add_right_comm,transfer h]
+      exact ih t post (by omega)
+    · have stop : run mem 2 s loopAt = .value (n+1) := by
+        conv in loopAt => cbv
+        simp [run,tick,Test.eval,Expr.eval,Cmp.apply,more,limit,current]
+      rw [Nat.min_eq_left (by omega),Nat.add_comm,stable (by rw [stop]; rfl),stop]
 
 theorem source (e : Env) (s : State) :
-    runSource e s (2*W (s.r 0)+3) = .value (min (W (s.r 0)) (W (s.r 1))) := by
-  let start := initial s.r params 0
-  have proof := decrements e.read (put start 2 (.scalar (W (s.r 0)))) (W (s.r 0))
-    (W (s.r 1)) (W (s.r 0)) rfl rfl rfl (Nat.le_refl _)
-  unfold runSource
-  rw [run]
-  simp [program,primary,tick,Expr.eval,initial,params]
-  exact proof
+    runSource e s (budget (W (s.r 0))) = .value (min (W (s.r 0)) (W (s.r 1))) := by
+  have entry : ∃ t, walk e.read pre (initial s.r params 0) program = some ([],t,anchor) ∧
+      At t (W (s.r 0)) (W (s.r 1)) (W (s.r 0)) := by
+    conv in pre => cbv
+    conv in anchor => cbv
+    simp [walk,program,primary,tick,Expr.eval,initial,params]
+    exact ⟨rfl,rfl,rfl⟩
+  obtain ⟨t,h,atT⟩ := entry
+  rw [runSource,budget,transfer h,prependWrites,applyWrites,← resume_run]
+  exact decrements _ _ _ _ _ atT (Nat.le_refl _)
 
 def body : List Action :=
   [.cmp 0 (.lsl 1 0),.select false 0 0 1 .ls,.store 0 2 (.plus 0),.mov 0 0]
 
 theorem agreement (e : Env) (s : State) (empty : s.result = none)
     (slot : s.r 2 = e.output) (fits : e.output+4 ≤ 18446744073709551616) :
-    Agrees e s 4 (2*W (s.r 0)+3) (min (W (s.r 0)) (W (s.r 1))) := by
+    Agrees e s 4 (budget (W (s.r 0))) (min (W (s.r 0)) (W (s.r 1))) := by
   refine connect empty slot (source e s) ?_
   have code : matchesAt words 0 body = true := by decide +kernel
   have out : X e.output = e.output := Nat.mod_eq_of_lt (by omega)

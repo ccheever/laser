@@ -53,7 +53,7 @@ def reject := batch (n:=5) (h:=by decide) 7 (by decide)
 def smaller := batch (n:=1) (h:=by decide) 4 (by decide)
 
 theorem growing : Agrees (restrict (grow.after (execute grow (regs 1 7)) (pack 3 7)))
-    (call (grow.after (execute grow (regs 1 7)) (pack 3 7))) 96 110 2 := by
+    (call (grow.after (execute grow (regs 1 7)) (pack 3 7))) 96 Search.budget 2 := by
   have a : Start grow (regs 1 7) := ⟨rfl,rfl,rfl,rfl,rfl,rfl⟩
   have v : Search.Ready (input 1 (by decide)) := by
     refine ⟨by decide,fun _ _ => rfl,by decide,?_⟩
@@ -75,7 +75,7 @@ theorem growing : Agrees (restrict (grow.after (execute grow (regs 1 7)) (pack 3
   exact search
 
 theorem rejected : Agrees (restrict (reject.after (.value 18446744073709551615) 18446744073709551615))
-    (call (reject.after (.value 18446744073709551615) 18446744073709551615)) 96 110 4294967295 := by
+    (call (reject.after (.value 18446744073709551615) 18446744073709551615)) 96 Search.budget 4294967295 := by
   have a : Start reject (regs 5 7) := ⟨rfl,rfl,rfl,rfl,rfl,rfl⟩
   obtain ⟨result,answer,_,_,search,_⟩ := compose a (fun p => False.elim ((by decide : ¬(input 5 (by decide)).ok) p)) 0
   change some 18446744073709551615 = some result at answer

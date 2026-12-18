@@ -240,6 +240,38 @@ answer for sorted, initialized words under the stated input conditions.
 The length guard keeps the loop within 21 probes and 110 portable
 statement steps. These count proof steps, independent of Pilot fuel.
 
+[Names](../../entry/Names.lean) looks up source bindings, loops and
+companion definitions from the current export. For example, these
+are actual expressions in the proofs.
+
+```lean
+def producer := companion "fit"
+def anchor := producer.atLoop (.induction "i")
+```
+
+`primary.atLoop (.guard "lo")` requires exactly one top-level
+while loop whose condition reads `lo`. The search facts refer to
+`primary.slot "lo"` even if the frontend moves the local.
+The `.lookup` and `.loop?` forms return `none` on missing or
+ambiguous matches. A name shared by two declarations in disjoint
+scopes is ambiguous. Lookup omits compiler temporaries, snapshot
+slots and names over 256 UTF-8 bytes. Those slots still execute.
+Recompile `Names` whenever the generated `Image` changes.
+
+`walk` follows actual statement steps. `transfer` carries a
+successful walk, its writes and its continuation into the full
+execution. An author proposes lengths from statement counts,
+branch choices and iteration bounds. The kernel checks that
+execution reaches the expected point with the stated live values.
+The tests move bindings before and inside both loops, add a local
+inside the nonempty branch of `fit`, lengthen just one search arm
+and reorder the companions. The longer search path determines
+the allowance. Each arm still has its own execution proof. The
+flat path counter needs author choices for conditional branches
+and does not infer invariants or handle arbitrary nested paths.
+A load that can trap still breaks the proof even if its result
+goes unused.
+
 [Effects](../../entry/Effects.lean) replays ordered writes.
 [Batch](proof/Batch.lean) specifies a maximal extension.
 [Advance](proof/Advance.lean) proves that the exported portable
@@ -268,7 +300,7 @@ Use an empty scratch directory and the pinned toolchain.
 q=examples/crossing/line/whole
 p=$(mktemp -d)
 cp "$q"/../../entry/ArmBlock.lean "$q"/../../entry/Frame.lean \
-  "$q"/../../entry/Bridge.lean "$q"/../../entry/Effects.lean \
+  "$q"/../../entry/Bridge.lean "$q"/../../entry/Names.lean "$q"/../../entry/Effects.lean \
   "$q"/Prefix.lean "$q"/proof/*.lean "$p/"
 "$laser" query entry "$q/../coral/line.lsrk" "$q/hit-blocks.lsrm" \
   --symbol-prefix whole_ --require-linked-entries "$d/run/first0" \
@@ -277,7 +309,7 @@ cp "$q"/../../entry/ArmBlock.lean "$q"/../../entry/Frame.lean \
   export ELAN_TOOLCHAIN="$(cat lean/LaserCheck/lean-toolchain)"
   cd "$p" || exit 1
   export LEAN_PATH=.
-  for m in ArmBlock Frame Prefix Window Shape Dispatch Tail Tiny Hit Image Bridge Linked Source Examples \
+  for m in ArmBlock Frame Prefix Window Shape Dispatch Tail Tiny Hit Image Names Bridge Linked Source Examples \
            Effects Batch Advance Compose Trials
   do
     lean -j2 -DwarningAsError=true -o "$m.olean" "$m.lean" || exit 1
