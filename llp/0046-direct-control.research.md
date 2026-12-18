@@ -26,6 +26,32 @@ an instruction needs a way to detect its removal or replacement.
 through the language design, including physical registers, with
 verification, correctness, compilation speed and disk use preserved.
 
+### Three consecutive independent demonstrations
+
+[confirmed] On 2026-12-17 Charlie Cheever set the A+ standard at
+three consecutive independent experiments on unfamiliar algorithms.
+Each author must implement the entire subsystem in K with the
+compiler frozen, control storage, registers and instructions, reuse
+verification and ownership guarantees, and match or beat expert
+assembly on representative workloads. Inspect the final linked
+machine code independently.
+
+[inferred] Freeze the same tools and reusable libraries for the
+series. Set the task, workload sizes and comparison rules before
+revealing timings. Use a fresh author for each problem. Choose
+different dependency structures and storage needs. Keep validation,
+construction and consumption inside the timed boundary. Show that
+the actual selected path carries the guarantees and the final
+instructions. A fast private row, a replay of a familiar task or
+a repair by the compiler author cannot advance the count. A failed
+attempt or a required tool change restarts the count. Record the
+missing capability, fix it generally and change the problem. Retain
+the independent Rust comparisons and the production adoption bar.
+
+[observed] The [frozen pyramid](0049.015-frozen-pyramid.research.md#decision)
+fell short. Its [extent follow-up](0049.015.001-reusing-extents.rfc.md#revision)
+is a toolchain change after the experiment. The count starts at zero.
+
 ### What to let an author decide
 
 [inferred] A function can keep its K interface as its implementation

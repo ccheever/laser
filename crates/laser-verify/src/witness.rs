@@ -115,6 +115,7 @@ pub(crate) struct FnWitnessBuilder<'a> {
     /// across inner `If` joins inside loops so Lean proves 3-var invariants like `path_off + path_len <= pos`
     /// without weakening user specs (`LLP 0032.000` Step 17.1 D1).
     pub(crate) active_user_invs: Vec<LinIneq>,
+    pub(crate) substitutions: crate::substitution::Budget,
 }
 
 impl<'a> FnWitnessBuilder<'a> {
@@ -269,8 +270,9 @@ impl<'a> FnWitnessBuilder<'a> {
         }
         let mut out = drop_var(dst, hyps);
         out.extend(base);
-        if let Some(bound) = self.stride_bound(hyps, dst, ty, rhs) {
-            out.push(bound);
+        if let Some((upper, lower)) = self.stride_bounds(hyps, dst, ty, rhs) {
+            out.push(upper);
+            out.extend(lower);
         }
         out
     }
@@ -278,6 +280,10 @@ impl<'a> FnWitnessBuilder<'a> {
     pub(crate) fn prove_goals(&self, hyps: &[LinIneq], target: &[LinIneq]) -> Vec<ProofCert> {
         let mut prover = crate::cert_extract::Prover::new(hyps);
         target.iter().filter_map(|g| prover.prove(g)).collect()
+    }
+
+    pub(crate) fn prove_extent(&mut self, hyps: &[LinIneq], goal: &LinIneq) -> Option<ProofCert> {
+        crate::extent::prove(hyps, goal).or_else(|| self.substitutions.prove(hyps, goal))
     }
 
     pub(crate) fn prove_range(
@@ -338,7 +344,7 @@ impl<'a> FnWitnessBuilder<'a> {
             };
             let p1 = extract_proof_cert(hyps, &g_lo);
             let p2 = extract_proof_cert(hyps, &g_hi)
-                .or_else(|| p1.as_ref().and_then(|_| crate::extent::prove(hyps, &g_hi)));
+                .or_else(|| p1.as_ref().and_then(|_| self.prove_extent(hyps, &g_hi)));
             let missing = if p2.is_none() { &g_hi } else { &g_lo };
             if let (Some(p1), Some(p2)) = (p1, p2) {
                 self.site_certs.push((sid, vec![p1, p2]));
@@ -907,13 +913,14 @@ impl<'a> FnWitnessBuilder<'a> {
             projected_calls: BTreeSet::new(),
             builtin_tmp_bounds: BTreeMap::new(),
             active_user_invs: Vec::new(),
+            substitutions: Default::default(),
         };
         let mut reqs_s = Vec::new();
         let mut complete = true;
         for req in &f.requires {
             // A weaker entry assumption is conservative inside this body,
             // but must never be enough to discharge an incoming call.
-            let goals = b.contract_goals(req, true).unwrap_or_else(|| {
+            let goals = b.requires_goals(req).unwrap_or_else(|| {
                 complete = false;
                 b.cond_to_hyps(req, true)
             });
@@ -927,7 +934,7 @@ impl<'a> FnWitnessBuilder<'a> {
         // returns and when attributing the checked results to a source clause.
         for (index, ens) in f.ensures.iter().enumerate() {
             let start = b.ens_goals.len();
-            if let Some(goals) = b.contract_goals(ens, true) {
+            if let Some(goals) = b.ensures_goals(ens) {
                 b.ens_goals.extend(goals);
             }
             diag_table.postconditions.insert((f.id.0, index), start..b.ens_goals.len());

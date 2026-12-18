@@ -1,5 +1,5 @@
-//! @ref LLP 0035.002#complete-rows — retain a checked upper bound for
-//! a quotient or product, then propose ordinary Farkas certificates.
+//! @ref LLP 0035.002#complete-rows — bound a quotient or retain
+//! an exact checked product, then propose ordinary Farkas certificates.
 
 use crate::cert_extract::ProofCert;
 use crate::domain_ops::expr_as_var;
@@ -11,13 +11,13 @@ use laser_syntax::BinOp;
 impl FnWitnessBuilder<'_> {
     // Mirror strideHyps in Checker.lean. A tag on a variable is insufficient
     // evidence of nonnegativity for truncated division in the Lean semantics.
-    pub(crate) fn stride_bound(
+    pub(crate) fn stride_bounds(
         &self,
         hyps: &[LinIneq],
         dst: usize,
         ty: ScalarTy,
         rhs: &PureExpr,
-    ) -> Option<LinIneq> {
+    ) -> Option<(LinIneq, Option<LinIneq>)> {
         let PureExpr::Binary {
             op,
             lhs,
@@ -41,15 +41,19 @@ impl FnWitnessBuilder<'_> {
         if src == dst || !self.expr_value_fits_ty(hyps, ty, lhs) {
             return None;
         }
-        let terms = match op {
+        let one = |h| Some((h, None));
+        match op {
             // @ref LLP 0043.015.003#after-a-successful-assignment — truncated
             // remainder of a bounded unsigned source lies below the divisor.
-            BinOp::Rem => return Some(LinIneq::from_terms([(dst, 1)], d - 1)),
-            BinOp::Div => [(dst, d), (src, -1)],
-            BinOp::Mul => [(dst, 1), (src, -d)],
-            _ => return None,
-        };
-        Some(LinIneq::from_terms(terms, 0))
+            BinOp::Rem => one(LinIneq::from_terms([(dst, 1)], d - 1)),
+            BinOp::Div => one(LinIneq::from_terms([(dst, d), (src, -1)], 0)),
+            // @ref LLP 0049.015.001#revision — only after successful checked Mul.
+            BinOp::Mul => Some((
+                LinIneq::from_terms([(dst, 1), (src, -d)], 0),
+                Some(LinIneq::from_terms([(dst, -1), (src, d)], 0)),
+            )),
+            _ => None,
+        }
     }
 }
 

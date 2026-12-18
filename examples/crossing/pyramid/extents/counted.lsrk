@@ -1,0 +1,75 @@
+// Count each output once. Derived from the frozen Fern row in LLP 0049.015.
+fn row(top,bottom:Slice[u32], edit next:Slice[u32])->u32:
+  requires next.len<=2147483647
+  requires top.len==next.len*2
+  requires bottom.len==top.len
+  facets no_gc, fuel
+  certify no_alloc
+  for x in 0..<next.len:
+    let i=x*2
+    let [a,b]=top[i..+2]
+    let [c,d]=bottom[i..+2]
+    // A whole-word shift keeps each upper channel's two low bits in
+    // the preceding byte. For residue sum r, add (r&2)-(r&1) there,
+    // scaled by 64. Only the lowest channel needs the explicit +2.
+    let m=0x03030303
+    let lo=(a&m)+%(b&m)+%(c&m)+%(d&m)+%2
+    let correction=((lo&0x0202020c)>>2)-%((lo&0x01010100)>>2)
+    next[x]=correction+%(a>>2)+%(b>>2)+%(c>>2)+%(d>>2)
+  return 1
+
+// One output row consumes four times its length in source words.
+fn shrink(width:u32,src:Slice[u32],edit dst:Slice[u32])->u32:
+  requires width>=1
+  requires width<=1073741823
+  facets no_gc, fuel
+  certify no_alloc
+  let w=width*2
+  let stride=width*4
+  var start:u32=0
+  var pos:u32=0
+  while start<=src.len and pos<=dst.len and src.len-start>=stride and dst.len-pos>=width:
+    let pair=src.tail(start).take(stride)
+    let top=pair.take(w)
+    let bottom=pair.tail(w)
+    let next=dst.tail_mut(pos).take_mut(width)
+    let ok=row(top:,bottom:,edit next:)
+    start=start+stride
+    pos=pos+width
+  return 1
+
+@export_abi
+pub fn make(w,h:u32,src:Slice[u32],edit store:Slice[u32])->u32:
+  facets no_gc, fuel
+  certify no_alloc
+  if w==0 or h==0 or ((w|h)&15)!=0: return 0
+  if as_u64(w)*%as_u64(h)!=as_u64(src.len): return 0
+  if store.len!=(src.len>>8)*%85: return 0
+  // Store contiguous row-major levels in increasing order. Each cut
+  // separates the completed input prefix from the next writable slice.
+  var length=src.len>>2
+  let first=shrink(width:w>>1,src:,edit dst:store.take_mut(length))
+  var pos:u32=0
+  for level in 1..<4:
+    let cut=pos+%length
+    length=length>>2
+    let ok=shrink(width:w>>(level+1),src:store.take(cut).tail(pos),edit dst:store.tail_mut(cut).take_mut(length))
+    pos=cut
+  return 1
+
+@export_abi
+pub fn read(w,h:u32,store:Slice[u32],level,x,y:u32)->u64:
+  facets no_gc
+  certify no_alloc
+  if level-%1>=4 or ((w|h)&15)!=0: return 0xffffffffffffffff
+  let width=w>>level
+  if x>=width or y>=(h>>level): return 0xffffffffffffffff
+  let size=as_u64(w)*%as_u64(h)
+  if size>4294967295: return 0xffffffffffffffff
+  let units=as_u32(size>>8)
+  if units*%85!=store.len: return 0xffffffffffffffff
+  // Offsets are 0, 64, 80 and 84 units of w*h/256 words.
+  let start=units*%(85-%(85>>((level-%1)*%2)))
+  let at=start+%y*%width+%x
+  if at>=store.len: return 0xffffffffffffffff
+  return as_u64(store[at])

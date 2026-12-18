@@ -6,6 +6,7 @@
 pub mod cert_extract;
 mod capacity;
 mod extent;
+mod substitution;
 mod checked_module;
 pub use checked_module::{BoundModule, CheckedModule, ContractFrame, ReturnProof};
 pub mod contracts;

@@ -358,7 +358,7 @@ def shiftVarInIneq (v : VarId) (delta : Int) (ineq : LinIneq) : LinIneq :=
 
 -- @ref LLP 0035.002#complete-rows — a normally evaluated quotient bounds
 -- the number of complete rows even when there is a partial row at the end.
--- Keep only the upper bound. These facts never approve the expression itself.
+-- These facts never approve the expression itself.
 def strideHyps (hyps : List LinIneq) (dst : VarId) (ty : ScalarTy) (rhs : CExpr) :
     List LinIneq :=
   match ty, rhs with
@@ -367,7 +367,9 @@ def strideHyps (hyps : List LinIneq) (dst : VarId) (ty : ScalarTy) (rhs : CExpr)
           exprValueFitsTy hyps .u32 (.var src .u32) = true then
         match op with
         | .div => [{ terms := [(dst, d), (src, -1)], rhs := 0 }]
-        | .mul => [{ terms := [(dst, 1), (src, -d)], rhs := 0 }]
+        -- @ref LLP 0049.015.001#revision — exact on normal completion of checked Mul.
+        | .mul => [{ terms := [(dst, 1), (src, -d)], rhs := 0 },
+                   { terms := [(dst, -1), (src, d)], rhs := 0 }]
         -- @ref LLP 0043.015.003#after-a-successful-assignment — normal path only.
         | .rem => [{ terms := [(dst, 1)], rhs := d - 1 }]
         | _ => []

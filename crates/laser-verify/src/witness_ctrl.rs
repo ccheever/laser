@@ -653,13 +653,13 @@ impl<'a> FnWitnessBuilder<'a> {
                     if !meta.projections.is_empty() {
                         crate::record_args::select_actual_fields(&mut sub);
                     }
-                    let Some(goals) = self.contract_goals(&sub, true) else {
+                    let Some(goals) = self.requires_goals(&sub) else {
                         all_ok = false;
                         continue;
                     };
                     for g in goals {
                         if let Some(pf) = extract_proof_cert(hyps, &g)
-                            .or_else(|| crate::extent::prove(hyps, &g))
+                            .or_else(|| self.prove_extent(hyps, &g))
                         {
                             req_certs.push(pf);
                         } else {

@@ -177,7 +177,7 @@ impl<'a> FnWitnessBuilder<'a> {
     }
 
     // @ref LLP 0035.002#checked-strides — only the site's two bounds
-    // gain a certificate. Keep products opaque in subsequent hypotheses.
+    // gain a certificate here. Assignment and entry facts have separate rules.
     fn scaled_variable(&self, lhs: &PureExpr, rhs: &PureExpr) -> Option<LinExprLocal> {
         let a = self.linearize_exact(lhs)?;
         let b = self.linearize_exact(rhs)?;
@@ -813,11 +813,71 @@ impl<'a> FnWitnessBuilder<'a> {
         }
     }
 
+    // @ref LLP 0049.015.001#revision — keep this extension out of ordinary
+    // guards, assignment and postconditions. Even x*3 == x*3 can trap.
+    fn extent_operand(&self, e: &PureExpr, ranges: &mut Vec<LinIneq>) -> Option<LinExprLocal> {
+        let word = Ty::Scalar(ScalarTy::U32);
+        let max = i128::from(u32::MAX);
+        let leaf = |x: &PureExpr| {
+            if x.ty() != word {
+                return None;
+            }
+            match x {
+                PureExpr::Int(n, _, _) if (0..=max).contains(n) => self.linearize_exact(x),
+                PureExpr::Local(..) | PureExpr::SliceLen { .. } => self.linearize_exact(x),
+                _ => None,
+            }
+        };
+        let PureExpr::Binary { op: BinOp::Mul, lhs, rhs, ty, .. } = e else {
+            return leaf(e);
+        };
+        if *ty != word {
+            return None;
+        }
+        let (factor, input) = if matches!(**lhs, PureExpr::Int(..)) {
+            (leaf(lhs)?, leaf(rhs)?)
+        } else {
+            (leaf(rhs)?, leaf(lhs)?)
+        };
+        if !factor.terms.is_empty() {
+            return None;
+        }
+        // Leaves have at most one unit term. Both literal inputs fit u32.
+        let product = LinExprLocal {
+            terms: input.terms.into_iter().map(|(id, _)| (id, factor.c)).collect(),
+            c: input.c * factor.c,
+        };
+        let literal = |c| LinExprLocal { terms: vec![], c };
+        ranges.push(LinExprLocal::mk_le(&literal(0), &product, 0));
+        ranges.push(LinExprLocal::mk_le(&product, &literal(max), 0));
+        Some(product)
+    }
+
+    fn comparison(op: BinOp, positive: bool, a: &LinExprLocal, b: &LinExprLocal) -> Option<Vec<LinIneq>> {
+        let le = LinExprLocal::mk_le;
+        Some(match (op, positive) {
+            (BinOp::Eq, true) | (BinOp::Ne, false) => vec![le(a, b, 0), le(b, a, 0)],
+            (BinOp::Le, true) | (BinOp::Gt, false) => vec![le(a, b, 0)],
+            (BinOp::Lt, true) | (BinOp::Ge, false) => vec![le(a, b, -1)],
+            (BinOp::Ge, true) | (BinOp::Lt, false) => vec![le(b, a, 0)],
+            (BinOp::Gt, true) | (BinOp::Le, false) => vec![le(b, a, -1)],
+            _ => return None,
+        })
+    }
+
+    pub(crate) fn requires_goals(&self, c: &PureExpr) -> Option<Vec<LinIneq>> {
+        self.clause_goals(c, true, true)
+    }
+
+    pub(crate) fn ensures_goals(&self, c: &PureExpr) -> Option<Vec<LinIneq>> {
+        self.clause_goals(c, true, false)
+    }
+
     // Dropping an unsupported conjunct is conservative for an assumption,
     // but would prove only part of a promised result. Preserve the whole
     // clause or report it as unsupported. Checked arithmetic inside the
     // specification must also stay in range, even in a tautology.
-    pub(crate) fn contract_goals(&self, c: &PureExpr, positive: bool) -> Option<Vec<LinIneq>> {
+    fn clause_goals(&self, c: &PureExpr, positive: bool, entry: bool) -> Option<Vec<LinIneq>> {
         match (c, positive) {
             (PureExpr::Bool(b, _), want) => Some(vec![LinIneq::from_terms([], if *b == want { 0 } else { -1 })]),
             (
@@ -827,7 +887,7 @@ impl<'a> FnWitnessBuilder<'a> {
                     ..
                 },
                 want,
-            ) => self.contract_goals(expr, !want),
+            ) => self.clause_goals(expr, !want, entry),
             (
                 PureExpr::Binary {
                     op: BinOp::And,
@@ -846,43 +906,23 @@ impl<'a> FnWitnessBuilder<'a> {
                 },
                 false,
             ) => {
-                let mut goals = self.contract_goals(lhs, positive)?;
-                goals.extend(self.contract_goals(rhs, positive)?);
+                let mut goals = self.clause_goals(lhs, positive, entry)?;
+                goals.extend(self.clause_goals(rhs, positive, entry)?);
                 Some(goals)
             }
-            (
-                PureExpr::Binary {
-                    op: BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge,
-                    lhs,
-                    rhs,
-                    ..
-                },
-                _,
-            )
-            | (
-                PureExpr::Binary {
-                    op: BinOp::Eq,
-                    lhs,
-                    rhs,
-                    ..
-                },
-                true,
-            )
-            | (
-                PureExpr::Binary {
-                    op: BinOp::Ne,
-                    lhs,
-                    rhs,
-                    ..
-                },
-                false,
-            ) => {
+            (PureExpr::Binary { op, lhs, rhs, .. }, _) => {
                 let mut goals = self.cond_to_hyps(c, positive);
                 if goals.is_empty() {
-                    return None;
+                    if !entry {
+                        return None;
+                    }
+                    let a = self.extent_operand(lhs, &mut goals)?;
+                    let b = self.extent_operand(rhs, &mut goals)?;
+                    goals.extend(Self::comparison(*op, positive, &a, &b)?);
+                } else {
+                    self.contract_ranges(lhs, &mut goals)?;
+                    self.contract_ranges(rhs, &mut goals)?;
                 }
-                self.contract_ranges(lhs, &mut goals)?;
-                self.contract_ranges(rhs, &mut goals)?;
                 Some(goals)
             }
             _ => None,
@@ -937,35 +977,11 @@ impl<'a> FnWitnessBuilder<'a> {
                 v.extend(self.cond_to_hyps(rhs, false));
                 v
             }
-            (PureExpr::Binary { op: BinOp::Le, lhs, rhs, .. }, true)
-            | (PureExpr::Binary { op: BinOp::Ge, lhs: rhs, rhs: lhs, .. }, true) => {
-                if let (Some(a), Some(b)) = (self.linearize_exact(lhs), self.linearize_exact(rhs)) {
-                    vec![LinExprLocal::mk_le(&a, &b, 0)]
-                } else { vec![] }
-            }
-            (PureExpr::Binary { op: BinOp::Le, lhs, rhs, .. }, false)
-            | (PureExpr::Binary { op: BinOp::Ge, lhs: rhs, rhs: lhs, .. }, false) => {
-                if let (Some(a), Some(b)) = (self.linearize_exact(lhs), self.linearize_exact(rhs)) {
-                    vec![LinExprLocal::mk_le(&b, &a, -1)]
-                } else { vec![] }
-            }
-            (PureExpr::Binary { op: BinOp::Lt, lhs, rhs, .. }, true)
-            | (PureExpr::Binary { op: BinOp::Gt, lhs: rhs, rhs: lhs, .. }, true) => {
-                if let (Some(a), Some(b)) = (self.linearize_exact(lhs), self.linearize_exact(rhs)) {
-                    vec![LinExprLocal::mk_le(&a, &b, -1)]
-                } else { vec![] }
-            }
-            (PureExpr::Binary { op: BinOp::Lt, lhs, rhs, .. }, false)
-            | (PureExpr::Binary { op: BinOp::Gt, lhs: rhs, rhs: lhs, .. }, false) => {
-                if let (Some(a), Some(b)) = (self.linearize_exact(lhs), self.linearize_exact(rhs)) {
-                    vec![LinExprLocal::mk_le(&b, &a, 0)]
-                } else { vec![] }
-            }
-            (PureExpr::Binary { op: BinOp::Eq, lhs, rhs, .. }, true)
-            | (PureExpr::Binary { op: BinOp::Ne, lhs, rhs, .. }, false) => {
-                if let (Some(a), Some(b)) = (self.linearize_exact(lhs), self.linearize_exact(rhs)) {
-                    vec![LinExprLocal::mk_le(&a, &b, 0), LinExprLocal::mk_le(&b, &a, 0)]
-                } else { vec![] }
+            (PureExpr::Binary { op, lhs, rhs, .. }, _) => {
+                let (Some(a), Some(b)) = (self.linearize_exact(lhs), self.linearize_exact(rhs)) else {
+                    return vec![];
+                };
+                Self::comparison(*op, want_true, &a, &b).unwrap_or_default()
             }
             _ => vec![],
         }
