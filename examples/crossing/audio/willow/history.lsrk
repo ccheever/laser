@@ -1,0 +1,103 @@
+// A logical slot is one raw PCM32 word. All slots are initialized by clear.
+@export_abi
+pub fn clear(edit history:Slice[u32])->u32:
+  facets no_gc, fuel
+  certify no_alloc, no_trap
+  if history.len==0 or history.len>65536 or history.len%32!=0: return 0xffffffff
+  // The high index of a 32-word tile has its low five bits set.
+  // This shape lowers to four paired stores without an external call.
+  for block in 0..<history.len/32:
+    let top=(block<<5)|31
+    if top<history.len and top>=31:
+      for i in top-31..<top+1:
+        history[i]=0
+  return 0
+
+fn clip(raw:u32, low,high:i32)->u32:
+  facets no_gc, fuel
+  certify no_alloc, no_trap
+  var x=as_i32(raw)
+  if x>high: x=high
+  if x<low: x=low
+  return as_u32(x)
+
+@export_abi
+pub fn push(samples:Slice[u32], edit history:Slice[u32],cursor,limit:u32)->u32:
+  facets no_gc, fuel
+  certify no_alloc, no_trap
+  let c=history.len
+  let n=samples.len
+  // cursor<c also rules out zero capacity. All three counts are tile-aligned.
+  if c>65536 or cursor>=c or n==0 or n>c or limit>16777216: return 0xffffffff
+  if ((cursor|c|n)&31)!=0: return 0xffffffff
+  let high=as_i32(limit)
+  let low=as_i32(0-%limit)
+  var i:u32=0
+  var slot=cursor
+  // slot and i advance by one complete tile. Since slot starts aligned,
+  // the only wrap is exact equality with c, never a split tile.
+  while n-i>=32 and c-slot>=32:
+    invariant i<=n
+    invariant slot<=c
+    // Restate the loop bounds on the borrowed views for Lean. The guards
+    // cannot fire after validation and disappear from the linked loop.
+    let dest=history.tail_mut(slot)
+    if dest.len<32: return 0xffffffff
+    let src=samples.tail(i)
+    if src.len<32: return 0xffffffff
+    // Stage sixteen raw words before stores. Reuse the same schedule
+    // for the second half so only four data vectors need to be live.
+    let [x0,x1,x2,x3,x4,x5,x6,x7]=src[0..+8]
+    let offset8:u32=8
+    let [x8,x9,x10,x11,x12,x13,x14,x15]=src[offset8..+8]
+    dest[0]=clip(raw:x0,low:,high:)
+    dest[1]=clip(raw:x1,low:,high:)
+    dest[2]=clip(raw:x2,low:,high:)
+    dest[3]=clip(raw:x3,low:,high:)
+    dest[4]=clip(raw:x4,low:,high:)
+    dest[5]=clip(raw:x5,low:,high:)
+    dest[6]=clip(raw:x6,low:,high:)
+    dest[7]=clip(raw:x7,low:,high:)
+    dest[8]=clip(raw:x8,low:,high:)
+    dest[9]=clip(raw:x9,low:,high:)
+    dest[10]=clip(raw:x10,low:,high:)
+    dest[11]=clip(raw:x11,low:,high:)
+    dest[12]=clip(raw:x12,low:,high:)
+    dest[13]=clip(raw:x13,low:,high:)
+    dest[14]=clip(raw:x14,low:,high:)
+    dest[15]=clip(raw:x15,low:,high:)
+
+    let offset16:u32=16
+    let [x16,x17,x18,x19,x20,x21,x22,x23]=src[offset16..+8]
+    let offset24:u32=24
+    let [x24,x25,x26,x27,x28,x29,x30,x31]=src[offset24..+8]
+    dest[16]=clip(raw:x16,low:,high:)
+    dest[17]=clip(raw:x17,low:,high:)
+    dest[18]=clip(raw:x18,low:,high:)
+    dest[19]=clip(raw:x19,low:,high:)
+    dest[20]=clip(raw:x20,low:,high:)
+    dest[21]=clip(raw:x21,low:,high:)
+    dest[22]=clip(raw:x22,low:,high:)
+    dest[23]=clip(raw:x23,low:,high:)
+    dest[24]=clip(raw:x24,low:,high:)
+    dest[25]=clip(raw:x25,low:,high:)
+    dest[26]=clip(raw:x26,low:,high:)
+    dest[27]=clip(raw:x27,low:,high:)
+    dest[28]=clip(raw:x28,low:,high:)
+    dest[29]=clip(raw:x29,low:,high:)
+    dest[30]=clip(raw:x30,low:,high:)
+    dest[31]=clip(raw:x31,low:,high:)
+
+    i=i+32
+    slot=slot+32
+    if slot==c: slot=0
+  return slot
+
+@export_abi
+pub fn peek(history:Slice[u32],cursor,age:u32)->u64:
+  facets no_gc, fuel
+  certify no_alloc, no_trap
+  let c=history.len
+  if c>65536 or cursor>=c or age>=c or ((cursor|c)&31)!=0: return 0xffffffffffffffff
+  if age<cursor: return as_u64(history[cursor-age-1])
+  return as_u64(history[c-1-(age-cursor)])

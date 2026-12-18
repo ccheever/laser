@@ -1,0 +1,10 @@
+// Verify the block syntax around a supported lane-wise operation.
+@export_abi
+pub fn bits(a,b:Slice[u64])->u64:
+  unsafe asm arm64 block inputs x0 x1 output x2 "ldr q0, [x0]" "ldr q1, [x1]" "orr v2.16b, v0.16b, v1.16b" "umov x2, v2.d[0]" "ubfx x2, x2, #0, #32"
+  facets no_gc
+  let a0=a[0]
+  let a1=a[1]
+  let b0=b[0]
+  let b1=b[1]
+  return (a0|b0)&0xffffffff

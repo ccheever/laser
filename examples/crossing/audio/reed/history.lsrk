@@ -1,0 +1,79 @@
+// Biased signed samples keep clipping an unsigned interval operation.
+// Pushed words are raw_sample XOR 0x80000000.
+// Words below 65536 are zero sentinels, outside every legal clipped value.
+pub fn clear(edit history: Slice[u32]) -> u32:
+  facets no_gc
+  certify no_alloc, no_trap, bounds_eliminated
+  if history.len==0 or history.len>65536 or (history.len&31)!=0: return 4294967295
+  for i in 0..<history.len:
+    history[i]=i
+  return 0
+
+pub fn push(samples: Slice[u32], edit history: Slice[u32], cursor, limit: u32) -> u32:
+  facets no_gc
+  certify no_alloc, no_trap, bounds_eliminated
+  if history.len==0 or history.len>65536 or (history.len&31)!=0: return 4294967295
+  if cursor>=history.len or (cursor&31)!=0: return 4294967295
+  if samples.len==0 or samples.len>history.len or (samples.len&31)!=0: return 4294967295
+  if limit>16777216: return 4294967295
+  let lo=2147483648-limit
+  let hi=2147483648+limit
+  let available=history.len-cursor
+  if samples.len<=available:
+    let tail=history.tail_mut(cursor)
+    if samples.len>tail.len: return 4294967295
+    let dest=tail.take_mut(samples.len)
+    let ignored=clip(samples:,edit output:dest,lo:,hi:)
+    if samples.len==available: return 0
+    return cursor+samples.len
+  let rest=samples.len-available
+  let left=history.tail_mut(cursor)
+  let in_left=samples.take(available)
+  let in_right=samples.tail(available)
+  if in_left.len!=left.len: return 4294967295
+  let prefix=history.take_mut(cursor)
+  if rest>prefix.len: return 4294967295
+  let right=prefix.take_mut(rest)
+  if in_right.len!=right.len: return 4294967295
+  let ignored_left=clip(samples:in_left,edit output:left,lo:,hi:)
+  let ignored_right=clip(samples:in_right,edit output:right,lo:,hi:)
+  return rest
+
+pub fn peek(history: Slice[u32], cursor, age: u32) -> u64:
+  facets no_gc
+  certify no_alloc, no_trap, bounds_eliminated
+  if history.len==0 or history.len>65536 or (history.len&31)!=0: return 18446744073709551615
+  if cursor>=history.len or (cursor&31)!=0 or age>=history.len: return 18446744073709551615
+  let behind=history.len-1-age
+  var index=cursor+%behind
+  if index>=history.len: index=index-history.len
+  if index>=history.len: return 18446744073709551615
+  return decode(word:history[index])
+
+// A contiguous span has one reusable length contract.
+fn clip(samples: Slice[u32], edit output: Slice[u32], lo, hi: u32) -> u32:
+  facets no_gc
+  certify no_alloc, no_trap, bounds_eliminated
+  requires samples.len==output.len
+  requires lo<=hi
+  for i in 0..<output.len:
+    output[i]=bound(value:samples[i]^2147483648,lo:,hi:)
+  return 0
+
+fn decode(word: u32) -> u64:
+  facets no_gc
+  certify no_alloc, no_trap, bounds_eliminated
+  if word<65536: return 0
+  return as_u64(word^2147483648)
+
+// Reused by both contiguous spans, with checked interval postconditions.
+fn bound(value, lo, hi: u32) -> u32:
+  facets no_gc
+  certify no_alloc, no_trap, bounds_eliminated
+  requires lo<=hi
+  ensures result>=lo
+  ensures result<=hi
+  var clipped=value
+  if clipped<lo: clipped=lo
+  if clipped>hi: clipped=hi
+  return clipped

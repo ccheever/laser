@@ -1,0 +1,22 @@
+machine arm64 clip:
+  bind x0=base(samples)
+  bind x1=base(output)
+  bind w2=len(samples,4)
+  bind w3=lo
+  bind w4=hi
+  returns w5
+  start:
+    lsr w2, w2, #0
+    cbz x2, done
+    movi v1.16b, #0
+    movi v2.16b, #0
+  loop:
+    ldr q0, [x0], #16
+    umax v0.4s, v0.4s, v1.4s
+    umin v0.4s, v0.4s, v2.4s
+    str q0, [x1], #16
+    subs x2, x2, #1
+    b.ne loop
+  done:
+    mov x5, #0
+    ret

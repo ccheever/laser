@@ -1,0 +1,19 @@
+machine arm64 write_run:
+  bind x0=base(src)
+  bind x1=base(dst)
+  bind w2=len(src,4)
+  bind w3=limit
+  returns w0
+  start:
+    lsr w2, w2, #0
+    cbz x2, done
+    ldr q0, [x0]
+  block:
+    ldr q1, [x0], #16
+    smin v1.4s, v1.4s, v0.4s
+    str q1, [x1], #16
+    subs x2, x2, #1
+    b.ne block
+  done:
+    mov x0, #1
+    ret

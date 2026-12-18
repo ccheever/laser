@@ -1,0 +1,11 @@
+// Return the signed min of the two low 32-bit lanes, zero-extended.
+@export_abi
+pub fn min_lane(a,b:Slice[u64])->u64:
+  unsafe asm arm64 block inputs x0 x1 output x2 "ldr q0, [x0]" "ldr q1, [x1]" "smin v2.4s, v0.4s, v1.4s" "umov x2, v2.d[0]" "ubfx x2, x2, #0, #32"
+  facets no_gc
+  let a0=a[0]
+  let a1=a[1]
+  let b0=b[0]
+  let b1=b[1]
+  if as_i32(a0)<as_i32(b0): return a0&0xffffffff
+  return b0&0xffffffff

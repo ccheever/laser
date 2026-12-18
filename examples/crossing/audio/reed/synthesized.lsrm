@@ -1,0 +1,76 @@
+// Synthesize unsigned comparison and selection from widened differences.
+machine arm64 clip:
+  bind x0=base(samples)
+  bind x1=base(output)
+  bind w2=len(samples,4)
+  bind w3=lo
+  bind w4=hi
+  bind w9=len(samples)
+  op less_mask(out m, in a, in b, out low, out high):
+    usubl low.2d, a.2s, b.2s
+    usubl2 high.2d, a.4s, b.4s
+    shrn m.2s, low.2d, #32
+    shrn2 m.4s, high.2d, #32
+  end
+  op choose(edit x, in b, in m, out mix):
+    eor mix.16b, x.16b, b.16b
+    and mix.16b, mix.16b, m.16b
+    eor x.16b, x.16b, mix.16b
+  end
+  returns w8
+  start:
+    lsr w2, w2, #0
+    lsr w3, w3, #0
+    lsr w4, w4, #0
+    lsr w9, w9, #0
+    mov x10, #3
+    and x9, x9, x10
+    mov x8, #0
+    mov x6, #1
+    mov x7, #31
+    lsl x6, x6, x7
+    cbz x2, tail
+    mov x7, #32
+    lsl x10, x3, x7
+    orr x10, x10, x3
+    movi v1.16b, #0
+    ins v1.d[0], x10
+    ins v1.d[1], x10
+    lsl x10, x4, x7
+    orr x10, x10, x4
+    movi v2.16b, #0
+    ins v2.d[0], x10
+    ins v2.d[1], x10
+    lsl x10, x6, x7
+    orr x10, x10, x6
+    movi v3.16b, #0
+    ins v3.d[0], x10
+    ins v3.d[1], x10
+  vectors:
+    ldr q0, [x0], #16
+    eor v0.16b, v0.16b, v3.16b
+    use less_mask v6, v0, v1, v4, v5
+    use choose v0, v1, v6, v7
+    use less_mask v6, v2, v0, v4, v5
+    use choose v0, v2, v6, v7
+    str q0, [x1], #16
+    subs x2, x2, #1
+    b.ne vectors
+  tail:
+    cbz x9, done
+  scalar:
+    ldr w5, [x0], #4
+    eor x5, x5, x6
+    cmp w5, w3
+    b.hs upper
+    orr x5, x3, x3
+  upper:
+    cmp w5, w4
+    b.lo store
+    orr x5, x4, x4
+  store:
+    str w5, [x1], #4
+    subs x9, x9, #1
+    b.ne scalar
+  done:
+    ret

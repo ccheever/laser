@@ -1,0 +1,18 @@
+reed 2752ef7c4a24ab3d2f2de2a9ebda354e2c96b2adec4f19291a4a32251e4b66e5 24 24
+willow ed19695ab315b5b6e142f7b3fa54bfb5bb56ca2dbe2210eb5127542e5407b511 135 135
+first0 dispatch 0000000100008000 00000001000080e0
+first0 5 implementations, 2240 accepted blocks, 47600000 sample reads, 185 rejections
+first1 dispatch 0000000100008000 00000001000080e0
+first1 5 implementations, 2240 accepted blocks, 47600000 sample reads, 185 rejections
+first2 dispatch 0000000100008000 00000001000080e0
+first2 5 implementations, 2240 accepted blocks, 47600000 sample reads, 185 rejections
+first3 dispatch 0000000100008000 00000001000080e0
+first3 5 implementations, 2240 accepted blocks, 47600000 sample reads, 185 rejections
+last0 dispatch 0000000100008000 00000001000080e0
+last0 5 implementations, 2240 accepted blocks, 47600000 sample reads, 185 rejections
+last1 dispatch 0000000100008000 00000001000080e0
+last1 5 implementations, 2240 accepted blocks, 47600000 sample reads, 185 rejections
+last2 dispatch 0000000100008000 00000001000080e0
+last2 5 implementations, 2240 accepted blocks, 47600000 sample reads, 185 rejections
+last3 dispatch 0000000100008000 00000001000080e0
+last3 5 implementations, 2240 accepted blocks, 47600000 sample reads, 185 rejections

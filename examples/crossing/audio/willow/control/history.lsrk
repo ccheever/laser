@@ -1,0 +1,61 @@
+// A logical slot is one raw PCM32 word. All slots are initialized by clear.
+@export_abi
+pub fn clear(edit history:Slice[u32])->u32:
+  facets no_gc, fuel
+  certify no_alloc, no_trap
+  if history.len==0 or history.len>65536 or history.len%32!=0: return 0xffffffff
+  // The high index of a 32-word tile has its low five bits set.
+  // This shape lowers to four paired stores without an external call.
+  for block in 0..<history.len/32:
+    let top=(block<<5)|31
+    if top<history.len and top>=31:
+      for i in top-31..<top+1:
+        history[i]=0
+  return 0
+
+fn clip(raw:u32, low,high:i32)->u32:
+  facets no_gc, fuel
+  certify no_alloc, no_trap
+  var x=as_i32(raw)
+  if x>high: x=high
+  if x<low: x=low
+  return as_u32(x)
+
+// Write a contiguous section of the history.
+fn write_run(src:Slice[u32], edit dst:Slice[u32], limit:u32)->u32:
+  facets no_gc, fuel
+  certify no_alloc, no_trap
+  if src.len>dst.len: return 0
+  let high=as_i32(limit)
+  let low=as_i32(0-%limit)
+  for i in 0..<src.len:
+    dst[i]=clip(raw:src[i],low:,high:)
+  return src.len
+
+@export_abi
+pub fn push(samples:Slice[u32], edit history:Slice[u32],cursor,limit:u32)->u32:
+  facets no_gc, fuel
+  certify no_alloc, no_trap
+  let c=history.len
+  let n=samples.len
+  if c>65536 or cursor>=c or n==0 or n>c or limit>16777216: return 0xffffffff
+  if ((cursor|c|n)&31)!=0: return 0xffffffff
+  let tail=history.tail_mut(cursor)
+  let room=tail.len
+  if n<room:
+    let done=write_run(src:samples,edit dst:tail,limit:)
+    return cursor+%n
+  let first=write_run(src:samples.take(room),edit dst:tail,limit:)
+  let rest=n-room
+  if rest>0:
+    let second=write_run(src:samples.tail(room),edit dst:history,limit:)
+  return rest
+
+@export_abi
+pub fn peek(history:Slice[u32],cursor,age:u32)->u64:
+  facets no_gc, fuel
+  certify no_alloc, no_trap
+  let c=history.len
+  if c>65536 or cursor>=c or age>=c or ((cursor|c)&31)!=0: return 0xffffffffffffffff
+  if age<cursor: return as_u64(history[cursor-age-1])
+  return as_u64(history[c-1-(age-cursor)])
