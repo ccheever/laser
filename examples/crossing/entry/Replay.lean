@@ -9,6 +9,7 @@ def reads (m : Mask) : Op → Bool
   | .branch .. => m.f
   | .zero i _ | .nonzero i _ => m.w i
   | .indirect i => m.r i
+  | .loadByte .. => false
   | .jump _ | .ret => true
   | .pairStore d b a o => m.v d && m.v b && m.r a && m.offset o
   | .pairStoreW d b a o => m.r d && m.r b && m.r a && m.offset o
@@ -29,7 +30,7 @@ theorem Same.advance (h : Same m s t) (ok : reads m op = true)
     obtain ⟨_,a,rfl,rfl⟩ := step
     obtain ⟨v,eq,b⟩ := h.action ok a
     exact ⟨v,by rw [next,eq]; rfl,b⟩
-  case ret | pairStore | pairStoreW | storePost | output64 => contradiction
+  case ret | loadByte | pairStore | pairStoreW | storePost | output64 => contradiction
   case indirect =>
     simp only [next,h.r _ ok,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
       Option.some.injEq,Prod.mk.injEq] at step ⊢

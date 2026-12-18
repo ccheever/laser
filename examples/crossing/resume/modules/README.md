@@ -152,3 +152,47 @@ The generated equations describe portable typed IR. They assume
 live loans, valid view extents and byte separation. They do not
 prove the translator, physical ABI, instruction selection or any
 linked image. See [the assessment](../../../../llp/0049.017.010.001-published-storage.rfc.md#typed-application-results).
+
+## Linked byte schedules
+
+After `measure.py ibex` above, use the same toolchain and absolute
+paths from `examples/crossing/resume`. Use a fresh output directory.
+
+```sh
+python3 -B modules/measure.py cursor "$work/cursor" "$work/pc"
+```
+
+[walk.lsrk](cursor/walk.lsrk) takes the width table as a third
+argument. [walk.lsrm](cursor/walk.lsrm) names the physical registers
+and gives two indexed byte reads. The inspector reports their roots,
+widths and index registers. It does not establish bounds or authorize
+selection. [joined.lsrm](cursor/joined.lsrm) changes the loop exit
+to use one conditional back edge.
+
+[trial.py](cursor/trial.py) varies three independent choices in the
+first file. From left to right the bits in `k101` indicate an early
+subtraction, indexing through the saved copy, and an X-register sum.
+A zero keeps the original choice. Only the authored procedure and its
+eight combinations and the joined loop are in scope. The machine
+implementations use no generated C in their loop bodies.
+
+Each `runN` contains the linked executable, its disassembly, a JSON
+record per schedule, a refused mismatch, `Plans.lean`, `positions.csv`,
+`samples.csv` and `time.txt`. The driver checks the actual entry offsets
+and prints paired ratios for each placement. The compiler build, Lean
+and the differential tests run outside the measured inner loop.
+
+[model.py](cursor/model.py) reuses the generic Arm64 declarations
+without importing an unrelated word-only application. Its source
+sections depend on the current declaration names. [WalkSource](cursor/WalkSource.lean)
+relates the typed query to a table-parameterized scan.
+[ByteAccess](cursor/ByteAccess.lean) adds a byte step with a range
+witness. [Schedule](cursor/Schedule.lean) pins the instructions and
+storage relation. [Steps](cursor/Steps.lean), [Advance](cursor/Advance.lean)
+and [RunWalk](cursor/RunWalk.lean) check the execution.
+[LinkedWalk](cursor/LinkedWalk.lean) states the theorem instantiated
+for each linked image. [Controls](cursor/Controls.lean) checks why
+adjacent views and a stale snapshot matter.
+
+See [the assessment](../../../../llp/0049.017.010.001-published-storage.rfc.md#linked-byte-results)
+for assumptions, costs and the scope of the comparison.

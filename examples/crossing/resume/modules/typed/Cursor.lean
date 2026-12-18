@@ -71,37 +71,44 @@ def Row.fused (r : Row) (d : View) : Output := ⟨[r.see d],r.heap,r.events⟩
 def error (stop cap p n k : Nat) :=
   if k = 0 then 2 else if stop < p+k then 3 else if n = cap then 4 else 0
 
-inductive Scan (b : Bytes) (c d : View) : Nat → Nat → Heap → List Event → Row → Prop
-  | done {n h es} : Scan b c d c.len n h es ⟨c.len,n,0,0,h,es⟩
+-- @ref LLP 0049.017.010.001#byte-inputs-and-register-schedules
+inductive ScanWith (span : Fin 256 → Nat) (b : Bytes) (c d : View) : Nat → Nat → Heap → List Event → Row → Prop
+  | done {n h es} : ScanWith span b c d c.len n h es ⟨c.len,n,0,0,h,es⟩
   | failed {p n h es w e} (live : p < c.len) (atPC : b (c.base+p) = w)
-      (why : error c.len d.len p n (width w) = e) (bad : e ≠ 0) :
-      Scan b c d p n h es ⟨p,n,e,w.val,h,es⟩
+      (why : error c.len d.len p n (span w) = e) (bad : e ≠ 0) :
+      ScanWith span b c d p n h es ⟨p,n,e,w.val,h,es⟩
   | emit {p n h es w r} (live : p < c.len) (atPC : b (c.base+p) = w)
-      (good : error c.len d.len p n (width w) = 0)
-      (tail : Scan b c d (p+width w) (n+1) (write h (d.base+n) (word p))
+      (good : error c.len d.len p n (span w) = 0)
+      (tail : ScanWith span b c d (p+span w) (n+1) (write h (d.base+n) (word p))
         (.wrote (d.base+n) (word p)::es) r) :
-      Scan b c d p n h es r
+      ScanWith span b c d p n h es r
+
+abbrev Scan := ScanWith width
 
 theorem room {stop cap p n k : Nat} (ok : error stop cap p n k = 0) (size : n ≤ cap) :
     0 < k ∧ p+k ≤ stop ∧ n < cap := by
   unfold error at ok
   repeat' first | omega | split at ok
 
-theorem total (b : Bytes) (c d : View) (p n : Nat) (h : Heap) (es : List Event)
-    (live : p ≤ c.len) (cap : n ≤ d.len) : ∃ r, Scan b c d p n h es r := by
+theorem totalWith (span : Fin 256 → Nat) (b : Bytes) (c d : View) (p n : Nat) (h : Heap) (es : List Event)
+    (live : p ≤ c.len) (cap : n ≤ d.len) : ∃ r, ScanWith span b c d p n h es r := by
   by_cases endPC : p = c.len
   · subst p
     exact ⟨_,.done⟩
   let w := b (c.base+p)
-  by_cases ok : error c.len d.len p n (width w) = 0
+  by_cases ok : error c.len d.len p n (span w) = 0
   · obtain ⟨pos,fit,left⟩ := room ok cap
-    obtain ⟨r,tail⟩ := total b c d (p+width w) (n+1) (write h (d.base+n) (word p))
+    obtain ⟨r,tail⟩ := totalWith span b c d (p+span w) (n+1) (write h (d.base+n) (word p))
       (.wrote (d.base+n) (word p)::es) fit left
     exact ⟨r,.emit (by omega) rfl ok tail⟩
   · exact ⟨_,.failed (by omega) rfl rfl ok⟩
 termination_by c.len-p
 decreasing_by
   exact Nat.sub_lt_sub_left (by omega) (Nat.lt_add_of_pos_right (room ok cap).1)
+
+theorem total (b : Bytes) (c d : View) (p n : Nat) (h : Heap) (es : List Event)
+    (live : p ≤ c.len) (cap : n ≤ d.len) : ∃ r, Scan b c d p n h es r :=
+  totalWith width b c d p n h es live cap
 
 #print axioms lookup
 #print axioms total

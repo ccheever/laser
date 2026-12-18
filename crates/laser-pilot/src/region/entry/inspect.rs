@@ -149,7 +149,7 @@ fn row(text: &str, line: usize, pc: usize, labels: &Labels) -> Result<Row> {
         (
             "add" | "sub" | "adds" | "subs" | "cmp" | "ccmp" | "csel" | "csneg" | "cset" | "cinc"
             | "mov" | "movz" | "movk" | "movn" | "and" | "orr" | "eor" | "bic" | "lsr" | "lsl"
-            | "clz" | "ldp" | "stp" | "ldr" | "str" | "ldur" | "stur" | "dup" | "ins" | "fmov"
+            | "clz" | "ldp" | "stp" | "ldr" | "ldrb" | "str" | "ldur" | "stur" | "dup" | "ins" | "fmov"
             | "addp" | "addv" | "trn1" | "trn2" | "tbl" | "uaddlp" | "cmhi" | "cmhs",
             _,
         ) => {

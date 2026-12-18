@@ -697,6 +697,8 @@ example : run (fun p => if p=4096 then some 2 else if p=8196 then some 4 else no
         .replace("a:u32", "a:i32")
         .replace("10000*a", "10000*as_u32(a)");
     assert!(export(&t, &unsupported, 7, false).contains("expected u32, u64 or u32 views"));
+    let byte_input = source.replace("x:Slice[u32]", "x:Slice[u8]").replace("x[0]", "as_u32(x[0])");
+    assert!(export(&t, &byte_input, 7, false).contains("unsupported portable parameter"));
 }
 
 #[test]

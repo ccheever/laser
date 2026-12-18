@@ -31,6 +31,7 @@ def Frame.permits (f : Frame) : Action → Bool
 
 def Frame.allow (f : Frame) : Option Op → Bool
   | some (.act a) => f.permits a
+  | some (.loadByte d _ _) => f.scalar d
   | some (.storePost _ a _) => f.scalar a
   | some _ => true
   | none => false
@@ -91,7 +92,7 @@ theorem Frame.permittedStep {a : Op} (ok : f.allow (some a) = true)
   case indirect =>
     obtain ⟨_,_,_,rfl⟩ := h
     exact ⟨fun _ _ => rfl,fun _ _ => rfl,fun _ => rfl⟩
-  case ret | storePost | output64 | pairStore | pairStoreW => contradiction
+  case ret | loadByte | storePost | output64 | pairStore | pairStoreW => contradiction
   all_goals obtain ⟨_,rfl⟩ := h; exact ⟨fun _ _ => rfl,fun _ _ => rfl,fun _ => rfl⟩
 
 theorem Frame.permission {a : Op} (check : f.check ws = true)

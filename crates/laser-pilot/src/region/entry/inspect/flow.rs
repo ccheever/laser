@@ -12,13 +12,20 @@ use laser_syntax::ParamMode;
 use std::collections::VecDeque;
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
+enum Root {
+    Bytes,
+    Words,
+    Edit,
+}
+
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
 enum Val {
     Unset,
     Data,
     Zero,
     Range(u32, u32),
     Clz(usize, usize),
-    View(usize, bool),
+    View(usize, Root),
     Out(u32),
     Bounded(Index),
     Code(usize),
@@ -71,7 +78,12 @@ struct State {
 // @ref LLP 0049.019.004#carry-a-prefix-through-an-edit — companion
 // sources obey the same public signature and physical slot bound.
 pub fn check_source_abi(m: &IrModule, name: &str) -> Result<()> {
-    State::initial(m, name).map(drop)
+    let state = State::initial(m, name)?;
+    // The portable entry quotation still has word-addressed views.
+    if state.g.iter().any(|v| matches!(v, View(_, Root::Bytes))) {
+        return Err("unsupported portable parameter".into());
+    }
+    Ok(())
 }
 
 impl State {
@@ -109,23 +121,20 @@ impl State {
                     g[i] = Data;
                     dirty |= 1 << i;
                 }
-                (
-                    Ty::Slice {
-                        elem: ScalarTy::U32,
-                        writable,
-                    },
-                    mode,
-                ) if matches!(
-                    (writable, mode),
-                    (true, ParamMode::InOut) | (false, ParamMode::In)
-                ) =>
-                {
-                    g[i] = View(i, writable);
+                // @ref LLP 0049.017.010.001#byte-inputs-and-register-schedules
+                (Ty::Slice { elem, writable }, mode) => {
+                    let kind = match (elem, writable, mode) {
+                        (ScalarTy::U8, false, ParamMode::In) => Root::Bytes,
+                        (ScalarTy::U32, false, ParamMode::In) => Root::Words,
+                        (ScalarTy::U32, true, ParamMode::InOut) => Root::Edit,
+                        _ => return Err("expected byte inputs or u32 views".into()),
+                    };
+                    g[i] = View(i, kind);
                     i += 1;
                     g[i] = Data;
                     dirty |= 1 << i;
                 }
-                _ => return Err("expected u32, u64 or u32 views".into()),
+                _ => return Err("expected u32, u64 or u32 views, or immutable u8 inputs".into()),
             }
             i += 1;
             if i >= 8 {
@@ -259,8 +268,14 @@ impl Step<'_> {
             self.data(i)?;
         }
         let root = match base {
-            View(root, write) => {
-                if !m.load && !write {
+            View(root, kind) => {
+                if kind == Root::Bytes && self.state.stored {
+                    return Err("byte read after result publication".into());
+                }
+                if (kind == Root::Bytes) != (m.bytes == 1) {
+                    return Err(format!("access width disagrees with view at x{root}"));
+                }
+                if !m.load && kind != Root::Edit {
                     return Err(format!(
                         "store via x{} through read-only root x{root}",
                         m.base

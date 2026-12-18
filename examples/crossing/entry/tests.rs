@@ -256,3 +256,67 @@ fn word_width_does_not_change_storage_authority() {
         "{out:?}"
     );
 }
+
+// @ref LLP 0049.017.010.001#byte-inputs-and-register-schedules
+#[test]
+fn indexed_byte_inputs_keep_their_width_and_root() {
+    if !ready() {
+        return;
+    }
+    let t = Trial::new("byte-inputs");
+    let spec = include_str!("../resume/modules/cursor/walk.lsrk");
+    let code = include_str!("../resume/modules/cursor/walk.lsrm");
+    t.write("walk.lsrk", spec);
+    let ask = |body: &str, ok| {
+        t.write("entry.lsrm", body);
+        t.run(
+            LASER,
+            &["query", "entry", "walk.lsrk", "entry.lsrm", "--json"],
+            ok,
+        )
+    };
+    let report = ask(code, true);
+    for expected in [
+        r#""selectable":false"#,
+        r#""proved":false"#,
+        r#""root":0,"store":false,"bytes":1,"base":0,"index":9,"scale":1"#,
+        r#""root":4,"store":false,"bytes":1,"base":4,"index":13,"scale":1"#,
+    ] {
+        assert!(report.contains(expected), "{report}");
+    }
+    let load = "ldrb w13,[code,x9]";
+    for (from, to, reason) in [
+        (
+            "str x10,[out]",
+            "str x10,[out]\n\t\tmov w9,#0\n\t\tldrb w13,[code,x9]",
+            "byte read after result publication",
+        ),
+        (load, "ldr w13,[code,x9,lsl #2]", "width disagrees"),
+        (load, "ldrb w13,[pcs,x9]", "width disagrees"),
+        (load, "ldrb w13,[code,w9,uxtw]", "unsupported entry word"),
+        ("mov w9,#0", "mov x9,x1", "unspecified upper bits"),
+    ] {
+        let err = ask(&code.replace(from, to), false);
+        assert!(err.contains(reason), "{err}");
+    }
+    let copied = code.replace(load, &format!("mov x14,code\n\t\t{load}"));
+    let report = ask(&copied.replace(load, "ldrb w13,[x14,x9]"), true);
+    assert!(report.contains(r#""root":0,"store":false,"bytes":1,"base":14"#));
+    ask(&copied.replace(load, "ldr w13,[x14]"), false);
+    t.write("entry.lsrm", code);
+    let err = t.run(
+        LASER,
+        &[
+            "query",
+            "entry",
+            "walk.lsrk",
+            "entry.lsrm",
+            "--proof-input",
+            "--with-source",
+        ],
+        false,
+    );
+    assert!(err.contains("unsupported portable parameter"), "{err}");
+    t.write("deposit.lsrk", spec);
+    select(&t, code, "offline", &[], false);
+}

@@ -175,6 +175,12 @@ pub(super) fn decode(pc: usize, w: u32) -> Result<Op> {
             bytes,
         }))
     };
+    // @ref LLP 0049.017.010.001#byte-inputs-and-register-schedules
+    // LDRB Wt,[Xn,Xm]. Only the unshifted X spelling. No UXTW,
+    // register 31, signed extension, immediate or post-index forms.
+    if w & 0xffe0fc00 == 0x38606800 && d < 18 && a < 18 && b < 18 {
+        return mem(1, false, false, 0, Some(b), false);
+    }
     for (size, pair, plain, unscaled, vector) in [
         (4, 0x29000000, 0xb9000000, 0xb8000000, false),
         (8, 0xa9000000, 0xf9000000, 0xf8000000, false),

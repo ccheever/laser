@@ -47,7 +47,7 @@ theorem progress (edge : forward rank pc a = true)
   cases a <;> simp only [forward,Bool.and_eq_true,decide_eq_true_eq,beq_iff_eq] at edge
     <;> simp only [next,Option.map_eq_some_iff,Option.bind_eq_bind,
       Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq,Prod.mk.injEq] at step
-  case ret | storePost | output64 | pairStore | pairStoreW => contradiction
+  case ret | loadByte | storePost | output64 | pairStore | pairStoreW => contradiction
   case indirect => rw [edge]; exact Nat.zero_le _
   case act => obtain ⟨_,_,rfl,_⟩ := step; exact edge
   case jump => rw [← step.1]; exact edge

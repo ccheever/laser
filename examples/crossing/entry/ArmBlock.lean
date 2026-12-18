@@ -81,6 +81,9 @@ inductive Op where
   | branch (cond : Cond) (to : Nat)
   | zero (r to : Nat)
   | nonzero (r to : Nat)
+  -- @ref LLP 0049.017.010.001#byte-inputs-and-register-schedules
+  -- A byte read requires its own range witness in the caller's model.
+  | loadByte (d a index : Nat)
   | storePost (d a : Nat) (off : Addr)
   | output64 (d a : Nat) (off : Addr)
   | pairStoreW (d e a : Nat) (off : Addr)
@@ -144,6 +147,7 @@ private def scalarOp (w d a b c imm v u : Nat) : Option Op := do
   if width &&& 0x7f800000 == 0x11000000 then return .act (.add (decide wide) d a off)
   if width &&& 0x7f800000 == 0x51000000 then return .act (.sub (decide wide) d a off)
   guard (b < 18)
+  if v == 0x38606800 then return .loadByte d a b
   if v == 0xb8607800 then return .act (.load d a (.index b 2))
   if v == 0x1ac02400 then return .act (.shr d a b)
   if width &&& 0x7fe00c00 == 0x1a800000 then
@@ -395,7 +399,7 @@ def next (e : Env) (pc : Nat) (s : State) : Op → Option (Nat × State)
   | .branch c d => some (if s.f.test c then d else pc+1,s)
   | .zero a d => some (if s.low a == 0 then d else pc+1,s)
   | .nonzero a d => some (if s.low a = 0 then pc+1 else d,s)
-  | .storePost .. | .output64 .. | .pairStoreW .. | .pairStore .. => none
+  | .loadByte .. | .storePost .. | .output64 .. | .pairStoreW .. | .pairStore .. => none
   | .indirect a => do
     let off := X (s.r a + 18446744073709551616 - e.origin)
     guard (off%4 == 0)

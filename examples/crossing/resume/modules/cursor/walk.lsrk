@@ -1,0 +1,20 @@
+// @ref LLP 0049.017.010.001#byte-inputs-and-register-schedules
+@export_abi
+pub fn walk(code: Slice[u8], edit pcs: Slice[u32], widths: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	if widths.len!=256: return 4294967296
+	var stop=code.len
+	if pcs.len<stop: stop=pcs.len
+	var pc:u32=0
+	var saved:u64=4294967296
+	for i in 0..<stop:
+		if pc>=code.len: return saved
+		let left=code.len-pc
+		let n=as_u32(widths[as_u32(code[pc])])
+		if n==0 or n>left: return 4294967296
+		pcs[i]=pc
+		saved=as_u64(pc)
+		pc=pc+%n
+	if pc==code.len: return saved
+	return 4294967296
