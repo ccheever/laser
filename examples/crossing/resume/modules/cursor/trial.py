@@ -23,18 +23,20 @@ def schedules(w):
     source = (HERE/"walk.lsrm").read_text()
     move = "\t\tmov w10,w9\n"
     diff = "\t\tsub remain,len,w9\n"
-    queries = {}
-    for early, saved, wide in [*product(range(2), repeat=3), (0,0,2)]:
-        name = f"k{early}{saved}{wide}" if wide != 2 else "joined"
+    bodies = {}
+    for early, saved, wide in product(range(2), repeat=3):
         body = source
         if early:
             body = replace(replace(body, diff, ""), move, diff+move)
         if saved:
             body = replace(body, "[code,x9]", "[code,x10]")
-        if name == 'joined':
-            body = (HERE/'joined.lsrm').read_text()
-        elif wide:
+        if wide:
             body = replace(body, "add w9,w9,w13", "add x9,x9,x13")
+        bodies[f"k{early}{saved}{wide}"] = body
+    for name in ("joined","capacity"):
+        bodies[name] = (HERE/(name+".lsrm")).read_text()
+    queries = {}
+    for name, body in bodies.items():
         path = w/(name+".lsrm")
         path.write_text(body)
         query = [LASER, "query", "entry", w/"walk.lsrk", path, "--symbol-prefix", name+"_", "--json"]
@@ -43,7 +45,7 @@ def schedules(w):
                 not image["proved"] and image["alignment"] == 32 and
                 image["clobbers"] == ["x0","x2","x9","x10","x11","x13","x14","nzcv"], name)
         queries[name] = query, image
-    require(len({tuple(img["words"]) for _,img in queries.values()}) == 9, "duplicate plan")
+    require(len({tuple(img["words"]) for _,img in queries.values()}) == len(bodies), "duplicate plan")
     return queries
 
 
@@ -78,7 +80,6 @@ def link(w, queries, index):
                     *["-Clink-arg="+str(f) for f in objects]],cwd=w,check=True)
     exe = d/"compare"
     shutil.copy(w/"target/release/compare", exe)
-    return d, exe
 
 
 def verify(w, queries, d, exe, index):
@@ -96,8 +97,10 @@ def verify(w, queries, d, exe, index):
             f.seek(linked["linked"]["file_offset"])
             actual = [int.from_bytes(f.read(4),"little") for _ in image["words"]]
         require(actual == image["words"], name)
-        bits = "0001" if name == "joined" else name[1:]+"0"
-        flags = ",".join("true" if bit=="1" else "false" for bit in bits)
+        if name.startswith("k"):
+            flags = ",".join("true" if bit=="1" else "false" for bit in name[1:]) + ",.cursor"
+        else:
+            flags = "false,false,false,."+name
         lines.append(f"theorem {name} : matchesPlan {linked['words']} ⟨{flags}⟩ := by")
         lines.append("  unfold matchesPlan")
         lines.append("  exact ⟨by rfl,by rfl,by decide +kernel⟩")
@@ -156,13 +159,19 @@ def setup(w, trial):
                     "-Copt-level=3","-Cpanic=abort","matched.rs"],cwd=w,check=True)
 
 
-def exercise(w, trial, queries, index):
-    d,exe = link(w, queries, index)
+def exercise(w, trial, queries, index, repeat=False):
+    d = w/("run"+str(index))
+    if not repeat:
+        link(w, queries, index)
+    exe = d/"compare"
     verify(w, queries, d, exe, index)
     apps = [trial/"mini-react-runtime.ibc",trial/"sloppy-react-dashboard.ibc"]
-    with (d/"samples.csv").open("w") as out, (d/"time.txt").open("w") as log:
+    samples = d/("repeat.csv" if repeat else "samples.csv")
+    timing = d/("repeat.txt" if repeat else "time.txt")
+    with samples.open("w") as out, timing.open("w") as log:
         subprocess.run(["/usr/bin/time","-l",exe,*apps],cwd=d,stdout=out,stderr=log,check=True)
-    print((d/"time.txt").read_text().split("page reclaims")[0],flush=True)
+    print(timing.read_text().split("page reclaims")[0],flush=True)
+    summarize(samples)
 
 
 def cursor(w, trial):
@@ -173,25 +182,58 @@ def cursor(w, trial):
     queries = schedules(w)
     for index in range(4):
         exercise(w,trial,queries,index)
-        summarize(w/('run'+str(index))/'samples.csv')
+    # Fresh paired samples in reverse placement order, with the same binaries.
+    for index in reversed(range(4)):
+        exercise(w,trial,queries,index,repeat=True)
+    archive(w)
 
-def summarize(path):
-    """Ratios within one linked image. Do not pool placements or average fixtures."""
-    rng = random.Random(176)
+
+def samples(path, *, legacy=False):
     data = {}
     with path.open() as f:
         for group, r, arm, ns in csv.reader(f):
             xs = data.setdefault(group,{}).setdefault(arm,{})
             require(int(r) not in xs, "duplicate observation")
             xs[int(r)] = float(ns)
-    require(len(data)==4, "incomplete fixture set")
+    expected = {f"k{n:03b}_walk" for n in range(8)}
+    expected.update(("joined_walk","matched_walk","portable_walk","limit_abi",
+                     "limited","advancing","typed"))
+    if not legacy:
+        expected.add("capacity_walk")
+    require(set(data)=={f"{name}-{mode}" for name in ("mini-react-runtime","sloppy-react-dashboard")
+                       for mode in ("full","half")}, "incomplete fixture set")
     for group, arms in data.items():
-        require(len(arms)==15 and all(sorted(xs)==list(range(1,17)) for xs in arms.values()),
+        require(set(arms)==expected and all(sorted(xs)==list(range(1,17)) for xs in arms.values()),
                 "incomplete pairs")
+    return data
+
+
+def archive(w):
+    """One row per paired observation, with the original ns precision."""
+    with (w/"capacity.csv").open("w") as out:
+        writer = csv.writer(out,lineterminator="\n")
+        header = None
+        for series in ("samples","repeat"):
+            for i in range(4):
+                for group, arms in samples(w/f"run{i}"/(series+".csv")).items():
+                    if not header:
+                        header = sorted(arms)
+                        writer.writerow(["series","image","batch","round",*header])
+                    for r in range(1,17):
+                        writer.writerow([series,i,group,r,*[f"{arms[k][r]:.4f}" for k in header]])
+
+
+def summarize(path, *, legacy=False):
+    """Ratios within one linked image. Do not pool placements or average fixtures."""
+    rng = random.Random(176)
+    for group, arms in samples(path,legacy=legacy).items():
         print(group, " ".join(f"{k}={median(xs.values()):.1f}" for k,xs in sorted(arms.items())))
         plans = [k for k in sorted(arms) if k.startswith("k") or k=="joined_walk"]
         pairs = [(k,"matched_walk") for k in plans]
         pairs.extend(("joined_walk",k) for k in ["k000_walk","limit_abi","limited","portable_walk","advancing"])
+        if "capacity_walk" in arms:
+            pairs.extend(("capacity_walk",k) for k in
+                         ["matched_walk","k000_walk","joined_walk","limit_abi","limited","portable_walk","advancing"])
         for a,b in pairs:
             xs = [arms[a][i]/arms[b][i] for i in range(1,17)]
             dist = sorted(median(rng.choices(xs,k=16)) for _ in range(5000))

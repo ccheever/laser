@@ -167,19 +167,23 @@ argument. [walk.lsrm](cursor/walk.lsrm) names the physical registers
 and gives two indexed byte reads. The inspector reports their roots,
 widths and index registers. It does not establish bounds or authorize
 selection. [joined.lsrm](cursor/joined.lsrm) changes the loop exit
-to use one conditional back edge.
+to use one conditional back edge. [capacity.lsrm](cursor/capacity.lsrm)
+tests the remaining trip count before branching on the cursor.
 
 [trial.py](cursor/trial.py) varies three independent choices in the
 first file. From left to right the bits in `k101` indicate an early
 subtraction, indexing through the saved copy, and an X-register sum.
-A zero keeps the original choice. Only the authored procedure and its
-eight combinations and the joined loop are in scope. The machine
-implementations use no generated C in their loop bodies.
+A zero keeps the original choice. The eight combinations include
+the original. The joined and capacity-first loops are two additional
+handwritten K alternatives. All ten keep the same portable K source.
 
 Each `runN` contains the linked executable, its disassembly, a JSON
 record per schedule, a refused mismatch, `Plans.lean`, `positions.csv`,
-`samples.csv` and `time.txt`. The driver checks the actual entry offsets
-and prints paired ratios for each placement. The compiler build, Lean
+`samples.csv` and `time.txt`. The driver rechecks each executable
+in reverse order and records `repeat.csv` and `repeat.txt`. The
+top-level [capacity.csv](data/capacity.csv) collects the original ns
+values with one row per paired round. The driver checks the actual
+entry offsets and prints paired ratios for each placement. The compiler build, Lean
 and the differential tests run outside the measured inner loop.
 
 [model.py](cursor/model.py) reuses the generic Arm64 declarations
@@ -195,4 +199,5 @@ for each linked image. [Controls](cursor/Controls.lean) checks why
 adjacent views and a stale snapshot matter.
 
 See [the assessment](../../../../llp/0049.017.010.001-published-storage.rfc.md#linked-byte-results)
-for assumptions, costs and the scope of the comparison.
+for assumptions and costs, and [the frozen follow-up](../../../../llp/0049.017.010.001-published-storage.rfc.md#testing-capacity-first)
+for the branch order comparison.

@@ -11,7 +11,7 @@ theorem runs (ok : matchesPlan ws a) (sizeT : t.len = 256)
     (path : ScanWith (table b t) b c d p n h es r)
     (mem : MemoryAt c d t e h b) (st : Loop c d t e s p n)
     (count : n ≤ p) (cap : n ≤ d.len) (saved : p = c.len → s.r 10 = last d n h) :
-    Result ws c d t e (resumePC c d p n) s es r := by
+    Result ws c d t e (resumePC a c d p n) s es r := by
   induction path generalizing e s with
   | @done n h es =>
     simp only [resumePC,ite_true]
@@ -71,8 +71,8 @@ theorem beginWalk (ok : matchesPlan ws a) (mem : MemoryAt c d t e h b)
   have start : next e 0 s (.act (.cmp 5 (.imm 256))) = some (1,z) := by
     have eq : W 256 = 256 := rfl
     simp [next,exec,Operand.get,State.low,input.count,eq,z]
-  have guard : next e 1 z (.branch .ne 19) =
-      some ((if t.len = 256 then 2 else 19),z) := by
+  have guard : next e 1 z (.branch .ne a.bad) =
+      some ((if t.len = 256 then 2 else a.bad),z) := by
     by_cases same : t.len = 256 <;> simp [next,z,State.flags,Flags.test,compare32,same]
   refine step (instruction ok 0) start ?_
   refine step (instruction ok 1) guard ?_
@@ -89,8 +89,8 @@ theorem beginWalk (ok : matchesPlan ws a) (mem : MemoryAt c d t e h b)
       · simp [next,exec,y,v,z,State.flags,Flags.test,compare32,small,clip,
           input.cap,Nat.min_eq_right (Nat.le_of_not_ge small)]
     have short : min c.len d.len < limit := Nat.lt_of_le_of_lt (Nat.min_le_left _ _) mem.code.1
-    have test : next e 4 v (.zero 11 19) =
-        some ((if min c.len d.len = 0 then 19 else 5),v) := by
+    have test : next e 4 v (.zero 11 a.bad) =
+        some ((if min c.len d.len = 0 then a.bad else 5),v) := by
       have left : v.low 11 = min c.len d.len := low short
       simp [next,left]
     refine step (instruction ok 2) cmp ?_
