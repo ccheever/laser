@@ -1,5 +1,6 @@
 -- @ref LLP 0049.019.007#trail-caller
 import BridgeCalls
+import Forward
 namespace Trail.Feed.Charge
 open ArmBlock ArmBlock.Link Laser.Portable
 set_option maxRecDepth 8192
@@ -28,7 +29,7 @@ theorem through {a : Views} {e : Env} {s : State} {base n : Nat} {area : Area}
       run (publishedEnv e w i j (e.output+8)).read (3*j+5)
         (initial a2.regs.r reader.source.params 0) reader.source.body =
         .value (Fare.total xs j) ∧
-      (∃ u, Leaf area writer a1 u ∧ needsCount (pack i j) u.regs = true ∧
+      (∃ u, Leaf area writer a1 u ∧ delivery.test (pack i j) u.regs = true ∧
         u.mem = (publishedEnv e w i j (e.output+8)).read ∧
         u.regs.r 30 = returnPc caller.origin caller.ops ∧ u.regs.r 0 = 0 ∧
         Link.resume base caller.ops u = some a2 ∧ a2.mem = u.mem ∧
@@ -42,7 +43,7 @@ theorem through {a : Views} {e : Env} {s : State} {base n : Nat} {area : Area}
     (∃ xs, Fare.prefixAt (Edit.replay e w).read a.ptr j xs ∧ price = Fare.total xs j) ∧
     stored a e w i j (e.output+8) price ∧
     Reusable a (receipt e w i j (e.output+8) price) e.output j
-  have step := bridge entry count frame aligned ptr out slot room data outArea valid
+  have step := bridge handoff entry count frame aligned ptr out slot room data outArea valid
   suffices h : ∀ r, args a e r → W (r.r 4) = n →
       ∃ i j b w price, i < 4294967296 ∧ j < 4294967296 ∧
         agrees delivery e r b w (pack i j) ∧ (∀ p x, (p,x) ∈ w → area p) ∧

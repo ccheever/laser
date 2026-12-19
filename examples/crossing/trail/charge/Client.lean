@@ -82,11 +82,12 @@ theorem billed :
 -- Mutate just the source half of the handoff. Using the number of
 -- consumed edges (5) as live length (3) would fail the second call.
 def high := caller.ops.set 5 (.load 2 5 4)
-theorem wrongHalf : ¬ Supplies false high := by
+theorem wrongHalf : ¬ Supplies cell high := by
   intro supply
   obtain ⟨a,entered,_,_,_,_,_,post⟩ :=
     supply startRegs 16384 caller.origin env.read (by decide) (by decide) (by decide) (by decide)
-  obtain ⟨b,resume,_,_,count,_⟩ := post startRegs fareEnv.read 3 rfl
+  obtain ⟨b,resume,_,_,count,_⟩ := (post startRegs).2 fareEnv.read 3
+    (by rw [(post startRegs).1]; rfl)
   have wrong : ((Link.enter 16384 caller.origin high ⟨startRegs,env.read,16384+16,none⟩).bind
       (fun c => Link.resume 16384 high
         (c.back (writer.frame.bank c.regs startRegs) fareEnv.read))).map
@@ -99,20 +100,22 @@ theorem wrongHalf : ¬ Supplies false high := by
 
 -- Caller inputs agree with one another only when the writer proof
 -- is used. A register contract cannot substitute for a memory one.
-theorem otherChannel : ¬ Supplies (!fromRegister) caller.ops := by
+def other := if selected.read startRegs 3 = 3 then register 6 else cell
+theorem otherChannel : ¬ Supplies other caller.ops := by
   intro supply
   obtain ⟨a,entered,_,_,_,_,_,post⟩ :=
     supply startRegs 16384 caller.origin env.read (by decide) (by decide) (by decide) (by decide)
-  obtain ⟨b,resume,_,_,count,_⟩ := post startRegs fareEnv.read 3 rfl
+  obtain ⟨b,resume,_,_,count,_⟩ := (post startRegs).2 fareEnv.read 3
+    (by rw [(post startRegs).1]; rfl)
   have actual : ((Link.enter 16384 caller.origin caller.ops ⟨startRegs,env.read,16384+16,none⟩).bind
       (fun c => Link.resume 16384 caller.ops
         (c.back (writer.frame.bank c.regs startRegs) fareEnv.read))).map
-          (fun cpu => W (cpu.regs.r 2)) = some (valueFrom fromRegister startRegs 3) := rfl
+          (fun cpu => W (cpu.regs.r 2)) = some (selected.read startRegs 3) := rfl
   rw [entered] at actual
   change (Link.resume 16384 caller.ops
     (a.back (writer.frame.bank a.regs startRegs) fareEnv.read)).map (fun cpu => W (cpu.regs.r 2)) = _ at actual
   rw [resume] at actual
-  have different : valueFrom fromRegister startRegs 3 ≠ valueFrom (!fromRegister) startRegs 3 :=
+  have different : selected.read startRegs 3 ≠ other.read startRegs 3 :=
     by decide +kernel
   exact different ((Option.some.inj actual).symm.trans count)
 

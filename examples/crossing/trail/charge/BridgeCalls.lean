@@ -1,5 +1,5 @@
 -- @ref LLP 0049.019.007#trail-caller
-import Forward
+import Transport
 import Again
 namespace Trail.Feed.Charge
 open ArmBlock ArmBlock.Link Laser.Portable
@@ -34,7 +34,7 @@ def Reads (a : Views) (e : Env) (w : Writes) (i j price : Nat) :=
 
 -- Neither the caller nor its return convention depends on the
 -- algorithm's choice between a valid result and an error receipt.
-theorem bridge {a : Views} {e : Env} {s : State} {base n : Nat} {area : Area}
+theorem bridge (via : Handoff) {a : Views} {e : Env} {s : State} {base n : Nat} {area : Area}
     (entry : args a e s) (count : W (s.r 4) = n)
     (frame : ReturnLink s) (aligned : base%16 = 0)
     (ptr : a.ptr < 18446744073709551616)
@@ -46,18 +46,18 @@ theorem bridge {a : Views} {e : Env} {s : State} {base n : Nat} {area : Area}
     (postcondition : Nat → Nat → Nat → Writes → Nat → Prop)
     (plan : ∀ r, args a e r → W (r.r 4) = n →
       ∃ i j b w price, i < 4294967296 ∧ j < 4294967296 ∧
-        agrees delivery e r b w (pack i j) ∧ (∀ p x, (p,x) ∈ w → area p) ∧
+        agrees via.exits e r b w (pack i j) ∧ (∀ p x, (p,x) ∈ w → area p) ∧
         postcondition i j b w price ∧ Reads a e w i j price) :
     ∃ (i j b : Nat) (w : Writes) (price : Nat) (a1 a2 t : Cpu),
       postcondition i j b w price ∧
       Link.enter base caller.origin caller.ops ⟨s,e.read,base+16,none⟩ = some a1 ∧
       args a e a1.regs ∧ W (a1.regs.r 4) = n ∧
-      agrees delivery e a1.regs b w (pack i j) ∧
+      agrees via.exits e a1.regs b w (pack i j) ∧
       uses a (publishedEnv e w i j (e.output+8)).read e.output (e.output+8) a2.regs ∧
       run (publishedEnv e w i j (e.output+8)).read (3*j+5)
         (initial a2.regs.r reader.source.params 0) reader.source.body =
         .value price ∧
-      (∃ u, Leaf area writer a1 u ∧ needsCount (pack i j) u.regs = true ∧
+      (∃ u, Leaf area writer a1 u ∧ via.carrier.test (pack i j) u.regs = true ∧
         u.mem = (publishedEnv e w i j (e.output+8)).read ∧
         u.regs.r 30 = returnPc caller.origin caller.ops ∧ u.regs.r 0 = 0 ∧
         Link.resume base caller.ops u = some a2 ∧ a2.mem = u.mem ∧
@@ -66,7 +66,7 @@ theorem bridge {a : Views} {e : Env} {s : State} {base n : Nat} {area : Area}
       t.mem = receipt e w i j (e.output+8) price ∧
       (∀ p x, t.mem p = some x → area p) := by
   obtain ⟨a1,pre,align,unchanged,link,pass,low,resumeArgs⟩ :=
-    supplied s base caller.origin e.read aligned (by rw [entry.2.2.2.2.1]; exact ptr)
+    via.arrival s base caller.origin e.read aligned (by rw [entry.2.2.2.2.1]; exact ptr)
       (by rw [entry.2.1]; exact slot.align) (by rw [entry.2.1]; exact out)
   have ok := pass a e entry
   obtain ⟨i,j,b,w,price,hi,lo,both,edits,done,read⟩ :=
@@ -83,17 +83,13 @@ theorem bridge {a : Views} {e : Env} {s : State} {base n : Nat} {area : Area}
     exact proof
   have cell : m.read e.output = some j := (published (Edit.replay e w) i j hi lo).1
   have small : W j = j := Nat.mod_eq_of_lt lo
+  have returnedBank := resumeArgs u
+  rw [kept.bank_eq] at returnedBank
+  obtain ⟨baseKept,arrive⟩ := returnedBank
   obtain ⟨a2,post,p,c,num,q,clear,fp,lr,sp,free,readMem⟩ :=
-    resumeArgs u m.read j (by rw [entry.2.1,small]; exact cell)
-  rw [kept.bank_eq] at post
-  have suppliedCount : W (a2.regs.r 2) = j := by
-    have packed : W (pack i j) = j := (unpack i j hi lo).1
-    rw [num]
-    change needsCount (pack i j) u = true at packet
-    cases via : fromRegister
-    · simp [valueFrom,small]
-    · simp [needsCount,via,packed] at packet
-      simp [valueFrom,packet]
+    arrive m.read j (by rw [baseKept,entry.2.1,small]; exact cell)
+  have suppliedCount : W (a2.regs.r 2) = j :=
+    num.trans (via.arrived packet (unpack i j hi lo).1)
   have usesReader : uses a m.read e.output (e.output+8) a2.regs :=
     ⟨clear,p.trans entry.2.2.2.2.1,c.trans entry.2.2.2.2.2,
       by rw [suppliedCount]; exact cell,by rw [q,entry.2.1]⟩
@@ -117,6 +113,7 @@ theorem bridge {a : Views} {e : Env} {s : State} {base n : Nat} {area : Area}
     · exact target.symm ▸ outArea.2.2
     · exact permittedAfter p x (by simpa [receipt,update,target] using hit)
   have returned := (kept.1 30 (by decide +kernel)).trans link
+  rw [via.checked] at packet
   refine ⟨i,j,b,w,price,a1,a2,a2.back u2 (receipt e w i j (e.output+8) price),
     done,pre,ok,by rw [low]; exact count,writerAgreement,usesReader,portable,
     ⟨a1.back u m.read,call,packet,rfl,returned,status,post,readMem,suppliedCount,tail⟩,

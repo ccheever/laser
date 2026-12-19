@@ -170,8 +170,8 @@ permission and no score to the frozen author.
 
 After `entries.sh`, point `current` at the directory with
 `laser` and `laser-lean-check` from a281de46c or a compatible
-later build. Keep `t` from the locked submissions. These four
-commands use distinct fresh subdirectories in `t`.
+later build. Keep `t` from the locked submissions. Each command needs a fresh
+`charge-<case>` subdirectory name under `t`.
 
 ```sh
 bash charge/replay.sh "$current" "$t" cell
@@ -189,7 +189,7 @@ The K inspector checks the linked instructions, including
 the two call destinations. The driver also requires the
 opposite declaration to fail against the same image.
 
-The last two runs clear w6 **only** after the writer has stored
+The last two runs above clear w6 **only** after the writer has stored
 the correct rejection result. The slot caller still works.
 The register caller passes the structural check. [Lean](charge/Refusal.lean)
 computes the wrong result on a capacity of three with four
@@ -206,3 +206,36 @@ The [native comparison](charge/compare.c) has six arms and
 an independent C model. Its last build instruments the driver
 only. See [the assessment](../../../llp/0049.019.007-linked-callers.rfc.md#trail-caller)
 for what the proofs cover and what remains open.
+
+### Replaying the handoff matrix
+
+Run the four cases above and these eight in the same directory.
+
+```sh
+for kind in next copy-cell copy-reg copy-next lost-cell lost-reg upper-reg one-cell
+do
+    bash charge/replay.sh "$current" "$t" "$kind" || exit 1
+done
+```
+
+Each run produces a separate linked image, `Image.lean`, per-module
+logs and the specific `Request.lean`. The route is the source of
+the low word. `next` reads x7. `copy-` moves the writer result
+into x7 and clears w6 on both paths. `lost-` clears the slot base
+only on rejection. `upper-` clears the upper half of x6 there and
+`one-` leaves 1 in w6. Each changed writer lives in the output
+directory. The original entries and their score stay fixed.
+
+Expect `next`, `copy-reg` and `clear-reg` to refuse delivery.
+Both `lost-` cases must refuse arrival. Each of those five builds
+requires a kernel-checked impossibility proof and checks the
+independent obligation. `Forward.log` in these directories is an
+intentional failed attempt to prove the impossible claim. The
+other seven run the native comparison twice.
+
+See the [decision](../../../llp/0049.017.011-composition-by-contract.rfc.md#trial-and-disposition)
+and [recorded output](data/handoff.txt.gz). Use
+`gzip -dc data/handoff.txt.gz` to read the logs, differences
+from the original fixtures and linked caller words. From the
+repository root, `shasum -a 256 -c examples/crossing/trail/data/handoff-freeze.txt`
+checks the files held fixed for the x7 proof.

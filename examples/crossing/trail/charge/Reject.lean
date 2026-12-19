@@ -1,5 +1,6 @@
 -- @ref LLP 0049.019.007#trail-caller
 import BridgeCalls
+import Forward
 namespace Trail.Feed.Charge
 open ArmBlock ArmBlock.Link Laser.Portable
 set_option maxRecDepth 8192
@@ -23,7 +24,7 @@ theorem rejected {a : Views} {e : Env} {s : State} {base n : Nat} {area : Area}
       ∀ p, p ≠ e.output → p ≠ e.output+4 → p ≠ e.output+8 → t.mem p = e.read p := by
   let failure := fun i j (_ : Nat) (w : Writes) price =>
     i = 4294967295 ∧ j = 4294967295 ∧ w = [] ∧ price = 4294967295
-  have step := bridge entry count frame aligned ptr out slot room data outArea failure
+  have step := bridge handoff entry count frame aligned ptr out slot room data outArea failure
   suffices h : ∀ r, args a e r → W (r.r 4) = n →
       ∃ i j b w price, i < 4294967296 ∧ j < 4294967296 ∧
         agrees delivery e r b w (pack i j) ∧ (∀ p x, (p,x) ∈ w → area p) ∧
