@@ -25,6 +25,16 @@ static U visits=0;
 #ifdef CHECK_SETTLE
 // @ref LLP 0049.017.011#checking-the-k-caller
 static U account[LIMIT+PAD];
+#ifdef CHECK_OUTER
+// @ref LLP 0049.017.011#following-the-outer-call
+static U outer[LIMIT+PAD];
+extern U scalar_settle(LaserSliceU32,LaserMutSliceU32,U,U,W *);
+extern U tuned_settle(LaserSliceU32,LaserMutSliceU32,U,U,W *);
+extern void paired(void);
+static U rust[2][LIMIT+PAD];
+extern U elm_settle(LaserSliceU32,LaserMutSliceU32,U,U,W *);
+extern U dirty_settle(LaserSliceU32,LaserMutSliceU32,U,U,W *);
+#endif
 #endif
 
 static Receipt reference(Read r,Edit t,U n) {
@@ -48,6 +58,10 @@ static void exercise(U c,U len,U used) {
     for(U a=0;a<ARMS;a++) memcpy(storage[a],values,(c+PAD)*sizeof(U));
 #ifdef CHECK_SETTLE
     memcpy(account,values,(c+PAD)*sizeof(U));
+#ifdef CHECK_OUTER
+    memcpy(outer,values,(c+PAD)*sizeof(U));
+    for(U i=0;i<2;i++) memcpy(rust[i],values,(c+PAD)*sizeof(U));
+#endif
 #endif
     for(U turn=0;turn<4;turn++) {
         for(U i=0;i<len+PAD;i++) original[i]=draw();
@@ -100,6 +114,22 @@ static void exercise(U c,U len,U used) {
         assert(got.lo==123 && got.result==expected && got.hi==456);
         assert(!memcmp(input,original,(len+PAD)*sizeof(U)));
         assert(!memcmp(account,values,(c+PAD)*sizeof(U)));
+#ifdef CHECK_OUTER
+        store=(LaserMutSliceU32){c?outer+left:NULL,c};
+        got.result=~expected;
+        assert(!(turn<2 ? dirty_settle : elm_settle)(batch,store,used,flag[turn],&got.result));
+        assert(got.lo==123 && got.result==expected && got.hi==456);
+        assert(!memcmp(input,original,(len+PAD)*sizeof(U)));
+        assert(!memcmp(outer,values,(c+PAD)*sizeof(U)));
+        for(U i=0;i<2;i++) {
+            store=(LaserMutSliceU32){c?rust[i]+left:NULL,c};
+            got.result=~expected;
+            assert(!(i?tuned_settle:scalar_settle)(batch,store,used,flag[turn],&got.result));
+            assert(got.lo==123 && got.result==expected && got.hi==456);
+            assert(!memcmp(input,original,(len+PAD)*sizeof(U)));
+            assert(!memcmp(rust[i],values,(c+PAD)*sizeof(U)));
+        }
+#endif
 #endif
         ++visits;
         used=(U)target.packet;
@@ -146,7 +176,13 @@ static void sequence(void) {
     puts("five visits passed for elm, rain, gale, gold and switched caller");
 }
 #endif
+#ifdef CHECK_OUTER
+int main(int argc,char **argv) {
+    if(argc==2 && !strcmp(argv[1],"paired")) { paired(); return 0; }
+    assert(argc==1);
+#else
 int main(void) {
+#endif
     for(U c=0;c<=8;c++) for(U n=0;n<=c+1;n++)
         for(U len=0;len<12;len++) exercise(c,len,n);
     for(U t=0;t<500;t++) {
@@ -173,6 +209,10 @@ int main(void) {
 #endif
 #ifdef CHECK_SETTLE
     printf("%u additional K settle visits with flags 0, 1, UINT32_MAX, 0\n",visits);
+#endif
+#ifdef CHECK_OUTER
+    printf("%u visits each, scalar and tuned inlined Rust\n",visits);
+    printf("%u linked K settle visits, including dirty upper halves on flags 0 and 1\n",visits);
 #endif
     printf("%u visits per arm, %u arms\n",visits,ARMS);
 }

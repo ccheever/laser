@@ -192,3 +192,39 @@ The fragment supplies input to a proof. To check a specific claim,
 also check the expected arguments, events, layout and results.
 For a complete example see [Trail](../trail/README.md#checking-the-k-caller).
 This inspection does not select a machine implementation.
+
+### Inspecting a machine caller and its helpers
+
+From this directory, use a current Laser build with LLVM on the path.
+The small example returns a record. The caller saves one field,
+reorders its arguments and tail-calls the provider to fill the other.
+
+```sh
+laser query entry pair.lsrk --compose client --providers choose \
+    --body client.lsrm --body choose.lsrm --json
+```
+
+Supply one body per reachable public `@export_abi` function, including
+the root. The private source helpers need no separate body. The
+inspector accepts at most 64 bodies. A nonlocal `bl name` calls a
+procedure and resumes at the next word. A nonlocal `b name` transfers
+control without a local continuation. Local labels take precedence.
+In the listing, `calls` gives the zero-based word index, target symbol
+and link bit. An unresolved branch has displacement zero. Never run
+the placeholder words.
+
+Add `--symbol-prefix elm_` to change the default `laser_` prefix and
+`--require-linked-entries IMAGE` to check one Darwin Arm64 executable.
+The inspector resolves each target from its symbol, checks aligned,
+disjoint ranges and compares the words at those addresses. A source
+digest, a digest of the quoted graph and, after linking, an image
+digest identify what was compared.
+
+The supported callers have direct control flow, including local back
+edges, and an acyclic graph of procedure calls. Each caller declares
+the scratch registers written locally or by callees. The inspection
+checks reachability, fallthrough and those declarations. It cannot
+establish that a loop ends, a frame is restored, the intended branch
+was taken or the fields contain the right values. Both `proved` and
+`selectable` stay false. The [Trail replay](../trail/README.md#following-the-outer-call)
+checks a concrete program separately in Lean.

@@ -8,6 +8,7 @@ pub fn choose(left:u32,right:u32)->u32:
   certify no_alloc
   return left-%right
 
+@export_abi
 pub fn client(a:u32,b:u32)->Pair:
   facets no_gc, fuel
   certify no_alloc

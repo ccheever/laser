@@ -406,7 +406,16 @@ fn standalone(file: &str) -> Result<(String, laser_ir::IrModule)> {
     Ok((spec, m))
 }
 
+mod graph;
+
 fn report(args: &[String], json: bool) -> Result<String> {
+    if let [file, flag, root, providers, leaves, rest @ ..] = args
+        && flag == "--compose"
+        && providers == "--providers"
+        && json
+    {
+        return graph::report(file, root, leaves, rest);
+    }
     // @ref LLP 0049.017.011#checking-the-k-caller
     // Return a module fragment so a client can reuse compiled semantics.
     if let [file, flag, root, providers, leaves, proof] = args

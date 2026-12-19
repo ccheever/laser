@@ -1,0 +1,7 @@
+machine arm64 choose abi align 16:
+	clobber x0,x3
+	entry:
+		sub w3,w0,w1
+		str w3,[x2]
+		mov w0,#0
+		ret

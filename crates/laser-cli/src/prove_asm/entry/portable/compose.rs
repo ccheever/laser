@@ -244,6 +244,14 @@ impl Graph<'_> {
 }
 
 pub(crate) fn program(m: &IrModule, root: &str, leaves: &str) -> Result<String> {
+    Ok(with_exports(m, root, leaves)?.0)
+}
+
+pub(crate) fn with_exports(
+    m: &IrModule,
+    root: &str,
+    leaves: &str,
+) -> Result<(String, BTreeSet<String>)> {
     let f = m
         .functions
         .iter()
@@ -280,7 +288,14 @@ pub(crate) fn program(m: &IrModule, root: &str, leaves: &str) -> Result<String> 
         key(&f.name)
     )
     .unwrap();
-    Ok(g.text)
+    let exports = g
+        .height
+        .keys()
+        .map(|id| m.func(*id))
+        .filter(|f| f.export_abi && f.is_pub)
+        .map(|f| f.name.clone())
+        .collect();
+    Ok((g.text, exports))
 }
 
 #[cfg(test)]

@@ -337,3 +337,39 @@ The new native K client runs as a separate comparison arm. The
 linked instruction checks cover two callers, two writers and one
 reader. The client selector and final packing are covered by the
 source proof and native tests. See the [claim and limits](../../../llp/0049.017.011-composition-by-contract.rfc.md#checking-the-k-caller).
+
+### Following the outer call
+
+After `compose/replay.sh`, leave `$t/outer` free. From this directory
+use the current compiler and the same Python environment. The
+comparison also needs rustc 1.99.1. Run the timing commands after the
+two links and their checks finish.
+
+```sh
+PATH="$t/venv/bin:$PATH" bash wrap/replay.sh "$current" "$t"
+for route in x6 x7; do
+    "$t/outer/$route/joint" paired > "$t/$route.csv"
+done
+python3 wrap/report.py "$t/x6.csv" "$t/x7.csv"
+gzip -dc data/outer.txt.gz
+```
+
+[The outer K procedure](wrap/settle.lsrm) branches, lends a private
+receipt to one of two callees, reads it and publishes the result.
+[The script](wrap/build.sh) asks for a [graph listing](../entry/README.md#inspecting-a-machine-caller-and-its-helpers)
+and links it for this experiment only. The x7 link also reverses the
+procedure order. Inspect `plan.json`, `linked.json`, `linked.txt` and
+`ImageData.lean` under each route. [The comparison](wrap/listing.py)
+checks the symbols, file bytes, disassembly and target of every
+external branch. [The proofs](wrap/Final.lean) relate the decoded
+outer words to the quoted source and the existing two provider proofs.
+[The controls](wrap/variants.py) change the source declarations only.
+None of the alternative programs is executed.
+
+Each timing measures two visits, with the second consuming the live
+count from the first. [The driver](wrap/paired.c) compares the linked
+K graph, ordinary native K, C calling the same two K helpers, C calling
+handwritten Arm64, and [two inlined Rust strategies](wrap/paired.rs).
+The report gives nanoseconds per pair and median paired time ratios.
+A ratio above one means the linked K graph took longer. See the
+[assessment and limits](../../../llp/0049.017.011-composition-by-contract.rfc.md#following-the-outer-call).

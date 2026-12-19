@@ -3,7 +3,7 @@
 //! Export the checked K body as data. No source strings, proof scripts,
 //! proposed answers or unchecked arithmetic shortcuts cross this boundary.
 mod compose;
-pub(super) use compose::program;
+pub(super) use compose::{program, with_exports};
 use laser_ir::{IrFunction, IrModule, IrStmt, PureExpr, ScalarTy, Ty};
 use laser_pilot::region::entry::inspect::Plan;
 use laser_syntax::{BinOp, ParamMode};

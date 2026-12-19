@@ -37,24 +37,25 @@ theorem through {a : Views} {e : Env} {s : State} {base n : Nat} {area : Area}
       Recorded caller linkedEntries base area ⟨s,e.read,base+16,none⟩ t [w,[]] ∧
       t.mem = receipt e w i j (e.output+8) (Fare.total xs j) ∧
       stored a e w i j (e.output+8) (Fare.total xs j) ∧
-      Reusable a t.mem e.output j ∧ (∀ p x, t.mem p = some x → area p) := by
+      -- @ref LLP 0049.017.011#following-the-outer-call
+      Wide.inside a.ptr a.cap w = true ∧ Reusable a t.mem e.output j ∧ (∀ p x, t.mem p = some x → area p) := by
   let valid := fun i j b w price =>
     i ≤ a.len ∧ b ≤ budget a 0 + 3 ∧ j ≤ a.cap ∧
     (∃ xs, Fare.prefixAt (Edit.replay e w).read a.ptr j xs ∧ price = Fare.total xs j) ∧
     stored a e w i j (e.output+8) price ∧
-    Reusable a (receipt e w i j (e.output+8) price) e.output j
+    Wide.inside a.ptr a.cap w = true ∧ Reusable a (receipt e w i j (e.output+8) price) e.output j
   have step := bridge handoff entry count frame aligned ptr out slot room data outArea valid
   suffices h : ∀ r, args a e r → W (r.r 4) = n →
       ∃ i j b w price, i < 4294967296 ∧ j < 4294967296 ∧
         agrees delivery e r b w (pack i j) ∧ (∀ p x, (p,x) ∈ w → area p) ∧
         valid i j b w price ∧ Reads a e w i j price by
-    obtain ⟨i,j,b,w,price,a1,a2,t,⟨le,cost,live,⟨xs,primed,rfl⟩,saved,ready⟩,
+    obtain ⟨i,j,b,w,price,a1,a2,t,⟨le,cost,live,⟨xs,primed,rfl⟩,saved,inside,ready⟩,
       pre,ok,num,agree,readerArgs,portable,leaf,exec,last,access⟩ := step h
     -- @ref LLP 0049.017.011#checking-the-consumer-once
     -- A checked projection need not be definitionally equal to the exit test.
     rw [← handoff.checked] at leaf
     exact ⟨i,j,b,w,xs,a1,a2,t,le,cost,pre,ok,num,live,agree,primed,readerArgs,portable,
-      leaf,exec,last,saved,by rw [last]; exact ready,access⟩
+      leaf,exec,last,saved,inside,by rw [last]; exact ready,access⟩
   intro r ok used
   obtain ⟨_,_,b,w,i,j,cost,le,both,inside,ready,consume⟩ :=
     Trail.Feed.pair delivery (n:=n) ok used slot loan second mem
@@ -68,7 +69,7 @@ theorem through {a : Views} {e : Env} {s : State} {base n : Nat} {area : Area}
   have cap := ready.2.1
   have live := ready.2.2.1
   refine ⟨i,j,b,w,Fare.total xs j,by omega,by omega,both,edits,
-    ⟨le,cost,live,⟨xs,primed,rfl⟩,saved,reuse saved ready.2⟩,?_⟩
+    ⟨le,cost,live,⟨xs,primed,rfl⟩,saved,inside,reuse saved ready.2⟩,?_⟩
   intro t setup
   obtain ⟨_,_,source,k,u,steps,ret,status,value,kept,_⟩ := read t setup
   exact ⟨source,k,u,steps,ret,status,value,kept⟩

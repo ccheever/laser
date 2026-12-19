@@ -1,0 +1,8 @@
+machine arm64 client abi align 16:
+	clobber x0,x1,x3,x4
+	entry:
+		str w0,[x2,#4]
+		mov w4,w0
+		mov w0,w1
+		mov w1,w4
+		b choose

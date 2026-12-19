@@ -1,0 +1,22 @@
+machine arm64 settle abi align 16:
+	clobber x0,x1,x2,x3,x4,x5,x6,x7,x8,x9,nzcv
+	bind result=x6,flag=w7,live=w8,price=w9
+	entry:
+		stp x29,x30,[sp,#-48]!
+		mov x29,sp
+		str result,[sp,#32]
+		mov w7,w5
+		add x5,sp,#16
+		cbz flag,original
+		bl revisit
+		b finish
+	original:
+		bl charge
+	finish:
+		ldr live,[sp,#16]
+		ldr price,[sp,#24]
+		ldr result,[sp,#32]
+		orr x8,x8,x9,lsl #32
+		str x8,[result]
+		ldp x29,x30,[sp],#48
+		ret

@@ -49,7 +49,7 @@ theorem billed :
     change 8192 ≤ p at l
     change p+4 ≤ 8192+4*3 at high
     exact ⟨aligned,by omega,by omega⟩
-  obtain ⟨i,j,b,w,xs,a1,a2,t,_,_,_,arg,n,small,both,pre,_,_,_,exec,final,_,loan,area⟩ :=
+  obtain ⟨i,j,b,w,xs,a1,a2,t,_,_,_,arg,n,small,both,pre,_,_,_,exec,final,_,_,loan,area⟩ :=
     through (s:=startRegs) (by unfold Feed.args; decide +kernel) (by decide +kernel)
       (by unfold ReturnLink; decide +kernel) (by decide) (by decide) (by decide)
       slot withLoan other mem room data buf (by unfold bank; decide +kernel)

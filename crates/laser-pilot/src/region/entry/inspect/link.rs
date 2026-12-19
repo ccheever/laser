@@ -1,5 +1,7 @@
 //! @ref LLP 0049.019.007#revised-experiment — parse operands and
 //! symbolic call sites only. No addresses, word encoding or selection.
+pub mod graph;
+
 use super::{Body, Plan, Result, clobbers, names};
 
 pub struct Caller<'a> {

@@ -541,3 +541,61 @@ example : observed = some ([{fields}],[‚ü®[99,104,111,111,115,101],[10,3],[],7‚ü
     assert!(error.contains("missing or unreachable"), "{error}");
     assert!(!error.contains("namespace Laser.Portable.Composed"));
 }
+
+// @ref LLP 0049.017.011#following-the-outer-call
+#[test]
+fn nested_graph_binds_all_exports_and_carries_scratch() {
+    if !ready() {
+        return;
+    }
+    let t = Trial::new("nested-graph");
+    let args = [
+        "query",
+        "entry",
+        "pair.lsrk",
+        "--compose",
+        "client",
+        "--providers",
+        "choose",
+        "--body",
+        "client.lsrm",
+        "--body",
+        "choose.lsrm",
+        "--json",
+    ];
+    let client = include_str!("client.lsrm");
+    t.write("pair.lsrk", include_str!("pair.lsrk"));
+    t.write("choose.lsrm", include_str!("choose.lsrm"));
+    t.write("client.lsrm", client);
+    let plan = t.run(LASER, &args, true);
+    for part in [
+        r#""proved":false,"selectable":false"#,
+        r#""image_blake3":null,"root":"_laser_client""#,
+        r#""calls":[{"index":4,"link":false,"target":"_laser_choose"}]"#,
+    ] {
+        assert!(plan.contains(part), "{plan}");
+    }
+    let mut dup = args;
+    dup[10] = "client.lsrm";
+    assert!(
+        t.run(LASER, &dup, false)
+            .contains("duplicate machine procedure")
+    );
+    let mut missing = args[..9].to_vec();
+    missing.push("--json");
+    assert!(
+        t.run(LASER, &missing, false)
+            .contains("missing machine procedure choose")
+    );
+    for (old, new, error) in [
+        (",x3,", ",", "expected caller clobbers"),
+        ("b choose", "b client", "recursive call"),
+        ("b choose", "bl choose", "caller falls outside its body"),
+        ("b choose", "b choose\n\t\tret", "unreachable caller word"),
+    ] {
+        t.write("client.lsrm", &client.replace(old, new));
+        let err = t.run(LASER, &args, false);
+        assert!(err.contains(error), "{err}");
+        assert!(!err.contains("graph_blake3"));
+    }
+}

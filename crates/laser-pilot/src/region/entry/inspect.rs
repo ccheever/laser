@@ -447,14 +447,22 @@ impl<'a> Plan<'a> {
 }
 
 fn encode(stage: &Path, plan: &Plan, variants: &[Plan]) -> Result<Vec<u32>> {
-    let path = stage.join("rows.s");
     let rows = std::iter::once(plan)
         .chain(variants)
         .enumerate()
         .flat_map(|(i, p)| p.rows.iter().map(move |r| (i, r)))
         .collect::<Vec<_>>();
+    encode_rows(stage, &rows, |i, msg| plan.explain(i, msg))
+}
+
+fn encode_rows(
+    stage: &Path,
+    rows: &[(usize, &Row)],
+    explain: impl Fn(usize, String) -> String,
+) -> Result<Vec<u32>> {
+    let path = stage.join("rows.s");
     let mut input = String::new();
-    for (_, row) in &rows {
+    for (_, row) in rows {
         writeln!(input, "{}", row.text).unwrap()
     }
     std::fs::File::create_new(&path)
@@ -484,7 +492,7 @@ fn encode(stage: &Path, plan: &Plan, variants: &[Plan]) -> Result<Vec<u32>> {
                 for (name, site, _) in &r.inline {
                     message.push_str(&format!("{name} called at {site}: "));
                 }
-                plan.explain(index, message)
+                explain(index, message)
             })
             .unwrap_or_default();
         return Err(format!(

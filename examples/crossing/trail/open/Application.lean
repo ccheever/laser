@@ -141,7 +141,7 @@ theorem step (p : Provider) {m cap n} (input : List Nat) (own : owns m cap n)
   have room : Separated caller linkedEntries 16384 16400 bank := p.room
   have out : bank 12288 ∧ bank 12292 ∧ bank 12296 := by unfold bank; decide
   obtain ⟨i,j,k,w,xs,v,r,t,limit,cost,entered,arg,count,small,both,_,readerArgs,paid,_,exec,
-    last,saved,again,area⟩ :=
+    last,saved,_,again,area⟩ :=
     through entry used (show ReturnLink s by exact ⟨show 32768%4 = 0 by decide,show 32768 < _ by decide⟩)
       (show 16384%16 = 0 by decide) (show 8192 < _ by decide)
       (show 12288+16 ≤ _ by decide) slot loan feeSlot mem room data buf out

@@ -15,10 +15,11 @@ def route (cached : Bool) := if cached then proc_revisit else proc_charge
 @[simp] theorem cachedParams : proc_refill.params = proc_feed.params := rfl
 @[simp] theorem readerParams : proc_fare.params = [.view 0,.scalar 1] := rfl
 
-theorem inputs (cached : Bool) {w t v : World} {xs cap n x y : Nat}
-    (first : (writer cached).invoke w [4096,word xs,8192,word cap,word n] = some (t,[x]))
-    (second : proc_fare.invoke t [8192,word cap,word x] = some (v,[y])) :
-    (route cached).invoke w [4096,xs,8192,cap,n] = some (v,[x,y]) := by
+-- @ref LLP 0049.017.011#following-the-outer-call
+theorem inputs (cached : Bool) {w t v : World} {src ptr xs cap n x y : Nat}
+    (first : (writer cached).invoke w [src,word xs,ptr,word cap,word n] = some (t,[x]))
+    (second : proc_fare.invoke t [ptr,word cap,word x] = some (v,[y])) :
+    (route cached).invoke w [src,xs,ptr,cap,n] = some (v,[x,y]) := by
   have wide : x < 18446744073709551616 := of_decide_eq_true
     (show decide (x < 18446744073709551616) = true from by
       have ok := Compose.Function.result first
@@ -39,10 +40,10 @@ theorem packedFits (x y : Nat) :
   Nat.or_lt_two_pow (n:=64) (Nat.mod_lt _ (by decide : 0 < 18446744073709551616))
     (Nat.lt_trans (Nat.mod_lt _ (by decide : 0 < 4294967296)) (by decide))
 
-theorem chooses (cached : Bool) {w v : World} {xs cap n x y : Nat}
+theorem chooses (cached : Bool) {w v : World} {src ptr xs cap n x y : Nat}
     (flag : Nat) (select : (word flag != 0) = cached)
-    (h : (route cached).invoke w [4096,word xs,8192,word cap,word n] = some (v,[x,y])) :
-    root.invoke w [4096,xs,8192,cap,n,flag] =
+    (h : (route cached).invoke w [src,word xs,ptr,word cap,word n] = some (v,[x,y])) :
+    root.invoke w [src,xs,ptr,cap,n,flag] =
       some (v,[summary y (word x)]) := by
   have d : proc_charge.params = [.view 0,.edit 1,.scalar 2] := rfl
   have e : proc_revisit.params = proc_charge.params := rfl
