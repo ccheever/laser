@@ -19,6 +19,14 @@ static U assembly(LaserSliceU32 r,LaserMutSliceU32 t,U used,U flag,W *y) {
     return status;
 }
 
+// @ref LLP 0049.017.011#replacing-the-reader
+#ifdef COMPARE_VECTOR
+extern Settle base_settle;
+#define CONTROL base_settle
+#define CONTROL_NAME "previous"
+#else
+#define CONTROL same_calls
+#define CONTROL_NAME "clang"
 static U same_calls(LaserSliceU32 r,LaserMutSliceU32 t,U used,U flag,W *y) {
     Receipt result;
     Read a={r.ptr,r.len};
@@ -27,10 +35,11 @@ static U same_calls(LaserSliceU32 r,LaserMutSliceU32 t,U used,U flag,W *y) {
     if (!status) *y=((W)result.price<<32)|(U)result.packet;
     return status;
 }
+#endif
 
 enum { COUNT=6 };
 static Settle *const impl[COUNT]={
-    elm_settle,k_settle,same_calls,assembly,scalar_settle,tuned_settle
+    elm_settle,k_settle,CONTROL,assembly,scalar_settle,tuned_settle
 };
 
 // One indirect call per visit for every candidate, with both output
@@ -56,7 +65,7 @@ static W run(Settle *fn,const Task *t,U reps) {
 
 void paired(void) {
     static const U order[COUNT]={0,1,5,2,4,3};
-    puts("round,size,family,reps,linked,portable,clang,gold,scalar,tuned");
+    puts("round,size,family,reps,linked,portable," CONTROL_NAME ",gold,scalar,tuned");
     for(U turn=0;turn<24;turn++) {
         for(U block=0;block<12;block++) {
             U task=(block+turn)%12;

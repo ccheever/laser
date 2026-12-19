@@ -373,3 +373,39 @@ handwritten Arm64, and [two inlined Rust strategies](wrap/paired.rs).
 The report gives nanoseconds per pair and median paired time ratios.
 A ratio above one means the linked K graph took longer. See the
 [assessment and limits](../../../llp/0049.017.011-composition-by-contract.rfc.md#following-the-outer-call).
+
+### Replacing the reader
+
+Keep `$t/outer`, `$t/settle`, `$t/open` and the comparison objects from
+the preceding steps. Leave `$t/vector` free. Use the same compiler and
+the same Python environment. From this directory run
+
+```sh
+PATH="$t/venv/bin:$PATH" bash vector/replay.sh "$current" "$t"
+python3 -B vector/paired.py data/vector.jsonl.gz
+gzip -dc data/vector.txt.gz
+```
+
+The first command builds, checks and times four fresh links. It
+reuses the scalar trial's portable K definition, Rust library, inputs
+and compiled consumers. The second command recomputes the published
+statistics from the archived batches with only the Python standard
+library. The third shows the proof logs, disassembly, digests, earlier
+attempts and the final report.
+
+[The K reader](vector/fare.lsrm) processes sixteen words, then four,
+then single words. [Its proof](vector/Blocks.lean) replaces the
+private `ScalarEntry` section of [the original proof](proof/Fare.lean)
+during staging. The scalar tail proof and `agrees` are shared.
+[Four controls](vector/Controls.lean) exhibit specific wrong answers
+in the instruction model. Only the unmodified programs are linked
+and executed.
+
+[The layout check](vector/positions.py) compares two copies of the
+call graph. The reader implementations swap slots across two images
+for each register choice. [The measurements](vector/paired.py)
+pair results by input across successive launches in both orders.
+`ratio_same` compares the new and old reader at the same address.
+The remaining ratios use the named competitor in the same image,
+so `previous` compares different addresses. All ratios divide the
+new time by the control time. See [the decision and limitations](../../../llp/0049.017.011-composition-by-contract.rfc.md#replacing-the-reader).

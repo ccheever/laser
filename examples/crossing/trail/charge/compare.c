@@ -179,6 +179,12 @@ static void sequence(void) {
 #ifdef CHECK_OUTER
 int main(int argc,char **argv) {
     if(argc==2 && !strcmp(argv[1],"paired")) { paired(); return 0; }
+#ifdef COMPARE_VECTOR
+    // @ref LLP 0049.017.011#replacing-the-reader
+    extern void readers(int);
+    if(argc==2 && !strcmp(argv[1],"reader")) { readers(1); return 0; }
+    readers(0);
+#endif
     assert(argc==1);
 #else
 int main(void) {

@@ -139,7 +139,7 @@ def adapter(folder, tag, channel="reg"):
         f"namespace {tag}\n"+assembled+f"\nend {tag}\n")
 
 
-def leaf(folder, tag, name, machine, channel):
+def leaf(folder, tag, name, machine, channel, vector=False):
     prefix = f"namespace {tag}\nopen _root_.Laser.Portable _root_.Laser.Dispatch\n"
     suffix = f"\nend {tag}\n"
     # Only the four exact compiler templates move to Image.lean.
@@ -157,6 +157,12 @@ def leaf(folder, tag, name, machine, channel):
     parts["FeedMachine"] = machine
     for m, path in parts.items():
         text = path.read_text()
+        # @ref LLP 0049.017.011#replacing-the-reader
+        # Retain the scalar tail and provider theorem for both readers.
+        if m == "Fare" and vector:
+            start, old = text.split("\nsection ScalarEntry\n")
+            _, end = old.split("\nend ScalarEntry\n")
+            text = start + "\n" + (trail / "vector/Blocks.lean").read_text() + end
         if m == "Facts":
             text = text.replace('def writer := linked "feed"', f'def writer := linked "{name}"')
         headers, body = text.split("\nnamespace ", 1)
@@ -183,7 +189,9 @@ if __name__ == "__main__":
         core(root)
         client(root)
     elif sys.argv[2] == "Elm":
-        leaf(root, "Elm", "feed", proof / "FeedMachine.lean", "reg")
+        if sys.argv[3:] not in ([], ["vector"]):
+            raise ValueError("unknown reader")
+        leaf(root, "Elm", "feed", proof / "FeedMachine.lean", "reg", bool(sys.argv[3:]))
     elif sys.argv[2] == "Fir":
         route = {"x6": "reg", "x7": "next"}[sys.argv[3]]
         leaf(root, "Fir", "refill", trail / "switch/Cached.lean", route)

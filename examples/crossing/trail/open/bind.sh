@@ -5,7 +5,7 @@ set -euo pipefail
 dir=$1
 route=$2
 cd "$(dirname "$0")/.."
-python3 -B open/stage.py "$dir" Elm
+python3 -B open/stage.py "$dir" Elm "${@:3}"
 python3 -B open/stage.py "$dir" Fir "$route"
 scripts="$PWD/open"
 cp open/Bound.lean "$dir"

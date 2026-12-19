@@ -10,18 +10,43 @@ if [[ $route == x7 ]]; then
     writer="$original/refill.lsrm"
     second="$original/revisit.lsrm"
 fi
+# @ref LLP 0049.017.011#replacing-the-reader
+reader=elm/fare.lsrm
+first=charge/reg.lsrm
+outer=wrap/settle.lsrm
+if [[ ${2:-} == vector ]]; then
+    # The only edits to the callers are their transitive scratch lists.
+    reader=vector/fare.lsrm
+    python3 -B vector/scratch.py "$dir" "$reader" "$first" "$second" "$outer"
+    first="$dir/reg.lsrm"
+    second="$dir/revisit.lsrm"
+    outer="$dir/settle.lsrm"
+    previous="$objects/outer/$route"
+fi
 graph() {
     "$kit/laser" query entry "$base/trial.lsrk" --compose settle --providers feed,fare,refill \
-        --body elm/feed.lsrm --body elm/fare.lsrm --body "$writer" --body "$second" \
-        --body charge/reg.lsrm --body "$1" --symbol-prefix elm_ --json "${@:2}"
+        --body elm/feed.lsrm --body "$reader" --body "$writer" --body "$second" \
+        --body "$first" --body "$1" --symbol-prefix elm_ --json "${@:2}"
 }
-outer=wrap/settle.lsrm
 graph "$outer" > "$dir/plan.json"
 scripts="$PWD/wrap"
 (cd "$dir"; python3 -B "$scripts/listing.py")
+program=("$dir/program.S")
+if [[ ${2:-} == vector ]]; then
+    # Equal-sized reader slots let the two programs exchange positions.
+    python3 -B vector/positions.py "$previous" "$dir"
+    if [[ $placement == front ]]; then
+        program+=("$dir/previous.S")
+    else
+        program=("$dir/previous.S" "$dir/program.S")
+    fi
+fi
 inputs=(-std=c11 -Wall -Wextra -Werror -I. -I"$base/abi" charge/compare.c -DSWITCH_WRITER
-        -DCHECK_SETTLE -DCHECK_OUTER charge/upper.S wrap/dirty.S "$dir/program.S"
+        -DCHECK_SETTLE -DCHECK_OUTER charge/upper.S wrap/dirty.S "${program[@]}"
         -I"$dir/.." wrap/paired.c "$objects"/{rain,gold}.o "$dir/../libpaired.a" "$base/abi/libk.a")
+if [[ ${2:-} == vector ]]; then
+    inputs+=(-DCOMPARE_VECTOR vector/time.c upper.S)
+fi
 clang -O3 "${inputs[@]}" -o "$dir/joint"
 graph "$outer" --require-linked-entries "$dir/joint" > "$dir/linked.json"
 llvm-objdump -d --disassemble-symbols=_elm_charge,_elm_revisit,_elm_feed,_elm_refill,_elm_fare,_elm_settle \
@@ -29,12 +54,12 @@ llvm-objdump -d --disassemble-symbols=_elm_charge,_elm_revisit,_elm_feed,_elm_re
 (cd "$dir"; python3 -B "$scripts/listing.py" check)
 inspect() {
     "$kit/laser" query entry "$base/trial.lsrk" "$1" --symbol-prefix elm_ \
-        --require-linked-entries "$dir/joint" --also-entry elm/fare.lsrm \
+        --require-linked-entries "$dir/joint" --also-entry "$reader" \
         --with-caller "$2" --proof-input --with-source --with-labels
 }
-inspect elm/feed.lsrm charge/reg.lsrm > "$dir/elm.lean"
+inspect elm/feed.lsrm "$first" > "$dir/elm.lean"
 inspect "$writer" "$second" > "$dir/fir.lean"
-bash open/bind.sh "$dir" "$route"
+bash open/bind.sh "$dir" "$route" "${@:2}"
 cp compose/ImageCheck.lean wrap/{Final,Witness}.lean "$dir"
 (
     cd "$dir"
@@ -54,7 +79,8 @@ cp compose/ImageCheck.lean wrap/{Final,Witness}.lean "$dir"
     grep -Fxq "'Native.both' depends on axioms: [propext, Classical.choice, Quot.sound]" Witness.log
 )
 
-(cd "$dir"; python3 -B "$scripts/variants.py" > cases)
+outer_source=$(cd "$(dirname "$outer")" && pwd)/settle.lsrm
+(cd "$dir"; python3 -B "$scripts/variants.py" "$outer_source" > cases)
 while read -r name pos; do
     graph "$dir/$name.lsrm" > "$dir/$name.json"
     if graph "$dir/$name.lsrm" --require-linked-entries "$dir/joint" \

@@ -1,4 +1,4 @@
-"""Summarize paired two-visit timings. One input file per linked image."""
+"""Summarize paired reader or two-visit timings. One input file per linked image."""
 # @ref LLP 0049.017.011#following-the-outer-call
 import csv
 import random
@@ -7,30 +7,43 @@ import sys
 from pathlib import Path
 
 
-ARMS = ("linked", "portable", "clang", "gold", "scalar", "tuned")
+DEFAULT = ("linked", "portable", "clang", "gold", "scalar", "tuned")
 FAMILIES = ("append", "pairs", "mixed", "capacity")
 REPS = {17: 12288, 257: 1024, 4096: 64}
-ROUNDS = 24
+READERS = ("linked", "previous", "portable", "gold", "tuned")
+SIZES = (0, 1, 4, 15, 16, 17, 31, 32, 33, 257, 4096)
 
 
+# @ref LLP 0049.017.011#replacing-the-reader
 def read(path):
-    cells = {(n, f): {} for n in REPS for f in range(len(FAMILIES))}
     with path.open(newline="") as src:
-        data = csv.DictReader(src)
-        if data.fieldnames != ["round", "size", "family", "reps", *ARMS]:
+        return parse(src)
+
+
+def parse(src):
+    data = csv.DictReader(src)
+    if data.fieldnames == ["round", "size", "reps", *READERS]:
+        arms, rounds, families = READERS, 30, ("reader",)
+        repeat = {n: 524288 // (n + 16) for n in SIZES}
+    else:
+        arms, rounds, families, repeat = DEFAULT, 24, FAMILIES, REPS
+        if data.fieldnames and "previous" in data.fieldnames:
+            arms = (*DEFAULT[:2], "previous", *DEFAULT[3:])
+        if data.fieldnames != ["round", "size", "family", "reps", *arms]:
             raise ValueError("unexpected comparison")
-        for row in data:
-            n, f, turn, reps = (int(row[k]) for k in ("size", "family", "round", "reps"))
-            cell = cells[n, f]
-            if turn in cell or turn not in range(ROUNDS) or reps != REPS[n]:
-                raise ValueError("unexpected round or repetition count")
-            values = [int(row[k]) / reps for k in ARMS]
-            if min(values) <= 0:
-                raise ValueError("invalid time")
-            cell[turn] = values
-    if any(len(c) != ROUNDS for c in cells.values()):
+    cells = {(n, f): {} for n in repeat for f in range(len(families))}
+    for row in data:
+        n, turn, reps = (int(row[k]) for k in ("size", "round", "reps"))
+        cell = cells[n, int(row.get("family", 0))]
+        if turn in cell or turn not in range(rounds) or reps != repeat[n] or None in row:
+            raise ValueError("unexpected round or repetition count")
+        values = [int(row[k]) / reps for k in arms]
+        if min(values) <= 0:
+            raise ValueError("invalid time")
+        cell[turn] = values
+    if any(len(c) != rounds for c in cells.values()):
         raise ValueError("incomplete run")
-    return cells
+    return cells, arms, rounds, families
 
 
 def ratio(pairs, samples):
@@ -41,20 +54,21 @@ def ratio(pairs, samples):
 
 
 def report(path):
-    cells = read(path)
-    print(path.name, "median ns per visit pair", *ARMS)
+    cells, arms, rounds, families = read(path)
+    unit = "reader call" if arms == READERS else "visit pair"
+    print(path.name, "median ns per", unit, *arms)
     for (n, f), cell in cells.items():
-        times = zip(*(cell[i] for i in range(ROUNDS)))
-        print(n, FAMILIES[f], *(f"{statistics.median(t):.2f}" for t in times))
-    print(path.name, "median linked / control [paired bootstrap 95%]", *ARMS[1:])
+        times = zip(*(cell[i] for i in range(rounds)))
+        print(n, families[f], *(f"{statistics.median(t):.2f}" for t in times))
+    print(path.name, "median linked / control [paired bootstrap 95%]", *arms[1:])
     rng = random.Random(7261)
-    samples = [rng.choices(range(ROUNDS), k=ROUNDS) for _ in range(4000)]
+    samples = [rng.choices(range(rounds), k=rounds) for _ in range(4000)]
     for (n, f), cell in cells.items():
         results = []
-        for arm in range(1, len(ARMS)):
-            pairs = [cell[i][0] / cell[i][arm] for i in range(ROUNDS)]
+        for arm in range(1, len(arms)):
+            pairs = [cell[i][0] / cell[i][arm] for i in range(rounds)]
             results.append(ratio(pairs, samples))
-        print(n, FAMILIES[f], *results)
+        print(n, families[f], *results)
 
 
 if __name__ == "__main__":

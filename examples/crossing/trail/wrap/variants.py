@@ -12,7 +12,7 @@ def once(text, old, new):
 
 
 def generate():
-    source = Path(__file__).with_name("settle.lsrm").read_text()
+    source = Path(sys.argv[1]).read_text()
     swapped = once(once(once(source, "bl revisit", "bl swap"), "bl charge", "bl revisit"),
                    "bl swap", "bl charge")
     cases = [
@@ -57,7 +57,7 @@ def verify():
     print("end Native")
 
 
-if len(sys.argv) == 1:
-    generate()
-else:
+if sys.argv[1] == "verify":
     verify()
+else:
+    generate()

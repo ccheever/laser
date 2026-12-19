@@ -58,11 +58,12 @@ theorem iteration (ok : live p n xs i e s) :
     have byte : W (word (xs i)) &&& 255 = word (xs i)%256 := by
       rw [lowByte]; exact Nat.mod_mod_of_dvd _ (by decide : 256 ∣ 4294967296)
     have byte' : W (xs i) &&& 255 = word (xs i)%256 := lowByte _
-    have head : header = 7 := by decide +kernel
     have val : total xs (i+1) = total xs i + word (xs i)%256 + 1 := by rw [total]; omega
     simp (config := { maxSteps := 150000 }) [wp,step,change,ordinary,ArmBlock.next,exec,Operand.get,
       State.low,State.set,State.flags,clip,Option.join,guard,Addr.get,Env.load,visit,live,clean, *]
-    all_goals try omega
+    -- @ref LLP 0049.017.011#replacing-the-reader
+    -- The fetched back edge must target this image's tail label.
+    exact ⟨by decide +kernel,by omega⟩
   · have ge : i ≥ n := by omega
     run_path
     simp [visit,show i=n by omega]
@@ -78,6 +79,7 @@ theorem closed (p n : Nat) (xs : Nat → Nat) : (count p n xs).Closed reader.wor
     simp only [Loop.nextGoal,count,List.mem_singleton,ite_true]
     exact ⟨i+1,trivial,by omega,state,fun _ _ _ tail => tail⟩
 
+section ScalarEntry
 def entry (p c n : Nat) (e : Env) (xs : Nat → Nat) : Post
   | .cut k, t, w => k = header ∧ w = [] ∧ c ≤ 1048576 ∧ n ≤ c ∧ live p n xs 0 e t
   | .ret _, t, w => w = [] ∧ t.r 0 = 0 ∧ t.result = some (answer xs c n)
@@ -96,7 +98,6 @@ theorem enter {c} (ready : clean e s) (src : s.r 0 = p)
   have slot : X e.output = e.output := Nat.mod_eq_of_lt (by omega)
   have cap : W c = c := by rw [← len,word32]
   have cnt : W n = n := by rw [← used,word32]
-  have head : header = 7 := by decide +kernel
   linked_path
   conv in header => cbv
   by_cases big : c > 1048576
@@ -109,9 +110,9 @@ theorem enter {c} (ready : clean e s) (src : s.r 0 = p)
   have valid : n ≤ c := by omega
   obtain ⟨area,reads⟩ := free small valid
   run_path
-  simp [entry,head,small,valid,live,clean,src,out,room,cnt,total,
+  simp [entry,small,valid,live,clean,src,out,room,cnt,total,
     reads,show n ≤ 1048576 by omega]
-  exact area
+  exact ⟨by decide +kernel,area⟩
 
 theorem machine {c} (ready : clean e s) (src : s.r 0 = p)
     (len : W (s.r 1) = c) (used : W (s.r 2) = n) (free : storage e p c n xs) :
@@ -134,6 +135,7 @@ theorem machine {c} (ready : clean e s) (src : s.r 0 = p)
       have good : answer xs c n = total xs n := by unfold answer; split <;> first | rfl | omega
       exact ⟨j,u,joined,ret,a,good.symm ▸ b,Edit.preserved roles.2.2.2.2 joined⟩
 
+end ScalarEntry
 
 -- This theorem compares the two actual definitions in the linked
 -- image. It does not determine who grants the storage loan.
