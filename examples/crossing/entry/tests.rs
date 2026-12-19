@@ -486,3 +486,58 @@ fn indexed_byte_inputs_keep_their_width_and_root() {
     select(&t, code, "offline", &[], false);
     select(&t, &literal, "literal", &[], false);
 }
+
+// @ref LLP 0049.017.011#checking-the-k-caller
+#[test]
+fn compose_checks_words_across_a_record_result() {
+    if !ready() {
+        return;
+    }
+    let t = Trial::new("compose-record");
+    let args = [
+        "query",
+        "entry",
+        "pair.lsrk",
+        "--compose",
+        "client",
+        "--providers",
+        "choose",
+        "--proof-input",
+    ];
+    let source = include_str!("pair.lsrk");
+    let swapped = source.replace("back:a,front:diff", "back:diff,front:a");
+    let library = concat!(
+        include_str!("../../../crates/laser-cli/src/prove_asm/entry/portable.lean"),
+        "\n",
+        include_str!("../../../crates/laser-cli/src/prove_asm/entry/compose.lean")
+    );
+    for (program, fields) in [(source, "7,3"), (swapped.as_str(), "3,7")] {
+        t.write("pair.lsrk", program);
+        let data = t.run(LASER, &args, true);
+        let proof = format!(
+            r#"{library}
+{data}
+open Laser.Portable Laser.Portable.Compose Laser.Portable.Composed
+def observed := do
+  let (w,ys) ← root.invoke ⟨fun _ => none,[10],[]⟩ [3,10]
+  return (ys,w.events,w.budgets)
+example : observed = some ([{fields}],[⟨[99,104,111,111,115,101],[10,3],[],7⟩],[]) :=
+  by decide +kernel
+"#
+        );
+        t.write("Check.lean", &proof);
+        let version = include_str!("../../../lean/LaserCheck/lean-toolchain").trim();
+        let result = Command::new("lean")
+            .current_dir(&t.0)
+            .env("ELAN_TOOLCHAIN", version)
+            .args(["-j2", "-M2048", "-DwarningAsError=true", "Check.lean"])
+            .output()
+            .unwrap();
+        assert!(result.status.success(), "{result:?}");
+    }
+    let mut bad = args;
+    bad[6] = "choose,missing";
+    let error = t.run(LASER, &bad, false);
+    assert!(error.contains("missing or unreachable"), "{error}");
+    assert!(!error.contains("namespace Laser.Portable.Composed"));
+}

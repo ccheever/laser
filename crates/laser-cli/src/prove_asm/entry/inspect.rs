@@ -293,8 +293,13 @@ fn certificate(
     if let Some(source) = portable {
         proof.push_str(&source);
     }
+    check_text(stage, &proof, &axioms)?;
+    Ok(Some(proof))
+}
+
+fn check_text(stage: &Path, proof: &str, axioms: &str) -> Result<()> {
     let path = stage.join("dispatch.lean");
-    write(&path, &proof)?;
+    write(&path, proof)?;
     let mut cmd = Command::new("lean");
     cmd.current_dir(stage)
         .env(
@@ -308,7 +313,7 @@ fn certificate(
     if report.trim() != axioms {
         return Err(format!("unexpected dispatch proof output: {report}"));
     }
-    Ok(Some(proof))
+    Ok(())
 }
 
 // @ref LLP 0050.001.008#bind-a-parameter-to-its-physical-field
@@ -387,7 +392,47 @@ fn placements(plan: &Plan, scalar_crosschecks: &[bool], json: bool) -> Result<St
     })
 }
 
+fn standalone(file: &str) -> Result<(String, laser_ir::IrModule)> {
+    let spec = fs::read_to_string(file).map_err(io)?;
+    let (k, variants) = laser_syntax::compact::lower_selection(&spec)?;
+    let m = laser_ir::elaborate_k("inspect", &k, &[], None).0;
+    if !variants.is_empty() || m.has_errors() || !m.imported_fns.is_empty() || !m.externs.is_empty()
+    {
+        return Err(
+            "expected a checked standalone K specification without alternate implementations"
+                .into(),
+        );
+    }
+    Ok((spec, m))
+}
+
 fn report(args: &[String], json: bool) -> Result<String> {
+    // @ref LLP 0049.017.011#checking-the-k-caller
+    // Return a module fragment so a client can reuse compiled semantics.
+    if let [file, flag, root, providers, leaves, proof] = args
+        && flag == "--compose"
+        && providers == "--providers"
+        && proof == "--proof-input"
+        && !json
+        && file.ends_with(".lsrk")
+        && !file.starts_with('-')
+    {
+        let (source, m) = standalone(file)?;
+        let graph = super::portable::program(&m, root, leaves)?;
+        let stage = Stage::create(&std::env::temp_dir())?;
+        let library = concat!(
+            include_str!("portable.lean"),
+            "\n",
+            include_str!("compose.lean")
+        );
+        let data = format!(
+            "-- source BLAKE3 {}\n-- semantics BLAKE3 {}\n{graph}",
+            blake3_hex(source.as_bytes()),
+            blake3_hex(library.as_bytes())
+        );
+        check_text(&stage.0, &format!("{library}\n{data}"), "")?;
+        return Ok(data);
+    }
     let [file, body, options @ ..] = args else {
         return Err("expected program.lsrk procedure.lsrm".into());
     };
@@ -486,17 +531,8 @@ fn report(args: &[String], json: bool) -> Result<String> {
     if structured != json {
         return Err("expected --json as a separate flag".into());
     }
-    let spec = fs::read_to_string(file).map_err(io)?;
+    let (spec, m) = standalone(file)?;
     let source = fs::read_to_string(body).map_err(io)?;
-    let (k, variants) = laser_syntax::compact::lower_selection(&spec)?;
-    let m = laser_ir::elaborate_k("inspect", &k, &[], None).0;
-    if !variants.is_empty() || m.has_errors() || !m.imported_fns.is_empty() || !m.externs.is_empty()
-    {
-        return Err(
-            "expected a checked standalone K specification without alternate implementations"
-                .into(),
-        );
-    }
     let bytes = image.map(fs::read).transpose().map_err(io)?;
     let prefix = prefix.unwrap_or("laser_");
     let main = inspect(&m, &source, prefix, bytes.as_deref(), bits.is_some())?;

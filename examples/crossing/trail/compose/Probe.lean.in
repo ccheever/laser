@@ -1,0 +1,28 @@
+-- @ref LLP 0049.017.011#checking-the-k-caller
+import Export
+import Sample
+open Laser.Portable Laser.Portable.Compose Laser.Portable.Composed Sequence
+set_option maxRecDepth 8192
+set_option maxHeartbeats 3000000
+
+-- Independent expected values for the first batch. Never read an
+-- expected answer or a call target from the generated graph.
+def probe (flag : Nat) := do
+  let w : World := ⟨loadInput empty first.input,[100,100,100,100],[]⟩
+  let (v,ys) ← root.invoke w [4096,6,8192,3,0,flag]
+  return (ys,v.events,v.memory 8200)
+
+def events (name : String) (count price : Nat) : List Event :=
+  [⟨spelling name,[4096,6,8192,3,0],[(8192,8),(8196,9),(8200,10),(8200,7)],21474836483⟩,
+    ⟨spelling "fare",[8192,3,count],[],price⟩]
+
+abbrev good (flag : Nat) (name : String) :=
+  probe flag = some ([115964116995],events name 3 27,some 7)
+
+-- These tests are independent of the Rust emitter.
+example : distinct [.read 0,.edit 0] = false ∧ distinct [.edit 1,.edit 1] = false ∧
+    distinct [.read 0,.read 0] = true := by decide +kernel
+example : compatible [.u64 (.lit64 1)] [.scalar 0] = false ∧
+    compatible [.read 0] [.edit 0] = false := by decide +kernel
+example : Layout.accepts (.scalar 4) [4294967296] = false ∧
+    Layout.accepts (.record [] 8 4 [⟨[],0,4⟩,⟨[],4,4⟩]) [1] = false := by decide +kernel

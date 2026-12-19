@@ -1,0 +1,15 @@
+pub record Pair size 8 align 4:
+  front: u32 at 0
+  back: u32 at 4
+
+@export_abi
+pub fn choose(left:u32,right:u32)->u32:
+  facets no_gc, fuel
+  certify no_alloc
+  return left-%right
+
+pub fn client(a:u32,b:u32)->Pair:
+  facets no_gc, fuel
+  certify no_alloc
+  let diff=choose(left:b,right:a)
+  return Pair(back:a,front:diff)

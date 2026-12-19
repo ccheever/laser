@@ -1,0 +1,32 @@
+
+@export_abi
+pub fn settle(edges:Slice[u32],edit trail:Slice[u32],used:u32,cached:u32)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if cached!=0:
+    let next=revisit(edges:,edit trail:,used:)
+    return (as_u64(next.price)<<32)|as_u64(as_u32(next.packet))
+  let current=charge(edges:,edit trail:,used:)
+  return (as_u64(current.price)<<32)|as_u64(as_u32(current.packet))
+
+pub fn test_settle()->bool:
+  var xs:FixedArray[u32,6]=fixed_new()
+  xs[0]=8
+  xs[1]=9
+  xs[2]=10
+  xs[3]=10
+  xs[4]=7
+  xs[5]=4
+  var buf:FixedArray[u32,3]=fixed_new()
+  let first=settle(edges:xs.as_slice(),edit trail:buf.as_mut_slice(),used:0,cached:0)
+  if first!=((as_u64(27)<<32)|3): return false
+  xs[0]=7
+  xs[1]=42
+  xs[2]=42
+  xs[3]=43
+  xs[4]=43
+  xs[5]=9
+  let second=settle(edges:xs.as_slice(),edit trail:buf.as_mut_slice(),used:as_u32(first),cached:4294967295)
+  if second!=((as_u64(9)<<32)|1): return false
+  let bad=settle(edges:xs.as_slice(),edit trail:buf.as_mut_slice(),used:4,cached:1)
+  return bad==18446744073709551615 and buf[0]==8 and buf[1]==9 and buf[2]==43

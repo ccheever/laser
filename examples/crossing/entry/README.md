@@ -154,3 +154,41 @@ million calls per implementation. Alternate and inline times are
 available only when that client measures those controls. The
 script reports medians of K time divided by matched Rust time
 and 95% paired bootstrap intervals within each run and layout.
+
+## Following a K call through a record result
+
+[This small example](pair.lsrk) sends `b` first to `choose` and names
+`back` first in its return expression. For `client(3,10)` the argument
+words at the call must be `[10,3]` and the result in field order must
+be `[7,3]`. Inspect the portable program from the checkout root with
+
+```sh
+target/debug/laser query entry examples/crossing/entry/pair.lsrk \
+    --compose client --providers choose --proof-input
+```
+
+The inspector checks a standalone K file and emits a Lean fragment.
+It checks that the fragment elaborates with
+[the word model](../../../crates/laser-cli/src/prove_asm/entry/portable.lean)
+and [the call model](../../../crates/laser-cli/src/prove_asm/entry/compose.lean).
+Concatenate those files in that order with a newline between them,
+then append the fragment. [The test](tests.rs) evaluates both field
+orders with Lean. `Laser.Portable.Composed.root.invoke` takes an
+initial memory, statement budgets, prior events and the ABI words.
+It yields the new state and result fields on success. A stuck
+computation or an exhausted budget yields `none`.
+
+Choose 1 to 64 reachable, distinct `@export_abi` leaves with scalar
+results as providers, separated by commas. Only their calls produce
+events and spend a budget. A private arithmetic helper can be extracted
+without changing either. Callers accept words and whole `u32` slices,
+and return words or flat copy records of up to 32 word fields. The
+supported callers use bindings, direct acyclic calls, branches and
+returns. The provider model can handle loops. Imports, recursive
+calls and contracts are outside this query.
+
+The two headers identify the source bytes and combined Lean models.
+The fragment supplies input to a proof. To check a specific claim,
+also check the expected arguments, events, layout and results.
+For a complete example see [Trail](../trail/README.md#checking-the-k-caller).
+This inspection does not select a machine implementation.

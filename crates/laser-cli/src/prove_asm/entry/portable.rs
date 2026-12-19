@@ -2,7 +2,9 @@
 //! @ref LLP 0049.019.004#carry-a-prefix-through-an-edit
 //! Export the checked K body as data. No source strings, proof scripts,
 //! proposed answers or unchecked arithmetic shortcuts cross this boundary.
-use laser_ir::{IrModule, IrStmt, PureExpr, ScalarTy, Ty};
+mod compose;
+pub(super) use compose::program;
+use laser_ir::{IrFunction, IrModule, IrStmt, PureExpr, ScalarTy, Ty};
 use laser_pilot::region::entry::inspect::Plan;
 use laser_syntax::{BinOp, ParamMode};
 
@@ -12,13 +14,16 @@ const U64: Ty = Ty::Scalar(ScalarTy::U64);
 const BOOL: Ty = Ty::Scalar(ScalarTy::Bool);
 
 // Bound the complete generated program, including nested expressions.
-struct Budget(usize);
+struct Budget {
+    remaining: usize,
+    fields: bool,
+}
 impl Budget {
     fn take(&mut self, depth: usize) -> Result<()> {
-        if depth > 64 || self.0 == 0 {
+        if depth > 64 || self.remaining == 0 {
             return Err("portable model exceeds 64 levels or 2048 nodes".into());
         }
-        self.0 -= 1;
+        self.remaining -= 1;
         Ok(())
     }
 
@@ -26,6 +31,18 @@ impl Budget {
         self.take(depth)?;
         Ok(match x {
             PureExpr::Local(i, U32 | U64, _) => format!("(.get {})", i.0),
+            // @ref LLP 0049.017.011#checking-the-k-caller
+            PureExpr::FieldGet {
+                base,
+                field_idx,
+                ty: U32 | U64,
+                ..
+            } if self.fields => {
+                let PureExpr::Local(id, Ty::Record(_), _) = **base else {
+                    return Err("expected a field of a local record".into());
+                };
+                format!("(.get {})", compose::field(id, *field_idx))
+            }
             PureExpr::Int(n, U32, _) if u32::try_from(*n).is_ok() => format!("(.lit {n})"),
             PureExpr::Int(n, U64, _) if u64::try_from(*n).is_ok() => format!("(.lit64 {n})"),
             PureExpr::Cast {
@@ -237,7 +254,11 @@ fn definition(budget: &mut Budget, m: &IrModule, name: &str) -> Result<String> {
         .iter()
         .find(|f| f.name == name)
         .ok_or("missing entry")?;
-    if name.len() > 256 {
+    quote(budget, f)
+}
+
+fn parameters(f: &IrFunction) -> Result<String> {
+    if f.name.len() > 256 {
         return Err("portable function name exceeds 256 bytes".into());
     }
     let mut params = Vec::new();
@@ -264,6 +285,12 @@ fn definition(budget: &mut Budget, m: &IrModule, name: &str) -> Result<String> {
         };
         params.push(format!(".{tag} {}", id.0));
     }
+    Ok(params.join(", "))
+}
+
+fn quote(budget: &mut Budget, f: &IrFunction) -> Result<String> {
+    let params = parameters(f)?;
+    let name = &f.name;
     let body = budget.block(&f.body, 0)?;
     // @ref LLP 0049.019.004#name-facts-in-the-source — retain all
     // same-spelled declarations. Never truncate an oversized name.
@@ -279,7 +306,7 @@ fn definition(budget: &mut Budget, m: &IrModule, name: &str) -> Result<String> {
     Ok(format!(
         "⟨{:?}, [{}], {}, [{}],\n {}⟩",
         name.as_bytes(),
-        params.join(", "),
+        params,
         f.ret_ty == U64,
         bindings.join(", "),
         body
@@ -331,7 +358,10 @@ pub(super) fn input(
     with_labels: bool,
 ) -> Result<String> {
     use std::fmt::Write as _;
-    let mut budget = Budget(2048);
+    let mut budget = Budget {
+        remaining: 2048,
+        fields: false,
+    };
     let primary = definition(&mut budget, m, plan.name())?;
     let (gpr, simd, flags) = plan.declared_frame();
     let mut out = format!(

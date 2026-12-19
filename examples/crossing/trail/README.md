@@ -311,3 +311,29 @@ binding records [the independent comparisons](open/check.py).
 [The result](open/Bound.lean) covers any finite schedule of these
 two implementations within one image. The host chooses the schedule
 and replaces the input. See the [scope and decision](../../../llp/0049.017.011-composition-by-contract.rfc.md#checking-the-consumer-once).
+
+### Checking the K caller
+
+After `open/replay.sh`, keep `$t/open` and the four comparison objects
+in place. Leave `$t/settle` free. Use a current compiler build in
+`$current` and the Python environment above. From `examples/crossing/trail`
+run
+
+```sh
+PATH="$t/venv/bin:$PATH" bash compose/replay.sh "$current" "$t"
+gzip -dc data/compose.txt.gz
+```
+
+[The K client](compose/settle.part) chooses a writer, consumes its
+receipt and returns the price and live count in a single word.
+[The inspection](../entry/README.md#following-a-k-call-through-a-record-result)
+tracks calls to `feed`, `refill` and `fare`. The [client proof](compose/Use.lean)
+is shared by two original and two fresh bindings. The script checks
+where Lean resolved each import, including the replay after extracting
+a private helper. [The controls](compose/controls.py) check specific
+differences in the call trace, result or field offsets.
+
+The new native K client runs as a separate comparison arm. The
+linked instruction checks cover two callers, two writers and one
+reader. The client selector and final packing are covered by the
+source proof and native tests. See the [claim and limits](../../../llp/0049.017.011-composition-by-contract.rfc.md#checking-the-k-caller).

@@ -22,6 +22,10 @@ enum { ARMS=6 };
 enum { LIMIT=MAX+1, PAD=16 };
 static U original[MAX+PAD], input[MAX+PAD], values[LIMIT+PAD], storage[ARMS][LIMIT+PAD];
 static U visits=0;
+#ifdef CHECK_SETTLE
+// @ref LLP 0049.017.011#checking-the-k-caller
+static U account[LIMIT+PAD];
+#endif
 
 static Receipt reference(Read r,Edit t,U n) {
     if(t.len>MAX || n>t.len) return (Receipt){UINT64_MAX,UINT32_MAX};
@@ -42,6 +46,9 @@ static void exercise(U c,U len,U used) {
     if(used<=c && c<=MAX)
         for(U i=0;i<used;i++) values[left+i]=draw()%7;
     for(U a=0;a<ARMS;a++) memcpy(storage[a],values,(c+PAD)*sizeof(U));
+#ifdef CHECK_SETTLE
+    memcpy(account,values,(c+PAD)*sizeof(U));
+#endif
     for(U turn=0;turn<4;turn++) {
         for(U i=0;i<len+PAD;i++) original[i]=draw();
         for(U i=0;i<len;i++) {
@@ -82,6 +89,18 @@ static void exercise(U c,U len,U used) {
             assert(!memcmp(input,original,(len+PAD)*sizeof(U)));
             assert(!memcmp(storage[a],values,(c+PAD)*sizeof(U)));
         }
+#ifdef CHECK_SETTLE
+        // The new K consumer returns a different projection of the receipt.
+        const U flag[]={0,1,UINT32_MAX,0};
+        LaserSliceU32 batch={len?input+start:NULL,len};
+        LaserMutSliceU32 store={c?account+left:NULL,c};
+        W expected=((W)target.price<<32)|(U)target.packet;
+        struct { W lo,result,hi; } got={123,~expected,456};
+        assert(!k_settle(batch,store,used,flag[turn],&got.result));
+        assert(got.lo==123 && got.result==expected && got.hi==456);
+        assert(!memcmp(input,original,(len+PAD)*sizeof(U)));
+        assert(!memcmp(account,values,(c+PAD)*sizeof(U)));
+#endif
         ++visits;
         used=(U)target.packet;
         if(turn==1 && used<=c) used/=2;
@@ -151,6 +170,9 @@ int main(void) {
     sequence();
     printf("arm 6 replacements %u %u %u %u, mixed hot visits passed with 1 and 2 appends\n",
         replaced[6][0],replaced[6][1],replaced[6][2],replaced[6][3]);
+#endif
+#ifdef CHECK_SETTLE
+    printf("%u additional K settle visits with flags 0, 1, UINT32_MAX, 0\n",visits);
 #endif
     printf("%u visits per arm, %u arms\n",visits,ARMS);
 }
