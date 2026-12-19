@@ -23,7 +23,22 @@ else:
         allowed.update(expected)
         if list(core.glob("*.lean")) or list(core.glob("*.quote")):
             raise ValueError("consumer sources still present")
-    for name in sys.argv[2:]:
+    # @ref LLP 0049.017.011#reusing-a-loop-before-linking
+    # The loop sources are absent. Only the audited objects compiled
+    # for these schedules may supply their module names in this link.
+    names = sys.argv[2:]
+    if names[0] == "--loops":
+        loops = Path(names[1]).resolve()
+        names = names[2:]
+        for name in (loops / "order").read_text().split():
+            obj = here / (name+".olean")
+            if (core / obj.name).exists() or (here / (name+".lean")).exists():
+                raise ValueError("shadowed loop module " + name)
+            if not obj.samefile(loops / obj.name):
+                raise ValueError("different loop artifact " + name)
+            print(name, "compiled", obj.stat().st_ino)
+            allowed.add(obj)
+    for name in names:
         artifact = here / (name + ".olean")
         if artifact in allowed or (here != core and (core / artifact.name) in expected):
             raise ValueError("shadowed module " + name)

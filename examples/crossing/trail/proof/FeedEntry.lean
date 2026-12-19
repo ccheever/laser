@@ -7,10 +7,11 @@ set_option maxHeartbeats 4000000
 set_option maxRecDepth 8192
 
 -- @ref LLP 0049.017.011#replacing-the-writer
+section Positions
 def firstPC := (writer.location? "test").get (by decide +kernel)
 def header := (writer.location? "scalar").getD firstPC
 def publishPC := (writer.location? "done").get (by decide +kernel) + 1
-def badPC := (writer.location? "invalid").get (by decide +kernel) + 1
+end Positions
 
 section Contract
 def args (a : Views) (e : Env) (s : State) :=
@@ -31,6 +32,10 @@ end Contract
 def regs (a : Views) (e : Env) (s : State) (i n : Nat) :=
   args a e s ∧ s.r 6 = i ∧ s.r 4 = n ∧ s.r 9 = X (a.ptr+4*n)
 
+-- @ref LLP 0049.017.011#reusing-a-loop-before-linking
+section AtEntry
+def badPC := (writer.location? "invalid").get (by decide +kernel) + 1
+
 def initialPost (a : Views) (e : Env) (n : Nat) : Post
   | .ret _, _, _ => False
   | .cut k, t, w => w = [] ∧
@@ -45,7 +50,8 @@ theorem start (ok : args a e s) (used : W (s.r 4) = n) :
   obtain ⟨empty,out,src,len,ptr,cap⟩ := ok
   have width : W a.cap = a.cap := by rw [← cap,word32]
   have cnt : W n = n := by rw [← used,word32]
-  have h : firstPC = 7 := by decide +kernel
+  have h := Eq.refl firstPC
+  conv at h => rhs; cbv
   linked_path
   conv in firstPC => cbv
   conv in badPC => cbv
@@ -57,6 +63,8 @@ theorem start (ok : args a e s) (used : W (s.r 4) = n) :
     simp [initialPost,bad,out] <;> decide +kernel
   run_path
   simp [initialPost,big,bad,h,regs,args,out,src,len,ptr,cap,Nat.mul_comm n]
+
+end AtEntry
 
 def after (n : Nat) (w : Writes) := if w = [] then n-1 else n+1
 

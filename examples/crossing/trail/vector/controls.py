@@ -83,4 +83,22 @@ for name, target, old, new in variants:
         raise ValueError((name, result.returncode, result.stderr))
     print(f"-- {name} {error}")
     print(f"def {name} : ArmBlock.Words := {changed}")
+# @ref LLP 0049.017.011#reusing-a-loop-before-linking
+if batch:
+    # Have K recompute both forward branches to the rejection path.
+    text = writer.read_text()
+    store = "str x6,[x5]"
+    if text.count(store) != 2:
+        raise ValueError("expected two publications")
+    path = site / "wrongDelivery.lsrm"
+    path.write_text(text.replace(store, store+"\n\t\tmov w6,#0", 1))
+    report = query(path, "_elm_refill")
+    report.check_returncode()
+    altered = words(report.stdout, "_elm_refill")
+    print(f"def wrongDelivery : ArmBlock.Words := {altered}")
+    for symbol, label in (("_elm_feed", "Feed"), ("_elm_refill", "Refill")):
+        changes = [name for name, target, _, _ in variants if target == symbol]
+        if not changes:
+            raise ValueError("missing change for " + symbol)
+        print(f"def changed{label} : List ArmBlock.Words := [{', '.join(changes)}]")
 print("end Difference")

@@ -18,12 +18,22 @@ cd "$dir"
 export LEAN_PATH=.:../core
 python3 -B "$scripts/check.py" "$route" > bytes
 cat bytes
+# @ref LLP 0049.017.011#reusing-a-loop-before-linking
+audit=(../core)
+case "${3:-}" in
+    batch|wide|step)
+        library=../../loops
+        (cd "$library"; shasum -a 256 -c compiled)
+        for m in $(cat "$library/order");do ln "$library/$m.olean" .;done
+        audit+=(--loops "$library")
+        ;;
+esac
 for m in $(cat Elm Fir) Bound $extra; do
     test ! -e "../core/$m.olean"
     lean -j2 -M2400 -DwarningAsError=true -o "$m.olean" "$m.lean" > "$m.log" 2>&1 ||
         { cat "$m.log"; exit 1; }
 done
-python3 -B "$scripts/audit.py" ../core $(cat Elm Fir) Bound $extra > imports
+python3 -B "$scripts/audit.py" "${audit[@]}" $(cat Elm Fir) Bound $extra > imports
 if grep -Fq 'sorryAx' ./*.log; then exit 1; fi
 standard='[propext, Classical.choice, Quot.sound]'
 for tag in Elm Fir; do

@@ -16,6 +16,8 @@ folder="$objects/$experiment"
 mkdir "$folder"
 comparison="$objects/outer/libpaired.a"
 if [[ $experiment != vector ]];then
+    # @ref LLP 0049.017.011#reusing-a-loop-before-linking
+    bash batch/loops.sh "$kit" "$objects" "$experiment"
     flags=(--cfg compare_batch)
     if [[ $experiment == wide || $experiment == step ]]; then
         flags+=(--cfg compare_wide)
@@ -42,6 +44,7 @@ build_position() {
         (cd "$kit"; shasum -a 256 laser laser-lean-check)
         (cd "$base"; shasum -a 256 trial.lsrk terms abi/libk.a)
         (cd "$root"; shasum -a 256 prepare.h libpaired.a)
+        if [[ $experiment != vector ]];then (cd "$folder/loops"; shasum -a 256 -c compiled);fi
         (cd "$root/core"; shasum -a 256 -c ../compiled)
         (cd "$base/shared"; shasum -a 256 -c ../shared.sum)
         (cd "$root/shared"; shasum -a 256 -c ../shared.sum)

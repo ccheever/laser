@@ -43,3 +43,13 @@ if [[ $experiment == step ]]; then
     done
     python3 -B "$src/../compose/imports.py" Pop Controls
 fi
+# @ref LLP 0049.017.011#reusing-a-loop-before-linking
+if [[ $experiment != vector ]];then
+    cp "$src/../batch/Boundaries.lean" .
+    lean -j2 -M2400 -DwarningAsError=true -o Boundaries.olean Boundaries.lean > Boundaries.log 2>&1 ||
+        { cat Boundaries.log;exit 1; }
+    for fact in changed boundary delivery;do
+        grep -Fx "'Difference.$fact' depends on axioms: [propext, Classical.choice, Quot.sound]" Boundaries.log
+    done
+    python3 -B "$src/../compose/imports.py" Boundaries Controls FirAccept
+fi

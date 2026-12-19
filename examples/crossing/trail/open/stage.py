@@ -38,8 +38,9 @@ def core(folder):
     (folder / "order").write_text(" ".join(["Image", *shared])+"\n")
 
 
-def payload(text):
-    for name, source in model.items():
+def payload(text, parts=model):
+    for name in parts:
+        source = model[name]
         if text.count(source) != 1:
             raise ValueError("export differs from model in " + name)
         ns = namespaces[name]
@@ -152,9 +153,15 @@ def leaf(folder, tag, name, machine, channel, experiment=None):
     parts = {"Facts": trail / "elm/Facts.lean"}
     if tag == "Elm":
         parts.update({m: proof / (m+".lean") for m in ("FareSource","Fare")})
-    parts.update({m: proof / (m+".lean") for m in
-                  "FeedSource FeedEntry FeedRelation FeedResult FeedMachine Feed".split()})
-    parts["FeedMachine"] = machine
+    # @ref LLP 0049.017.011#reusing-a-loop-before-linking
+    installed = experiment in ("batch", "wide", "step")
+    if installed:
+        parts["FeedMachine"] = trail / "batch/Install.lean"
+    else:
+        for m in ("FeedSource", "FeedEntry", "FeedRelation"):
+            parts[m] = proof / (m+".lean")
+        parts["FeedMachine"] = machine
+    parts.update({m: proof / (m+".lean") for m in ("FeedResult", "Feed")})
     for m, path in parts.items():
         text = path.read_text()
         # @ref LLP 0049.017.011#replacing-the-reader
@@ -163,24 +170,19 @@ def leaf(folder, tag, name, machine, channel, experiment=None):
             start, old = text.split("\nsection ScalarEntry\n")
             _, end = old.split("\nend ScalarEntry\n")
             text = start + "\n" + (trail / "vector/Blocks.lean").read_text() + end
-        # @ref LLP 0049.017.011#replacing-the-writer
-        if m == "FeedMachine" and experiment in ("batch", "wide", "step"):
-            start, old = text.split("\nsection SingleWriter\n")
-            _, end = old.split("\nend SingleWriter\n")
-            loop = (trail / "batch/Pairs.lean").read_text()
-            # @ref LLP 0049.017.011#carrying-state-through-blocks
-            if experiment in ("wide", "step"):
-                common, old = loop.split("\nsection Paired\n")
-                _, runner = old.split("\nend Paired\n")
-                loop = common + "\n" + (trail / "wide/Four.lean").read_text() + runner
-            text = start + "\n" + loop + end
+        if installed and m == "FeedMachine":
+            positions = (proof / "FeedEntry.lean").read_text()
+            blocks = []
+            for section in ("Positions", "AtEntry"):
+                _, part = positions.split("\nsection "+section+"\n")
+                block, _ = part.split("\nend "+section+"\n")
+                blocks.append(block)
+            text = text.replace("WriterLoop", tag+"Loop").replace(
+                "-- Linked positions and entry proof.", "\n".join(blocks))
         if m == "Facts":
             text = text.replace('def writer := linked "feed"', f'def writer := linked "{name}"')
         headers, body = text.split("\nnamespace ", 1)
         imports = ["import "+tag+"Image"]
-        # @ref LLP 0049.017.011#forwarding-facts-through-edits
-        if m == "FeedMachine" and experiment in ("wide", "step"):
-            imports.append("import ForwardReads")
         if m in ("FareSource", "Fare"):
             # Use the one definition of the portable fare and its interface.
             imports.append("import Public")
@@ -189,13 +191,12 @@ def leaf(folder, tag, name, machine, channel, experiment=None):
         for line in headers.splitlines():
             if line.startswith("import "):
                 dep = line[7:].strip()
+                if installed and dep == "FeedRelation":
+                    dep = "FeedMachine"
                 imports.append("import "+(tag if dep in parts else "")+dep)
         (folder / (tag+m+".lean")).write_text(
             "\n".join(imports)+"\n"+prefix+"namespace "+body+suffix)
     mods = " ".join(tag+m for m in ["Image", *parts])
-    if tag == "Elm" and experiment in ("wide", "step"):
-        (folder / "ForwardReads.lean").write_bytes((entry / "ForwardReads.lean").read_bytes())
-        mods = "ForwardReads " + mods
     adapter(folder, tag, channel)
     (folder / tag).write_text(mods+" "+tag+"Accept\n")
 

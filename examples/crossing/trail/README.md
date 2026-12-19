@@ -505,3 +505,33 @@ use the [decoder replay](../resume/modules/README.md#native-comparison).
 To recompute its field results, decompress `data/step-fields.csv.gz`
 and pass the CSV path to `python3 -B ../resume/modules/measure.py field-results`
 with `LASER` set to the compiler path.
+
+### Reusing a loop before linking
+
+For `batch`, `wide` and `step`, the commands above run
+[the loop build](batch/loops.sh) once per experiment before either
+placement. They require a fresh output directory on one filesystem
+with hard links. No additional command or cache setup is needed.
+
+- `loops/source/` contains the quotes, two generated proofs and a
+  changed portable program. `loops/compiled` records the artifacts.
+- Each link's `imports` lists the inodes it consumed. The four links
+  use the same objects for each schedule. The linked entry, exit,
+  caller and image checks run each time.
+- [Changed](batch/Changed.lean) alters the portable answer while
+  holding the machine code fixed. [Boundaries](batch/Boundaries.lean)
+  checks edits inside and outside the fragment. These variants execute
+  only in Lean.
+
+To measure just the binding step, copy `elm.lean`, `fir.lean`, `joint`
+and `linked.txt` from a finished link into an empty sibling directory
+under the same placement. From here, with `dir` absolute, run
+
+```sh
+/usr/bin/time -lp bash open/bind.sh "$dir" x7 step
+```
+
+Use `x6` for a link with the original return. Count the loop build
+separately. Read the process results and binding checks with
+`gzip -dc data/loops.txt.gz`. The [assessment](../../../llp/0049.017.011-composition-by-contract.rfc.md#reusing-a-loop-before-linking)
+gives the comparison and limits.
