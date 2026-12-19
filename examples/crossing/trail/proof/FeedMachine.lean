@@ -1,5 +1,5 @@
 -- @ref LLP 0049.017.010.003#a-ranked-rule-at-loop-headers
-import FeedEntry
+import FeedRelation
 import ReadStep
 namespace Trail.Feed
 open ArmBlock ArmBlock.Path Laser.Portable
@@ -111,4 +111,17 @@ theorem iteration (bound : Areas a) (ok : regs a e s i n) (le : i ≤ a.len)
   simp [visit,regs,args,after,Edit.replay, *] <;> omega
 
 #print axioms iteration
+-- @ref LLP 0049.017.011#provider-substitution
+theorem closed (bound : Areas a) : (process a).Closed writer.words := by
+  rintro ⟨i,n,u⟩ e s h
+  obtain ⟨regs,le,mem,locals⟩ := h
+  refine ⟨by simp [process],_,iteration bound regs le mem locals,?_⟩
+  exact fun _ _ _ step _ => advance bound (i:=i) (n:=n) (s:=s) (u:=u) (e:=e)
+    ⟨regs,le,mem,locals⟩ step
+
+theorem runWriter (bound : Areas a) {x : Mark} (start : (process a).live x e s) :
+    Reaches writer.words [publishPC] e header s (final a e x) :=
+  (process a).run (closed bound) start
+
+#print axioms runWriter
 end Trail.Feed

@@ -1,0 +1,30 @@
+
+fn hot(again:bool)->bool:
+  var xs:FixedArray[u32,6]=fixed_new()
+  xs[0]=8
+  xs[1]=9
+  xs[2]=10
+  xs[3]=10
+  xs[4]=7
+  xs[5]=4
+  var buf:FixedArray[u32,3]=fixed_new()
+  let first=charge(edges:xs.as_slice(),edit trail:buf.as_mut_slice(),used:0)
+  if first.packet!=21474836483 or first.price!=27: return false
+  xs[0]=7
+  xs[1]=42
+  xs[2]=42
+  xs[3]=9
+  var n:u32=4
+  var last:u32=42
+  if again:
+    xs[3]=43
+    xs[4]=43
+    xs[5]=9
+    n=6
+    last=43
+  let second=revisit(edges:xs.as_slice().take(n),edit trail:buf.as_mut_slice(),used:as_u32(first.packet))
+  if second.packet!=((as_u64(n)<<32)|1) or second.price!=9: return false
+  return buf[0]==8 and buf[1]==9 and buf[2]==last
+
+pub fn test_hot()->bool:
+  return hot(again:false) and hot(again:true)

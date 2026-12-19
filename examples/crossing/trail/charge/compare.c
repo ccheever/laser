@@ -11,7 +11,15 @@ _Static_assert(sizeof(Receipt)==16 && offsetof(Receipt,price)==8 && _Alignof(Rec
 static U rng=249;
 static U draw(void) { return rng=1664525*rng+1013904223; }
 // Include one intentionally over-capacity view and margins at both ends.
-enum { LIMIT=MAX+1, PAD=16, ARMS=6 };
+// @ref LLP 0049.017.011#provider-substitution
+#ifdef SWITCH_WRITER
+extern Charge elm_revisit;
+enum { ARMS=8 };
+static U replaced[ARMS][4], calls[ARMS][4];
+#else
+enum { ARMS=6 };
+#endif
+enum { LIMIT=MAX+1, PAD=16 };
 static U original[MAX+PAD], input[MAX+PAD], values[LIMIT+PAD], storage[ARMS][LIMIT+PAD];
 static U visits=0;
 
@@ -53,9 +61,18 @@ static void exercise(U c,U len,U used) {
                 LaserSliceU32 src={in.ptr,in.len};
                 LaserMutSliceU32 dst={trail.ptr,trail.len};
                 assert(!k_charge(src,dst,used,&out.r));
-            } else if(a==4) {
-                if(turn%2) assert(!dirty_charge(in,trail,used,&out.r,elm_charge));
-                else assert(!elm_charge(in,trail,used,&out.r));
+            } else if(a>=4) {
+                Charge *call=elm_charge;
+#ifdef SWITCH_WRITER
+                // 4 stays original. 6 replaces just visit two. 7 always uses the new writer.
+                if((a==6 && turn==1) || a==7) call=elm_revisit;
+#endif
+                if(turn%2) assert(!dirty_charge(in,trail,used,&out.r,call));
+                else assert(!call(in,trail,used,&out.r));
+#ifdef SWITCH_WRITER
+                ++calls[a][turn];
+                replaced[a][turn]+=call==elm_revisit;
+#endif
             } else {
                 assert(!arms[a].feed(in,trail,used,&out.r.packet));
                 assert(!arms[a].fare((Read){trail.ptr,c},(U)out.r.packet,&out.r.price));
@@ -70,6 +87,21 @@ static void exercise(U c,U len,U used) {
         if(turn==1 && used<=c) used/=2;
     }
 }
+#ifdef SWITCH_WRITER
+// Mirror both switched visits in Hot.lean, including the vacated slot.
+static void hot(U again) {
+    U xs[]={8,9,10,10,7,4}, buf[]={111,222,333};
+    U ys[]={7,42,42,again?43:9,43,9}, n=again?6:4;
+    Edit t={buf,3};
+    Receipt r;
+    assert(!elm_charge((Read){xs,6},t,0,&r));
+    assert(r.packet==((W)5<<32|3) && r.price==27);
+    assert(buf[0]==8 && buf[1]==9 && buf[2]==7);
+    assert(!dirty_charge((Read){ys,n},t,(U)r.packet,&r,elm_revisit));
+    assert(r.packet==((W)n<<32|1) && r.price==9);
+    assert(buf[0]==8 && buf[1]==9 && buf[2]==(again?43:42));
+}
+#endif
 int main(void) {
     for(U c=0;c<=8;c++) for(U n=0;n<=c+1;n++)
         for(U len=0;len<12;len++) exercise(c,len,n);
@@ -83,5 +115,16 @@ int main(void) {
     exercise(MAX,17,MAX);
     exercise(MAX,MAX,0);
     assert(visits==4608);
+#ifdef SWITCH_WRITER
+    for(U turn=0;turn<4;turn++) {
+        assert(calls[4][turn]==1152 && replaced[4][turn]==0);
+        assert(calls[6][turn]==1152 && replaced[6][turn]==(turn==1?1152:0));
+        assert(calls[7][turn]==1152 && replaced[7][turn]==1152);
+    }
+    hot(0);
+    hot(1);
+    printf("arm 6 replacements %u %u %u %u, mixed hot visits passed with 1 and 2 appends\n",
+        replaced[6][0],replaced[6][1],replaced[6][2],replaced[6][3]);
+#endif
     printf("%u visits per arm, %u arms\n",visits,ARMS);
 }

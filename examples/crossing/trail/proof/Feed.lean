@@ -8,13 +8,6 @@ set_option maxRecDepth 8192
 
 variable {a : Views} {e : Env} {s : State} {n : Nat}
 
-theorem closed (bound : Areas a) : (process a).Closed writer.words := by
-  rintro ⟨i,n,u⟩ e s h
-  obtain ⟨regs,le,mem,locals⟩ := h
-  refine ⟨by simp [process],_,iteration bound regs le mem locals,?_⟩
-  exact fun _ _ _ step _ => advance bound (i:=i) (n:=n) (s:=s) (u:=u) (e:=e)
-    ⟨regs,le,mem,locals⟩ step
-
 -- For an accepted call the exact log also supplies the next readable
 -- prefix, including on an early stop and after any number of pops.
 theorem valid (ep : Epilogue) (ok : args a e s) (used : W (s.r 4) = n) (slot : Slot e)
@@ -33,7 +26,7 @@ theorem valid (ep : Epilogue) (ok : args a e s) (used : W (s.r 4) = n) (slot : S
     obtain ⟨rfl,rfl,state⟩ := h
     obtain ⟨u,walked,locals⟩ := enter (m:=e.read) s.r ok.2.2.1 ok.2.2.2.1
       ok.2.2.2.2.1 ok.2.2.2.2.2 used small good
-    obtain ⟨last,v,w,_,r',finish⟩ := (process a).run (closed loan.toAreas)
+    obtain ⟨last,v,w,_,r',finish⟩ := runWriter loan.toAreas
       (x:=⟨0,n,u⟩) (e:=e) (s:=t) ⟨state,Nat.zero_le _,mem,locals⟩
     obtain ⟨rfl,clear,out,inside,i,j,le,value,readable,rest⟩ := finish
     obtain ⟨b,cost,source⟩ := Source.follow (e:=e) walked rest (Nat.le_refl _)

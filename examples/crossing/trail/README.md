@@ -236,6 +236,44 @@ other seven run the native comparison twice.
 See the [decision](../../../llp/0049.017.011-composition-by-contract.rfc.md#trial-and-disposition)
 and [recorded output](data/handoff.txt.gz). Use
 `gzip -dc data/handoff.txt.gz` to read the logs, differences
-from the original fixtures and linked caller words. From the
-repository root, `shasum -a 256 -c examples/crossing/trail/data/handoff-freeze.txt`
-checks the files held fixed for the x7 proof.
+from the original fixtures and linked caller words. The x7 freeze
+describes commit `ff1364fc9`. Check it against that tree. Later
+provider work refactored three of the proof files.
+
+```sh
+# From the repository root
+d=$(mktemp -d)
+git archive ff1364fc9 examples/crossing/trail/{charge,proof,data/handoff-freeze.txt} | tar -x -C "$d"
+(cd "$d" && shasum -a 256 -c examples/crossing/trail/data/handoff-freeze.txt)
+```
+
+### Switching writers between visits
+
+After `entries.sh`, run this from `examples/crossing/trail` with the
+same `current` and `t` as above. Use a fresh `$t/switch` directory name.
+
+```sh
+bash switch/replay.sh "$current" "$t"
+gzip -dc data/switch.txt.gz
+```
+
+[The new writer](switch/feed.lsrm) keeps the last ID in w7 after
+an append. [The proof](switch/Cached.lean) must connect that value
+to the store before the next comparison can skip its load.
+[The client](charge/Twice.lean) consumes a prefix, three ID facts
+and the memory footprint. [The joint check](switch/Joint.lean)
+passes the original writer's memory to the second caller in one
+linked image. [Two further cases](switch/Hot.lean) append once or
+twice and check the ordered writes, even to vacated slots.
+
+The inspection command emits one caller at a time. [Staging](switch/stage.py)
+compares the exported portable definitions apart from the writer
+name, then scopes two independent copies of the proofs. Each checks
+its own binding. A declaration for the wrong call must fail.
+The count-copy variant runs only in the model.
+
+The native driver compares the original and replacement paths,
+including a switch only on visit two, against a C reference, two
+Rust entries, handwritten Arm64 and portable K. Only the C driver
+is instrumented in the second link. See the
+[scope and decision](../../../llp/0049.017.011-composition-by-contract.rfc.md#provider-substitution).

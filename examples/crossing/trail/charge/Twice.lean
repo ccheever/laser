@@ -10,27 +10,49 @@ def another (m : Memory) : Env :=
 def small : Views := ⟨4096,2,8192,3⟩
 def secondRegs := resumeArgs.set 30 32768
 
--- Overwrite just two input cells. No assumptions on the second set
--- of live words. They come from the first machine return.
-theorem twice :
-    ∃ t u, Run caller linkedEntries 16384 bank ⟨startRegs,env.read,16384+16,none⟩ t ∧
-      t.mem 12288 = some (W (secondRegs.r 4)) ∧ t.mem 12296 = some 27 ∧
-      Run caller linkedEntries 16384 bank ⟨secondRegs,(another t.mem).read,16384+16,none⟩ u ∧
+-- @ref LLP 0049.017.011#provider-substitution
+-- Only the two matching IDs matter to the portable writer. The
+-- first live word is consumed by fare. All other memory is arbitrary.
+theorem twoPops (m : Memory) (b : m 8196 = some 9) (c : m 8200 = some 7) :
+    ∃ k, run (another m).read k (initial resumeArgs.r writer.source.params 0)
+      writer.source.body = .value (pack 2 1) := by
+  let r := (another m).read
+  obtain ⟨s,h,ok⟩ := enter (m:=r) (a:=small) (n:=3) resumeArgs.r rfl rfl rfl rfl rfl
+    (by decide) (by decide)
+  have top : r 8200 = some 7 := c
+  have next : r 8196 = some 9 := b
+  obtain ⟨j,t,_,one,ready⟩ := pop (m:=r) (x:=7) ok (by decide) (by decide)
+    (by decide) (by decide) rfl top rfl
+  obtain ⟨k,u,_,two,last⟩ := pop (m:=r) (x:=9) ready (by decide) (by decide)
+    (by decide) (by decide) rfl next rfl
+  obtain ⟨l,_,done⟩ := exhausted (m:=r) last rfl (by decide) (by decide) (by decide)
+  refine ⟨l+k+j+3,?_⟩
+  change run r _ _ _ = _
+  rw [Laser.Portable.transfer h,applyWrites,prependWrites,
+    Laser.Portable.transfer one,applyWrites,prependWrites,resume_run,
+    Laser.Portable.transfer two,applyWrites,prependWrites,resume_run]
+  exact done
+
+-- Take the returned memory from either provider and replace only
+-- the input. The loan, footprint and ID values have separate roles.
+theorem revisit (m : Memory) (a0 : m 8192 = some 8) (mid : m 8196 = some 9)
+    (top : m 8200 = some 7)
+    (ready : Reusable views m 12288 3) (area : ∀ p x, m p = some x → bank p) :
+    ∃ u, Run caller linkedEntries 16384 bank ⟨secondRegs,(another m).read,16384+16,none⟩ u ∧
       u.mem 12288 = some 1 ∧ u.mem 12292 = some 2 ∧ u.mem 12296 = some 9 ∧
       u.mem 8192 = some 8 ∧ u.mem 8196 = some 9 ∧ u.mem 8200 = some 7 := by
-  obtain ⟨t,first,prior,ready,area,live,_,bill,_⟩ := billed
-  let e := another t.mem
+  let e := another m
   have mem : accessible small e.read 3 := by
     refine ready.2.2 small e.read 3 rfl rfl (by decide) ?_ ⟨by decide,by decide,?_⟩
     · intro j _
-      change update (update t.mem 4096 7) 4100 9 (8192+4*j) = _
+      change update (update m 4096 7) 4100 9 (8192+4*j) = _
       simp [update,views,show 8192+4*j ≠ 4096 by omega,show 8192+4*j ≠ 4100 by omega]
     · intro j hj
       change j < 2 at hj
       have : j = 0 ∨ j = 1 := by omega
       rcases this with rfl|rfl <;> exact ⟨_,rfl⟩
   have slot : Slot e := by
-    change Slot (another t.mem)
+    change Slot (another m)
     constructor <;> first | rfl | (simp only [another,offCode] <;> decide +kernel)
   have loan : Loans small e := by
     constructor
@@ -39,7 +61,7 @@ theorem twice :
     · exact withLoan.data
     · exact withLoan.text
   have other : ConsumerSlot small e (e.output+8) := by
-    change ConsumerSlot small (another t.mem) (12288+8)
+    change ConsumerSlot small (another m) (12288+8)
     constructor <;> first | decide +kernel | simp only [another,offCode]; decide +kernel
   have input : ∀ p x, e.read p = some x → bank p := by
     apply covers (w:=[(4096,7),(4100,9)]) area
@@ -58,7 +80,8 @@ theorem twice :
   obtain ⟨i,j,b,w,xs,a1,a2,u,_,_,_,h,n,le,both,pre,_,_,_,exec,last,_⟩ :=
     through arg (by decide +kernel) (by unfold ReturnLink; decide +kernel) (by decide)
       (by decide) (show 12288+16 ≤ _ by decide) slot loan other mem room input buf out
-  have equal := both.2.2.2.2.2.1 80
+  obtain ⟨k,source⟩ := twoPops m mid top
+  have equal := both.2.2.2.2.2.1 k
   have same : initial a1.regs.r writer.source.params 0 = initial resumeArgs.r writer.source.params 0 := by
     have params : writer.source.params = [.view 0,.edit 1,.scalar 2] := rfl
     rw [params]
@@ -67,11 +90,8 @@ theorem twice :
     change word (a1.regs.r 3) = _ at cap
     change word (a1.regs.r 4) = _ at n
     simp only [initial,Nat.reduceAdd,src,len,ptr,cap,n] <;> rfl
-  let next := another (receipt env log 5 3 12296 27)
-  have source : run next.read 80 (initial resumeArgs.r writer.source.params 0)
-      writer.source.body = .value (pack 2 1) := by unfold next; decide +kernel
-  have backing : e = next := congrArg another prior
-  rw [backing,same,Nat.add_comm,Laser.Portable.stable (by rw [source]; rfl) b,source] at equal
+  change run e.read k _ _ = _ at source
+  rw [same,Nat.add_comm,Laser.Portable.stable (by rw [source]; rfl) b,source] at equal
   obtain ⟨rfl,packed⟩ := identifies (a:=[]) equal
   change j ≤ 3 at le
   change pack 2 1 = pack i j at packed
@@ -79,12 +99,22 @@ theorem twice :
   have hi : i = 2 := by omega
   have lo : j = 1 := by omega
   subst i j
-  rw [backing] at pre last
-  have v0 : xs 0 = 8 := Option.some.inj (pre 0 (by decide)).symm
+  have v0 : xs 0 = 8 := Option.some.inj ((pre 0 (by decide)).symm.trans a0)
   have price : Fare.total xs 1 = 9 := by simp [Fare.total,v0,word]
-  refine ⟨t,u,first,live,bill,exec,?_⟩
+  refine ⟨u,exec,?_⟩
   rw [last,price]
-  unfold next; decide +kernel
+  exact ⟨rfl,rfl,rfl,a0,mid,top⟩
 
+theorem twice :
+    ∃ t u, Run caller linkedEntries 16384 bank ⟨startRegs,env.read,16384+16,none⟩ t ∧
+      t.mem 12288 = some (W (secondRegs.r 4)) ∧ t.mem 12296 = some 27 ∧
+      Run caller linkedEntries 16384 bank ⟨secondRegs,(another t.mem).read,16384+16,none⟩ u ∧
+      u.mem 12288 = some 1 ∧ u.mem 12292 = some 2 ∧ u.mem 12296 = some 9 ∧
+      u.mem 8192 = some 8 ∧ u.mem 8196 = some 9 ∧ u.mem 8200 = some 7 := by
+  obtain ⟨t,first,_,ready,area,live,_,bill,h0,h1,h2⟩ := billed
+  obtain ⟨u,exec,last⟩ := revisit t.mem h0 h1 h2 ready area
+  exact ⟨t,u,first,live,bill,exec,last⟩
+
+#print axioms revisit
 #print axioms twice
 end Trail.Feed.Charge

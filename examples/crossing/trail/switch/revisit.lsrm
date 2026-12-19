@@ -1,0 +1,13 @@
+machine arm64 revisit abi align 16:
+	clobber x0,x1,x2,x3,x4,x5,x6,x7,x8,x9,nzcv
+	bind trail=x2,cap=x3,slot=x5,packet=x6
+	entry:
+		stp x29,x30,[sp,#-16]!
+		mov x29,sp
+		bl refill
+		mov x0,trail
+		mov x1,cap
+		mov x2,packet
+		add x3,slot,#8
+		ldp x29,x30,[sp],#16
+		b fare
