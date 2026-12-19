@@ -3,6 +3,7 @@
 use super::isa::{Layout, Logic, Mode, Op, Test, Width};
 use super::{Labels, Result, identifier, isa, register};
 
+mod decision;
 mod iterate;
 pub use iterate::Iteration;
 
@@ -299,6 +300,7 @@ impl<'a> Body<'a> {
 // A taken branch is always edge zero, even if it names the next
 // instruction. Result checking needs that distinction at helper exits.
 struct Step {
+    reads_flags: bool,
     writes: u128,
     edges: [usize; 2],
     len: usize,
@@ -323,11 +325,11 @@ fn check_paths(rows: &[expand::Line], graph: &[Step], cut: Option<usize>) -> Res
         if pc >= graph.len() {
             return Err("iteration label past last instruction".into());
         }
-        pending.push((pc, false));
+        pending.push((pc, false, decision::State::Missing));
     }
-    pending.push((0, false));
+    pending.push((0, false, decision::State::Missing));
     let mut budget = 1024usize;
-    while let Some((pc, leaving)) = pending.pop() {
+    while let Some((pc, leaving, flags)) = pending.pop() {
         if leaving {
             active[pc] = false;
             continue;
@@ -343,15 +345,27 @@ fn check_paths(rows: &[expand::Line], graph: &[Step], cut: Option<usize>) -> Res
             .ok_or("entry exceeds 1024 path steps")?;
         seen[pc] = true;
         active[pc] = true;
-        pending.push((pc, true));
-        for &to in graph[pc].successors().iter().rev() {
+        pending.push((pc, true, flags));
+        // @ref LLP 0049.017.012.000#selecting-values-across-decisions
+        // A first select repeats the suffix for each symbolic outcome.
+        // It never introduces an extra physical predecessor.
+        let step = &graph[pc];
+        let (flags, copies) = flags.enter(
+            &rows[pc],
+            step.reads_flags,
+            step.writes & decision::FLAGS != 0,
+        )?;
+        for (ordinal, &to) in step.successors().iter().enumerate().rev() {
+            let next = flags.leave(&rows[pc], ordinal == 0)?;
             if to >= graph.len() {
                 return Err(rows[pc].error("entry falls through or branches outside"));
             }
             if cut == Some(to) {
                 seen[to] = true;
             } else {
-                pending.push((to, false));
+                for _ in 0..copies {
+                    pending.push((to, false, next));
+                }
             }
         }
     }
@@ -386,6 +400,13 @@ impl Entry {
         let n = rows.len();
         let mut clobber = Vec::new();
         for r in declared.split(',') {
+            if r.trim() == "nzcv" {
+                if clobber.contains(&decision::NZCV) {
+                    return Err("duplicate nzcv clobber".into());
+                }
+                clobber.push(decision::NZCV);
+                continue;
+            }
             let (reg, width) = register(r.trim())?;
             if width != Width::X || clobber.contains(&reg) {
                 return Err("expected distinct x0..x15 clobbers".into());
@@ -401,8 +422,10 @@ impl Entry {
             let line = raw.line;
             let row = raw.text.as_str();
             let err = |e: String| raw.error(&e);
-            if raw.calls.iter().any(|site| site.entering()) {
-                return Err(err("inline flags require entry inspection".into()));
+            if !clobber.contains(&decision::NZCV) && raw.calls.iter().any(|site| site.entering()) {
+                return Err(err(
+                    "inline flags require entry inspection or explicit nzcv clobber".into(),
+                ));
             }
             let indexed = if body.iteration.is_some() {
                 iterate::indexed(row).map_err(err)?
@@ -410,7 +433,30 @@ impl Entry {
                 None
             };
             let (op, word, operands, reads, writes, store) = if let Some(i) = indexed {
-                (None, i.word, i.operands, i.reads, i.writes, i.store)
+                (
+                    None,
+                    i.word,
+                    i.operands,
+                    u128::from(i.reads),
+                    u128::from(i.writes),
+                    i.store,
+                )
+            } else if let Some(choice) = decision::parse(row).map_err(err)? {
+                if !clobber.contains(&decision::NZCV) {
+                    return Err(err("comparison and select require clobber nzcv".into()));
+                }
+                let mut operands = choice.operands;
+                if body.iteration.is_some() {
+                    operands = format!(".basic ({operands})")
+                }
+                (
+                    None,
+                    choice.bits,
+                    operands,
+                    choice.reads,
+                    choice.writes,
+                    None,
+                )
             } else {
                 let (op, word, mut operands) = instruction(row, pc, labels).map_err(err)?;
                 if body.iteration.is_some() {
@@ -425,9 +471,16 @@ impl Entry {
                     Some(Op::Memory(m)) if !m.load => Some(m.base),
                     _ => None,
                 };
-                (op, word, operands, reads, writes, store)
+                (
+                    op,
+                    word,
+                    operands,
+                    u128::from(reads),
+                    u128::from(writes),
+                    store,
+                )
             };
-            raw.direct.check(reads.into(), writes.into()).map_err(err)?;
+            raw.direct.check(reads, writes).map_err(err)?;
             if !raw.calls.is_empty() {
                 if matches!(op, Some(Op::Ret)) {
                     return Err(err("control transfer in inline helper".into()));
@@ -443,8 +496,8 @@ impl Entry {
                         &raw.calls,
                         branch.is_some(),
                         expand::Use {
-                            reads: reads.into(),
-                            writes: writes.into(),
+                            reads,
+                            writes,
                             stores: bases,
                         },
                     )
@@ -468,7 +521,8 @@ impl Entry {
                 len += 1;
             }
             graph.push(Step {
-                writes: writes.into(),
+                reads_flags: reads & decision::FLAGS != 0,
+                writes,
                 edges,
                 len,
             });

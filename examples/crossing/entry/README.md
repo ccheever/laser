@@ -45,7 +45,7 @@ assembly bodies. All portable check sites must pass.
 
 The machine file starts with `machine arm64 NAME abi align N:`.
 Use a power of two from 4 through 64 bytes and list permitted
-clobbers as x-registers. Start at `entry:`. Use x0 through x15,
+clobbers as x-registers with `nzcv` for comparisons. Start at `entry:`. Use x0 through x15,
 with wN naming the low word. The accepted operations are
 
 | Form | Meaning |
@@ -55,6 +55,8 @@ with wN naming the low word. The accepted operations are
 | `add` or `sub` with two X or two W registers and `#k` | Unsigned 12-bit immediate |
 | `add`, `eor`, `orr` or `and` with three X or three W registers | Arithmetic or bitwise data |
 | `ldr wD, [xA]` and `str wD, [xA]` | First word of an authorized view, or the final output store |
+| `cmp wA,wB` or `cmp wA,#k` | Save equality of low words, with an unshifted unsigned 12-bit immediate for `#k` |
+| `csel wD,wA,wB,eq` or `ne` | Select the first source if the saved condition holds, otherwise the second |
 | `cbz wA, label` and `cbnz wA, label` | Test low word |
 | `b label` and `ret` | Direct transfer or status return |
 
@@ -62,6 +64,23 @@ Use one width per computation. Each W write clears the upper
 half of the corresponding X register and needs its clobber.
 Mix widths between instructions. Loads, stores and tests use W
 data and X addresses. A copy of an address is prohibited.
+
+For a conditional select, include `nzcv` in the entry clobbers.
+Use w0 through w15 or, for either select source, `wzr`. Initialize
+both sources. A compare captures the values at that instruction.
+[Two opposite selects](loops/match_key.lsrm) still use the same
+comparison even after one of its registers is overwritten. The
+first select explores both continuations. Later selects on the
+same flags reuse that outcome. A new compare replaces it.
+
+Use `sets nzcv` inside a [helper](loops/choose.lsrm) to make its
+comparison available after every exit. Use `clobber nzcv` to keep
+the decision [local](loops/weight.lsrm). Either declaration requires
+a fresh comparison before the helper can select. Flags start
+unavailable at entry and at the counted loop label. Preserve the
+source decision, read and write order. Even a discarded extra
+load can change the trace. Complete all decisions before storing
+the final result.
 
 Place labels in either direction. A branch to an earlier block
 is legal when the graph stays acyclic, including a branch from

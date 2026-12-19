@@ -1,0 +1,22 @@
+machine arm64 score abi align 64:
+	clobber x0,x1,x2,x4,x6,x7,nzcv
+	iterate visit index w4 remaining w1 carry total=w2
+	inline fn weight(item:w,i:w,out term:w):
+		clobber nzcv
+		eor term,item,i
+		cmp item,#0
+		csel term,wzr,term,eq
+	entry:
+		mov w4,#0
+		b visit
+	next:
+		ldr w6,[x0,w4,uxtw #2]
+		weight(item: w6,i: w4,out term: w7)
+		add w2,w7,w2
+		add w4,w4,#1
+		sub w1,w1,#1
+	visit:
+		cbnz w1,next
+		str w2,[x3]
+		mov w0,#0
+		ret

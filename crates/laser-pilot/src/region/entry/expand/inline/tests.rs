@@ -868,3 +868,99 @@ fn earlier_join_needs_the_result_on_both_paths() {
         .replace("str w0,[x1]\n        ret", "b publish");
     refused(&bypass, "exit bypasses result");
 }
+
+// @ref LLP 0049.017.012.000#selecting-values-across-decisions
+#[test]
+fn nzcv_is_a_path_fact_even_at_the_same_physical_target() {
+    let nested = "machine arm64 f abi align 32:
+    clobber x0,nzcv
+    inline fn inner(t:w):
+        sets nzcv
+        cmp t,#0
+    inline fn outer(v:w):
+        sets nzcv
+        inner(t: v)
+    entry:
+        outer(v: w0)
+        csel w0,w0,wzr,eq
+        ret";
+    Entry::parse(nested).unwrap();
+    refused(
+        &nested.replacen("sets nzcv", "clobber nzcv", 1),
+        "missing exported nzcv",
+    );
+    refused(
+        &nested.replace("sets nzcv\n        inner", "clobber nzcv\n        inner"),
+        "requires live nzcv",
+    );
+
+    let early = "machine arm64 f abi align 32:
+    clobber x0,nzcv
+    inline fn guard(a:w,leave:label):
+        sets nzcv
+        cbz a,leave
+        cmp a,#0
+    entry:
+        cmp w0,#0
+        guard(a: w0,leave: done)
+    done:
+        csel w0,wzr,w0,ne
+        ret";
+    refused(early, "missing exported nzcv");
+    let shared = early.replace(
+        "cbz a,leave\n        cmp a,#0",
+        "cmp a,#0\n        cbz a,leave",
+    );
+    Entry::parse(&shared).unwrap();
+    refused(
+        &shared.replace("sets nzcv", "clobber nzcv"),
+        "requires live nzcv",
+    );
+
+    let join = "machine arm64 f abi align 32:
+    clobber x0,nzcv
+    entry:
+        cbnz w0,set
+        b join
+    set:
+        cmp w0,#0
+    join:
+        csel w0,w0,wzr,ne
+        ret";
+    refused(join, "requires live nzcv");
+    let late = "machine arm64 f abi align 32:
+    clobber x0,nzcv
+    inline fn late(edit t:w):
+        sets nzcv
+        csel t,t,wzr,eq
+        cmp t,#0
+    entry:
+        cmp w0,#0
+        late(edit t: w0)
+        ret";
+    refused(late, "requires live nzcv");
+}
+
+#[test]
+fn nzcv_only_the_first_consumer_duplicates_the_continuation() {
+    let entry = "machine arm64 f abi align 32:\n    clobber x0,nzcv\n    entry:\n";
+    let cmp = "        cmp w0,#0\n";
+    let select = "        csel w0,w0,wzr,eq\n";
+    let cycle = format!("{cmp}{select}");
+    Entry::parse(&format!("{entry}{cmp}{}        ret", select.repeat(254))).unwrap();
+    Entry::parse(&format!("{entry}{}        ret", cycle.repeat(8))).unwrap();
+    refused(
+        &format!("{entry}{}        ret", cycle.repeat(9)),
+        "1024 path steps",
+    );
+    let cut = "machine arm64 f abi align 32:
+    clobber x0,nzcv
+    iterate visit index w1 remaining w2
+    entry:
+        cmp w0,#0
+    visit:
+        csel w0,w0,wzr,eq
+        cbnz w2,visit
+        ret";
+    refused(cut, "requires live nzcv");
+}

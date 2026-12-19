@@ -84,7 +84,7 @@ def decodeWord (pc w : Nat) : Option Code := do
 def decodeAll (ws : List Nat) := ws.zipIdx.mapM fun (w, i) => decodeWord i w
 
 def explore (code : List Code) (writes : List Nat) (view : View) (cut : Cut)
-    (fuel pc : Nat) (first : Bool) (regs : Env) (n : Nat) (out : Option E) : Option Trip := do
+    (fuel pc : Nat) (first : Bool) (regs : Env) (n : Nat) (out : Option E) (flag : Zero) : Option Trip := do
   if pc = cut.pc ∧ first = false then
     guard out.isNone
     let .addr a edit ← regs.lookup view.base | none
@@ -94,7 +94,8 @@ def explore (code : List Code) (writes : List Nat) (view : View) (cut : Cut)
       (← cut.carried.mapM fun (_,r) => datum regs r)
   let fuel+1 := fuel | none
   let op ← code[pc]?
-  let next := explore code writes view cut fuel (pc+1) false
+  let step := explore code writes view cut fuel (pc+1) false
+  let next := fun env count result => step env count result flag
   let setReg := fun d v => do
     guard (writes.contains d)
     next ((d, .data v) :: regs) n out
@@ -112,12 +113,15 @@ def explore (code : List Code) (writes : List Nat) (view : View) (cut : Cut)
     return .write idx (← datum regs d) (← next regs n none)
   | .basic ins =>
     match ins with
+    | .decision op =>
+      guard out.isNone
+      op.apply writes regs flag Trip.test (fun env z => step env n none z)
     | .ret => return .done (← datum regs 0) (← out)
-    | .jump dst => explore code writes view cut fuel dst false regs n out
+    | .jump dst => explore code writes view cut fuel dst false regs n out flag
     | .test r zero dst =>
       guard out.isNone
       let v ← datum regs r
-      let taken ← explore code writes view cut fuel dst false regs n out
+      let taken ← explore code writes view cut fuel dst false regs n out flag
       let fall ← next regs n out
       return if zero then .test v taken fall else .test v fall taken
     | .imm _ d k => setReg d (.lit k)
@@ -137,5 +141,5 @@ def cycleFor (ps : List Param) (root : Nat) (cut : Cut) (writes : List Nat)
   let kept := [(v.base, Value.addr v.base v.edit), (v.out, .out),
     (cut.index, .data (.arg 0)), (cut.remaining, .data (.arg 1))]
   let walk := explore code writes v cut code.length
-  return ⟨← walk 0 true (start false 0 ps) 0 none,
-          ← walk cut.pc true (kept ++ arguments (cut.carried.map Prod.snd)) 0 none⟩
+  return ⟨← walk 0 true (start false 0 ps) 0 none .unset,
+          ← walk cut.pc true (kept ++ arguments (cut.carried.map Prod.snd)) 0 none .unset⟩

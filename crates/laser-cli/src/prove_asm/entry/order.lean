@@ -18,12 +18,38 @@ def E.order : E → E → Ordering
 
 abbrev Cmp := E → E → Ordering
 
+-- @ref LLP 0049.017.012.000#selecting-values-across-decisions
+-- A selected contribution can leave an accumulator unchanged. Reduce
+-- only proven identities. In particular 0 - x and x & 0 are not x.
+def MathOp.rightZeroIdentity : MathOp → Bool
+  | .plus | .minus | .bxor | .bor => true
+  | .band => false
+
+def E.combine (op : MathOp) (a b : E) : E :=
+  if b = .lit 0 ∧ op.rightZeroIdentity then a
+  else if a = .lit 0 ∧ op.rightZeroIdentity ∧ op.commutative then b
+  else .calc op a b
+
+theorem E.combine_eval (op : MathOp) (a b : E) (args samples : Inputs) :
+    (combine op a b).eval args samples =
+      operate op (a.eval args samples) (b.eval args samples) := by
+  unfold combine
+  split
+  · rename_i h
+    rw [h.1, eval]
+    cases op <;> simp_all [operate, MathOp.rightZeroIdentity]
+  · split
+    · rename_i h
+      rw [h.1, eval]
+      cases op <;> simp_all [operate, MathOp.rightZeroIdentity, MathOp.commutative]
+    · rfl
+
 def E.arrange (cmp : Cmp) : E → E
   | .clip x => .clip (x.arrange cmp)
   | .calc op x y =>
     let a := x.arrange cmp
     let b := y.arrange cmp
-    if op.commutative ∧ cmp a b = .gt then .calc op b a else .calc op a b
+    if op.commutative ∧ cmp a b = .gt then combine op b a else combine op a b
   | x => x
 
 theorem E.arrange_eval (cmp : Cmp) (e : E) (args samples : Inputs) :
@@ -35,14 +61,14 @@ theorem E.arrange_eval (cmp : Cmp) (e : E) (args samples : Inputs) :
     simp only [arrange]
     split
     · rename_i h
-      rw [eval, ih, jh, eval]
+      rw [combine_eval, ih, jh, eval]
       cases op with
       | minus => exact nomatch h.1
       | plus => exact BitVec.add_comm _ _
       | bxor => exact BitVec.xor_comm _ _
       | band => exact BitVec.and_comm _ _
       | bor => exact BitVec.or_comm _ _
-    · rw [eval, ih, jh, eval]
+    · rw [combine_eval, ih, jh, eval]
 
 def Trace.arrange (cmp : Cmp) : Trace → Trace
   | .done s v => .done (s.arrange cmp) (v.arrange cmp)

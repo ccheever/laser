@@ -10,6 +10,12 @@ mod w {
 mod r {
     include!(concat!(env!("OUT_DIR"), "/score/score.rs"));
 }
+mod sensor {
+    include!(concat!(env!("OUT_DIR"), "/hold/hold.rs"));
+}
+mod paired {
+    include!(concat!(env!("OUT_DIR"), "/match_key/match_key.rs"));
+}
 mod reload {
     include!(concat!(env!("OUT_DIR"), "/reload/reload.rs"));
 }
@@ -35,6 +41,15 @@ std::arch::global_asm!(
     "
 .text
 .p2align 2
+_dirty_match:
+    movk x0,#51966,lsl #32
+    movk x1,#1000,lsl #32
+    movk x2,#65535,lsl #48
+    b _laser_match_key
+_dirty_choose:
+    movk x1,#65535,lsl #48
+    movk x2,#51966,lsl #32
+    b _choose_score
 _dirty_write:
     movk x1,#65535,lsl #48
     b _laser_integrate
@@ -45,6 +60,12 @@ _dirty_read:
 "
 );
 unsafe extern "C" {
+    fn scalar_score(x: View, bias: u32, out: *mut u32) -> u32;
+    fn weight_score(x: View, bias: u32, out: *mut u32) -> u32;
+    fn choose_score(x: View, bias: u32, out: *mut u32) -> u32;
+    fn total_score(x: View, bias: u32, out: *mut u32) -> u32;
+    fn dirty_match(a: u32, b: u32, x: u32, y: u32, out: *mut u32) -> u32;
+    fn dirty_choose(x: View, bias: u32, out: *mut u32) -> u32;
     fn top_integrate(x: Edit, out: *mut u32) -> u32;
     fn dirty_write(x: Edit, out: *mut u32) -> u32;
     fn dirty_read(x: View, bias: u32, out: *mut u32) -> u32;
@@ -148,9 +169,13 @@ unsafe extern "C" fn fused(x: Edit, out: *mut u32) -> u32 {
 }
 
 type Pair = (&'static str, Write, Read);
-const PAIRS: [Pair; 5] = [
+const PAIRS: [Pair; 9] = [
     ("top", top_integrate, r::laser_score),
     ("bottom", w::laser_integrate, r::laser_score),
+    ("choose", w::laser_integrate, choose_score),
+    ("weight", w::laser_integrate, weight_score),
+    ("total", w::laser_integrate, total_score),
+    ("scalar", iterator_write, scalar_score),
     ("iterator", iterator_write, iterator_read),
     ("indexed", indexed_write, indexed_read),
     ("ordered", ordered_write, ordered_read),
@@ -182,6 +207,30 @@ fn check() {
         assert!(g.diagnostics.is_empty() && g.modules.iter().all(|m| !m.has_errors()));
         g
     };
+    let keys = load("match_key");
+    let key_module = keys.modules.iter().find(|m| m.name == "match_key").unwrap();
+    for a in [0, 1, 65535, 0x80000000, u32::MAX] {
+        for b in [a, a.wrapping_add(1), a.rotate_left(16), !a] {
+            let (x, y) = (a ^ 0xbaab1234, b ^ 0xa1100001);
+            let expected = if a == b {
+                x.wrapping_mul(2) ^ y
+            } else {
+                y.wrapping_mul(2) ^ x
+            };
+            let mut args = [a, b, x, y].map(|n| Val::Int(n.into()));
+            assert_eq!(
+                PilotState::new_program(key_module, &keys.modules, 1000)
+                    .eval_fn("match_key", &mut args),
+                ExecOutcome::Return(Val::Int(expected.into()))
+            );
+            assert_eq!(paired::match_key(a, b, x, y), Ok(expected));
+            let mut observed = !expected;
+            assert_eq!(unsafe { dirty_match(a, b, x, y, &mut observed) }, 0);
+            assert_eq!(observed, expected);
+        }
+    }
+    let sensor = load("hold");
+    let hold = sensor.modules.iter().find(|m| m.name == "hold").unwrap();
     let writer = load("integrate");
     let reader = load("score");
     let mut count = 0;
@@ -195,6 +244,31 @@ fn check() {
     }
     for src in cases {
         let n = src.len();
+        let seed = [0, 17, u32::MAX, 0x80000000][count % 4];
+        let mut last = seed;
+        let mut missing = 0u32;
+        let mut readings = src.clone();
+        for value in &mut readings {
+            if *value != 0 {
+                last = *value
+            } else {
+                missing += 1;
+            }
+            *value = last;
+        }
+        let mut sensor_args = [val(&src), Val::Int(seed.into())];
+        assert_eq!(
+            PilotState::new_program(hold, &sensor.modules, 2_000_000)
+                .eval_fn("hold", &mut sensor_args),
+            ExecOutcome::Return(Val::Int(missing.into()))
+        );
+        assert_eq!(sensor_args[0], val(&readings));
+        let mut cells = vec![23];
+        cells.extend(&src);
+        cells.push(97);
+        assert_eq!(sensor::hold(&mut cells[1..=n], seed), Ok(missing));
+        assert_eq!(&cells[1..=n], readings);
+        assert_eq!((cells[0], cells[n + 1]), (23, 97));
         let mut want = src.clone();
         let (bias, answer) = advance(&mut want, true);
         for (g, name, mut args, expected) in [
@@ -213,11 +287,23 @@ fn check() {
             );
             assert_eq!(args[0], val(&want));
         }
-        for (_, write, read) in
-            PAIRS
-                .into_iter()
-                .chain([("dirty", dirty_write as Write, dirty_read as Read)])
-        {
+        for (_, write, read) in PAIRS.into_iter().chain([
+            // Execute the other three proved pairings without changing
+            // the writer in the timed schedule comparisons.
+            (
+                "direct_choose",
+                top_integrate as Write,
+                choose_score as Read,
+            ),
+            (
+                "direct_weight",
+                top_integrate as Write,
+                weight_score as Read,
+            ),
+            ("direct_total", top_integrate as Write, total_score as Read),
+            ("dirty", dirty_write as Write, dirty_read as Read),
+            ("dirty_choose", dirty_write as Write, dirty_choose as Read),
+        ]) {
             let mut mem = vec![17];
             mem.extend(&src);
             mem.push(23);
@@ -270,20 +356,24 @@ fn measure(
     n: usize,
     write: Write,
     read: Option<Read>,
-    both: bool,
+    mode: Mode,
 ) -> (u128, u64) {
     let mut sum = 0u64;
     let start = Instant::now();
     for cells in data.chunks_exact_mut(n) {
         let mut slots = [0u32; 2];
         unsafe {
-            assert_eq!(write(edit(cells), slots.as_mut_ptr()), 0);
+            if !matches!(mode, Mode::Reader) {
+                assert_eq!(write(edit(cells), slots.as_mut_ptr()), 0);
+            } else {
+                slots[0] = 17;
+            }
             if let Some(f) = read {
                 assert_eq!(f(view(cells), slots[0], &mut slots[1]), 0)
             }
         }
         sum += slots[0] as u64;
-        if both {
+        if !matches!(mode, Mode::Writer) {
             sum += slots[1] as u64
         }
     }
@@ -291,32 +381,52 @@ fn measure(
     (start.elapsed().as_nanos(), sum)
 }
 
+#[derive(Copy, Clone)]
+enum Mode {
+    Writer,
+    Reader,
+    Chain,
+}
+
 fn main() {
     check();
     println!("n,pct,mode,round,arm,ns");
     for n in [16, 256, 4096] {
         for pct in [0, 50, 100] {
-            for both in [false, true] {
-                let mode = if both { "chain" } else { "writer" };
+            for (name, mode) in [
+                ("writer", Mode::Writer),
+                ("reader", Mode::Reader),
+                ("chain", Mode::Chain),
+            ] {
                 let mut arms = PAIRS
                     .iter()
-                    .map(|&(name, w, r)| (name, w, both.then_some(r)))
+                    .filter(|(id, _, _)| match mode {
+                        Mode::Writer => !matches!(*id, "scalar" | "choose" | "total" | "weight"),
+                        Mode::Reader => *id != "top",
+                        Mode::Chain => true,
+                    })
+                    .map(|&(id, w, r)| (id, w, (!matches!(mode, Mode::Writer)).then_some(r)))
                     .collect::<Vec<_>>();
-                if both {
+                if matches!(mode, Mode::Chain) {
                     arms.push(("fused", fused, None))
                 }
                 let mut batch = vec![0u32; 262144];
                 for round in 0..=21 {
-                    let origin: Vec<_> = (0..batch.len() / n)
+                    let mut origin: Vec<_> = (0..batch.len() / n)
                         .flat_map(|k| input(n, pct, (k as u32).wrapping_mul(0x9e3779b9) ^ round))
                         .collect();
+                    if matches!(mode, Mode::Reader) {
+                        for cells in origin.chunks_exact_mut(n) {
+                            advance(cells, false);
+                        }
+                    }
                     let mut expected = None;
-                    for &(name, w, r) in &arms {
+                    for &(arm, w, r) in &arms {
                         batch.copy_from_slice(&origin);
-                        let (ns, sum) = measure(black_box(&mut batch), n, w, r, both);
+                        let (ns, sum) = measure(black_box(&mut batch), n, w, r, mode);
                         assert_eq!(*expected.get_or_insert(sum), sum);
                         if round != 0 {
-                            println!("{n},{pct},{mode},{round},{name},{ns}")
+                            println!("{n},{pct},{name},{round},{arm},{ns}")
                         }
                     }
                     arms.rotate_left(1);

@@ -1,0 +1,24 @@
+machine arm64 score abi align 32:
+	clobber x0,x1,x2,x4,x6,nzcv
+	iterate visit index w4 remaining w1 carry total=w2
+	inline fn fetch(src:x,at:w,out dst:w):
+		ldr dst,[src,at,uxtw #2]
+	inline fn test(item:w):
+		sets nzcv
+		cmp item,#0
+	entry:
+		mov w4,#0
+		b visit
+	next:
+		fetch(src: x0,at: w4,out dst: w6)
+		test(item: w6)
+		eor w6,w6,w4
+		sub w1,w1,#1
+		csel w6,wzr,w6,eq
+		add w4,w4,#1
+		add w2,w2,w6
+	visit:
+		cbnz w1,next
+		str w2,[x3]
+		mov w0,#0
+		ret

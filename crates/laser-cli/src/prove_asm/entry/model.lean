@@ -259,7 +259,76 @@ def portable (fuel : Nat) (env : Env) (n : Nat) (body : List Stmt) : Option Trac
     return .zero (← v.resolve env) (← portable fuel env n (yes ++ tail))
       (← portable fuel env n (no ++ tail))
 
+-- @ref LLP 0049.017.012.000#selecting-values-across-decisions
+-- Only CMP W and CSEL W EQ/NE access NZCV. Capture the data at the
+-- compare, even if later instructions overwrite its registers.
+inductive Decision where
+  | compare (reg : Nat) (immediate : Bool) (rhs : Nat)
+  | select (d a b : Nat) (eq : Bool)
+  deriving DecidableEq
+
+inductive Zero where
+  | unset
+  | pending (diff : E)
+  | known (isZero : Bool)
+
+def compareW (a b : E) := E.clip (.calc .minus a b)
+
+theorem compareLow (a b : E) (r : Wide) (s : Inputs) :
+    ((compareW a b).wide r s).setWidth 32 = 0 ↔
+      (a.wide r s).setWidth 32 = (b.wide r s).setWidth 32 := by
+  simp only [compareW, E.wide, BitVec.setWidth_setWidth_of_le _ (by decide : 32 ≤ 64),
+    BitVec.setWidth_eq, projection]
+  generalize (a.wide r s).setWidth 32 = x
+  generalize (b.wide r s).setWidth 32 = y
+  change x - y = 0#32 ↔ x = y
+  constructor
+  · intro h
+    rw [← BitVec.sub_add_cancel x y, h, BitVec.zero_add]
+  · intro h
+    rw [h, BitVec.sub_self]
+
+def selectSource (env : Env) (n : Nat) : Option E :=
+  if n = 31 then some (.lit 0) else datum env n
+
+-- One physical successor. Only the first user of this definition
+-- splits the symbolic continuation. Both data operands must exist.
+def Decision.apply {α : Type} (op : Decision) (writes : List Nat)
+    (regs : Env) (flag : Zero) (fork : E → α → α → α)
+    (next : Env → Zero → Option α) : Option α := do
+  match op with
+  | .compare a imm b =>
+    guard (writes.contains 64)
+    let lhs ← datum regs a
+    let rhs ← if imm then some (.lit b) else datum regs b
+    next regs (.pending (compareW lhs rhs))
+  | .select d a b eq =>
+    guard (writes.contains d)
+    let lhs ← selectSource regs a
+    let rhs ← selectSource regs b
+    let put := fun zero => next ((d, .data (.clip (if zero == eq then lhs else rhs))) :: regs)
+                                  (.known zero)
+    match flag with
+    | .unset => none
+    | .known z => put z
+    | .pending v => return fork v (← put true) (← put false)
+
+def decodeDecision (w : Nat) : Option Decision := do
+  let d := w % 32
+  let a := w / 32 % 32
+  let b := w / 65536 % 32
+  let k := w / 1024 % 4096
+  if d = 31 ∧ a < 16 then
+    if w = 0x7100001f + k*1024 + a*32 then return .compare a true k
+    if b < 16 ∧ w = 0x6b00001f + b*65536 + a*32 then return .compare a false b
+  guard (d < 16 ∧ (a < 16 ∨ a = 31) ∧ (b < 16 ∨ b = 31))
+  let form := 0x1a800000 + b*65536 + a*32 + d
+  if w = form then return .select d a b true
+  guard (w = form + 4096)
+  return .select d a b false
+
 inductive Instr where
+  | decision (op : Decision)
   | ret
   | jump (pc : Nat)
   | test (r : Nat) (zero : Bool) (pc : Nat)
@@ -286,6 +355,8 @@ def decode (pc w : Nat) : Option Instr := do
   let b := w / 65536 % 32
   let i := w / 1024 % 4096
   if w = 0xd65f03c0 then return .ret
+  if w / 16777216 = 0x71 ∨ w / 16777216 = 0x6b ∨ w / 16777216 = 0x1a then
+    return .decision (← decodeDecision w)
   if w / 2^26 = 5 then return .jump (← relative pc 26 (w % 2^26))
   guard (d < 16)
   let t := w / 32 % 524288
@@ -311,23 +382,27 @@ def decode (pc w : Nat) : Option Instr := do
   | 0x4a000000 => return .binary (decide word) .bxor d a b
   | _ => none
 
-def machine (code : List Instr) (writes : List Nat) (fuel pc : Nat) (regs : Env)
-    (n : Nat) (out : Option E) : Option Trace := do
+def machineWith (code : List Instr) (writes : List Nat) (fuel pc : Nat) (regs : Env)
+    (n : Nat) (out : Option E) (flag : Zero) : Option Trace := do
   let fuel+1 := fuel | none
   let ins ← code[pc]?
-  let next := machine code writes fuel (pc+1)
+  let step := machineWith code writes fuel (pc+1)
+  let next := fun env count result => step env count result flag
   let setReg := fun d v => do
     guard (writes.contains d)
     next ((d, .data v) :: regs) n out
   let data := fun (word : Bool) d v => setReg d (if word then .clip v else v)
   match ins with
+  | .decision op =>
+    guard out.isNone
+    op.apply writes regs flag Trace.zero (fun env z => step env n none z)
   | .ret =>
     return .done (← datum regs 0) (← out)
-  | .jump dst => machine code writes fuel dst regs n out
+  | .jump dst => machineWith code writes fuel dst regs n out flag
   | .test r zero dst =>
     guard out.isNone
     let v ← datum regs r
-    let taken ← machine code writes fuel dst regs n out
+    let taken ← machineWith code writes fuel dst regs n out flag
     let fall ← next regs n out
     return if zero then .zero v taken fall else .zero v fall taken
   | .imm _ d k => setReg d (.lit k) -- unshifted u16, already zero-extended
@@ -348,6 +423,9 @@ def machine (code : List Instr) (writes : List Nat) (fuel pc : Nat) (regs : Env)
       guard (!load && i == 0)
       next regs n (some (← datum regs d))
     | .data _ => none
+
+def machine (code : List Instr) (writes : List Nat) (fuel pc : Nat) (regs : Env)
+    (n : Nat) (out : Option E) := machineWith code writes fuel pc regs n out .unset
 
 def replay (ws : List Nat) : Option (List Instr) :=
   ws.zipIdx.mapM fun (w, i) => decode i w

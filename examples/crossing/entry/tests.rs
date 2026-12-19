@@ -975,3 +975,99 @@ fn counted_selection() {
         refused,
     );
 }
+
+// @ref LLP 0049.017.012.000#selecting-values-across-decisions
+#[test]
+fn selected_values_use_low_words_and_exact_decodings() {
+    if !ready() {
+        return;
+    }
+    let t = Trial::new("selected-values");
+    t.write(
+        "lean-toolchain",
+        include_str!("../../../lean/LaserCheck/lean-toolchain"),
+    );
+    // Independently assembled via llvm-mc -triple=arm64-apple-darwin.
+    // Include CMN, shifted CMP, X forms, CSINC, CSINV, LO, SP and
+    // unsupported registers. Changing EQ to NE must change the operand.
+    t.write(
+        "Select.lean",
+        concat!(
+            include_str!("../../../crates/laser-cli/src/prove_asm/entry/model.lean"),
+            r#"
+example :
+    decode 0 0x710000df = some (.decision (.compare 6 true 0)) ∧
+    decode 0 0x713ffc9f = some (.decision (.compare 4 true 4095)) ∧
+    decode 0 0x6b0500ff = some (.decision (.compare 7 false 5)) ∧
+    decode 0 0x1a8603e6 = some (.decision (.select 6 31 6 true)) ∧
+    decode 0 0x1a8613e6 = some (.decision (.select 6 31 6 false)) ∧
+    ([0x310000df,0x714004df,0xf10000df,0x6b0508df,0x6b1f00df,0x710003ff,
+      0x1a8607e6,0x5a8603e6,0x1a8633e6,0x9a8603e6,0x1a8603ff,0x1a9003e6].all
+      fun w => (decode 0 w).isNone) = true := by decide +kernel
+end Laser.Entry
+"#
+        ),
+    );
+    t.run("lean", &["Select.lean"], true);
+
+    let choose = include_str!("loops/choose.lsrm");
+    t.write("deposit.lsrk", include_str!("loops/score.lsrk"));
+    select(&t, choose, "contribution", &[], true);
+    select(
+        &t,
+        include_str!("loops/total.lsrm"),
+        "accumulator",
+        &[],
+        true,
+    );
+    select(&t, include_str!("loops/weight.lsrm"), "overlap", &[], true);
+    for (old, new, why) in [
+        (",nzcv", "", "explicit nzcv"),
+        ("sets nzcv", "clobber nzcv", "live nzcv"),
+        ("wzr,w6,eq", "wzr,w6,lo", "expected cmp"),
+        ("wzr,w6,eq", "wzr,w6,ne", "validate = some true\nis false"),
+        ("wzr,w6,eq", "w7,w6,eq", "validate = some true\nis false"),
+        ("wzr,w6,eq", "w0,w6,eq", "validate = some true\nis false"),
+        (
+            "csel w6",
+            "cmp w4,#0\n\t\tcsel w6",
+            "validate = some true\nis false",
+        ),
+        (
+            // Same output for every input, one extra read.
+            "test(item: w6)",
+            "fetch(src: x0,at: w4,out dst: w6)\n\t\ttest(item: w6)",
+            "validate = some true\nis false",
+        ),
+    ] {
+        let changed = choose.replacen(old, new, 1);
+        assert_ne!(changed, choose);
+        let err = select(&t, &changed, "bad", &[], false);
+        assert!(err.contains(why), "{old} => {new}: {err}");
+    }
+
+    let pair = include_str!("loops/match_key.lsrm");
+    let src = include_str!("loops/match_key.lsrk");
+    t.write("deposit.lsrk", src);
+    select(&t, pair, "pair", &[], true);
+    assert_disagreement(&select(
+        &t,
+        &pair.replace("w2,eq", "w2,ne"),
+        "bad",
+        &[],
+        false,
+    ));
+    t.write("deposit.lsrk", &src.replace("key-%expected", "key-%4095"));
+    select(
+        &t,
+        &pair.replace("cmp w0,w1", "cmp w0,#4095"),
+        "immediate",
+        &[],
+        true,
+    );
+    t.write("deposit.lsrk", include_str!("loops/hold.lsrk"));
+    let hold = include_str!("loops/hold.lsrm");
+    select(&t, hold, "hold", &[], true);
+    let bad = hold.replace("w2,w6,eq", "w2,w6,ne");
+    assert!(select(&t, &bad, "bad", &[], false).contains("validate = some true\nis false"));
+}

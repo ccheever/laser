@@ -1,0 +1,10 @@
+@export_abi
+pub fn match_key(key,expected,same,other:u32)->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	var first=other
+	var second=same
+	if key-%expected==0:
+		first=same
+		second=other
+	return (first+%first)^second

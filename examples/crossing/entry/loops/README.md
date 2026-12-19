@@ -51,6 +51,31 @@ for status at exit. Clobbers still apply.
   `iterate` is a build declaration. The larger inspection language
   does not authorize it.
 
+## Implement a decision without a data-dependent branch
+
+Keep [score.lsrk](score.lsrk) unchanged. The [branch](score.lsrm)
+skips the addition on zero. [Choose](choose.lsrm) replaces that
+addition with an addition of zero. [Weight](weight.lsrm) computes
+the contribution in another register before the comparison. Its
+`align 64` keeps the 52-byte procedure within one aligned 64-byte
+region. The linked demand checks the actual address.
+
+```text
+	inline fn weight(item:w,i:w,out term:w):
+		clobber nzcv
+		eor term,item,i
+		cmp item,#0
+		csel term,wzr,term,eq
+```
+
+Use an `out` register that can hold the term while `item` is still
+live. The entry declares `nzcv` as well. [Total](total.lsrm) selects
+between the old and new sums. In [hold](hold.lsrm) one condition
+updates both the missing count and the last reading before a store.
+For the same rule outside a loop see [match_key](match_key.lsrm).
+The [assessment](../../../../llp/0049.017.012.000-ranked-entries.rfc.md#decision-results)
+compares all three schedules.
+
 ## Repeat the development trial
 
 Use Python 3 with `blake3` for the standalone experiment.
@@ -59,17 +84,25 @@ The driver prints its output directory first.
 
 ```sh
 python3 "$q/trial.py"
+LASER_REVERSE_LINK=1 python3 "$q/trial.py"
 python3 "$q/ratios.py"
+python3 "$q/ratios.py" --recorded "$q/decisions.csv" --arm weight
 ```
 
-The first command builds four archives, links the client and
-requires every exact definition in that image. It replays the
-[closed two-call theorem](handoff.lean.in) with each writer, checks
-miswirings and word mutations, runs the native cases and writes
-`measurements.csv`. The second command reports the two recorded
-runs. To summarize new data, run `ratios.py` with one or more
-measurement paths in a scratch directory. This writes `paired.csv`
-in the current directory.
+Each trial builds nine archives and requires their exact definitions
+in the linked image. Reversing archive order changes their locations.
+For both writers and all four readers the driver replays the
+[closed two-call theorem](handoff.lean.in), checks miswirings and
+word mutations, runs native cases and writes `measurements.csv`.
+The two reports summarize the original branch experiment and the
+later decision experiment. Runs 0 and 1 use the first client, runs
+2 and 3 check all eight pairings and runs 4 and 5 also set Weight's
+alignment to 64. Even runs link in declaration order, odd runs in
+reverse. Lower ratios favor the named numerator.
+For a fresh report give `ratios.py` the two raw measurement paths
+with `--arm weight --save /tmp/new-pairs.csv`. The output must be a
+new file. With no `--save`, raw runs create `paired.csv` in the
+working directory.
 
 The checked model assumes a valid aligned allocation, a live view,
 exclusive mutation and separate output storage. It does not prove

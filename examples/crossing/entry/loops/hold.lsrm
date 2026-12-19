@@ -1,0 +1,22 @@
+machine arm64 hold abi align 32:
+	clobber x0,x1,x2,x4,x5,x6,x7,nzcv
+	iterate visit index w4 remaining w1 carry last=w2,missing=w5,reading=w6
+	entry:
+		mov w4,#0
+		mov w5,#0
+		mov w6,#0
+	visit:
+		cbz w1,done
+		ldr w6,[x0,w4,uxtw #2]
+		add w7,w5,#1
+		cmp w6,#0
+		csel w5,w7,w5,eq
+		csel w2,w2,w6,eq
+		str w2,[x0,w4,uxtw #2]
+		add w4,w4,#1
+		sub w1,w1,#1
+		b visit
+	done:
+		str w5,[x3]
+		mov w0,#0
+		ret

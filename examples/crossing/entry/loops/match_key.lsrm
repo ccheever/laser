@@ -1,0 +1,11 @@
+machine arm64 match_key abi align 32:
+	clobber x0,x1,nzcv
+	entry:
+		cmp w0,w1
+		csel w0,w3,w2,ne
+		csel w1,w3,w2,eq
+		add w0,w0,w0
+		eor w0,w0,w1
+		str w0,[x4]
+		mov w0,#0
+		ret

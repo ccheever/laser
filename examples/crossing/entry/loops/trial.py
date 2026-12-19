@@ -22,6 +22,11 @@ entries = {
     "rotated": ("integrate", "rotated", "laser_"),
     "score": ("score", "score", "laser_"),
     "reload": ("reload", "reload", "laser_"),
+    "choose": ("score", "choose", "choose_"),
+    "total": ("score", "total", "total_"),
+    "weight": ("score", "weight", "weight_"),
+    "match_key": ("match_key", "match_key", "laser_"),
+    "hold": ("hold", "hold", "laser_"),
 }
 image = out / "client"
 
@@ -33,7 +38,7 @@ def digest(path):
 def select(name, linked=False, wrong=False):
     source, machine, prefix = entries[name]
     if wrong:
-        machine = "integrate"
+        machine = "total" if name == "choose" else "integrate"
     dest = out / (("wrong-" if wrong else "linked-" if linked else "") + name)
     k = here / (source + ".lsrk")
     code = here / (machine + ".lsrm")
@@ -53,7 +58,8 @@ def select(name, linked=False, wrong=False):
     assert row == json.loads((dest / "selection.json").read_text())
     assert row["symbol"] == "_" + prefix + source
     assert row["function"] == source + "." + source
-    assert row["model"] == "counted-u32-trace" and row["runtime_binding_verified"] is False
+    model = "ordered-u32-trace" if source == "match_key" else "counted-u32-trace"
+    assert row["model"] == model and row["runtime_binding_verified"] is False
     for key, item in [("source", k), ("machine", code), ("proof", dest / "selection.lean"),
                       ("archive", dest / "lib.a")]:
         assert row[key + "_blake3"] == digest(item)
@@ -68,12 +74,12 @@ def select(name, linked=False, wrong=False):
     return row
 
 
-def pair(writer):
+def pair(writer, reader="score"):
     # Both source instances are taken from fresh, individually replayed
     # packages. Refuse any disagreement in shared code or selected image.
     common = None
     bodies = []
-    for name, namespace in [(writer, "Writer"), ("score", "Reader")]:
+    for name, namespace in [(writer, "Writer"), (reader, "Reader")]:
         dest = out / ("linked-" + name)
         path = dest / "selection.lean"
         row = after[name]
@@ -104,17 +110,28 @@ def replay(name, text, refusal=None):
 
 if not __debug__:
     raise ValueError("run Python with assertions enabled")
-before = {name: select(name) for name in entries}
 sp.run(["rustc", "--edition", "2024", "-C", "target-cpu=native", "-O",
-        here / "client.rs", "-L", f"dependency={target}/deps",
+        "-C", "no-vectorize-loops", "-C", "no-vectorize-slp",
+        "--crate-type=lib", "--emit=obj", here / "scalar.rs", "-o", out / "scalar.o"], check=True)
+before = {name: select(name) for name in entries}
+link_order = list(entries)
+if os.environ.get("LASER_REVERSE_LINK") == "1":
+    link_order.reverse()
+sp.run(["rustc", "--edition", "2024", "-C", "target-cpu=native", "-O",
+        here / "client.rs", f"-Clink-arg={out / 'scalar.o'}", "-L", f"dependency={target}/deps",
         "--extern", f"laser_ir={target}/liblaser_ir.rlib",
         "--extern", f"laser_pilot={target}/liblaser_pilot.rlib",
-        *[f"-Clink-arg={out / name / 'lib.a'}" for name in entries], "-o", image], check=True)
+        *[f"-Clink-arg={out / name / 'lib.a'}" for name in link_order], "-o", image], check=True)
 after = {name: select(name, True) for name in entries}
 select("rotated", True, True)
+select("choose", True, True)
+for selected in ["choose", "total", "weight"]:
+    for writer in ["direct", "rotated"]:
+        replay(writer + "-" + selected, pair(writer, selected))
 replay("direct-chain", pair("direct"))
 text = pair("rotated")
 replay("composed", text)
+text = pair("rotated", "choose")
 for old, new in [(".post", ".stale"), (".post", ".editedAgain"),
                  (".original", ".exhausted"), (".forwarded", ".literal")]:
     expected = "def plan : Wiring := ⟨.post, .original, .forwarded⟩"
