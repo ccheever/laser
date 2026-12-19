@@ -75,7 +75,7 @@ theorem through {w} (ok : check ws rank f = true)
   | plain read next _ ih =>
     obtain ⟨live,edge⟩ := atWord ok read
     exact chain ⟨progress edge next,fun p _ => Frame.permittedStep (live p) next⟩ ih
-  | store read _ _ _ _ _ ih | storeW read _ _ _ _ _ ih =>
+  | store read _ _ _ _ _ ih | storeW read _ _ _ _ _ ih | storeAt read _ _ _ _ _ _ ih =>
     have edge := (atWord ok read).2
     exact chain ⟨by simpa [forward] using edge,
       fun _ _ => ⟨fun _ _ => rfl,fun _ _ => rfl,fun _ => rfl⟩⟩ ih

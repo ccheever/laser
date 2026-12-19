@@ -26,7 +26,7 @@ theorem through {how : Channel} {bytes : Nat} (contract : Supplies how caller.op
   have call := Leaf.wide (a:=writer) rfl access (edits c)
     (by change area c 10000; exact ⟨by decide,.inr (.inr (by decide))⟩)
     (by change area c 10004; exact ⟨by decide,.inr (.inr (by decide))⟩)
-    run empty f addr val last ret res
+    (separateResult c) run empty f addr val last ret res
   rw [mem] at call
   change Leaf _ _ _ (a.back u (applyWrites (applyWrites (marked mark (data c).memory)
     (logFor c)) (Edit.pairW 10000 (value c) (value c / 4294967296)))) at call

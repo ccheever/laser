@@ -19,33 +19,57 @@ macro_rules! imports {
         }
     };
 }
-imports!(u32, dense_entry, dense_pad, dense_control, dense_pair);
+imports!(
+    u32,
+    dense_entry,
+    dense_twice_walk,
+    dense_offset_entry,
+    dense_offset_walk,
+    dense_control,
+    dense_pair
+);
 imports!(
     Tagged,
     tagged_entry,
-    tagged_pad,
+    tagged_twice_walk,
+    tagged_offset_entry,
+    tagged_offset_walk,
     tagged_control,
     tagged_pair
 );
 imports!(
     Triple,
     triple_entry,
-    triple_pad,
+    triple_twice_walk,
+    triple_offset_entry,
+    triple_offset_walk,
     triple_control,
     triple_pair
 );
 imports!(
     Middle,
     middle_entry,
-    middle_pad,
+    middle_twice_walk,
+    middle_offset_entry,
+    middle_offset_walk,
     middle_control,
     middle_pair
 );
-imports!(Last, last_entry, last_pad, last_control, last_pair);
+imports!(
+    Last,
+    last_entry,
+    last_twice_walk,
+    last_offset_entry,
+    last_offset_walk,
+    last_control,
+    last_pair
+);
 
 trait Slot: Place + Copy + Eq + std::fmt::Debug {
     const ENTRY: Entry<Self>;
-    const PAD: Entry<Self>;
+    const DIRECT: Entry<Self>;
+    const OFFSET: Entry<Self>;
+    const STRAIGHT: Entry<Self>;
     fn new(i: u32) -> Self;
     const CONTROL: Entry<Self>;
     const PAIR: Entry<Self>;
@@ -54,7 +78,9 @@ trait Slot: Place + Copy + Eq + std::fmt::Debug {
 
 impl Slot for u32 {
     const ENTRY: Entry<Self> = dense_entry;
-    const PAD: Entry<Self> = dense_pad;
+    const DIRECT: Entry<Self> = dense_twice_walk;
+    const OFFSET: Entry<Self> = dense_offset_entry;
+    const STRAIGHT: Entry<Self> = dense_offset_walk;
     const CONTROL: Entry<Self> = dense_control;
     const PAIR: Entry<Self> = dense_pair;
     fn new(i: u32) -> Self {
@@ -68,7 +94,9 @@ impl Slot for u32 {
 
 impl Slot for Tagged {
     const ENTRY: Entry<Self> = tagged_entry;
-    const PAD: Entry<Self> = tagged_pad;
+    const DIRECT: Entry<Self> = tagged_twice_walk;
+    const OFFSET: Entry<Self> = tagged_offset_entry;
+    const STRAIGHT: Entry<Self> = tagged_offset_walk;
     const CONTROL: Entry<Self> = tagged_control;
     const PAIR: Entry<Self> = tagged_pair;
     fn new(i: u32) -> Self {
@@ -84,10 +112,12 @@ impl Slot for Tagged {
 }
 
 macro_rules! three_fields {
-    ($row:ty, $entry:ident, $pad:ident, $control:ident, $pair:ident) => {
+    ($row:ty, $entry:ident, $direct:ident, $offset:ident, $straight:ident, $control:ident, $pair:ident) => {
         impl Slot for $row {
             const ENTRY: Entry<Self> = $entry;
-            const PAD: Entry<Self> = $pad;
+            const DIRECT: Entry<Self> = $direct;
+            const OFFSET: Entry<Self> = $offset;
+            const STRAIGHT: Entry<Self> = $straight;
             const CONTROL: Entry<Self> = $control;
             const PAIR: Entry<Self> = $pair;
             fn new(i: u32) -> Self {
@@ -106,18 +136,30 @@ macro_rules! three_fields {
 three_fields!(
     Triple,
     triple_entry,
-    triple_pad,
+    triple_twice_walk,
+    triple_offset_entry,
+    triple_offset_walk,
     triple_control,
     triple_pair
 );
 three_fields!(
     Middle,
     middle_entry,
-    middle_pad,
+    middle_twice_walk,
+    middle_offset_entry,
+    middle_offset_walk,
     middle_control,
     middle_pair
 );
-three_fields!(Last, last_entry, last_pad, last_control, last_pair);
+three_fields!(
+    Last,
+    last_entry,
+    last_twice_walk,
+    last_offset_entry,
+    last_offset_walk,
+    last_control,
+    last_pair
+);
 
 fn view(s: &[u8]) -> LaserSlice<u8> {
     LaserSlice {
@@ -171,16 +213,24 @@ fn original<T: Slot>(code: &[u8], rows: &mut [T]) -> u64 {
     if pc == code.len() { saved } else { ABSENT }
 }
 
-const ARMS: [&str; 8] = [
-    "k", "native", "typed", "matched", "k2", "twice", "pair", "pad",
+const ARMS: [&str; 10] = [
+    "k", "native", "typed", "matched", "k2", "twice", "pair", "direct", "offset", "straight",
 ];
 
 // One inspected call site per physical type for tests and samples alike.
 #[inline(never)]
-fn execute<T: Slot>(id: usize, code: &[u8], rows: &mut [T], consumer: bool, out: &mut u64) -> u64 {
+fn execute<T: Slot>(
+    id: usize,
+    code: &[u8],
+    rows: &mut [T],
+    consumer: Option<usize>,
+    out: &mut u64,
+) -> u64 {
     let result = match id {
         0 | 4 => boundary(code, rows, T::ENTRY, out),
-        7 => boundary(code, rows, T::PAD, out),
+        7 => boundary(code, rows, T::DIRECT, out),
+        8 => boundary(code, rows, T::OFFSET, out),
+        9 => boundary(code, rows, T::STRAIGHT, out),
         1 => scan(code, rows, &WIDTH),
         5 => twice(code, rows, &WIDTH),
         6 => boundary(code, rows, T::PAIR, out),
@@ -190,8 +240,12 @@ fn execute<T: Slot>(id: usize, code: &[u8], rows: &mut [T], consumer: bool, out:
     };
     // The application can observe the prefix only on success. Full
     // batches supply the exact count independently from the fixture.
-    if consumer && result != ABSENT {
-        rows.iter().fold(result, |a, r| a.wrapping_add(r.read()))
+    if let Some(n) = consumer
+        && result != ABSENT
+    {
+        rows[..n]
+            .iter()
+            .fold(result, |a, r| a.wrapping_add(r.read()))
     } else {
         result
     }
@@ -208,13 +262,27 @@ fn check<T: Slot>(code: &[u8], cap: usize, prefill: bool) {
     if prefill {
         initial.clone_from(&expected);
     }
+    let count = if answer == ABSENT {
+        0
+    } else {
+        ibex_bc::decode_all(code).unwrap().len()
+    };
+    let consumed = expected[1..1 + count]
+        .iter()
+        .fold(answer, |a, r| a.wrapping_add(r.read()));
     for id in 0..ARMS.len() {
         let mut got = initial.clone();
         let mut ret = [0x4444555566667777u64; 3];
-        let actual = execute(id, code, &mut got[1..=cap], false, &mut ret[1]);
+        let actual = execute(id, code, &mut got[1..=cap], None, &mut ret[1]);
         assert_eq!((ret[0], ret[2]), (0x4444555566667777, 0x4444555566667777));
         assert_eq!(answer, actual, "{} capacity {cap}", ARMS[id]);
         assert_eq!(got, expected, "{} capacity {cap}", ARMS[id]);
+        got.clone_from(&initial);
+        ret[1] = !answer;
+        let used = execute(id, code, &mut got[1..=cap], Some(count), &mut ret[1]);
+        assert_eq!(used, consumed, "{} prefix {count}", ARMS[id]);
+        assert_eq!(got, expected);
+        assert_eq!((ret[0], ret[2]), (0x4444555566667777, 0x4444555566667777));
     }
 }
 
@@ -241,12 +309,27 @@ fn measure<T: Slot>(
         .collect();
     let bytes = cases.iter().map(|x| x.1).sum::<usize>() * size_of::<T>();
     eprintln!("{label} {} functions {bytes} scratch bytes", cases.len());
-    let reps = (2_000_000 / total).max(1);
+    let reps = (1_000_000 / total).max(1);
     let mut out = 0;
     for (src, buf) in &mut batches {
-        let oracle = execute(2, src, buf, true, &mut out);
-        for id in 0..ARMS.len() {
-            assert_eq!(oracle, execute(id, src, buf, true, &mut out));
+        // Keep preflight independent even when a predecessor wrote
+        // exactly the right values. Reuse starts only in warmup.
+        let initial = buf.clone();
+        let mut expected = initial.clone();
+        let answer = original(src, &mut expected);
+        for consumer in [None, full.then_some(buf.len())] {
+            let oracle = match consumer {
+                Some(n) if answer != ABSENT => expected[..n]
+                    .iter()
+                    .fold(answer, |a, r| a.wrapping_add(r.read())),
+                _ => answer,
+            };
+            for id in 0..ARMS.len() {
+                buf.clone_from(&initial);
+                out = !answer;
+                assert_eq!(oracle, execute(id, src, buf, consumer, &mut out));
+                assert_eq!(*buf, expected);
+            }
         }
     }
     for (part, consume) in [("entry", false), ("use", true)] {
@@ -266,11 +349,12 @@ fn measure<T: Slot>(
                     let start = std::time::Instant::now();
                     for _ in 0..reps {
                         for (src, buf) in &mut batches {
+                            let consumer = consume.then_some(buf.len());
                             black_box(execute(
                                 black_box(i),
                                 black_box(*src),
                                 black_box(buf),
-                                consume,
+                                consumer,
                                 &mut out,
                             ));
                             black_box(&buf);

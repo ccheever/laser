@@ -336,6 +336,7 @@ rustc 1.99.1 output. All executable images stay in the work directory.
 
 ```sh
 python3 -B modules/measure.py fields "$work/fields" "$work/pc"
+python3 -B modules/measure.py field-results modules/data/schedules.csv
 python3 -B modules/measure.py field-results modules/data/lanes.csv
 python3 -B modules/measure.py field-results modules/data/placements.csv
 python3 -B modules/measure.py field-results modules/data/placements-relink.csv
@@ -344,8 +345,8 @@ python3 -B modules/measure.py field-results modules/data/placements-relink.csv
 Read [Field](cursor/Field.lean) for the relation between abstract and
 physical word addresses. [FieldTrace](cursor/FieldTrace.lean) proves
 the exact sequence of stores. [ObserveField](cursor/ObserveField.lean)
-combines the real typed observer, the BL, the private entry branch,
-the body and the return to the next instruction. [FieldCases](cursor/FieldCases.lean)
+combines the real typed observer, the BL, an optional private entry
+branch, the body and the return to the next instruction. [FieldCases](cursor/FieldCases.lean)
 supplies calls with zero through three slots. In the two- and
 three-slot examples two writes precede failure. [Entrance](cursor/Entrance.lean)
 checks the first instruction. [Embed](cursor/Embed.lean) transports the
@@ -355,7 +356,12 @@ linked placements. Inspect `bypass/Plans.lean` for a dense entry sent
 to a tagged body, an unwanted alternative and a middle-field call
 that skips the ADD. `proof/Prefixes.lean` checks missing, altered and
 extra instructions against the chosen field. No altered executable runs. `proof/Stride*.log` shows the failed transfer for each wrong
-post-increment. `proof/Failure.lean` compares the original consumer
+post-increment. [Offset](cursor/offset.lsrm) addresses both records
+relative to the root of the pair. [Offsets](../../entry/Offsets.lean)
+relates the two cursors. `proof/FirstLane.log`, `SecondLane.log`,
+`Swapped.log` and `NextPair.log` show the arithmetic obligations left by
+a wrong first or second displacement, reversed locations and a short
+advance. `proof/Failure.lean` compares the original consumer
 with a fresh one that incorrectly reads an unpublished PC.
 
 [The five placements](cursor/placements.py) use one machine source
@@ -380,24 +386,32 @@ supplies a verified module's exact instruction count before timing
 the successful consumption pass. The consumer is a checksum. The
 half-capacity failure path has no published records to consume.
 
-[Current samples](data/lanes.csv) store each complete rotation block in
+[Current samples](data/schedules.csv) store each complete rotation block in
 one row. The first five columns give link number, process, case,
-block and starting order. Each of eight rounds has eight measurements
+block and starting order. Each of ten rounds has ten measurements
 in execution order, in ns per batch. Rotate the order left one place
 after each round. The driver checks that unpacking reproduces the
-original stream. The [previous samples](data/placements.csv) and
+original stream. [Field order samples](data/lanes.csv) have eight
+arms including a padding control. The [previous samples](data/placements.csv) and
 [second collection](data/placements-relink.csv) have seven arms,
 three layouts and no padding control. The second collection used
 an earlier first executable after fresh link checks. Keep the runs
 separate. The same command also reads the earlier uncompressed
 [five-arm sample](data/fields.csv).
 
-`k` and `k2` repeat the same linked body. `pad` calls a separately
+`k` and `k2` repeat the same linked body through an entry branch.
+`direct` calls the same post-index body directly. `offset` and
+`straight` reach the same offset body through an entry branch and
+directly, respectively. For the ten-arm run, each line gives the
+selected arm followed by paired percentage changes against each
+comparison. Positive numbers mean slower. The `resolved` lines
+apply the two-link rule to the unrounded estimates. In the earlier
+eight-arm run `pad` calls a separately
 checked copy at the same alignment modulo 64 with a NOP at the
 front. `native` and `twice` use
 inlined Rust with one and two iterations per loop. `matched` and
 `pair` use a [separately compiled Rust object](cursor/record_control.rs)
 with the same argument and result convention as K. `typed` uses Ibex3's
 instruction decoder. Compare within a case and placement. See the
-[assessment](../../../../llp/0050.001.008-one-contract-through-linking.rfc.md#field-choice-results)
+[assessment](../../../../llp/0050.001.008-one-contract-through-linking.rfc.md#one-contract-across-store-schedules)
 for assumptions and interpretation.

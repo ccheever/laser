@@ -46,6 +46,12 @@ def PlacedCall (p : Placement) (source : String) (before after : List String)
   ∃ h : before.length < p.size/4,
     Called (Field.ofLane (p.size/4) before.length h) ws call word atPC op target
 
+def PlacedDirect (p : Placement) (source : String) (before after : List String)
+    (ws : Words) (call word target : Nat) :=
+  Layout p source before after ∧
+  ∃ h : before.length < p.size/4,
+    Direct (Field.ofLane (p.size/4) before.length h) ws call word target
+
 -- No logical writes can cover any other column in any record.
 theorem otherColumn (f : Field) (d : Laser.Edit.View) {col : Nat}
     (valid : col < f.stride) (other : col ≠ f.column) (i j : Nat) :

@@ -84,6 +84,42 @@ theorem exampleCall {ws : Words} {pc target call bl op : Nat} {f : Field}
     simp [separate,Field.region,window]; omega
   · right; exact Nat.le_trans (by decide : 512+8 ≤ 1024) host
 
+theorem exampleDirect {ws : Words} {target call bl : Nat} {f : Field}
+    (small : f.stride ≤ 3) (b : 1024 ≤ target) (host : 1024 ≤ call)
+    (linked : Direct f ws call bl target) :
+    ∀ n, n ≤ 3 → PCs.Machine.invoke call bl (initial n) = some (target,(initial n).set 30 (call+4)) ∧
+    Delivered f ws call target (window n) (env target) ((initial n).set 30 (call+4)) heap ⟨call,8⟩ := by
+  intro n count
+  apply linked.2.2.2.2.2.2 (usable f small host b n count)
+  · have := Nat.mul_le_mul small count
+    simp [separate,Field.region,window]; omega
+  · right; exact Nat.le_trans (by decide : 512+8 ≤ 1024) host
+
+-- @ref LLP 0050.001.008#one-contract-across-store-schedules
+-- An ordinary offset store away from the slot cannot silently publish.
+example : exec (env 0) 0 start (.store 9 2 (.plus 4)) = none := by decide +kernel
+
+-- Neither a scratch edit nor a second publication may follow publication.
+example {ws pc k t e w d a off x} {s : State}
+    (code : fetch ws pc = some (.act (.store d a off)))
+    (published : s.result = some x) (progress : pc ≠ k) :
+    ¬ ArmBlock.Edit.Runs ws e pc s w k t := by
+  intro run
+  cases run with
+  | same => exact progress rfl
+  | plain h step =>
+    rw [code] at h
+    cases h
+    simp [next,exec,guard,published] at step
+    contradiction
+  | storeAt _ empty => rw [published] at empty; contradiction
+  | store h | storeW h | storePost h => rw [code] at h; cases h
+
+example : ¬ ArmBlock.Edit.SlotFor 8 (env 0) [(516,1)] := by
+  intro h
+  have bad := h.2.2 516 1 (by simp)
+  simp [env] at bad
+
 -- The source or table starts just inside the last record. A separate
 -- case puts the return slot over the final pair of words.
 example {ws pc base capacity s g} :
@@ -137,6 +173,18 @@ example : (List.range 2).map (inside.addr slots) = [404,416] ∧
 example :
     probeAt inside 3 = probe Field.tagged ∧ probeAt finalPC 3 = probe Field.tagged := by decide +kernel
 
+-- A valid first opcode and invalid second leave one edit even
+-- when storing zero did not change the old PC. No PC is published.
+def failedSecond := do
+  let g : Heap := fun i => if i = 0 then word 0x01ff01
+    else if i = 101 then word 0 else heap i
+  let v := window 3
+  let h := pull inside (v 1) g
+  let row ← Quoted.closed0 (projected g) v h
+  let result ← Quoted.closed1 (projected g) v h
+  return (row.events,result.values,result.events)
+example : failedSecond = some ([.wrote 100 (word 0)],[limit],[.returned 0]) := by decide +kernel
+
 -- Keep the bytes constant except at position two. Only the
 -- three-slot consumer can publish the third PC on success.
 def third (n : Nat) (wire : Nat) := do
@@ -161,5 +209,6 @@ example {ws pc target} :
   fun ready => (by decide : ¬ 6 ≤ 5) ready.extent
 
 #print axioms usable
+#print axioms exampleDirect
 #print axioms exampleCall
 end PCs.Machine.Test

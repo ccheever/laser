@@ -21,21 +21,21 @@ theorem writesField {a} (ok : matchesPlan f ws a) : WritesField f ws := by
   rw [layout]
   exact scan
 
-theorem WritesField.change (original : WritesField f ws) (route : Replays ws other)
-    (checked : frame.check other = true) : WritesField f other := by
+theorem WritesField.change {column : Nat} (original : WritesField f ws column) (route : Replays ws other)
+    (checked : frame.check other = true) : WritesField f other column := by
   refine ⟨checked,?_⟩
   intro c d t e s h r input safe space initial size layout scan
   obtain ⟨w,u,run,more⟩ := original.2 input safe space initial size layout scan
-  obtain ⟨v,run'⟩ := route run
+  obtain ⟨v,run'⟩ := route run more.2.2
   exact ⟨w,v,run',more⟩
 
 theorem WritesField.move (original : WritesField f ws) (ok : Route.check ws other = true)
     (checked : frame.check other = true) : WritesField f other :=
-  original.change (fun run => (Route.published ok run).imp fun _ h => h.1) checked
+  original.change (fun run _ => (Route.published ok run).imp fun _ h => h.1) checked
 
-theorem WritesField.rename (original : WritesField f ws) (ok : Values.Certifies ws other)
-    (checked : frame.check other = true) : WritesField f other :=
-  original.change (fun run => (Values.published ok run).imp fun _ h => h.1) checked
+theorem WritesField.rename {column : Nat} (original : WritesField f ws column) (ok : Values.Certifies ws other)
+    (checked : frame.check other = true) : WritesField f other column :=
+  original.change (fun run slot => (Values.published ok run slot).imp fun _ h => h.1) checked
 
 def writtenAt : Event → Nat
   | .wrote i _ => i

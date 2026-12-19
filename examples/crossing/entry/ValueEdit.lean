@@ -9,7 +9,7 @@ theorem replace {l r e s pc budget w x} {allowed : Frame}
     (ok : allowed.check r = true) :
     ∃ q, Edit.Agrees e s q budget w x r allowed := by
   obtain ⟨slot,width,empty,out,src,value,u,run,finish,status,result,mem,_⟩ := old
-  obtain ⟨q,v,steps,done,data⟩ := returned cert run finish
+  obtain ⟨q,v,steps,done,data⟩ := returned cert run finish (away (by decide) slot)
   refine ⟨q,slot,width,empty,out,src,value,v,steps,done,data.2.symm.trans status,
     data.1.symm.trans result,?_,Edit.preserved ok steps⟩
   simpa only [Edit.finalMemory,← data.1] using mem

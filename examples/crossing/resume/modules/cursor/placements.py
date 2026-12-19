@@ -18,6 +18,7 @@ HOST = {"dense": ("u32", ["pc"]), "tagged": ("Tagged", ["pc","tag"]),
         "last": ("Last", ["tag","origin","pc"])}
 SHAPES = tuple(HOST)
 BODIES = ("walk","flags","recover","twice")
+SCHEDULES = (*BODIES,"offset")
 
 
 # Little-endian instruction bytes measured before this change (8abe8f8f6).
@@ -84,7 +85,7 @@ def images(w):
     dense = (HERE/"walk.lsrk").read_text()
     (w/"walk.lsrk").write_text(dense)
     logical = query(w/"walk.lsrk",["walk.walk"])
-    for name in BODIES:
+    for name in SCHEDULES:
         shutil.copy(HERE/(name+".lsrm"),w)
     result, views, checks = {}, {}, []
     for shape in SHAPES:
@@ -95,17 +96,21 @@ def images(w):
                         dense[:dense.index("record Slot ")] + (HERE/(shape+".lsrk")).read_text())
         require(query(spec,["walk.walk"]) == logical,"different logical computation")
         revision = json.loads(run(LASER,"query","layout",spec,"Slot","--json"))["revision"]
-        for name in BODIES:
+        for name in SCHEDULES:
             key = shape+"_"+name
             report = json.loads(run(LASER,"query","entry",spec,w/(name+".lsrm"),
                                     "--symbol-prefix",key+"_","--json"))
             require("physical_placement" in report["pending"] and not report["proved"] and not report["selectable"] and
                     report["alignment"]==32 and report["symbol"]=="_"+key+"_walk"
                     and report["clobbers"]==["x0","x2","x9","x10","x11","x13","x14","nzcv"],key)
-            [choice] = report["layout_choices"]
-            require(report["layout_variants_checked"]==2 and
-                    report["layout_scalar_crosschecks"]==[False,False] and
-                    choice["taken"]==(HOST[shape][1][0]!="pc"),key)
+            if name == "offset":
+                require(report["layout_choices"]==[] and report["layout_variants_checked"]==1 and
+                        report["layout_scalar_crosschecks"]==[False] and len(report["words"])==40,key)
+            else:
+                [choice] = report["layout_choices"]
+                require(report["layout_variants_checked"]==2 and
+                        report["layout_scalar_crosschecks"]==[False,False] and
+                        choice["taken"]==(HOST[shape][1][0]!="pc"),key)
             p = read_placement(report)
             require(p["revision"]==revision and p==views.setdefault(shape,p),key)
             (w/(key+".json")).write_text(json.dumps(report,indent=2))
@@ -165,6 +170,9 @@ def refusals(w, views, images):
         out = run(LASER,"query","entry",k,m,"--json",fail=fail)
         return json.loads(out) if fail is None else None
 
+    offset = (w/"offset.lsrm").read_text()
+    inspect("offsetTooFar",body=replace(offset,"sizeof(Slot)*i","sizeof(Slot)*i+16384"),
+            fail="index must be an integer in range")
     old = inspect("implicit",replace(original,"@export_abi\n",""))
     require(old["words"]==images["tagged_twice"] and not old["selectable"],"implicit pub ABI")
     run(LASER,"query","entry",spec,w/"twice.lsrm","--proof-input","--with-source",

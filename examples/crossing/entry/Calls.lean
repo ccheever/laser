@@ -66,7 +66,8 @@ inductive Leaf (area : Area) (a : LinkedEntry) : Cpu → Cpu → Prop where
   | wide {s e w x pc t d b off k u} :
     e.origin = a.origin → Access area e s →
     (∀ p v, (p,v) ∈ w → area p) → area e.output → area (e.output+4) →
-    Edit.Runs a.words e 0 s.regs w pc t → t.result = none →
+    -- @ref LLP 0050.001.008#one-contract-across-store-schedules
+    Edit.SlotFor 8 e w → Edit.Runs a.words e 0 s.regs w pc t → t.result = none →
     fetch a.words pc = some (.output64 d b off) →
     off.get t (t.r b) = e.output → X (t.r d) = x →
     Edit.Runs a.words (Wide.publish (Edit.replay e w) x) (pc+1)

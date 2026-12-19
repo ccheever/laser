@@ -34,6 +34,15 @@ inductive Runs (ws : Words) : Env → Nat → State → Writes → Nat → State
       s.result = none → off.get s (s.r a) = p → p%4 = 0 → p+8 ≤ 18446744073709551616 →
       Runs ws (replay e (pairW p (s.r d) (s.r b))) (pc+1) s w last u →
       Runs ws e pc s (pairW p (s.r d) (s.r b) ++ w) last u
+  -- @ref LLP 0050.001.008#one-contract-across-store-schedules
+  -- A plain W store publishes only at e.output. Otherwise it must
+  -- appear in the edit log. SlotFor checks *all* result bytes.
+  | storeAt {e pc s d a off p w last u} :
+      fetch ws pc = some (.act (.store d a off)) →
+      s.result = none → off.get s (s.r a) = p → p ≠ e.output →
+      p%4 = 0 → p+4 ≤ 18446744073709551616 →
+      Runs ws (replay e [(p,s.low d)]) (pc+1) s w last u →
+      Runs ws e pc s ((p,s.low d)::w) last u
   | storePost {e pc s d a off w last u} :
       fetch ws pc = some (.storePost d a off) →
       s.result = none → s.r a%4 = 0 → s.r a+4 ≤ 18446744073709551616 →
@@ -52,7 +61,7 @@ theorem Runs.readOnly {ws e pc s w k t} (r : Runs ws e pc s w k t) (empty : w = 
   induction r with
   | same => exact .same
   | plain f h _ ih => exact .step f h (ih empty)
-  | store | storeW | storePost => contradiction
+  | store | storeW | storeAt | storePost => contradiction
 
 theorem preserved {f : Frame} {ws e pc s w last u} (check : f.check ws = true)
     (run : Runs ws e pc s w last u) : f.kept s u := by
@@ -60,6 +69,7 @@ theorem preserved {f : Frame} {ws e pc s w last u} (check : f.check ws = true)
   | same => exact ⟨fun _ _ => rfl,fun _ _ => rfl,fun _ => rfl⟩
   | plain f n _ ih => exact (Frame.step check f n).chain ih
   | store _ _ _ _ _ _ ih | storeW _ _ _ _ _ _ ih => exact ih
+  | storeAt _ _ _ _ _ _ _ ih => exact ih
   | storePost h _ _ _ _ ih =>
     have ok := Frame.permission check h
     exact (scalarSet ok _).chain ih
@@ -86,6 +96,9 @@ theorem Runs.thenRun {ws e pc s w to t x last u}
     rw [List.append_assoc]
     rw [replay_append] at b
     exact .storeW h r g a l (ih b)
+  | storeAt h r g ne a l _ ih =>
+    rw [List.cons_append]
+    exact .storeAt h r g ne a l (ih b)
   | storePost h r a l _ ih =>
     rw [List.cons_append]
     exact .storePost h r a l (ih b)

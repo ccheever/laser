@@ -20,6 +20,12 @@ def both (next : Rel) (i : Nat) (s : State) (j : Nat) (t : State) : Head → Hea
   | .write d a off, .write f u delta =>
     s.result = t.result ∧ s.r a = t.r u ∧ s.low d = t.low f ∧
     next (i+1) (s.set a (off.get s (s.r a))) (j+1) (t.set u (delta.get t (t.r u)))
+  -- @ref LLP 0050.001.008#one-contract-across-store-schedules
+  -- A post-index edit may become an offset store. The replay
+  -- theorem separately requires exclusion of the return slot.
+  | .write d a off, .output wide f u delta =>
+    wide = false ∧ s.result = t.result ∧ X (s.r a) = delta.get t (t.r u) ∧
+    s.low d = t.low f ∧ next (i+1) (s.set a (off.get s (s.r a))) (j+1) t
   | .pair d b a off, .pair f v u delta =>
     s.result = t.result ∧ off.get s (s.r a) = delta.get t (t.r u) ∧
     s.v d = t.v f ∧ s.v b = t.v v ∧ next (i+1) s (j+1) t
@@ -27,7 +33,8 @@ def both (next : Rel) (i : Nat) (s : State) (j : Nat) (t : State) : Head → Hea
     wide = wide' ∧ s.result = t.result ∧ off.get s (s.r a) = delta.get t (t.r u) ∧
     let x := if wide then X (s.r d) else s.low d
     x = (if wide then X (t.r f) else t.low f) ∧
-    next (i+1) {s with result := some x} (j+1) {t with result := some x}
+    let publish := next (i+1) {s with result := some x} (j+1) {t with result := some x}
+    if wide then publish else publish ∧ next (i+1) s (j+1) t
   | .ret, .ret => s.result = t.result ∧ s.r 0 = t.r 0
   | _, _ => False
 

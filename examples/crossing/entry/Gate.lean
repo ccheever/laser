@@ -67,6 +67,12 @@ theorem through (ok : check ws rank gate = true) (run : Edit.Runs ws e pc s w k 
     refine extend ?_ (ih (Nat.lt_of_lt_of_le drop (by simpa [Live.forward] using edge ok f ne)))
     rw [← List.append_nil (Edit.pairW ..)]
     exact .storeW f empty addr align bound .same
+  | storeAt f empty addr ne align bound rest ih =>
+    apply start (.storeAt f empty addr ne align bound rest)
+    intro away
+    obtain ⟨before,mid,more,rfl,p,q⟩ := ih
+      (Nat.lt_of_lt_of_le drop (by simpa [Live.forward] using edge ok f away))
+    exact ⟨_::before,mid,more,rfl,.storeAt f empty addr ne align bound p,q⟩
   | storePost f empty align bound rest ih =>
     apply start (.storePost f empty align bound rest)
     intro ne
@@ -100,6 +106,11 @@ theorem suffix {ops} (run : Edit.Runs ws e pc s w k t)
         simp only [next,ex,Option.map_some,Option.some.injEq,Prod.mk.injEq] at move
         obtain ⟨rfl,rfl⟩ := move
         exact ih more code.2 done past
+      | storeAt f _ addr ne =>
+        rw [code.1] at f
+        cases f
+        simp [exec,guard,addr,ne] at ex
+        contradiction
       | store f | storeW f | storePost f => rw [code.1] at f; cases f
 
 end ArmBlock.Gate

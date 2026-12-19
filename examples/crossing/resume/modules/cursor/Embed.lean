@@ -64,6 +64,8 @@ theorem liftEdits (ok : embeds body image k = true)
     exact .store (atShift ok get).2 empty addr align fit ih
   | storeW get empty addr align fit _ ih =>
     exact .storeW (atShift ok get).2 empty addr align fit ih
+  | storeAt get empty addr ne align fit _ ih =>
+    exact .storeAt (atShift ok get).2 empty addr ne align fit ih
   | storePost get empty align fit _ ih =>
     exact .storePost (atShift ok get).2 empty align fit ih
 

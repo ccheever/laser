@@ -11,7 +11,7 @@ import struct
 import subprocess
 
 from check import AXIOMS, LASER, compile_lean, require, run
-from cursor.model import HERE, replay
+from cursor.model import ENTRY, HERE, replay
 from cursor.trial import proof_inputs, rust_words, unchanged
 from typed.proof import DECODER, query, renamed, replace
 
@@ -29,16 +29,13 @@ def assemble(w,images,i,bypass=False):
         destination = "_"+dest+"_walk"
         if bypass and shape=="middle":
             destination += "+4"
-        for role,target in (("entry",destination),("pad","_"+shape+"_padded_walk")):
+        for role,target in (("entry",destination),("offset_entry","_"+shape+"_offset_walk")):
             name = "_"+shape+"_"+role
             entry.extend([".private_extern "+name,name+":","b "+target])
-        for variant in ("walk","twice","padded"):
+        for variant in ("walk","twice","offset"):
             symbol = "_"+shape+"_"+variant+"_walk"
             body.extend([".p2align 6",".space "+str(32*(i^(shape=="dense"))),
                          ".private_extern "+symbol,".no_dead_strip "+symbol,symbol+":"])
-            if variant=="padded":
-                body.append("nop")
-                variant="twice"
             body.extend(f".long {word}" for word in images[shape+"_"+variant])
     text = [".text"]+(body+entry if i else entry+body)
     (w/"layout.S").write_text("\n".join(text)+"\n")
@@ -85,16 +82,19 @@ def read_text(exe):
                re.findall(r"^ *([0-9a-f]+):\s+([a-f0-9]{8})\s",asm,re.M)}
     spans = []
 
+    calls = {s+suffix:(s,"_"+s+"_"+label) for s in SHAPES for suffix,label in
+             (("","entry"),("_direct_call","twice_walk"),("_offset_call","offset_entry"),
+              ("_straight_call","offset_walk"))}
+
     def read(name,n):
-        if name in SHAPES or name.endswith("_pad_call"):
-            shape = name.removesuffix("_pad_call")
-            edge = "_"+shape+("_entry" if name==shape else "_pad")
+        if name in calls:
+            shape,edge = calls[name]
             arg = "u32" if shape=="dense" else "compare::record_slots::"+HOST[shape][0]
             start = f"<compare::execute::<{arg}>>:"
             require(asm.count(start)==1,start)
             caller = asm.split(start)[1].split("\n\n",1)[0]
             sites = re.findall(rf"^ *([a-f0-9]+):\s+[a-f0-9]+\s+bl\s+0x[0-9a-f]+ <{edge}>$",caller,re.M)
-            require(len(sites)==1 and asm.count(f" <{edge}>\n")==1, (start,sites))
+            require(len(sites)==1 and len(re.findall(rf"\bbl\s+0x[0-9a-f]+ <{edge}>$",asm,re.M))==1, (start,sites))
             require(all(f"<_{shape}_{arm}>" in caller for arm in ("control","pair")),("missing Rust control",name))
             start = int(sites[0],16)
         else:
@@ -113,6 +113,37 @@ def imports():
     return ["import Body"+key.title() for key in SHAPES]
 
 
+def wrong_offsets(w,images):
+    # One wrong field, one wrong second lane, one wrong loop stride.
+    # Re-run the very same tactic and require an arithmetic obligation.
+    proof=w/"proof"
+    old,words=images["middle_twice"],images["middle_offset"]
+    require([words[i] for i in (12,25,26)]==[0xb9000449,0xb9001049,0x91006042],words)
+    for name,index,delta in (("FirstLane",12,1024),("SecondLane",25,-1024),
+                             ("NextPair",26,-(12<<10)),("Swapped",12,3<<10)):
+        other=words.copy()
+        other[index]+=delta
+        if name=="Swapped":
+            other[25]-=delta
+        lines=["import Offsets","open ArmBlock ArmBlock.Values","set_option maxRecDepth 8192",
+               "set_option maxHeartbeats 8000000",*pair_proof(old,other,4)]
+        (proof/(name+".lean")).write_text("\n".join(lines)+"\n")
+        try:
+            compile_lean(proof,name)
+        except ValueError:
+            log=(proof/(name+".log")).read_text()
+            require(log.startswith(f"{name}.lean:6:2: error: omega could not prove") and
+                    "heartbeat" not in log and "timeout" not in log,log[:250])
+        else:
+            raise ValueError(("wrong displacement accepted",name,index))
+
+
+def pair_proof(old,new,bias):
+    return [f"theorem pairProof : Certifies {old} {new} := by",
+            f"  carry_offsets (offsets {6+int(bias!=0)} 6 [(0,0),(1,1),(4,4),(6,6),(9,9),(11,11)] [] [9] "
+            f"[(2,2,{bias})]) within 90"]
+
+
 def checked_bodies(root, images, views):
     # Same-build reuse only. Each representation has its own proof.
     # Relinking rechecks the concrete terms, entries and caller edges.
@@ -122,7 +153,7 @@ def checked_bodies(root, images, views):
         offset = int(HOST[shape][1][0]!="pc")
         full = [images[shape+"_"+name] for name in BODIES]
         other,flags,recover,actual = [body[offset:] for body in full]
-        lines = ["import CarryValues","import Physical","open ArmBlock ArmBlock.Values PCs.Machine",
+        lines = ["import Offsets","import Physical","open ArmBlock ArmBlock.Values PCs.Machine",
                  "set_option maxRecDepth 8192","set_option maxHeartbeats 8000000"]
         lines.extend([
             f"namespace {shape}",
@@ -141,13 +172,17 @@ def checked_bodies(root, images, views):
             "  (route.rename recover (by decide +kernel)).rename unfoldLoop (by decide +kernel)",
             "theorem selected : WritesField lane requested 0 :=",
             "  enter scheduled (by decide +kernel) (by decide +kernel)",
+            f"def requestedOffset : Words := {images[shape+'_offset']}",
+            *pair_proof(full[-1],images[shape+"_offset"],4*HOST[shape][1].index("pc")),
+            "theorem shifted : WritesField lane requestedOffset 0 :=",
+            "  selected.rename pairProof (by decide +kernel)",
             "theorem plain : WritesField lane requestedSingle 0 :=",
             "  enter (writesField seed) (by decide +kernel) (by decide +kernel)",
         ])
         name = "Body"+shape.title()
-        lines.extend(["#print axioms selected",f"end {shape}"])
+        lines.extend(["#print axioms selected","#print axioms shifted",f"end {shape}"])
         (proof/(name+".lean")).write_text("\n".join(lines)+"\n")
-        compile_lean(proof,name,{shape+".selected":AXIOMS})
+        compile_lean(proof,name,{shape+".selected":AXIOMS,shape+".shifted":AXIOMS})
         current=proof_inputs(proof)
         for ext in (".lean",".olean"):
             current.pop(proof/(name+ext))
@@ -159,6 +194,48 @@ def checked_bodies(root, images, views):
               f"example : WritesField dense.lane {images['dense_twice']} 0 := tagged.selected"]
     (proof/"Stale.lean").write_text("\n".join(source)+"\n")
     compile_lean(proof,"Stale",rejection=f"Stale.lean:{len(source)}:")
+
+
+def schedules(read,shape,images,target,i,lines,claims):
+    # Two calls into each *same* physical body. Keep branch geometry
+    # comparable and require exact targets even for equivalent images.
+    d,[db,_] = read(shape+"_direct_call",2)
+    c,[bl,_] = read(shape+"_offset_call",2)
+    e,[op] = read(shape+"_offset_entry",1)
+    s,[sb,_] = read(shape+"_straight_call",2)
+    p,words = read(shape+"_offset_walk",len(images[shape+"_offset"]))
+    require(words==images[shape+"_offset"] and p%64==target%64 and (e>p)==bool(i),shape)
+    print(shape,"direct/offset/entry/straight/body",*(hex(x) for x in (d,c,e,s,p)),flush=True)
+    lines.extend([f"def shiftedBody : Words := {words}",
+                  "example : shiftedBody = requestedOffset := rfl",
+                  f"theorem viaOffset : Called lane shiftedBody {c} {bl} {e} {op} {p} :=",
+                  "  called (install shifted (by unfold Fits; decide +kernel)",
+                  "    (by unfold Tail; decide +kernel) (by decide +kernel))",
+                  "    (by unfold Reaches; decide +kernel) (by unfold Segments; decide +kernel)",
+                  f"theorem placedOffset : PlacedCall placement revision prior extra shiftedBody {c} {bl} {e} {op} {p} :=",
+                  "  ⟨layoutOK, by decide, viaOffset⟩",
+                  f"example : ¬ Tail {e} {op} {target} := by unfold Tail; decide +kernel",
+                  "#print axioms placedOffset"])
+    claims[shape+".placedOffset"]=AXIOMS
+    for name,body,proof,call,word,dest,wrong in (
+            ("Old","body","selected",d,db,target,p),("New","shiftedBody","shifted",s,sb,p,target)):
+        args = f"{body} {call} {word} {dest}"
+        lines.extend([f"theorem direct{name} : Direct lane {args} :=",
+                      f"  direct {proof} (by unfold Fits; decide +kernel)",
+                      "    (by unfold Reaches; decide +kernel) (by decide +kernel) (by decide +kernel)",
+                      f"theorem site{name} : PlacedDirect placement revision prior extra {args} :=",
+                      f"  ⟨layoutOK, by decide, direct{name}⟩",
+                      f"theorem live{name} : ∀ n, n ≤ 3 → PCs.Machine.invoke {call} {word} (Test.initial n) =",
+                      f"    some ({dest}, (Test.initial n).set 30 ({call}+4)) ∧",
+                      f"    Delivered lane {body} {call} {dest} (Test.window n) (Test.env {dest})",
+                      f"      ((Test.initial n).set 30 ({call}+4)) Test.heap ⟨{call},8⟩ :=",
+                      f"  Test.exampleDirect (f := lane) (target := {dest}) (call := {call})",
+                      f"    (by decide) (by decide) (by decide) direct{name}",
+                      f"example : ¬ Reaches {call} {word} {wrong} := by unfold Reaches; decide +kernel",
+                      f"example : ¬ Reaches {call} {word-2**31} {dest} := by unfold Reaches; decide +kernel",
+                      f"#print axioms site{name}",f"#print axioms live{name}"])
+        for claim in ("site","live"):
+            claims[shape+"."+claim+name]=AXIOMS
 
 
 def prove(root,exe,i,images,views,inputs,bypass=False):
@@ -204,19 +281,7 @@ def prove(root,exe,i,images,views,inputs,bypass=False):
                       "example : requestedSingle = single := rfl",
                       "example : requested = body := rfl"])
         if not bypass:
-            pcall,[pbl,_] = read(shape+"_pad_call",2)
-            pe,[pop] = read(shape+"_pad",1)
-            pt,pad = read(shape+"_padded_walk",len(twice)+1)
-            require(pad==[0xd503201f,*actual] and pt%64==target%64,shape)
-            lines.extend([f"def comparison : Words := {pad}",
-                          "example : comparison = 0xd503201f :: body := rfl",
-                          f"theorem alignedCall : Called lane comparison {pcall} {pbl} {pe} {pop} {pt} :=",
-                          "  called (install (padded selected (by decide +kernel) (by decide +kernel)",
-                          "    (by decide +kernel)) (by unfold Fits; decide +kernel)",
-                          "    (by unfold Tail; decide +kernel) (by decide +kernel))",
-                          "    (by unfold Reaches; decide +kernel) (by unfold Segments; decide +kernel)",
-                          "#print axioms alignedCall"])
-            claims[shape+".alignedCall"]=AXIOMS
+            schedules(read,shape,images,target,i,lines,claims)
         if bypass and shape=="middle":
             lines.extend([f"example : ¬ Tail {pc} {op} {target} := by unfold Tail; decide +kernel",
                           f"example : Tail {pc} {op} {target+4} := by unfold Tail; decide +kernel"])
@@ -397,7 +462,7 @@ def save_rotations(root):
         for key,values in blocks.items():
             order=[arm for r,arm,_ in values if r==0]
             n=len(order)
-            require(n==8 and len(set(order))==n and len(values)==n*n,key)
+            require(n==10 and len(set(order))==n and len(values)==n*n,key)
             for i,(r,arm,_) in enumerate(values):
                 require(r==i//n and arm==order[(r+i)%n],(key,r,arm))
             out.writerow([*key," ".join(order),*(time for _,_,time in values)])
@@ -410,10 +475,10 @@ def rotations(stream):
         if len(row)==7:
             yield row
             continue
-        require(len(row) in (54,69),"incomplete block")
+        require(len(row) in (54,69,105),"incomplete block")
         order=row[4].split()
         n=len(order)
-        require(n in (7,8) and len(row)==5+n*n and len(set(order))==n,"invalid rotation")
+        require(n in (7,8,10) and len(row)==5+n*n and len(set(order))==n,"invalid rotation")
         for i,value in enumerate(row[5:]):
             yield [*row[:4],str(i//n),order[(i//n+i)%n],value]
 
@@ -429,31 +494,72 @@ def summarize_fields(path):
             batch[key]=float(ns)
     arms=data["0","mini-react-runtime-full-dense-entry"]
     legacy = "twice" not in arms
-    shapes = SHAPES[:2] if legacy else SHAPES if "pad" in arms else SHAPES[:3]
+    crossed = "straight" in arms
+    shapes = SHAPES[:2] if legacy else SHAPES if "pad" in arms or crossed else SHAPES[:3]
     expected={f"{app}-{mode}-{kind}-{part}" for app in ("mini-react-runtime","sloppy-react-dashboard")
               for mode,part in (("full","entry"),("full","use"),("half","entry")) for kind in shapes}
     require(set(data)=={(i,c) for i in ("0","1") for c in expected},set(data))
     controls=("native","matched","typed","k2") if legacy else ("native","twice","matched","pair","typed","k2")
     if "pad" in arms:
         controls+=("pad",)
+    if crossed:
+        controls+=("direct","offset","straight")
     runs=3 if legacy else 5
     rounds=len(controls)+1
     rng = random.Random(182 if legacy else 183)
+    estimates={}
     for key,arms in sorted(data.items()):
         require(set(arms)=={"k",*controls} and all(
             set(values)=={(k,b,r) for k in range(runs) for b in (1,2) for r in range(rounds)}
             for values in arms.values()),key)
-        results=[]
-        for arm in controls:
-            def sample(k,b):
-                return [100*(arms["k"][k,b,r]/arms[arm][k,b,r]-1) for r in range(rounds)]
-            # Retain the historical six-block statistic for data/fields.csv.
-            # For the new trial resample both blocks of each process together.
-            groups=([sample(k,b) for k in range(runs) for b in (1,2)] if legacy else
-                    [sample(k,1)+sample(k,2) for k in range(runs)])
-            draws=sorted(median(sum(rng.choices(groups,k=len(groups)),[])) for _ in range(4000))
-            results.append(f"{arm} {median(sum(groups,[])):.1f} [{draws[99]:.1f},{draws[3899]:.1f}]")
-        print(*key,*results)
+        for selected in (("k","direct","offset","straight") if crossed else ("k",)):
+            results=compare(selected,arms,controls,legacy,runs,rounds,rng)
+            estimates[key,selected]=results
+            print(*key,*([selected] if crossed else []),
+                  *(f"{arm} {m:.1f} [{lo:.1f},{hi:.1f}]" for arm,(m,lo,hi) in results.items()))
+    if crossed:
+        resolutions(expected,estimates)
+
+
+def resolutions(cases,estimates):
+    # Two links must independently clear both the fixed threshold
+    # and the same-body noise control, before rounding for display.
+    for case in sorted(cases):
+        for selected,controls in (("k",()),("direct",("k",)),("offset",("k",)),
+                                  ("straight",("direct","offset","k"))):
+            for arm in (*controls,"native","twice","matched","pair"):
+                signs=[]
+                for link in ("0","1"):
+                    key=link,case
+                    floor=max(2,abs(estimates[key,"k"]["k2"][0]))
+                    m,lo,hi=estimates[key,selected][arm]
+                    signs.append(1 if lo>0 and m>floor else -1 if hi<0 and m < -floor else 0)
+                if signs[0] and signs[0]==signs[1]:
+                    print("resolved",case,selected,"slower" if signs[0]>0 else "faster",arm)
+
+
+def compare(selected,arms,controls,legacy,runs,rounds,rng):
+    results={}
+    for arm in ("k",*controls):
+        if arm==selected:
+            continue
+        def sample(k,b):
+            return [100*(arms[selected][k,b,r]/arms[arm][k,b,r]-1) for r in range(rounds)]
+        # Retain the historical six-block statistic for data/fields.csv.
+        # For the new trial resample both blocks of each process together.
+        groups=([sample(k,b) for k in range(runs) for b in (1,2)] if legacy else
+                [sample(k,1)+sample(k,2) for k in range(runs)])
+        # Preserve the seeded draws. Five processes have just 126
+        # unordered resamples, so avoid repeatedly sorting identical data.
+        cache={}
+        def draw():
+            ids=tuple(sorted(rng.choices(range(len(groups)),k=len(groups))))
+            if ids not in cache:
+                cache[ids]=median(sum((groups[i] for i in ids),[]))
+            return cache[ids]
+        draws=sorted(draw() for _ in range(4000))
+        results[arm]=(median(sum(groups,[])),draws[99],draws[3899])
+    return results
 
 
 def check_sources(root,trial):
@@ -472,17 +578,21 @@ def fields(w,trial):
     shutil.copy(HERE/"Embed.lean",proof)
     compile_lean(proof,"Embed",{"ArmBlock.ByteAccess.liftRun":AXIOMS})
     for name,claim in [("FieldTrace","writesField addresses"),("Entrance","enter padded"),
-                       ("ObserveField","called install untouched"),("FieldCases","Test.usable Test.exampleCall")]:
+                       ("ObserveField","direct called install untouched"),
+                       ("FieldCases","Test.usable Test.exampleDirect Test.exampleCall")]:
         shutil.copy(HERE/(name+".lean"),proof)
         compile_lean(proof,name,{"PCs.Machine."+step:AXIOMS for step in claim.split()})
     shutil.copy(HERE/"Physical.lean",proof)
     compile_lean(proof,"Physical",{"PCs.Machine.preserveColumn":"[propext, Quot.sound]"})
+    shutil.copy(ENTRY/"Offsets.lean",proof)
+    compile_lean(proof,"Offsets")
     types(w)
     refusals(w,views,queries)
     wrong_caller(w,trial)
     wrong_stride(w,queries)
     checked_bodies(w,queries,views)
     wrong_entry(w,queries)
+    wrong_offsets(w,queries)
     inputs = proof_inputs(proof)
     bad = build(w,w/"bypass",queries,1,True)
     prove(w,bad,1,queries,views,inputs,True)
@@ -501,7 +611,7 @@ def fields(w,trial):
                 require(sources==check_sources(w,trial),"host or K input changed")
                 samples=d/f"samples{j}.csv"
                 timing=d/f"time{j}.txt"
-                seed=1840+10*i+j
+                seed=1850+10*i+j
                 with samples.open("w") as out, timing.open("w") as err:
                     subprocess.run(["/usr/bin/time","-l",exe,str(seed),*apps],stdout=out,stderr=err,check=True)
                 print(timing.read_text().split("page reclaims")[0],flush=True)

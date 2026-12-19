@@ -515,3 +515,18 @@ did not reliably transfer to inlined Rust.
 [inferred] Keep the checked private experiment. The checksum
 consumer and supplied capacity still leave application cost open.
 Keep production Rust.
+
+[observed] The [crossed store and call trial](0050.001.008-one-contract-through-linking.rfc.md#store-schedule-results-and-decision)
+used the compiler at 21bc2e3fa and extended the proof library. It
+crossed two store schedules with two call paths on all five layouts.
+Ten processes passed 5,173 case visits per layout and initialization
+including prefix consumption checks. Neither change cleared the
+two-link reporting rule against the original K. With both changes,
+K took 0.4–1.1% longer with consumption than the strongest of four
+optimized Rust controls per case. At half capacity it took 2.0–3.7%
+longer than inlined one-step Rust and 3.3–5.1% less time than
+separately compiled two-step Rust. Scratch was unchanged.
+
+[inferred] Keep the authoring and proof options. Leave the default
+alone. Test an independent algorithm with the compiler and shared
+proofs frozen. Retain production Rust.

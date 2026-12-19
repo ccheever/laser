@@ -57,6 +57,30 @@ theorem Bank.address (h : Bank s t) (a : Nat) (off : Addr) :
   cases off <;> simp [Addr.get,h.r]
 
 
+-- An ordinary store also stops the control-only prefix. A matched
+-- instruction must use the same operation under this transfer.
+theorem Meet.storeAt {d a off} (h : Meet l r R i s j t)
+    (code : fetch l i = some (.act (.store d a off))) :
+    ∃ q y m, Lead r j t q y ∧ At s y m ∧ fetch r q = some (.act (.store d a off)) ∧
+      R ⟨i+1,q+1,forget m⟩ := by
+  obtain ⟨p,q,x,y,a',b,m,z,left,right,state,c,d',link,follows⟩ := h
+  cases left with
+  | same =>
+    rw [code] at c
+    cases c
+    unfold pair at link
+    split at link
+    · rename_i ok
+      cases link
+      exact ⟨_,_,_,right,state,by rw [← ok.1] at d'; exact d',follows (by simp)⟩
+    · contradiction
+  | step f g _ =>
+    rw [code] at f
+    cases f
+    have go := g ⟨0,fun _ => none,off.get s (s.r a)+1⟩
+    simp [next,exec,guard] at go
+    contradiction
+
 -- Induct on the original execution. A source control step need not
 -- consume a target step. Each target prefix already has a finite Lead.
 theorem edits (closed : Closed l r R) (run : Edit.Runs l e i s w k u)
@@ -86,6 +110,15 @@ theorem edits (closed : Closed l r R) (run : Edit.Runs l e i s w k u)
     refine .storeW fetch' (state.result.trans empty) ((state.address _ _).trans addr) align fits ?_
     rw [state.r]
     exact rest
+  | @storeAt e pc s d a off p w last u code empty addr ne align fits _ ih =>
+    obtain ⟨q,y,m,lead,state,fetch',more⟩ := h.storeAt code
+    obtain ⟨_,_,rest,post⟩ := ih (closed _ more _ _ (bank state))
+    have low : y.low d = s.low d := by simp [State.low,state.r]
+    refine ⟨_,_,lead.before ?_,post⟩
+    rw [← low]
+    refine .storeAt fetch' (state.result.trans empty) ((state.address _ _).trans addr)
+      ne align fits ?_
+    rwa [low]
   | @storePost e pc s d a off w last u code empty align fits _ ih =>
     obtain ⟨q,y,m,lead,state,fetch',more⟩ :=
       h.special code (by simp) (fun _ => rfl)

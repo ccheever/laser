@@ -47,6 +47,7 @@ theorem alignedEdits {ws e pc s w k t} (run : ArmBlock.Edit.Runs ws e pc s w k t
   induction run with
   | same => simp [aligned]
   | plain _ _ _ ih => exact ih
+  | storeAt _ _ _ _ a _ _ ih => exact addAligned a ih
   | storePost _ _ a _ _ ih => exact addAligned a ih
   | store _ _ _ a _ _ ih =>
     refine addAligned a (addAligned ?_ (addAligned ?_ (addAligned ?_ (addAligned ?_

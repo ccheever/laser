@@ -19,7 +19,7 @@ theorem Leaf.excludes {cells a s t p} (h : Leaf cells a s t) (denied : ¬ cells 
   | @narrow e _ _ _ _ _ live _ _ _ =>
     have ne : p ≠ e.output := by rintro rfl; exact denied live
     simp [Cpu.back,update,ne]
-  | @wide e w x _ _ _ _ _ _ _ _ _ ok lo hi _ _ _ _ _ _ _ _ =>
+  | @wide e w x _ _ _ _ _ _ _ _ _ ok lo hi _ _ _ _ _ _ _ _ _ =>
     have left : p ≠ e.output := by rintro rfl; exact denied lo
     have right : p ≠ e.output+4 := by rintro rfl; exact denied hi
     simp [Cpu.back,Edit.pairW,applyWrites,update,left,right,stable w s.mem ok]
@@ -56,10 +56,11 @@ theorem changed :
   have old : Leaf cells base input (input.back u m) := by
     refine .wide (e:=e) (w:=[(508,7)]) (x:=4294967303) (pc:=1) (t:=s)
       (d:=1) (b:=2) (off:=.plus 0) (k:=3) rfl ⟨rfl,fun _ _ h => by contradiction⟩
-      ?_ (.inr (.inl rfl)) (.inr (.inr rfl)) ?_ rfl rfl rfl rfl ?_ rfl rfl
+      ?_ (.inr (.inl rfl)) (.inr (.inr rfl)) ?_ ?_ rfl rfl rfl rfl ?_ rfl rfl
     · intro p x h
       simp at h
       exact .inl h.1
+    · simp [Edit.SlotFor,e]
     · exact .storePost (d:=1) (a:=2) (off:=.plus 4) (w:=[]) rfl rfl (by decide +kernel)
         (by decide +kernel) .same
     · exact .plain (op:=.act (.mov 0 0)) rfl rfl .same

@@ -88,7 +88,7 @@ theorem wrongResult : ∃ t, Run caller linkedEntries 16384 (area .exact) src t 
   have call := Leaf.wide (a:=writer) rfl access (edits .exact)
     (by change area .exact 10000; exact ⟨by decide,.inr (.inr (by decide))⟩)
     (by change area .exact 10004; exact ⟨by decide,.inr (.inr (by decide))⟩)
-    run empty f addr val last ret res
+    (separateResult .exact) run empty f addr val last ret res
   rw [mem] at call
   change Leaf _ _ _ (a.back u (applyWrites (applyWrites (marked 0 (data .exact).memory)
     (logFor .exact)) (ArmBlock.Edit.pairW 10000 (value .exact) (value .exact / 4294967296)))) at call

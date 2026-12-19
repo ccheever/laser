@@ -1,0 +1,50 @@
+machine arm64 walk abi align 32:
+	clobber x0,x2,x9,x10,x11,x13,x14,nzcv
+	place pcs=Slot.pc
+	bind code=x0,len=w1,pcs=x2,cap=w3,widths=x4,size=w5,out=x6
+	bind left=w11,remain=w14,pc=w9,last=w10,width=w13
+	inline fn validate(left:w,width:w,reject:label):
+		clobber nzcv
+		cmp width,#0
+		ccmp left,width,#0,ne
+		b.lo reject
+	inline fn advance(edit pc:w,width:w,edit left:w,len:w,full:label,more:label):
+		clobber nzcv
+		add pc,pc,width
+		subs left,left,#1
+		b.eq full
+		cmp pc,len
+		b.lo more
+	entry:
+		cmp size,#256
+		b.ne bad
+		cmp cap,len
+		csel left,cap,len,lo
+		cbz left,bad
+		mov pc,#0
+	loop:
+		comptime for i in 0..<2:
+			ldrb width,[code,x9]
+			sub remain,len,pc
+			ldrb width,[widths,x13]
+			validate(left: remain,width: width,reject: bad)
+			str pc,[pcs,#(offsetof(Slot.pc)+sizeof(Slot)*i)]
+			comptime if i==0:
+				advance(edit pc: pc,width: width,edit left: left,len: len,full: final,more: second)
+				b success
+				second:
+			else:
+				add pcs,pcs,#(sizeof(Slot)*2)
+				advance(edit pc: pc,width: width,edit left: left,len: len,full: final,more: loop)
+	success:
+		sub last,pc,width
+	done:
+		str x10,[out]
+		mov w0,#0
+		ret
+	final:
+		cmp pc,len
+		b.hs success
+	bad:
+		mov x10,#4294967296
+		b done
