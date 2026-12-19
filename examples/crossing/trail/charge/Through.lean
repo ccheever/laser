@@ -29,12 +29,12 @@ theorem through {a : Views} {e : Env} {s : State} {base n : Nat} {area : Area}
       run (publishedEnv e w i j (e.output+8)).read (3*j+5)
         (initial a2.regs.r reader.source.params 0) reader.source.body =
         .value (Fare.total xs j) ∧
-      (∃ u, Leaf area writer a1 u ∧ delivery.test (pack i j) u.regs = true ∧
+      (∃ u, Leaf area writer a1 u w ∧ delivery.test (pack i j) u.regs = true ∧
         u.mem = (publishedEnv e w i j (e.output+8)).read ∧
         u.regs.r 30 = returnPc caller.origin caller.ops ∧ u.regs.r 0 = 0 ∧
         Link.resume base caller.ops u = some a2 ∧ a2.mem = u.mem ∧
-        W (a2.regs.r 2) = j ∧ Leaf area reader a2 t) ∧
-      Run caller linkedEntries base area ⟨s,e.read,base+16,none⟩ t ∧
+        W (a2.regs.r 2) = j ∧ Leaf area reader a2 t []) ∧
+      Recorded caller linkedEntries base area ⟨s,e.read,base+16,none⟩ t [w,[]] ∧
       t.mem = receipt e w i j (e.output+8) (Fare.total xs j) ∧
       stored a e w i j (e.output+8) (Fare.total xs j) ∧
       Reusable a t.mem e.output j ∧ (∀ p x, t.mem p = some x → area p) := by
@@ -50,6 +50,9 @@ theorem through {a : Views} {e : Env} {s : State} {base n : Nat} {area : Area}
         valid i j b w price ∧ Reads a e w i j price by
     obtain ⟨i,j,b,w,price,a1,a2,t,⟨le,cost,live,⟨xs,primed,rfl⟩,saved,ready⟩,
       pre,ok,num,agree,readerArgs,portable,leaf,exec,last,access⟩ := step h
+    -- @ref LLP 0049.017.011#checking-the-consumer-once
+    -- A checked projection need not be definitionally equal to the exit test.
+    rw [← handoff.checked] at leaf
     exact ⟨i,j,b,w,xs,a1,a2,t,le,cost,pre,ok,num,live,agree,primed,readerArgs,portable,
       leaf,exec,last,saved,by rw [last]; exact ready,access⟩
   intro r ok used

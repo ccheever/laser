@@ -10,12 +10,10 @@ def header := (writer.location? "test").get (by decide +kernel)
 def publishPC := (writer.location? "done").get (by decide +kernel) + 1
 def badPC := (writer.location? "invalid").get (by decide +kernel) + 1
 
+section Contract
 def args (a : Views) (e : Env) (s : State) :=
   s.result = none ∧ s.r 5 = e.output ∧ s.r 0 = a.src ∧ W (s.r 1) = a.len ∧
   s.r 2 = a.ptr ∧ W (s.r 3) = a.cap
-
-def regs (a : Views) (e : Env) (s : State) (i n : Nat) :=
-  args a e s ∧ s.r 6 = i ∧ s.r 4 = n ∧ s.r 9 = X (a.ptr+4*n)
 
 structure Areas (a : Views) : Prop where
   len : a.len ≤ 1048576
@@ -25,6 +23,11 @@ structure Areas (a : Views) : Prop where
 
 def accessible (a : Views) (m : Memory) (n : Nat) :=
   Ready a.len a.len m a.src ∧ Ready a.cap n m a.ptr
+
+end Contract
+
+def regs (a : Views) (e : Env) (s : State) (i n : Nat) :=
+  args a e s ∧ s.r 6 = i ∧ s.r 4 = n ∧ s.r 9 = X (a.ptr+4*n)
 
 def initialPost (a : Views) (e : Env) (n : Nat) : Post
   | .ret _, _, _ => False

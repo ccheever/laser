@@ -32,7 +32,7 @@ def result (a : Cpu) := min (W (a.regs.r 0)) (W (a.regs.r 1))
 def Computes (worker : LinkedEntry) :=
   ∀ (cells : Area) (b : Cpu) (p : Nat), cells p → p%4 = 0 →
     p+4 ≤ 18446744073709551616 → b.regs.r 2 = p → b.regs.result = none →
-    ∃ v, Leaf cells worker b (b.back v (update b.mem p (result b))) ∧
+    ∃ v, Leaf cells worker b (b.back v (update b.mem p (result b))) [] ∧
       v.r 0 = 0 ∧ worker.frame.kept b.regs v
 
 theorem reuse : Computes mainEntry := by
@@ -138,8 +138,8 @@ theorem observed {worker : LinkedEntry} {image : Caller} {entries : List LinkedE
       ⟨(keep2.1 30 proof.link).trans link2,ok2⟩ (Link.stable proof.allowed keep2) ?_
     exact lastCall layout.tail layout.last
       post (by rw [top]) last live preserved rfl
-  obtain ⟨_,exec,stableRegs,rfl⟩ := path
-  refine ⟨_,⟨layout.checked,layout.apart,fun _ _ h => by contradiction,rfl,exec,stack.1.trans top,
+  obtain ⟨_,log,exec,stableRegs,rfl⟩ := path
+  refine ⟨_,⟨log,layout.checked,layout.apart,fun _ _ h => by contradiction,rfl,exec,stack.1.trans top,
     stack.2.trans released,fp3.trans fp,live,zero,lr,stableRegs⟩,?_⟩
   simp only [out,mem3,mem2,mem,expected,parity,arg,value,val]
 

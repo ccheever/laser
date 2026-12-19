@@ -6,6 +6,7 @@ open ArmBlock Laser.Portable
 set_option maxRecDepth 8192
 set_option maxHeartbeats 3000000
 
+section Contract
 -- A check on the conclusion of the universal theorem itself. Identify
 -- its witnesses from the portable result at a common fuel allowance.
 theorem identifies {a b : Writes} {x y : Nat}
@@ -25,6 +26,8 @@ theorem identifies {a b : Writes} {x y : Nat}
       obtain ⟨rfl,rfl,e⟩ := h
       obtain ⟨rfl,rfl⟩ := ih e
       exact ⟨rfl,rfl⟩
+
+end Contract
 
 theorem receipt27 :
     stored views env log 5 3 12304 27 ∧

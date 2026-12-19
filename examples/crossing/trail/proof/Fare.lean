@@ -7,8 +7,11 @@ set_option maxHeartbeats 2000000
 set_option maxRecDepth 8192
 
 def header := (reader.location? "test").get (by decide +kernel)
+section Contract
 def clean (e : Env) (s : State) :=
   s.result = none ∧ s.r 3 = e.output ∧ e.output + 4 ≤ 18446744073709551616
+
+end Contract
 
 def live (p n : Nat) (xs : Nat → Nat) (i : Nat) (e : Env) (s : State) :=
   clean e s ∧ s.r 0 = p ∧ W (s.r 2) = n ∧ s.r 4 = i ∧ s.r 5 = total xs i ∧
@@ -79,9 +82,12 @@ def entry (p c n : Nat) (e : Env) (xs : Nat → Nat) : Post
   | .cut k, t, w => k = header ∧ w = [] ∧ c ≤ 1048576 ∧ n ≤ c ∧ live p n xs 0 e t
   | .ret _, t, w => w = [] ∧ t.r 0 = 0 ∧ t.result = some (answer xs c n)
 
+section Contract
 def storage (e : Env) (p c n : Nat) (xs : Nat → Nat) :=
   c ≤ 1048576 → n ≤ c → (0 < n → p%4 = 0 ∧ p+4*n ≤ 18446744073709551616) ∧
     prefixAt e.read p n xs
+
+end Contract
 
 theorem enter {c} (ready : clean e s) (src : s.r 0 = p)
     (len : W (s.r 1) = c) (used : W (s.r 2) = n) (free : storage e p c n xs) :

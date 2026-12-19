@@ -101,7 +101,7 @@ theorem revisit (m : Memory) (a0 : m 8192 = some 8) (mid : m 8196 = some 9)
   subst i j
   have v0 : xs 0 = 8 := Option.some.inj ((pre 0 (by decide)).symm.trans a0)
   have price : Fare.total xs 1 = 9 := by simp [Fare.total,v0,word]
-  refine ⟨u,exec,?_⟩
+  refine ⟨u,⟨_,exec⟩,?_⟩
   rw [last,price]
   exact ⟨rfl,rfl,rfl,a0,mid,top⟩
 

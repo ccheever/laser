@@ -62,7 +62,10 @@ def Access (area : Area) (e : Env) (s : Cpu) :=
 def Cpu.back (s : Cpu) (u : State) (mem : Memory) :=
   {s with regs := {u with result := none}, mem}
 
-inductive Leaf (area : Area) (a : LinkedEntry) : Cpu → Cpu → Prop where
+-- Only the ordered edits before result publication are in each
+-- entry. Publication and private frame traffic are separate effects.
+-- @ref LLP 0049.017.011#checking-the-consumer-once
+inductive Leaf (area : Area) (a : LinkedEntry) : Cpu → Cpu → Writes → Prop where
   | wide {s e w x pc t d b off k u} :
     e.origin = a.origin → Access area e s →
     (∀ p v, (p,v) ∈ w → area p) → area e.output → area (e.output+4) →
@@ -73,28 +76,28 @@ inductive Leaf (area : Area) (a : LinkedEntry) : Cpu → Cpu → Prop where
     Edit.Runs a.words (Wide.publish (Edit.replay e w) x) (pc+1)
       {t with result := some x} [] k u →
     fetch a.words k = some .ret → u.result = some x →
-    Leaf area a s (s.back u (applyWrites (applyWrites s.mem w) (Edit.pairW e.output x (x/4294967296))))
+    Leaf area a s (s.back u (applyWrites (applyWrites s.mem w) (Edit.pairW e.output x (x/4294967296)))) w
   | narrow {s e x k u} :
     e.origin = a.origin → Access area e s → area e.output →
     Runs a.words e 0 s.regs k u → fetch a.words k = some .ret → u.result = some x →
-    Leaf area a s (s.back u (update s.mem e.output x))
+    Leaf area a s (s.back u (update s.mem e.output x)) []
 
 -- The application proof establishes the state before and after each
 -- real call. A return is through the final register, never a guessed PC.
 inductive Goes (bottom : Nat) (area : Area) (entries : List LinkedEntry) :
-    Nat → List CallOp → Cpu → Nat → Cpu → Prop where
-  | localOps {pc ops s t rest last u} :
+    Nat → List CallOp → Cpu → Nat → Cpu → List Writes → Prop where
+  | localOps {pc ops s t rest last u log} :
     segment bottom s ops = some t →
-    Goes bottom area entries (pc+4*ops.length) rest t last u →
-    Goes bottom area entries pc (ops++rest) s last u
-  | invoke {pc s t rest last u} {a : LinkedEntry} :
+    Goes bottom area entries (pc+4*ops.length) rest t last u log →
+    Goes bottom area entries pc (ops++rest) s last u log
+  | invoke {pc s t rest last u w log} {a : LinkedEntry} :
     a ∈ entries → s.sp%16 = 0 →
-    Leaf area a (s.set 30 (pc+4)) t → t.regs.r 30 = pc+4 → t.regs.r 0 = 0 →
-    Goes bottom area entries (pc+4) rest t last u →
-    Goes bottom area entries pc (.branch true a.symbol::rest) s last u
-  | tail {pc s t} {a : LinkedEntry} :
-    a ∈ entries → s.sp%16 = 0 → Leaf area a s t →
-    Goes bottom area entries pc [.branch false a.symbol] s (t.regs.r 30) t
+    Leaf area a (s.set 30 (pc+4)) t w → t.regs.r 30 = pc+4 → t.regs.r 0 = 0 →
+    Goes bottom area entries (pc+4) rest t last u log →
+    Goes bottom area entries pc (.branch true a.symbol::rest) s last u (w::log)
+  | tail {pc s t w} {a : LinkedEntry} :
+    a ∈ entries → s.sp%16 = 0 → Leaf area a s t w →
+    Goes bottom area entries pc [.branch false a.symbol] s (t.regs.r 30) t [w]
 
 def apart (p n q k : Nat) := p+n ≤ q ∨ q+k ≤ p
 def Separated (c : Caller) (entries : List LinkedEntry) (bottom top : Nat) (area : Area) :=
@@ -123,11 +126,14 @@ theorem stable {a : LinkedEntry} {s t : State} (ok : permitted a = true) (h : a.
 
 def ReturnLink (s : State) := s.r 30 % 4 = 0 ∧ s.r 30 < 18446744073709551616
 
-def Run (c : Caller) (entries : List LinkedEntry) (bottom : Nat) (area : Area)
-    (s t : Cpu) :=
+def Recorded (c : Caller) (entries : List LinkedEntry) (bottom : Nat) (area : Area)
+    (s t : Cpu) (log : List Writes) :=
   c.checked entries = true ∧ Separated c entries bottom s.sp area ∧
   (∀ p x, s.mem p = some x → area p) ∧ s.saved = none ∧
-  Goes bottom area entries c.origin c.ops s (s.regs.r 30) t ∧
+  Goes bottom area entries c.origin c.ops s (s.regs.r 30) t log ∧
   t.sp = s.sp ∧ t.saved = none ∧ t.regs.r 29 = s.regs.r 29 ∧
   t.regs.r 30 = s.regs.r 30 ∧ t.regs.r 0 = 0 ∧ ReturnLink s.regs ∧ scratch.kept s.regs t.regs
+
+def Run (c : Caller) (entries : List LinkedEntry) (bottom : Nat) (area : Area)
+    (s t : Cpu) := ∃ log, Recorded c entries bottom area s t log
 end ArmBlock.Link

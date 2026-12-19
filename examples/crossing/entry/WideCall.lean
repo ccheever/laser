@@ -4,7 +4,7 @@ import CarryValues
 namespace ArmBlock.Link
 open Laser.Portable
 
-theorem Leaf.excludes {cells a s t p} (h : Leaf cells a s t) (denied : ¬ cells p) :
+theorem Leaf.excludes {cells a s t p log} (h : Leaf cells a s t log) (denied : ¬ cells p) :
     t.mem p = s.mem p := by
   have stable (w : Writes) (m : Memory) (ok : ∀ q x, (q,x) ∈ w → cells q) :
       applyWrites m w p = m p := by
@@ -22,7 +22,7 @@ theorem Leaf.excludes {cells a s t p} (h : Leaf cells a s t) (denied : ¬ cells 
   | @wide e w x _ _ _ _ _ _ _ _ _ ok lo hi _ _ _ _ _ _ _ _ _ =>
     have left : p ≠ e.output := by rintro rfl; exact denied lo
     have right : p ≠ e.output+4 := by rintro rfl; exact denied hi
-    simp [Cpu.back,Edit.pairW,applyWrites,update,left,right,stable w s.mem ok]
+    simp [Cpu.back,Edit.pairW,applyWrites,update,left,right,stable log s.mem ok]
 
 namespace WideTrial
 -- Synthetic word lists. A post-indexed write advances x2 from 508
@@ -47,13 +47,13 @@ theorem matchesBoth : Values.Certifies base.words target.words := by
   value_path
 
 theorem changed :
-    ∃ t, Leaf cells target input t ∧ t.mem 508 = some 7 ∧ t.mem 512 = some 7 ∧
+    ∃ t, Leaf cells target input t [(508,7)] ∧ t.mem 508 = some 7 ∧ t.mem 512 = some 7 ∧
       t.mem 516 = some 1 ∧ t.mem 520 = some 42 ∧ t.regs.r 0 = 0 := by
   let e : Env := ⟨base.origin,fun _ => none,512⟩
   let s := input.regs.set 2 512
   let u := ({s with result := some 4294967303} : State).set 0 0
   let m := applyWrites (applyWrites input.mem [(508,7)]) (Edit.pairW 512 4294967303 1)
-  have old : Leaf cells base input (input.back u m) := by
+  have old : Leaf cells base input (input.back u m) [(508,7)] := by
     refine .wide (e:=e) (w:=[(508,7)]) (x:=4294967303) (pc:=1) (t:=s)
       (d:=1) (b:=2) (off:=.plus 0) (k:=3) rfl ⟨rfl,fun _ _ h => by contradiction⟩
       ?_ (.inr (.inl rfl)) (.inr (.inr rfl)) ?_ ?_ rfl rfl rfl rfl ?_ rfl rfl
@@ -69,7 +69,7 @@ theorem changed :
 
 -- Even an alternative execution yielding these three changed values
 -- must have authority for the edit and both halves of the result.
-theorem permissions {t : Cpu} {a : Area} (h : Leaf a target input t)
+theorem permissions {t : Cpu} {a : Area} {log : Writes} (h : Leaf a target input t log)
     (edited : t.mem 508 = some 7) (low : t.mem 512 = some 7) (high : t.mem 516 = some 1) :
     a 508 ∧ a 512 ∧ a 516 := by
   have needed {p x} (write : t.mem p = some x) (diff : x ≠ 42) : a p := by

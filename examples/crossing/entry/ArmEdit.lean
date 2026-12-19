@@ -149,6 +149,7 @@ theorem within {p v q x n} (h : (q,x) ∈ cells p v n) :
 def finalMemory (e : Env) (w : Writes) (t : State) : Option Memory :=
   t.result.map fun x => update (replay e w).read e.output x
 
+section BoundImage
 -- A checked edit exposes both the full trace and the resulting memory.
 -- output is an ABI slot, outside the K edit. A caller must supply its
 -- actual loan and layout and prove that the trace stays inside the loan.
@@ -187,5 +188,6 @@ theorem connect {e s pc budget w x}
   have proof := returns_of_run (congrArg Outcome.answer runAnswer |>.trans answer)
   rw [runAnswer,replay_result] at proof
   exact proof
+end BoundImage
 
 end ArmBlock.Edit

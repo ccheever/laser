@@ -75,7 +75,7 @@ theorem billed :
   have v2 : xs 2 = 7 := Option.some.inj (pre 2 (by decide)).symm
   have price : Fare.total xs 3 = 27 := by simp [Fare.total,v0,v1,v2,word]
   rw [price] at final
-  refine ⟨t,exec,final,loan,area,?_⟩
+  refine ⟨t,⟨_,exec⟩,final,loan,area,?_⟩
   rw [final]
   decide +kernel
 

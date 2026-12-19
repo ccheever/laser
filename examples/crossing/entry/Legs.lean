@@ -68,19 +68,19 @@ def connects (xs : List CallOp) (a b : LinkedEntry) :=
   (lead xs).all writable = true ∧ (lead (after xs)).all writable = true
 
 theorem pair {c : Caller} {entries : List LinkedEntry} {area : Area}
-    {a b : LinkedEntry} {i j : Cpu}
+    {a b : LinkedEntry} {i j : Cpu} {w v : Writes}
     (checked : c.checked entries = true) (room : Separated c entries bottom s.sp area)
     (data : ∀ p x, s.mem p = some x → area p) (empty : s.saved = none)
     (lr : ReturnLink s.regs) (shape : connects c.ops a b)
     (ha : a ∈ entries) (hb : b ∈ entries)
     (pre : enter bottom c.origin c.ops s = some i) (aligned : i.sp%16 = 0)
-    (first : Leaf area a i u) (link : u.regs.r 30 = returnPc c.origin c.ops)
+    (first : Leaf area a i u w) (link : u.regs.r 30 = returnPc c.origin c.ops)
     (status : u.regs.r 0 = 0) (kept : scratch.kept i.regs u.regs)
     (post : resume bottom c.ops u = some j) (ready : j.sp%16 = 0)
-    (last : Leaf area b j t) (sp : t.sp = s.sp) (released : t.saved = none)
+    (last : Leaf area b j t v) (sp : t.sp = s.sp) (released : t.saved = none)
     (fp : t.regs.r 29 = s.regs.r 29) (back : t.regs.r 30 = s.regs.r 30)
     (ok : t.regs.r 0 = 0) (preserved : scratch.kept j.regs t.regs) :
-    Run c entries bottom area s t := by
+    Recorded c entries bottom area s t [w,v] := by
   obtain ⟨r,h,rfl⟩ := Option.map_eq_some_iff.mp pre
   have k := (segmentKept shape.2.1 h).chain
     (scalarSet (d:=30) (by decide) (returnPc c.origin c.ops))

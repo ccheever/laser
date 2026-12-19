@@ -100,7 +100,7 @@ theorem hot (again : Bool) :
     have read := (pre 0 (by decide)).symm
     cases again <;> exact Option.some.inj read
   have price : Fare.total xs 1 = 9 := by simp [Fare.total,v0,word]
-  refine ⟨firstCall,u,b,entered,both,exec,?_⟩
+  refine ⟨firstCall,u,b,entered,both,⟨_,exec⟩,?_⟩
   rw [last,price]
   cases again <;> decide +kernel
 

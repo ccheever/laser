@@ -32,6 +32,18 @@ def Reads (a : Views) (e : Env) (w : Writes) (i j price : Nat) :=
     ∃ k u, Edit.Runs reader.words m 0 r [] k u ∧ fetch reader.words k = some .ret ∧
       u.r 0 = 0 ∧ u.result = some price ∧ reader.frame.kept r u
 
+-- @ref LLP 0049.017.011#checking-the-consumer-once
+-- The open proof requires these exact facts of every binding.
+section BoundImage
+theorem callSites : caller.checked linkedEntries = true ∧
+    connects caller.ops writer reader ∧ writer ∈ linkedEntries ∧ reader ∈ linkedEntries ∧
+    permitted writer = true ∧ permitted reader = true ∧
+    writer.frame.scalar 30 = false ∧ reader.frame.scalar 29 = false ∧
+    reader.frame.scalar 30 = false :=
+  ⟨callerWords,by unfold connects; decide +kernel,.head _,.tail _ (.head _),
+    by decide +kernel,by decide +kernel,by decide +kernel,by decide +kernel,by decide +kernel⟩
+end BoundImage
+
 -- Neither the caller nor its return convention depends on the
 -- algorithm's choice between a valid result and an error receipt.
 theorem bridge (via : Handoff) {a : Views} {e : Env} {s : State} {base n : Nat} {area : Area}
@@ -57,12 +69,12 @@ theorem bridge (via : Handoff) {a : Views} {e : Env} {s : State} {base n : Nat} 
       run (publishedEnv e w i j (e.output+8)).read (3*j+5)
         (initial a2.regs.r reader.source.params 0) reader.source.body =
         .value price ∧
-      (∃ u, Leaf area writer a1 u ∧ via.carrier.test (pack i j) u.regs = true ∧
+      (∃ u, Leaf area writer a1 u w ∧ via.carrier.test (pack i j) u.regs = true ∧
         u.mem = (publishedEnv e w i j (e.output+8)).read ∧
         u.regs.r 30 = returnPc caller.origin caller.ops ∧ u.regs.r 0 = 0 ∧
         Link.resume base caller.ops u = some a2 ∧ a2.mem = u.mem ∧
-        W (a2.regs.r 2) = j ∧ Leaf area reader a2 t) ∧
-      Run caller linkedEntries base area ⟨s,e.read,base+16,none⟩ t ∧
+        W (a2.regs.r 2) = j ∧ Leaf area reader a2 t []) ∧
+      Recorded caller linkedEntries base area ⟨s,e.read,base+16,none⟩ t [w,[]] ∧
       t.mem = receipt e w i j (e.output+8) price ∧
       (∀ p x, t.mem p = some x → area p) := by
   obtain ⟨a1,pre,align,unchanged,link,pass,low,resumeArgs⟩ :=
@@ -76,7 +88,7 @@ theorem bridge (via : Handoff) {a : Views} {e : Env} {s : State} {base n : Nat} 
   obtain ⟨_,_,_,valid,_,_,_,pc,t,run1,empty,d,r,o,k,u,f,addr,val,last,ret,status,res,kept,packet⟩ := both
   have access : Access area e a1 :=
     ⟨ok.1, fun p x h => ⟨data p x h, by rw [unchanged]; exact h⟩⟩
-  have call : Leaf area writer a1 (a1.back u m.read) := by
+  have call : Leaf area writer a1 (a1.back u m.read) w := by
     have proof := Leaf.wide (a:=writer) slot.origin access edits outArea.1 outArea.2.1
       valid run1 empty f addr val last ret res
     rw [unchanged] at proof
@@ -103,7 +115,7 @@ theorem bridge (via : Handoff) {a : Views} {e : Env} {s : State} {base n : Nat} 
     · exact outArea.2.1
   have access2 : Access area m a2 :=
     ⟨clear,fun p x h => ⟨permittedAfter p x h, by rw [readMem]; exact h⟩⟩
-  have tail : Leaf area reader a2 (a2.back u2 (receipt e w i j (e.output+8) price)) := by
+  have tail : Leaf area reader a2 (a2.back u2 (receipt e w i j (e.output+8) price)) [] := by
     have proof := Leaf.narrow (a:=reader) rfl access2 outArea.2.2 (run2.readOnly rfl) ret2 result2
     rw [readMem] at proof
     exact proof
@@ -112,20 +124,21 @@ theorem bridge (via : Handoff) {a : Views} {e : Env} {s : State} {base n : Nat} 
     by_cases target : p = e.output+8
     · exact target.symm ▸ outArea.2.2
     · exact permittedAfter p x (by simpa [receipt,update,target] using hit)
-  have returned := (kept.1 30 (by decide +kernel)).trans link
+  obtain ⟨checked,shape,hasWriter,hasReader,clobbers1,clobbers2,lr1,fp2,lr2⟩ := callSites
+  have returned := (kept.1 30 lr1).trans link
   rw [via.checked] at packet
   refine ⟨i,j,b,w,price,a1,a2,a2.back u2 (receipt e w i j (e.output+8) price),
     done,pre,ok,by rw [low]; exact count,writerAgreement,usesReader,portable,
     ⟨a1.back u m.read,call,packet,rfl,returned,status,post,readMem,suppliedCount,tail⟩,
     ?_,rfl,finalArea⟩
-  exact Link.pair (a:=writer) (b:=reader) callerWords room data rfl frame
-    (by unfold connects; decide +kernel) (.head _) (.tail _ (.head _)) pre align call
+  exact Link.pair (a:=writer) (b:=reader) checked room data rfl frame
+    shape hasWriter hasReader pre align call
     returned status
-    (Link.stable (a:=writer) (by decide +kernel) kept) post
+    (Link.stable (a:=writer) clobbers1 kept) post
     (by rw [sp,Nat.add_mod,aligned]) tail sp free
-    ((kept2.1 29 (by decide +kernel)).trans fp)
-    ((kept2.1 30 (by decide +kernel)).trans lr) status2
-    (Link.stable (a:=reader) (by decide +kernel) kept2)
+    ((kept2.1 29 fp2).trans fp)
+    ((kept2.1 30 lr2).trans lr) status2
+    (Link.stable (a:=reader) clobbers2 kept2)
 
 #print axioms bridge
 end Trail.Feed.Charge

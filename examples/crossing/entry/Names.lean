@@ -17,6 +17,7 @@ def position? (words labels : List Nat) (table : Locations) (name : String) : Op
   guard (pc < words.length ∧ pc ∈ labels)
   return pc
 
+section BoundImage
 def location? := position? Laser.Dispatch.words Laser.Dispatch.labels
 
 abbrev location (table : Locations) (name : String)
@@ -27,6 +28,8 @@ def companion? (name : String) :=
 
 abbrev companion (name : String) (ok : (companion? name).isSome := by decide +kernel) :=
   (companion? name).get ok
+
+end BoundImage
 
 def Definition.lookup (d : Definition) (name : String) : Option Nat :=
   unique? (d.bindings.filterMap fun (key, id) => if key = spelling name then some id else none)

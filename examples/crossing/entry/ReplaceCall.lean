@@ -10,9 +10,9 @@ set_option maxRecDepth 8192
 -- A continuation must separately account for the new frame, including
 -- any live arguments, the return link and the actual branch target.
 theorem Leaf.replace {area : Area} {a b : LinkedEntry} {s t : Cpu}
-    (old : Leaf area a s t) (cert : Certifies a.words b.words)
+    {log : Writes} (old : Leaf area a s t log) (cert : Certifies a.words b.words)
     (allowed : b.frame.check b.words = true) :
-    ∃ v, Leaf area b s (s.back v t.mem) ∧ v.r 0 = t.regs.r 0 ∧ b.frame.kept s.regs v := by
+    ∃ v, Leaf area b s (s.back v t.mem) log ∧ v.r 0 = t.regs.r 0 ∧ b.frame.kept s.regs v := by
   obtain ⟨_,ok,enter⟩ := cert
   cases old with
   | @narrow e x k u _ access live path done value =>
@@ -29,7 +29,7 @@ theorem Leaf.replace {area : Area} {a b : LinkedEntry} {s t : Cpu}
     obtain ⟨rfl,res,whereAt,out,after⟩ := pair
     subst x
     obtain ⟨_,v,rest,finish,data⟩ := ret ok tail after done (by simp [Away]) b.origin
-    have before := steps.thenRun (lead.runs (e:=Edit.replay {e with origin := b.origin} w))
+    have before := steps.thenRun (lead.runs (e:=Edit.replay {e with origin := b.origin} log))
     rw [List.append_nil] at before
     refine ⟨v,.wide (e:={e with origin := b.origin}) rfl access editsLive lo hi slot before
       ?_ (identified op rfl) (whereAt.symm.trans addr) out.symm rest finish

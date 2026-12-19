@@ -10,6 +10,7 @@ theorem roles : writer.source = primary ∧ reader.source = other0 ∧ writer.ap
     writer.frame.check writer.words = true ∧ reader.frame.check reader.words = true := by
   refine ⟨rfl,rfl,?_,?_,?_⟩ <;> decide +kernel
 
+section Contract
 def pack (consumed used : Nat) := consumed*4294967296+used
 theorem unpack (c u : Nat) (hc : c<4294967296) (hu : u<4294967296) :
     word (pack c u) = u ∧ pack c u / 4294967296 = c ∧ pack c u < 18446744073709551616 := by
@@ -66,6 +67,8 @@ def Ready (cap used : Nat) (m : Memory) (base : Nat) :=
 theorem shorter {cap used m base} (h : Ready cap used m base) (n : Nat) (hn : n≤used) :
     Ready cap n m base :=
   ⟨h.1,Nat.le_trans hn h.2.1,fun j hj => h.2.2 j (Nat.lt_of_lt_of_le hj hn)⟩
+
+end Contract
 
 -- Only initialized input and storage cells have readable values here.
 def memory : Memory := fun p => match p with

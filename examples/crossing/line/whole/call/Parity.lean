@@ -10,7 +10,7 @@ def parity (x : Nat) := W (W x &&& 1)
 theorem small (x : Nat) : x%2%4294967296 = x%2 := by omega
 
 theorem finish {area : Area} (live : area 516) (b : Cpu) (out : b.regs.r 1 = 516) (clean : b.regs.result = none) :
-    ∃ t, Leaf area peer0 b t ∧ t.regs.r 0 = 0 ∧ t.regs.r 29 = b.regs.r 29 ∧
+    ∃ t, Leaf area peer0 b t [] ∧ t.regs.r 0 = 0 ∧ t.regs.r 29 = b.regs.r 29 ∧
       t.regs.r 30 = b.regs.r 30 ∧ scratch.kept b.regs t.regs ∧
       t.mem = update b.mem 516 (parity (b.regs.r 0)) := by
   let e : Env := ⟨peer0.origin,empty,516⟩

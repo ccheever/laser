@@ -238,7 +238,7 @@ and [recorded output](data/handoff.txt.gz). Use
 `gzip -dc data/handoff.txt.gz` to read the logs, differences
 from the original fixtures and linked caller words. The x7 freeze
 describes commit `ff1364fc9`. Check it against that tree. Later
-provider work refactored three of the proof files.
+provider work refactored the proof files.
 
 ```sh
 # From the repository root
@@ -277,3 +277,37 @@ including a switch only on visit two, against a C reference, two
 Rust entries, handwritten Arm64 and portable K. Only the C driver
 is instrumented in the second link. See the
 [scope and decision](../../../llp/0049.017.011-composition-by-contract.rfc.md#provider-substitution).
+
+### Checking the consumer once
+
+From the same directory, use the same kit and object directory after
+`entries.sh`. Leave `$t/open` free. This Arm64 development replay also
+uses Python's `blake3` package to identify the optimized executable
+independently of the K inspector. For example, with a temporary environment
+outside the checkout, run
+
+```sh
+python3 -m venv "$t/venv"
+"$t/venv/bin/python3" -m pip install blake3==1.0.10
+PATH="$t/venv/bin:$PATH" bash open/replay.sh "$current" "$t"
+gzip -dc data/open.txt.gz
+```
+
+[The shared client](open/Application.lean) sees the two portable K
+definitions, a contract and proofs supplied as arguments. It checks
+the ordered edits, the price and the prefix available to the next
+call. [The example](open/Sample.lean) starts with no initialized
+trail cells and drains and refills the same buffer. Removing an
+overwritten edit preserves final memory and fails this check.
+
+[The script](open/replay.sh) builds the consumer once and moves the
+source out of the import path. [Each binding](open/bind.sh) checks
+a fresh link with two writers and one reader. The cached writer
+returns the packet in x6 in the first link. In the second it copies
+to x7 and clears w6 on both exits. Check `open/core/imports`,
+`open/{x6,x7}/imports` and `open/{x6,x7}/reused` under `$t` for
+dependencies and artifact reuse. The `bytes` file beside each
+binding records [the independent comparisons](open/check.py).
+[The result](open/Bound.lean) covers any finite schedule of these
+two implementations within one image. The host chooses the schedule
+and replaces the input. See the [scope and decision](../../../llp/0049.017.011-composition-by-contract.rfc.md#checking-the-consumer-once).

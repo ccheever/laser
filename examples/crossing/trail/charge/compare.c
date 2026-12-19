@@ -101,6 +101,31 @@ static void hot(U again) {
     assert(r.packet==((W)n<<32|1) && r.price==9);
     assert(buf[0]==8 && buf[1]==9 && buf[2]==(again?43:42));
 }
+// @ref LLP 0049.017.011#checking-the-consumer-once
+// Run the prechecked five-visit application with the real host boundary.
+static void sequence(void) {
+    U xs[][6]={{8,9,10,10,7,4},{7,42,42,43,43,9},{8,8,8,1,1},{0},{5,6,6,7}};
+    const U lengths[]={6,6,5,0,4}, consumed[]={5,6,5,0,4};
+    const U live[]={3,1,0,0,2}, prices[]={27,9,0,0,14};
+    const U final[][3]={{8,9,7},{8,9,43},{1,9,43},{1,9,43},{5,7,43}};
+    Charge *callsites[]={elm_charge,elm_revisit,elm_charge,elm_revisit,elm_revisit};
+    for(U arm=0;arm<5;arm++) {
+        U buf[]={111,222,333};
+        Receipt r={0,0};
+        for(U i=0;i<5;i++) {
+            Read src={xs[i],lengths[i]};
+            Edit dst={buf,3};
+            if(arm==4) assert(!dirty_charge(src,dst,(U)r.packet,&r,callsites[i]));
+            else {
+                assert(!arms[arm].feed(src,dst,(U)r.packet,&r.packet));
+                assert(!arms[arm].fare((Read){buf,3},(U)r.packet,&r.price));
+            }
+            assert(r.price==prices[i] && r.packet==((W)consumed[i]<<32|live[i]));
+            assert(!memcmp(buf,final[i],sizeof buf));
+        }
+    }
+    puts("five visits passed for elm, rain, gale, gold and switched caller");
+}
 #endif
 int main(void) {
     for(U c=0;c<=8;c++) for(U n=0;n<=c+1;n++)
@@ -123,6 +148,7 @@ int main(void) {
     }
     hot(0);
     hot(1);
+    sequence();
     printf("arm 6 replacements %u %u %u %u, mixed hot visits passed with 1 and 2 appends\n",
         replaced[6][0],replaced[6][1],replaced[6][2],replaced[6][3]);
 #endif

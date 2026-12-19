@@ -7,6 +7,7 @@ open ArmBlock ArmBlock.Link Laser.Portable
 set_option maxRecDepth 8192
 set_option maxHeartbeats 3000000
 
+section Projection
 attribute [local simp] register cell State.low
 
 def delivery : Epilogue := ⟨selected.test, by
@@ -33,6 +34,8 @@ theorem supplied : Supplies selected caller.ops := by
     Cpu.back,Cpu.set,State.set,guard,LinkedEntry.frame,mainEntry,Frame.bank,
     *]
   simp [Carrier.read,selected,W,X, *]
+
+end Projection
 
 def handoff : Handoff := ⟨selected,delivery,rfl,supplied⟩
 

@@ -2,11 +2,14 @@
 import Wide
 namespace Laser.Portable
 
+section BoundImage
 def linked? (name : String) :=
   unique? (linkedEntries.filter fun a => a.source.name == spelling name)
 
 abbrev linked (name : String) (ok : (linked? name).isSome := by decide +kernel) :=
   (linked? name).get ok
+
+end BoundImage
 
 def LinkedEntry.location? (a : LinkedEntry) (name : String) := do
   position? a.words a.labels (← a.names) name

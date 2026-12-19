@@ -5,6 +5,7 @@ open ArmBlock ArmBlock.Path Laser.Portable
 set_option maxHeartbeats 1500000
 set_option maxRecDepth 8192
 
+section Contract
 -- All bytes of both linked bodies must remain disjoint from
 -- writable memory, including the ABI publication.
 def offCode (p size : Nat) :=
@@ -21,6 +22,8 @@ structure Loans (a : Views) (e : Env) : Prop extends Areas a where
   input : 0 < a.len → (a.src+4*a.len ≤ e.output ∨ e.output+8 ≤ a.src)
   data : 0 < a.cap → (a.ptr+4*a.cap ≤ e.output ∨ e.output+8 ≤ a.ptr)
   text : 0 < a.cap → offCode a.ptr (4*a.cap)
+
+end Contract
 
 variable {a : Views} {e : Env} {s : State} {x pc n : Nat} {w : Writes}
 

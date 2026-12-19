@@ -3,6 +3,7 @@ import Facts
 namespace Trail.Fare
 open ArmBlock Laser.Portable
 
+section Contract
 -- Any incoming ID is legal. Count in Nat and prove that the K
 -- additions and the machine additions fit independently.
 def total (xs : Nat → Nat) : Nat → Nat
@@ -18,6 +19,8 @@ theorem lowByte (n : Nat) : n &&& 255 = n%256 := Nat.and_two_pow_sub_one_eq_mod 
 
 def prefixAt (m : Memory) (p n : Nat) (xs : Nat → Nat) :=
   ∀ i, i < n → m (p+4*i) = some (xs i)
+
+end Contract
 
 def cursor (i n : Nat) := progress (reader.source.atLoop (.induction "i")) i n
 
@@ -60,8 +63,11 @@ theorem rest {i : Nat} (s : Locals) (state : running s p c (total xs i))
 termination_by n-i
 decreasing_by omega
 
+section Contract
 def answer (xs : Nat → Nat) (c n : Nat) :=
   if c > 1048576 ∨ n > c then 4294967295 else total xs n
+
+end Contract
 
 theorem portable (r : Nat → Nat) (readable : c ≤ 1048576 → n ≤ c → prefixAt m (r 0) n xs)
     (cap : word (r 1) = c) (used : word (r 2) = n) :

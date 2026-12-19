@@ -62,7 +62,9 @@ theorem endOf {ws x log e pc s w}
   obtain ⟨eq,clear,d,a,off,k,u,f,addr,val,last,ret,status,res,_⟩ := endOfWith h
   exact ⟨eq,clear,d,a,off,k,u,f,addr,val,last,ret,status,res,trivial⟩
 
+section BoundImage
 def frame : Frame := ⟨gpr.contains,simd.contains,nzcv⟩
+end BoundImage
 
 -- @ref LLP 0049.019.006#cross-the-slot
 section
@@ -110,6 +112,7 @@ theorem executedWith {ws post e s x log}
   subst w
   exact ⟨pc,t,run.run,last⟩
 
+section BoundImage
 theorem executed {e s x log}
     (ok : check words x log e 0 s [] = true) :
     ∃ pc t, Edit.Runs words e 0 s log pc t ∧ End words (Edit.replay e log) pc t x := by
@@ -118,4 +121,5 @@ theorem executed {e s x log}
   rw [List.nil_append] at eq
   subst w
   exact ⟨pc,t,run.run,last⟩
+end BoundImage
 end ArmBlock.Wide

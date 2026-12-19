@@ -18,7 +18,7 @@ theorem rejected {a : Views} {e : Env} {s : State} {base n : Nat} {area : Area}
     (room : Separated caller linkedEntries base (base+16) area)
     (data : ∀ p x, e.read p = some x → area p)
     (outArea : area e.output ∧ area (e.output+4) ∧ area (e.output+8)) :
-    ∃ t, Run caller linkedEntries base area ⟨s,e.read,base+16,none⟩ t ∧
+    ∃ t, Recorded caller linkedEntries base area ⟨s,e.read,base+16,none⟩ t [[],[]] ∧
       t.mem e.output = some 4294967295 ∧ t.mem (e.output+4) = some 4294967295 ∧
       t.mem (e.output+8) = some 4294967295 ∧
       ∀ p, p ≠ e.output → p ≠ e.output+4 → p ≠ e.output+8 → t.mem p = e.read p := by

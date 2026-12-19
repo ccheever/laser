@@ -29,7 +29,7 @@ theorem through {how : Channel} {bytes : Nat} (contract : Supplies how caller.op
     (separateResult c) run empty f addr val last ret res
   rw [mem] at call
   change Leaf _ _ _ (a.back u (applyWrites (applyWrites (marked mark (data c).memory)
-    (logFor c)) (Edit.pairW 10000 (value c) (value c / 4294967296)))) at call
+    (logFor c)) (Edit.pairW 10000 (value c) (value c / 4294967296)))) (logFor c) at call
   rw [commute,commute] at call
   have searches := (free init).searches q
   let m := marked mark (view c q).env.read
@@ -50,7 +50,7 @@ theorem through {how : Channel} {bytes : Nat} (contract : Supplies how caller.op
     refine ⟨h.free,fun p x dataAt => ?_⟩
     obtain ⟨ok,hp⟩ := searchArea dataAt
     exact ⟨ok,by simp [h.mem,m,marked,hp]⟩
-  have tail : Leaf (area c) mainEntry j (j.back v (delivered c q mark)) := by
+  have tail : Leaf (area c) mainEntry j (j.back v (delivered c q mark)) [] := by
     have finish := Leaf.narrow (a:=mainEntry) rfl openSearch
       (by change area c 10008; exact ⟨by decide,.inr (.inr (by decide))⟩) run2 ret2 result
     rw [h.mem] at finish
@@ -67,8 +67,8 @@ theorem through {how : Channel} {bytes : Nat} (contract : Supplies how caller.op
     exact lastCall (a:=mainEntry) (by unfold tails; decide +kernel) (.head _)
       post (by rw [h.top]; omega) tail back
       ⟨final.1,final.2.1,fun bad => by contradiction⟩ rfl
-  obtain ⟨_,exec,stableRegs,rfl⟩ := path
-  exact ⟨_,⟨callerWords,room,fullArea c mark,rfl,exec,h.top,h.released,
+  obtain ⟨_,log,exec,stableRegs,rfl⟩ := path
+  exact ⟨_,⟨log,callerWords,room,fullArea c mark,rfl,exec,h.top,h.released,
     (preserved.1 29 (by decide +kernel)).trans h.frame,back,zero,lrOk,stableRegs⟩,rfl⟩
 
 #print axioms through

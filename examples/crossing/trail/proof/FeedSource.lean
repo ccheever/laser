@@ -13,11 +13,14 @@ theorem combine (i n : Nat) (small : n < 4294967296) :
   unfold pack
   omega
 
+section Contract
 structure Views where
   src : Nat
   len : Nat
   ptr : Nat
   cap : Nat
+
+end Contract
 
 def cursor := writer.source.atLoop (.guard "i")
 

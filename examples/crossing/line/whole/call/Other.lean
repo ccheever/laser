@@ -37,9 +37,9 @@ theorem two (s : State) (lrOk : ReturnLink s) (slot : s.r 2 = 512) (clean : s.re
     ∃ t, Run caller linkedEntries 2032 area (start s) t ∧
       t.mem = update (update empty 512 (answer s)) 516 (parity (answer s)) ∧
       ∃ a u b, enter 2032 caller.origin caller.ops (start s) = some a ∧
-        a.sp%16 = 0 ∧ Leaf area mainEntry a u ∧ u.regs.r 0 = 0 ∧
+        a.sp%16 = 0 ∧ Leaf area mainEntry a u [] ∧ u.regs.r 0 = 0 ∧
         u.regs.r 30 = returnPc caller.origin caller.ops ∧
-        Link.resume 2032 caller.ops u = some b ∧ b.sp%16 = 0 ∧ Leaf area peer0 b t ∧
+        Link.resume 2032 caller.ops u = some b ∧ b.sp%16 = 0 ∧ Leaf area peer0 b t [] ∧
         b.mem 512 = some (answer s) ∧ b.regs.r 0 = W (answer s) ∧
         run b.mem 1 (initial b.regs.r peer0.source.params 0) peer0.source.body =
           .value (parity (answer s)) := by
@@ -57,12 +57,12 @@ theorem two (s : State) (lrOk : ReturnLink s) (slot : s.r 2 = 512) (clean : s.re
     supplyArgs v (update empty 512 (answer s)) (answer s) addr (by simp [update])
   obtain ⟨t,second,zero,fp,lr,last,mem⟩ := finish (area:=area) (.inr rfl) b out emptyResult
   have stack : t.sp = b.sp ∧ t.saved = b.saved := by cases second <;> exact ⟨rfl,rfl⟩
-  refine ⟨t,Link.pair (s:=start s) callerWords room (fun _ _ h => by contradiction) rfl lrOk
+  refine ⟨t,⟨_,Link.pair (s:=start s) callerWords room (fun _ _ h => by contradiction) rfl lrOk
     (by unfold connects; decide +kernel) (.head _) (List.Mem.tail _ (.head _))
     pre align first live status
     (Link.stable (a:=mainEntry) (by decide +kernel) keep)
     steps (by rw [top]) second (stack.1.trans top) (stack.2.trans released)
-    (fp.trans savedFp) (lr.trans savedLr) zero last,?_,
+    (fp.trans savedFp) (lr.trans savedLr) zero last⟩,?_,
     a,_,b,pre,align,first,status,live,steps,by rw [top],second,by simp [data,update],arg,?_⟩
   · simp [mem,data,arg,parity,W]
   · simp [portable,arg,parity,W]

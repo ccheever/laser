@@ -1,0 +1,61 @@
+-- @ref LLP 0049.017.011#checking-the-consumer-once
+-- This is specialized at each public entry. The reader proof is
+-- shared even when the writer is replaced.
+open ArmBlock ArmBlock.Link _root_.Laser.Portable Laser.Portable
+open _root_.Provider.Trail _root_.Provider.Trail.Feed
+open _root_.Trail.Feed.Charge (Carrier register cell Supplies)
+set_option maxRecDepth 8192
+set_option maxHeartbeats 5000000
+
+local instance bound : _root_.Trail.Binding := ⟨writer,reader,caller,linkedEntries⟩
+
+theorem sites : _root_.Trail.Sites :=
+  ⟨⟨placed,roles.2.2.1⟩,callerWords,by unfold connects; decide +kernel,.head _,.tail _ (.head _),
+    by decide +kernel,by decide +kernel,by decide +kernel,by decide +kernel,by decide +kernel⟩
+
+theorem fare : _root_.Trail.Fare.Verified := by
+  constructor
+  intro e s p c n xs ok atImage slot src len used free
+  exact Elm.Trail.Fare.agrees (xs:=xs) ok atImage slot src len used free
+
+@[local simp] theorem boundWriter : _root_.Trail.writer = writer := rfl
+
+-- Insert the checked delivery and arrival from Forward.lean here.
+
+def exits : _root_.Trail.Feed.Epilogue := by
+  refine ⟨delivery.test,?_,?_⟩
+  · intro a e s n entry count slot loan mem
+    have storage : Loans ⟨a.src,a.len,a.ptr,a.cap⟩ e :=
+      ⟨⟨loan.len,loan.src,loan.buf,loan.apart⟩,loan.input,loan.data,loan.text⟩
+    exact valid delivery (a:=⟨a.src,a.len,a.ptr,a.cap⟩) (e:=e) (s:=s) (n:=n) entry count ⟨slot.origin,slot.align,slot.fits,slot.text⟩ storage mem
+  · intro a e s n entry count slot bad
+    exact reject delivery (e:=e) (s:=s) (n:=n) (a:=⟨a.src,a.len,a.ptr,a.cap⟩) entry count
+      ⟨slot.origin,slot.align,slot.fits,slot.text⟩ bad
+
+abbrev channel : _root_.Trail.Feed.Charge.Selection :=
+  ⟨⟨selected,exits,rfl,supplied⟩⟩
+
+abbrev accept := @_root_.Trail.Feed.Charge.through bound fare sites channel
+abbrev refuse := @_root_.Trail.Feed.Charge.rejected bound fare sites channel
+
+-- Source and placement evidence are additional to the ABI checks.
+def provider : Sequence.Provider := by
+  have room : Separated caller linkedEntries 16384 16400 Sequence.bank := by
+    have start : 16400 ≤ caller.origin := by decide +kernel
+    have others : ∀ a ∈ linkedEntries, 16400 ≤ a.origin := by
+      intro a h
+      simp only [linkedEntries,List.mem_cons,List.not_mem_nil,or_false] at h
+      rcases h with rfl|rfl <;> decide +kernel
+    refine ⟨by decide,by decide,.inl start,fun a h => .inl (others a h),?_⟩
+    intro p h
+    unfold Sequence.bank at h
+    exact ⟨h.1,by omega,.inl (by omega),.inl (by omega),fun a h =>
+      .inl (Nat.le_trans (by omega : p+4 ≤ 16400) (others a h))⟩
+  exact ⟨bound,fare,sites,channel,rfl,rfl,room,by decide +kernel⟩
+
+#print axioms provider
+#print axioms accept
+#print axioms refuse
+#print axioms sites
+#print axioms fare
+#print axioms channel

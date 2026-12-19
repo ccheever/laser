@@ -4,6 +4,12 @@ import Transfer
 namespace Trail.Feed
 open ArmBlock Laser.Portable
 
+-- @ref LLP 0049.017.011#checking-the-consumer-once
+section BoundImage
+theorem placedPair : placedEntries linkedEntries = true ∧ writer.apart reader :=
+  ⟨by decide +kernel,roles.2.2.1⟩
+end BoundImage
+
 -- A call pair in one linked image. The writer and reader share
 -- the edited storage and get separate return slots. The connection
 -- between the ABI states is explicit, outside both functions.
@@ -15,7 +21,7 @@ theorem pair (ep : Epilogue) {a : Views} {e : Env} {s : State} {n q : Nat}
       agrees ep e s b w (pack i j) ∧ Wide.inside a.ptr a.cap w = true ∧
       accessible a (Edit.replay e w).read j ∧ consumed a e w i j q := by
   obtain ⟨b,w,i,j,cost,le,both,inside,ready⟩ := valid ep ok used slot loan mem
-  exact ⟨by decide +kernel,roles.2.2.1,b,w,i,j,cost,le,both,inside,ready,
+  exact ⟨placedPair.1,placedPair.2,b,w,i,j,cost,le,both,inside,ready,
     transfer slot inside loan second le ready⟩
 
 -- An invalid call needs no readable input. The caller keeps both

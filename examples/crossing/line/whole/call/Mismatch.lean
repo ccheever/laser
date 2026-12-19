@@ -91,7 +91,7 @@ theorem wrongResult : ∃ t, Run caller linkedEntries 16384 (area .exact) src t 
     (separateResult .exact) run empty f addr val last ret res
   rw [mem] at call
   change Leaf _ _ _ (a.back u (applyWrites (applyWrites (marked 0 (data .exact).memory)
-    (logFor .exact)) (ArmBlock.Edit.pairW 10000 (value .exact) (value .exact / 4294967296)))) at call
+    (logFor .exact)) (ArmBlock.Edit.pairW 10000 (value .exact) (value .exact / 4294967296)))) (logFor .exact) at call
   rw [commute,commute] at call
   have check : writer.frame.check writer.words = true := by decide +kernel
   have pub : writer.frame.kept t {t with result:=some (value .exact)} :=
@@ -105,12 +105,12 @@ theorem wrongResult : ∃ t, Run caller linkedEntries 16384 (area .exact) src t 
     (by change area .exact 10008; exact ⟨by decide,.inr (.inr (by decide))⟩)
     (hit.readOnly rfl) stop out
   have preserved := ArmBlock.Edit.preserved (f:=mainEntry.frame) (by decide +kernel) hit
-  refine ⟨_,Link.pair (s:=src) lost.2.1 (space .exact) (fullArea .exact 0) rfl
+  refine ⟨_,⟨_,Link.pair (s:=src) lost.2.1 (space .exact) (fullArea .exact 0) rfl
     (by unfold ReturnLink; decide +kernel) lost.1 (List.Mem.tail _ (.head _)) (.head _)
     pre align call link status (Link.stable (a:=writer) (by decide +kernel) kept)
     post (by rw [top]) tail top released
     ((preserved.1 29 (by decide +kernel)).trans fp)
-    ((preserved.1 30 (by decide +kernel)).trans lr) ok ?_,rfl,lost.2.2.2.1⟩
+    ((preserved.1 30 (by decide +kernel)).trans lr) ok ?_⟩,rfl,lost.2.2.2.1⟩
   have final := Link.stable (a:=mainEntry) (by decide +kernel) preserved
   exact ⟨final.1,final.2.1,fun bad => by contradiction⟩
 

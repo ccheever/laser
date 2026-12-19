@@ -33,7 +33,10 @@ structure Mark where
   n : Nat
   locals : Locals
 
+section Contract
 def budget (a : Views) (i : Nat) := 12*(a.len-i+1)
+
+end Contract
 
 def final (a : Views) (e : Env) (mark : Mark) : Post := fun exit t w =>
   exit = .cut publishPC ∧ t.result = none ∧ t.r 5 = e.output ∧
