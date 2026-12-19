@@ -8,7 +8,7 @@ def small (x : E) := (charge 256 x).isSome
 def bounded : Trip → Bool
   | .again i l vs _ => small i && small l && vs.all small
   | .span i _ t => small i && bounded t
-  | .done st x => small st && small x
+  | .done st x more => small st && small x && more.all small
   | .test v y z | .less v _ y z => small v && bounded y && bounded z
   | .read i t => small i && bounded t
   | .write i x t => small i && small x && bounded t
@@ -112,15 +112,20 @@ theorem compress_run (t : Trip) (a : Inputs) (len : Nat) (k : Next)
 
 def compact (p : Counted) : Counted := { p with body := compress p.body }
 
-theorem compact_fold (p : Counted) (len n i : Nat) (xs : List Word) (m : Cells) :
-    (compact p).fold len n i xs m = p.fold len n i xs m := by
+theorem compact_foldWith (p : Counted) (finish : Finish) (len n i : Nat) (xs : List Word) (m : Cells) :
+    (compact p).foldWith finish len n i xs m = p.foldWith finish len n i xs m := by
   induction n generalizing i xs m with
   | zero => rfl
   | succ n ih =>
-    rw [Counted.fold, Counted.fold]
-    have e : (compact p).fold len n (i+1) = p.fold len n (i+1) := funext fun u => funext (ih _ u)
+    rw [Counted.foldWith, Counted.foldWith]
+    have e : (compact p).foldWith finish len n (i+1) = p.foldWith finish len n (i+1) :=
+      funext fun u => funext (ih _ u)
     rw [e]
     exact compress_run p.body _ _ _ _ _ _
+
+theorem compact_fold (p : Counted) (len n i : Nat) (xs : List Word) (m : Cells) :
+    (compact p).fold len n i xs m = p.fold len n i xs m :=
+  compact_foldWith p p.answer len n i xs m
 
 end Group
 

@@ -4,7 +4,7 @@ use super::{Trial, ready, select};
 const READ: &str = include_str!("dispatch.lsrm");
 const WRITE: &str = include_str!("alternate.lsrm");
 
-fn exercise(name: &str, source: &str, machine: &str, changes: &[(&str, &str, &str)]) {
+pub(super) fn exercise(name: &str, source: &str, machine: &str, changes: &[(&str, &str, &str)]) {
     if !ready() {
         return;
     }

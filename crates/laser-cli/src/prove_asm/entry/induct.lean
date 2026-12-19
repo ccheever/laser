@@ -17,12 +17,21 @@ structure Counted where
   body : Trip
   result : E
 
-def Counted.fold (p : Counted) (len : Nat) : Nat → Nat → List Word → Cells → Option Answer
-  | 0, i, xs, m =>
-    some ⟨0, p.result.eval (slots (.ofNat 32 i) 0 xs) emptyInputs, m, []⟩
+-- @ref LLP 0049.017.012.002#consecutive-ranges-in-one-entry
+-- At exhaustion give the continuation the actual carried words and
+-- current memory. Outer events still prepend in the original order.
+abbrev Finish := Nat → List Word → Cells → Option Answer
+
+def Counted.answer (p : Counted) : Finish := fun i xs m =>
+  some ⟨0, p.result.eval (slots (.ofNat 32 i) 0 xs) emptyInputs, m, [], []⟩
+
+def Counted.foldWith (p : Counted) (finish : Finish) (len : Nat) : Nat → Finish
+  | 0, i, xs, m => finish i xs m
   | n+1, i, xs, m =>
     let a := slots (.ofNat 32 i) (.ofNat 32 (n+1)) xs
-    p.body.run (wordsAt a) len (fun _ _ _ => p.fold len n (i+1)) m emptyInputs 0
+    p.body.run (wordsAt a) len (fun _ _ _ => p.foldWith finish len n (i+1)) m emptyInputs 0
+
+abbrev Counted.fold (p : Counted) := p.foldWith p.answer
 
 def Counted.run (p : Counted) (lenReg : Nat) (a : Inputs) (m : Cells) :=
   let len := (a lenReg).toNat
@@ -136,7 +145,7 @@ theorem inductionStep (p : Counted) (c : Cycle) (len : Nat) (high : Nat → Inpu
       rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)] at h
       change n+1 = 0 at h
       omega
-    rw [Counted.fold, Cycle.walk]
+    rw [Counted.fold, Counted.foldWith, Cycle.walk]
     dsimp only
     rw [Trip.transport _ _ _ (machineValue _), low_widen, ht,
         ← Trip.transport _ _ _ (wordValue _), Counted.test, Trip.run, ite_eq_right nz,

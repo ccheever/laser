@@ -136,6 +136,65 @@ fn expanded(body: &[IrStmt], mut suffix: usize) -> Result<usize> {
     Ok(suffix)
 }
 
+mod ranges;
+
+fn points(
+    f: &laser_ir::IrFunction,
+    visible: &[laser_ir::LocalId],
+    cuts: &[&laser_pilot::region::entry::Iteration],
+    roots: &[usize],
+    output: usize,
+    name_first: bool,
+) -> Result<(String, Vec<String>)> {
+    let primary = cuts.first().ok_or("missing iteration header")?;
+    let mut points = Vec::new();
+    let mut first_cut = String::new();
+    for (j, cut) in cuts.iter().enumerate() {
+        for r in [cut.index, cut.remaining]
+            .into_iter()
+            .chain(cut.carries.iter().flat_map(|c| c.1.iter().copied()))
+            .chain(cut.keep.iter().map(|x| x.0))
+        {
+            if roots.contains(&r) || r == output {
+                return Err(format!("iterate w{r} overlaps a live view or output"));
+            }
+        }
+        if cut.carries.len() != primary.carries.len() {
+            return Err("iterate labels must carry the same locals".into());
+        }
+        let mut map = Vec::new();
+        for (name, _) in &primary.carries {
+            let (_, reg) = cut
+                .carries
+                .iter()
+                .find(|(n, _)| n == name)
+                .ok_or("iterate labels must carry the same locals")?;
+            let ids = visible
+                .iter()
+                .filter(|id| {
+                    let l = &f.locals[id.0 as usize];
+                    !l.is_temp && l.name == *name && l.ty == U32
+                })
+                .collect::<Vec<_>>();
+            let [id] = ids.as_slice() else {
+                return Err(format!("iterate needs one visible u32 named {name}"));
+            };
+            map.push((id.0, reg));
+        }
+        let mut term = format!(
+            "⟨{}, {}, {}, {map:?}, {:?}⟩",
+            cut.pc, cut.index, cut.remaining, cut.keep
+        );
+        if name_first && j == 0 {
+            first_cut = term;
+            term = "cut".into();
+        }
+        let (lo, hi) = cut.interval.unwrap_or((0, u32::MAX));
+        points.push(format!("({term},{lo},{hi})"));
+    }
+    Ok((first_cut, points))
+}
+
 // Bind only names that exist before the range. Temporary and shadow
 // names never become physical bindings through the proof interface.
 fn range(
@@ -175,52 +234,8 @@ fn range(
             _ => return Err("iterate requires a scalar preheader".into()),
         }
     }
-    let primary = entry.iterations.first().ok_or("missing iteration header")?;
-    let mut points = Vec::new();
-    let mut first_cut = String::new();
-    for (j, cut) in entry.iterations.iter().enumerate() {
-        for r in [cut.index, cut.remaining]
-            .into_iter()
-            .chain(cut.carries.iter().flat_map(|c| c.1.iter().copied()))
-            .chain(cut.keep.iter().map(|x| x.0))
-        {
-            if roots.contains(&r) || r == output {
-                return Err(format!("iterate w{r} overlaps a live view or output"));
-            }
-        }
-        if cut.carries.len() != primary.carries.len() {
-            return Err("iterate labels must carry the same locals".into());
-        }
-        let mut map = Vec::new();
-        for (name, _) in &primary.carries {
-            let (_, reg) = cut
-                .carries
-                .iter()
-                .find(|(n, _)| n == name)
-                .ok_or("iterate labels must carry the same locals")?;
-            let ids = visible
-                .iter()
-                .filter(|id| {
-                    let l = &f.locals[id.0 as usize];
-                    !l.is_temp && l.name == *name && l.ty == U32
-                })
-                .collect::<Vec<_>>();
-            let [id] = ids.as_slice() else {
-                return Err(format!("iterate needs one visible u32 named {name}"));
-            };
-            map.push((id.0, reg));
-        }
-        let mut term = format!(
-            "⟨{}, {}, {}, {map:?}, {:?}⟩",
-            cut.pc, cut.index, cut.remaining, cut.keep
-        );
-        if j == 0 {
-            first_cut = term;
-            term = "cut".into();
-        }
-        let (lo, hi) = cut.interval.unwrap_or((0, u32::MAX));
-        points.push(format!("({term},{lo},{hi})"));
-    }
+    let cuts = entry.iterations.iter().collect::<Vec<_>>();
+    let (first_cut, points) = points(f, &visible, &cuts, roots, output, true)?;
     let table = if entry.uses_blocks() {
         format!(
             "def points : List (Cut × Nat × Nat) := [{}]\n",
@@ -241,22 +256,29 @@ fn range(
     ))
 }
 
+pub(super) fn uses_ranges(m: &laser_ir::IrModule, entry: &Entry) -> bool {
+    !entry.iterations.is_empty()
+        && (entry.iterations.iter().any(|cut| cut.range.is_some())
+            || matches!(m.functions.as_slice(), [f] if ranges::pair(m, f.ret_ty)))
+}
+
 pub(super) fn program(v: &BoundModule<'_>, entry: &Entry) -> Result<String> {
     let name = &entry.name;
     let m = v.module();
     let [f] = m.functions.as_slice() else {
         return Err("expected one K function".into());
     };
+    let supported_result = (m.records.is_empty() && f.ret_ty == U32)
+        || (!entry.iterations.is_empty() && ranges::pair(m, f.ret_ty));
     if !v.variants().is_empty()
         || !m.imported_fns.is_empty()
         || !m.externs.is_empty()
         || !m.imported_roms.is_empty()
-        || !m.records.is_empty()
+        || !supported_result
         || !m.sums.is_empty()
         || &f.name != name
         || !f.export_abi
         || !f.is_pub
-        || f.ret_ty != U32
         || f.operation.is_some()
         || !f.validated.is_empty()
         || f.view_method
@@ -271,7 +293,7 @@ pub(super) fn program(v: &BoundModule<'_>, entry: &Entry) -> Result<String> {
         || !f.ensures.is_empty()
     {
         return Err(format!(
-            "expected one matching @export_abi pub fn {name} returning u32, no_gc, certify no_alloc, no contracts or other implementations"
+            "expected one matching @export_abi pub fn {name} returning u32 or an iterated pair of u32s, no_gc, certify no_alloc, no contracts or other implementations"
         ));
     }
     let mask = v.mask();
@@ -321,7 +343,11 @@ pub(super) fn program(v: &BoundModule<'_>, entry: &Entry) -> Result<String> {
         return Err("entry ABI exceeds x0..x7 with output".into());
     }
     if !entry.iterations.is_empty() {
-        let range = range(f, entry, &args, &roots, slots - 1)?;
+        let range = if uses_ranges(m, entry) {
+            ranges::program(f, entry, &args, &roots, slots - 1)?
+        } else {
+            range(f, entry, &args, &roots, slots - 1)?
+        };
         return Ok(format!("{range}def allowSplit := {}\n", entry.split_fits));
     }
     let body = stmts(&f.body, &mut 256, None)?;

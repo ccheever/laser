@@ -1,0 +1,34 @@
+machine arm64 traverse abi align 64:
+	clobber x0,x1,x3,x4,x5,x6,x7
+	iterate write index w3 remaining w1 carry speed=w4,pos=w5
+	iterate read range 2 index w1 remaining w3 carry pos=w5,total=w4
+	entry:
+		mov w3,#0
+		mov w4,#0
+		mov w5,#0
+	write:
+		cbz w1,reset
+		ldr w6,[x0,w3,uxtw #2]
+		add w4,w4,w6
+		add w5,w5,w4
+		str w5,[x0,w3,uxtw #2]
+		add w3,w3,#1
+		sub w1,w1,#1
+		b write
+	reset:
+		mov w4,w5
+	read:
+		cbz w3,done
+		ldr w6,[x0,w1,uxtw #2]
+		cbz w6,skip
+		eor w7,w6,w1
+		add w4,w4,w7
+	skip:
+		add w1,w1,#1
+		sub w3,w3,#1
+		b read
+	done:
+		str w5,[x2]
+		str w4,[x2,#4]
+		mov w0,#0
+		ret

@@ -46,7 +46,7 @@ theorem fits_ok {fs : Facts} {q : MapWords} {f : Frame} {i l : E} {vs : List E}
   exact List.map_congr_left fun x hx => no_samples x (List.all_eq_true.mp valid x hx) _ _
 
 def exit (p : Counted) (hi : Nat) (f : Frame) : Trip → Bool
-  | .done st result => hi == 0 && same (.lit 0) st && earlier 0 p.result && same (plug f 0 p.result) result
+  | .done st result [] => hi == 0 && same (.lit 0) st && earlier 0 p.result && same (plug f 0 p.result) result
   | _ => false
 
 -- Only an actual test of the current count can partition the range.
@@ -69,12 +69,17 @@ abbrev Edge := Bool → Nat → Nat → Frame → Trip → Bool
 def repeatEdge (fs : Facts) (q : MapWords) : Edge := fun used _ _ f t =>
   used && fits fs q f t
 
-def check (accept : Edge) (p : Counted) : Nat → Bool → Nat → Nat → Check
+def visits (accept : Edge) (p : Counted) : Nat → Bool → Nat → Nat → Check
   | 0, _, _, _, _, _, _ => false
   | d+1, used, lo, hi, f, b, t =>
-    f.ready b && (accept used lo hi f t || exit p hi f t ||
-      partition f lo hi (fun l h r => check accept p d used l h f b r) t ||
-      (decide (0 < lo) && one f b (check accept p d true (lo-1) (hi-1)) p.body 0 t))
+    f.ready b && (accept used lo hi f t ||
+      partition f lo hi (fun l h r => visits accept p d used l h f b r) t ||
+      (decide (0 < lo) && one f b (visits accept p d true (lo-1) (hi-1)) p.body 0 t))
+
+def returning (accept : Edge) (p : Counted) : Edge := fun used lo hi f t =>
+  accept used lo hi f t || exit p hi f t
+
+def check (accept : Edge) (p : Counted) := visits (returning accept p) p
 
 def header (q : MapWords) : Frame := ⟨.arg 0, .arg 1, q⟩
 
@@ -118,47 +123,32 @@ theorem partition_ok {f : Frame} {n lo hi : Nat} {t : Trip} {visit : Continue}
     · exact go _ _ _ ok.1.2 min (by omega)
     · exact go _ _ _ ok.2 (by omega) max
 
-def EdgeOK (accept : Edge) (p : Counted) (len total : Nat)
+def EdgeWith (finish : Finish) (accept : Edge) (p : Counted) (len total : Nat)
     (a : Inputs) (next : Next) : Prop :=
   ∀ used lo hi f b t, accept used lo hi f t →
-    ∀ i n, i+n = len → lo ≤ n → n ≤ hi → n ≤ total → (used → n < total) →
+    ∀ i n, i+n = len → lo ≤ n → n ≤ hi → n ≤ total → ((used → n < total) ∧ (used = false → n = total)) →
     ∀ s m, f.index.eval a s = BitVec.ofNat 32 i → f.left.eval a s = BitVec.ofNat 32 n →
-    Together len (p.fold len n i (values f a s) m) (t.run (wordsAt a) len next m s b)
+    Together len (p.foldWith finish len n i (values f a s) m) (t.run (wordsAt a) len next m s b)
 
-theorem checked_run (accept : Edge) (p : Counted) (len total : Nat)
+theorem verified (finish : Finish) (accept : Edge) (p : Counted) (len total : Nat)
     (a : Inputs) (next : Next) (small : len < 2^32)
-    (back : EdgeOK accept p len total a next)
+    (back : EdgeWith finish accept p len total a next)
     (d : Nat) (used : Bool) (lo hi : Nat) (f : Frame) (b : Nat) (t : Trip)
-    (ok : check accept p d used lo hi f b t)
+    (ok : visits accept p d used lo hi f b t)
     (i n : Nat) (balance : i+n = len) (min : lo ≤ n) (max : n ≤ hi)
-    (rank : n ≤ total) (spent : used → n < total)
+    (rank : n ≤ total) (spent : (used → n < total) ∧ (used = false → n = total))
     (s : Inputs) (fresh : Fresh s b) (m : Cells)
     (ix : f.index.eval a s = BitVec.ofNat 32 i)
     (rem : f.left.eval a s = BitVec.ofNat 32 n) :
-    Together len (p.fold len n i (values f a s) m) (t.run (wordsAt a) len next m s b) := by
+    Together len (p.foldWith finish len n i (values f a s) m) (t.run (wordsAt a) len next m s b) := by
   induction d generalizing used lo hi f b t i n s m with
   | zero => exact nomatch ok
   | succ d ih =>
     have count : (f.left.eval a s).toNat = n := by
       rw [rem, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
-    simp only [check, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at ok
-    obtain ⟨ready, ((edge | finish) | branch) | step⟩ := ok
+    simp only [visits, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at ok
+    obtain ⟨ready, (edge | branch) | step⟩ := ok
     · exact back used lo hi f b t edge i n balance min max rank spent s m ix rem
-    · cases t <;> simp only [exit, Bool.and_eq_true, beq_iff_eq, Bool.false_eq_true] at finish
-      have z : n = 0 := by omega
-      clear count
-      subst n
-      have sh : shift 0 s = s := by funext j; simp [shift]
-      have arg : f.args a s = slots (.ofNat 32 i) 0 (values f a s) := by
-        unfold Frame.args values
-        rw [ix, rem]
-        rfl
-      have result := match_value finish.2 a s
-      rw [sh, arg] at result
-      rw [Counted.fold, Trip.run, ← result]
-      unfold wordsAt
-      rw [← same_eval finish.1.1.2 a s, no_samples p.result finish.1.2 _ s]
-      exact ⟨_,rfl,rfl,rfl,by simp⟩
     · have atIndex : (f.index.eval a s).toNat = i := by
         rw [ix, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
       apply partition_ok branch a s len b m next _ count min max (by omega)
@@ -178,13 +168,13 @@ theorem checked_run (accept : Edge) (p : Counted) (len total : Nat)
         have sh : shift b s = emptyInputs := by
           funext j
           exact fresh _ (by omega)
-        rw [Counted.fold]
+        rw [Counted.foldWith]
         rw [arg]
         have cont : ∀ vs j r mem samples,
-            check accept p d true (lo-1) (hi-1) (f.next b vs) (b+j) r → Fresh samples (b+j) →
+            visits accept p d true (lo-1) (hi-1) (f.next b vs) (b+j) r → Fresh samples (b+j) →
             f.args a samples = f.args a s →
             Together len
-              (p.fold len n (i+1) (vs.map fun e => e.eval (f.args a samples) (shift b samples)) mem)
+              (p.foldWith finish len n (i+1) (vs.map fun e => e.eval (f.args a samples) (shift b samples)) mem)
               (r.run (wordsAt a) len next mem samples (b+j)) := by
           intro vs j r mem samples h hf steady
           have hx : f.index.eval a samples = BitVec.ofNat 32 i :=
@@ -201,13 +191,53 @@ theorem checked_run (accept : Edge) (p : Counted) (len total : Nat)
             rw [hl, BitVec.ofNat_add]
             exact BitVec.add_sub_cancel _ _
           have o := ih true _ _ _ _ _ h (i+1) n (by omega) (by omega) (by omega)
-            (by omega) (by intro; omega) _ hf mem x l
+            (by omega) (by simp; omega) _ hf mem x l
           simp only [values, Frame.next, List.map_map, Function.comp_def, plugged] at o
           exact o
         have oneStep := one_ok f b _ ready a (f.args a s) len
-          (fun _ _ _ => p.fold len n (i+1)) next cont p.body 0 t m s body fresh live rfl
+          (fun _ _ _ => p.foldWith finish len n (i+1)) next cont p.body 0 t m s body fresh live rfl
         rw [sh] at oneStep
         exact oneStep
+
+def EdgeOK (accept : Edge) (p : Counted) (len total : Nat)
+    (a : Inputs) (next : Next) : Prop :=
+  ∀ used lo hi f b t, accept used lo hi f t →
+    ∀ i n, i+n = len → lo ≤ n → n ≤ hi → n ≤ total → (used → n < total) →
+    ∀ s m, f.index.eval a s = BitVec.ofNat 32 i → f.left.eval a s = BitVec.ofNat 32 n →
+    Together len (p.fold len n i (values f a s) m) (t.run (wordsAt a) len next m s b)
+
+theorem checked_run (accept : Edge) (p : Counted) (len total : Nat)
+    (a : Inputs) (next : Next) (small : len < 2^32)
+    (back : EdgeOK accept p len total a next)
+    (d : Nat) (used : Bool) (lo hi : Nat) (f : Frame) (b : Nat) (t : Trip)
+    (ok : check accept p d used lo hi f b t)
+    (i n : Nat) (balance : i+n = len) (min : lo ≤ n) (max : n ≤ hi)
+    (rank : n ≤ total) (spent : (used → n < total) ∧ (used = false → n = total))
+    (s : Inputs) (fresh : Fresh s b) (m : Cells)
+    (ix : f.index.eval a s = BitVec.ofNat 32 i)
+    (rem : f.left.eval a s = BitVec.ofNat 32 n) :
+    Together len (p.fold len n i (values f a s) m) (t.run (wordsAt a) len next m s b) := by
+  refine verified p.answer (returning accept p) p len total a next small ?_ _ _ _ _ _ _ _ ok
+    i n balance min max rank spent s fresh m ix rem
+  intro used lo hi f b t edge i n balance min max rank spent s m ix rem
+  rcases Bool.or_eq_true_iff.mp edge with yes | finish
+  · exact back used lo hi f b t yes i n balance min max rank spent.1 s m ix rem
+  · cases t <;> try contradiction
+    rename_i status resultWord more
+    cases more <;> simp only [exit, Bool.and_eq_true, beq_iff_eq, Bool.false_eq_true] at finish
+    have z : n = 0 := by omega
+    subst n
+    have sh : shift 0 s = s := by funext j; simp [shift]
+    have arg : f.args a s = slots (.ofNat 32 i) 0 (values f a s) := by
+      unfold Frame.args values
+      rw [ix, rem]
+      rfl
+    have result := match_value finish.2 a s
+    rw [sh, arg] at result
+    rw [Counted.foldWith, Counted.answer, Trip.run, ← result]
+    unfold wordsAt
+    rw [← same_eval finish.1.1.2 a s, no_samples p.result finish.1.2 _ s]
+    exact ⟨_,rfl,rfl,rfl,by simp⟩
 
 end Group
 

@@ -1,9 +1,11 @@
 //! @ref LLP 0049.017.012.000#four-word-registers-at-the-cut
 //! Explicit two-accumulator control for Duo. Let LLVM choose the
 //! final schedule, including pairing loads and vectorizing the tail.
+#[cfg(not(external_control))]
 use super::View;
 use std::arch::aarch64::*;
 
+#[cfg(not(external_control))]
 #[unsafe(export_name = "intrinsic_score")]
 #[inline(never)]
 pub(super) unsafe extern "C" fn score(view: View, bias: u32, out: *mut u32) -> u32 {
@@ -40,6 +42,7 @@ pub(super) fn fold8(cells: &[u32], bias: u32) -> u32 {
     }
 }
 
+#[cfg(not(external_control))]
 #[unsafe(export_name = "intrinsic16_score")]
 #[inline(never)]
 pub(super) unsafe extern "C" fn score16(view: View, bias: u32, out: *mut u32) -> u32 {

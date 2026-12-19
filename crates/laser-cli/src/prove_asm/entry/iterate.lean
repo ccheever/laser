@@ -98,10 +98,13 @@ def decodeWord (pc w : Nat) : Option Code := do
 
 def decodeAll (ws : List Nat) := ws.zipIdx.mapM fun (w, i) => decodeWord i w
 
-def explore (values : Bool) (code : List Code) (writes : List Nat) (view : View) (target : Nat → Option (Nat × Cut))
-    (fuel pc : Nat) (first : Bool) (regs : Env) (n : Nat) (out : Option E) (flag : Zero) : Option Trip := do
+-- @ref LLP 0049.017.012.002#consecutive-ranges-in-one-entry
+-- Keep the original view through the transfer. Each source range
+-- independently bounds writes. Results are terminal, in offset order.
+def explore (values permit : Bool) (fields : Nat) (code : List Code) (writes : List Nat) (view : View) (target : Nat → Option (Nat × Cut))
+    (fuel pc : Nat) (first : Bool) (regs : Env) (n : Nat) (out : List E) (flag : Zero) : Option Trip := do
   if let some (dest,cut) := (if first then none else target pc) then
-    guard out.isNone
+    guard out.isEmpty
     let .addr a edit ← regs.lookup view.base | none
     guard (a = view.base ∧ edit = view.edit)
     let .out ← regs.lookup view.out | none
@@ -109,7 +112,7 @@ def explore (values : Bool) (code : List Code) (writes : List Nat) (view : View)
       (← cut.physical.mapM (datum regs)) dest
   let fuel+1 := fuel | none
   let op ← code[pc]?
-  let step := explore values code writes view target fuel (pc+1) false
+  let step := explore values permit fields code writes view target fuel (pc+1) false
   let next := fun env count result => step env count result flag
   let setReg := fun d v => do
     guard (writes.contains d)
@@ -117,36 +120,39 @@ def explore (values : Bool) (code : List Code) (writes : List Nat) (view : View)
   let data := fun (word : Bool) d v => setReg d (if word then .clip v else v)
   match op with
   | .quad ins =>
-    guard out.isNone
-    ins.apply writes view.base regs n fun env count => next env count none
+    guard out.isEmpty
+    ins.apply writes view.base regs n fun env count => next env count []
   | .bound lower dst =>
-    guard out.isNone
+    guard out.isEmpty
     let .pending _ (some (v,k)) := flag | none
     guard (k > 0)
-    let take ← explore values code writes view target fuel dst false regs n none .unset
-    let fall ← step regs n none .unset
+    let take ← explore values permit fields code writes view target fuel dst false regs n [] .unset
+    let fall ← step regs n [] .unset
     return if lower then .less v k take fall else .less v k fall take
   | .indexed load d a i =>
-    guard out.isNone
+    guard out.isEmpty
     let .addr base edit ← regs.lookup a | none
     guard (base = view.base)
     let idx ← datum regs i
     if load then
       guard (writes.contains d)
-      return .read idx (← next ((d,.data (.sample n)) :: regs) (n+1) none)
-    guard edit
-    return .write idx (← datum regs d) (← next regs n none)
+      return .read idx (← next ((d,.data (.sample n)) :: regs) (n+1) [])
+    guard (edit && permit)
+    return .write idx (← datum regs d) (← next regs n [])
   | .basic ins =>
     match ins with
     | .decision op =>
-      guard out.isNone
-      op.apply writes regs flag Trip.test (fun env z => step env n none z) values
-    | .ret => return .done (← datum regs 0) (← out)
-    | .jump dst => explore values code writes view target fuel dst false regs n out flag
+      guard out.isEmpty
+      op.apply writes regs flag Trip.test (fun env z => step env n [] z) values
+    | .ret =>
+      guard (out.length == fields)
+      let x :: xs := out | none
+      return .done (← datum regs 0) x xs
+    | .jump dst => explore values permit fields code writes view target fuel dst false regs n out flag
     | .test r zero dst =>
-      guard out.isNone
+      guard out.isEmpty
       let v ← datum regs r
-      let taken ← explore values code writes view target fuel dst false regs n out flag
+      let taken ← explore values permit fields code writes view target fuel dst false regs n out flag
       let fall ← next regs n out
       return if zero then .test v taken fall else .test v fall taken
     | .imm _ d k => setReg d (.lit k)
@@ -154,9 +160,9 @@ def explore (values : Bool) (code : List Code) (writes : List Nat) (view : View)
     | .offset word op d a k => data word d (.calc op (← datum regs a) (.lit k))
     | .binary word op d a b => data word d (.calc op (← datum regs a) (← datum regs b))
     | .mem load d a i =>
-      guard (out.isNone && !load && i == 0)
+      guard (!load && i == out.length && i < fields)
       let .out ← regs.lookup a | none
-      next regs n (some (← datum regs d))
+      next regs n (out ++ [← datum regs d])
 
 def headerEnv (v : View) (cut : Cut) : Option Env := do
   guard (cut.pc > 0)
@@ -172,7 +178,7 @@ def cycleFor (values : Bool) (ps : List Param) (root : Nat) (cut : Cut) (writes 
     (code : List Code) : Option Cycle := do
   let v ← viewFor ps root
   let regs ← headerEnv v cut
-  let walk := explore values code writes v
+  let walk := explore values true 1 code writes v
     (fun pc => if pc == cut.pc then some (0,cut) else none) code.length
-  return ⟨← walk 0 true (start false 0 ps) 0 none .unset,
-          ← walk cut.pc true regs 0 none .unset⟩
+  return ⟨← walk 0 true (start false 0 ps) 0 [] .unset,
+          ← walk cut.pc true regs 0 [] .unset⟩

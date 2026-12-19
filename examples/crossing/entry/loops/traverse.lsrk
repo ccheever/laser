@@ -1,0 +1,19 @@
+pub record Results size 8 align 4:
+	position:u32 at 0
+	score:u32 at 4
+
+@export_abi
+pub fn traverse(edit cells:Slice[u32])->Results:
+	facets no_gc, fuel
+	certify no_alloc
+	var speed:u32=0
+	var pos:u32=0
+	for i in 0..<cells.len:
+		speed=speed+%cells[i]
+		pos=pos+%speed
+		cells[i]=pos
+	var total=pos
+	for j in 0..<cells.len:
+		let item=cells[j]
+		if item!=0: total=total+%(item^j)
+	return Results(score:total,position:pos)

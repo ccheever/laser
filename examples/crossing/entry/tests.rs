@@ -1077,5 +1077,7 @@ mod group_tests;
 
 #[path = "loops/block_tests.rs"]
 mod block_tests;
+#[path = "loops/range_tests.rs"]
+mod range_tests;
 #[path = "loops/quad_tests.rs"]
 mod quad_tests;

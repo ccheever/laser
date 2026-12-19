@@ -33,6 +33,8 @@ definition a running program uses.
 ## Writing a procedure
 
 For a full counted range see [selected loops](loops/README.md).
+[Consecutive passes](loops/README.md#hand-the-same-view-to-another-loop)
+can reuse the edited view and return a two-word record.
 That path adds an explicit `iterate` header, scaled indexed
 word accesses, split sums and unsigned guards for grouped visits.
 [Counted selects](loops/README.md#schedule-loads-before-pure-choices)

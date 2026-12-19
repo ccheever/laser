@@ -213,6 +213,85 @@ source loop. Each implementation is still selected separately.
 These are checked cuts inside one entry, with the same 256-word
 and 1,024-path-step limits as before.
 
+## Hand the same view to another loop
+
+[Traverse](traverse.lsrk) writes positions and then reads those
+positions. It returns both the final position and a score. Its
+[short scalar implementation](exchange.lsrm) exchanges the
+*roles* of two registers without moving either value.
+
+```text
+	iterate write index w3 remaining w1 carry speed=w4,pos=w5
+	iterate read range 2 index w1 remaining w3 carry pos=w5,total=w4
+```
+
+At the end of the first loop `w3` holds the original length and
+`w1` holds zero. One `mov w4,w5` initializes the second loop's
+total. The proof checks all three values even on empty input.
+[Another version](traverse.lsrm) keeps the counters in their
+original registers. [Pipeline](pipeline.lsrm) and [Cascade](cascade.lsrm)
+use multiple labels and vector registers in the second pass.
+[Calibrate](calibrate.lsrk) has [three passes](calibrate.lsrm).
+
+* Number full source loops from one. The first number is optional.
+  Put `range N` after the label name at every later loop header.
+  The loop order comes from K. Each loop needs its own header
+  and may have several. Use the same carried names at each
+  header of a given loop. Keep their physical bindings explicit.
+* Between loops use scalar bindings over the previous carried
+  locals. Reach the next loop only after exhausting the current
+  one. Establish its full initial frame before its first label.
+  Do not reuse a sample, condition code or bound from an earlier
+  loop. For a new smaller bound, guard the fresh remaining count.
+  A label entered only at the start of the range can use index zero.
+* Keep the same live view. Match reads and writes in order. A pass
+  without source writes may only read, even under an edit loan.
+  The shared instruction, statement and replay budgets still apply.
+* Return one u32, or directly construct a public Copy record with
+  two u32 fields at offsets 0 and 4, size 8 and alignment 4. Write
+  each output field in offset order, then return success. Supply
+  separate live output storage covering the whole result.
+  Selection reports `ranges-u32-trace` with an explicit range
+  number or an iterated record return.
+
+Use the same prerequisites as below. This driver checks each
+archive, the final linked words, two wrong implementations and
+a copy with a changed reset. It runs Pilot, native and Rust
+checks. Time the fresh clients separately after replay completes.
+
+```sh
+q=examples/crossing/entry/loops
+for i in 0 3 7; do
+    LASER_ENTRY_RANGES=1 LASER_ROTATE_LINK="$i" python3 "$q/trial.py" > "run$i.log" || exit 1
+done
+for i in 0 3 7; do
+    "$(head -1 "run$i.log")/client" --time > "run$i.csv" || exit 1
+done
+python3 "$q/ratios.py" --arm cascade --save result.csv run0.csv run3.csv run7.csv
+python3 "$q/ratios.py" --arm calibrate --recorded result.csv
+```
+
+See [the comparison](../../../../llp/0049.017.012.002-consumer.rfc.md#range-results)
+and [recorded batches](ranges.csv). In the [client](sequences.rs)
+`repeat` calls the same Cascade entry again. `two`, `dispatch` and
+`stair` are pairs of calls. `abi`, `abi8` and `abi16` are optimized
+Rust with the same record ABI. `ordered` uses volatile cells to
+force scalar event order. `rust` and `inline16` allow inlining.
+`fused` and `fused4` compute the same answer with a different trace.
+For calibration `three` is ABI Rust, `inline3` allows inlining and
+`fused3` combines the last two passes.
+
+For the [follow-up table](tuned.csv), repeat the commands in a
+fresh directory for outputs, with `LASER_ENTRY_RANGES=tuned` and
+`--arm tuned` for calibration. The same client compares
+[the revised calibration](tuned.lsrm) against the scalar version
+and adds two Rust functions built as a separate object. `external16`
+uses the same implementation as `abi16` and `external3` uses the
+same implementation as `three`. Separate compilation keeps the
+caller from seeing the success status in advance. Use the same
+compiler build and target for both objects. Run each client only
+after the driver has completed successfully.
+
 ## Repeat the development trial
 
 Use Python 3 with `blake3` for the standalone experiment.

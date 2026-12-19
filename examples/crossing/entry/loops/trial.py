@@ -49,6 +49,15 @@ entries = {
     "tones": ("tones", "tones", "laser_"),
     "stair": ("score", "stair", "stair_"),
 }
+tuned = os.environ.get("LASER_ENTRY_RANGES") == "tuned"
+ranges = tuned or os.environ.get("LASER_ENTRY_RANGES") == "1"
+if ranges:
+    entries = {key: entries[key] for key in ("direct", "score", "stride", "dispatch", "stair")}
+    entries.update({key: ("traverse", key, key + "_")
+                    for key in ("traverse", "exchange", "pipeline", "cascade")})
+    entries["calibrate"] = ("calibrate", "calibrate", "calibrate_")
+    if tuned:
+        entries["tuned"] = ("calibrate", "tuned", "tuned_")
 image = out / "client"
 
 
@@ -56,23 +65,27 @@ def digest(path):
     return blake3(path.read_bytes()).hexdigest()
 
 
-def select(name, linked=False, wrong=False):
+def select(name, linked=False, wrong=False, *, changed=None):
     source, machine, prefix = entries[name]
     if wrong:
-        machine = {"dispatch": "duo", "alternate": "stride", "choose": "total", "four": "split", "turn": "stride",
+        machine = {"traverse": "exchange", "cascade": "pipeline", "dispatch": "duo", "alternate": "stride", "choose": "total", "four": "split", "turn": "stride",
                    "batch": "four", "eight": "duo", "rotated": "integrate"}[name]
-    dest = out / (("wrong-" if wrong else "linked-" if linked else "") + name)
+    label = "wrong-" if wrong else "linked-" if linked else ""
+    if changed is not None:
+        label = "changed-"
+    dest = out / (label + name)
     k = here / (source + ".lsrk")
     code = here / (machine + ".lsrm")
     args = [compiler, "build", k, "--release", "--prove-asm", "--machine-entry",
             code, "--symbol-prefix", prefix, "--emit-abi", dest, "--static-lib",
             dest / "lib.a", "--json"]
     if linked:
-        args.extend(["--require-linked-entries", image])
+        args.extend(["--require-linked-entries", image if changed is None else changed[0]])
     start = perf_counter()
     result = sp.run(args, capture_output=True, text=True, timeout=90)
-    if wrong:
-        assert result.returncode and "differs at word" in result.stderr and not dest.exists(), result.stderr
+    if wrong or changed is not None:
+        diagnostic = "differs at word" if wrong else f"differs at word {changed[1]}"
+        assert result.returncode and diagnostic in result.stderr and not dest.exists(), result.stderr
         return
     if result.returncode:
         raise ValueError(result.stderr)
@@ -81,6 +94,8 @@ def select(name, linked=False, wrong=False):
     assert row["symbol"] == "_" + prefix + source
     assert row["function"] == source + "." + source
     model = "ordered-u32-trace" if source == "match_key" else "counted-u32-trace"
+    if source in ("traverse", "calibrate"):
+        model = "ranges-u32-trace"
     assert row["model"] == model and row["runtime_binding_verified"] is False
     for key, item in [("source", k), ("machine", code), ("proof", dest / "selection.lean"),
                       ("archive", dest / "lib.a")]:
@@ -143,7 +158,10 @@ def replay(name, text, refusal=None):
 
 if not __debug__:
     raise ValueError("run Python with assertions enabled")
-sp.run(["rustc", "--edition", "2024", "-C", "target-cpu=native", "-O",
+objects = ["--cfg", "tuned"] if tuned else []
+if not ranges:
+    objects.append(f"-Clink-arg={out / 'scalar.o'}")
+    sp.run(["rustc", "--edition", "2024", "-C", "target-cpu=native", "-O",
         "-C", "no-vectorize-loops", "-C", "no-vectorize-slp",
         "--cfg", "scalar", "--crate-type=lib", "--emit=obj", here / "scalar.rs", "-o", out / "scalar.o"], check=True)
 before = {name: select(name) for name in entries}
@@ -152,12 +170,34 @@ rotate = int(os.environ.get("LASER_ROTATE_LINK", "0")) % len(link_order)
 link_order = link_order[rotate:] + link_order[:rotate]
 if os.environ.get("LASER_REVERSE_LINK") == "1":
     link_order.reverse()
-sp.run(["rustc", "--edition", "2024", "-C", "target-cpu=native", "-O",
-        here / "client.rs", f"-Clink-arg={out / 'scalar.o'}", "-L", f"dependency={target}/deps",
+rust = ["rustc", "--edition", "2024", "-C", "target-cpu=native", "-O",
+        "-L", f"dependency={target}/deps",
         "--extern", f"laser_ir={target}/liblaser_ir.rlib",
-        "--extern", f"laser_pilot={target}/liblaser_pilot.rlib",
+        "--extern", f"laser_pilot={target}/liblaser_pilot.rlib"]
+if tuned:
+    # Same Rust source and optimizer, separate compilation so both
+    # status branches survive. Do not enable cross-object LTO.
+    control = out / "control.o"
+    sp.run([*rust, here / "sequences.rs", "--cfg", "external_control", "-A", "dead_code",
+            "--crate-type=lib", "--emit=obj", "-o", control], check=True)
+    objects.append(f"-Clink-arg={control}")
+sp.run([*rust, here / ("sequences.rs" if ranges else "client.rs"), *objects,
         *[f"-Clink-arg={out / name / 'lib.a'}" for name in link_order], "-o", image], check=True)
 after = {name: select(name, True) for name in entries}
+if ranges:
+    for name in ("traverse", "cascade"):
+        select(name, True, True)
+    # Independent comparison of the linked reset. Never execute this copy.
+    row = after["traverse"]
+    reset = row["words"].index(0x2a0503e4)  # mov w4,w5
+    pos = row["linked"]["file_offset"] + reset * 4
+    data = bytearray(image.read_bytes())
+    data[pos:pos+4] = (0x2a0403e4).to_bytes(4, "little")
+    altered = out / "different-reset"
+    altered.write_bytes(data)
+    select("traverse", True, changed=(altered, reset))
+    sp.run([image], check=True)
+    raise SystemExit(0)
 select("rotated", True, True)
 select("choose", True, True)
 select("turn", True, True)

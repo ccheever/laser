@@ -6,6 +6,7 @@ use super::{Labels, Result, Width, identifier, register};
 #[derive(Clone)]
 pub struct Iteration {
     pub pc: usize,
+    pub range: Option<usize>,
     pub index: usize,
     pub remaining: usize,
     pub interval: Option<(u32, u32)>,
@@ -89,7 +90,22 @@ fn interval(text: &str) -> Result<(u32, u32)> {
 impl Iteration {
     pub(super) fn parse(text: &str, labels: &Labels) -> Result<Self> {
         let tokens = text.split_whitespace().collect::<Vec<_>>();
-        let ["iterate", label, "index", i, "remaining", n, rest @ ..] = tokens.as_slice() else {
+        let ["iterate", label, terms @ ..] = tokens.as_slice() else {
+            return Err("expected iterate LABEL [range N] index wI remaining wN".into());
+        };
+        // @ref LLP 0049.017.012.002#consecutive-ranges-in-one-entry
+        let (range, terms) = match terms {
+            ["range", n, rest @ ..] => {
+                let number = n
+                    .parse::<usize>()
+                    .ok()
+                    .filter(|j| *j > 0 && *j <= 256 && j.to_string() == *n)
+                    .ok_or("expected range number from 1 to 256")?;
+                (Some(number), rest)
+            }
+            _ => (None, terms),
+        };
+        let ["index", i, "remaining", n, rest @ ..] = terms else {
             return Err("expected iterate LABEL index wI remaining wN [carry name=wR,...]".into());
         };
         let pc = *labels
@@ -144,6 +160,7 @@ impl Iteration {
         }
         Ok(Self {
             pc,
+            range,
             index,
             remaining,
             interval,

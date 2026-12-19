@@ -59,13 +59,14 @@ structure Answer where
   result : Word
   cells : Cells
   events : List Event
+  more : List Word
 
 def Answer.before (e : Event) (a : Answer) : Answer := {a with events := e :: a.events}
 
 inductive Trip where
   | again (i left : E) (values : List E) (destination : Nat := 0)
   | span (i : E) (count : Nat) (rest : Trip)
-  | done (status result : E)
+  | done (status result : E) (more : List E := [])
   | read (index : E) (rest : Trip)
   | write (index v : E) (rest : Trip)
   | test (v : E) (yes no : Trip)
@@ -85,7 +86,7 @@ def Trip.run (value : Eval) (len : Nat) (k : Next) (m : Cells) (s : Inputs)
   | .again i left vs dest => k dest (value i s) (value left s) (vs.map (value · s)) m
   | .span i count rest =>
     if SpanOK (value i s).toNat count len then rest.run value len k m s n else none
-  | .done status result => some ⟨value status s, value result s, m, []⟩
+  | .done status result more => some ⟨value status s, value result s, m, [], more.map (value · s)⟩
   | .test v y z =>
     if value v s = 0 then y.run value len k m s n else z.run value len k m s n
   | .less v lim y z =>
@@ -108,7 +109,7 @@ def norm (e : E) := e.erase.arrange E.order
 def Trip.normed : Trip → Trip
   | .again i left vs dest => .again (norm i) (norm left) (vs.map norm) dest
   | .span i count t => .span (norm i) count t.normed
-  | .done st v => .done (norm st) (norm v)
+  | .done st v rest => .done (norm st) (norm v) (rest.map norm)
   | .test v y z => .test (norm v) y.normed z.normed
   | .less v k y z => .less (norm v) k y.normed z.normed
   | .read i r => .read (norm i) r.normed
@@ -131,13 +132,13 @@ theorem wordValue (a : Inputs) (e : E) (s : Inputs) :
   induction e <;> simp_all only [E.erase, E.eval]
 
 def Trip.zeros : Trip → Bool
-  | .done st _ => decide (st.erase = .lit 0)
+  | .done st _ _ => decide (st.erase = .lit 0)
   | .test _ y z | .less _ _ y z => y.zeros && z.zeros
   | .read _ r | .write _ _ r | .span _ _ r => r.zeros
   | .again .. => true
 
 def Trip.fullStatus : Trip → Prop
-  | .done st _ => ∀ regs samples, st.wide regs samples = 0
+  | .done st _ _ => ∀ regs samples, st.wide regs samples = 0
   | .test _ y z | .less _ _ y z => y.fullStatus ∧ z.fullStatus
   | .read _ r | .write _ _ r | .span _ _ r => r.fullStatus
   | .again .. => True

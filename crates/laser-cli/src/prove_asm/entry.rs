@@ -133,8 +133,10 @@ pub(super) fn build(
     // @ref LLP 0049.017.012.000#width-and-reachability — the two
     // replays share the width and ordering laws. Acyclic procedures
     // continue using the original control-splitting decision rule.
+    let multi = source::uses_ranges(m, &entry);
     let (model, kind, common, check) = if !entry.iterations.is_empty() {
-        ("counted-u32-trace", "Code", concat!(
+        let model = if multi { "ranges-u32-trace" } else { "counted-u32-trace" };
+        (model, "Code", concat!(
             include_str!("entry/order.lean"), "\n",
             include_str!("entry/trip.lean"),
             include_str!("entry/induct.lean"),
@@ -145,7 +147,9 @@ pub(super) fn build(
             include_str!("entry/quad.lean"),
             include_str!("entry/iterate.lean"),
             include_str!("entry/group.lean")
-        ), if entry.uses_blocks() {
+        ), if multi {
+            include_str!("entry/rangecheck.lean.in")
+        } else if entry.uses_blocks() {
             concat!(include_str!("entry/blocks.lean"), include_str!("entry/blockcheck.lean.in"))
         } else {
             include_str!("entry/loopcheck.lean.in")
@@ -161,8 +165,14 @@ pub(super) fn build(
     } else {
         ""
     };
+    let ranges = if multi {
+        concat!(include_str!("entry/blocks.lean"), include_str!("entry/ranges.lean"),
+            include_str!("entry/passes.lean"))
+    } else {
+        ""
+    };
     let proof = format!(
-        "{prelude}{}\n{common}{}def words : List Nat := {:?}\ndef clobbers : List Nat := {:?}\ndef authored : List {kind} := [{}]\n{check}",
+        "{prelude}{}\n{common}{ranges}{}def words : List Nat := {:?}\ndef clobbers : List Nat := {:?}\ndef authored : List {kind} := [{}]\n{check}",
         include_str!("entry/model.lean"),
         program,
         entry.words,
@@ -178,8 +188,13 @@ pub(super) fn build(
         },
     )?;
     let module = &m.name;
+    let output = if matches!(m.functions[0].ret_ty, laser_ir::Ty::Record(_)) {
+        "eight-byte record output (alignment 4)"
+    } else {
+        "u32 output slot"
+    };
     let header = format!(
-        "/* Machine entry ABI requires a valid, aligned u32 output slot\n\
+        "/* Machine entry ABI requires a valid, aligned {output}\n\
           * disjoint from every view, including all read-only inputs. */\n{}",
         bindings.c_header
     );

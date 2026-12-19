@@ -1,0 +1,14 @@
+@export_abi
+pub fn calibrate(edit cells:Slice[u32])->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	var sum:u32=0
+	for i in 0..<cells.len:
+		sum=sum+%cells[i]
+	for j in 0..<cells.len:
+		let item=cells[j]
+		cells[j]=item^sum
+	for k in 0..<cells.len:
+		let cell=cells[k]
+		sum=sum+%(cell^k)
+	return sum

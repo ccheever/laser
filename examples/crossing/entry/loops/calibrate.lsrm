@@ -1,0 +1,41 @@
+machine arm64 calibrate abi align 64:
+	clobber x0,x1,x3,x4,x5
+	iterate gather index w3 remaining w1 carry sum=w4
+	iterate mix range 2 index w3 remaining w1 carry sum=w4
+	iterate fold range 3 index w3 remaining w1 carry sum=w4
+	entry:
+		mov w3,#0
+		mov w4,#0
+	gather:
+		cbz w1,remix
+		ldr w5,[x0,w3,uxtw #2]
+		add w4,w4,w5
+		add w3,w3,#1
+		sub w1,w1,#1
+		b gather
+	remix:
+		mov w1,w3
+		mov w3,#0
+	mix:
+		cbz w1,refold
+		ldr w5,[x0,w3,uxtw #2]
+		eor w5,w5,w4
+		str w5,[x0,w3,uxtw #2]
+		add w3,w3,#1
+		sub w1,w1,#1
+		b mix
+	refold:
+		mov w1,w3
+		mov w3,#0
+	fold:
+		cbz w1,done
+		ldr w5,[x0,w3,uxtw #2]
+		eor w5,w5,w3
+		add w4,w4,w5
+		add w3,w3,#1
+		sub w1,w1,#1
+		b fold
+	done:
+		str w4,[x2]
+		mov w0,#0
+		ret
