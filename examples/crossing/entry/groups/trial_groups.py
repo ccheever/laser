@@ -14,11 +14,11 @@ def obj(path, name, flags=()):
     return dest
 
 
-def copies():
+def copies(keys=groups):
     # Reassemble the authored instructions using rustc and LLVM, avoiding
     # the compiler's numeric encodings. Scope local labels per procedure.
     asm = []
-    for key in groups:
+    for key in keys:
         text = (here/(key+".lsrm")).read_text().split("\tentry:\n")[1]
         for label in re.findall(r"^\t(\w+):$",text,re.M):
             text = re.sub(r"\b"+label+r"\b","L"+key+"_"+label,text)

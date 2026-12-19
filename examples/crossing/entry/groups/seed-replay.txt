@@ -1,0 +1,36 @@
+compiler BLAKE3 06ea26fdef81140b45538c7cde4c4e0fe7258d0dac36cccdf465834c488071c6
+group-lift 39 8 7.503
+group-repair 47 4 7.648
+axioms checked lift
+axioms checked repair
+seed_lift 39 8 5.174
+seed_repair 47 4 7.885
+axioms checked seed_lift
+axioms checked seed_repair
+seed0 BLAKE3 41bfe3b9e353ae205b141a5985b4c136391b20bf7fca208f3e233577257df6ac
+seed0group-lift 39 8 6.188
+seed0group-repair 47 4 6.186
+lift 0x100381080 calls {}
+repair 0x100381140 calls {}
+seed0seed_lift 39 8 7.711
+seed_lift 0x100381200 calls {}
+seed0seed_repair 47 4 7.783
+seed_repair 0x1003812c0 calls {}
+lift 1584 cases
+repair 1584 cases
+
+seed1 BLAKE3 b760964f5094af021918675fa4e41c446a0797a37575a57be05f7ef523676131
+seed1group-lift 39 8 6.387
+lift 0x1003801c0 calls {}
+seed1group-repair 47 4 6.694
+repair 0x100380100 calls {}
+seed1seed_lift 39 8 6.788
+seed_lift 0x100380040 calls {}
+seed1seed_repair 47 4 6.864
+seed_repair 0x10037ff80 calls {}
+lift 1584 cases
+repair 1584 cases
+
+calibrated
+timed 0
+timed 1

@@ -283,7 +283,9 @@ fn time(rounds: usize, placement: usize) {
     let (block, names) = (70, ["lift", "repair", "dense", "cluster"]);
     #[cfg(echo_trial)]
     let (block, names) = (60, ["unrolled"]);
-    #[cfg(all(group_trial, not(echo_trial)))]
+    #[cfg(seed_trial)]
+    let (block, names) = (60, ["lift", "repair", "dense", "cluster"]);
+    #[cfg(all(group_trial, not(any(echo_trial, seed_trial))))]
     let (block, names) = (60, ["lift", "repair", "dense", "cluster", "ribbon", "echo"]);
     #[cfg(all(value_trial, not(group_trial)))]
     let (block, names) = (20, ["lift", "repair", "dense", "cluster", "ribbon"]);
@@ -358,6 +360,9 @@ fn main() {
     let args: Vec<_> = std::env::args().collect();
     if args[1] == "time" {
         time(args[2].parse().unwrap(), args[3].parse().unwrap())
+    } else if cfg!(seed_trial) {
+        check("lift", &args[1]);
+        check("repair", &args[2]);
     } else if cfg!(echo_trial) {
         check("echo", &args[1]);
     } else {

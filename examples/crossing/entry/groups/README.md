@@ -158,3 +158,43 @@ g=examples/crossing/entry/groups
 python3 -B "$g/echo_trial.py"
 python3 -B "$g/costs.py" "$g/echo-times.csv"
 ```
+
+## Keep the initial sum in a scalar
+
+The [seed trial](seed_trial.py) uses the same compiler and sources.
+[Scalar-seed Lift](seed_lift.lsrm) and [scalar-seed Repair](seed_repair.lsrm)
+use `total=w4+%v4+%v5`. The input stays in W4. The vector sums start
+at zero. They reach a temporary scalar and combine with W4 at the
+tail. This costs the same number of instructions as inserting the
+seed into a lane at entry.
+
+```sh
+g=examples/crossing/entry/groups
+python3 -B "$g/seed_trial.py"
+python3 -B "$g/costs.py" "$g/seed-times.csv"
+```
+
+Here `k`, `same` and `copy` use the scalar seed. `previous` is the
+original eight-pair vector-seed K schedule. For Lift, `control`
+is an assembly copy of `previous`. The same Rust choices, checked
+call boundary, input lengths, disjoint calibration seeds and scoring
+rule apply. Use `seed-times.csv` and `seed-calibration.csv` together.
+
+To repeat timing of the same images, run this from the root, replacing
+`RUN` with the absolute directory printed by `seed_trial.py`. This uses
+a new output directory. The checked-in repeat is in [repeat](repeat/).
+Both runs use the same input seeds and arm order.
+
+```sh
+python3 -B - "$g" RUN <<'PY'
+from pathlib import Path
+import sys
+sys.path.insert(0,sys.argv[1])
+from seed_trial import t
+from costs import measure, seeded
+images = [Path(sys.argv[2])/name for name in ("seed0", "seed1")]
+for image in images:
+    print(image.name, t.digest(image))
+measure(t, images, 60, seeded)
+PY
+```

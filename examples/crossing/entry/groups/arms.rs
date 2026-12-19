@@ -51,7 +51,44 @@ fn methods(_repair: bool, name: &str) -> Vec<(&'static str, Method)> {
     ]
 }
 
-#[cfg(not(echo_trial))]
+#[cfg(seed_trial)]
+fn methods(repair: bool, _name: &str) -> Vec<(&'static str, Method)> {
+    unsafe extern "C" {
+        fn laser_k_groups__seed_lift(a: View, b: View, s: u32, out: *mut u32) -> u32;
+        fn copy_seed_lift(a: View, b: View, s: u32, out: *mut u32) -> u32;
+        fn laser_k_groups__seed_repair(a: View, b: View, s: u32, m: u32, out: *mut u32) -> u32;
+        fn copy_seed_repair(a: View, b: View, s: u32, m: u32, out: *mut u32) -> u32;
+    }
+    if repair {
+        vec![
+            ("k", Sparse(laser_k_groups__seed_repair)),
+            ("same", Sparse(laser_k_groups__seed_repair)),
+            ("copy", Sparse(copy_seed_repair)),
+            ("previous", Sparse(laser_k_groups__laser_repair)),
+            ("rust", Sparse(fast_repair)),
+            ("scalar", Sparse(scalar_repair)),
+            ("select", Sparse(select_repair)),
+            ("simple", Sparse(simple_repair)),
+            ("tuned", Sparse(tuned_repair)),
+            ("repeat", Sparse(fast_repair)),
+        ]
+    } else {
+        vec![
+            ("k", Pair(laser_k_groups__seed_lift)),
+            ("same", Pair(laser_k_groups__seed_lift)),
+            ("copy", Pair(copy_seed_lift)),
+            ("previous", Pair(laser_k_groups__laser_lift)),
+            ("control", Pair(copy_lift)),
+            ("rust", Pair(fast_lift)),
+            ("ordered", Pair(ordered_lift)),
+            ("scalar", Pair(scalar_lift)),
+            ("tuned", Pair(tuned_lift)),
+            ("repeat", Pair(fast_lift)),
+        ]
+    }
+}
+
+#[cfg(not(any(echo_trial, seed_trial)))]
 fn methods(_repair: bool, name: &str) -> Vec<(&'static str, Method)> {
     match name {
         "lift" => vec![

@@ -18,11 +18,15 @@ primary = [(name, n) for name in inputs for n in [0, 257, 4096, 1048576]]
 primary += [("dense", 4096), ("cluster", 4096)]
 inputs["unrolled"] = ("rust scalar three four six eight", "")
 unrolled = [("unrolled", n) for name, n in primary if name == "echo"]
+seeded = [(name, n) for name, n in primary if name in {"lift","repair","dense","cluster"}]
+series = {"times.csv": primary, "echo-times.csv": unrolled, "seed-times.csv": seeded}
 header = "placement,round,workload,size,arm,batch,ns\n"
 
 
-def methods(name):
+def methods(name, cases):
     rust, extra = inputs.get(name, inputs["repair"])
+    if cases == seeded:
+        extra = "previous control" if name == "lift" else "previous"
     return rust.split(), extra.split()
 
 
@@ -39,7 +43,7 @@ def read(path, calibration=False, cases=primary):
             key = int(p), name, int(n)
             require(len(arms.split()) == len(times.split()), key)
             samples = dict(zip(arms.split(), map(int, times.split())))
-            rust, extra = methods(name)
+            rust, extra = methods(name, cases)
             require(set(samples) == {"k","same","copy","repeat",*rust,*extra} and
                     len(samples) == len(arms.split()) and min(samples.values()) > 0, key)
             require(int(batch) == (max(1, 262144//int(n)) if int(n) else 32768), key)
@@ -69,23 +73,23 @@ def best(rows, rust):
 
 
 def measure(t, images, rounds, cases=primary):
-    prefix = 'echo-' if cases == unrolled else ''
+    filename = next(name for name, group in series.items() if group == cases)
     require(rounds > 0 and rounds%60 == 0, rounds)
     for name, n in cases:
         os.environ.pop(f"REPEAT_{name}_{n}",None)
-    cal = t.out/(prefix+"calibration.csv")
+    cal = t.out/filename.replace("times.csv","calibration.csv")
     with cal.open("w") as stream:
         stream.write(header)
         for i, image in enumerate(images):
             stream.writelines(t.paired(t.run([image,"time","12",str(i)])))
     print("calibrated",flush=True)
     choices = read(cal,True,cases)
-    score = t.out/(prefix+"times.csv")
+    score = t.out/filename
     with score.open("w") as stream:
         stream.write(header)
         for i, image in enumerate(images):
             for name, n in cases:
-                arm = best(choices[i,name,n],methods(name)[0])
+                arm = best(choices[i,name,n],methods(name, cases)[0])
                 os.environ[f"REPEAT_{name}_{n}"] = arm
             stream.writelines(t.paired(t.run([image,"time",str(rounds),str(i)])))
             print("timed",i,flush=True)
@@ -111,11 +115,11 @@ def estimate(rows, a, b, floor):
 
 
 def report(score):
-    cases = unrolled if score.name == "echo-times.csv" else primary
+    cases = series[score.name]
     cal = read(score.with_name(score.name.replace("times.csv","calibration.csv")),True,cases)
     data = read(score,False,cases)
     for name, n in cases:
-        rust, extra = methods(name)
+        rust, extra = methods(name, cases)
         wins = True
         for p in range(2):
             key = p, name, n
@@ -132,7 +136,7 @@ def report(score):
                 print(" ",text)
                 if tag in rust or tag == "repeat":
                     wins &= win
-            if name == "lift":
+            if name == "lift" and cases == primary:
                 for a,b in [("three","scalar"),("mixed","three")]:
                     print(" ",estimate(rows,a,b,floor)[1])
         print("gate",name,n,"win" if wins else "open")
