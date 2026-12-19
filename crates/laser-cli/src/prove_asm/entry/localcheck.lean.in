@@ -1,0 +1,39 @@
+def spec := Local.reference params defs program cut
+def actual := (Local.decodeProgram words).bind fun code =>
+  Local.assemble params code procs clobbers cut
+
+theorem checked : Local.decodeProgram words = some authored ∧ spec.isSome = true ∧
+    actual.isSome = true ∧ actual = spec := by
+  -- Diagnostics can refuse early. Only kernel reduction can accept.
+  run_tac do
+    if spec.isNone then
+      throwError "local call refused a source binding, carry or private definition"
+    if actual.isNone then
+      throwError "local call refused a frame, convention, live register, guard, access, progress or path budget"
+    if !decide (actual = spec) then
+      throwError "local call disagrees on effects, callee, arguments, carry or result"
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> decide +kernel
+
+def leaves := Local.contracts authored clobbers procs
+
+theorem verifiedLeaves : ∃ subs, leaves = some subs ∧ ∀ sub ∈ subs, Local.Realizes authored sub := by
+  have ok : leaves.isSome = true := by decide +kernel
+  cases h : leaves with
+  | none => rw [h] at ok; cases ok
+  | some subs => exact ⟨subs,rfl,Local.contractsSound h⟩
+
+theorem equivalent (r : Wide) (m : Memory) :
+    Local.decodeProgram words = some authored ∧
+    (∃ subs, leaves = some subs ∧ ∀ sub ∈ subs, Local.Realizes authored sub) ∧
+      ∃ p, spec = some p ∧ actual = some p ∧
+      actual.bind (fun q => q.checkedRun r m) = some (p.run r m) ∧
+      ∀ d j, (low r 1).toNat ≤ j → (p.run r m).cells d j = m d j := by
+  obtain ⟨decoded,ok,_,same⟩ := checked
+  refine ⟨decoded, verifiedLeaves, ?_⟩
+  cases h : spec with
+  | none => rw [h] at ok; cases ok
+  | some p => rw [same,h]; exact ⟨p,rfl,rfl,Local.agree p r m⟩
+
+#print axioms projection
+#print axioms equivalent
+end Laser.Entry

@@ -34,6 +34,11 @@ The [caller experiment](flow/README.md) joins independently selected
 entries across branches and distinct edit buffers. It checks a model
 of the caller and tests the linked executable separately.
 
+For [calls within a selected loop](visit/README.md), declare the physical
+word convention of each private procedure with `proc`. This path checks
+the public body and its local callees in one selected interval. Two
+views remain live across each call.
+
 ## Writing a procedure
 
 For a full counted range see [selected loops](loops/README.md).

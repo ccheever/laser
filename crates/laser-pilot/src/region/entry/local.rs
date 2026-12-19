@@ -1,0 +1,183 @@
+//! @ref LLP 0049.017.013.004#the-visit-contract
+//! Local procedures occupy ordinary words inside the selected interval.
+//! No assembler relocations. The separate decoder resolves each BL.
+use super::{Body, Entry, Result, Width, decision, identifier, instruction, iterate, register};
+
+pub struct Procedure {
+    pub name: String,
+    pub pc: usize,
+    pub inputs: Vec<usize>,
+    pub result: usize,
+    pub writes: Vec<usize>,
+}
+
+fn regs(s: &str, width: Width) -> Result<Vec<usize>> {
+    let mut result = Vec::new();
+    for word in s.split(',') {
+        let (reg, w) = register(word.trim())?;
+        if w != width || result.contains(&reg) {
+            return Err("expected distinct registers of the indicated width".into());
+        }
+        result.push(reg);
+    }
+    Ok(result)
+}
+
+fn convention(text: &str) -> Result<Procedure> {
+    let bad = "expected proc NAME(wA,wB)->wD clobber xD,...";
+    let (binding, scratch) = text.split_once(" clobber ").ok_or(bad)?;
+    let (name, rest) = binding.split_once('(').ok_or(bad)?;
+    let (args, out) = rest.split_once(")->").ok_or(bad)?;
+    let inputs = regs(args, Width::W)?;
+    let writes = regs(scratch, Width::X)?;
+    let (result, Width::W) = register(out)? else {
+        return Err(bad.into());
+    };
+    if !identifier(name) || !writes.contains(&result) || inputs.len() > 8 {
+        return Err(bad.into());
+    }
+    Ok(Procedure {
+        name: name.into(),
+        pc: 0,
+        inputs,
+        result,
+        writes,
+    })
+}
+
+pub fn requested(src: &str) -> bool {
+    src.lines().any(|s| s.trim_start().starts_with("proc "))
+}
+
+pub fn parse(src: &str) -> Result<(Entry, Vec<Procedure>)> {
+    if src.len() > 262144 {
+        return Err("entry source exceeds 256 KiB".into());
+    }
+    let mut procs = Vec::<Procedure>::new();
+    let mut main = String::new();
+    let mut in_body = false;
+    for (i, line) in src.lines().enumerate() {
+        let text = line.split_once("//").map_or(line, |p| p.0).trim();
+        if let Some(binding) = text.strip_prefix("proc ") {
+            let p = convention(binding).map_err(|e| format!("machine line {}: {e}", i + 1))?;
+            if in_body || procs.len() == 8 || procs.iter().any(|q| q.name == p.name) {
+                return Err("expected 1–8 distinct proc declarations before entry".into());
+            }
+            procs.push(p);
+        } else {
+            if text == "entry:" {
+                in_body = true;
+            }
+            main.push_str(line);
+        }
+        main.push('\n');
+    }
+    let body = Body::parse(&main, false)?;
+    let [cut] = body.iterations.as_slice() else {
+        return Err("local calls need one iteration header".into());
+    };
+    if procs.is_empty()
+        || body.commute.is_some()
+        || body.rows.len() > 256
+        || !cut.keep.is_empty()
+        || cut.range.is_some()
+        || cut.interval.is_some()
+        || cut.carries.iter().any(|(_, rs)| rs.len() != 1)
+    {
+        return Err("local calls require scalar carries and at most 256 words".into());
+    }
+    let mut clobber = Vec::new();
+    for field in body.declared.split(',').map(str::trim) {
+        let r = if field == "nzcv" {
+            decision::NZCV
+        } else {
+            let (r, Width::X) = register(field)? else {
+                return Err("expected X clobber".into());
+            };
+            r
+        };
+        if clobber.contains(&r) {
+            return Err("duplicate clobber".into());
+        }
+        clobber.push(r);
+    }
+    for proc in &mut procs {
+        proc.pc = *body
+            .labels
+            .get(&proc.name)
+            .ok_or("missing procedure label")?;
+        if proc.writes.iter().any(|r| !clobber.contains(r)) {
+            return Err("procedure writes outside entry clobbers".into());
+        }
+    }
+    procs.sort_by_key(|p| p.pc);
+    if procs[0].pc <= cut.pc || procs.windows(2).any(|p| p[0].pc == p[1].pc) {
+        return Err("procedure bodies need distinct starts after the loop".into());
+    }
+    let mut words = Vec::new();
+    let mut operands = Vec::new();
+    for (pc, line) in body.rows.iter().enumerate() {
+        if !line.calls.is_empty() {
+            return Err(line.error("inline frames unavailable inside local-call entries"));
+        }
+        let row = line.text.as_str();
+        let (word, op) = match row {
+            "stp x29,x30,[sp,#-16]!" => (0xa9bf7bfd, ".push".into()),
+            "mov x29,sp" => (0x910003fd, ".frame".into()),
+            "ldp x29,x30,[sp],#16" => (0xa8c17bfd, ".pop".into()),
+            _ if row.starts_with("bl ") => {
+                let name = row[3..].trim();
+                let proc = procs
+                    .iter()
+                    .find(|p| p.name == name)
+                    .ok_or_else(|| line.error("BL needs a declared procedure"))?;
+                let displacement = (proc.pc as u32).wrapping_sub(pc as u32);
+                (
+                    0x94000000 | (displacement & 0x03ffffff),
+                    format!(".call {}", proc.pc),
+                )
+            }
+            _ => {
+                if let Some(access) = iterate::indexed(row).map_err(|e| line.error(&e))? {
+                    (access.word, access.operands)
+                } else if let Some(cmp) = decision::parse(row).map_err(|e| line.error(&e))? {
+                    (cmp.bits, format!(".basic ({})", cmp.operands))
+                } else {
+                    let (_, bits, term) =
+                        instruction(row, pc, &body.labels).map_err(|e| line.error(&e))?;
+                    let op = if term.starts_with(".bound ") {
+                        term
+                    } else {
+                        format!(".basic ({term})")
+                    };
+                    (bits, op)
+                }
+            }
+        };
+        words.push(word);
+        operands.push(
+            if op.starts_with(".basic ") || op.starts_with(".bound ") || op.starts_with(".indexed ")
+            {
+                format!(".arm ({op})")
+            } else {
+                op
+            },
+        );
+    }
+    Ok((
+        Entry {
+            iterations: body.iterations,
+            commute: None,
+            split_fits: false,
+            peak_words: words.len(),
+            path_steps: 0,
+            name: body.name.into(),
+            align: body.align,
+            clobber,
+            words,
+            operands,
+            stores: Vec::new(),
+        },
+        procs,
+    ))
+}

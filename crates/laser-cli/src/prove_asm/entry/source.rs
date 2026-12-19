@@ -58,6 +58,10 @@ fn access(index: &PureExpr, iv: Option<u32>) -> Result<u32> {
 }
 
 fn stmts(body: &[IrStmt], left: &mut usize, iv: Option<u32>) -> Result<String> {
+    script(body, left, iv, false)
+}
+
+fn script(body: &[IrStmt], left: &mut usize, iv: Option<u32>, local: bool) -> Result<String> {
     let mut out = Vec::with_capacity(body.len());
     for stmt in body {
         *left = left
@@ -79,6 +83,25 @@ fn stmts(body: &[IrStmt], left: &mut usize, iv: Option<u32>) -> Result<String> {
                 ..
             } => {
                 format!(".store {} {} {}", slice.0, access(index, iv)?, term(value)?)
+            }
+            IrStmt::Call {
+                dst: Some(dst),
+                callee,
+                args,
+                is_try: false,
+                on_err_drops,
+                ..
+            } if local && on_err_drops.is_empty() => {
+                let actuals = args
+                    .iter()
+                    .map(|(mode, v)| {
+                        if *mode != ParamMode::In {
+                            return Err("procedure requires word arguments".into());
+                        }
+                        term(v)
+                    })
+                    .collect::<Result<Vec<_>>>()?;
+                format!(".call {} {} [{}]", dst.0, callee.0, actuals.join(", "))
             }
             IrStmt::Return { value: Some(v), .. } => format!(".finish {}", term(v)?),
             IrStmt::If {
@@ -105,8 +128,8 @@ fn stmts(body: &[IrStmt], left: &mut usize, iv: Option<u32>) -> Result<String> {
                 format!(
                     ".branch {} {} {}",
                     term(lhs)?,
-                    stmts(y, left, iv)?,
-                    stmts(n, left, iv)?
+                    script(y, left, iv, local)?,
+                    script(n, left, iv, local)?
                 )
             }
             _ => return Err("statement outside public entry subset".into()),
@@ -136,6 +159,7 @@ fn expanded(body: &[IrStmt], mut suffix: usize) -> Result<usize> {
     Ok(suffix)
 }
 
+pub(super) mod local;
 mod ranges;
 
 fn points(

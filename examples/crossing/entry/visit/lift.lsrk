@@ -1,0 +1,26 @@
+fn combine(a,b:u32)->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	return a+%b
+
+fn difference(a,b:u32)->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	return a-%b
+
+@export_abi
+pub fn lift(edit left:Slice[u32],edit right:Slice[u32],seed:u32)->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if left.len>right.len: return seed
+	var total=seed
+	for i in 0..<left.len:
+		let a=left[i]
+		let b=right[i]
+		let hi=difference(a:a,b:b)
+		right[i]=hi
+		let lo=combine(a:a,b:b)
+		left[i]=lo
+		let stored=right[i]
+		total=difference(a:total,b:stored)
+	return total

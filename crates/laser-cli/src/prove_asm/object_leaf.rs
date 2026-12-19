@@ -225,6 +225,54 @@ impl Table {
         Ok((words, calls))
     }
 
+    // @ref LLP 0049.017.013.004#the-visit-contract
+    // Keep imported calls and ordinary leaves separate. Only the public
+    // interval may BL. Check the unmodified displacement before using
+    // a fallthrough edge for caller reachability.
+    pub(super) fn local_calls(
+        &self,
+        file: &Path,
+        name: &str,
+        starts: &[usize],
+    ) -> Result<(String, Vec<u32>), String> {
+        let range = self.export(name)?;
+        self.relocations(&range)?;
+        let (listing, words) = self.instructions(file, name, &range, "-drz")?;
+        let mut bounds = vec![0];
+        bounds.extend_from_slice(starts);
+        bounds.push(words.len());
+        let mut called = vec![false; starts.len()];
+        for span in bounds.windows(2) {
+            let mut body = words
+                .get(span[0]..span[1])
+                .filter(|s| !s.is_empty())
+                .ok_or("empty local interval")?
+                .to_vec();
+            let mut sites = Vec::new();
+            if span[0] == 0 {
+                for (pc, word) in body.iter_mut().enumerate() {
+                    if *word >> 26 == 37 {
+                        let delta = ((*word << 6) as i32) >> 6;
+                        let index = pc
+                            .checked_add_signed(delta as isize)
+                            .and_then(|to| starts.binary_search(&to).ok())
+                            .ok_or("BL outside declared procedures")?;
+                        called[index] = true;
+                        sites.push(pc);
+                        *word = 0x94000000;
+                    }
+                }
+            }
+            if flow(&body, &sites)?.0.contains(&false) {
+                return Err("unreachable local instruction".into());
+            }
+        }
+        if called.contains(&false) {
+            return Err("uncalled local procedure".into());
+        }
+        Ok((format!("{}\n{listing}", self.listing), words))
+    }
+
     pub fn inspect(
         &self,
         file: &Path,

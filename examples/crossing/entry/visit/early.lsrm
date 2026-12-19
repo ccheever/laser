@@ -1,0 +1,37 @@
+machine arm64 lift abi align 64:
+	clobber x0,x1,x4,x6,x7,x8,x9,nzcv
+	iterate visit index w6 remaining w1 carry total=w4
+	proc difference(w7,w8)->w9 clobber x9
+	proc combine(w7,w8)->w8 clobber x8
+	entry:
+		stp x29,x30,[sp,#-16]!
+		mov x29,sp
+		cmp w3,w1
+		b.lo done
+		mov w6,#0
+	visit:
+		cbz w1,done
+		ldr w7,[x0,w6,uxtw #2]
+		ldr w8,[x2,w6,uxtw #2]
+		bl difference
+		str w9,[x2,w6,uxtw #2]
+		bl combine
+		str w8,[x0,w6,uxtw #2]
+		ldr w8,[x2,w6,uxtw #2]
+		add w6,w6,#1
+		sub w1,w1,#1
+		mov w7,w4
+		bl difference
+		mov w4,w9
+		b visit
+	done:
+		str w4,[x5]
+		mov w0,#0
+		ldp x29,x30,[sp],#16
+		ret
+	combine:
+		add w8,w7,w8
+		ret
+	difference:
+		sub w9,w7,w8
+		ret

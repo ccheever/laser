@@ -20,6 +20,11 @@ The second schedule jumps to a bottom test before touching memory.
 as its starting value. [Reload](reload.lsrk) observes an earlier edit
 at the same index.
 
+For two live views and real private procedure calls use the
+[paired-loop rules](../visit/README.md#write-a-local-procedure).
+The single-view form below supports additional schedules and inline
+helpers.
+
 ## Map the state at one label
 
 Write `iterate visit index w3 remaining w1 carry speed=w4,pos=w5`

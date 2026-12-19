@@ -1,0 +1,19 @@
+fn mix(a,b,mask:u32)->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	return (a^mask)+%b
+
+@export_abi
+pub fn repair(src:Slice[u32],edit dst:Slice[u32],seed:u32,mask:u32)->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if src.len>dst.len: return seed
+	var total=seed
+	for i in 0..<src.len:
+		let item=src[i]
+		if item!=0:
+			let prior=dst[i]
+			let next=mix(a:item,b:prior,mask:mask)
+			dst[i]=next
+			total=total+%next
+	return total

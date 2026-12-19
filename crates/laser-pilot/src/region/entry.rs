@@ -5,9 +5,9 @@ use super::{Labels, Result, identifier, isa, register};
 
 mod decision;
 mod iterate;
+pub mod local;
 mod quad;
 pub use iterate::Iteration;
-
 pub struct Entry {
     pub iterations: Vec<Iteration>,
     pub commute: Option<(String, usize)>,

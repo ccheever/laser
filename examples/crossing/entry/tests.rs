@@ -1087,3 +1087,6 @@ mod edit_tests;
 
 #[path = "loops/fragment_tests.rs"]
 mod fragment_tests;
+
+#[path = "visit/tests.rs"]
+mod visit_tests;

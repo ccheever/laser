@@ -11,10 +11,10 @@ use laser_pilot::region::entry::Entry;
 use laser_sunfish::blake3_hex;
 use laser_verify::BoundModule;
 use std::{fs, path::Path, process::Command};
-mod source;
 mod caller;
 mod inspect;
 mod portable;
+mod source;
 pub(crate) use inspect::query;
 
 // @ref LLP 0049.017.013.003#revision-before-the-trial
@@ -56,7 +56,12 @@ fn replay(stage: &Bundle, proof: &str, words: usize) -> Result<(), String> {
     Ok(())
 }
 
-fn object(stage: &Bundle, entry: &Entry, symbol: &str) -> Result<String, String> {
+fn object(
+    stage: &Bundle,
+    entry: &Entry,
+    symbol: &str,
+    procedures: Option<&[laser_pilot::region::entry::local::Procedure]>,
+) -> Result<String, String> {
     // Numeric directives are generated only from typed instruction words.
     let mut asm = format!(
         ".text\n.globl {symbol}\n.p2align {}\n{symbol}:\n",
@@ -77,14 +82,20 @@ fn object(stage: &Bundle, entry: &Entry, symbol: &str) -> Result<String, String>
     )?;
     let digest = blake3_hex(&fs::read(&obj).map_err(io)?);
     let table = object_leaf::Table::read(&obj)?;
-    let report = table.inspect(&obj, symbol, None, &[], false, None)?;
-    if report.words != entry.words
+    let (listing, words) = if let Some(procs) = procedures {
+        let starts = procs.iter().map(|p| p.pc).collect::<Vec<_>>();
+        table.local_calls(&obj, symbol, &starts)?
+    } else {
+        let report = table.inspect(&obj, symbol, None, &[], false, None)?;
+        (report.listing, report.words)
+    };
+    if words != entry.words
         || table.export(symbol)?.start != 0
         || blake3_hex(&fs::read(&obj).map_err(io)?) != digest
     {
         return Err("object differs from the requested public procedure".into());
     }
-    write(&stage.out.join("object.txt"), &report.listing)?;
+    write(&stage.out.join("object.txt"), &listing)?;
     Ok(digest)
 }
 
@@ -98,7 +109,9 @@ impl Location {
     fn json(&self, bytes: &[u8]) -> String {
         format!(
             r#"{{"image_blake3":"{}","address":"0x{:x}","file_offset":{}}}"#,
-            blake3_hex(bytes), self.addr, self.start
+            blake3_hex(bytes),
+            self.addr,
+            self.start
         )
     }
 }
@@ -108,10 +121,7 @@ fn locate(bytes: &[u8], words: &[u32], align: u32, symbol: &str) -> Result<Locat
         .and_then(|s| s.entry(symbol, words.len() * 4))
         .ok_or_else(|| format!("expected one Darwin Arm64 executable entry for {symbol}"))?;
     if addr % u64::from(align) != 0 {
-        return Err(format!(
-            "linked {symbol} misses {} byte alignment",
-            align
-        ));
+        return Err(format!("linked {symbol} misses {} byte alignment", align));
     }
     for (i, w) in words.iter().enumerate() {
         let pos = start + 4 * i;
@@ -137,16 +147,29 @@ pub(super) fn build(
 ) -> Result<String, String> {
     let text = fs::read_to_string(path).map_err(io)?;
     let m = v.module();
-    let entry = Entry::parse_for_export(&text, m)?;
+    // @ref LLP 0049.017.013.004#the-visit-contract
+    use laser_pilot::region::entry::local;
+    let (entry, procedures) = if local::requested(&text) {
+        let (entry, procedures) = local::parse(&text)?;
+        (entry, Some(procedures))
+    } else {
+        (Entry::parse_for_export(&text, m)?, None)
+    };
     // @ref LLP 0049.017.012.002#revision-for-range-selection
-    let requested = entry.commute.as_ref().map(|(name,n)| format!("{name}:{n}"));
+    let requested = entry
+        .commute
+        .as_ref()
+        .map(|(name, n)| format!("{name}:{n}"));
     if permission != requested.as_deref() {
         return Err("commute declaration and --commute-edits VIEW:N must agree".into());
     }
     if requested.is_some() && entry.iterations.is_empty() {
         return Err("commute requires a counted edit".into());
     }
-    let program = source::program(v, &entry)?;
+    let program = match &procedures {
+        Some(procs) => source::local::program(v, &entry, procs)?,
+        None => source::program(v, &entry)?,
+    };
     let name = &entry.name;
     // @ref LLP 0049.017.012.002#independent-edits-under-a-single-loan
     // A caller built against the exact ABI must not silently resolve
@@ -176,47 +199,93 @@ pub(super) fn build(
     // continue using the original control-splitting decision rule.
     let multi = source::uses_ranges(m, &entry);
     let (model, kind, common, check) = if !entry.iterations.is_empty() {
-        let model = if requested.is_some() {
+        let model = if procedures.is_some() {
+            "local-call-u32-trace"
+        } else if requested.is_some() {
             "commuting-u32-trace"
-        } else if multi { "ranges-u32-trace" } else { "counted-u32-trace" };
-        (model, "Code", concat!(
-            include_str!("entry/order.lean"), "\n",
-            include_str!("entry/trip.lean"),
-            include_str!("entry/induct.lean"),
-            include_str!("entry/sum.lean"),
-            include_str!("entry/cursor.lean"),
-            include_str!("entry/choice.lean"),
-            include_str!("entry/facts.lean"),
-            include_str!("entry/quad.lean"),
-            include_str!("entry/iterate.lean"),
-            include_str!("entry/group.lean")
-        ), if requested.is_some() {
-            concat!(include_str!("entry/rangecheck.lean.in"), include_str!("entry/commuted.lean.in"))
         } else if multi {
-            concat!(include_str!("entry/rangecheck.lean.in"), include_str!("entry/rangeorder.lean.in"))
-        } else if entry.uses_blocks() {
-            concat!(include_str!("entry/blocks.lean"), include_str!("entry/blockcheck.lean.in"))
+            "ranges-u32-trace"
         } else {
-            include_str!("entry/loopcheck.lean.in")
-        })
+            "counted-u32-trace"
+        };
+        (
+            model,
+            if procedures.is_some() {
+                "Local.Op"
+            } else {
+                "Code"
+            },
+            concat!(
+                include_str!("entry/order.lean"),
+                "\n",
+                include_str!("entry/trip.lean"),
+                include_str!("entry/induct.lean"),
+                include_str!("entry/sum.lean"),
+                include_str!("entry/cursor.lean"),
+                include_str!("entry/choice.lean"),
+                include_str!("entry/facts.lean"),
+                include_str!("entry/quad.lean"),
+                include_str!("entry/iterate.lean"),
+                include_str!("entry/group.lean")
+            ),
+            if procedures.is_some() {
+                include_str!("entry/localcheck.lean.in")
+            } else if requested.is_some() {
+                concat!(
+                    include_str!("entry/rangecheck.lean.in"),
+                    include_str!("entry/commuted.lean.in")
+                )
+            } else if multi {
+                concat!(
+                    include_str!("entry/rangecheck.lean.in"),
+                    include_str!("entry/rangeorder.lean.in")
+                )
+            } else if entry.uses_blocks() {
+                concat!(
+                    include_str!("entry/blocks.lean"),
+                    include_str!("entry/blockcheck.lean.in")
+                )
+            } else {
+                include_str!("entry/loopcheck.lean.in")
+            },
+        )
     } else {
-        ("ordered-u32-trace", "Instr", "", concat!(
-            include_str!("entry/order.lean"), "\n",
-            include_str!("entry/check.lean.in")
-        ))
+        (
+            "ordered-u32-trace",
+            "Instr",
+            "",
+            concat!(
+                include_str!("entry/order.lean"),
+                "\n",
+                include_str!("entry/check.lean.in")
+            ),
+        )
     };
     let prelude = if !entry.iterations.is_empty() {
         "import Lean.Elab.Tactic.Basic\n"
     } else {
         ""
     };
-    let ranges = if multi {
-        concat!(include_str!("entry/blocks.lean"), include_str!("entry/ranges.lean"),
-            include_str!("entry/passes.lean"))
+    let ranges = if procedures.is_some() {
+        concat!(
+            include_str!("entry/visit.lean"),
+            include_str!("entry/local.lean"),
+            include_str!("entry/leaf.lean")
+        )
+    } else if multi {
+        concat!(
+            include_str!("entry/blocks.lean"),
+            include_str!("entry/ranges.lean"),
+            include_str!("entry/passes.lean")
+        )
     } else {
         ""
     };
-    let exchange = if requested.is_some() { include_str!("entry/commute.lean") } else { "" };
+    let exchange = if requested.is_some() {
+        include_str!("entry/commute.lean")
+    } else {
+        ""
+    };
     // @ref LLP 0049.017.013.003#revision-before-the-trial
     // Charge even shared paths in a second walk over the decoder.
     let mut work = String::new();
@@ -231,9 +300,16 @@ pub(super) fn build(
         };
         work = format!(
             "{}\ndef headers : List Nat := {roots}\ntheorem fragmentBudget : ((decodeAll words).any fun code => Fragments.fits code headers {} {} allowSplit) = true := by decide +kernel\n#print axioms fragmentBudget\n",
-            include_str!("entry/fragments.lean"), entry.peak_words, entry.path_steps
+            include_str!("entry/fragments.lean"),
+            entry.peak_words,
+            entry.path_steps
         );
-        stats = format!(r#""fragments":{},"peak_words":{},"path_steps":{},"#,entry.iterations.len()+1,entry.peak_words,entry.path_steps);
+        stats = format!(
+            r#""fragments":{},"peak_words":{},"path_steps":{},"#,
+            entry.iterations.len() + 1,
+            entry.peak_words,
+            entry.path_steps
+        );
     }
     let proof = format!(
         "{prelude}{}\n{common}{ranges}{exchange}{}def words : List Nat := {:?}\ndef clobbers : List Nat := {:?}\ndef authored : List {kind} := [{}]\n{work}{check}",
@@ -259,9 +335,15 @@ pub(super) fn build(
     };
     let mut contract = String::new();
     let mut scope = String::new();
-    if let Some((view,number)) = &entry.commute {
-        contract = format!("/* Range {number} of {view} may read ahead across independent writes.\n * Requires exclusive initialized ordinary memory, no outside observers,\n * no faults and a separate, live output for the entire call. */\n");
-        scope = format!(r#""commute":{{"view":{},"range":{number}}},"#,jstr(view));
+    if procedures.is_some() {
+        contract.push_str("/* Local procedures with u32 extents. Supply initialized live views,\n * no overlap involving edits, a separate live output, and the usual\n * aligned private stack. This entry saves FP and LR in 16 bytes. */\n");
+        scope.push_str(r#""private_frame_bytes":16,"#);
+    }
+    if let Some((view, number)) = &entry.commute {
+        contract = format!(
+            "/* Range {number} of {view} may read ahead across independent writes.\n * Requires exclusive initialized ordinary memory, no outside observers,\n * no faults and a separate, live output for the entire call. */\n"
+        );
+        scope = format!(r#""commute":{{"view":{},"range":{number}}},"#, jstr(view));
     }
     let header = format!(
         "{contract}/* Machine entry ABI requires a valid, aligned {output}\n\
@@ -269,11 +351,11 @@ pub(super) fn build(
         bindings.c_header
     );
     write(&stage.out.join(format!("{module}.h")), &header)?;
-    let rust = format!("{contract}{}",bindings.rust_ffi);
+    let rust = format!("{contract}{}", bindings.rust_ffi);
     write(&stage.out.join(format!("{module}.rs")), &rust)?;
     write(&stage.out.join("portable.lsrw"), v.witness())?;
     write(&stage.out.join("portable.json"), v.verdict())?;
-    let digest = object(stage, &entry, &symbol)?;
+    let digest = object(stage, &entry, &symbol, procedures.as_deref())?;
     replay(stage, &proof, entry.words.len())?;
     let archive = native::pack_entry(stage, stage.temp("entry.o"), digest.clone())?;
     let report = format!(

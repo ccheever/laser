@@ -1,0 +1,298 @@
+//! @ref LLP 0049.017.013.004#discriminators
+use laser_ir::IrModule;
+use laser_pilot::{ExecOutcome, PilotState, Val};
+use std::{hint::black_box, time::Instant};
+
+#[repr(C)]
+struct View {
+    ptr: *mut u32,
+    len: u32,
+}
+
+type Lift = unsafe extern "C" fn(View, View, u32, *mut u32) -> u32;
+type Repair = unsafe extern "C" fn(View, View, u32, u32, *mut u32) -> u32;
+unsafe extern "C" {
+    fn bottom_lift(a: View, b: View, s: u32, o: *mut u32) -> u32;
+    fn inner_lift(a: View, b: View, s: u32, o: *mut u32) -> u32;
+    fn bottom_repair(a: View, b: View, s: u32, m: u32, o: *mut u32) -> u32;
+    fn inner_repair(a: View, b: View, s: u32, m: u32, o: *mut u32) -> u32;
+    fn laser_lift(a: View, b: View, s: u32, o: *mut u32) -> u32;
+    fn laser_thin(a: View, b: View, s: u32, o: *mut u32) -> u32;
+    fn ordered_lift(a: View, b: View, s: u32, o: *mut u32) -> u32;
+    fn early_lift(a: View, b: View, s: u32, o: *mut u32) -> u32;
+    fn fast_lift(a: View, b: View, s: u32, o: *mut u32) -> u32;
+    fn scalar_lift(a: View, b: View, s: u32, o: *mut u32) -> u32;
+    fn calls_lift(a: View, b: View, s: u32, o: *mut u32) -> u32;
+    fn laser_repair(a: View, b: View, s: u32, m: u32, o: *mut u32) -> u32;
+    fn fast_repair(a: View, b: View, s: u32, m: u32, o: *mut u32) -> u32;
+    fn scalar_repair(a: View, b: View, s: u32, m: u32, o: *mut u32) -> u32;
+    fn calls_repair(a: View, b: View, s: u32, m: u32, o: *mut u32) -> u32;
+}
+
+#[derive(Clone, Copy)]
+enum Method {
+    Pair(Lift),
+    Sparse(Repair),
+}
+use Method::*;
+
+fn methods(repair: bool) -> Vec<(&'static str, Method)> {
+    if repair {
+        vec![
+            ("k", Sparse(laser_repair)),
+            ("bottom", Sparse(bottom_repair)),
+            ("inner", Sparse(inner_repair)),
+            ("same", Sparse(laser_repair)),
+            ("rust", Sparse(fast_repair)),
+            ("scalar", Sparse(scalar_repair)),
+            ("calls", Sparse(calls_repair)),
+        ]
+    } else {
+        vec![
+            ("k", Pair(laser_lift)),
+            ("bottom", Pair(bottom_lift)),
+            ("inner", Pair(inner_lift)),
+            ("same", Pair(laser_lift)),
+            ("ordered", Pair(ordered_lift)),
+            ("early", Pair(early_lift)),
+            ("thin", Pair(laser_thin)),
+            ("rust", Pair(fast_lift)),
+            ("scalar", Pair(scalar_lift)),
+            ("calls", Pair(calls_lift)),
+        ]
+    }
+}
+
+fn invoke(f: Method, x: &mut [u32], y: &mut [u32], s: u32, m: u32) -> u32 {
+    let view = |a: &mut [u32]| View {
+        ptr: a.as_mut_ptr(),
+        len: a.len().try_into().unwrap(),
+    };
+    let mut out = [0xbeef, !s, 0xfeed];
+    let code = unsafe {
+        match f {
+            Pair(pair) => pair(view(x), view(y), s, &mut out[1]),
+            Sparse(sparse) => sparse(view(x), view(y), s, m, &mut out[1]),
+        }
+    };
+    assert_eq!((code, out[0], out[2]), (0, 0xbeef, 0xfeed));
+    out[1]
+}
+
+fn pilot(name: &str, modules: &[IrModule], x: &mut [u32], y: &mut [u32], s: u32, m: u32) -> u32 {
+    let val = |a: &[u32]| Val::Slice(a.iter().map(|v| Val::Int((*v).into())).collect());
+    let mut args = vec![val(x), val(y), Val::Int(s.into())];
+    if name == "repair" {
+        args.push(Val::Int(m.into()));
+    }
+    let mut state = PilotState::new_program(&modules[0], modules, 2_000_000);
+    let ExecOutcome::Return(Val::Int(res)) = state.eval_fn(name, &mut args) else {
+        panic!("Pilot {name}")
+    };
+    for (arg, a) in args.iter().zip([x, y]) {
+        let Val::Slice(vs) = arg else { panic!() };
+        assert_eq!(vs.len(), a.len());
+        for (v, t) in vs.iter().zip(a) {
+            let Val::Int(w) = v else { panic!() };
+            *t = (*w).try_into().unwrap();
+        }
+    }
+    res.try_into().unwrap()
+}
+
+// Different computation from the two executable Rust controls. Use
+// wide signed intermediates, applying the u32 projection at each use.
+fn oracle(repair: bool, x: &mut [u32], y: &mut [u32], s: u32, m: u32) -> u32 {
+    if x.len() > y.len() {
+        return s;
+    }
+    let mut sum = s as i64;
+    for j in 0..x.len() {
+        let (a, b) = (x[j], y[j]);
+        if repair {
+            if a == 0 {
+                continue;
+            }
+            y[j] = ((a ^ m) as i64 + b as i64) as u32;
+            sum += y[j] as i64;
+        } else {
+            x[j] = (a as i64 + b as i64) as u32;
+            y[j] = (a as i64 - b as i64) as u32;
+            sum += b as i64 - a as i64;
+        }
+    }
+    sum as u32
+}
+
+fn random(v: &mut u32) -> u32 {
+    *v = v.wrapping_mul(1664525).wrapping_add(1013904223);
+    *v
+}
+
+fn check(name: &str, path: &str) {
+    let repair = name == "repair";
+    let (g, _) = laser_ir::load_k_selection(std::path::Path::new(path)).unwrap();
+    assert!(g.diagnostics.is_empty() && !g.modules[0].has_errors());
+    let mut z = 301;
+    let mut count = 0;
+    for (a, b) in (0..=21)
+        .flat_map(|i| [(i, i), (i, i + 1), (i + 1, i)])
+        .chain([(257, 257), (4096, 4100), (4096, 4095)])
+    {
+        for case in 0..8 {
+            let mut row = |n| {
+                let mut v = vec![0x375a; n + 2];
+                for (i, t) in v[1..=n].iter_mut().enumerate() {
+                    *t = match case {
+                        0 => 0,
+                        1 => u32::MAX,
+                        2 => 1 << 31,
+                        3 if i % 2 == 0 => 0,
+                        4 if i % 7 != 0 => 0,
+                        _ => random(&mut z),
+                    };
+                }
+                v
+            };
+            let (x, mut y) = (row(a), row(b));
+            if case == 5 && a == b {
+                y.clone_from(&x);
+            }
+            let (s, m) = if case == 1 {
+                (u32::MAX, 0)
+            } else {
+                (random(&mut z), random(&mut z))
+            };
+            let (mut want_x, mut want_y) = (x.clone(), y.clone());
+            let result = oracle(repair, &mut want_x[1..=a], &mut want_y[1..=b], s, m);
+            let test = |tag: &str, method: Option<Method>| {
+                let (mut l, mut r) = (x.clone(), y.clone());
+                let (p, q) = (&mut l[1..=a], &mut r[1..=b]);
+                let v = match method {
+                    None => pilot(name, &g.modules, p, q, s, m),
+                    Some(f) => invoke(f, p, q, s, m),
+                };
+                assert!(
+                    v == result && l == want_x && r == want_y,
+                    "{name} {tag} {case} {a} {b} seed={s} got={v} expected={result}"
+                );
+            };
+            test("pilot", None);
+            for (tag, f) in methods(repair) {
+                test(tag, Some(f));
+            }
+            count += 1;
+        }
+    }
+    println!("{name} {count} cases");
+}
+
+// Fisher-Yates on independent permutations of arms, rows and columns
+// of a cyclic Latin square. Every arm occupies every position once
+// per block. Rejection avoids modulo bias on the bounded draw.
+fn shuffle(items: &mut [usize], state: &mut u64) {
+    for i in (1..items.len()).rev() {
+        let n = (i + 1) as u64;
+        loop {
+            *state = state.wrapping_add(0x9e3779b97f4a7c15);
+            let mut z = *state;
+            z = (z ^ (z >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
+            z = (z ^ (z >> 27)).wrapping_mul(0x94d049bb133111eb);
+            z ^= z >> 31;
+            if z >= n.wrapping_neg() % n {
+                items.swap(i, (z % n) as usize);
+                break;
+            }
+        }
+    }
+}
+
+fn balanced(n: usize, rep: usize, id: usize) -> Vec<usize> {
+    let block = rep.saturating_sub(1) / n;
+    let mut seed = ((id as u64) << 32) | block as u64;
+    if rep == 0 {
+        seed ^= 1 << 63;
+    }
+    let mut perm = || {
+        let mut indices: Vec<_> = (0..n).collect();
+        shuffle(&mut indices, &mut seed);
+        indices
+    };
+    let (arms, row, col) = (perm(), perm(), perm());
+    let r = row[rep.saturating_sub(1) % n];
+    col.into_iter().map(|c| arms[(r + c) % n]).collect()
+}
+
+fn time(rounds: usize, placement: usize) {
+    assert_eq!(rounds % 70, 0);
+    for rep in 0..=rounds {
+        for (kind, name) in ["lift", "repair", "dense", "cluster"]
+            .into_iter()
+            .enumerate()
+        {
+            let repair = name != "lift";
+            for (case, width) in [4096, 0, 257, 1048576].into_iter().enumerate() {
+                if kind > 1 && case != 0 {
+                    continue;
+                }
+                let batch = if width == 0 {
+                    32768
+                } else {
+                    (262144 / width).max(1)
+                };
+                let stride = if width == 0 { 22 } else { width };
+                let mut z = 30 + rep as u32;
+                let input = (0..stride * batch)
+                    .map(|i| {
+                        let a = random(&mut z);
+                        match name {
+                            "repair" if a >> 30 == 0 => 0,
+                            "cluster" if i % 4096 < 1024 => 0,
+                            "dense" | "cluster" => a.max(1),
+                            _ => a,
+                        }
+                    })
+                    .collect::<Vec<_>>();
+                let dest = (0..stride * batch)
+                    .map(|_| random(&mut z))
+                    .collect::<Vec<_>>();
+                let (mut x, mut y) = (input.clone(), dest.clone());
+                let arms = methods(repair);
+                let mut expected = None;
+                for pos in balanced(arms.len(), rep, placement * 16 + kind * 4 + case) {
+                    let (tag, f) = arms[pos];
+                    x.copy_from_slice(&input);
+                    y.copy_from_slice(&dest);
+                    let mut s = 13;
+                    let start = Instant::now();
+                    for i in 0..batch {
+                        let n = if width == 0 { i % 22 } else { width };
+                        let k = i * stride;
+                        s = invoke(f, &mut x[k..k + n], &mut y[k..k + n], s, 0x358fa998);
+                    }
+                    let ns = start.elapsed().as_nanos();
+                    black_box((&x, &y, s));
+                    if let Some((ref a, ref b, v)) = expected {
+                        assert!(x == *a && y == *b && s == v);
+                    } else {
+                        expected = Some((x.clone(), y.clone(), s));
+                    }
+                    if rep != 0 {
+                        println!("{placement},{rep},{name},{width},{tag},{batch},{ns}");
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn main() {
+    let args: Vec<_> = std::env::args().collect();
+    if args[1] == "time" {
+        time(args[2].parse().unwrap(), args[3].parse().unwrap())
+    } else {
+        check("lift", &args[1]);
+        check("repair", &args[2]);
+        check("thin", &args[3]);
+    }
+}
