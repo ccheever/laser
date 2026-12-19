@@ -1,0 +1,108 @@
+machine arm64 refill abi align 32:
+	clobber x0,x4,x6,x7,x8,x9,x10,x11,x12,x13,x14,x15,nzcv
+	bind first=w7,second=w8,third=w13,fourth=w14,top=w15,limit=w11
+	entry:
+		cmp w3,#256,lsl #12
+		b.hi invalid
+		cmp w4,w3
+		b.hi invalid
+		mov w4,w4
+		mov w6,#0
+		add x9,x2,x4,lsl #2
+		align 32
+	test:
+		sub limit,w3,w4
+		cmp limit,w1
+		csel limit,limit,w1,lo
+	batch:
+		mov top,#0
+		cbz w4,hot
+		ldur top,[x9,#-4]
+	hot:
+		add w10,w6,#4
+		cmp w10,limit
+		b.hi scalar
+		add x12,x0,x6,lsl #2
+		ldp first,second,[x12]
+		ldp third,fourth,[x12,#8]
+		cbz w4,pair
+		cmp top,first
+		b.ne pair
+	pop:
+		sub w4,w4,#1
+		sub x9,x9,#4
+		add w6,w6,#1
+		b batch
+	pair:
+		cmp first,second
+		b.ne distinct
+		str first,[x9],#0
+		cmp top,third
+		b.ne compare
+		cbnz w4,once
+	compare:
+		cmp third,fourth
+		b.ne once
+	twice:
+		str third,[x9],#0
+		mov w6,w10
+		b hot
+	once:
+		add w6,w6,#2
+		b hot
+	distinct:
+		cmp second,third
+		b.eq absorb
+		cmp third,fourth
+		b.eq short
+		stp first,second,[x9]
+		stp third,fourth,[x9,#8]
+		add x9,x9,#16
+		add w4,w4,#4
+		mov w6,w10
+		mov top,fourth
+		b hot
+	short:
+		stp first,second,[x9]
+		add x9,x9,#8
+		add w4,w4,#2
+		add w6,w6,#2
+		mov top,second
+		b hot
+	absorb:
+		stp first,second,[x9]
+		add x9,x9,#4
+		add w4,w4,#1
+		add w6,w6,#3
+		mov top,first
+		b hot
+	scalar:
+		cmp w6,w1
+		b.hs done
+		ldr w7,[x0,x6,lsl #2]
+		cbz w4,append
+		ldur w8,[x9,#-4]
+		cmp w8,w7
+		b.eq remove
+	append:
+		cmp w4,w3
+		b.eq done
+		str w7,[x9],#4
+		add w4,w4,#1
+	step:
+		add w6,w6,#1
+		b scalar
+	remove:
+		sub w4,w4,#1
+		sub x9,x9,#4
+		b step
+	done:
+		orr x6,x4,x6,lsl #32
+		str x6,[x5]
+		mov w0,#0
+		ret
+	invalid:
+		mov x6,#-1
+		str x6,[x5]
+		mov w0,#0
+		ret

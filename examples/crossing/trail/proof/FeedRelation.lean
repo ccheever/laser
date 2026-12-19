@@ -38,11 +38,15 @@ def budget (a : Views) (i : Nat) := 12*(a.len-i+1)
 
 end Contract
 
-def final (a : Views) (e : Env) (mark : Mark) : Post := fun exit t w =>
-  exit = .cut publishPC ∧ t.result = none ∧ t.r 5 = e.output ∧
+-- @ref LLP 0049.017.011#moving-blocks-between-proved-boundaries
+def completed (a : Views) (e : Env) (mark : Mark) (t : State) (w : Writes) :=
+  t.result = none ∧ t.r 5 = e.output ∧
   Wide.inside a.ptr a.cap w = true ∧
   ∃ i n, i ≤ a.len ∧ t.r 6 = pack i n ∧ accessible a (applyWrites e.read w) n ∧
     Source e mark.locals cursor (budget a mark.i) w (pack i n)
+
+def final (a : Views) (e : Env) (mark : Mark) : Post := fun exit t w =>
+  exit = .cut publishPC ∧ completed a e mark t w
 
 def process (a : Views) : Loop Mark where
   headers := [header]
@@ -52,6 +56,10 @@ def process (a : Views) : Loop Mark where
   live := fun mark e s => regs a e s mark.i mark.n ∧ mark.i ≤ a.len ∧
     accessible a e.read mark.n ∧ ready a mark.locals mark.i mark.n
   goal := fun mark e => final a e mark
+
+-- Transport only the invariant. The source loop's header, exits and
+-- control obligations remain private to the original schedule.
+abbrev incoming (a : Views) := (process a).live
 
 -- @ref LLP 0049.017.011#replacing-the-writer
 -- A portable prefix can span several source iterations. Its continuation

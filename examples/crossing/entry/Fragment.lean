@@ -45,15 +45,36 @@ theorem found (matchWords : fits part image = true) {pc op}
       simp [masked] at h
     · rwa [same]
 
-theorem runs (ok : fits part image = true) {e pc s w k t}
+-- @ref LLP 0049.017.011#moving-blocks-between-proved-boundaries
+-- A fragment may be re-expressed for proof search at a point where
+-- neither an ordinary instruction nor an edit can take a step.
+def stopped (pc : Nat) (op : Op) :=
+  ∀ e s, Path.change e s op = none ∧ next e pc s op = none
+
+theorem mapSteps (keep : ∀ {pc op}, fetch part pc = some op → ¬ stopped pc op →
+      fetch image pc = some op) {e pc s w k t}
     (run : Edit.Runs part e pc s w k t) : Edit.Runs image e pc s w k t := by
   induction run with
   | same => exact .same
-  | plain f n _ ih => exact .plain (found ok f) n ih
-  | store f r g a l _ ih => exact .store (found ok f) r g a l ih
-  | storeW f r g a l _ ih => exact .storeW (found ok f) r g a l ih
-  | storeAt f r g d a l _ ih => exact .storeAt (found ok f) r g d a l ih
-  | storePost f r a l _ ih => exact .storePost (found ok f) r a l ih
+  | @plain _ _ e s _ _ _ _ _ f move _ ih =>
+    exact .plain (keep f (fun h => by rw [(h e s).2] at move; contradiction)) move ih
+  | @store env _ st _ _ _ _ _ _ _ _ f r g a l _ ih =>
+    exact .store (keep f (fun h => by have := (h env st).1; contradiction))
+      r g a l ih
+  | @storeW env _ st _ _ _ _ _ _ _ _ f r g a l _ ih =>
+    exact .storeW (keep f (fun h => by have := (h env st).1; contradiction))
+      r g a l ih
+  | @storeAt e pc s d a off p w last u f r g n align l _ ih =>
+    refine .storeAt (keep f ?_) r g n align l ih
+    intro h
+    simpa [Path.change,g,n] using (h e s).1
+  | @storePost env _ st _ _ _ _ _ _ f r a l _ ih =>
+    exact .storePost (keep f (fun h => by have := (h env st).1; contradiction))
+      r a l ih
+
+theorem runs (ok : fits part image = true) {e pc s w k t}
+    (run : Edit.Runs part e pc s w k t) : Edit.Runs image e pc s w k t :=
+  mapSteps (fun f _ => found ok f) run
 
 -- Both the execution and the exit classification transfer. Nothing
 -- follows about the behavior of a new preamble or continuation.

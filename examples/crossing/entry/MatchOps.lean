@@ -8,11 +8,16 @@ def forget : Sync → Sync
   | .shared => .shared
   | _ => .hidden
 
--- A conservative subset can proceed with different flags. Anything
--- outside it must see exact flags. A new data operation expires Z.
+-- @ref LLP 0049.017.011#moving-blocks-between-proved-boundaries
+-- Carry different flags through ordinary arithmetic and vector
+-- operations only when changing those flags commutes with execution.
+-- Instructions that test or update NZCV need their own argument.
 def quiet : Op → Bool
-  | .act (.mov ..) | .act (.copy ..) | .act (.store ..) => true
-  | .act _ => false
+  | .act (.cmp ..) | .act (.cmpExtended ..) | .act (.ccmp ..)
+  | .act (.select ..) | .act (.csneg ..) | .act (.csinc ..)
+  | .act (.adds32 ..) | .act (.subs32 ..) => false
+  | .act (.load ..) | .act (.loadPost ..) | .act (.loadWW ..)
+  | .act (.loadQ ..) | .act (.loadQQ ..) | .act (.adr ..) => false
   | _ => true
 
 -- Compare W subtraction by the result it writes. This establishes
@@ -97,8 +102,7 @@ theorem change (h : At s t m) (alt : alternate a b = some z)
 
 theorem commute {op : Action} (useFlags : quiet (.act op) = true) (f : Flags) :
     exec e pc (s.flags f) op = (exec e pc s op).map (·.flags f) := by
-  cases op <;> try contradiction
-  case mov | copy => rfl
+  cases op <;> first | contradiction | rfl | skip
   case store d a o =>
     have offset : o.get (s.flags f) ((s.flags f).r a) = o.get s (s.r a) := by
       cases o <;> rfl

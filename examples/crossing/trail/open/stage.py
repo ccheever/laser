@@ -16,6 +16,12 @@ shared = """ArmBlock Frame Names Effects Nested ArmEdit Path Trace Wide Delivery
 Rank Relate Distance ReadStep Calls Legs Carry""".split()
 
 
+def section(text, name):
+    _, rest = text.split("\nsection "+name+"\n")
+    block, _ = rest.split("\nend "+name+"\n")
+    return block
+
+
 def without(text, section):
     start, end = f"\nsection {section}\n", f"\nend {section}\n"
     while start in text:
@@ -172,11 +178,7 @@ def leaf(folder, tag, name, machine, channel, experiment=None):
             text = start + "\n" + (trail / "vector/Blocks.lean").read_text() + end
         if installed and m == "FeedMachine":
             positions = (proof / "FeedEntry.lean").read_text()
-            blocks = []
-            for section in ("Positions", "AtEntry"):
-                _, part = positions.split("\nsection "+section+"\n")
-                block, _ = part.split("\nend "+section+"\n")
-                blocks.append(block)
+            blocks = [section(positions, s) for s in ("Positions", "AtEntry")]
             text = text.replace("WriterLoop", tag+"Loop").replace(
                 "-- Linked positions and entry proof.", "\n".join(blocks))
         if m == "Facts":

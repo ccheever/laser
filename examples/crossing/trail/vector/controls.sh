@@ -53,3 +53,13 @@ if [[ $experiment != vector ]];then
     done
     python3 -B "$src/../compose/imports.py" Boundaries Controls FirAccept
 fi
+# @ref LLP 0049.017.011#moving-blocks-between-proved-boundaries
+if [[ $experiment == wide || $experiment == step ]];then
+    cp "$src/../batch/Branches.lean" .
+    lean -j2 -M2400 -DwarningAsError=true Branches.lean > Branches.log 2>&1 ||
+        { cat Branches.log;exit 1; }
+    for fact in edits incomplete premature noPublish;do
+        grep -Fx "'Difference.$fact' depends on axioms: [propext, Classical.choice, Quot.sound]" Branches.log
+    done
+    python3 -B "$src/../compose/imports.py" Branches Boundaries
+fi

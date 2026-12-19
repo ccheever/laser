@@ -19,6 +19,12 @@ example : check [sub,cbz,mov,retWord] [subs,cmp,eq,mov,retWord] = false := by de
 example : check [mov,retWord] [cmp,mov,retWord] = true := by decide +kernel
 example : check [mov,eq,mov,retWord] [cmp,mov,eq,mov,retWord] = false := by decide +kernel
 
+-- @ref LLP 0049.017.011#moving-blocks-between-proved-boundaries
+-- A non-flag-setting SUB can carry different flags, but cannot
+-- restore agreement for the conditional branch which follows it.
+example : check [sub,retWord] [cmp,sub,retWord] = true := by decide +kernel
+example : check [sub,eq,mov,retWord] [cmp,sub,eq,mov,retWord] = false := by decide +kernel
+
 -- Pure target spins, missing successors, unsupported words, ADR and BR.
 example : check [retWord] [cbz,retWord,0x14000000] = false := by decide +kernel
 example : check [retWord] [cbz,retWord] = false := by decide +kernel

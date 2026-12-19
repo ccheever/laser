@@ -12,7 +12,7 @@ theorem matchesLoop : WriterLoop.Trail.matchesBody writer.source writer.words :=
   ⟨rfl,by decide +kernel⟩
 
 export WriterLoop.Trail.Feed
-  (Views Areas args regs accessible enter invalid budget Mark process final)
+  (Views Areas args regs accessible enter invalid budget Mark incoming final)
 
 -- Linked positions and entry proof.
 
@@ -20,7 +20,7 @@ export WriterLoop.Trail.Feed
 -- The linked proof must still justify the loan, publish the result
 -- and check the calling convention.
 theorem runWriter {a : Views} {e : Env} {s : State}
-    (bound : Areas a) {x : Mark} (start : (process a).live x e s)
+    (bound : Areas a) {x : Mark} (start : incoming a x e s)
     (zero : x.i = 0 := by rfl) :
     Reaches writer.words [publishPC] e firstPC s (final a e x) :=
   Fragment.install matchesLoop.2 (WriterLoop.Trail.Feed.runWriter

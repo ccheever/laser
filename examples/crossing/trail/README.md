@@ -535,3 +535,91 @@ Use `x6` for a link with the original return. Count the loop build
 separately. Read the process results and binding checks with
 `gzip -dc data/loops.txt.gz`. The [assessment](../../../llp/0049.017.011-composition-by-contract.rfc.md#reusing-a-loop-before-linking)
 gives the comparison and limits.
+
+### Reusing the induction across branches
+
+In `wide` and `step` the second proof now imports the first. The
+[adapter](batch/Redirect.lean) uses [a checked branch relation](../entry/MoveCut.lean)
+and the same entry invariant. `batch` still has two independent
+inductions. In `step`, [a third schedule](step/reordered.lsrm)
+moves both boundaries. [Moved](step/Moved.lean) checks that
+transfer and three refusals on the unlinked quote. Only the
+first two modules enter the normal links.
+
+Read the [assessment](../../../llp/0049.017.011-composition-by-contract.rfc.md#moving-blocks-between-proved-boundaries)
+and recompute the timings with
+
+```sh
+gzip -dc data/routes.txt.gz
+python3 -B vector/paired.py step data/reordered.jsonl.gz
+```
+
+For an optional linked replay, use two copies of this source
+tree at the same revision. Keep the first `step` build as
+`$objects/step`. In the disposable second copy, replace
+`step/refill.lsrm` with `step/reordered.lsrm`. From that copy's
+Trail directory, use a fresh absolute output path `$second` and
+the same kit, Lean version and Python environment as above.
+
+```bash
+set -eu
+mkdir "$second"
+for item in open outer settle batch gold.o rain.o vector wide;do
+    ln -s "$objects/$item" "$second/$item"
+done
+bash vector/replay.sh "$current" "$second" step
+```
+
+That reproduces the second graph and the address checks. To
+bind those four linked images to the **original** compiled
+induction, set `fresh` to a new absolute path on the same
+filesystem. Run the following in Bash from the first Trail
+directory with Lean 4.36.0. This rebuilds only the second loop
+module and the per-link bindings. The full replay above also
+checks the outer caller and runs the native comparisons.
+
+```bash
+set -euo pipefail
+mkdir "$fresh" "$fresh/loops"
+core="$objects/open/core"
+lib="$objects/step/loops"
+alt="$second/step/loops"
+scripts="$PWD/open"
+(cd "$lib"; shasum -a 256 -c compiled)
+(
+    cd "$fresh/loops"
+    export LEAN_PATH=.:$core
+    cmp "$lib/source/reordered.quote" "$alt/source/refill.quote"
+    cmp "$lib/order" "$alt/order"
+    cp "$lib/order" .
+    for m in $(cat order);do
+        if [[ $m == FirLoop ]];then
+            cp "$alt/source/FirLoop.lean" .
+            lean -j2 -M2400 -DwarningAsError=true -o FirLoop.olean FirLoop.lean > FirLoop.log
+            cmp FirLoop.log "$lib/FirLoop.log"
+        else
+            cmp "$lib/source/$m.lean" "$alt/source/$m.lean"
+            cp "$lib/source/$m.lean" .
+            ln "$lib/$m.olean" .
+        fi
+    done
+    python3 -B "$scripts/audit.py" "$core" $(cat order) > imports
+    mkdir source
+    mv ./*.lean source/
+    shasum -a 256 ./*.olean order > compiled
+)
+for place in front back;do
+    mkdir "$fresh/$place"
+    ln -s "$core" "$fresh/$place/core"
+    for r in x6 x7;do
+        src="$second/step/$place/$r"
+        dst="$fresh/$place/$r"
+        mkdir "$dst"
+        cp "$src/"{elm.lean,fir.lean,joint,linked.txt} "$dst"
+        bash open/bind.sh "$dst" "$r" step
+        cmp "$src/bytes" "$dst/bytes"
+        cmp "$src/Bound.log" "$dst/Bound.log"
+        test "$dst/ElmLoop.olean" -ef "$lib/ElmLoop.olean"
+    done
+done
+```
