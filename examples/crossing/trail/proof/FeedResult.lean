@@ -34,25 +34,46 @@ theorem safe (loan : Loans a e) (slot : Slot e)
   change a.ptr ≤ p ∧ p%4 = 0 ∧ p+4 ≤ a.ptr+4*a.cap at h
   omega
 
-theorem publish (fits : e.output+8 ≤ 18446744073709551616)
-    (clear : s.result = none) (slot : s.r 5 = e.output) (value : s.r 6 = x)
-    (size : x < 18446744073709551616) (whereAt : pc = publishPC ∨ pc = badPC) :
-    Wide.End writer.words e pc s x := by
-  have image : fetch writer.words pc = some (.output64 6 5 (.plus 0)) ∧
-      fetch writer.words (pc+1) = some (.act (.mov 0 0)) ∧
-      fetch writer.words (pc+2) = some .ret := by
-    rcases whereAt with rfl|rfl <;> decide +kernel
-  refine ⟨clear,6,5,.plus 0,pc+2,({s with result := some x} : State).set 0 0,
-    image.1,?_,?_,.plain image.2.1 rfl .same,image.2.2,rfl,rfl,trivial⟩
-  · rw [above,slot,Nat.add_zero]; exact Nat.mod_eq_of_lt (by omega)
-  · rw [value]; exact Nat.mod_eq_of_lt size
+-- @ref LLP 0049.019.007#trail-caller — derive only what the caller
+-- requires at RET. The output store alone cannot license a register.
+structure Epilogue where
+  test : Nat → State → Bool
+  publish : ∀ {e : Env} {s : State} {pc x : Nat}, e.output+8 ≤ 18446744073709551616 →
+    s.result = none → s.r 5 = e.output → s.r 6 = x → x < 18446744073709551616 →
+    (pc = publishPC ∨ pc = badPC) →
+    Wide.End writer.words e pc s x (fun u => test x u = true)
 
-def agrees (e : Env) (s : State) (b : Nat) (w : Writes) (x : Nat) :=
-  Wide.Matches writer.source writer.words writer.frame (fun _ => True) e s b w x
+-- Symbolically replay the linked exit through its actual RET.
+-- Residual return obligations are left to the client.
+macro "check_exit" need:term : tactic => `(tactic| (
+    intro e s pc x fits clear slot value size whereAt
+    suffices h : Wide.finishWith ($need x) writer.words x [] e pc s [] = true from
+      (Wide.endOfWith h).2
+    have base : X e.output = e.output := Nat.mod_eq_of_lt (by omega)
+    have good : X x = x := Nat.mod_eq_of_lt size
+    have f : fetch writer.words pc = some (.output64 6 5 (.plus 0)) := by
+      cases whereAt <;> subst pc <;> decide +kernel
+    simp [Wide.finishWith,f,clear,above,slot,base,value,good]
+    cases whereAt <;> subst pc
+    all_goals
+      conv in writer.words.length => cbv
+      repeat
+        rw [Trace.seek]
+        conv in fetch _ _ => cbv
+        simp [Wide.exit]
+        try
+          rw [Trace.step_iff]
+          simp [Path.step,Path.change,Path.ordinary,ArmBlock.next,exec]
+      simp [Wide.returned,State.set, *] <;> first | decide +kernel | skip))
 
-theorem reject (ok : args a e s) (used : W (s.r 4) = n) (slot : Slot e)
+def ordinaryExit : Epilogue := ⟨fun _ _ => true, by check_exit (fun _ _ => true)⟩
+
+def agrees (ep : Epilogue) (e : Env) (s : State) (b : Nat) (w : Writes) (x : Nat) :=
+  Wide.Matches writer.source writer.words writer.frame (fun u => ep.test x u = true) e s b w x
+
+theorem reject (ep : Epilogue) (ok : args a e s) (used : W (s.r 4) = n) (slot : Slot e)
     (bad : a.cap > 1048576 ∨ n > a.cap) :
-    agrees e s 2 [] 18446744073709551615 := by
+    agrees ep e s 2 [] 18446744073709551615 := by
   refine Wide.connect _ _ _ _ rfl ok.1 ok.2.1
     ⟨slot.align,slot.fits,by simp⟩ roles.2.2.2.1 (invalid s.r ok.2.2.2.2.2 used bad) ?_
   obtain ⟨exit,t,w,_,r,h⟩ := start ok used
@@ -61,7 +82,7 @@ theorem reject (ok : args a e s) (used : W (s.r 4) = n) (slot : Slot e)
   | cut k =>
     simp only [initialPost,ite_eq_left bad] at h
     obtain ⟨rfl,rfl,clear,out,value⟩ := h
-    exact ⟨badPC,t,r,publish slot.fits clear out value (by decide) (.inr rfl)⟩
+    exact ⟨badPC,t,r,ep.publish slot.fits clear out value (by decide) (.inr rfl)⟩
 
 #print axioms reject
 end Trail.Feed

@@ -41,7 +41,7 @@ theorem receipt27 :
       rcases this with rfl|rfl|rfl|rfl|rfl|rfl <;> exact ⟨_,rfl⟩
     · intro j hj; omega
   obtain ⟨_,_,b,w,i,j,_,le,both,_,readable,call⟩ :=
-    pair (s:=Trail.args) (by unfold Feed.args; decide +kernel) (by decide +kernel)
+    pair ordinaryExit (s:=Trail.args) (by unfold Feed.args; decide +kernel) (by decide +kernel)
       slot withLoan other mem
   have equal := both.2.2.2.2.2.1 160
   rw [Nat.add_comm, sample.2.2.2.2.2.1 b] at equal

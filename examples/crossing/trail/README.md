@@ -165,3 +165,44 @@ explains the assumptions. The proof targets the original private
 entries, before the schedule replay. It assumes a caller that
 supplies the right reader arguments. It grants no ordinary build
 permission and no score to the frozen author.
+
+## Checking the caller and a second visit
+
+After `entries.sh`, point `current` at the directory with
+`laser` and `laser-lean-check` from a281de46c or a compatible
+later build. Keep `t` from the locked submissions. These four
+commands use distinct fresh subdirectories in `t`.
+
+```sh
+bash charge/replay.sh "$current" "$t" cell
+bash charge/replay.sh "$current" "$t" reg
+bash charge/replay.sh "$current" "$t" clear-cell
+bash charge/replay.sh "$current" "$t" clear-reg
+```
+
+The [portable wrapper](charge/charge.part) composes the two
+unchanged functions and specifies the 16-byte receipt. The
+[memory](charge/cell.lsrm) and [register](charge/reg.lsrm)
+callers differ in where they obtain the new live length.
+[Clang's control](charge/control.S) supplies the relocations.
+The K inspector checks the linked instructions, including
+the two call destinations. The driver also requires the
+opposite declaration to fail against the same image.
+
+The last two runs clear w6 **only** after the writer has stored
+the correct rejection result. The slot caller still works.
+The register caller passes the structural check. [Lean](charge/Refusal.lean)
+computes the wrong result on a capacity of three with four
+entries claimed. The script requires the forwarding proof to
+fail and never runs that caller.
+
+[The common proof](charge/BridgeCalls.lean) runs the machine
+caller and carries a result through both entries. The
+[normal case](charge/Through.lean) establishes what remains
+readable. The [error case](charge/Reject.lean) requires no
+input cells. [Two visits](charge/Twice.lean) change just the
+first two input words and use the previous receipt and buffer.
+The [native comparison](charge/compare.c) has six arms and
+an independent C model. Its last build instruments the driver
+only. See [the assessment](../../../llp/0049.019.007-linked-callers.rfc.md#trail-caller)
+for what the proofs cover and what remains open.

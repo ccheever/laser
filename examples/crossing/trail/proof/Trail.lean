@@ -7,14 +7,14 @@ open ArmBlock Laser.Portable
 -- A call pair in one linked image. The writer and reader share
 -- the edited storage and get separate return slots. The connection
 -- between the ABI states is explicit, outside both functions.
-theorem pair {a : Views} {e : Env} {s : State} {n q : Nat}
+theorem pair (ep : Epilogue) {a : Views} {e : Env} {s : State} {n q : Nat}
     (ok : args a e s) (used : W (s.r 4) = n) (slot : Slot e)
     (loan : Loans a e) (second : ConsumerSlot a e q) (mem : accessible a e.read n) :
     placedEntries linkedEntries = true ∧ writer.apart reader ∧
     ∃ b w i j, b ≤ budget a 0 + 3 ∧ i ≤ a.len ∧
-      agrees e s b w (pack i j) ∧ Wide.inside a.ptr a.cap w = true ∧
+      agrees ep e s b w (pack i j) ∧ Wide.inside a.ptr a.cap w = true ∧
       accessible a (Edit.replay e w).read j ∧ consumed a e w i j q := by
-  obtain ⟨b,w,i,j,cost,le,both,inside,ready⟩ := valid ok used slot loan mem
+  obtain ⟨b,w,i,j,cost,le,both,inside,ready⟩ := valid ep ok used slot loan mem
   exact ⟨by decide +kernel,roles.2.2.1,b,w,i,j,cost,le,both,inside,ready,
     transfer slot inside loan second le ready⟩
 
@@ -24,15 +24,15 @@ def intactExcept (e : Env) (size : Nat) (m : Memory) :=
   ∀ p, (p < e.output ∨ e.output+size ≤ p ∨ (p%4 = 0 ∧ ¬ offCode p 4)) →
     m p = e.read p
 
-theorem feedInvalid {a : Views} {e : Env} {s : State} {n : Nat}
+theorem feedInvalid (ep : Epilogue) {a : Views} {e : Env} {s : State} {n : Nat}
     (ok : args a e s) (used : W (s.r 4) = n) (slot : Slot e)
     (bad : a.cap > 1048576 ∨ n > a.cap) :
-    agrees e s 2 [] 18446744073709551615 ∧
+    agrees ep e s 2 [] 18446744073709551615 ∧
     let m := (Wide.publish e 18446744073709551615).read
     m e.output = some 4294967295 ∧ m (e.output+4) = some 4294967295 ∧
       intactExcept e 8 m := by
   have cells := Wide.cells e 18446744073709551615
-  refine ⟨reject ok used slot bad,cells.1,cells.2,?_⟩
+  refine ⟨reject ep ok used slot bad,cells.1,cells.2,?_⟩
   intro p outside
   have text := slot.text
   have align := slot.align

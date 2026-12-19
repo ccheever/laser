@@ -1,0 +1,31 @@
+
+pub record Receipt size 16 align 8:
+  packet: u64 at 0
+  price: u32 at 8
+
+@export_abi
+pub fn charge(edges:Slice[u32], edit trail:Slice[u32], used:u32)->Receipt:
+  facets no_gc, fuel
+  certify no_alloc
+  let packet=feed(edges:,edit trail:,used:)
+  let price=fare(trail:,used:as_u32(packet))
+  return Receipt(packet:,price:)
+
+pub fn test_twice()->bool:
+  var xs:FixedArray[u32,6]=fixed_new()
+  xs[0]=8
+  xs[1]=9
+  xs[2]=10
+  xs[3]=10
+  xs[4]=7
+  xs[5]=4
+  var buf:FixedArray[u32,3]=fixed_new()
+  let first=charge(edges:xs.as_slice(),edit trail:buf.as_mut_slice(),used:0)
+  if first.packet!=21474836483 or first.price!=27: return false
+  xs[0]=7
+  xs[1]=9
+  let second=charge(edges:xs.as_slice().take(2),edit trail:buf.as_mut_slice(),used:as_u32(first.packet))
+  if second.packet!=8589934593 or second.price!=9: return false
+  let bad=charge(edges:xs.as_slice(),edit trail:buf.as_mut_slice(),used:4)
+  if bad.packet!=18446744073709551615 or bad.price!=4294967295: return false
+  return buf[0]==8 and buf[1]==9 and buf[2]==7
