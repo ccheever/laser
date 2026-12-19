@@ -8,69 +8,44 @@ use std::hint::black_box;
 use walk::{ABSENT, WIDTH};
 
 mod record_slots;
-use record_slots::{Place, Tagged, Triple, scan, twice};
+use record_slots::{Last, Middle, Place, Tagged, Triple, scan, twice};
 
 type Entry<T> =
     unsafe extern "C" fn(LaserSlice<u8>, LaserMutSlice<T>, LaserSlice<u8>, *mut u64) -> u32;
-unsafe extern "C" {
-    fn dense_pair(
-        a: LaserSlice<u8>,
-        b: LaserMutSlice<u32>,
-        c: LaserSlice<u8>,
-        out: *mut u64,
-    ) -> u32;
-    fn dense_control(
-        a: LaserSlice<u8>,
-        b: LaserMutSlice<u32>,
-        c: LaserSlice<u8>,
-        out: *mut u64,
-    ) -> u32;
-    fn tagged_pair(
-        a: LaserSlice<u8>,
-        b: LaserMutSlice<Tagged>,
-        c: LaserSlice<u8>,
-        out: *mut u64,
-    ) -> u32;
-    fn tagged_control(
-        a: LaserSlice<u8>,
-        b: LaserMutSlice<Tagged>,
-        c: LaserSlice<u8>,
-        out: *mut u64,
-    ) -> u32;
-    fn triple_pair(
-        a: LaserSlice<u8>,
-        b: LaserMutSlice<Triple>,
-        c: LaserSlice<u8>,
-        out: *mut u64,
-    ) -> u32;
-    fn triple_control(
-        a: LaserSlice<u8>,
-        b: LaserMutSlice<Triple>,
-        c: LaserSlice<u8>,
-        out: *mut u64,
-    ) -> u32;
-    fn triple_entry(
-        a: LaserSlice<u8>,
-        b: LaserMutSlice<Triple>,
-        c: LaserSlice<u8>,
-        out: *mut u64,
-    ) -> u32;
-    fn dense_entry(
-        a: LaserSlice<u8>,
-        b: LaserMutSlice<u32>,
-        c: LaserSlice<u8>,
-        out: *mut u64,
-    ) -> u32;
-    fn tagged_entry(
-        a: LaserSlice<u8>,
-        b: LaserMutSlice<Tagged>,
-        c: LaserSlice<u8>,
-        out: *mut u64,
-    ) -> u32;
+macro_rules! imports {
+    ($row:ty, $($name:ident),+) => {
+        unsafe extern "C" {
+            $(fn $name(a: LaserSlice<u8>, b: LaserMutSlice<$row>, c: LaserSlice<u8>, out: *mut u64) -> u32;)+
+        }
+    };
 }
+imports!(u32, dense_entry, dense_pad, dense_control, dense_pair);
+imports!(
+    Tagged,
+    tagged_entry,
+    tagged_pad,
+    tagged_control,
+    tagged_pair
+);
+imports!(
+    Triple,
+    triple_entry,
+    triple_pad,
+    triple_control,
+    triple_pair
+);
+imports!(
+    Middle,
+    middle_entry,
+    middle_pad,
+    middle_control,
+    middle_pair
+);
+imports!(Last, last_entry, last_pad, last_control, last_pair);
 
 trait Slot: Place + Copy + Eq + std::fmt::Debug {
     const ENTRY: Entry<Self>;
+    const PAD: Entry<Self>;
     fn new(i: u32) -> Self;
     const CONTROL: Entry<Self>;
     const PAIR: Entry<Self>;
@@ -79,6 +54,7 @@ trait Slot: Place + Copy + Eq + std::fmt::Debug {
 
 impl Slot for u32 {
     const ENTRY: Entry<Self> = dense_entry;
+    const PAD: Entry<Self> = dense_pad;
     const CONTROL: Entry<Self> = dense_control;
     const PAIR: Entry<Self> = dense_pair;
     fn new(i: u32) -> Self {
@@ -92,6 +68,7 @@ impl Slot for u32 {
 
 impl Slot for Tagged {
     const ENTRY: Entry<Self> = tagged_entry;
+    const PAD: Entry<Self> = tagged_pad;
     const CONTROL: Entry<Self> = tagged_control;
     const PAIR: Entry<Self> = tagged_pair;
     fn new(i: u32) -> Self {
@@ -106,21 +83,41 @@ impl Slot for Tagged {
     }
 }
 
-impl Slot for Triple {
-    const ENTRY: Entry<Self> = triple_entry;
-    const CONTROL: Entry<Self> = triple_control;
-    const PAIR: Entry<Self> = triple_pair;
-    fn new(i: u32) -> Self {
-        Self {
-            pc: u32::new(i),
-            tag: 0x80000000 | i,
-            origin: !i,
+macro_rules! three_fields {
+    ($row:ty, $entry:ident, $pad:ident, $control:ident, $pair:ident) => {
+        impl Slot for $row {
+            const ENTRY: Entry<Self> = $entry;
+            const PAD: Entry<Self> = $pad;
+            const CONTROL: Entry<Self> = $control;
+            const PAIR: Entry<Self> = $pair;
+            fn new(i: u32) -> Self {
+                Self {
+                    pc: u32::new(i),
+                    tag: 0x80000000 | i,
+                    origin: !i,
+                }
+            }
+            fn read(self) -> u64 {
+                u64::from(self.pc ^ self.tag ^ self.origin)
+            }
         }
-    }
-    fn read(self) -> u64 {
-        u64::from(self.pc ^ self.tag ^ self.origin)
-    }
+    };
 }
+three_fields!(
+    Triple,
+    triple_entry,
+    triple_pad,
+    triple_control,
+    triple_pair
+);
+three_fields!(
+    Middle,
+    middle_entry,
+    middle_pad,
+    middle_control,
+    middle_pair
+);
+three_fields!(Last, last_entry, last_pad, last_control, last_pair);
 
 fn view(s: &[u8]) -> LaserSlice<u8> {
     LaserSlice {
@@ -174,13 +171,16 @@ fn original<T: Slot>(code: &[u8], rows: &mut [T]) -> u64 {
     if pc == code.len() { saved } else { ABSENT }
 }
 
-const ARMS: [&str; 7] = ["k", "native", "typed", "matched", "k2", "twice", "pair"];
+const ARMS: [&str; 8] = [
+    "k", "native", "typed", "matched", "k2", "twice", "pair", "pad",
+];
 
 // One inspected call site per physical type for tests and samples alike.
 #[inline(never)]
 fn execute<T: Slot>(id: usize, code: &[u8], rows: &mut [T], consumer: bool, out: &mut u64) -> u64 {
     let result = match id {
         0 | 4 => boundary(code, rows, T::ENTRY, out),
+        7 => boundary(code, rows, T::PAD, out),
         1 => scan(code, rows, &WIDTH),
         5 => twice(code, rows, &WIDTH),
         6 => boundary(code, rows, T::PAIR, out),
@@ -223,6 +223,8 @@ fn verify(code: &[u8], cap: usize) {
         check::<u32>(code, cap, filled);
         check::<Tagged>(code, cap, filled);
         check::<Triple>(code, cap, filled);
+        check::<Middle>(code, cap, filled);
+        check::<Last>(code, cap, filled);
     }
 }
 
@@ -254,7 +256,7 @@ fn measure<T: Slot>(
         // One warmup and two complete blocks per process. Every arm
         // occupies each position once per randomized rotation block.
         for block in 0..3 {
-            let mut order = [0, 1, 2, 3, 4, 5, 6];
+            let mut order: [usize; ARMS.len()] = std::array::from_fn(|i| i);
             for i in (1..order.len()).rev() {
                 *seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
                 order.swap(i, (*seed >> 32) as usize % (i + 1));
@@ -289,6 +291,8 @@ fn main() {
     descriptor::<u32>();
     descriptor::<Tagged>();
     descriptor::<Triple>();
+    descriptor::<Middle>();
+    descriptor::<Last>();
     let mut args = std::env::args().skip(1);
     let mut seed = args.next().unwrap().parse::<u64>().unwrap();
     let mut checks = 0;
@@ -336,6 +340,20 @@ fn main() {
             );
             measure::<Triple>(
                 &format!("{name}-{mode}-triple"),
+                &cases,
+                total,
+                mode == "full",
+                &mut seed,
+            );
+            measure::<Middle>(
+                &format!("{name}-{mode}-middle"),
+                &cases,
+                total,
+                mode == "full",
+                &mut seed,
+            );
+            measure::<Last>(
+                &format!("{name}-{mode}-last"),
                 &cases,
                 total,
                 mode == "full",

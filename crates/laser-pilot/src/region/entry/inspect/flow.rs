@@ -635,6 +635,25 @@ pub(super) fn analyze(
             s.state.flags = None;
         }
         let op = decode(pc, words[pc]).map_err(error)?;
+        // @ref LLP 0050.001.008#checking-both-choices — even a jump
+        // to the very next instruction is a transfer, not fallthrough.
+        if raw.layout_arm {
+            match op {
+                Op::Nop
+                | Op::Mov(..)
+                | Op::Copy(..)
+                | Op::Arith { .. }
+                | Op::Ccmp(..)
+                | Op::Select(..)
+                | Op::Clz(..)
+                | Op::And(..)
+                | Op::Data(..)
+                | Op::Mem(..) => (),
+                Op::Ret | Op::Jump(..) | Op::Either(..) | Op::Dispatch(..) | Op::Adr(..) => {
+                    return Err(error("expected ordinary instruction in layout arm".into()));
+                }
+            }
+        }
         raw.check_exit(
             &plan.body.labels,
             match op {

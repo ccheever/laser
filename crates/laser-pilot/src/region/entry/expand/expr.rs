@@ -171,6 +171,30 @@ pub(super) fn constant(text: &str, constants: &Constants, places: &[Placement]) 
     Ok(n)
 }
 
+// The label table is empty by construction. A label-dependent choice
+// could move the label used to decide which code to emit.
+pub(super) fn condition(text: &str, places: &[Placement]) -> Result<bool> {
+    let mut e = Expr {
+        places,
+        rest: text
+            .strip_suffix(':')
+            .ok_or("expected : after comptime if")?,
+        index: None,
+        labels: &Labels::new(),
+        constants: None,
+    };
+    let left = e.parse(0, 0)?.number()?;
+    let op = super::OPS
+        .into_iter()
+        .find(|op| e.take(op))
+        .ok_or("expected comparison in comptime if")?;
+    let right = e.parse(0, 0)?.number()?;
+    if !e.rest.trim().is_empty() {
+        return Err("unexpected text after layout comparison".into());
+    }
+    super::compare(left, op, right)
+}
+
 pub(super) fn resolve_with(
     text: &str,
     index: Option<(&str, u32)>,

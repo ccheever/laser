@@ -271,6 +271,141 @@ fn word_width_does_not_change_storage_authority() {
 }
 
 // @ref LLP 0049.017.010.001#byte-inputs-and-register-schedules
+// @ref LLP 0050.001.008#checking-both-choices
+#[test]
+fn layout_choices_check_even_unselected_combinations() {
+    if !ready() {
+        return;
+    }
+    let t = Trial::new("layout-choices");
+    let dense = include_str!("../resume/modules/cursor/walk.lsrk");
+    let middle = include_str!("../resume/modules/cursor/middle.lsrk");
+    let machine = include_str!("../resume/modules/cursor/walk.lsrm");
+    let ask = |body: &str, ok| {
+        t.write("entry.lsrm", body);
+        t.run(
+            LASER,
+            &["query", "entry", "walk.lsrk", "entry.lsrm", "--json"],
+            ok,
+        )
+    };
+    let guard = "comptime if offsetof(Slot.pc)!=0:\n\t\t\tadd pcs,pcs,#(offsetof(Slot.pc))";
+    t.write("walk.lsrk", dense);
+    let report = ask(machine, true);
+    assert!(report.contains(r#""taken":false}],"layout_variants_checked":2"#));
+    assert!(report.contains(r#""layout_scalar_crosschecks":[false, false]"#));
+    t.write(
+        "walk.lsrk",
+        "@export_abi\npub fn walk(edit pcs: Slice[u32]) -> u32:\n\tfacets no_gc, fuel\n\tcertify no_alloc\n\treturn 0\nrecord Slot size 4 align 4:\n\tpc: u32 at 0\n",
+    );
+    let scalar = format!(
+        "machine arm64 walk abi align 32:\n\tclobber x0\n\tplace pcs=Slot.pc\n\tentry:\n\t\t{}\n\t\tmov w0,#0\n\t\tstr w0,[x2]\n\t\tret",
+        guard.replace("add pcs,pcs,#(offsetof(Slot.pc))", "mov w0,#0")
+    );
+    let simple = ask(&scalar, true);
+    assert!(
+        simple.contains(r#""layout_scalar_crosschecks":[true, true]"#),
+        "{simple}"
+    );
+    t.write("walk.lsrk", dense);
+    let fallthrough = machine.replace(
+        "add pcs,pcs,#(offsetof(Slot.pc))",
+        "b resume_here\n\tresume_here:",
+    );
+    let err = ask(&fallthrough, false);
+    assert!(err.contains("ordinary instruction"), "{err}");
+    for op in ["tbz w1,#0,bad", "blr x0", "ret"] {
+        let err = ask(
+            &machine.replace("add pcs,pcs,#(offsetof(Slot.pc))", op),
+            false,
+        );
+        assert!(err.contains("flipping lines 7:"), "{err}");
+    }
+    // The dense layout never emits this row. It must still assemble,
+    // decode, and obey the declared register frame.
+    for bad in [
+        "mov w9,w16",
+        "add w9,w9,x2",
+        "mov w12,#0",
+        "add pcs,pcs,#4097",
+    ] {
+        let err = ask(
+            &machine.replace("add pcs,pcs,#(offsetof(Slot.pc))", bad),
+            false,
+        );
+        assert!(err.contains("layout alternative flipping lines"), "{err}");
+    }
+    let oversized = format!("nop{}", "\n\t\t\tnop".repeat(4078));
+    let err = ask(
+        &machine.replace("add pcs,pcs,#(offsetof(Slot.pc))", &oversized),
+        false,
+    );
+    assert!(
+        err.contains("layout alternative flipping lines 7:"),
+        "{err}"
+    );
+    assert!(err.contains("expanded instruction limit"), "{err}");
+    let first = "comptime if (sizeof(Slot)<<1)==8:\n\t\t\tmov w9,#0";
+    let second = "comptime if alignof(Slot)>4:\n\t\t\tmov w10,w9";
+    let pair = machine.replace(guard, &format!("{first}\n\t\t{second}"));
+    // Either flip alone is valid. The joint flip reads undefined w9.
+    let err = ask(&pair, false);
+    assert!(err.contains("flipping lines 7,9:"), "{err}");
+    let all = machine.replace(guard, &format!("{first}\n\t\t{first}\n\t\t{second}"));
+    let err = ask(&all, false);
+    assert!(err.contains("flipping lines 7,9,11:"), "{err}");
+    let triple = format!("{first}\n\t\t{first}\n\t\t{guard}\n\t\telse:\n\t\t\tmov w10,#0");
+    let report = ask(&machine.replace(guard, &triple), true);
+    assert!(report.contains(r#""layout_variants_checked":8"#));
+    for (body, why) in [
+        (format!("{triple}\n\t\t{first}"), "at most three"),
+        (
+            format!("{first}\n\t\tesle:\n\t\t\tmov w10,#0"),
+            "dedented label",
+        ),
+        (
+            format!("{first}\n\telse:\n\t\tmov w10,#0"),
+            "unexpected else",
+        ),
+        (format!("{first}\n\t\telse:"), "empty comptime arm"),
+        (guard.replace("!=0", "!=loop-entry"), "local label"),
+        (guard.replace("!=0", "!=0 extra"), "unexpected text"),
+        (guard.replace("!=0", "!=1<<63"), "overflow"),
+        (
+            guard.replace("add pcs,pcs,#(offsetof(Slot.pc))", "adr pcs,entry"),
+            "ordinary instruction",
+        ),
+        (
+            guard.replace("add pcs,pcs,#(offsetof(Slot.pc))", "b bad"),
+            "ordinary instruction",
+        ),
+    ] {
+        let err = ask(&machine.replace(guard, &body), false);
+        assert!(err.contains(why), "{err}");
+    }
+    t.write(
+        "walk.lsrk",
+        &format!("{}{}", dense.split_once("record Slot").unwrap().0, middle),
+    );
+    let err = ask(
+        &machine.replace(
+            guard,
+            &format!("{guard}\n\t\telse:\n\t\t\tadd pcs,pcs,#(offsetof(Slot.pc)+4093)"),
+        ),
+        false,
+    );
+    assert!(
+        err.contains("layout alternative flipping lines 7:"),
+        "{err}"
+    );
+    let report = ask(machine, true);
+    assert!(report.contains(r#""taken":true}],"layout_variants_checked":2"#));
+    assert!(
+        report.contains(r#""instruction":"add x2,x2,#4""#),
+        "{report}"
+    );
+}
+
 #[test]
 fn indexed_byte_inputs_keep_their_width_and_root() {
     if !ready() {
@@ -323,6 +458,10 @@ fn indexed_byte_inputs_keep_their_width_and_root() {
     // refusal for storage that requires a physical proof.
     let literal = code
         .replace("\tplace pcs=Slot.pc\n", "")
+        .replace(
+            "\t\tcomptime if offsetof(Slot.pc)!=0:\n\t\t\tadd pcs,pcs,#(offsetof(Slot.pc))\n",
+            "",
+        )
         .replace("#(sizeof(Slot))", "#4");
     for (body, why) in [
         (code, "separate physical proof"),

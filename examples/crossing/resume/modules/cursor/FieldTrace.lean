@@ -8,9 +8,9 @@ variable {f : Field} {ws other : Words} {c d t : View} {e : Env}
 
 -- Separate control-flow and register changes from the choice of storage.
 -- The caller gets the very same scan at this placement, including failures.
-def WritesField (f : Field) (ws : Words) :=
+def WritesField (f : Field) (ws : Words) (column : Nat := f.column) :=
   frame.check ws = true ∧
-  ∀ {c d t e s h r}, Input c d t e s → Ranges c d t e → Backed f c d t e →
+  ∀ {c d t e s h r}, Input c d t e s column → Ranges c d t e → Backed f c d t e →
     f.models d e h → t.len = 256 → table (projected h) t = width →
     Scan (projected h) c d 0 0 h [] r → Result f ws c d t e 0 s [] r
 

@@ -12,8 +12,10 @@ from cursor.model import HERE
 from typed.proof import query, replace
 
 # These are the host's independent requests, including protected fields.
-HOST = {"dense": ("u32", []), "tagged": ("Tagged", ["tag"]),
-        "triple": ("Triple", ["tag","origin"])}
+HOST = {"dense": ("u32", ["pc"]), "tagged": ("Tagged", ["pc","tag"]),
+        "triple": ("Triple", ["pc","tag","origin"]),
+        "middle": ("Middle", ["tag","pc","origin"]),
+        "last": ("Last", ["tag","origin","pc"])}
 SHAPES = tuple(HOST)
 BODIES = ("walk","flags","recover","twice")
 
@@ -29,6 +31,11 @@ PREVIOUS = {
     "tagged_flags":"ff2833a22faf99f9770154164a5ec213f72e41d9a11ba5bd1b99a50e9ad2287f",
     "tagged_recover":"b8abb4eae80778c56c96f8fc11896566d2042f3e3723e1a4ea558fb17ad1c174",
     "tagged_twice":"bf1af9f8b105f98923e4de585c738728e101514b0430b6a0c60b4b9c00cbf4ee",
+    # PC-first triple measured at 1b3ba3e67.
+    "triple_flags":"766715520cd9971f73a0fe62f3dc626ae7bbc29bcaf40a523290a510c279e0f4",
+    "triple_recover":"95790c9e61b23d4c74b961aae0c277e238f0358acdb3fc8db700b72ba7e1cf54",
+    "triple_twice":"af79a4294eaf9f26f8ac13b01f5cd334cf6813d7501d185ba861184ef7ffb7fa",
+    "triple_walk":"bd12266b9601c2c45b0290706ef277d65fdc0861655653d9386d484ae9cba1fd",
 }
 
 
@@ -95,6 +102,10 @@ def images(w):
             require("physical_placement" in report["pending"] and not report["proved"] and not report["selectable"] and
                     report["alignment"]==32 and report["symbol"]=="_"+key+"_walk"
                     and report["clobbers"]==["x0","x2","x9","x10","x11","x13","x14","nzcv"],key)
+            [choice] = report["layout_choices"]
+            require(report["layout_variants_checked"]==2 and
+                    report["layout_scalar_crosschecks"]==[False,False] and
+                    choice["taken"]==(HOST[shape][1][0]!="pc"),key)
             p = read_placement(report)
             require(p["revision"]==revision and p==views.setdefault(shape,p),key)
             (w/(key+".json")).write_text(json.dumps(report,indent=2))
@@ -103,17 +114,25 @@ def images(w):
                 require(original_words(key,result[key]),("historical image differs",key))
         checks.append(assertions(shape,p))
     (w/"layouts.rs").write_text("".join(checks))
+    for name in BODIES:
+        words = result["triple_"+name]
+        # The only new word in either image is the explicit ADD.
+        for column,shape in enumerate(("middle","last"),1):
+            require(result[shape+"_"+name]==[0x91000042+(column<<12), *words], (shape,name))
     return result,views
 
 
 def statements(root, shape, view):
     spec = root/shape/"walk.lsrk"
     revision = json.loads(run(LASER,"query","layout",spec,"Slot","--json"))["revision"]
+    columns = HOST[shape][1]
+    lane = columns.index("pc")
     return [f"def placement : Placement := {lean_data(view)}",
             f'def revision := "{revision}"',
-            f"def extra : List String := {json.dumps(HOST[shape][1])}",
-            "theorem layoutOK : placement = expected revision extra := by decide +kernel",
-            "def lane := Field.ofStride (placement.size/4) (by decide)"]
+            f"def prior : List String := {json.dumps(columns[:lane])}",
+            f"def extra : List String := {json.dumps(columns[lane+1:])}",
+            "theorem layoutOK : Layout placement revision prior extra := by unfold Layout; decide +kernel",
+            "def lane := Field.ofLane (placement.size/4) prior.length (by decide)"]
 
 
 def reject_host(w, title, src, p):
@@ -155,11 +174,14 @@ def refusals(w, views, images):
     changed = inspect("changed",body=replace(machine,"cmp size,#256","cmp size,#255"))
     require(not original_words("tagged_twice",changed["words"]),"historical control insensitive")
     swapped = replace(original,"pc: u32 at 0\n\ttag: u32 at 4","tag: u32 at 0\n\tpc: u32 at 4")
-    a = inspect("swapped",swapped)
+    # Keep the original words deliberately, even when the real layout
+    # would have selected the prefix. The placement must still fail.
+    bare = replace(machine,"\t\tcomptime if offsetof(Slot.pc)!=0:\n\t\t\tadd pcs,pcs,#(offsetof(Slot.pc))\n","")
+    a = inspect("swapped",swapped,bare)
     # Same K source, including two records of identical size and layout.
     both = original+"\n"+(HERE/"tagged.lsrk").read_text().replace("Slot","Other")
     b = inspect("bystander",both,machine.replace("Slot","Other"))
-    c = inspect("rebound",body=machine.replace("Slot.pc","Slot.tag"))
+    c = inspect("rebound",body=machine.replace("=Slot.pc","=Slot.tag"))
     for report in (a,b,c):
         require(report["words"]==images["tagged_twice"],"same-word control changed code")
     inspect("wrongType",replace(original,"pc: u32","pc: i32"),fail="must match the element type")
@@ -197,8 +219,8 @@ impl std::ops::Deref for Wrapper {
     lines = ["import Physical","open PCs.Machine"]
     for p in controls:
         # Supply the correct source revision for the changed layout too.
-        lines.append(f'example : ({lean_data(p)} : Placement) ≠ expected "{p["revision"]}" ["tag"] := by decide +kernel')
-    lines.append(f'example : ({lean_data(good)} : Placement) ≠ expected "{a["source_blake3"]}" ["tag"] := by decide +kernel')
+        lines.append(f'example : ({lean_data(p)} : Placement) ≠ expected "{p["revision"]}" [] ["tag"] := by decide +kernel')
+    lines.append(f'example : ({lean_data(good)} : Placement) ≠ expected "{a["source_blake3"]}" [] ["tag"] := by decide +kernel')
     proof = w/"proof"
     (proof/"Incorrect.lean").write_text("\n".join(lines)+"\n")
     compile_lean(proof,"Incorrect")

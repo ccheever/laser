@@ -4,6 +4,8 @@ machine arm64 walk abi align 32:
 	bind code=x0,len=w1,pcs=x2,cap=w3,widths=x4,size=w5,out=x6
 	bind left=w11,remain=w14
 	entry:
+		comptime if offsetof(Slot.pc)!=0:
+			add pcs,pcs,#(offsetof(Slot.pc))
 		cmp size,#256
 		b.ne bad
 		cmp cap,len

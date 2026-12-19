@@ -1,4 +1,4 @@
-"""Private caller with three physical types. Same typed Ibex3 observer."""
+"""Private caller with five physical types. Same typed Ibex3 observer."""
 # @ref LLP 0050.001.008#moving-the-pc-field
 import csv
 import hashlib
@@ -26,14 +26,20 @@ def assemble(w,images,i,bypass=False):
         dest = shape+("_walk" if bypass and shape=="tagged" else "_twice")
         if bypass and shape=="dense":
             dest = "tagged_twice"
-        name = "_"+shape+"_entry"
-        entry.extend([".private_extern "+name,name+":","b _"+dest+"_walk"])
-        for variant in ("walk","twice"):
-            key = shape+"_"+variant
-            symbol = "_"+key+"_walk"
+        destination = "_"+dest+"_walk"
+        if bypass and shape=="middle":
+            destination += "+4"
+        for role,target in (("entry",destination),("pad","_"+shape+"_padded_walk")):
+            name = "_"+shape+"_"+role
+            entry.extend([".private_extern "+name,name+":","b "+target])
+        for variant in ("walk","twice","padded"):
+            symbol = "_"+shape+"_"+variant+"_walk"
             body.extend([".p2align 6",".space "+str(32*(i^(shape=="dense"))),
                          ".private_extern "+symbol,".no_dead_strip "+symbol,symbol+":"])
-            body.extend(f".long {word}" for word in images[key])
+            if variant=="padded":
+                body.append("nop")
+                variant="twice"
+            body.extend(f".long {word}" for word in images[shape+"_"+variant])
     text = [".text"]+(body+entry if i else entry+body)
     (w/"layout.S").write_text("\n".join(text)+"\n")
     obj = w/"layout.o"
@@ -47,12 +53,8 @@ def build(root,w,images,i,bypass=False):
     subprocess.run(["cargo","+1.99.1","rustc","--target-dir",root/"target",
                     "--offline","--release","--","-Ctarget-cpu=native",
                     "-Clink-arg="+str(obj),"-Clink-arg="+str(root/"record_control.o"),
-                    "-Clink-arg=-Wl,-unexported_symbol,_dense_pair",
-                    "-Clink-arg=-Wl,-unexported_symbol,_tagged_pair",
-                    "-Clink-arg=-Wl,-unexported_symbol,_triple_pair",
-                    "-Clink-arg=-Wl,-unexported_symbol,_tagged_control",
-                    "-Clink-arg=-Wl,-unexported_symbol,_triple_control",
-                    "-Clink-arg=-Wl,-unexported_symbol,_dense_control"],cwd=root,check=True)
+                    *[f"-Clink-arg=-Wl,-unexported_symbol,_{shape}_{role}"
+                      for shape in SHAPES for role in ("control","pair")]],cwd=root,check=True)
     exe = w/"compare"
     shutil.copy(root/"target/release/compare",exe)
     return exe
@@ -75,7 +77,7 @@ def read_text(exe):
     asm = run("llvm-objdump","-d","--demangle",exe)
     (exe.parent/"linked.s").write_text(asm)
     addresses = {}
-    for name in re.findall(r"^.*\s(_(?:dense|tagged|triple)_\w+)$",syms,re.M):
+    for name in re.findall(r"^.*\s(_(?:dense|tagged|triple|middle|last)_\w+)$",syms,re.M):
         loc = re.findall(rf"^([a-f0-9]+)\s+l\s+F __TEXT,__text (?:\.hidden )?{name}$",syms,re.M)
         require(len(loc)==1 and name not in addresses,name)
         addresses[name]=int(loc[0],16)
@@ -84,14 +86,16 @@ def read_text(exe):
     spans = []
 
     def read(name,n):
-        if name in SHAPES:
-            arg = "u32" if name=="dense" else "compare::record_slots::"+HOST[name][0]
+        if name in SHAPES or name.endswith("_pad_call"):
+            shape = name.removesuffix("_pad_call")
+            edge = "_"+shape+("_entry" if name==shape else "_pad")
+            arg = "u32" if shape=="dense" else "compare::record_slots::"+HOST[shape][0]
             start = f"<compare::execute::<{arg}>>:"
             require(asm.count(start)==1,start)
             caller = asm.split(start)[1].split("\n\n",1)[0]
-            sites = re.findall(rf"^ *([a-f0-9]+):\s+[a-f0-9]+\s+bl\s+0x[0-9a-f]+ <_{name}_entry>$",caller,re.M)
-            require(len(sites)==1 and asm.count(f" <_{name}_entry>\n")==1, (start,sites))
-            require(all(f"<_{name}_{arm}>" in caller for arm in ("control","pair")),("missing Rust control",name))
+            sites = re.findall(rf"^ *([a-f0-9]+):\s+[a-f0-9]+\s+bl\s+0x[0-9a-f]+ <{edge}>$",caller,re.M)
+            require(len(sites)==1 and asm.count(f" <{edge}>\n")==1, (start,sites))
+            require(all(f"<_{shape}_{arm}>" in caller for arm in ("control","pair")),("missing Rust control",name))
             start = int(sites[0],16)
         else:
             start=addresses["_"+name]
@@ -115,15 +119,17 @@ def checked_bodies(root, images, views):
     proof=root/"proof"
     for shape in SHAPES:
         inputs=proof_inputs(proof)
-        other,flags,recover,actual = [images[shape+"_"+name] for name in BODIES]
+        offset = int(HOST[shape][1][0]!="pc")
+        full = [images[shape+"_"+name] for name in BODIES]
+        other,flags,recover,actual = [body[offset:] for body in full]
         lines = ["import CarryValues","import Physical","open ArmBlock ArmBlock.Values PCs.Machine",
-                 "set_option maxRecDepth 8192","set_option maxHeartbeats 4000000"]
+                 "set_option maxRecDepth 8192","set_option maxHeartbeats 8000000"]
         lines.extend([
             f"namespace {shape}",
             *statements(root,shape,views[shape]),
-            f"def requestedSingle : Words := {other}",
-            f"def requested : Words := {actual}",
-            f"theorem seed : matchesPlan lane requestedSingle ⟨false,false,false,false⟩ := by",
+            f"def requestedSingle : Words := {full[0]}",
+            f"def requested : Words := {full[-1]}",
+            f"theorem seed : matchesPlan lane {other} ⟨false,false,false,false⟩ := by",
             "  exact ⟨by rfl,by rfl,by decide +kernel⟩",
             f"theorem route : WritesField lane {flags} :=",
             "  (writesField seed).move (by decide +kernel) (by decide +kernel)",
@@ -131,8 +137,12 @@ def checked_bodies(root, images, views):
             "  carry_values (loop 6 6 [(0,0),(1,1),(2,2),(4,4),(6,6),(9,9),(11,11)] [] [9]) within 40",
             f"theorem unfoldLoop : Certifies {recover} {actual} := by",
             "  carry_values (loop 6 6 [(0,0),(1,1),(2,2),(4,4),(6,6),(9,9),(11,11)] [] [9]) within 72",
-            f"theorem selected : WritesField lane requested :=",
+            f"theorem scheduled : WritesField lane {actual} :=",
             "  (route.rename recover (by decide +kernel)).rename unfoldLoop (by decide +kernel)",
+            "theorem selected : WritesField lane requested 0 :=",
+            "  enter scheduled (by decide +kernel) (by decide +kernel)",
+            "theorem plain : WritesField lane requestedSingle 0 :=",
+            "  enter (writesField seed) (by decide +kernel) (by decide +kernel)",
         ])
         name = "Body"+shape.title()
         lines.extend(["#print axioms selected",f"end {shape}"])
@@ -146,9 +156,9 @@ def checked_bodies(root, images, views):
     # A tagged proof cannot be imported as a dense-store implementation
     # even when every register and the logical question are the same.
     source = [*imports(),"open PCs.Machine",
-              f"example : WritesField dense.lane {images['dense_twice']} := tagged.selected"]
+              f"example : WritesField dense.lane {images['dense_twice']} 0 := tagged.selected"]
     (proof/"Stale.lean").write_text("\n".join(source)+"\n")
-    compile_lean(proof,"Stale",rejection="Stale.lean:5:")
+    compile_lean(proof,"Stale",rejection=f"Stale.lean:{len(source)}:")
 
 
 def prove(root,exe,i,images,views,inputs,bypass=False):
@@ -165,16 +175,20 @@ def prove(root,exe,i,images,views,inputs,bypass=False):
         # Keep the supplied widths, byte loads, typed record step and
         # result slot. An internalized Rust implementation can lose all
         # but the actual loads even with inline(never).
-        store=0xb8000448 | (views[shape]["size"] << 12)
-        require(matched==expected and matched[0]==0x710400bf and store in matched
-                and 0x386b688b in matched and matched[-3:]==[0xf90000c8,0x52800000,0xd65f03c0],
+        column=HOST[shape][1].index("pc")
+        ops=((0x9100004b+(column<<12),0xb800c568,0x386c688c) if column else
+             (0xb8000448 | (views[shape]["size"] << 12),0x386b688b))
+        require(matched==expected and matched[0]==0x710400bf and all(op in matched for op in ops)
+                and matched[-3:]==[0xf90000c8,0x52800000,0xd65f03c0],
                 ("Rust ABI changed",shape,hex(loc)))
         pair=[int(word,16) for word in controls[shape+"_pair"]]
         _,linked_pair=read(shape+"_pair",len(pair))
         # Two table lookups, both stores, minimum trip count and slot
         # return are distinct from the single-step object above.
+        ops=((0x386b688b,0xb900004b+(column<<10),0xb900004c+((3+column)<<10),0x91006042)
+             if column else (0x386d688d,0xb900004b,0xb900016c))
         require(pair==linked_pair and pair[0]==0x710400bf and all(op in pair for op in
-                (0x9ac96d09,0x386c688c,0x386d688d,0xb900004b,0xb900016c)) and
+                (0x9ac96d09,0x386c688c,*ops)) and
                 pair[-3:]==[0xf90000cd,0x52800000,0xd65f03c0],"Rust pair control changed")
         call,[bl,continuation] = read(shape,2)
         pc,[op] = read(shape+"_entry",1)
@@ -189,7 +203,24 @@ def prove(root,exe,i,images,views,inputs,bypass=False):
                       f"example : placement = {lean_data(views[shape])} := rfl",
                       "example : requestedSingle = single := rfl",
                       "example : requested = body := rfl"])
-        if bypass and shape=="dense":
+        if not bypass:
+            pcall,[pbl,_] = read(shape+"_pad_call",2)
+            pe,[pop] = read(shape+"_pad",1)
+            pt,pad = read(shape+"_padded_walk",len(twice)+1)
+            require(pad==[0xd503201f,*actual] and pt%64==target%64,shape)
+            lines.extend([f"def comparison : Words := {pad}",
+                          "example : comparison = 0xd503201f :: body := rfl",
+                          f"theorem alignedCall : Called lane comparison {pcall} {pbl} {pe} {pop} {pt} :=",
+                          "  called (install (padded selected (by decide +kernel) (by decide +kernel)",
+                          "    (by decide +kernel)) (by unfold Fits; decide +kernel)",
+                          "    (by unfold Tail; decide +kernel) (by decide +kernel))",
+                          "    (by unfold Reaches; decide +kernel) (by unfold Segments; decide +kernel)",
+                          "#print axioms alignedCall"])
+            claims[shape+".alignedCall"]=AXIOMS
+        if bypass and shape=="middle":
+            lines.extend([f"example : ¬ Tail {pc} {op} {target} := by unfold Tail; decide +kernel",
+                          f"example : Tail {pc} {op} {target+4} := by unfold Tail; decide +kernel"])
+        elif bypass and shape=="dense":
             # Same symbol and signature at the caller. The entry branch
             # reaches the strided body, so its demand must be false.
             dest = read_tagged
@@ -198,7 +229,7 @@ def prove(root,exe,i,images,views,inputs,bypass=False):
         elif bypass and shape=="tagged":
             lines.extend([f"example : ¬ Tail {pc} {op} {target} := by unfold Tail; decide +kernel",
                           f"theorem fallback : Installed lane single {pc} {op} {alt} :=",
-                          "  install (writesField seed) (by unfold Fits; decide +kernel)",
+                          "  install plain (by unfold Fits; decide +kernel)",
                           "    (by unfold Tail; decide +kernel) (by decide +kernel)",
                           "#print axioms fallback"])
             claims[shape+".fallback"]=AXIOMS
@@ -209,13 +240,14 @@ def prove(root,exe,i,images,views,inputs,bypass=False):
                           f"theorem actualCall : Called lane body {call} {bl} {pc} {op} {target} :=",
                           "  called installed (by unfold Reaches; decide +kernel) (by unfold Segments; decide +kernel)",
                           f"example : ¬ Reaches {call} {bl} {target} := by unfold Reaches; decide +kernel",
-                          f"theorem witness : PCs.Machine.invoke {call} {bl} Test.start = some ({pc}, Test.start.set 30 ({call}+4)) ∧",
-                          f"    Fulfilled lane body {pc} {op} {target} Test.views (Test.env {target})",
-                          f"      (Test.start.set 30 ({call}+4)) Test.heap ⟨{call},8⟩ :=",
+                          f"theorem witness : ∀ n, n ≤ 3 → PCs.Machine.invoke {call} {bl} (Test.initial n) =",
+                          f"    some ({pc}, (Test.initial n).set 30 ({call}+4)) ∧",
+                          f"    Fulfilled lane body {pc} {op} {target} (Test.window n) (Test.env {target})",
+                          f"      ((Test.initial n).set 30 ({call}+4)) Test.heap ⟨{call},8⟩ :=",
                           f"  Test.exampleCall (f := lane) (pc := {pc})",
                           f"  (call := {call}) (target := {target}) (by decide) (by decide) (by decide)",
                           "  (by decide) actualCall",
-                          f"theorem boundCall : PlacedCall placement revision extra body {call} {bl} {pc} {op} {target} :=",
+                          f"theorem boundCall : PlacedCall placement revision prior extra body {call} {bl} {pc} {op} {target} :=",
                           "  ⟨layoutOK, by decide, actualCall⟩",
                           "#print axioms installed","#print axioms actualCall","#print axioms witness",
                           "#print axioms boundCall"])
@@ -304,21 +336,42 @@ example : observe Quoted.closed1 = some [4294967296] ∧
     compile_lean(proof,"Failure")
 
 
+def wrong_entry(w,images):
+    # Challenge this particular selected image. The alternate layouts
+    # share the entire suffix, including both indexed stores.
+    proof=w/"proof"
+    word,*body=images["middle_twice"]
+    require(body==images["triple_twice"],"unexpected body")
+    lines=[*imports(),"open PCs.Machine ArmBlock","set_option maxRecDepth 8192",
+           f"def suffixWords : Words := {body}",
+           "example : starts middle.lane middle.requested suffixWords = true := by decide +kernel",
+           "example : ¬ Layout middle.placement middle.revision last.prior last.extra := by unfold Layout; decide +kernel",
+           "example : ¬ Layout middle.placement middle.revision [\"origin\"] [\"tag\"] := by unfold Layout; decide +kernel"]
+    # Missing, wrong displacement, wrong width, wrong root, extra
+    # adjustment and a store before the adjustment respectively.
+    for prefix in ([],[images["last_twice"][0]],[word-2**31],[word+32],[word,word],[0xb9000049,word]):
+        lines.append(f"example : starts middle.lane {prefix+body} suffixWords = false := by decide +kernel")
+    (proof/"Prefixes.lean").write_text("\n".join(lines)+"\n")
+    compile_lean(proof,"Prefixes")
+
+
 def wrong_stride(w,images):
     # Replace exactly one post-indexed store at a time. Require rejection
     # by the same register transfer used in the positive proof.
     proof=w/"proof"
-    for shape,wrong in zip(SHAPES,SHAPES[1:]+SHAPES[:1]):
-        actual,other = [images[k+"_twice"] for k in (shape,wrong)]
+    for shape in SHAPES:
+        wrong = "triple" if shape=="tagged" else "tagged"
+        offset = int(HOST[shape][1][0]!="pc")
+        actual,other = images[shape+"_twice"][offset:],images[wrong+"_twice"]
         diffs = [i for i,(x,y) in enumerate(zip(actual,other)) if x!=y]
-        require(len(actual)==len(other) and len(diffs)==2,diffs)
+        require(len(actual)==len(other) and diffs==[12,25],diffs)
         for index in diffs:
             body = actual.copy()
             body[index]=other[index]
             name=f"Stride{shape}{index}"
             code = ("import CarryValues\nopen ArmBlock ArmBlock.Values\n"
                     "set_option maxRecDepth 8192\nset_option maxHeartbeats 4000000\n"
-                    f"theorem changed : Certifies {images[shape+'_recover']} {body} := by\n"
+                    f"theorem changed : Certifies {images[shape+'_recover'][offset:]} {body} := by\n"
                     "  carry_values (loop 6 6 [(0,0),(1,1),(2,2),(4,4),(6,6),(9,9),(11,11)] [] [9]) within 72\n")
             (proof/(name+".lean")).write_text(code)
             try:
@@ -327,7 +380,7 @@ def wrong_stride(w,images):
                 log=(proof/(name+".log")).read_text()
                 require(log.startswith(f"{name}.lean:6:") and "error: unsolved goals" in log
                         and "heartbeat" not in log and "timeout" not in log and ".r 2 +" in log
-                        and all(f"+ {4*(SHAPES.index(s)+1)}" in log for s in (shape,wrong)),log[:250])
+                        and all(f"+ {4*len(HOST[s][1])}" in log for s in (shape,wrong)),log[:250])
             else:
                 raise ValueError(("wrong stride accepted",shape,index))
 
@@ -344,7 +397,7 @@ def save_rotations(root):
         for key,values in blocks.items():
             order=[arm for r,arm,_ in values if r==0]
             n=len(order)
-            require(n==7 and len(set(order))==n and len(values)==n*n,key)
+            require(n==8 and len(set(order))==n and len(values)==n*n,key)
             for i,(r,arm,_) in enumerate(values):
                 require(r==i//n and arm==order[(r+i)%n],(key,r,arm))
             out.writerow([*key," ".join(order),*(time for _,_,time in values)])
@@ -357,11 +410,12 @@ def rotations(stream):
         if len(row)==7:
             yield row
             continue
-        require(len(row)==54,"incomplete block")
+        require(len(row) in (54,69),"incomplete block")
         order=row[4].split()
-        require(len(order)==7 and len(set(order))==7,"invalid rotation")
+        n=len(order)
+        require(n in (7,8) and len(row)==5+n*n and len(set(order))==n,"invalid rotation")
         for i,value in enumerate(row[5:]):
-            yield [*row[:4],str(i//7),order[(i//7+i)%7],value]
+            yield [*row[:4],str(i//n),order[(i//n+i)%n],value]
 
 
 def summarize_fields(path):
@@ -373,12 +427,15 @@ def summarize_fields(path):
             key=(int(run_no),int(block),int(r))
             require(key not in batch and float(ns)>0,(case,key,arm))
             batch[key]=float(ns)
-    legacy = "twice" not in data["0","mini-react-runtime-full-dense-entry"]
-    shapes = SHAPES[:2] if legacy else SHAPES
+    arms=data["0","mini-react-runtime-full-dense-entry"]
+    legacy = "twice" not in arms
+    shapes = SHAPES[:2] if legacy else SHAPES if "pad" in arms else SHAPES[:3]
     expected={f"{app}-{mode}-{kind}-{part}" for app in ("mini-react-runtime","sloppy-react-dashboard")
               for mode,part in (("full","entry"),("full","use"),("half","entry")) for kind in shapes}
     require(set(data)=={(i,c) for i in ("0","1") for c in expected},set(data))
     controls=("native","matched","typed","k2") if legacy else ("native","twice","matched","pair","typed","k2")
+    if "pad" in arms:
+        controls+=("pad",)
     runs=3 if legacy else 5
     rounds=len(controls)+1
     rng = random.Random(182 if legacy else 183)
@@ -412,15 +469,20 @@ def fields(w,trial):
     sources = check_sources(w,trial)
     proof = w/"proof"
     replay(proof,trial,w/"walk.lsrk")
-    for name,claim in [("FieldTrace","writesField addresses"),
-                       ("ObserveField","called install untouched"),("FieldCases","Test.usable Test.exampleCall"), ("Physical","")]:
+    shutil.copy(HERE/"Embed.lean",proof)
+    compile_lean(proof,"Embed",{"ArmBlock.ByteAccess.liftRun":AXIOMS})
+    for name,claim in [("FieldTrace","writesField addresses"),("Entrance","enter padded"),
+                       ("ObserveField","called install untouched"),("FieldCases","Test.usable Test.exampleCall")]:
         shutil.copy(HERE/(name+".lean"),proof)
         compile_lean(proof,name,{"PCs.Machine."+step:AXIOMS for step in claim.split()})
+    shutil.copy(HERE/"Physical.lean",proof)
+    compile_lean(proof,"Physical",{"PCs.Machine.preserveColumn":"[propext, Quot.sound]"})
     types(w)
     refusals(w,views,queries)
     wrong_caller(w,trial)
     wrong_stride(w,queries)
     checked_bodies(w,queries,views)
+    wrong_entry(w,queries)
     inputs = proof_inputs(proof)
     bad = build(w,w/"bypass",queries,1,True)
     prove(w,bad,1,queries,views,inputs,True)
@@ -439,7 +501,7 @@ def fields(w,trial):
                 require(sources==check_sources(w,trial),"host or K input changed")
                 samples=d/f"samples{j}.csv"
                 timing=d/f"time{j}.txt"
-                seed=1830+10*i+j
+                seed=1840+10*i+j
                 with samples.open("w") as out, timing.open("w") as err:
                     subprocess.run(["/usr/bin/time","-l",exe,str(seed),*apps],stdout=out,stderr=err,check=True)
                 print(timing.read_text().split("page reclaims")[0],flush=True)

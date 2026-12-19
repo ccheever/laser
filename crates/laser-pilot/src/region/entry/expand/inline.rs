@@ -113,6 +113,7 @@ impl<'a> Output<'a> {
             at,
             calls: vec![],
             direct,
+            layout_arm: false,
         });
         Ok(())
     }

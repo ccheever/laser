@@ -51,10 +51,13 @@ theorem runs (ok : matchesPlan f ws a) (sizeT : t.len = 256)
     intro _
     simp [prev,last,write,BitVec.toNat_ofNat,Nat.mod_eq_of_lt (show p < 2^32 from small)]
 
-structure Input (c d t : View) (e : Env) (s : State) : Prop where
+-- @ref LLP 0050.001.008#checking-both-choices
+-- At the call the argument is the actual record base. A suffix can
+-- instead begin with the register already pointing at its column.
+structure Input (c d t : View) (e : Env) (s : State) (column : Nat := 0) : Prop where
   src : s.r 0 = c.base
   size : W (s.r 1) = c.len
-  dst : s.r 2 = 4*d.base
+  dst : s.r 2 = if column = 0 then 4*d.base else X (4*d.base + 4*column)
   cap : W (s.r 3) = d.len
   tab : s.r 4 = t.base
   count : W (s.r 5) = t.len
@@ -62,7 +65,7 @@ structure Input (c d t : View) (e : Env) (s : State) : Prop where
   empty : s.result = none
 
 theorem beginWalk (ok : matchesPlan f ws a) (mem : MemoryAt f c d t e h b)
-    (input : Input c d t e s)
+    (input : Input c d t e s f.column)
     (good : t.len = 256 → (min c.len d.len = 0 → r.events = [] ∧ r.heap = h ∧ r.see d = limit) ∧
       (∀ u, Loop f c d t e u 0 0 → 0 < min c.len d.len → Result f ws c d t e 6 u [] r))
     (bad : t.len ≠ 256 → r.events = [] ∧ r.heap = h ∧ r.see d = limit) :
@@ -102,13 +105,21 @@ theorem beginWalk (ok : matchesPlan f ws a) (mem : MemoryAt f c d t e h b)
       exact failure ok mem input.empty input.out done.1 done.2.1 done.2.2
     rw [ite_eq_right empty]
     refine step (instruction ok 5) rfl ?_
-    exact (good same).2 _ ⟨input.src,input.size,fun _ => by simp [Field.addr]; exact input.dst,input.tab,input.out,
+    have cursor (free : 0 < d.len) : s.r 2 = f.addr d 0 := by
+      have span := f.live d free
+      have space := mem.storage.fits
+      rw [input.dst]
+      simp only [Field.addr, Nat.mul_zero, Nat.add_zero] at span ⊢
+      split
+      · omega
+      · rw [full (by omega)]; omega
+    exact (good same).2 _ ⟨input.src,input.size,cursor,input.tab,input.out,
       input.empty,rfl,rfl⟩ (Nat.pos_of_ne_zero empty)
   · rw [ite_eq_right same]
     have done := bad same
     exact failure ok mem input.empty input.out done.1 done.2.1 done.2.2
 
-theorem execute (ok : matchesPlan f ws a) (input : Input c d t e s)
+theorem execute (ok : matchesPlan f ws a) (input : Input c d t e s f.column)
     (mem : MemoryAt f c d t e h b) (sizeT : t.len = 256)
     (path : ScanWith (table b t) b c d 0 0 h [] r) :
     Result f ws c d t e 0 s [] r := by

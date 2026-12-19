@@ -19,6 +19,15 @@ pub struct Plan<'a> {
     clobber: u128,
 }
 
+// Only the first expansion supplies words and effects. The other
+// entries record whether the optional whole scalar encoder ran.
+#[derive(Debug)]
+pub struct Inspection {
+    pub words: Vec<u32>,
+    pub effects: Vec<Effects>,
+    pub scalar_crosschecks: Vec<bool>,
+}
+
 pub struct Row {
     pub line: usize,
     pub text: String,
@@ -236,7 +245,11 @@ impl<'a> Plan<'a> {
     }
 
     pub fn parse_in(source: &'a str, module: Option<&'a IrModule>) -> Result<Self> {
-        let body = Body::parse_in(source, true, module)?;
+        Self::variant(source, module, 0)
+    }
+
+    fn variant(source: &'a str, module: Option<&'a IrModule>, mask: usize) -> Result<Self> {
+        let body = Body::parse_in(source, true, module, mask)?;
         let clobber = clobbers(body.declared)?;
         let rows = body
             .rows
@@ -263,6 +276,9 @@ impl<'a> Plan<'a> {
             rows,
             clobber,
         })
+    }
+    pub fn choices(&self) -> &[(usize, bool)] {
+        &self.body.choices
     }
     pub fn placements(&self) -> &[super::Placement<'a>] {
         &self.body.placements
@@ -305,17 +321,63 @@ impl<'a> Plan<'a> {
     }
     // This produces obligations, never authority to select or execute.
     // A requested scalar replay must discharge every symbolic branch.
-    pub fn obligations(
-        &self,
-        m: &IrModule,
-        stage: &Path,
-        symbolic: bool,
-    ) -> Result<(Vec<u32>, Vec<Effects>)> {
+    pub fn obligations(&self, m: &IrModule, stage: &Path, symbolic: bool) -> Result<Inspection> {
         if !self.placements().is_empty() && !self.module.is_some_and(|bound| std::ptr::eq(bound, m))
         {
             return Err("placed entry requires the same checked K module".into());
         }
-        let words = encode(stage, self)?;
+        // @ref LLP 0050.001.008#checking-both-choices
+        // Only the natural expansion can leave this method. Use the
+        // same declarations and checked module in each hypothetical arm.
+        let mut variants = Vec::new();
+        for mask in 1..(1 << self.choices().len()) {
+            variants.push(
+                Self::variant(self.source, self.module, mask)
+                    .map_err(|err| self.explain(mask, err))?,
+            );
+        }
+        // Rows are closed instructions with numeric PC-relative
+        // displacements. Assemble once. Decode each slice at its own PCs.
+        let words = encode(stage, self, &variants)?;
+        let (actual, mut rest) = words.split_at(self.rows.len());
+        let (effects, checked) = self.check(m, actual, symbolic)?;
+        let mut scalar_crosschecks = vec![checked];
+        for (index, other) in variants.iter().enumerate() {
+            let (trial, tail) = rest.split_at(other.rows.len());
+            let (report, checked) = other
+                .check(m, trial, symbolic)
+                .map_err(|err| self.explain(index + 1, err))?;
+            if report.iter().any(|e| e.needs_scalar_proof) {
+                return Err(self.explain(index + 1, "alternative requires scalar proof".into()));
+            }
+            scalar_crosschecks.push(checked);
+            rest = tail;
+        }
+        Ok(Inspection {
+            words: actual.to_vec(),
+            effects,
+            scalar_crosschecks,
+        })
+    }
+
+    fn explain(&self, mask: usize, err: String) -> String {
+        if mask == 0 {
+            return err;
+        }
+        let lines = self
+            .choices()
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| mask & (1 << i) != 0)
+            .map(|(_, (line, _))| line.to_string())
+            .collect::<Vec<_>>();
+        format!(
+            "layout alternative flipping lines {}: {err}",
+            lines.join(",")
+        )
+    }
+
+    fn check(&self, m: &IrModule, words: &[u32], symbolic: bool) -> Result<(Vec<Effects>, bool)> {
         if words.len() != self.rows.len() {
             return Err("expected one word per instruction".into());
         }
@@ -331,12 +393,17 @@ impl<'a> Plan<'a> {
                 ));
             }
         }
-        if let Ok(other) = Entry::parse_in(self.source, self.module)
+        let scalar = if self.choices().is_empty() {
+            Entry::parse_in(self.source, self.module)
+        } else {
+            Entry::encode_body(&self.body)
+        };
+        if let Ok(other) = &scalar
             && other.words != words
         {
             return Err("inspection and proof encoders disagree".into());
         }
-        let report = flow::analyze(self, m, &words, symbolic)?;
+        let report = flow::analyze(self, m, words, symbolic)?;
         // @ref LLP 0049.019.005#revision — enforce each local contract
         // after decoding. Entry-level clobbers alone are too permissive.
         let mut helpers = super::expand::FrameCheck::default();
@@ -375,14 +442,19 @@ impl<'a> Plan<'a> {
             &self.body.rows,
             report.iter().map(|e| (e.writes, e.edges.as_slice())),
         )?;
-        Ok((words, report))
+        Ok((report, scalar.is_ok()))
     }
 }
 
-fn encode(stage: &Path, plan: &Plan) -> Result<Vec<u32>> {
+fn encode(stage: &Path, plan: &Plan, variants: &[Plan]) -> Result<Vec<u32>> {
     let path = stage.join("rows.s");
+    let rows = std::iter::once(plan)
+        .chain(variants)
+        .enumerate()
+        .flat_map(|(i, p)| p.rows.iter().map(move |r| (i, r)))
+        .collect::<Vec<_>>();
     let mut input = String::new();
-    for row in &plan.rows {
+    for (_, row) in &rows {
         writeln!(input, "{}", row.text).unwrap()
     }
     std::fs::File::create_new(&path)
@@ -403,8 +475,8 @@ fn encode(stage: &Path, plan: &Plan) -> Result<Vec<u32>> {
             .split(':')
             .nth(1)
             .and_then(|s| s.parse::<usize>().ok())
-            .and_then(|i| plan.rows.get(i.checked_sub(1)?))
-            .map(|r| {
+            .and_then(|i| rows.get(i.checked_sub(1)?))
+            .map(|&(index, r)| {
                 let mut message = match r.iteration {
                     Some(k) => format!("machine line {} (iteration {k}): ", r.line),
                     None => format!("machine line {}: ", r.line),
@@ -412,7 +484,7 @@ fn encode(stage: &Path, plan: &Plan) -> Result<Vec<u32>> {
                 for (name, site, _) in &r.inline {
                     message.push_str(&format!("{name} called at {site}: "));
                 }
-                message
+                plan.explain(index, message)
             })
             .unwrap_or_default();
         return Err(format!(
@@ -442,6 +514,9 @@ fn encode(stage: &Path, plan: &Plan) -> Result<Vec<u32>> {
         words.push(u32::from_le_bytes(
             bytes.try_into().map_err(|_| "expected 4 bytes")?,
         ));
+    }
+    if words.len() != rows.len() {
+        return Err("expected one word per instruction".into());
     }
     Ok(words)
 }

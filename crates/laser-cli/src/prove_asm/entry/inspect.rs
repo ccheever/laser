@@ -2,7 +2,9 @@
 //! This command never creates a linkable artifact or selects code.
 use super::{Command, blake3_hex, fs, io, is_valid_symbol_prefix, jstr, write};
 use crate::native_bundle::Stage;
-use laser_pilot::region::entry::inspect::{Addresses, Effects, Index, Plan, Transfer, names};
+use laser_pilot::region::entry::inspect::{
+    Addresses, Effects, Index, Inspection, Plan, Transfer, names,
+};
 use std::fmt::Write as _;
 use std::path::Path;
 
@@ -82,6 +84,7 @@ pub(super) struct Checked<'a> {
     pub(super) symbol: String,
     words: Vec<u32>,
     effects: Vec<Effects>,
+    scalar_crosschecks: Vec<bool>,
     site: Option<super::Location>,
 }
 
@@ -98,7 +101,11 @@ fn inspect<'a>(
         return Err("invalid symbol".into());
     }
     let stage = Stage::create(&std::env::temp_dir())?;
-    let (words, effects) = plan.obligations(m, &stage.0, refine)?;
+    let Inspection {
+        words,
+        effects,
+        scalar_crosschecks,
+    } = plan.obligations(m, &stage.0, refine)?;
     let site = image
         .map(|bytes| super::locate(bytes, &words, plan.align(), &symbol))
         .transpose()?;
@@ -107,6 +114,7 @@ fn inspect<'a>(
         symbol,
         words,
         effects,
+        scalar_crosschecks,
         site,
     })
 }
@@ -306,7 +314,7 @@ fn certificate(
 // @ref LLP 0050.001.008#bind-a-parameter-to-its-physical-field
 // Keep the full record identity even when two layouts and their machine
 // words have the same size. No proof or execution rights come from this.
-fn placements(plan: &Plan, json: bool) -> Result<String> {
+fn placements(plan: &Plan, scalar_crosschecks: &[bool], json: bool) -> Result<String> {
     let mut rows = vec![];
     for p in plan.placements() {
         let r = p.record;
@@ -352,8 +360,29 @@ fn placements(plan: &Plan, json: bool) -> Result<String> {
         });
     }
     Ok(if json && !rows.is_empty() {
-        format!(r#""placements":[{}],"#, rows.join(","))
+        let choices = plan
+            .choices()
+            .iter()
+            .map(|(line, taken)| format!(r#"{{"line":{line},"taken":{taken}}}"#))
+            .collect::<Vec<_>>();
+        format!(
+            r#""placements":[{}],"layout_choices":[{}],"layout_variants_checked":{},"layout_scalar_crosschecks":{:?},"#,
+            rows.join(","),
+            choices.join(","),
+            scalar_crosschecks.len(),
+            scalar_crosschecks
+        )
     } else {
+        if !rows.is_empty() {
+            rows.push(format!(
+                "Whole scalar encoder ran on {} of {} expansions.\n",
+                scalar_crosschecks.iter().filter(|&&ok| ok).count(),
+                scalar_crosschecks.len()
+            ));
+        }
+        for (line, taken) in plan.choices() {
+            rows.push(format!("Layout choice on line {line} is {taken}.\n"));
+        }
         rows.join("")
     })
 }
@@ -532,6 +561,7 @@ fn report(args: &[String], json: bool) -> Result<String> {
         symbol,
         words,
         effects,
+        scalar_crosschecks,
         site,
     } = main;
     let link = site
@@ -654,7 +684,7 @@ fn report(args: &[String], json: bool) -> Result<String> {
         };
         listing.push(display);
     }
-    let placed = placements(&plan, json)?;
+    let placed = placements(&plan, &scalar_crosschecks, json)?;
     let pending = if placed.is_empty() {
         ""
     } else {

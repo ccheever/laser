@@ -141,7 +141,7 @@ def Installed (f : Field) (ws : Words) (atPC op target : Nat) :=
     (text.base+text.len ≤ e.output ∨ e.output+8 ≤ text.base) →
     Fulfilled f ws atPC op target v e s g text
 
-theorem install (body : WritesField f ws) (fit : Fits ws target)
+theorem install (body : WritesField f ws 0) (fit : Fits ws target)
     (edge : Tail atPC op target) (apart : atPC+4 ≤ target ∨ target+4*ws.length ≤ atPC) :
     Installed f ws atPC op target := by
   refine ⟨fit,edge,apart,rfl,rfl,?_⟩

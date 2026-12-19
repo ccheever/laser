@@ -14,6 +14,22 @@ pub struct Triple {
     pub origin: u32,
 }
 
+#[repr(C)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Middle {
+    pub tag: u32,
+    pub pc: u32,
+    pub origin: u32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Last {
+    pub tag: u32,
+    pub origin: u32,
+    pub pc: u32,
+}
+
 // Assertions generated from the inspected placement, shared by the
 // host and the separately compiled Rust implementation.
 include!("layouts.rs");
@@ -28,17 +44,19 @@ impl Place for u32 {
     }
 }
 
-impl Place for Tagged {
-    fn pc(&mut self) -> &mut u32 {
-        &mut self.pc
-    }
+macro_rules! column {
+    ($row:ty) => {
+        impl Place for $row {
+            fn pc(&mut self) -> &mut u32 {
+                &mut self.pc
+            }
+        }
+    };
 }
-
-impl Place for Triple {
-    fn pc(&mut self) -> &mut u32 {
-        &mut self.pc
-    }
-}
+column!(Tagged);
+column!(Triple);
+column!(Middle);
+column!(Last);
 
 // Native signature, specialized table, direct record edits and no forced ABI.
 #[inline(always)]

@@ -5,13 +5,14 @@ namespace PCs.Machine.Test
 set_option maxHeartbeats 3000000
 set_option maxRecDepth 8192
 
--- Two successful stores followed by an unknown opcode. The first
--- store rewrites a zero. A hypothetical dense store at 101 hits a tag.
+-- With two slots the scan can stop on capacity. With three it
+-- encounters the unassigned opcode 255 after the same two stores.
 def slots : View := ⟨100,2⟩
-def views : Views
+def window (n : Nat) : Views
   | 0 => ⟨0,3⟩
-  | 1 => slots
+  | 1 => ⟨100,n⟩
   | _ => ⟨64,256⟩
+def views := window 2
 
 def sizeAt (i : Nat) := (Quoted.table2_7[i]?.getD 0) % 256
 
@@ -23,8 +24,10 @@ def heap : Heap := fun i =>
   else if i = 100 then word 0 else word (1000+i)
 
 def env (base : Nat) : Env := ⟨base,fun p => some (heap (p/4)).toNat,512⟩
-def start : State := ⟨fun i => [0,3,400,2,64,256,512][i]?.getD 0,
+def initial (n : Nat) : State := ⟨fun i => [0,3,400,n,64,256,512][i]?.getD 0,
   fun _ => ⟨0,0,0,0⟩,⟨false,false⟩,none⟩
+
+def start := initial 2
 
 theorem widths : table (projected heap) (views 2) = width := by
   funext w
@@ -50,15 +53,22 @@ theorem widths : table (projected heap) (views 2) = width := by
 
 theorem usable {ws : Words} {pc target : Nat} (f : Field) (small : f.stride ≤ 3)
     (a : 1024 ≤ pc) (b : 1024 ≤ target) :
-    Ready f ws pc target (2*f.stride) views (env target) start heap := by
+    ∀ n, n ≤ 3 → Ready f ws pc target (n*f.stride) (window n) (env target) (initial n) heap := by
+  intro n count
   refine ⟨rfl,?_,?_,?_,?_,?_,?_,?_,?_,?_,rfl,widths⟩
-  · constructor <;> rfl
-  · constructor <;> simp [legal,separate,views,slots,env,limit]
-  · constructor <;> simp [Field.region,separate,slots,views,env] <;> omega
-  · simp [views,Field.region,slots,Nat.mul_comm]
-  · simp [views,slots]; omega
-  · simp [Apart,Field.region,separate,env,views,slots]; omega
-  · simp [separate,Field.region,views,slots]; omega
+  · constructor <;> try rfl
+    change W n = n
+    exact Nat.mod_eq_of_lt (by omega)
+  · constructor <;> simp [legal,separate,window,env,limit] <;> omega
+  · have span : f.stride*n ≤ 3*3 := Nat.mul_le_mul small count
+    constructor <;> simp [Field.region,separate,window,env] <;> omega
+  · simp [window,Field.region,Nat.mul_comm]
+  · have := Nat.mul_le_mul count small
+    simp [window]; omega
+  · have := Nat.mul_le_mul small count
+    simp [Apart,Field.region,separate,env,window]; omega
+  · have := Nat.mul_le_mul small count
+    simp [separate,Field.region,window]; omega
   · right; exact Nat.le_trans (by decide : 512+8 ≤ 1024) a
   · intro i
     simp [env]
@@ -66,10 +76,12 @@ theorem usable {ws : Words} {pc target : Nat} (f : Field) (small : f.stride ≤ 
 theorem exampleCall {ws : Words} {pc target call bl op : Nat} {f : Field}
     (small : f.stride ≤ 3) (a : 1024 ≤ pc) (b : 1024 ≤ target) (host : 1024 ≤ call)
     (linked : Called f ws call bl pc op target) :
-    PCs.Machine.invoke call bl start = some (pc,start.set 30 (call+4)) ∧
-    Fulfilled f ws pc op target views (env target) (start.set 30 (call+4)) heap ⟨call,8⟩ := by
-  apply linked.2.2.2 (usable f small a b)
-  · simp [separate,Field.region,views,slots]; omega
+    ∀ n, n ≤ 3 → PCs.Machine.invoke call bl (initial n) = some (pc,(initial n).set 30 (call+4)) ∧
+    Fulfilled f ws pc op target (window n) (env target) ((initial n).set 30 (call+4)) heap ⟨call,8⟩ := by
+  intro n count
+  apply linked.2.2.2 (usable f small a b n count)
+  · have := Nat.mul_le_mul small count
+    simp [separate,Field.region,window]; omega
   · right; exact Nat.le_trans (by decide : 512+8 ≤ 1024) host
 
 -- The source or table starts just inside the last record. A separate
@@ -106,13 +118,47 @@ example : (Field.tagged.addr slots 1 = 408 ∧ Field.dense.addr slots 1 = 404) �
     (List.range 2).map (Field.tagged.addr slots) ≠ [400,404,408] ∧
     (List.range 2).map (Field.tagged.addr slots) ≠ [408] := by decide
 
-def probe (f : Field) := do
-  let r ← Quoted.closed0 (projected heap) views (pull f slots heap)
-  let result ← Quoted.closed1 (projected heap) views (pull f slots heap)
+def probeAt (f : Field) (n : Nat) := do
+  let d := window n 1
+  let r ← Quoted.closed0 (projected heap) (window n) (pull f d heap)
+  let result ← Quoted.closed1 (projected heap) (window n) (pull f d heap)
   return (r.values,r.events,result.values,result.events)
+def probe (f : Field) := probeAt f 2
 
 example : probe Field.tagged = some ([2,0,2,2,255],
     [.wrote 101 (word 1),.wrote 100 (word 0)],[limit],[.returned 0]) := by decide +kernel
+
+-- @ref LLP 0050.001.008#checking-both-choices
+def inside := Field.ofLane 3 1 (by decide)
+def finalPC := Field.ofLane 3 2 (by decide)
+example : (List.range 2).map (inside.addr slots) = [404,416] ∧
+    (List.range 2).map (finalPC.addr slots) = [408,420] ∧
+    probe inside = probe Field.tagged ∧ probe finalPC = probe Field.tagged := by decide +kernel
+example :
+    probeAt inside 3 = probe Field.tagged ∧ probeAt finalPC 3 = probe Field.tagged := by decide +kernel
+
+-- Keep the bytes constant except at position two. Only the
+-- three-slot consumer can publish the third PC on success.
+def third (n : Nat) (wire : Nat) := do
+  let g : Heap := fun i => if i = 0 then word (0x0101 + 65536*wire) else heap i
+  let result ← Quoted.closed1 (projected g) (window n) (pull inside (window n 1) g)
+  return result.values
+example : third 2 255 = some [limit] ∧ third 2 1 = some [limit] ∧
+    third 3 255 = some [limit] ∧ third 3 1 = some [2] := by decide +kernel
+
+example {ws pc base capacity s g} :
+    ¬ Ready inside ws pc base capacity
+      (fun i => if i = 0 then ⟨400,1⟩ else views i) (env base) s g :=
+  fun ready => (by unfold separate; decide : ¬ separate ⟨400,1⟩ (inside.region slots))
+    ready.storage.bytes
+example {ws pc base capacity s g} :
+    ¬ Ready inside ws pc base capacity
+      (fun i => if i = 2 then ⟨420,256⟩ else views i) (env base) s g :=
+  fun ready => (by unfold separate; decide : ¬ separate ⟨420,256⟩ (inside.region slots))
+    ready.storage.widths
+example {ws pc target} :
+    ¬ Ready finalPC ws pc target 5 views (env target) start heap :=
+  fun ready => (by decide : ¬ 6 ≤ 5) ready.extent
 
 #print axioms usable
 #print axioms exampleCall

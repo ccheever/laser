@@ -4,7 +4,7 @@
 mod k;
 mod record_slots;
 use k::{LaserMutSlice, LaserSlice};
-use record_slots::{Place, Tagged, Triple, scan, twice};
+use record_slots::{Last, Middle, Place, Tagged, Triple, scan, twice};
 
 // Same register ABI, exposed table and out-slot as the private
 // entries. Keep this boundary in the measured path.
@@ -57,3 +57,7 @@ entry!(tagged_control, Tagged, false);
 entry!(tagged_pair, Tagged, true);
 entry!(triple_control, Triple, false);
 entry!(triple_pair, Triple, true);
+entry!(middle_control, Middle, false);
+entry!(middle_pair, Middle, true);
+entry!(last_control, Last, false);
+entry!(last_pair, Last, true);

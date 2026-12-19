@@ -500,3 +500,18 @@ load and the duplicated K timing itself varied by several percent.
 
 [inferred] Retain the ability to change storage without rewriting
 the machine schedules or consumer proof. Keep production Rust.
+
+[observed] The [five-layout repeat](0050.001.008-one-contract-through-linking.rfc.md#field-choice-results)
+moved the PC to byte 4 or 8 in a 12-byte record. It retained the
+same four K schedules, the same consumer and the same 45,696 and
+37,596 bytes of full scratch. All ten processes passed 5,173 visits
+per layout and initialization. The two new layouts took 0.7–1.4%
+longer with consumption against the strongest median of four
+optimized Rust controls per case. Versus inlined two-step Rust the
+range was +0.3% to +1.4%. The dashboard failure path favored K over
+a separately compiled two-step Rust loop on both links. Its advantage
+did not reliably transfer to inlined Rust.
+
+[inferred] Keep the checked private experiment. The checksum
+consumer and supplied capacity still leave application cost open.
+Keep production Rust.

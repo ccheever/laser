@@ -126,16 +126,18 @@ struct Body<'a> {
     labels: Labels,
     padding: Vec<usize>,
     placements: Vec<Placement<'a>>,
+    choices: Vec<(usize, bool)>,
 }
 impl<'a> Body<'a> {
     fn parse(src: &'a str, inspect: bool) -> Result<Self> {
-        Self::parse_in(src, inspect, None)
+        Self::parse_in(src, inspect, None, 0)
     }
 
     fn parse_in(
         src: &'a str,
         inspect: bool,
         module: Option<&'a laser_ir::IrModule>,
+        variant: usize,
     ) -> Result<Self> {
         if src.len() > 262144 {
             return Err("entry source exceeds 256 KiB".into());
@@ -194,7 +196,8 @@ impl<'a> Body<'a> {
         let mut padding = Vec::new();
         let max = if inspect { 4096 } else { 256 };
         let mut positions = Vec::new();
-        for mut raw in expand::prepare(lines, max, &placements)? {
+        let mut choices = Vec::new();
+        for mut raw in expand::prepare(lines, max, &placements, variant, &mut choices)? {
             expand::layout(&mut raw, &positions)?;
             positions.push(rows.len());
             let line = raw.line;
@@ -225,6 +228,7 @@ impl<'a> Body<'a> {
                         at: raw.at,
                         calls: vec![],
                         direct: Default::default(),
+                        layout_arm: false,
                     });
                 }
             } else {
@@ -233,6 +237,9 @@ impl<'a> Body<'a> {
             if rows.len() > max {
                 return Err(format!("expected 1–{max} instructions including alignment"));
             }
+        }
+        if !inspect && !choices.is_empty() {
+            return Err("layout conditions require inspection of all variants".into());
         }
         let n = rows.len();
         if !(1..=max).contains(&n)
@@ -267,6 +274,7 @@ impl<'a> Body<'a> {
             labels,
             padding,
             placements,
+            choices,
         })
     }
 }
@@ -276,6 +284,12 @@ impl Entry {
         Self::parse_in(src, None)
     }
     fn parse_in(src: &str, module: Option<&laser_ir::IrModule>) -> Result<Self> {
+        Self::encode_body(&Body::parse_in(src, false, module, 0)?)
+    }
+
+    // @ref LLP 0050.001.008#checking-both-choices — the inspector can
+    // compare a closed expansion without admitting it to public builds.
+    fn encode_body(body: &Body<'_>) -> Result<Self> {
         let Body {
             name,
             align,
@@ -283,7 +297,10 @@ impl Entry {
             rows,
             labels,
             ..
-        } = Body::parse_in(src, false, module)?;
+        } = body;
+        if rows.len() > 256 || !body.padding.is_empty() {
+            return Err("outside scalar entry limits".into());
+        }
         let n = rows.len();
         let mut clobber = Vec::new();
         for r in declared.split(',') {
@@ -310,7 +327,7 @@ impl Entry {
             if raw.calls.iter().any(|site| site.entering()) {
                 return Err(err("inline flags require entry inspection".into()));
             }
-            let (op, word, operands) = instruction(row, pc, &labels).map_err(err)?;
+            let (op, word, operands) = instruction(row, pc, labels).map_err(err)?;
             // @ref LLP 0049.019.005#revision — public entries have only
             // scalar typed operations. The sole synthetic word is a MOV
             // register whose source is Rm and destination is Rd.
@@ -327,7 +344,7 @@ impl Entry {
                     Some(Op::Branch(test, to)) => Some((to, !matches!(test, Test::Always))),
                     _ => None,
                 };
-                raw.check_exit(&labels, branch, word)?;
+                raw.check_exit(labels, branch, word)?;
                 let bases = match op {
                     Some(Op::Memory(m)) if !m.load => 1 << m.base,
                     _ => 0,
@@ -382,14 +399,14 @@ impl Entry {
             return Err("entry falls through".into());
         }
         expand::check_results(
-            &rows,
+            rows,
             graph
                 .iter()
                 .map(|(writes, edges, len)| (*writes, &edges[..*len])),
         )?;
         Ok(Self {
             name: name.to_string(),
-            align,
+            align: *align,
             clobber,
             words,
             operands: authored,

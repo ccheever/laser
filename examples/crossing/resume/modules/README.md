@@ -305,6 +305,29 @@ This command inspects a proposed implementation. It does not certify
 that each access hits the requested field. No placed entry is eligible
 for ordinary selection or the existing logical proof export.
 
+If the field moves within the record, select the adjustment in
+the machine entry block. The caller still passes the original root.
+
+```
+	entry:
+		comptime if offsetof(Slot.pc)!=0:
+			add pcs,pcs,#(offsetof(Slot.pc))
+```
+
+For placed entries the inspector accepts up to three independent
+comparisons before assigning labels. A missing else emits nothing
+on that path. Keep only ordinary instructions inside each arm and
+dedent the next label. Inside loops and inline helpers, both arms
+are still required. Check `layout_choices` for the selected arms
+and `layout_variants_checked` for the number of complete expansions.
+All combinations must assemble and pass register and control-flow
+checks with the current constants. `layout_scalar_crosschecks`
+reports whether the optional whole-procedure scalar encoder also
+ran. The first boolean describes the actual expansion. Subsequent
+ones follow the ascending bit mask of flipped choices, starting
+with the first choice in the low bit. False means skipped. A
+disagreement fails inspection. Inspect each actual layout too.
+
 Use a fresh directory after the Ibex3 run, from
 `examples/crossing/resume` with `LASER` and `work` as above. Use
 Apple silicon, LLVM 22 and the pinned rustup and Lean tools. The
@@ -313,6 +336,7 @@ rustc 1.99.1 output. All executable images stay in the work directory.
 
 ```sh
 python3 -B modules/measure.py fields "$work/fields" "$work/pc"
+python3 -B modules/measure.py field-results modules/data/lanes.csv
 python3 -B modules/measure.py field-results modules/data/placements.csv
 python3 -B modules/measure.py field-results modules/data/placements-relink.csv
 ```
@@ -322,22 +346,28 @@ physical word addresses. [FieldTrace](cursor/FieldTrace.lean) proves
 the exact sequence of stores. [ObserveField](cursor/ObserveField.lean)
 combines the real typed observer, the BL, the private entry branch,
 the body and the return to the next instruction. [FieldCases](cursor/FieldCases.lean)
-supplies a nonempty call that writes twice and fails. The generated
+supplies calls with zero through three slots. In the two- and
+three-slot examples two writes precede failure. [Entrance](cursor/Entrance.lean)
+checks the first instruction. [Embed](cursor/Embed.lean) transports the
+loop proof after checking the decoded operations and branch destinations. The generated
 `run0/Plans.lean` and `run1/Plans.lean` have the proofs for the two
 linked placements. Inspect `bypass/Plans.lean` for a dense entry sent
-to a tagged body and a call to a valid alternative that fails the
-requested target. No altered executable runs. `proof/Stride*.log` shows the failed transfer for each wrong
+to a tagged body, an unwanted alternative and a middle-field call
+that skips the ADD. `proof/Prefixes.lean` checks missing, altered and
+extra instructions against the chosen field. No altered executable runs. `proof/Stride*.log` shows the failed transfer for each wrong
 post-increment. `proof/Failure.lean` compares the original consumer
 with a fresh one that incorrectly reads an unpublished PC.
 
-[The three placements](cursor/placements.py) use one machine source
+[The five placements](cursor/placements.py) use one machine source
 per schedule. The driver substitutes the record declaration at the
 end of the K file with [two](cursor/tagged.lsrk) or
-[three](cursor/triple.lsrk) words. It requires identical quoted
+[three](cursor/triple.lsrk) words. The PC can also go in the
+[middle](cursor/middle.lsrk) or [last](cursor/last.lsrk) position.
+The driver requires identical quoted
 computations. Each placement generates Rust checks on the
 [real storage types](cursor/record_slots.rs) and becomes part of
 [the Lean statement](cursor/Physical.lean). Look for the result in
-`proof/BodyDense.lean`, `proof/BodyTagged.lean` or `proof/BodyTriple.lean`.
+`proof/BodyDense.lean` through `proof/BodyLast.lean`.
 Each link rechecks the precise bodies, calls, selected branches
 and returns. `proof/Stale.log` shows the attempted use of the
 tagged proof at a dense call.
@@ -350,20 +380,24 @@ supplies a verified module's exact instruction count before timing
 the successful consumption pass. The consumer is a checksum. The
 half-capacity failure path has no published records to consume.
 
-[Samples](data/placements.csv) store each complete rotation block in
+[Current samples](data/lanes.csv) store each complete rotation block in
 one row. The first five columns give link number, process, case,
-block and starting order. Each of seven rounds has seven measurements
+block and starting order. Each of eight rounds has eight measurements
 in execution order, in ns per batch. Rotate the order left one place
 after each round. The driver checks that unpacking reproduces the
-original stream. A [second collection](data/placements-relink.csv) used
+original stream. The [previous samples](data/placements.csv) and
+[second collection](data/placements-relink.csv) have seven arms,
+three layouts and no padding control. The second collection used
 an earlier first executable after fresh link checks. Keep the runs
 separate. The same command also reads the earlier uncompressed
 [five-arm sample](data/fields.csv).
 
-`k` and `k2` repeat the same linked body. `native` and `twice` use
+`k` and `k2` repeat the same linked body. `pad` calls a separately
+checked copy at the same alignment modulo 64 with a NOP at the
+front. `native` and `twice` use
 inlined Rust with one and two iterations per loop. `matched` and
 `pair` use a [separately compiled Rust object](cursor/record_control.rs)
 with the same argument and result convention as K. `typed` uses Ibex3's
 instruction decoder. Compare within a case and placement. See the
-[assessment](../../../../llp/0050.001.008-one-contract-through-linking.rfc.md#record-constant-results)
+[assessment](../../../../llp/0050.001.008-one-contract-through-linking.rfc.md#field-choice-results)
 for assumptions and interpretation.

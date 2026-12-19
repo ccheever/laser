@@ -12,6 +12,7 @@ pub(super) struct Line<'a> {
     pub at: Option<(&'a str, u32)>,
     pub calls: Vec<inline::Site<'a>>,
     pub direct: inline::Direct<'a>,
+    pub layout_arm: bool,
 }
 
 impl<'a> Line<'a> {
@@ -173,6 +174,20 @@ fn instruction(s: &str, map: &Bindings, operands: &mut inline::Operands) -> Resu
     Ok(out)
 }
 
+const OPS: [&str; 6] = ["<=", ">=", "==", "!=", "<", ">"];
+
+fn compare(left: i64, op: &str, right: i64) -> Result<bool> {
+    Ok(match op {
+        "<=" => left <= right,
+        ">=" => left >= right,
+        "==" => left == right,
+        "!=" => left != right,
+        "<" => left < right,
+        ">" => left > right,
+        _ => return Err("expected comparison in comptime if".into()),
+    })
+}
+
 // Both loop indices and helper constants use the same one-level suites.
 fn arm<'r, 'a>(
     row: &Raw,
@@ -189,7 +204,7 @@ fn arm<'r, 'a>(
         .ok_or("expected comparison in comptime if")?;
     let left = lookup(cond[..i].trim()).ok_or("expected current constant in comptime if")?;
     let cond = &cond[i..];
-    let op = ["<=", ">=", "==", "!=", "<", ">"]
+    let op = OPS
         .into_iter()
         .find(|op| cond.starts_with(op))
         .unwrap_or("");
@@ -200,25 +215,32 @@ fn arm<'r, 'a>(
         rhs.parse::<u32>().ok().map(i64::from)
     }
     .ok_or("invalid comptime comparison bound")?;
-    let yes = match op {
-        "<=" => left <= right,
-        ">=" => left >= right,
-        "==" => left == right,
-        "!=" => left != right,
-        "<" => left < right,
-        ">" => left > right,
-        _ => return Err("expected comparison in comptime if".into()),
-    };
+    let yes = compare(left, op, right)?;
+    suites(row, tail, yes, helper, false)
+}
+
+fn suites<'r, 'a>(
+    row: &Raw,
+    tail: &mut &'r [Raw<'a>],
+    yes: bool,
+    helper: bool,
+    layout: bool,
+) -> Result<&'r [Raw<'a>]> {
     let len = |xs: &[Raw]| xs.iter().take_while(|x| x.indent > row.indent).count();
     let (positive, following) = tail.split_at(len(tail));
-    let [otherwise, rest @ ..] = following else {
-        return Err("expected else:".into());
+    let (negative, following) = match following {
+        [r, rest @ ..] if r.indent == row.indent && r.text == "else:" => {
+            let pair = rest.split_at(len(rest));
+            if pair.0.is_empty() {
+                return Err("empty comptime arm".into());
+            }
+            pair
+        }
+        _ if layout => (&following[..0], following),
+        [] => return Err("expected else:".into()),
+        _ => return Err("expected matching comptime else:".into()),
     };
-    if otherwise.indent != row.indent || otherwise.text != "else:" {
-        return Err("expected matching comptime else:".into());
-    }
-    let (negative, following) = rest.split_at(len(rest));
-    if positive.is_empty() || negative.is_empty() {
+    if positive.is_empty() {
         return Err("empty comptime arm".into());
     }
     if positive
@@ -235,6 +257,34 @@ fn arm<'r, 'a>(
             .any(|r| r.indent != positive[0].indent)
     {
         return Err("inconsistent inline arm indentation".into());
+    }
+    if layout {
+        if let Some(next) = following.first()
+            && next.indent == row.indent
+            && next.text.ends_with(':')
+            && !next.text.starts_with("comptime ")
+        {
+            return Err(format!(
+                "expected else: or dedented label on line {}",
+                next.line
+            ));
+        }
+        for r in positive.iter().chain(negative) {
+            let op = r.text.split_whitespace().next().unwrap_or("");
+            if r.indent != positive[0].indent
+                || r.text.ends_with(':')
+                || matches!(op, "bind" | "align")
+                || !matches!(
+                    inline::action(r.text)?,
+                    inline::Action::Instruction(_, None)
+                )
+            {
+                return Err(format!(
+                    "expected ordinary instruction in layout arm on line {}",
+                    r.line
+                ));
+            }
+        }
     }
     *tail = following;
     Ok(if yes { positive } else { negative })
@@ -323,6 +373,45 @@ impl<'a> Builder<'a, '_> {
         self.output.push(raw.line, text, at, direct)
     }
 
+    // @ref LLP 0050.001.008#checking-both-choices
+    // Bind the condition before assigning PCs. Force every combination
+    // separately during inspection. Never merge hypothetical rows.
+    fn conditional<'r>(
+        &mut self,
+        row: &Raw,
+        test: &str,
+        tail: &mut &'r [Raw<'a>],
+        results: &mut inline::Results<'a>,
+        variant: usize,
+        choices: &mut Vec<(usize, bool)>,
+    ) -> Result<()> {
+        if self.places.is_empty() || !self.output.lines.iter().any(|l| l.text == "entry:") {
+            return Err("layout condition requires place and an entry block".into());
+        }
+        if choices.len() >= 3 {
+            return Err("at most three procedure layout conditions".into());
+        }
+        let yes = expr::condition(test, self.places)? ^ (variant & (1 << choices.len()) != 0);
+        choices.push((row.line, yes));
+        let body = *tail;
+        let chosen = suites(row, tail, yes, false, true)?;
+        self.output.charge(
+            body[..body.len() - tail.len()]
+                .iter()
+                .map(|r| r.text.len() + 1)
+                .sum(),
+        )?;
+        let start = self.output.lines.len();
+        for r in chosen {
+            self.emit(r, None, results)
+                .map_err(|e| format!("line {}: {e}", r.line))?;
+        }
+        for line in &mut self.output.lines[start..] {
+            line.layout_arm = true;
+        }
+        Ok(())
+    }
+
     fn repeat(
         &mut self,
         head: &'a str,
@@ -408,6 +497,8 @@ pub(super) fn prepare<'a>(
     lines: impl Iterator<Item = (usize, &'a str)>,
     max: usize,
     places: &[Placement<'a>],
+    variant: usize,
+    choices: &mut Vec<(usize, bool)>,
 ) -> Result<Vec<Line<'a>>> {
     let mut kind = None;
     let mut mixed = false;
@@ -471,6 +562,8 @@ pub(super) fn prepare<'a>(
             let (body, following) = tail.split_at(n);
             tail = following;
             b.helpers.define(r.line, head, body, &b.bindings)
+        } else if let Some(test) = r.text.strip_prefix("comptime if ") {
+            b.conditional(r, test, &mut tail, &mut results, variant, choices)
         } else if let Some(head) = r.text.strip_prefix("comptime for ") {
             let n = tail.iter().take_while(|x| x.indent > r.indent).count();
             let (body, following) = tail.split_at(n);
