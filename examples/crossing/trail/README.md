@@ -1,0 +1,140 @@
+# A stateful trial with the compiler and proof library frozen
+
+[LLP 0046.048](../../../llp/0046.048-frozen-trial-loop.rfc.md#trail-rehearsal)
+records the conditions. [The common brief](brief.md) defines two
+operations over caller-owned storage. This is development evidence.
+The [freeze record](freeze.txt) begins with the commit, followed by
+the Git trees for examples, crates, Lean and LLPs, in that order.
+Build the compiler from that commit with `cargo build --offline -p
+laser-cli` and use the pinned Lean checker. Use a fresh output
+directory and the arm64 toolchain in the record. No shared proof
+library change from this trial belongs in the author kit.
+
+## Exercise the evaluator
+
+From this directory, with Homebrew LLVM 22 first on PATH, use a fresh
+temporary directory. The C files form the fixed evaluator. Run the
+incorrect control only against the oracle.
+
+```sh
+t=$(mktemp -d)
+clang -std=c11 -O3 -mcpu=native -DWRONG time.c check.c smoke.c -o "$t/bad"
+"$t/bad"   # expected feed mismatch, visit 27, exit 3
+clang -O1 -fsanitize=address,undefined -fno-sanitize-recover=all time.c check.c smoke.c -o "$t/test"
+"$t/test"
+"$t/test" 1 2939190 >/dev/null
+python3 -B trial.py "$t/cal" build
+python3 -B trial.py "$t/cal" calibrate
+python3 -B results.py "$t/cal/calibrate.csv.gz" > "$t/calibration.csv"
+```
+
+[The oracle](check.c) keeps an independent logical stack and a physical
+shadow. It compares the entire allocation including initialized dead
+slots and canaries, read-only input, both results and both statuses
+after each call. Each exercise has four feed and fare pairs. The
+caller shortens the prefix after the second pair. The explicit masks
+and direction bits apply only to the expected storage. The timed driver
+never converts an input or a result. Equality of final bytes cannot
+exclude a transient read or a same-value store.
+
+[The timing loop](time.c) starts logically empty on each iteration
+and intentionally reuses initialized storage. Each process uses one
+seed for all candidates. Data-dependent branches can learn this
+workload. A pair of passes reverses candidate order. Six trial positions
+rotate the initial order. Each block uses both placements of both link
+orders. The calibration copy repeats the same entry. The planted control
+executes a quarter more work and divides by the original count.
+
+[The launcher](trial.py) checks file digests, local dispatch tables,
+link order, symbol positions, text bytes and disassembly. It challenges
+the dispatch check with the other feed address. Use `--layout` only
+for a different physical mapping. It takes four comma-separated
+`backward:mask` pairs in elm, rain, gale, gold order. A separate
+[ABI probe](upper.S) sets unspecified upper halves of 32-bit arguments
+and tail-calls the unchanged implementation. It stays outside timing.
+
+[The summarizer](results.py) reports each primary (`full=1`) and
+each update-only diagnostic (`full=0`). Times are ns for a pair of
+updates plus any consumers. A ratio below one favors the first named
+arm. The point estimate aggregates paired ratios. It need not be the
+ratio of the two displayed median times. The interval resamples
+whole blocks, without a claim of independence between blocks or a
+correction for selecting across comparisons.
+
+## Locked submissions
+
+All three independent authors chose forward slots with mask zero.
+The [portable definition](elm/trail.lsrk), [writer](elm/feed.lsrm),
+[consumer](elm/fare.lsrm), [proofs](elm/Facts.lean), [safe Rust](rust/rain.rs),
+[tuned Rust](rust/gale.rs) and [Arm64](gold/gold.S) are the locked sources.
+The four objects in [build.json](data/build.json) are in elm, rain, gale,
+gold order. Each named implementation owns the complete two-call ABI.
+
+Use absolute paths. Place the two kit executables at the root of an
+archive of the frozen commit. Use the proof files in that archive.
+From this directory run
+
+```sh
+t=$(mktemp -d)
+bash entries.sh "$kit" "$t"
+cmp data/linked.csv "$t/linked/linked.csv"
+bash replay.sh "$kit" "$t/linked"
+python3 -B trial.py "$t/linked" confirm
+python3 -B results.py "$t/linked/confirm.csv.gz" > "$t/results.csv"
+python3 -B results.py data/confirm.csv.gz | cmp data/results.csv -
+```
+
+[entries.sh](entries.sh) tests portable K separately. The comparison
+uses the author's two private implementations wrapped by [words.py](words.py).
+The wrapper contributes no executable code. The compiler emits a
+diagnostic listing with access bounds, termination and equivalence
+outstanding. Its ordinary build refuses the requested entry.
+[replay.sh](replay.sh) regenerates the Lean input from each final
+executable and compares the two linked bodies. It requires a changed
+increment to fail at word 18 without running the changed implementation.
+The positive checks include concrete executions. There is no universal
+equivalence proof or authorization to ship these words.
+
+The [calibration](data/calibration.csv) uses smoke bodies throughout.
+In both that table and the [locked run](data/results.csv), `reps` in
+the raw file is the nominal repetition count. `actual_reps` and
+`ref_reps` in the tables count calls to the two-batch operation per
+pass. `extra` does a quarter more work. Its `ns` includes that extra
+work per nominal operation so the planted ratio is visible. Use
+`ns * ref_reps / actual_reps` for its time per executed operation.
+The raw files preserve the placement, pass, order, block and seed.
+The [linked extents](data/linked.csv) can include padding. Gale's
+consumer includes four bytes of padding in the first order.
+
+## Replaying the winning schedule after disclosure
+
+Use the same `kit` and `t` after `entries.sh` above. The two
+[direct](transfer/feed.lsrm) [transcriptions](transfer/fare.lsrm)
+are refusal tests. [The rebuild](transfer/rebuild.sh) checks both
+diagnostics and then assembles the inspector output from the
+[adjusted writer](transfer/adjust-feed.lsrm) and
+[adjusted consumer](transfer/adjust-fare.lsrm). It checks those
+words against each of four links. Generating a Lean input checks
+the requested words and locations. It leaves the proof obligations
+open.
+
+```sh
+bash transfer/rebuild.sh "$kit" "$t"
+for mode in adjust portable; do
+    python3 -B trial.py "$t/$mode" confirm
+    python3 -B results.py "$t/$mode/confirm.csv.gz" > "$t/$mode/results.csv"
+done
+```
+
+The same `elm` label now means either the adjusted private entry
+or the original portable K compiled through the ordinary native
+path. Each comparison includes all three original rival objects.
+The order, placements, seeds and repetition counts follow the same
+plan. Link addresses can change. Interpret ratios within a run.
+The replay author knew the winning implementation and the timing
+results. Neither replay counts as an independent success.
+
+The [portable run](data/portable/results.csv) passed timing controls.
+The [adjusted run](data/adjust/results.csv) failed three duplicate
+checks. The full [assessment](../../../llp/0046.048-frozen-trial-loop.rfc.md#replaying-the-arm64-design-in-k)
+retains those comparisons for diagnosis only.

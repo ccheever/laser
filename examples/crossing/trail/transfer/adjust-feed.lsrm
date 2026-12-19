@@ -1,0 +1,115 @@
+machine arm64 feed abi align 16:
+	clobber x0,x1,x3,x4,x6,x7,x9,x10,x11,x12,x14,x15,nzcv
+	entry:
+		mov w1,w1
+		mov w3,w3
+		mov w4,w4
+		mov w6,#1048576
+		cmp w3,w6
+		b.hi Lfeed_bad
+		cmp w4,w3
+		b.hi Lfeed_bad
+		mov w7,w1
+		add x9,x2,w4,uxtw #2
+		cbz w7,Lfeed_done
+		sub w6,w3,w4
+		cmp w6,w1
+		b.lo Lfeed_slow_start
+		mov w15,#1
+		lsr w14,w1,w15
+		and w15,w1,w15
+		cbz w14,Lfeed_fast_tail
+		cbz w4,Lfeed_fast_empty_a
+		ldr w10,[x9,#-4]
+	Lfeed_fast_a:
+		ldr w11,[x0],#4
+		cmp w11,w10
+		b.eq Lfeed_fast_pop_a
+	Lfeed_fast_append_a:
+		str w11,[x9],#4
+	Lfeed_fast_b:
+		ldr w10,[x0],#4
+		cmp w10,w11
+		b.eq Lfeed_fast_pop_b
+	Lfeed_fast_append_b:
+		str w10,[x9],#4
+		subs w14,w14,#1
+		b.ne Lfeed_fast_a
+		b Lfeed_fast_tail
+	Lfeed_fast_pop_a:
+		sub x9,x9,#4
+		cmp x9,x2
+		b.eq Lfeed_fast_empty_b
+		ldr w11,[x9,#-4]
+		b Lfeed_fast_b
+	Lfeed_fast_pop_b:
+		sub x9,x9,#4
+		subs w14,w14,#1
+		b.eq Lfeed_fast_tail
+		cmp x9,x2
+		b.eq Lfeed_fast_empty_a
+		ldr w10,[x9,#-4]
+		b Lfeed_fast_a
+	Lfeed_fast_empty_a:
+		ldr w11,[x0],#4
+		b Lfeed_fast_append_a
+	Lfeed_fast_empty_b:
+		ldr w10,[x0],#4
+		b Lfeed_fast_append_b
+	Lfeed_fast_tail:
+		mov w6,w1
+		cbz w15,Lfeed_pack
+		ldr w11,[x0]
+		cmp x9,x2
+		b.eq Lfeed_fast_tail_append
+		ldr w10,[x9,#-4]
+		cmp w11,w10
+		b.eq Lfeed_fast_tail_pop
+	Lfeed_fast_tail_append:
+		str w11,[x9],#4
+		b Lfeed_pack
+	Lfeed_fast_tail_pop:
+		sub x9,x9,#4
+		b Lfeed_pack
+	Lfeed_slow_start:
+		add x12,x2,w3,uxtw #2
+		cbz w4,Lfeed_empty
+		ldr w10,[x9,#-4]
+	Lfeed_loop:
+		ldr w11,[x0],#4
+		cmp w11,w10
+		b.eq Lfeed_pop
+	Lfeed_append:
+		cmp x9,x12
+		b.eq Lfeed_done
+		str w11,[x9],#4
+		mov w10,w11
+		subs w7,w7,#1
+		b.ne Lfeed_loop
+		b Lfeed_done
+	Lfeed_pop:
+		sub x9,x9,#4
+		subs w7,w7,#1
+		b.eq Lfeed_done
+		cmp x9,x2
+		b.eq Lfeed_empty
+		ldr w10,[x9,#-4]
+		b Lfeed_loop
+	Lfeed_empty:
+		ldr w11,[x0],#4
+		b Lfeed_append
+	Lfeed_done:
+		sub w6,w1,w7
+	Lfeed_pack:
+		sub x4,x9,x2
+		mov x10,#2
+		lsr x4,x4,x10
+		orr x6,x4,x6,lsl #32
+		str x6,[x5]
+		mov w0,#0
+		ret
+	Lfeed_bad:
+		mov x6,#-1
+		str x6,[x5]
+		mov w0,#0
+		ret

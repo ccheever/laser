@@ -76,6 +76,21 @@ theorem Same.follow (h : Same m s t) (code : fetch ws pc = some op)
     rw [h.offset o _ off]
     exact ⟨fun j b => (h.set a _).r j (by exact Bool.or_eq_true _ _ |>.mpr (.inr b)),
       fun j b => (h.set a _).w j (by exact Bool.or_eq_true _ _ |>.mpr (.inr b)),h.v,h.f,h.result⟩
+  -- @ref LLP 0049.017.010.003#share-the-edit-step-with-concrete-replay
+  case act action =>
+    cases action <;> try exact plain _ code ok step
+    case store d a o =>
+      by_cases eq : o.get s (s.r a) = e.output
+      · apply plain _ code ok
+        simpa only [Path.step,Path.change,ite_eq_left eq] using step
+      · simp only [Path.step,Path.change,ite_eq_right eq] at step
+        obtain ⟨empty,align,bound,rfl,rfl,rfl,_⟩ := step
+        simp only [reads,needs,Bool.and_eq_true] at ok
+        obtain ⟨⟨data,base⟩,off⟩ := ok
+        have addr := (congrArg (o.get t) (h.r _ base)).trans (h.offset o _ off)
+        have low : t.low d = s.low d := by simp [State.low,h.w d data]
+        rw [← low]
+        exact ⟨t,.storeAt code (h.result.trans empty) addr eq align bound .same,h⟩
   all_goals exact plain _ code ok step
 
 -- Check on the concrete state. Transport the entire ordered log,
@@ -116,6 +131,16 @@ end ArmBlock.Inputs
 namespace ArmBlock.Inputs
 open Laser.Portable
 
+-- @ref LLP 0049.017.010.003#share-the-edit-step-with-concrete-replay
+-- A complete wide publication must reserve both words, even if
+-- the edit and the final store would write identical values.
+def reserves (e : Env) (log : Writes) :=
+  decide (e.output%8 = 0 ∧ e.output+8 ≤ 18446744073709551616) &&
+  log.all (fun p => decide (p.1+4 ≤ e.output ∨ e.output+8 ≤ p.1))
+
+theorem reserves_iff {e log} : reserves e log = true ↔ Edit.SlotFor 8 e log := by
+  simp [reserves,Edit.SlotFor,List.all_eq_true,and_assoc]
+
 -- A wide result may be requested again in a specific full register
 -- at RET. Require it to be known even after the epilogue.
 def check (ws : Words) (m : Mask) (x reg : Nat) (log : Writes) (e : Env) (s : State) : Bool :=
@@ -129,8 +154,12 @@ def check (ws : Words) (m : Mask) (x reg : Nat) (log : Writes) (e : Env) (s : St
       replay ws Wide.exit exit (ws.length+1) k (Wide.publish env x) (pc+1)
         {t with result := some x} []
     | _ => false
-  e.output%8 == 0 && e.output+8 ≤ 18446744073709551616 &&
+  reserves e log &&
   replay ws Wide.publication publish (4*ws.length+1) m e 0 s []
+
+theorem resultSlot {ws m s x reg log e} (ok : check ws m x reg log e s = true) :
+    Edit.SlotFor 8 e log :=
+  reserves_iff.mp ((Bool.and_eq_true _ _).mp ok).1
 
 theorem execute {ws m s t x reg log e} (h : Same m s t) (ok : check ws m x reg log e s = true) :
     ∃ pc v, Edit.Runs ws e 0 t log pc v ∧ Wide.End ws (Edit.replay e log) pc v x

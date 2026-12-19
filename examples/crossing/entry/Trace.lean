@@ -8,42 +8,18 @@ open Laser.Portable
 -- the contents of memory after a store.
 abbrev Test := Env → Nat → State → Writes → Bool
 
-def plain (e : Env) (pc : Nat) (s : State) (go : Test) (op : Op) : Bool :=
-  match next e pc s op with
-    | none => false
-    | some (k,t) => go e k t []
+-- @ref LLP 0049.017.010.003#share-the-edit-step-with-concrete-replay
+-- Executable replay decides the symbolic step itself. A successful
+-- continuation therefore sees exactly the same successor and log.
+def step (e : Env) (pc : Nat) (s : State) (go : Test) (op : Op) : Bool :=
+  decide (Path.step e pc s (fun m k t w => go m k t w = true) op)
 
-def step (e : Env) (pc : Nat) (s : State) (go : Test) : Op → Bool
-  | .pairStore d b a off =>
-    let p := off.get s (s.r a)
-    let w := Edit.pair p (s.v d) (s.v b)
-    decide (s.result = none ∧ p%4 = 0 ∧ p+32 ≤ 18446744073709551616) &&
-      go (Edit.replay e w) (pc+1) s w
-  | .pairStoreW d b a off =>
-    let p := off.get s (s.r a)
-    let w := Edit.pairW p (s.r d) (s.r b)
-    decide (s.result = none ∧ p%4 = 0 ∧ p+8 ≤ 18446744073709551616) &&
-      go (Edit.replay e w) (pc+1) s w
-  | .storePost d a off =>
-    let w := [(s.r a,s.low d)]
-    decide (s.result = none ∧ s.r a%4 = 0 ∧ s.r a+4 ≤ 18446744073709551616) &&
-      go (Edit.replay e w) (pc+1) (s.set a (off.get s (s.r a))) w
-  | op => plain e pc s go op
+theorem step_iff {e pc s go op} :
+    step e pc s go op = true ↔ Path.step e pc s (fun m k t w => go m k t w = true) op :=
+  decide_eq_true_iff
 
 theorem implies {e pc s go op} (h : step e pc s go op = true) :
-    Path.step e pc s (fun m k t w => go m k t w = true) op := by
-  have other (o : Op) :
-      plain e pc s go o = true →
-        Path.ordinary e pc s (fun m k t w => go m k t w = true) o := by
-    unfold Path.ordinary plain
-    cases next e pc s o with
-    | none => intro bad; contradiction
-    | some st => cases st; exact id
-  cases op with
-  | pairStore | pairStoreW | storePost =>
-    simp only [step,Bool.and_eq_true,decide_eq_true_eq] at h
-    exact ⟨h.1.1,h.1.2.1,h.1.2.2,h.2⟩
-  | _ => simp only [step,Path.step] at h ⊢; exact other _ h
+    Path.step e pc s (fun m k t w => go m k t w = true) op := step_iff.mp h
 
 -- @ref LLP 0049.019.005#find-proof-locations-by-name
 -- A cut can be a label, a return or a publication. A missing
@@ -75,11 +51,15 @@ theorem pin {e pc s op go} (h : Path.step e pc s go op) :
     · contradiction
     · rename_i k t tr
       exact ⟨k,t,[],⟨rfl,rfl,rfl,rfl⟩,ok⟩
-  cases op with
-  | pairStore | pairStoreW | storePost =>
+  unfold Path.step at *
+  cases choice : Path.change e s op with
+  | none =>
+    rw [choice] at h
+    exact plainStep _ h
+  | some z =>
+    rw [choice] at h
     obtain ⟨empty,align,bound,go⟩ := h
     exact ⟨_,_,_,⟨empty,align,bound,rfl,rfl,rfl,rfl⟩,go⟩
-  | _ => simp only [Path.step] at h ⊢; exact plainStep _ h
 
 inductive First (ws : Words) (stop : Cut) :
     Bool → Env → Nat → State → Writes → Nat → State → Prop where
@@ -158,7 +138,8 @@ theorem First.split {ws stop ready e pc s w j u ops t}
       | more f _ step tail =>
         rw [code.1] at f
         cases f
-        simp only [Path.step,Path.ordinary,next,ex,Option.map_some,target] at step
+        have move : next e pc s (.act a) = some (pc+1,v) := by rw [next,ex]; rfl
+        simp only [Path.step,Path.noChange move,Path.ordinary,move,target] at step
         obtain ⟨rfl,rfl,rfl,_⟩ := step
         rw [List.length_cons,show pc+(rest.length+1) = pc+1+rest.length by omega]
         exact ih tail code.2 run outside.2

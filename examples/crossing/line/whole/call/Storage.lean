@@ -63,13 +63,7 @@ theorem edits (c : Case) : ∀ p v, (p,v) ∈ logFor c → area c p := by
 
 -- @ref LLP 0050.001.008#one-contract-across-store-schedules
 theorem separateResult (c : Case) : ArmBlock.Edit.SlotFor 8 (start (input c) 10000) (logFor c) := by
-  have fits : Wide.inside 8192 (data c).cap (logFor c) = true := by cases c <;> decide +kernel
-  have cap : 8192 + 4*(data c).cap ≤ 10000 := by cases c <;> decide +kernel
-  refine ⟨show 10000%8 = 0 by decide,show 10000+8 ≤ 18446744073709551616 by decide,?_⟩
-  intro p x inside
-  have h := of_decide_eq_true (List.all_eq_true.mp fits (p,x) inside)
-  change 8192 ≤ p ∧ p%4 = 0 ∧ p+4 ≤ 8192+4*(data c).cap at h
-  exact .inl (Nat.le_trans h.2.2 cap)
+  exact Inputs.resultSlot (simulated c)
 
 theorem searchArea {c q p x} (h : (restrict (view c q)).read p = some x) :
     area c p ∧ (view c q).env.read p = some x := by

@@ -1,0 +1,29 @@
+machine arm64 fare abi align 32:
+  clobber x0, x2, x4, x5, x6, x7, nzcv
+  entry:
+    cmp w1, #256, lsl #12
+    b.hi invalid
+    cmp w2, w1
+    b.hi invalid
+    mov w2, w2
+    mov w4, #0
+    mov w5, #0
+  test:
+    cmp w4, w2
+    b.hs done
+    ldr w6, [x0,x4,lsl #2]
+    mov w7, #255
+    and w6, w6, w7
+    add w5, w5, w6
+    add w5, w5, #1
+    add w4, w4, #1
+    b test
+  done:
+    str w5, [x3]
+    mov w0, #0
+    ret
+  invalid:
+    mov w5, #-1
+    str w5, [x3]
+    mov w0, #0
+    ret

@@ -1,0 +1,62 @@
+machine arm64 fare abi align 16:
+	clobber x0,x1,x2,x4,x5,v0,v4,v5,v6,v7,v16,nzcv
+	entry:
+		mov w1,w1
+		mov w2,w2
+		mov w4,#1048576
+		cmp w1,w4
+		b.hi Lfare_bad
+		cmp w2,w1
+		b.hi Lfare_bad
+		mov w4,w2
+		cbz w2,Lfare_done
+		cmp w2,#4
+		b.lo Lfare_scalar
+		movi v0.4s,#0
+		movi v4.4s,#255
+		cmp w2,#16
+		b.lo Lfare_four
+	Lfare_vec:
+		ldp q5,q6,[x0]
+		ldp q7,q16,[x0,#32]
+		and v5.16b,v5.16b,v4.16b
+		and v6.16b,v6.16b,v4.16b
+		and v7.16b,v7.16b,v4.16b
+		and v16.16b,v16.16b,v4.16b
+		add v5.4s,v5.4s,v6.4s
+		add v7.4s,v7.4s,v16.4s
+		add v5.4s,v5.4s,v7.4s
+		add v0.4s,v0.4s,v5.4s
+		add x0,x0,#64
+		sub w2,w2,#16
+		cmp w2,#16
+		b.hs Lfare_vec
+		cmp w2,#4
+		b.lo Lfare_reduce
+	Lfare_four:
+		ldr q5,[x0],#16
+		and v5.16b,v5.16b,v4.16b
+		add v0.4s,v0.4s,v5.4s
+		sub w2,w2,#4
+		cmp w2,#4
+		b.hs Lfare_four
+	Lfare_reduce:
+		addv s0,v0.4s
+		fmov w5,s0
+		add w4,w4,w5
+		cbz w2,Lfare_done
+	Lfare_scalar:
+		ldr w5,[x0],#4
+		and w5,w5,#255
+		add w4,w4,w5
+		subs w2,w2,#1
+		b.ne Lfare_scalar
+	Lfare_done:
+		str w4,[x3]
+		mov w0,#0
+		ret
+	Lfare_bad:
+		mov w4,#-1
+		str w4,[x3]
+		mov w0,#0
+		ret

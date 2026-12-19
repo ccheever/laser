@@ -1,0 +1,33 @@
+// Forward layout, identity encoding. No cache or retained storage.
+@export_abi
+pub fn feed(edges: Slice[u32], edit trail: Slice[u32], used: u32) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if trail.len>1048576 or used>trail.len: return 18446744073709551615
+  var n=used
+  var i:u32=0
+  while i<edges.len:
+    invariant i<=edges.len
+    invariant n<=trail.len
+    let x=edges[i]
+    var remove:u32=0
+    if n!=0:
+      if trail[n-1]==x: remove=1
+    if remove!=0:
+      n-=1
+    else:
+      if n==trail.len: break
+      trail[n]=x
+      n+=1
+    i+=1
+  return (as_u64(i)<<32)|as_u64(n)
+
+@export_abi
+pub fn fare(trail: Slice[u32], used: u32) -> u32:
+  facets no_gc, fuel
+  certify no_alloc
+  if trail.len>1048576 or used>trail.len: return 4294967295
+  var total:u32=0
+  for i in 0..<used:
+    total+=1+(trail[i]&255)
+  return total

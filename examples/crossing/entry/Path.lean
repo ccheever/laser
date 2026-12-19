@@ -38,24 +38,55 @@ def ordinary (e : Env) (pc : Nat) (s : State) (go : Env → Nat → State → Wr
   | none => False
   | some (k,t) => go e k t []
 
-def step (e : Env) (pc : Nat) (s : State) (go : Env → Nat → State → Writes → Prop) :
-    Op → Prop
+-- @ref LLP 0049.017.010.003#share-the-edit-step-with-concrete-replay
+-- Absence means use the ordinary step. An invalid edit is still
+-- classified as an edit. It cannot fall back to ordinary execution.
+structure Change where
+  addr : Nat
+  bytes : Nat
+  state : State
+  log : Writes
+
+def change (e : Env) (s : State) : Op → Option Change
   | .pairStore d b a off =>
     let p := off.get s (s.r a)
-    let w := Edit.pair p (s.v d) (s.v b)
-    s.result = none ∧ p%4 = 0 ∧ p+32 ≤ 18446744073709551616 ∧
-      go (Edit.replay e w) (pc+1) s w
-  -- @ref LLP 0049.019.005#reuse-facts-through-memory-edits
+    some ⟨p,32,s,Edit.pair p (s.v d) (s.v b)⟩
   | .pairStoreW d b a off =>
     let p := off.get s (s.r a)
-    let w := Edit.pairW p (s.r d) (s.r b)
-    s.result = none ∧ p%4 = 0 ∧ p+8 ≤ 18446744073709551616 ∧
-      go (Edit.replay e w) (pc+1) s w
+    some ⟨p,8,s,Edit.pairW p (s.r d) (s.r b)⟩
   | .storePost d a off =>
-    let w := [(s.r a,s.low d)]
-    s.result = none ∧ s.r a%4 = 0 ∧ s.r a+4 ≤ 18446744073709551616 ∧
-      go (Edit.replay e w) (pc+1) (s.set a (off.get s (s.r a))) w
-  | op => ordinary e pc s go op
+    some ⟨s.r a,4,s.set a (off.get s (s.r a)),[(s.r a,s.low d)]⟩
+  | .act (.store d a off) =>
+    let p := off.get s (s.r a)
+    if p = e.output then none else some ⟨p,4,s,[(p,s.low d)]⟩
+  | _ => none
+
+def step (e : Env) (pc : Nat) (s : State) (go : Env → Nat → State → Writes → Prop)
+    (op : Op) : Prop :=
+  match change e s op with
+  | none => ordinary e pc s go op
+  | some z =>
+    s.result = none ∧ z.addr%4 = 0 ∧ z.addr+z.bytes ≤ 18446744073709551616 ∧
+      go (Edit.replay e z.log) (pc+1) z.state z.log
+
+instance stepDec (e pc s op) (go : Env → Nat → State → Writes → Prop)
+    [∀ m j t v, Decidable (go m j t v)] : Decidable (step e pc s go op) := by
+  unfold step
+  split
+  · unfold ordinary
+    split <;> infer_instance
+  · infer_instance
+
+theorem noChange {e pc s op k t} (move : next e pc s op = some (k,t)) :
+    change e s op = none := by
+  cases op <;> first | rfl | contradiction | skip
+  case act a =>
+    cases a <;> try rfl
+    case store d a off =>
+      by_cases h : off.get s (s.r a) = e.output
+      · simp [change,h]
+      · simp [next,exec,guard,h] at move
+        contradiction
 
 def wp (ops : Code) (cuts : List Nat) (post : Post) :
     Nat → Bool → Env → Nat → State → Writes → Prop
@@ -94,7 +125,40 @@ theorem consume {ws e pc s op go}
     obtain ⟨empty,align,bound,go⟩ := h
     exact ⟨pc+1,s.set a (off.get s (s.r a)),[(s.r a,s.low d)],
       .storePost f empty align bound .same,go⟩
+  | act action =>
+    cases action <;> try exact pureStep _ f h
+    case store d a off =>
+      by_cases eq : off.get s (s.r a) = e.output
+      · apply pureStep _ f
+        simpa only [step,change,ite_eq_left eq] using h
+      · simp only [step,change,ite_eq_right eq] at h
+        obtain ⟨empty,align,bound,go⟩ := h
+        exact ⟨_,_,_,.storeAt f empty rfl eq align bound .same,go⟩
   | _ => exact pureStep _ f h
+
+-- An accepted run has either stopped or exposes its actual first
+-- transition and the remaining execution. This guards against both
+-- path checkers agreeing on an incomplete list of edit instructions.
+theorem covers {ws e pc s w k t} (run : Edit.Runs ws e pc s w k t) :
+    (pc = k ∧ s = t ∧ w = []) ∨
+    ∃ op, fetch ws pc = some op ∧ step e pc s (fun m j u v =>
+      ∃ tail, w = v++tail ∧ Edit.Runs ws m j u tail k t) op := by
+  cases run with
+  | same => exact .inl ⟨rfl,rfl,rfl⟩
+  | plain f move rest =>
+    refine .inr ⟨_,f,?_⟩
+    rw [step,noChange move]
+    simp only [ordinary,move]
+    exact ⟨_,rfl,rest⟩
+  | store f empty addr align bound rest | storeW f empty addr align bound rest =>
+    subst_vars
+    exact .inr ⟨_,f,empty,align,bound,_,rfl,rest⟩
+  | storePost f empty align bound rest =>
+    exact .inr ⟨_,f,empty,align,bound,_,rfl,rest⟩
+  | storeAt f empty addr away align bound rest =>
+    refine .inr ⟨_,f,?_⟩
+    simp only [step,change,addr,ite_eq_right away]
+    exact ⟨empty,align,bound,_,rfl,rest⟩
 
 theorem sound {ws cuts post fuel entered e pc s acc}
     (h : wp (decodeAll ws) cuts post fuel entered e pc s acc) :
@@ -181,6 +245,6 @@ macro "linked_path" : tactic => `(tactic| (
   conv in List.length _ => cbv))
 
 macro "run_path" : tactic => `(tactic|
-  simp [wp,step,ordinary,next,exec,Operand.get,State.low,State.set,State.vec,
+  simp [wp,step,change,ordinary,next,exec,Operand.get,State.low,State.set,State.vec,
     State.flags,clip,Option.join,guard,Edit.replay,Edit.pair,Edit.pairW, *])
 end ArmBlock.Path

@@ -198,6 +198,8 @@ fn linked_caller_both_directions() {
             assert!(log.contains("8238 comparisons passed"), "{log}");
         }
     }
+    // @ref LLP 0049.017.010.003#share-the-edit-step-with-concrete-replay
+    compile(&t, "StoreTests", include_str!("../../../entry/StoreTests.lean"));
 }
 
 // Reverse the spilled words, move them up, save packed into x10
