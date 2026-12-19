@@ -34,7 +34,10 @@ definition a running program uses.
 
 For a full counted range see [selected loops](loops/README.md).
 That path adds an explicit `iterate` header, scaled indexed
-word accesses, split sums and unsigned guards for grouped visits. The following acyclic rules apply without it.
+word accesses, split sums and unsigned guards for grouped visits.
+[Counted selects](loops/README.md#schedule-loads-before-pure-choices)
+can also carry a conditional value through later arithmetic and
+ordered stores. The following acyclic rules apply without `iterate`.
 
 The K source contains one public `@export_abi` function with
 `facets no_gc` and `certify no_alloc`. Use u32 locals, assignments,

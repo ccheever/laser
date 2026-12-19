@@ -15,6 +15,7 @@ inductive E where
   | sample (index : Nat)
   | clip (v : E)
   | calc (op : MathOp) (a b : E)
+  | choose (test yes no : E)
   deriving DecidableEq
 
 inductive Trace where
@@ -50,6 +51,8 @@ def E.eval (args samples : Inputs) : E → Word
   | .arg n => args n
   | .sample n => samples n
   | .lit n => BitVec.ofNat 32 n
+  | .choose v y z =>
+    if v.eval args samples = 0 then y.eval args samples else z.eval args samples
   | .calc op x y =>
     operate op (x.eval args samples) (y.eval args samples)
 
@@ -78,12 +81,15 @@ def E.wide (regs : Wide) (samples : Inputs) : E → BitVec 64
   | .arg n => regs n
   | .sample n => (samples n).setWidth 64
   | .lit n => BitVec.ofNat 64 n
+  | .choose v y z =>
+    if (v.wide regs samples).setWidth 32 = 0 then y.wide regs samples else z.wide regs samples
   | .calc op x y => operate op (x.wide regs samples) (y.wide regs samples)
 
 -- @ref LLP 0049.019.002#experiment — retain every W write until the
 -- proof that dropping truncation nodes preserves all low observations.
 def E.erase : E → E
   | .clip x => x.erase
+  | .choose v y z => .choose v.erase y.erase z.erase
   | .calc op x y => .calc op x.erase y.erase
   | v => v
 
@@ -100,6 +106,9 @@ theorem E.narrow (e : E) (regs : Wide) (samples : Inputs) :
   | sample => simp [wide, erase, eval, BitVec.setWidth_setWidth_of_le]
   | clip x ih => simp [wide, erase, ih]
   | lit => simp [wide, erase, eval]
+  | choose v y z hv hy hz =>
+    rw [wide, erase, eval, hv]
+    split <;> assumption
   | «calc» op x y ih jh => rw [wide, projection, ih, jh, erase, eval]
 
 def Trace.runWide (regs : Wide) (mem : Memory) (samples : Inputs) (n : Nat) :
@@ -292,11 +301,12 @@ theorem compareLow (a b : E) (r : Wide) (s : Inputs) :
 def selectSource (env : Env) (n : Nat) : Option E :=
   if n = 31 then some (.lit 0) else datum env n
 
--- One physical successor. Only the first user of this definition
--- splits the symbolic continuation. Both data operands must exist.
+-- @ref LLP 0049.017.012.000#pure-conditional-values
+-- Both sources are resolved before the W write. In value mode keep the
+-- captured difference, dropping the right to consume an unsigned guard.
 def Decision.apply {α : Type} (op : Decision) (writes : List Nat)
     (regs : Env) (flag : Zero) (fork : E → α → α → α)
-    (next : Env → Zero → Option α) : Option α := do
+    (next : Env → Zero → Option α) (values := false) : Option α := do
   match op with
   | .compare a imm b =>
     guard (writes.contains 64)
@@ -312,7 +322,11 @@ def Decision.apply {α : Type} (op : Decision) (writes : List Nat)
     match flag with
     | .unset => none
     | .known z => put z
-    | .pending v _ => return fork v (← put true) (← put false)
+    | .pending v _ =>
+      if values then
+        let result := if eq then E.choose v lhs rhs else E.choose v rhs lhs
+        next ((d, .data (.clip result)) :: regs) (.pending v none)
+      else return fork v (← put true) (← put false)
 
 def decodeDecision (w : Nat) : Option Decision := do
   let d := w % 32

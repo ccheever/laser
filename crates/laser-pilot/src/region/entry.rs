@@ -9,6 +9,7 @@ pub use iterate::Iteration;
 
 pub struct Entry {
     pub iteration: Option<Iteration>,
+    pub split_fits: bool,
     pub name: String,
     pub align: u32,
     pub clobber: Vec<usize>,
@@ -318,7 +319,7 @@ impl Step {
 
 // Mirror the Lean walk. A completed suffix costs its full length on
 // every revisit. Only a return to the active path constitutes a cycle.
-fn check_paths(rows: &[expand::Line], graph: &[Step], cut: Option<usize>) -> Result<()> {
+fn check_paths(rows: &[expand::Line], graph: &[Step], cut: Option<usize>) -> Result<bool> {
     let mut seen = vec![false; graph.len()];
     let mut active = vec![false; graph.len()];
     // @ref LLP 0049.017.012.000#width-and-reachability
@@ -329,11 +330,15 @@ fn check_paths(rows: &[expand::Line], graph: &[Step], cut: Option<usize>) -> Res
         if pc >= graph.len() {
             return Err("iteration label past last instruction".into());
         }
-        pending.push((pc, false, decision::State::Missing));
+        pending.push((pc, false, decision::State::Missing, 1usize));
     }
-    pending.push((0, false, decision::State::Missing));
+    pending.push((0, false, decision::State::Missing, 1usize));
     let mut budget = 1024usize;
-    while let Some((pc, leaving, flags)) = pending.pop() {
+    // @ref LLP 0049.017.012.000#pure-conditional-values
+    // Both arms of a select have the same physical successors and flag
+    // lifetime. Accumulate their old cost without cloning the walk.
+    let mut split = Some(budget);
+    while let Some((pc, leaving, flags, weight)) = pending.pop() {
         if leaving {
             active[pc] = false;
             continue;
@@ -347,12 +352,13 @@ fn check_paths(rows: &[expand::Line], graph: &[Step], cut: Option<usize>) -> Res
         budget = budget
             .checked_sub(1)
             .ok_or("entry exceeds 1024 path steps")?;
+        split = split.and_then(|left| left.checked_sub(weight));
+        if cut.is_none() && split.is_none() {
+            return Err("entry exceeds 1024 path steps".into());
+        }
         seen[pc] = true;
         active[pc] = true;
-        pending.push((pc, true, flags));
-        // @ref LLP 0049.017.012.000#selecting-values-across-decisions
-        // A first select repeats the suffix for each symbolic outcome.
-        // It never introduces an extra physical predecessor.
+        pending.push((pc, true, flags, weight));
         let step = &graph[pc];
         let (flags, copies) = flags.enter(&rows[pc], step.flags)?;
         for (ordinal, &to) in step.successors().iter().enumerate().rev() {
@@ -363,16 +369,14 @@ fn check_paths(rows: &[expand::Line], graph: &[Step], cut: Option<usize>) -> Res
             if cut == Some(to) {
                 seen[to] = true;
             } else {
-                for _ in 0..copies {
-                    pending.push((to, false, next));
-                }
+                pending.push((to, false, next, weight.saturating_mul(copies)));
             }
         }
     }
     if let Some(pc) = seen.iter().position(|&s| !s) {
         return Err(rows[pc].error("unreachable instruction"));
     }
-    Ok(())
+    Ok(split.is_some())
 }
 
 impl Entry {
@@ -550,10 +554,11 @@ impl Entry {
             });
         }
         helpers.finish()?;
-        check_paths(rows, &graph, body.iteration.as_ref().map(|it| it.pc))?;
+        let split_fits = check_paths(rows, &graph, body.iteration.as_ref().map(|it| it.pc))?;
         expand::check_results(rows, graph.iter().map(|s| (s.writes, s.successors())))?;
         Ok(Self {
             iteration: body.iteration.clone(),
+            split_fits,
             name: name.to_string(),
             align: *align,
             clobber,

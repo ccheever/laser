@@ -292,7 +292,8 @@ pub(super) fn program(v: &BoundModule<'_>, entry: &Entry) -> Result<String> {
         return Err("entry ABI exceeds x0..x7 with output".into());
     }
     if let Some(cut) = &entry.iteration {
-        return range(f, cut, &args, &roots, slots - 1);
+        let range = range(f, cut, &args, &roots, slots - 1)?;
+        return Ok(format!("{range}def allowSplit := {}\n", entry.split_fits));
     }
     let body = stmts(&f.body, &mut 256, None)?;
     Ok(format!(

@@ -29,6 +29,9 @@ theorem no_samples (x : E) (h : earlier 0 x) (a s : Inputs) :
   | «calc» op x y ih jh =>
     simp only [earlier, Bool.and_eq_true] at h
     rw [E.eval, E.eval, ih h.1, jh h.2]
+  | choose t y z ht hy hz =>
+    simp only [earlier, Bool.and_eq_true] at h
+    rw [E.eval, E.eval, ht h.1.1, hy h.1.2, hz h.2]
   | clip x ih => exact ih h
   | _ => rfl
 

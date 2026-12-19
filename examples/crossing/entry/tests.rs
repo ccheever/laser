@@ -902,7 +902,7 @@ fn counted_selection() {
         let msg = select(&t, &changed, "refused", &[], false);
         assert!(msg.contains(expected), "{a} -> {b}: {msg}");
     };
-    let refused = "validate = some true\nis false";
+    let refused = "counted comparison refused";
     for (a, b, why) in [
         ("index w3", "index w1", "overlap"),
         ("pos=w5", "speed=w5", "repeated"),
@@ -1025,19 +1025,19 @@ end Laser.Entry
         (",nzcv", "", "explicit nzcv"),
         ("sets nzcv", "clobber nzcv", "live nzcv"),
         ("wzr,w6,eq", "wzr,w6,lo", "expected cmp"),
-        ("wzr,w6,eq", "wzr,w6,ne", "validate = some true\nis false"),
-        ("wzr,w6,eq", "w7,w6,eq", "validate = some true\nis false"),
-        ("wzr,w6,eq", "w0,w6,eq", "validate = some true\nis false"),
+        ("wzr,w6,eq", "wzr,w6,ne", "counted comparison refused"),
+        ("wzr,w6,eq", "w7,w6,eq", "counted comparison refused"),
+        ("wzr,w6,eq", "w0,w6,eq", "counted comparison refused"),
         (
             "csel w6",
             "cmp w4,#0\n\t\tcsel w6",
-            "validate = some true\nis false",
+            "counted comparison refused",
         ),
         (
             // Same output for every input, one extra read.
             "test(item: w6)",
             "fetch(src: x0,at: w4,out dst: w6)\n\t\ttest(item: w6)",
-            "validate = some true\nis false",
+            "counted comparison refused",
         ),
     ] {
         let changed = choose.replacen(old, new, 1);
@@ -1069,7 +1069,7 @@ end Laser.Entry
     let hold = include_str!("loops/hold.lsrm");
     select(&t, hold, "hold", &[], true);
     let bad = hold.replace("w2,w6,eq", "w2,w6,ne");
-    assert!(select(&t, &bad, "bad", &[], false).contains("validate = some true\nis false"));
+    assert!(select(&t, &bad, "bad", &[], false).contains("counted comparison refused"));
 }
 
 #[path = "loops/group_tests.rs"]

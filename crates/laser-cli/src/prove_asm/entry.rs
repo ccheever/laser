@@ -131,8 +131,8 @@ pub(super) fn build(
         .transpose()?
         .unwrap_or_else(|| "null".into());
     // @ref LLP 0049.017.012.000#width-and-reachability — the two
-    // replays share the width and ordering laws. Preserve the old bytes
-    // for acyclic procedures, including their exact selection identity.
+    // replays share the width and ordering laws. Acyclic procedures
+    // continue using the original control-splitting decision rule.
     let (model, kind, common, check) = if entry.iteration.is_some() {
         ("counted-u32-trace", "Code", concat!(
             include_str!("entry/order.lean"), "\n",
@@ -141,6 +141,7 @@ pub(super) fn build(
             include_str!("entry/iterate.lean"),
             include_str!("entry/sum.lean"),
             include_str!("entry/cursor.lean"),
+            include_str!("entry/choice.lean"),
             include_str!("entry/group.lean")
         ), include_str!("entry/loopcheck.lean.in"))
     } else {
@@ -149,8 +150,13 @@ pub(super) fn build(
             include_str!("entry/check.lean.in")
         ))
     };
+    let prelude = if entry.iteration.is_some() {
+        "import Lean.Elab.Tactic.Basic\n"
+    } else {
+        ""
+    };
     let proof = format!(
-        "{}\n{common}{}def words : List Nat := {:?}\ndef clobbers : List Nat := {:?}\ndef authored : List {kind} := [{}]\n{check}",
+        "{prelude}{}\n{common}{}def words : List Nat := {:?}\ndef clobbers : List Nat := {:?}\ndef authored : List {kind} := [{}]\n{check}",
         include_str!("entry/model.lean"),
         program,
         entry.words,

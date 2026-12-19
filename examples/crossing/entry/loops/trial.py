@@ -30,9 +30,12 @@ entries = {
     "pairs": ("score", "pairs", "pairs_"),
     "split": ("score", "split", "split_"),
     "four": ("score", "four", "four_"),
+    "batch": ("score", "batch", "batch_"),
+    "lanes": ("score", "lanes", "lanes_"),
     "turn": ("integrate", "turn", "turn_"),
     "stride": ("integrate", "stride", "stride_"),
     "changes": ("changes", "changes", "laser_"),
+    "filters": ("filters", "filters", "laser_"),
     "hold": ("hold", "hold", "laser_"),
 }
 image = out / "client"
@@ -46,7 +49,7 @@ def select(name, linked=False, wrong=False):
     source, machine, prefix = entries[name]
     if wrong:
         machine = {"choose": "total", "four": "split", "turn": "stride",
-                   "rotated": "integrate"}[name]
+                   "batch": "four", "rotated": "integrate"}[name]
     dest = out / (("wrong-" if wrong else "linked-" if linked else "") + name)
     k = here / (source + ".lsrk")
     code = here / (machine + ".lsrm")
@@ -137,7 +140,8 @@ select("rotated", True, True)
 select("choose", True, True)
 select("turn", True, True)
 select("four", True, True)
-for selected in ["choose", "total", "weight", "two", "pairs", "split", "four"]:
+select("batch", True, True)
+for selected in ["choose", "total", "weight", "two", "pairs", "split", "four", "batch", "lanes"]:
     for writer in ["direct", "rotated", "stride", "turn"]:
         replay(writer + "-" + selected, pair(writer, selected))
 replay("direct-chain", pair("direct"))

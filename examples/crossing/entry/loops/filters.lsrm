@@ -1,0 +1,30 @@
+machine arm64 filters abi align 64:
+	clobber x0,x1,x2,x4,x5,x6,x7,nzcv
+	iterate visit index w4 remaining w1 carry running=w2,reading=w6
+	inline fn fold(stores src:x,i:w,edit acc:w,out item:w,out term:w):
+		clobber nzcv
+		ldr item,[src,i,uxtw #2]
+		eor term,item,i
+		cmp item,#0
+		csel term,wzr,term,eq
+		orr acc,acc,term
+		str acc,[src,i,uxtw #2]
+	entry:
+		mov w4,#0
+		mov w6,#0
+		b visit
+	pair:
+		add w5,w4,#1
+		fold(stores src: x0,i: w4,edit acc: w2,out item: w6,out term: w7)
+		fold(stores src: x0,i: w5,edit acc: w2,out item: w6,out term: w7)
+		add w4,w4,#2
+		sub w1,w1,#2
+	visit:
+		cmp w1,#2
+		b.hs pair
+		cbz w1,done
+		fold(stores src: x0,i: w4,edit acc: w2,out item: w6,out term: w7)
+	done:
+		str w2,[x3]
+		mov w0,#0
+		ret

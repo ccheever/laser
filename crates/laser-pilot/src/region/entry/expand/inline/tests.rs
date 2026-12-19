@@ -964,3 +964,30 @@ fn nzcv_only_the_first_consumer_duplicates_the_continuation() {
         ret";
     refused(cut, "requires live nzcv");
 }
+
+#[test]
+fn split_replay_charges_the_whole_continuation() {
+    // @ref LLP 0049.017.012.000#pure-conditional-values
+    // Two setup instructions, 2 * (1 + ... + 128) at the compares
+    // and selects, then 256 copies of two final instructions.
+    let entry = |prefix: usize, pairs: usize, counted: bool| {
+        let mut code = String::from("machine arm64 f abi align 32:\n    clobber x0,nzcv\n");
+        if counted {
+            code.push_str("    iterate visit index w1 remaining w2\n");
+        }
+        code.push_str("    entry:\n");
+        code.push_str(&"        mov w0,#0\n".repeat(prefix));
+        if counted {
+            code.push_str("    visit:\n");
+        }
+        code.push_str(&"        cmp w0,#0\n        csel w0,w0,wzr,eq\n".repeat(pairs));
+        code.push_str("        mov w0,#0\n        ret");
+        code
+    };
+    for counted in [true, false] {
+        assert!(Entry::parse(&entry(2, 8, counted)).unwrap().split_fits);
+    }
+    refused(&entry(3, 8, false), "1024 path steps");
+    assert!(!Entry::parse(&entry(3, 8, true)).unwrap().split_fits);
+    assert!(!Entry::parse(&entry(3, 120, true)).unwrap().split_fits);
+}

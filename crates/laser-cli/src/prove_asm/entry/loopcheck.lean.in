@@ -1,18 +1,49 @@
 def source := counted params program cut
-def actual := (decodeAll words).bind (cycleFor params program.root cut clobbers)
 def lengthSlot := (viewFor params program.root).map (fun v => v.base+1)
 
-def validate : Option Bool := do
+-- @ref LLP 0049.017.012.000#pure-conditional-values
+def actualFor (values : Bool) :=
+  (decodeAll words).bind (cycleFor values params program.root cut clobbers)
+
+def preflight (p : Counted) (c : Cycle) :=
+  p.initial.all Group.small && Group.small p.result && Group.bounded p.body &&
+    Group.bounded c.enter && Group.bounded c.header
+
+def checkFor (values : Bool) : Option Bool := do
   let p ← source
-  let c ← actual
+  let c ← actualFor values
   let l ← lengthSlot
-  -- Keep the existing one-step proof for direct carries. Its expression
-  -- equality need not pay the expansion budget of symbolic grouping.
-  return (cut.carried.all (fun pair => pair.2.length == 1) && follows p c l) ||
-    Group.validates p c l (Group.sums 2 cut.carried)
+  let q := Group.sums 2 cut.carried
+  return if values then preflight p c && Group.validates (Group.compact p) c l q else
+    (cut.carried.all (fun pair => pair.2.length == 1) && follows p c l) ||
+      (preflight p c && Group.validates p c l q)
+
+def hasSelect := authored.any fun
+  | .basic (.decision (.select ..)) => true
+  | _ => false
+
+def plan := selectReplay allowSplit hasSelect checkFor
+def byValue := plan.1
+def validate := plan.2
+def actual := actualFor byValue
 
 theorem checked : decodeAll words = some authored ∧ validate = some true := by
-  constructor <;> decide +kernel
+  constructor
+  · decide +kernel
+  · -- A failed kernel conversion can be much costlier than the
+    -- comparison itself. The evaluator may refuse early. Its verdict
+    -- is never a proof and cannot bypass the kernel decision below.
+    run_tac do
+      let (values, verdict) := plan
+      if verdict != some true then
+        if !allowSplit then
+          throwError "counted comparison refused the value proof. Split replay exceeds 1024 path steps"
+        if verdict.isNone then
+          throwError "counted comparison refused undefined operands, guards or source bindings"
+        if hasSelect && !values then
+          throwError "counted comparison refused both the value and split proofs"
+        throwError "counted comparison refused the effects, progress, expression budget or result"
+    decide +kernel
 
 def sourceRun (r : Wide) (m : Cells) : Option Answer := do
   (← source).run (← lengthSlot) (low r) m
@@ -24,15 +55,23 @@ theorem equivalent (r : Wide) (high : Nat → Inputs) (m : Cells) :
     (∃ c, actual = some c ∧ c.enter.fullStatus ∧ c.header.fullStatus) ∧
     Together (low r (lengthSlot.getD 0)).toNat (sourceRun r m) (machineRun r high m) := by
   obtain ⟨decoded, valid⟩ := checked
-  unfold validate at valid
+  have selected : validate = checkFor byValue := selectedReplay allowSplit hasSelect checkFor
+  rw [selected] at valid
+  unfold checkFor at valid
   simp only [Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq] at valid
   obtain ⟨p,hp,c,hc,l,hl,ok⟩ := valid
+  change actual = some c at hc
   have proof : c.enter.fullStatus ∧ c.header.fullStatus ∧
       Together (low r l).toNat (p.run l (low r) m) (c.run l r high m) := by
+    split at ok
+    · simp only [Bool.and_eq_true] at ok
+      have composed := Group.allLengths _ _ _ _ ok.2 r high m
+      simp only [Counted.run, Group.compact_fold] at composed
+      exact composed
     simp only [Bool.or_eq_true, Bool.and_eq_true] at ok
     rcases ok with direct | grouped
     · exact allLengths p c l direct.2 r high m
-    · exact Group.allLengths p c l _ grouped r high m
+    · exact Group.allLengths p c l _ grouped.2 r high m
   obtain ⟨enter, header, runs⟩ := proof
   refine ⟨decoded, ⟨c,hc,enter,header⟩, ?_⟩
   unfold sourceRun machineRun

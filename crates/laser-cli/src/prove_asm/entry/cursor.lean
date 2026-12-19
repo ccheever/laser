@@ -7,6 +7,9 @@ def charge (fuel : Nat) : E → Option Nat
   | .clip x => do
     let f+1 := fuel | none
     charge f x
+  | .choose v y z => do
+    let f+1 := fuel | none
+    charge (← charge (← charge f v) y) z
   | .calc _ x y => do
     let f+1 := fuel | none
     charge (← charge f x) y
@@ -45,6 +48,7 @@ def plug (f : Frame) (b : Nat) : E → E
   | .arg i => f.get i
   | .sample j => .sample (b+j)
   | .clip x => plug f b x
+  | .choose v y z => .choose (plug f b v) (plug f b y) (plug f b z)
   | .calc op x y => .calc op (plug f b x) (plug f b y)
   | .lit n => .lit n
 
@@ -58,6 +62,7 @@ def earlier (b : Nat) : E → Bool
   | .sample j => decide (j < b)
   | .calc _ x y => earlier b x && earlier b y
   | .clip x => earlier b x
+  | .choose v y z => earlier b v && earlier b y && earlier b z
   | _ => true
 
 def Frame.ready (f : Frame) (b : Nat) : Bool :=
@@ -74,6 +79,9 @@ theorem stable {b n : Nat} (le : b ≤ n) (x : E) (h : earlier b x)
   | «calc» op l r ih jh =>
     simp only [earlier, Bool.and_eq_true] at h
     rw [E.eval, E.eval, ih h.1, jh h.2]
+  | choose t y z ht hy hz =>
+    simp only [earlier, Bool.and_eq_true] at h
+    rw [E.eval, E.eval, ht h.1.1, hy h.1.2, hz h.2]
   | clip x ih => exact ih h
   | _ => rfl
 

@@ -44,8 +44,8 @@ for status at exit. Clobbers still apply.
   last element, store the result exactly once and return zero status.
 * Use `ldr wD,[xBase,wIndex,uxtw #2]` and the corresponding `str`
   only at the current index. Only the separate output uses an
-  immediate store. Match source decisions and all reads and writes
-  in order. Inline helpers may take `out` data and `stores` bases.
+  immediate store. Match every memory event in order. Inline
+  helpers may take `out` data and `stores` bases.
 * The 256 word and 256 statement limits still apply. Each of the
   machine and source walks has its own 1,024 step limit. Shared
   tails count for each path. Lean separately limits replay.
@@ -106,14 +106,38 @@ combines editing and [three partial sums](changes.lsrm).
   Declare `nzcv`. Use a fresh compare against 1 through 4095.
   The check uses the W value at comparison time. The branch
   consumes the comparison. Both intervals must be possible.
-* Complete source decisions, reads and writes in order. A later
-  index may be computed early. A later load may still have to wait
-  for an earlier select or store. Preserve the original view.
+* Preserve the original view. Keep every read and write in order.
+  A register calculation or selection can cross a load as long
+  as the ordered access trace and result agree.
 * The grouped proof has depth 256 and checks up to 256 nodes per
-  expression before normalizing sums. Zero-test decisions split
-  the remaining proof paths. Larger unrolls can exceed the budget
-  with fewer than 256 instructions. The single-step proof remains
+  expression before normalizing sums. The single-step proof remains
   available for direct carries.
+
+## Schedule loads before pure choices
+
+[Batch](batch.lsrm) loads four samples in order before calling
+`weight`. [Lanes](lanes.lsrm) also uses four accumulators and
+overwrites each sample between its compare and its select.
+The comparison keeps the word it saw. Both select sources must be
+defined before the destination is written. A second select may
+reuse that comparison. Issue a new compare before `b.lo` or `b.hs`.
+
+The compiler first tries to represent a select as a value.
+At a K decision, matching carries can join. Both arms can also
+store different values at the same sequence of indices before
+reentry. See [Filters](filters.lsrk) and its [helper](filters.lsrm).
+A read inside either arm stops this join. A physical branch still
+costs both paths. If the value comparison fails, the compiler can
+try splitting at each new selected condition when all duplicated
+continuations fit the original 1,024 steps.
+
+The predicate and both arms count toward expression size. For
+large groups try forming each index from one fixed base instead
+of repeatedly incrementing it. [These tests](group_tests.rs)
+exercise both limits. The Lean preflight may reject before the
+kernel decision. A successful selection still includes the
+independently replayable kernel proof. The proof file and its
+digest have changed even for old schedules.
 
 ## Repeat the development trial
 
@@ -129,17 +153,18 @@ python3 "$q/ratios.py"
 python3 "$q/ratios.py" --recorded "$q/decisions.csv" --arm weight
 python3 "$q/ratios.py" --recorded "$q/groups.csv" --arm both
 python3 "$q/ratios.py" --recorded "$q/turn.csv" --arm turn
+python3 "$q/ratios.py" --recorded "$q/values.csv" --arm early
 ```
 
-Each trial builds 16 archives and requires the exact entries in
+Each trial builds 19 archives and requires the exact entries in
 the linked image. The driver replays the [closed two-call theorem](handoff.lean.in)
-for each of four writers with eight readers. It tests miswirings,
+for each of four writers with ten readers. It tests miswirings,
 word mutations and native cases and writes `measurements.csv`.
 To summarize the three raw runs give `ratios.py` their measurement
-paths with `--arm turn --save /tmp/new-pairs.csv`. Use a fresh path.
+paths with `--arm early --save /tmp/new-pairs.csv`. Use a fresh path.
 With no `--save`, raw runs create `paired.csv` in the working directory.
 
-The four reports cover successive experiments.
+The five reports cover successive experiments.
 
 * `paired.csv` records the two original branch runs.
 * `decisions.csv` has two runs each with the first client, expanded
@@ -148,8 +173,12 @@ The four reports cover successive experiments.
 * `groups.csv` pairs Stride and Four as `both`. It rotates arm
   order between rounds.
 * `turn.csv` adds Turn with Four as `turn` and balances execution
-  slots using shuffled permutations. Both grouping tables rotate
-  the archive list by 0, 5 and 11 places for runs 0, 1 and 2.
+  slots using shuffled permutations.
+* `values.csv` adds the `batch` and `lanes` readers and Stride
+  with Batch as `early`. The last three tables rotate the archive
+  list by 0, 5 and 11 places for runs 0, 1 and 2. In this last
+  experiment 21 timed rounds cover 21 of the 22 chain slots per arm.
+  See [the assessment](../../../../llp/0049.017.012.000-ranked-entries.rfc.md#choice-results).
 
 Lower ratios favor the numerator. Use `--arm four` for the reader
 with the original rotated writer, `--arm stride` for Stride with

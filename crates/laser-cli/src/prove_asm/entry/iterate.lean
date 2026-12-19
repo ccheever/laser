@@ -88,7 +88,7 @@ def decodeWord (pc w : Nat) : Option Code := do
 
 def decodeAll (ws : List Nat) := ws.zipIdx.mapM fun (w, i) => decodeWord i w
 
-def explore (code : List Code) (writes : List Nat) (view : View) (cut : Cut)
+def explore (values : Bool) (code : List Code) (writes : List Nat) (view : View) (cut : Cut)
     (fuel pc : Nat) (first : Bool) (regs : Env) (n : Nat) (out : Option E) (flag : Zero) : Option Trip := do
   if pc = cut.pc ∧ first = false then
     guard out.isNone
@@ -99,7 +99,7 @@ def explore (code : List Code) (writes : List Nat) (view : View) (cut : Cut)
       (← (cut.carried.flatMap Prod.snd).mapM (datum regs))
   let fuel+1 := fuel | none
   let op ← code[pc]?
-  let step := explore code writes view cut fuel (pc+1) false
+  let step := explore values code writes view cut fuel (pc+1) false
   let next := fun env count result => step env count result flag
   let setReg := fun d v => do
     guard (writes.contains d)
@@ -110,7 +110,7 @@ def explore (code : List Code) (writes : List Nat) (view : View) (cut : Cut)
     guard out.isNone
     let .pending _ (some (v,k)) := flag | none
     guard (k > 0)
-    let take ← explore code writes view cut fuel dst false regs n none .unset
+    let take ← explore values code writes view cut fuel dst false regs n none .unset
     let fall ← step regs n none .unset
     return if lower then .less v k take fall else .less v k fall take
   | .indexed load d a i =>
@@ -127,13 +127,13 @@ def explore (code : List Code) (writes : List Nat) (view : View) (cut : Cut)
     match ins with
     | .decision op =>
       guard out.isNone
-      op.apply writes regs flag Trip.test (fun env z => step env n none z)
+      op.apply writes regs flag Trip.test (fun env z => step env n none z) values
     | .ret => return .done (← datum regs 0) (← out)
-    | .jump dst => explore code writes view cut fuel dst false regs n out flag
+    | .jump dst => explore values code writes view cut fuel dst false regs n out flag
     | .test r zero dst =>
       guard out.isNone
       let v ← datum regs r
-      let taken ← explore code writes view cut fuel dst false regs n out flag
+      let taken ← explore values code writes view cut fuel dst false regs n out flag
       let fall ← next regs n out
       return if zero then .test v taken fall else .test v fall taken
     | .imm _ d k => setReg d (.lit k)
@@ -145,7 +145,7 @@ def explore (code : List Code) (writes : List Nat) (view : View) (cut : Cut)
       let .out ← regs.lookup a | none
       next regs n (some (← datum regs d))
 
-def cycleFor (ps : List Param) (root : Nat) (cut : Cut) (writes : List Nat)
+def cycleFor (values : Bool) (ps : List Param) (root : Nat) (cut : Cut) (writes : List Nat)
     (code : List Code) : Option Cycle := do
   let v ← viewFor ps root
   guard (cut.pc > 0)
@@ -154,6 +154,6 @@ def cycleFor (ps : List Param) (root : Nat) (cut : Cut) (writes : List Nat)
   guard (List.Nodup (v.base :: v.out :: cut.index :: cut.remaining :: physical))
   let kept := [(v.base, Value.addr v.base v.edit), (v.out, .out),
     (cut.index, .data (.arg 0)), (cut.remaining, .data (.arg 1))]
-  let walk := explore code writes v cut code.length
+  let walk := explore values code writes v cut code.length
   return ⟨← walk 0 true (start false 0 ps) 0 none .unset,
           ← walk cut.pc true (kept ++ arguments physical) 0 none .unset⟩

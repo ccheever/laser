@@ -8,6 +8,12 @@ def MathOp.commutative : MathOp → Bool
 def E.order : E → E → Ordering
   | .arg i, .arg j | .lit i, .lit j | .sample i, .sample j => compare i j
   | .clip a, .clip b => a.order b
+  | .choose v a b, .choose w c d =>
+    match v.order w with
+    | .eq => match a.order c with
+      | .eq => b.order d
+      | o => o
+    | o => o
   | .calc op a b, .calc op' c d =>
     match compare op.ctorIdx op'.ctorIdx with
     | .eq => match a.order c with
@@ -44,8 +50,68 @@ theorem E.combine_eval (op : MathOp) (a b : E) (args samples : Inputs) :
       cases op <;> simp_all [operate, MathOp.rightZeroIdentity, MathOp.commutative]
     · rfl
 
+-- @ref LLP 0049.017.012.000#pure-conditional-values
+-- Factor a common word before substituting a previous iteration. This
+-- avoids copying the entire accumulator into both arms of each choice.
+def E.extra (x : E) : E → Option (MathOp × E)
+  | .calc op a b =>
+    if x = a ∧ op.rightZeroIdentity then some (op, b)
+    else if x = b ∧ op.rightZeroIdentity ∧ op.commutative then some (op, a)
+    else none
+  | _ => none
+
+theorem E.extra_eval {x y t : E} {op : MathOp} (h : extra x y = some (op,t)) (a s : Inputs) :
+    y.eval a s = operate op (x.eval a s) (t.eval a s) ∧
+      operate op (x.eval a s) 0 = x.eval a s := by
+  unfold extra at h
+  split at h
+  · rename_i bin lhs rhs
+    split at h
+    · rename_i eq
+      simp only [Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨rfl,rfl⟩ := h
+      rw [eq.1, eval]
+      exact ⟨rfl, by cases bin <;> simp_all [MathOp.rightZeroIdentity, operate]⟩
+    · split at h
+      · rename_i eq
+        simp only [Option.some.injEq, Prod.mk.injEq] at h
+        obtain ⟨rfl,rfl⟩ := h
+        rw [eq.1, eval]
+        cases bin <;> simp_all [MathOp.rightZeroIdentity, MathOp.commutative, operate,
+          BitVec.add_comm, BitVec.xor_comm, BitVec.or_comm]
+      · contradiction
+  · contradiction
+
+def E.pick (v y z : E) : E :=
+  if y = z then y else
+    match extra y z with
+    | some (op,t) => .calc op y (.choose v (.lit 0) t)
+    | none => match extra z y with
+      | some (op,t) => .calc op z (.choose v t (.lit 0))
+      | none => .choose v y z
+
+theorem E.pick_eval (v y z : E) (a s : Inputs) :
+    (pick v y z).eval a s = if v.eval a s = 0 then y.eval a s else z.eval a s := by
+  unfold pick
+  split
+  · simp_all
+  split
+  · rename_i h
+    rw [eval, eval, (extra_eval h a s).1]
+    split
+    · exact (extra_eval h a s).2
+    · rfl
+  split
+  · rename_i h
+    rw [eval, eval, (extra_eval h a s).1]
+    split
+    · rfl
+    · exact (extra_eval h a s).2
+  · rfl
+
 def E.arrange (cmp : Cmp) : E → E
   | .clip x => .clip (x.arrange cmp)
+  | .choose v y z => pick (v.arrange cmp) (y.arrange cmp) (z.arrange cmp)
   | .calc op x y =>
     let a := x.arrange cmp
     let b := y.arrange cmp
@@ -57,6 +123,7 @@ theorem E.arrange_eval (cmp : Cmp) (e : E) (args samples : Inputs) :
   induction e with
   | arg | lit | sample => rfl
   | clip _ ih => exact ih
+  | choose v y z hv hy hz => rw [arrange, pick_eval, hv, hy, hz, eval]
   | «calc» op x y ih jh =>
     simp only [arrange]
     split

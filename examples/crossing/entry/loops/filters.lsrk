@@ -1,0 +1,12 @@
+@export_abi
+pub fn filters(edit cells:Slice[u32],seed:u32)->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	var running:u32=seed
+	var reading:u32=0
+	for i in 0..<cells.len:
+		reading=cells[i]
+		if reading!=0:
+			running=running|(reading^i)
+		cells[i]=running
+	return running

@@ -14,6 +14,9 @@ mod w {
 mod r {
     include!(concat!(env!("OUT_DIR"), "/score/score.rs"));
 }
+mod filters {
+    include!(concat!(env!("OUT_DIR"), "/filters/filters.rs"));
+}
 mod sensor {
     include!(concat!(env!("OUT_DIR"), "/hold/hold.rs"));
 }
@@ -57,6 +60,10 @@ _dirty_four:
     movk x1,#65535,lsl #48
     movk x2,#51966,lsl #32
     b _four_score
+_dirty_lanes:
+    movk x1,#65535,lsl #48
+    movk x2,#51966,lsl #32
+    b _lanes_score
 _dirty_choose:
     movk x1,#65535,lsl #48
     movk x2,#51966,lsl #32
@@ -74,6 +81,9 @@ unsafe extern "C" {
     fn two_score(x: View, bias: u32, out: *mut u32) -> u32;
     fn pairs_score(x: View, bias: u32, out: *mut u32) -> u32;
     fn split_score(x: View, bias: u32, out: *mut u32) -> u32;
+    fn batch_score(x: View, bias: u32, out: *mut u32) -> u32;
+    fn lanes_score(x: View, bias: u32, out: *mut u32) -> u32;
+    fn dirty_lanes(x: View, bias: u32, out: *mut u32) -> u32;
     fn four_score(x: View, bias: u32, out: *mut u32) -> u32;
     fn narrow_score(x: View, bias: u32, out: *mut u32) -> u32;
     fn dirty_turn(x: Edit, out: *mut u32) -> u32;
@@ -189,7 +199,10 @@ unsafe extern "C" fn fused(x: Edit, out: *mut u32) -> u32 {
 }
 
 type Pair = (&'static str, Write, Read);
-const PAIRS: [Pair; 18] = [
+const PAIRS: [Pair; 21] = [
+    ("batch", w::laser_integrate, batch_score),
+    ("lanes", w::laser_integrate, lanes_score),
+    ("early", stride_integrate, batch_score),
     ("turn", turn_integrate, four_score),
     ("two", w::laser_integrate, two_score),
     ("pairs", w::laser_integrate, pairs_score),
@@ -260,6 +273,8 @@ fn check() {
             assert_eq!(observed, expected);
         }
     }
+    let filter = load("filters");
+    let filters = filter.modules.iter().find(|m| m.name == "filters").unwrap();
     let sensor = load("hold");
     let hold = sensor.modules.iter().find(|m| m.name == "hold").unwrap();
     let writer = load("integrate");
@@ -296,6 +311,28 @@ fn check() {
         assert_eq!(changes::changes(&mut data[1..=n], seed), Ok(expected));
         assert_eq!(&data[1..=n], encoded);
         assert_eq!((data[0], data[n + 1]), (99, 47));
+
+        let mut running = seed;
+        let mut filtered = src.clone();
+        for (i, v) in filtered.iter_mut().enumerate() {
+            if *v != 0 {
+                running |= *v ^ i as u32;
+            }
+            *v = running;
+        }
+        let mut args = [val(&src), Val::Int(seed.into())];
+        assert_eq!(
+            PilotState::new_program(filters, &filter.modules, 2_000_000)
+                .eval_fn("filters", &mut args),
+            ExecOutcome::Return(Val::Int(running.into()))
+        );
+        assert_eq!(args[0], val(&filtered));
+        let mut data = vec![19];
+        data.extend(&src);
+        data.push(57);
+        assert_eq!(filters::filters(&mut data[1..=n], seed), Ok(running));
+        assert_eq!(&data[1..=n], filtered);
+        assert_eq!((data[0], data[n + 1]), (19, 57));
 
         let mut last = seed;
         let mut missing = 0u32;
@@ -355,12 +392,15 @@ fn check() {
             pairs_score,
             split_score,
             four_score,
+            batch_score,
+            lanes_score,
         ];
         let combinations = writers
             .into_iter()
             .flat_map(|w| readers.map(|r| ("proof", w, r)));
         for (_, write, read) in PAIRS.into_iter().chain(combinations).chain([
             ("dirty", dirty_write as Write, dirty_read as Read),
+            ("dirty_lanes", dirty_turn as Write, dirty_lanes as Read),
             ("dirty_group", dirty_turn as Write, dirty_four as Read),
             ("dirty_choose", dirty_write as Write, dirty_choose as Read),
         ]) {
@@ -481,7 +521,9 @@ fn main() {
                                 | "indexed"
                                 | "ordered"
                         ),
-                        Mode::Reader => !matches!(*id, "top" | "turn" | "stride" | "both"),
+                        Mode::Reader => {
+                            !matches!(*id, "top" | "turn" | "stride" | "both" | "early")
+                        }
                         Mode::Chain => true,
                     })
                     .map(|&(id, w, r)| (id, w, (!matches!(mode, Mode::Writer)).then_some(r)))

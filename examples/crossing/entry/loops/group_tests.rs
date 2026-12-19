@@ -3,7 +3,7 @@ use super::{Trial, fs, ready, select};
 
 const FOUR: &str = include_str!("four.lsrm");
 const SPLIT: &str = include_str!("split.lsrm");
-const BAD: &str = "validate = some true\nis false";
+const BAD: &str = "counted comparison refused";
 
 fn wrong(t: &Trial, src: &str, old: &str, new: &str, why: &str) {
     let body = src.replacen(old, new, 1);
@@ -91,6 +91,29 @@ def doubleExpr : Nat → E
   | 0 => .arg 2
   | k+1 => let x := doubleExpr k; .calc .plus x x
 
+def lastChoice := E.choose (doubleExpr 6) (doubleExpr 6) (.lit 0)
+
+example :
+    preflight ⟨[], .again advance consume [], doubleExpr 8⟩
+      ⟨.again advance consume [], .again advance consume []⟩ = false ∧
+    preflight ⟨[doubleExpr 8], .again advance consume [], .arg 2⟩
+      ⟨.again advance consume [], .again advance consume []⟩ = false ∧
+    (Group.join (.arg 0) (.again advance consume []) (.again advance (.arg 1) [])).isNone ∧
+    Group.charge 256 lastChoice = some 0 ∧
+    Group.charge 256 (.clip lastChoice) = none ∧
+    Group.earlier 1 (.choose (.sample 1) (.lit 2) (.lit 2)) = false ∧
+    Group.earlier 1 (.choose (.lit 0) (.lit 2) (.sample 1)) = false ∧
+    (Group.join (.arg 0) (.again advance consume []) (.again advance consume [.arg 1])).isNone ∧
+    (Group.join (.arg 0) (.write (.arg 0) (.lit 0) (.again advance consume []))
+      (.write (.arg 1) (.lit 0) (.again advance consume []))).isNone ∧
+    (Group.join (.arg 0) (.write (.arg 0) (.lit 0) (.again advance consume []))
+      (.again advance consume [])).isNone ∧
+    ((Decision.select 0 0 31 true).apply [0] [(0, .data (.arg 2))]
+        (.pending (.arg 1) (some (.arg 1, 4))) Trip.test
+        (fun _ flag => match flag with
+          | .pending _ none => some (.done (.lit 0) (.lit 0))
+          | _ => none) true).isSome := by decide +kernel
+
 example :
     Group.same (Group.plug (Group.header (Group.sums 2 [(0,[2])])) 0 (doubleExpr 7))
       (doubleExpr 7) = true ∧
@@ -117,6 +140,24 @@ end Laser.Entry
             + extra),
     );
     t.run("lean", &["-DwarningAsError=true", "Control.lean"], true);
+
+    // Even a preflight that always permits a candidate cannot authorize
+    // an invalid entry. Keep the authored/decoded word check intact.
+    let (_, rest) = proof.split_once("def clobbers : List Nat := ").unwrap();
+    let clobbers = rest.lines().next().unwrap();
+    let forced = proof
+        .replace(
+            "if verdict != some true then",
+            "if false && verdict != some true then",
+        )
+        .replace(
+            &format!("def clobbers : List Nat := {clobbers}"),
+            "def clobbers : List Nat := []",
+        );
+    assert!(forced.contains("if false && verdict"));
+    t.write("Forced.lean", &forced);
+    let error = t.run("lean", &["-DwarningAsError=true", "Forced.lean"], false);
+    assert!(error.contains("validate = some true\nis false"), "{error}");
 }
 
 #[test]
@@ -173,7 +214,8 @@ fn no_events_require_progress_and_keep_one_step_compatibility() {
 }
 
 #[test]
-fn conditional_groups_still_pay_for_each_path() {
+// @ref LLP 0049.017.012.000#pure-conditional-values
+fn choice_groups_pay_for_expressions_and_real_edges() {
     if !ready() {
         return;
     }
@@ -181,7 +223,7 @@ fn conditional_groups_still_pay_for_each_path() {
     t.write("deposit.lsrk", include_str!("score.lsrk"));
     let (prefix, rest) = FOUR.split_once("\tfull:\n").unwrap();
     let (_, suffix) = rest.split_once("\tvisit:\n").unwrap();
-    for n in [5, 6, 7] {
+    for n in [5, 6, 7, 8, 9, 10] {
         let mut code = format!("{prefix}\tfull:\n");
         for j in 0..n {
             let sum = if j % 2 == 0 { 2 } else { 5 };
@@ -190,9 +232,215 @@ fn conditional_groups_still_pay_for_each_path() {
         }
         code.push_str(&format!("\t\tsub w1,w1,#{n}\n\tvisit:\n"));
         code.push_str(&suffix.replace("cmp w1,#4", &format!("cmp w1,#{n}")));
-        let log = select(&t, &code, &format!("group{n}"), &[], n < 7);
+        let log = select(&t, &code, &format!("group{n}"), &[], n < 10);
         if n == 7 {
-            assert!(log.contains("1024 path steps"), "{log}");
+            let proof = fs::read_to_string(t.0.join("group7/selection.lean")).unwrap();
+            assert!(proof.contains("def allowSplit := false"));
+        } else if n == 10 {
+            assert!(log.contains(BAD), "{log}");
         }
     }
+}
+
+fn assert_mode(t: &Trial, dest: &str, expect: bool) {
+    let proof = fs::read_to_string(t.0.join(dest).join("selection.lean")).unwrap();
+    t.write(
+        "lean-toolchain",
+        include_str!("../../../../lean/LaserCheck/lean-toolchain"),
+    );
+    t.write(
+        "Mode.lean",
+        &format!("{proof}\nexample : Laser.Entry.byValue = {expect} := by decide +kernel\n"),
+    );
+    t.run("lean", &["-DwarningAsError=true", "Mode.lean"], true);
+}
+
+#[test]
+fn ordered_loads_can_precede_decisions() {
+    if !ready() {
+        return;
+    }
+    let t = Trial::new("batch");
+    t.write("deposit.lsrk", include_str!("score.lsrk"));
+    let batch = include_str!("batch.lsrm");
+    select(&t, batch, "batch", &[], true);
+    select(&t, include_str!("lanes.lsrm"), "lanes", &[], true);
+    assert_mode(&t, "lanes", true);
+    // An unused read and a permutation of two live reads preserve the
+    // result on valid indices, but each changes the required events.
+    for (old, new) in [
+        ("cmp w1,#4", "ldr w6,[x0,w4,uxtw #2]\n\t\tcmp w1,#4"),
+        (
+            "ldr w6,[x0,w4,uxtw #2]\n\t\tldr w9,[x0,w8,uxtw #2]",
+            "ldr w9,[x0,w8,uxtw #2]\n\t\tldr w6,[x0,w4,uxtw #2]",
+        ),
+        ("full:\n", "full:\n\t\tldr w6,[x0,w4,uxtw #2]\n"),
+        ("cmp item,#0", "cmp term,#0"),
+        ("csel term,wzr,term,eq", "csel term,wzr,term,ne"),
+        ("cmp w1,#4", "cmp w1,#3"),
+    ] {
+        wrong(&t, batch, old, new, BAD);
+    }
+    let branches = (0..10)
+        .map(|n| format!("\t\tcbz w1,skip{n}\n\tskip{n}:\n"))
+        .collect::<String>();
+    wrong(
+        &t,
+        batch,
+        "entry:\n",
+        &format!("entry:\n{branches}"),
+        "1024 path steps",
+    );
+}
+
+#[test]
+fn common_store_and_read_barrier() {
+    if !ready() {
+        return;
+    }
+    let t = Trial::new("choice-store");
+    t.write("deposit.lsrk", include_str!("filters.lsrk"));
+    let filters = include_str!("filters.lsrm");
+    select(&t, filters, "filters", &[], true);
+    assert_mode(&t, "filters", true);
+    wrong(
+        &t,
+        filters,
+        "str acc,[src,i,uxtw #2]",
+        "str term,[src,i,uxtw #2]",
+        BAD,
+    );
+    // Keep the old proof when a source choice is followed by a read.
+    let k = include_str!("score.lsrk").replace(
+        "\treturn total",
+        "\t\tlet extra=cells[i]\n\t\ttotal=total+%extra\n\treturn total",
+    );
+    t.write("deposit.lsrk", &k);
+    let code = include_str!("weight.lsrm").replace(
+        "add w2,w7,w2",
+        "add w2,w7,w2\n\t\tldr w6,[x0,w4,uxtw #2]\n\t\tadd w2,w2,w6",
+    );
+    select(&t, &code, "legacy", &[], true);
+    assert_mode(&t, "legacy", false);
+    wrong(&t, &code, "add w2,w2,w6", "add w2,w2,w7", BAD);
+}
+
+#[test]
+fn nested_choices_and_real_control() {
+    if !ready() {
+        return;
+    }
+    let t = Trial::new("nested-choices");
+    let src = include_str!("score.lsrk")
+        .replace("if item!=0: total", "if item!=0:\n\t\t\tif i!=0: total");
+    t.write("deposit.lsrk", &src);
+    let weight = include_str!("weight.lsrm");
+    let nested = weight.replace(
+        "cmp item,#0",
+        "cmp i,#0\n\t\tcsel term,wzr,term,eq\n\t\tcmp item,#0",
+    );
+    select(&t, &nested, "both", &[], true);
+    assert_mode(&t, "both", true);
+    wrong(&t, &nested, "wzr,term,eq", "wzr,term,ne", BAD);
+    let mixed = include_str!("score.lsrm")
+        .replace("x4,x6", "x4,x6,nzcv")
+        .replace(
+            "add w2,w2,w6",
+            "cmp w4,#0\n\t\tcsel w6,wzr,w6,eq\n\t\tadd w2,w2,w6",
+        );
+    select(&t, &mixed, "mixed", &[], true);
+    assert_mode(&t, "mixed", false);
+    wrong(&t, &mixed, "cbz w6,skip", "cbnz w6,skip", BAD);
+
+    // Here a conditional read keeps the outer branch real. The inner
+    // update can still join, and must use the new value interpretation.
+    let with_read = src
+        .replace("if i!=0:", "let extra=cells[i]\n\t\t\tif i!=0:")
+        .replace("(item^i)", "(extra^i)");
+    t.write("deposit.lsrk", &with_read);
+    let guarded = mixed.replace("eor w6,w6,w4", "ldr w6,[x0,w4,uxtw #2]\n\t\teor w6,w6,w4");
+    select(&t, &guarded, "guarded", &[], true);
+    assert_mode(&t, "guarded", true);
+    assert!(select(&t, &mixed, "bad", &[], false).contains(BAD));
+
+    // An inline helper with local flags cannot export a comparison.
+    let local = weight.replace("add w2,w7,w2", "csel w7,wzr,w7,eq\n\t\tadd w2,w7,w2");
+    assert!(select(&t, &local, "bad", &[], false).contains("live nzcv"));
+}
+
+#[test]
+fn fixed_offsets_can_fit_more_contributions() {
+    if !ready() {
+        return;
+    }
+    let t = Trial::new("stable-index");
+    t.write("deposit.lsrk", include_str!("score.lsrk"));
+    let (prefix, rest) = FOUR.split_once("\tfull:\n").unwrap();
+    let (_, suffix) = rest.split_once("\tvisit:\n").unwrap();
+    for n in [10, 13, 14] {
+        let mut code = format!("{prefix}\tfull:\n");
+        for j in 0..n {
+            let sum = if j % 2 == 0 { 2 } else { 5 };
+            let index = if j == 0 { 4 } else { 8 };
+            if j != 0 {
+                code.push_str(&format!("\t\tadd w8,w4,#{j}\n"));
+            }
+            code.push_str(&format!(
+                "\t\tterm(src: x0,i: w{index},out value: w6,out result: w7)\n\t\tadd w{sum},w{sum},w7\n"
+            ));
+        }
+        code.push_str(&format!(
+            "\t\tadd w4,w4,#{n}\n\t\tsub w1,w1,#{n}\n\tvisit:\n"
+        ));
+        code.push_str(&suffix.replace("cmp w1,#4", &format!("cmp w1,#{n}")));
+        let log = select(&t, &code, &format!("offset{n}"), &[], n < 14);
+        if n == 14 {
+            assert!(log.contains(BAD), "{log}");
+        }
+    }
+}
+
+#[test]
+fn legacy_fallback_near_the_path_limit() {
+    if !ready() {
+        return;
+    }
+    let t = Trial::new("split-limit");
+    let step = "\t\tif item!=0: total=total+%(item^i)\n";
+    let k = include_str!("score.lsrk").replace(
+        step,
+        &format!(
+            "{}\t\tlet extra=cells[i]\n\t\ttotal=total+%extra\n",
+            step.repeat(6)
+        ),
+    );
+    t.write("deposit.lsrk", &k);
+    // Every select precedes an unconditional read. The old replay must
+    // pay 64 times for each final move, once for each preheader move.
+    // The body falls through to visit. Count the 64 prefix steps,
+    // five header/exit/first-load steps, 5 * (1 + ... + 32) for
+    // updates and 64 * (4 + 6) for the final read, add, IV, count
+    // and copies. Total 1024. An extra prefix step disables splitting.
+    let weight = "\t\tweight(item: w6,i: w4,out term: w7)\n\t\tadd w2,w7,w2\n";
+    let pad = "\t\tmov w2,w2\n";
+    let code = include_str!("weight.lsrm")
+        .replace(
+            weight,
+            &format!(
+                "{}\t\tldr w6,[x0,w4,uxtw #2]\n\t\tadd w2,w2,w6\n{}",
+                weight.repeat(6),
+                pad.repeat(6)
+            ),
+        )
+        .replacen("\t\tb visit", &format!("{}\t\tb visit", pad.repeat(62)), 1);
+    assert_eq!(code.matches("\t\tb visit").count(), 1);
+    select(&t, &code, "limit", &[], true);
+    assert_mode(&t, "limit", false);
+    wrong(
+        &t,
+        &code,
+        "b visit",
+        "mov w2,w2\n\t\tb visit",
+        "Split replay exceeds 1024 path steps",
+    );
 }

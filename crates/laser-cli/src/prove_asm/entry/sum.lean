@@ -74,6 +74,7 @@ theorem binary_eval (op : MathOp) (x y : E) (a s : Inputs) :
 
 def reduce : E → E
   | .clip v => reduce v
+  | .choose v y z => .choose (reduce v) (reduce y) (reduce z)
   | .calc op x y => binary op (reduce x) (reduce y)
   | x => x
 

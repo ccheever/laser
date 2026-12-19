@@ -10,18 +10,21 @@ inductive Scalar where
   | input
   | lit (n : Nat)
   | binary (op : MathOp) (a b : Scalar)
+  | choose (v y z : Scalar)
   | shr (a : Scalar) (k : Nat)
 
 def value (x : Word) : Scalar → Word
   | .input => x
   | .lit n => BitVec.ofNat 32 n
   | .binary op a b => operate op (value x a) (value x b)
+  | .choose v y z => if value x v = 0 then value x y else value x z
   | .shr v n => value x v >>> n
 
 def liftE : E → Scalar
   | .arg _ => .input
   | .lit n => .lit n
   | .calc op a b => .binary op (liftE a) (liftE b)
+  | .choose v y z => .choose (liftE v) (liftE y) (liftE z)
   | .clip e => liftE e
   | .sample _ => .lit 0
 
@@ -37,6 +40,7 @@ def restrict (m : Nat) (x : Word) := x &&& BitVec.ofNat 32 m
 def needs (m : Nat) (bits : Word) : Scalar → Bool
   | .input => decide (restrict m bits = bits)
   | .lit _ => true
+  | .choose .. => false
   | .shr a k => needs m (bits <<< k) a
   | .binary op a b =>
     match op, a, b with
@@ -53,6 +57,7 @@ theorem demanded (m : Nat) (x bits : Word) (v : Scalar) (h : needs m bits v = tr
     unfold restrict at h
     rw [value, value, restrict, BitVec.and_assoc, BitVec.and_comm _ bits, h]
   | lit => rfl
+  | choose => exact nomatch h
   | shr a k ih =>
     rw [needs] at h
     have eq := congrArg (fun t : Word => t >>> k) (ih _ h)
