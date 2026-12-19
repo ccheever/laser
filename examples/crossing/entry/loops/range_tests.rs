@@ -136,7 +136,7 @@ fn statement_and_expansion_budgets_cover_all_ranges() {
 }
 
 #[test]
-fn expression_growth_and_vector_stores_are_refused() {
+fn expression_growth_and_reuse_of_consumed_addresses_are_refused() {
     if !ready() {
         return;
     }
@@ -151,7 +151,7 @@ fn expression_growth_and_vector_stores_are_refused() {
     let store =
         include_str!("pipeline.lsrm").replace("ldp q3,q6,[x6]", "ldp q3,q6,[x6]\n\t\tstr q3,[x6]");
     let err = select(&t, &store, "write", &[], false);
-    assert!(err.contains("machine line"), "{err}");
+    assert!(err.contains("operand"), "{err}");
 }
 
 #[test]

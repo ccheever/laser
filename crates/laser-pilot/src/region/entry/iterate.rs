@@ -11,7 +11,7 @@ pub struct Iteration {
     pub remaining: usize,
     pub interval: Option<(u32, u32)>,
     pub carries: Vec<(String, Vec<usize>)>,
-    pub keep: Vec<(usize, bool, u32)>,
+    pub keep: Vec<(usize, Option<usize>, u32)>,
 }
 
 fn word(text: &str) -> Result<usize> {
@@ -131,8 +131,14 @@ impl Iteration {
                     .split_once('=')
                     .ok_or("expected register=expression after keep")?;
                 let regs = parts(lhs, &mut slots)?;
-                let (rel, values) = offsets(rhs, regs.len())?;
-                keep.extend(regs.into_iter().zip(values).map(|(r, k)| (r, rel, k)));
+                // @ref LLP 0049.017.012.002#independent-edits-under-a-single-loan
+                let (base, values) = if rhs.starts_with('w') {
+                    (Some(word(rhs)?), vec![0; regs.len()])
+                } else {
+                    let (relative, values) = offsets(rhs, regs.len())?;
+                    (relative.then_some(index), values)
+                };
+                keep.extend(regs.into_iter().zip(values).map(|(r, k)| (r, base, k)));
             }
             &rest[..j]
         } else {

@@ -52,7 +52,7 @@ pub(super) fn bench(
     let mut lengths: Vec<_> = if n == 0 {
         (0..=16).cycle().take(17 * 2048).collect()
     } else {
-        vec![n; 262144 / n]
+        vec![n; (262144 / n).max(1)]
     };
     let mut data = vec![0u32; lengths.iter().sum()];
     for round in 0..=21 {

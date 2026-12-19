@@ -5,6 +5,8 @@ inductive Quad where
   | address (d a i : Nat)
   | load (d a : Nat)
   | pair (d b a : Nat)
+  | save (d a : Nat)
+  | savePair (d b a : Nat)
   | splat (d k : Nat)
   | broadcast (d a : Nat)
   | insert (d j a : Nat)
@@ -40,7 +42,11 @@ def decode (w : Nat) : Option Quad := do
   if w = 0x4f000400 + 65536*(b%8) + pair then return .splat d (32*(b%8)+a)
   if a < 16 then
     if w = 0x3dc00000 + pair then return .load d a
+    if w = 0x3d800000 + pair then return .save d a
     let other := w/1024%32
+    if w = 0xad000000 + 1024*other + pair then
+      guard (allowed other)
+      return .savePair d other a
     if w = 0xad400000 + 1024*other + pair then
       guard (allowed other && d != other)
       return .pair d other a
@@ -195,37 +201,53 @@ theorem pair_run (i : E) (rest : Trip) (r : Wide) (s : Inputs) (len n : Nat) (k 
     rfl
   · rfl
 
-def apply (writes : List Nat) (root : Nat) (regs : Env) (n : Nat)
+-- @ref LLP 0049.017.012.002#independent-edits-under-a-single-loan
+-- The span guard covers the complete physical instruction. No read
+-- binds a new sample between the stores. The address and values
+-- are snapshots of the same incoming registers for all lanes.
+def writeFour (i : E) (v : Lanes) (rest : Trip) : Trip :=
+  .write i (v 0) (.write (.calc .plus i (.lit 1)) (v 1)
+    (.write (.calc .plus i (.lit 2)) (v 2) (.write (.calc .plus i (.lit 3)) (v 3) rest)))
+
+def apply (writes : List Nat) (root : Nat) (permit : Bool) (regs : Env) (n : Nat)
     (next : Env → Nat → Option Trip) (op : Quad) : Option Trip := do
   let store := fun d v => do
     guard (writes.contains (32+d))
     next (set regs d v) n
-  let consume := fun a => do
-    let .derived base i ← regs.lookup a | none
+  let consume := fun a writing => do
+    let .derived base i edit ← regs.lookup a | none
     guard (base == root && Group.small i && Group.earlier n i)
+    guard (!writing || (edit && permit))
     -- Drop all old bindings for the consumed pointer, including
     -- any hidden datum previously assigned to the same register.
     return (regs.filter (fun item => item.1 != a), i)
   match op with
   | .address d a i =>
     guard (writes.contains d)
-    let .addr base _ ← regs.lookup a | none
+    let .addr base edit ← regs.lookup a | none
     guard (base = root)
-    next ((d,.derived base (← datum regs i)) :: regs) n
+    next ((d,.derived base (← datum regs i) edit) :: regs) n
   | .load d a =>
     guard (writes.contains (32+d))
-    let (env,i) ← consume a
+    let (env,i) ← consume a false
     let rest ← next (set env d fun j => .sample (n+j)) (n+4)
     return block i rest
   | .pair d b a =>
     guard (writes.contains (32+d) && writes.contains (32+b) && d != b)
-    let (env,i) ← consume a
+    let (env,i) ← consume a false
     let first := set env d fun j => .sample (n+j)
     let both := set first b fun j => .sample (n+4+j)
     let rest ← next both (n+8)
     -- Certify the entire span before the first observation. Neither
     -- four-word block can be separated by another instruction.
     return pairBlock i rest
+  | .save d a =>
+    let (env,i) ← consume a true
+    return .span i 4 (writeFour i (← get regs d) (← next env n))
+  | .savePair d b a =>
+    let (env,i) ← consume a true
+    let tail := writeFour (.calc .plus i (.lit 4)) (← get regs b) (← next env n)
+    return .span i 8 (writeFour i (← get regs d) tail)
   | .splat d k => store d fun _ => .lit k
   | .broadcast d a =>
     let x ← datum regs a

@@ -40,8 +40,12 @@ word accesses, split sums and unsigned guards for grouped visits.
 [Counted selects](loops/README.md#schedule-loads-before-pure-choices)
 can also carry a conditional value through later arithmetic and
 ordered stores. [Counted vector loops](loops/README.md#carry-vector-registers-through-the-loop)
-can carry four-word registers, use paired loads and prove index
-relationships on each return to the loop header. The following acyclic rules apply without `iterate`.
+can carry four-word registers, use paired loads and stores, and
+prove register relationships on every return to a loop header.
+[Independent edits](loops/README.md#read-ahead-in-one-edit-pass) allow
+a specific change in access order with explicit agreement by the
+author and the export build. The following acyclic rules apply without
+`iterate`.
 
 The K source contains one public `@export_abi` function with
 `facets no_gc` and `certify no_alloc`. Use u32 locals, assignments,

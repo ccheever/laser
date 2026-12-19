@@ -113,13 +113,35 @@ pub(super) fn build(
     path: &Path,
     prefix: &str,
     image: Option<&Path>,
+    permission: Option<&str>,
     json: bool,
 ) -> Result<String, String> {
     let text = fs::read_to_string(path).map_err(io)?;
-    let entry = Entry::parse(&text)?;
-    let program = source::program(v, &entry)?;
     let m = v.module();
+    let entry = Entry::parse_for_export(&text, m)?;
+    // @ref LLP 0049.017.012.002#revision-for-range-selection
+    let requested = entry.commute.as_ref().map(|(name,n)| format!("{name}:{n}"));
+    if permission != requested.as_deref() {
+        return Err("commute declaration and --commute-edits VIEW:N must agree".into());
+    }
+    if requested.is_some() && entry.iterations.is_empty() {
+        return Err("commute requires a counted edit".into());
+    }
+    let program = source::program(v, &entry)?;
     let name = &entry.name;
+    // @ref LLP 0049.017.012.002#independent-edits-under-a-single-loan
+    // A caller built against the exact ABI must not silently resolve
+    // an implementation selected with weaker observation requirements.
+    let scoped;
+    let prefix = if let Some((view, number)) = &entry.commute {
+        if !is_valid_symbol_prefix(prefix) {
+            return Err("invalid entry symbol prefix".into());
+        }
+        scoped = format!("{prefix}commute{number}_{view}_");
+        scoped.as_str()
+    } else {
+        prefix
+    };
     let symbol = format!("_{prefix}{name}");
     if !is_valid_symbol_prefix(prefix) || !is_valid_symbol_prefix(&symbol) {
         return Err("invalid entry symbol".into());
@@ -135,7 +157,9 @@ pub(super) fn build(
     // continue using the original control-splitting decision rule.
     let multi = source::uses_ranges(m, &entry);
     let (model, kind, common, check) = if !entry.iterations.is_empty() {
-        let model = if multi { "ranges-u32-trace" } else { "counted-u32-trace" };
+        let model = if requested.is_some() {
+            "commuting-u32-trace"
+        } else if multi { "ranges-u32-trace" } else { "counted-u32-trace" };
         (model, "Code", concat!(
             include_str!("entry/order.lean"), "\n",
             include_str!("entry/trip.lean"),
@@ -147,8 +171,10 @@ pub(super) fn build(
             include_str!("entry/quad.lean"),
             include_str!("entry/iterate.lean"),
             include_str!("entry/group.lean")
-        ), if multi {
-            include_str!("entry/rangecheck.lean.in")
+        ), if requested.is_some() {
+            concat!(include_str!("entry/rangecheck.lean.in"), include_str!("entry/commuted.lean.in"))
+        } else if multi {
+            concat!(include_str!("entry/rangecheck.lean.in"), include_str!("entry/rangeorder.lean.in"))
         } else if entry.uses_blocks() {
             concat!(include_str!("entry/blocks.lean"), include_str!("entry/blockcheck.lean.in"))
         } else {
@@ -171,8 +197,9 @@ pub(super) fn build(
     } else {
         ""
     };
+    let exchange = if requested.is_some() { include_str!("entry/commute.lean") } else { "" };
     let proof = format!(
-        "{prelude}{}\n{common}{ranges}{}def words : List Nat := {:?}\ndef clobbers : List Nat := {:?}\ndef authored : List {kind} := [{}]\n{check}",
+        "{prelude}{}\n{common}{ranges}{exchange}{}def words : List Nat := {:?}\ndef clobbers : List Nat := {:?}\ndef authored : List {kind} := [{}]\n{check}",
         include_str!("entry/model.lean"),
         program,
         entry.words,
@@ -193,13 +220,20 @@ pub(super) fn build(
     } else {
         "u32 output slot"
     };
+    let mut contract = String::new();
+    let mut scope = String::new();
+    if let Some((view,number)) = &entry.commute {
+        contract = format!("/* Range {number} of {view} may read ahead across independent writes.\n * Requires exclusive initialized ordinary memory, no outside observers,\n * no faults and a separate, live output for the entire call. */\n");
+        scope = format!(r#""commute":{{"view":{},"range":{number}}},"#,jstr(view));
+    }
     let header = format!(
-        "/* Machine entry ABI requires a valid, aligned {output}\n\
+        "{contract}/* Machine entry ABI requires a valid, aligned {output}\n\
           * disjoint from every view, including all read-only inputs. */\n{}",
         bindings.c_header
     );
     write(&stage.out.join(format!("{module}.h")), &header)?;
-    write(&stage.out.join(format!("{module}.rs")), &bindings.rust_ffi)?;
+    let rust = format!("{contract}{}",bindings.rust_ffi);
+    write(&stage.out.join(format!("{module}.rs")), &rust)?;
     write(&stage.out.join("portable.lsrw"), v.witness())?;
     write(&stage.out.join("portable.json"), v.verdict())?;
     let digest = object(stage, &entry, &symbol)?;
@@ -211,7 +245,7 @@ pub(super) fn build(
             r#""source_blake3":"{}","machine_blake3":"{}","ir_hash":"{}","interface_blake3":"{}","#,
             r#""witness_blake3":"{}","proof_blake3":"{}","object_blake3":"{}","archive_blake3":"{}","#,
             r#""alignment":{},"clobbers":{:?},"words":{:?},"approved_sites":{},"#,
-            r#""model":"{}","linked":{},"runtime_binding_verified":false}}"#
+            r#""model":"{}",{}"linked":{},"runtime_binding_verified":false}}"#
         ),
         jstr(&format!("{module}.{name}")),
         jstr(&symbol),
@@ -228,6 +262,7 @@ pub(super) fn build(
         entry.words,
         v.mask().approved_sites,
         model,
+        scope,
         link
     );
     write(&stage.out.join("selection.json"), &report)?;
@@ -241,7 +276,7 @@ pub(super) fn build(
         report
     } else {
         format!(
-            "{symbol}: {} proved entry words, {} byte alignment, linked comparison {}",
+            "{contract}{symbol}: {} proved entry words, {} byte alignment, linked comparison {}",
             entry.words.len(),
             entry.align,
             if image.is_some() {

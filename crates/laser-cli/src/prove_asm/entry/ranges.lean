@@ -72,7 +72,7 @@ def atHeader (initial : Bool) (q : MapWords) : Frame :=
   ⟨if initial then .lit 0 else .arg 0, .arg 1, q⟩
 
 def withIndex (initial : Bool) (fs : Facts) :=
-  if initial then (Fact.mk 0 false 0) :: fs else fs
+  if initial then (Fact.mk 0 none 0) :: fs else fs
 
 def validNode (g : Network) (mode : Bool) (st : Stage) (tail : Rest) (node : Node) :=
   node.projection.all (earlier 0) &&

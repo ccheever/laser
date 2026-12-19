@@ -3,13 +3,13 @@ open Ranges
 def source := sourceFor params rootView ranges epilogue results
 def lengthSlot := (viewFor params rootView).map (fun v => v.base+1)
 def actualFor (mode : Bool) :=
-  (decodeAll words).bind (assemble mode params rootView ranges results.length clobbers)
+  (decodeAll words).bind (assemble mode markJumps params rootView ranges results.length clobbers)
 
 def checkFor (mode : Bool) : Option Bool := do
   let p ← source
   let g ← actualFor mode
   let l ← lengthSlot
-  return preflight p g && validates p g mode l
+  return preflight p g && assess p g mode l
 
 def hasSelect := authored.any fun
   | .basic (.decision (.select ..)) | .quad (.zero ..) | .quad (.clear ..) => true
@@ -33,6 +33,7 @@ def diagnose (mode : Bool) : String := Id.run do
   let some g := actualFor mode | return "operand, write permission, view or result slots"
   let some l := lengthSlot | return "view length"
   if !preflight p g then return "expression budget"
+  let some g := forDiagnosis g | return "commute needs an edited range with a source write"
   if !g.enter.zeros || !p.entryCheck g mode l then return "first range initialization or transfer"
   return failedStage g mode (.pass p.first p.tail) 1
 
@@ -52,10 +53,8 @@ def sourceRun (r : Wide) (m : Cells) : Option Answer := do
 def machineRun (r : Wide) (high : Nat → Inputs) (m : Cells) : Option Answer := do
   (← source).machineRun (← actual) (← lengthSlot) r high m
 
-theorem equivalent (r : Wide) (high : Nat → Inputs) (m : Cells) :
-    decodeAll words = some authored ∧
-    (∃ g, actual = some g ∧ g.enter.fullStatus ∧ ∀ node ∈ g.nodes, node.body.fullStatus) ∧
-    Together (low r (lengthSlot.getD 0)).toNat (sourceRun r m) (machineRun r high m) := by
+theorem selection : decodeAll words = some authored ∧
+    ∃ p g l, source = some p ∧ actual = some g ∧ lengthSlot = some l ∧ assess p g byValue l := by
   obtain ⟨decoded, valid⟩ := checked
   have selected : validate = checkFor byValue := selectedReplay allowSplit hasSelect checkFor
   rw [selected] at valid
@@ -64,12 +63,4 @@ theorem equivalent (r : Wide) (high : Nat → Inputs) (m : Cells) :
     Bool.and_eq_true] at valid
   obtain ⟨p,hp,g,hg,l,hl,_,ok⟩ := valid
   change actual = some g at hg
-  obtain ⟨enter, headers, runs⟩ := Ranges.allLengths p g _ l ok r high m
-  refine ⟨decoded, ⟨g,hg,enter,headers⟩, ?_⟩
-  unfold sourceRun machineRun
-  rw [hp, hg, hl]
-  exact runs
-
-#print axioms projection
-#print axioms equivalent
-end Laser.Entry
+  exact ⟨decoded,p,g,l,hp,hg,hl,ok⟩

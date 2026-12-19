@@ -268,6 +268,7 @@ pub(crate) fn build(
             Path::new(file),
             prefix,
             value("--require-linked-entries").map(Path::new),
+            value("--commute-edits"),
             json,
         )?;
         if fs::read(path).map_err(io)? != src.as_bytes()

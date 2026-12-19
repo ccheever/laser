@@ -58,6 +58,12 @@ if ranges:
     entries["calibrate"] = ("calibrate", "calibrate", "calibrate_")
     if tuned:
         entries["tuned"] = ("calibrate", "tuned", "tuned_")
+edits = os.environ.get("LASER_ENTRY_RANGES") == "edits"
+grants = {}
+if edits:
+    entries = {key: ("calibrate", key, key + "_")
+               for key in ("calibrate", "tuned", "queued", "packed", "stream", "quarter")}
+    grants = {name: 2 for name in ("queued", "packed", "stream", "quarter")}
 image = out / "client"
 
 
@@ -68,7 +74,7 @@ def digest(path):
 def select(name, linked=False, wrong=False, *, changed=None):
     source, machine, prefix = entries[name]
     if wrong:
-        machine = {"traverse": "exchange", "cascade": "pipeline", "dispatch": "duo", "alternate": "stride", "choose": "total", "four": "split", "turn": "stride",
+        machine = {"stream": "packed", "traverse": "exchange", "cascade": "pipeline", "dispatch": "duo", "alternate": "stride", "choose": "total", "four": "split", "turn": "stride",
                    "batch": "four", "eight": "duo", "rotated": "integrate"}[name]
     label = "wrong-" if wrong else "linked-" if linked else ""
     if changed is not None:
@@ -79,6 +85,8 @@ def select(name, linked=False, wrong=False, *, changed=None):
     args = [compiler, "build", k, "--release", "--prove-asm", "--machine-entry",
             code, "--symbol-prefix", prefix, "--emit-abi", dest, "--static-lib",
             dest / "lib.a", "--json"]
+    if name in grants:
+        args.extend(["--commute-edits", f"cells:{grants[name]}"])
     if linked:
         args.extend(["--require-linked-entries", image if changed is None else changed[0]])
     start = perf_counter()
@@ -91,11 +99,17 @@ def select(name, linked=False, wrong=False, *, changed=None):
         raise ValueError(result.stderr)
     row = json.loads(result.stdout)
     assert row == json.loads((dest / "selection.json").read_text())
-    assert row["symbol"] == "_" + prefix + source
+    scope = f"commute{grants[name]}_cells_" if name in grants else ""
+    assert row["symbol"] == "_" + prefix + scope + source
     assert row["function"] == source + "." + source
     model = "ordered-u32-trace" if source == "match_key" else "counted-u32-trace"
     if source in ("traverse", "calibrate"):
         model = "ranges-u32-trace"
+    if name in grants:
+        model = "commuting-u32-trace"
+        assert row["commute"] == {"view": "cells", "range": grants[name]}
+    else:
+        assert "commute" not in row
     assert row["model"] == model and row["runtime_binding_verified"] is False
     for key, item in [("source", k), ("machine", code), ("proof", dest / "selection.lean"),
                       ("archive", dest / "lib.a")]:
@@ -159,7 +173,7 @@ def replay(name, text, refusal=None):
 if not __debug__:
     raise ValueError("run Python with assertions enabled")
 objects = ["--cfg", "tuned"] if tuned else []
-if not ranges:
+if not (ranges or edits):
     objects.append(f"-Clink-arg={out / 'scalar.o'}")
     sp.run(["rustc", "--edition", "2024", "-C", "target-cpu=native", "-O",
         "-C", "no-vectorize-loops", "-C", "no-vectorize-slp",
@@ -181,9 +195,29 @@ if tuned:
     sp.run([*rust, here / "sequences.rs", "--cfg", "external_control", "-A", "dead_code",
             "--crate-type=lib", "--emit=obj", "-o", control], check=True)
     objects.append(f"-Clink-arg={control}")
-sp.run([*rust, here / ("sequences.rs" if ranges else "client.rs"), *objects,
-        *[f"-Clink-arg={out / name / 'lib.a'}" for name in link_order], "-o", image], check=True)
+links = [out / name / "lib.a" for name in link_order]
+client = "sequences.rs" if ranges else "client.rs"
+if edits:
+    client = "edits.rs"
+    control = out / "edits.o"
+    sp.run([*rust, here / client, "--cfg", "external_control", "-A", "dead_code",
+            "--crate-type=lib", "--emit=obj", "-o", control], check=True)
+    links.insert(int(os.environ.get("LASER_RUST_SLOT", "0")), control)
+sp.run([*rust, here / client, *objects, *[f"-Clink-arg={obj}" for obj in links],
+        "-o", image], check=True)
 after = {name: select(name, True) for name in entries}
+if edits:
+    select("stream", True, True)
+    row = after["packed"]
+    store = row["words"].index(0xad0008c1)  # stp q1,q2,[x6]
+    pos = row["linked"]["file_offset"] + store * 4
+    data = bytearray(image.read_bytes())
+    data[pos:pos+4] = (0xad0004c2).to_bytes(4, "little")
+    altered = out / "different-order"
+    altered.write_bytes(data)
+    select("packed", True, changed=(altered, store))
+    sp.run([image], check=True)
+    raise SystemExit(0)
 if ranges:
     for name in ("traverse", "cascade"):
         select(name, True, True)

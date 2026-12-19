@@ -44,7 +44,8 @@ for status at exit. Clobbers still apply.
   last element, store the result exactly once and return zero status.
 * Use `ldr wD,[xBase,wIndex,uxtw #2]` and the corresponding `str`
   only at the current index. Only the separate output uses an
-  immediate store. Match every memory event in order. Inline
+  immediate scalar store. Match every memory event in order unless
+  [independent edits](#read-ahead-in-one-edit-pass) are enabled. Inline
   helpers may take `out` data and `stores` bases.
 * The 256 word and 256 statement limits still apply. Each of the
   machine and source walks has its own 1,024 step limit. Shared
@@ -155,7 +156,8 @@ next three lanes equal `w4` plus 1, 2 and 3 modulo 2³². Each
 lane of `v2` equals 4. The compiler checks these equalities at
 entry and on every path back, including the scalar tail. A
 `keep` item names a disjoint W or V register and a u32 constant
-or `index` with an optional unsigned offset. One value broadcasts.
+or `index` with an optional unsigned offset. A single W register
+holding a carry is also a valid source. One value broadcasts.
 Use a bracketed list without spaces for individual lane values.
 An unused high lane still needs a defined value.
 
@@ -167,7 +169,10 @@ An unused high lane still needs a defined value.
   four or eight remaining words, respectively. The address cannot
   cross the loop header. The view needs ordinary, stable, little-endian
   word storage. A 16-byte alignment promise is unnecessary. Loads
-  preserve source observation order. All writes remain scalar.
+  preserve source read order. For an edit, `str q3,[x6]` and
+  `stp q3,q6,[x6]` use the same addressing and guard rules. First
+  derive a fresh address for the store, even after a matching load.
+  Every enclosing helper must declare `stores` on the original view.
 * Use `movi` on `.4s` with an unsigned byte, `dup` from W,
   `mov` or `ins` into `.s[0]` through `.s[3]` of a defined vector,
   and `umov` back to W. Use `add`, `sub` and `cmeq` against zero
@@ -291,6 +296,62 @@ same implementation as `three`. Separate compilation keeps the
 caller from seeing the success status in advance. Use the same
 compiler build and target for both objects. Run each client only
 after the driver has completed successfully.
+
+## Read ahead in one edit pass
+
+[Brighten](brighten.lsrk) adds a bias to each cell. Its
+[machine entry](brighten.lsrm) reads four cells together,
+edits them and calls a helper to store them. In order to read
+cell one before storing cell zero, the author writes
+`commute cells range 1` just after the clobber list. The export
+build must independently agree, including when checking the final
+linked image.
+
+```sh
+laser build "$q/brighten.lsrk" --release --prove-asm \
+    --machine-entry "$q/brighten.lsrm" --commute-edits cells:1 \
+    --emit-abi bright --static-lib bright/lib.a --json
+```
+
+Use this only with ordinary initialized memory under a single
+exclusive loan. The whole call requires no faults, external
+observers, volatile effects or overlap with the separate output.
+The generated ABI symbol includes `commute1_cells_` for this
+selection. Regenerate both bindings and libraries. Avoid manually
+reproducing that prefix. A read may move before a write to a **different** cell within
+the named pass. Both reads and writes keep their own order,
+values and count. Each cell keeps its complete history. Jumps,
+decisions and headers stop exchanges. The selected theorem
+covers modeled execution. The linked check compares words in
+the supplied file. It cannot establish that a running caller
+meets these requirements.
+
+`keep v0=w2` says every lane holds the value carried in `w2`.
+Use `dup` once before entry. Prove the equality on every incoming
+edge by preserving or rebuilding it. The actual lanes still cross
+the header. The [negative tests](edit_tests.rs) include a modified
+lane, an omitted permission, a stale address and an intervening jump.
+
+[Calibration](calibrate.lsrk) selects only the second of three
+passes. Compare [scalar read-ahead](queued.lsrm), [eight cells](packed.lsrm)
+[sixteen cells](stream.lsrm) and [a four-cell tail](quarter.lsrm)
+to [ordered scalar edits](tuned.lsrm)
+between identical vector reductions. Run on Darwin Arm64 with the same
+prerequisites as the development trial. Keep the measurements separate
+from concurrent builds.
+
+```sh
+for i in 0 2 4; do
+    LASER_ENTRY_RANGES=edits LASER_ROTATE_LINK="$i" LASER_RUST_SLOT=$((i+i/2)) \
+        python3 "$q/trial.py" > "edit$i.log" || exit 1
+done
+for i in 0 2 4; do
+    "$(head -1 "edit$i.log")/client" --time > "edit$i.csv" || exit 1
+done
+python3 "$q/ratios.py" --arm stream --save results.csv edit0.csv edit2.csv edit4.csv
+```
+
+See [the paired measurements](edits.csv) and [assessment](../../../../llp/0049.017.012.002-consumer.rfc.md#measurements-of-independent-edits).
 
 ## Repeat the development trial
 

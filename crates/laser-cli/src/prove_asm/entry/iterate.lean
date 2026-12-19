@@ -5,14 +5,14 @@ structure Cut where
   index : Nat
   remaining : Nat
   carried : List (Nat × List Nat)
-  keep : List (Nat × Bool × Nat)
+  keep : List (Nat × Option Nat × Nat)
 
 -- @ref LLP 0049.017.012.000#four-word-registers-at-the-cut
 def Cut.physical (c : Cut) := c.carried.flatMap Prod.snd ++ c.keep.map Prod.fst
 
 def Cut.facts (c : Cut) : Group.Facts :=
   let first := 2 + (c.carried.flatMap Prod.snd).length
-  c.keep.zipIdx.map fun ((_,relative,k),j) => ⟨first+j,relative,k⟩
+  c.keep.zipIdx.map fun ((_,base,k),j) => ⟨first+j,base,k⟩
 
 structure RangeCode where
   setup : List Stmt
@@ -101,7 +101,7 @@ def decodeAll (ws : List Nat) := ws.zipIdx.mapM fun (w, i) => decodeWord i w
 -- @ref LLP 0049.017.012.002#consecutive-ranges-in-one-entry
 -- Keep the original view through the transfer. Each source range
 -- independently bounds writes. Results are terminal, in offset order.
-def explore (values permit : Bool) (fields : Nat) (code : List Code) (writes : List Nat) (view : View) (target : Nat → Option (Nat × Cut))
+def explore (values permit markJumps : Bool) (fields : Nat) (code : List Code) (writes : List Nat) (view : View) (target : Nat → Option (Nat × Cut))
     (fuel pc : Nat) (first : Bool) (regs : Env) (n : Nat) (out : List E) (flag : Zero) : Option Trip := do
   if let some (dest,cut) := (if first then none else target pc) then
     guard out.isEmpty
@@ -112,7 +112,7 @@ def explore (values permit : Bool) (fields : Nat) (code : List Code) (writes : L
       (← cut.physical.mapM (datum regs)) dest
   let fuel+1 := fuel | none
   let op ← code[pc]?
-  let step := explore values permit fields code writes view target fuel (pc+1) false
+  let step := explore values permit markJumps fields code writes view target fuel (pc+1) false
   let next := fun env count result => step env count result flag
   let setReg := fun d v => do
     guard (writes.contains d)
@@ -121,12 +121,12 @@ def explore (values permit : Bool) (fields : Nat) (code : List Code) (writes : L
   match op with
   | .quad ins =>
     guard out.isEmpty
-    ins.apply writes view.base regs n fun env count => next env count []
+    ins.apply writes view.base permit regs n fun env count => next env count []
   | .bound lower dst =>
     guard out.isEmpty
     let .pending _ (some (v,k)) := flag | none
     guard (k > 0)
-    let take ← explore values permit fields code writes view target fuel dst false regs n [] .unset
+    let take ← explore values permit markJumps fields code writes view target fuel dst false regs n [] .unset
     let fall ← step regs n [] .unset
     return if lower then .less v k take fall else .less v k fall take
   | .indexed load d a i =>
@@ -148,11 +148,16 @@ def explore (values permit : Bool) (fields : Nat) (code : List Code) (writes : L
       guard (out.length == fields)
       let x :: xs := out | none
       return .done (← datum regs 0) x xs
-    | .jump dst => explore values permit fields code writes view target fuel dst false regs n out flag
+    | .jump dst =>
+      let body ← explore values permit markJumps fields code writes view target fuel dst false regs n out flag
+      -- @ref LLP 0049.017.012.002#independent-edits-under-a-single-loan
+      -- A zero-width span at zero is transparent to execution. Keep
+      -- it through normalization so exchanges cannot cross a jump.
+      return if markJumps then .span (.lit 0) 0 body else body
     | .test r zero dst =>
       guard out.isEmpty
       let v ← datum regs r
-      let taken ← explore values permit fields code writes view target fuel dst false regs n out flag
+      let taken ← explore values permit markJumps fields code writes view target fuel dst false regs n out flag
       let fall ← next regs n out
       return if zero then .test v taken fall else .test v fall taken
     | .imm _ d k => setReg d (.lit k)
@@ -178,7 +183,7 @@ def cycleFor (values : Bool) (ps : List Param) (root : Nat) (cut : Cut) (writes 
     (code : List Code) : Option Cycle := do
   let v ← viewFor ps root
   let regs ← headerEnv v cut
-  let walk := explore values true 1 code writes v
+  let walk := explore values true false 1 code writes v
     (fun pc => if pc == cut.pc then some (0,cut) else none) code.length
   return ⟨← walk 0 true (start false 0 ps) 0 [] .unset,
           ← walk cut.pc true regs 0 [] .unset⟩

@@ -5,16 +5,18 @@ namespace Group
 
 structure Fact where
   slot : Nat
-  relative : Bool
+  base : Option Nat
   offset : Nat
 
 def Fact.expr (f : Fact) : E :=
-  if f.relative then .calc .plus (.arg 0) (.lit f.offset) else .lit f.offset
+  match f.base with
+  | none => .lit f.offset
+  | some j => if j != 0 && f.offset == 0 then .arg j else .calc .plus (.arg j) (.lit f.offset)
 
 theorem Fact.stable (f : Fact) (a s : Inputs) :
     f.expr.eval a s = f.expr.eval a emptyInputs := by
   unfold expr
-  split <;> rfl
+  split <;> first | rfl | split <;> rfl
 
 abbrev Facts := List Fact
 

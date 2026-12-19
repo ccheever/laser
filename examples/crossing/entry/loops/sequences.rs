@@ -2,6 +2,8 @@
 use laser_pilot::{ExecOutcome, PilotState, Val};
 use std::{hint::black_box, time::Instant};
 mod batches;
+mod calibration;
+use calibration::*;
 mod intrinsic;
 mod workload;
 use batches::*;
@@ -99,43 +101,10 @@ unsafe extern "C" fn ordered(x: Edit, out: *mut Results) -> u32 {
     0
 }
 
-#[inline(always)]
-fn adjust(x: &mut [u32], fused: bool) -> u32 {
-    let bias = x.iter().copied().fold(0u32, u32::wrapping_add);
-    let mut value = bias;
-    for (i, item) in x.iter_mut().enumerate() {
-        *item ^= bias;
-        if fused {
-            value = value.wrapping_add(*item ^ i as u32);
-        }
-    }
-    if !fused {
-        for (i, item) in x.iter().enumerate() {
-            value = value.wrapping_add(*item ^ i as u32);
-        }
-    }
-    value
-}
-
 #[cfg(external_control)]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn external16(x: Edit, out: *mut Results) -> u32 {
     unsafe { rust::<16>(x, out) }
-}
-
-#[cfg_attr(external_control, unsafe(export_name = "external3"))]
-#[inline(never)]
-unsafe extern "C" fn three(x: Edit, out: *mut u32) -> u32 {
-    let cells = unsafe { std::slice::from_raw_parts_mut(x.ptr, x.len as usize) };
-    unsafe { out.write(adjust(cells, false)) };
-    0
-}
-
-#[inline(always)]
-fn scalar(x: &mut [u32], f: unsafe extern "C" fn(Edit, *mut u32) -> u32) -> (u32, u32) {
-    let mut y = 0;
-    assert_eq!(unsafe { f(edit(x), &mut y) }, 0);
-    (0, y)
 }
 
 const ARMS: &[&str] = &[

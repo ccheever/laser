@@ -1,0 +1,15 @@
+
+theorem equivalent (r : Wide) (high : Nat → Inputs) (m : Cells) :
+    decodeAll words = some authored ∧
+    (∃ g, actual = some g ∧ g.enter.fullStatus ∧ ∀ node ∈ g.nodes, node.body.fullStatus) ∧
+    Together (low r (lengthSlot.getD 0)).toNat (sourceRun r m) (machineRun r high m) := by
+  obtain ⟨decoded,p,g,l,hp,hg,hl,ok⟩ := selection
+  obtain ⟨enter, headers, runs⟩ := Ranges.allLengths p g _ l ok r high m
+  refine ⟨decoded, ⟨g,hg,enter,headers⟩, ?_⟩
+  unfold sourceRun machineRun
+  rw [hp, hg, hl]
+  exact runs
+
+#print axioms projection
+#print axioms equivalent
+end Laser.Entry

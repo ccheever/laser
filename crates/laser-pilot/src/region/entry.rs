@@ -10,6 +10,7 @@ pub use iterate::Iteration;
 
 pub struct Entry {
     pub iterations: Vec<Iteration>,
+    pub commute: Option<(String, usize)>,
     pub split_fits: bool,
     pub name: String,
     pub align: u32,
@@ -145,6 +146,7 @@ pub mod inspect;
 
 struct Body<'a> {
     iterations: Vec<Iteration>,
+    commute: Option<(&'a str, usize)>,
     name: &'a str,
     align: u32,
     declared: &'a str,
@@ -193,6 +195,22 @@ impl<'a> Body<'a> {
             .and_then(|(_, s)| s.trim_start().strip_prefix("clobber "))
             .ok_or("expected clobber xN, ...")?;
         let mut lines = lines.peekable();
+        // @ref LLP 0049.017.012.002#revision-for-range-selection
+        let mut commute = None;
+        if let Some((line, row)) =
+            lines.next_if(|(_, s)| s.trim_start().starts_with("commute "))
+        {
+            if inspect {
+                return Err("commute requires a bound export, use build --prove-asm --machine-entry".into());
+            }
+            let bad = || format!("machine line {line}: expected commute VIEW range N");
+            let parts = row.split_whitespace().collect::<Vec<_>>();
+            let ["commute", view, "range", n] = parts.as_slice() else { return Err(bad()); };
+            let number = n.parse::<usize>().ok()
+                .filter(|k| (1..=256).contains(k) && k.to_string() == *n && identifier(view))
+                .ok_or_else(bad)?;
+            commute = Some((*view, number));
+        }
         let mut declarations = Vec::new();
         if !inspect {
             while let Some(row) = lines.next_if(|(_, s)| s.trim_start().starts_with("iterate ")) {
@@ -309,6 +327,7 @@ impl<'a> Body<'a> {
             .collect::<Result<Vec<_>>>()?;
         Ok(Self {
             iterations,
+            commute,
             name,
             align,
             declared,
@@ -425,6 +444,31 @@ impl Entry {
     // @ref LLP 0050.001.008#checking-both-choices — the inspector can
     // compare a closed expansion without admitting it to public builds.
     fn encode_body(body: &Body<'_>) -> Result<Self> {
+        Self::encode_for_view(body, None)
+    }
+
+    // Counted entries accept one view. Its register is the position
+    // of the argument, since every preceding argument is one scalar.
+    // Lean independently reconstructs the root from the decoded address.
+    pub fn parse_for_export(src: &str, module: &laser_ir::IrModule) -> Result<Self> {
+        let [f] = module.functions.as_slice() else {
+            return Err("expected one K function".into());
+        };
+        let mut root = None;
+        for (slot, id) in f.params.iter().enumerate() {
+            match f.locals[id.0 as usize].ty {
+                laser_ir::Ty::Scalar(laser_ir::ScalarTy::U32) => {}
+                laser_ir::Ty::Slice { .. } if root.is_none() && slot < 8 => root = Some(slot),
+                _ => {
+                    root = None;
+                    break;
+                }
+            }
+        }
+        Self::encode_for_view(&Body::parse(src, false)?, root)
+    }
+
+    fn encode_for_view(body: &Body<'_>, root: Option<usize>) -> Result<Self> {
         let Body {
             name,
             align,
@@ -491,7 +535,12 @@ impl Entry {
                         "missing clobber for four-word instruction destination".into()
                     ));
                 }
-                (None, v.word, v.operands, v.reads, v.writes, None)
+                // A helper needs stores authority on the original
+                // view, even when the physical address is temporary.
+                let store = if v.store {
+                    Some(root.ok_or_else(|| err("vector store needs a bound view".into()))?)
+                } else { None };
+                (None, v.word, v.operands, v.reads, v.writes, store)
             } else if let Some(i) = indexed {
                 (
                     None,
@@ -618,6 +667,7 @@ impl Entry {
         expand::check_results(rows, graph.iter().map(|s| (s.writes, s.successors())))?;
         Ok(Self {
             iterations: body.iterations.clone(),
+            commute: body.commute.map(|(name,n)| (name.into(),n)),
             split_fits,
             name: name.to_string(),
             align: *align,

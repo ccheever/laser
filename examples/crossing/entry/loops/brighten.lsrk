@@ -1,0 +1,8 @@
+@export_abi
+pub fn brighten(edit cells:Slice[u32],bias:u32)->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	for i in 0..<cells.len:
+		let cell=cells[i]
+		cells[i]=cell+%bias
+	return bias

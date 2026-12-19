@@ -8,6 +8,7 @@ pub(super) struct Instruction {
     pub operands: String,
     pub reads: u128,
     pub writes: u128,
+    pub store: bool,
 }
 
 pub(super) fn vector(s: &str) -> Result<usize> {
@@ -72,6 +73,8 @@ pub(super) fn parse(row: &str) -> Result<Option<Instruction>> {
             | "dup"
             | "ldr"
             | "ldp"
+            | "str"
+            | "stp"
             | "ins"
             | "mov"
             | "umov"
@@ -102,7 +105,7 @@ pub(super) fn parse(row: &str) -> Result<Option<Instruction>> {
                 1 << d,
             )
         }
-        ("ldr", [dst, ptr]) | ("ldp", [dst, _, ptr]) => {
+        ("ldr" | "str", [dst, ptr]) | ("ldp" | "stp", [dst, _, ptr]) => {
             let d = indexed(dst, 'q')?;
             let a = gp(
                 ptr.strip_prefix('[')
@@ -111,7 +114,22 @@ pub(super) fn parse(row: &str) -> Result<Option<Instruction>> {
                     .trim(),
                 Width::X,
             )?;
-            if op == "ldp" {
+            if op == "stp" {
+                let b = indexed(args[1], 'q')?;
+                (
+                    0xad000000 | fields(d, a) | (b as u32) << 10,
+                    format!("savePair {d} {b} {a}"),
+                    (1 << a) | vbit(d) | vbit(b),
+                    0,
+                )
+            } else if op == "str" {
+                (
+                    0x3d800000 | fields(d, a),
+                    format!("save {d} {a}"),
+                    (1 << a) | vbit(d),
+                    0,
+                )
+            } else if op == "ldp" {
                 let b = indexed(args[1], 'q')?;
                 if d == b {
                     return Err("paired load needs distinct destinations".into());
@@ -226,6 +244,7 @@ pub(super) fn parse(row: &str) -> Result<Option<Instruction>> {
         operands: format!(".quad (.{code})"),
         reads,
         writes,
+        store: matches!(op, "str" | "stp"),
     }))
 }
 
@@ -237,6 +256,9 @@ fn four_word_encodings_match_llvm_mc() {
     for (source, word) in [
         ("add x6,x0,w4,uxtw #2", 0x8b244806),
         ("ldr q3,[x6]", 0x3dc000c3),
+        ("str q3,[x6]", 0x3d8000c3),
+        ("stp q3,q5,[x6]", 0xad0014c3),
+        ("stp q31,q31,[x15]", 0xad007dff),
         ("ldp q3,q5,[x6]", 0xad4014c3),
         ("movi v3.4s,#0", 0x4f000403),
         ("movi v31.4s,#255", 0x4f0707ff),

@@ -181,9 +181,31 @@ fn points(
             };
             map.push((id.0, reg));
         }
+        // @ref LLP 0049.017.012.002#independent-edits-under-a-single-loan
+        // Slot order follows the primary label even when this carry
+        // list was written in another order. Never use a scratch slot.
+        let mut facts = Vec::new();
+        for &(dst, base, offset) in &cut.keep {
+            let arg = match base {
+                None => "none".to_owned(),
+                Some(r) if r == cut.index => "some 0".to_owned(),
+                Some(r) => {
+                    let slot = map
+                        .iter()
+                        .flat_map(|(_, regs)| regs.iter())
+                        .position(|&x| x == r)
+                        .ok_or("keep source must be the index or a carried word")?;
+                    format!("some {}", slot + 2)
+                }
+            };
+            facts.push(format!("({dst}, {arg}, {offset})"));
+        }
         let mut term = format!(
-            "⟨{}, {}, {}, {map:?}, {:?}⟩",
-            cut.pc, cut.index, cut.remaining, cut.keep
+            "⟨{}, {}, {}, {map:?}, [{}]⟩",
+            cut.pc,
+            cut.index,
+            cut.remaining,
+            facts.join(", ")
         );
         if name_first && j == 0 {
             first_cut = term;
@@ -258,7 +280,8 @@ fn range(
 
 pub(super) fn uses_ranges(m: &laser_ir::IrModule, entry: &Entry) -> bool {
     !entry.iterations.is_empty()
-        && (entry.iterations.iter().any(|cut| cut.range.is_some())
+        && (entry.commute.is_some()
+            || entry.iterations.iter().any(|cut| cut.range.is_some())
             || matches!(m.functions.as_slice(), [f] if ranges::pair(m, f.ret_ty)))
 }
 

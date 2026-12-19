@@ -1,0 +1,20 @@
+
+theorem equivalent (r : Wide) (high : Nat → Inputs) (m : Cells) :
+    decodeAll words = some authored ∧
+    (∃ p g l sc, source = some p ∧ actual = some g ∧ lengthSlot = some l ∧ scope = some sc ∧ sc.Outside g ∧
+      g.enter.fullStatus ∧ (∀ node ∈ g.nodes, node.body.fullStatus) ∧
+      Together (low r l).toNat (sourceRun r m) (p.machineRun (sc.graph g) l r high m)) ∧
+    Commute.Equivalent (low r (lengthSlot.getD 0)).toNat (sourceRun r m) (machineRun r high m) := by
+  obtain ⟨decoded,p,g,l,hp,hg,hl,ok⟩ := selection
+  obtain ⟨enter,headers,sc,grant,ordered,runs⟩ := Commute.accepted scope p g _ l ok r high m
+  refine ⟨decoded,⟨p,g,l,sc,hp,hg,hl,grant,sc.outside g,enter,headers,?_⟩,?_⟩
+  · unfold sourceRun
+    rw [hp, hl]
+    exact ordered
+  unfold sourceRun machineRun
+  rw [hp, hg, hl]
+  exact runs
+
+#print axioms projection
+#print axioms equivalent
+end Laser.Entry

@@ -49,7 +49,7 @@ def writesView : Nat → List Stmt → Bool
   | d+1, .branch _ y n :: rest => writesView d y || writesView d n || writesView d rest
   | d+1, _ :: rest => writesView d rest
 
-def assemble (mode : Bool) (ps : List Param) (root : Nat) (rs : List Range)
+def assemble (mode markJumps : Bool) (ps : List Param) (root : Nat) (rs : List Range)
     (fields : Nat) (writes : List Nat) (code : List Code) : Option Network := do
   let v ← viewFor ps root
   let first :: _ := rs | none
@@ -58,7 +58,7 @@ def assemble (mode : Bool) (ps : List Param) (root : Nat) (rs : List Range)
   guard (cuts.map Cut.pc).Nodup
   let target := fun pc => (cuts.find? (fun c => c.pc == pc)).map (fun c => (pc,c))
   let walk := fun permit pc regs =>
-    explore mode permit fields code writes v target code.length pc true regs 0 [] .unset
+    explore mode permit markJumps fields code writes v target code.length pc true regs 0 [] .unset
   let enter ← walk (writesView 257 first.body) 0 (start false 0 ps)
   let nodes ← points.zipIdx.mapM fun (((c,lo,hi),permit),j) => do
     let body ← walk permit c.pc (← headerEnv v c)

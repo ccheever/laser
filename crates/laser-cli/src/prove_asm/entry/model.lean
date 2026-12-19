@@ -210,7 +210,7 @@ inductive Param where
 
 inductive Value where
   | addr (reg : Nat) (edit : Bool)
-  | derived (reg : Nat) (index : E)
+  | derived (reg : Nat) (index : E) (edit : Bool)
   | out
   | data (v : E)
 

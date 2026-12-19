@@ -1081,3 +1081,6 @@ mod block_tests;
 mod range_tests;
 #[path = "loops/quad_tests.rs"]
 mod quad_tests;
+
+#[path = "loops/edit_tests.rs"]
+mod edit_tests;

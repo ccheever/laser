@@ -54,6 +54,11 @@ pub(crate) fn validate_experiment(args: &[String], flag: &str) -> Result<(), Str
                     .ok_or_else(|| format!("missing {a} argument"))?;
                 a.as_str()
             }
+            "--commute-edits" if flag == "--prove-asm" => {
+                it.next().filter(|s| !s.is_empty() && !s.starts_with('-'))
+                    .ok_or("--commute-edits expects VIEW:N")?;
+                a.as_str()
+            }
             "--machine-entry" if flag == "--prove-asm" => {
                 it.next().filter(|s| !s.starts_with('-') && s.ends_with(".lsrm") && Path::new(s).is_file())
                     .ok_or("--machine-entry expects an existing .lsrm file")?;
@@ -155,8 +160,11 @@ pub(crate) fn validate_experiment(args: &[String], flag: &str) -> Result<(), Str
             return Err(format!("duplicate {key}"));
         }
     }
+    if seen.contains("--commute-edits") && !seen.contains("--machine-entry") {
+        return Err("--commute-edits requires --machine-entry".into());
+    }
     if seen.contains("--machine-entry") && seen.iter().any(|&k| !matches!(k,
-        "--machine-entry" | "--prove-asm" | "--release" | "--emit-abi" | "--static-lib"
+        "--machine-entry" | "--commute-edits" | "--prove-asm" | "--release" | "--emit-abi" | "--static-lib"
         | "--symbol-prefix" | "--json" | "--lean" | "--require-linked-entries"))
     {
         return Err("--machine-entry excludes other selection and transformation options".into());

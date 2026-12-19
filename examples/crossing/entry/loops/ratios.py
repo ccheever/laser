@@ -23,6 +23,7 @@ blocks = ["dispatch", "stair", "intrinsic16", "duo", "ramp", "peeled", "intrinsi
 ranges = ["traverse", "exchange", "pipeline", "cascade", "two", "dispatch", "stair", "ordered", "abi", "abi8", "abi16",
           "rust", "inline16", "fused", "fused4", "repeat"]
 calibration = ["calibrate", "three", "inline3", "fused3", "tuned", "external3"]
+edits = calibration + ["queued", "packed", "stream", "quarter", "neon8", "neon16", "again"]
 columns = legacy[:2] + decisions + groups + ["turn"] + choices + simd + legacy[2:]
 data = {}
 for run, file in enumerate(args.measurements):
@@ -38,7 +39,7 @@ if not args.measurements:
         for r in csv.DictReader(f):
             key = int(r["run"]), r["mode"], int(r["n"]), int(r["pct"]), int(r["round"])
             assert key not in data
-            data[key] = {c: int(r[c]) for c in columns + blocks + ranges + calibration + ["external16"] if r.get(c)}
+            data[key] = {c: int(r[c]) for c in columns + blocks + ranges + edits + ["external16"] if r.get(c)}
 
 if not any("duo" in row for row in data.values()):
     columns = [c for c in columns if c not in simd]
@@ -58,11 +59,16 @@ if any("cascade" in row for row in data.values()):
     else:
         calibration = calibration[:4]
     columns = ranges + calibration
+if any("stream" in row for row in data.values()):
+    columns = edits
 if not data or args.arm not in columns:
     parser.error("empty input or missing arm")
 
 
 def expected(mode):
+    if columns == edits:
+        assert mode == "edits"
+        return set(columns)
     if columns == ranges + calibration:
         assert mode in ("ranges", "calibration")
         return set(ranges if mode == "ranges" else calibration)

@@ -115,12 +115,37 @@ pub(super) fn program(
     {
         return Err("iterate names a nonexistent source range".into());
     }
+    let mut policy = "def markJumps := false\ndef assess := Ranges.validates\ndef forDiagnosis (g : Blocks.Network) := some g\n".to_owned();
+    if let Some((view, number)) = &entry.commute {
+        let requested = f
+            .params
+            .iter()
+            .find(|i| f.locals[i.0 as usize].name == *view)
+            .ok_or("commute needs the one edit parameter and an existing range")?;
+        if *requested != root
+            || !matches!(
+                f.locals[requested.0 as usize].ty,
+                Ty::Slice { writable: true, .. }
+            )
+            || *number > ranges.len()
+        {
+            return Err("commute needs the one edit parameter and an existing range".into());
+        }
+        policy = format!(
+            concat!(
+                "def scope := Commute.forRange params rootView {} {} ranges\n",
+                "def markJumps := true\ndef assess := Commute.accepts scope\n",
+                "def forDiagnosis (g : Blocks.Network) := scope.map fun s => s.graph g\n"
+            ),
+            requested.0, number
+        );
+    }
     let post = &prefix[start_at..];
     if budget + post.len() > 1024 {
         return Err("ranges exceed 1024 expanded K steps".into());
     }
     Ok(format!(
-        "def params : List Param := [{}]\ndef rootView : Nat := {}\ndef ranges : List Ranges.Range := [{}]\ndef epilogue : List Stmt := {}\ndef results : List Term := [{}]\n",
+        "def params : List Param := [{}]\ndef rootView : Nat := {}\ndef ranges : List Ranges.Range := [{}]\ndef epilogue : List Stmt := {}\ndef results : List Term := [{}]\n{policy}",
         args.join(", "),
         root.0,
         ranges.join(", "),
