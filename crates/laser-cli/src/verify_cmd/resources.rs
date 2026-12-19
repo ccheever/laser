@@ -54,7 +54,7 @@ pub(super) fn query(args: &[String], target: Target, json: bool) -> i32 {
         eprintln!("usage: laser query {kind} <file> <name> [--target=...] [--json]");
         return 2;
     };
-    let mut graph = match load_target_graph(file, std_dir_arg(args).as_deref(), target) {
+    let mut graph = match load_target_graph(file, std_dir_arg(args).as_deref(), target, false) {
         Ok(g) => g,
         Err(e) => {
             eprintln!("{e}");

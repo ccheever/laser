@@ -9,6 +9,7 @@ use std::fs;
 use std::path::Path;
 
 mod bundled;
+mod contract_calls;
 pub(crate) mod signatures;
 
 fn stem(path: &Path) -> Result<String, String> {

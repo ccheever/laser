@@ -552,7 +552,7 @@ impl SunfishCache {
             policy,
             header_inline,
             symbol_prefix,
-            false,
+            None,
             report,
         )?;
         let mut protected = BTreeSet::new();
@@ -586,7 +586,7 @@ impl SunfishCache {
         let file = scratch.join("kernel.lsrw");
         fs::write(&file, witness).map_err(|e| format!("write Lean witness: {e}"))?;
         let mask = laser_verify::run_lean_check(lean_bin, &file, sites, None)?;
-        Self::apply_replay(module, &mask, BuildPolicy::default(), None)?;
+        Self::apply_replay(module, &mask, BuildPolicy::default(), None, None)?;
         Ok(mask)
     }
 
@@ -621,9 +621,10 @@ impl SunfishCache {
         mask: &LeanCheckMask,
         policy: BuildPolicy,
         clauses: Option<WitnessDiagTable>,
+        k: Option<&program::KReplay>,
     ) -> Result<bool, String> {
         laser_verify::lean_mask::apply_lean_mask_counted(module, mask)?;
-        Self::check_replay(module, mask, policy, clauses, None)
+        Self::check_replay(module, mask, policy, clauses, k, None)
     }
 
     fn check_replay(
@@ -631,6 +632,7 @@ impl SunfishCache {
         mask: &LeanCheckMask,
         policy: BuildPolicy,
         clauses: Option<WitnessDiagTable>,
+        k: Option<&program::KReplay>,
         report: Option<&FailureReport<'_>>,
     ) -> Result<bool, String> {
         // @ref LLP 0034.004#native-k-modules — every provider promise must
@@ -639,7 +641,9 @@ impl SunfishCache {
             for f in &module.functions {
                 for i in 0..f.ensures.len() {
                     if table.clause_verdict(mask, f.id.0, i) != laser_verify::ClauseVerdict::Proved {
-                        return Err(format!("{}.lsrk: {} failed ensures #{}", module.name, f.name, i + 1));
+                        let position = k.and_then(|k| k.lines.get(&(f.id, i)))
+                            .map(|line| format!(" (K line {line})")).unwrap_or_default();
+                        return Err(format!("{}.lsrk: {} failed ensures #{}{position}", module.name, f.name, i + 1));
                     }
                 }
             }
@@ -698,7 +702,7 @@ impl SunfishCache {
         policy: BuildPolicy,
         header_inline: bool,
         symbol_prefix: &str,
-        k: bool,
+        k: Option<&program::KReplay>,
         report: Option<&FailureReport<'_>>,
     ) -> Result<(BuildArtifact, laser_verify::LeanCheckMask), String> {
         let replay = self.replay_module(module, dep_lsri_hashes, lean_bin, policy, k, report)?;
@@ -713,10 +717,10 @@ impl SunfishCache {
         dep_lsri_hashes: &'a [(String, String)],
         lean_bin: &Path,
         policy: BuildPolicy,
-        k: bool,
+        k: Option<&program::KReplay>,
         report: Option<&FailureReport<'_>>,
     ) -> Result<Replayed<'a>, String> {
-        let (lsri_hash, input, clauses) = self.prepare_replay(module, dep_lsri_hashes, k)?;
+        let (lsri_hash, input, clauses) = self.prepare_replay(module, dep_lsri_hashes, k.is_some())?;
         let mask = if module.pointer_width.is_some() {
             let hash = Self::compute_normalized_ir_hash(module, dep_lsri_hashes);
             laser_verify::lean_mask::replay_sized(module, lean_bin, &input.path, &hash, &lsri_hash)?
@@ -726,7 +730,7 @@ impl SunfishCache {
             mask
         };
         drop(input);
-        let certify_ok = Self::check_replay(module, &mask, policy, clauses, report)?;
+        let certify_ok = Self::check_replay(module, &mask, policy, clauses, k, report)?;
         Ok(Replayed { module, deps: dep_lsri_hashes, lsri_hash, mask, certify_ok })
     }
 

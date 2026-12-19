@@ -1,0 +1,8 @@
+// @ref LLP 0049.010.000#one-body-for-proof-and-emission — two bytes per opcode.
+pub fn offset(wire:u8)->u32:
+  facets no_gc
+  certify no_alloc
+  ensures result<=510
+  let idx=as_u32(wire)<<1
+  if idx>510: return 0
+  return idx

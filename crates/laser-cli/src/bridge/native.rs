@@ -129,6 +129,7 @@ impl Project {
 
     pub(super) fn check(mut self) -> Result<NativeChecks> {
         let cache = SunfishCache::open_default()?;
+        self.program.resolve_contract_calls();
         let masks = cache.check_program_lean(&mut self.program, &self.bin)?;
         Ok(self.report(|i| &masks[i]))
     }

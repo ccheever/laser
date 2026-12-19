@@ -687,7 +687,10 @@ impl<'a> CEmitter<'a> {
         // checked caller, including with the Wasm export-all default.
         // @ref LLP 0046.040.002.000#review-revision — callers
         // accepting storage must enter through the disjointness checks.
+        // @ref LLP 0049.010.000#one-body-for-proof-and-emission — a checked
+        // import stays local even when ordinary private symbols are exposed.
         } else if self.private_host
+            || (self.module.closed_calls && f.is_contract_copy())
             || (self.validated_calls && !f.export_abi && !f.params.is_empty())
         {
             "static "

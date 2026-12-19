@@ -113,6 +113,25 @@ panic = "abort"
 """)
 
 
+def split_width(source, work):
+    # @ref LLP 0049.010.000#one-body-for-proof-and-emission — keep the oracle intact.
+    code = source.read_text()
+    read = "TABLE.read_u16_le(as_u32(wire)<<1)&15"
+    if code.count(read) != 2:
+        raise ValueError("expected the count and PC walks")
+    shutil.copy(HERE / "address.lsrk", work)
+    path = work / "decode.lsrk"
+    path.write_text('from "address.lsrk" import offset\n'
+                    + code.replace(read, "encoded_width(wire:)") + """
+fn encoded_width(wire:u8)->u32:
+  facets no_gc
+  certify no_alloc, bounds_eliminated
+  let off=offset(wire:)
+  return TABLE.read_u16_le(off)&15
+""")
+    return path
+
+
 def run(args, work):
     engine = args.ibex.resolve()
     crate = engine / "crates/ibex-bc"
@@ -120,6 +139,8 @@ def run(args, work):
     apps = fixtures(engine, ibex3c, work)
     laser = args.laser.resolve()
     source = HERE / "decode.lsrk"
+    if args.split_width:
+        source = split_width(source, work)
     subprocess.run([laser, "test", source], check=True)
     if args.placement:
         import placement
@@ -224,6 +245,7 @@ if __name__ == "__main__":
     selection.add_argument("--inline", choices=["control", "named"])
     selection.add_argument("--parts", choices=["portable", "early", "late-portable", "late", "replay", "late-replay"])
     selection.add_argument("--placement", action="store_true")
+    selection.add_argument("--split-width", action="store_true")
     parser.add_argument("--forced", action="store_true")
     parser.add_argument("--bench", action="store_true")
     with tempfile.TemporaryDirectory(prefix="ibex-decode-") as work:

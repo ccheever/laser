@@ -74,13 +74,16 @@ pub(crate) fn load_graph(
     path: &str,
     std_dir: Option<&Path>,
 ) -> Result<Graph, String> {
-    load_target_graph(path, std_dir, Target::Portable)
+    load_target_graph(path, std_dir, Target::Portable, false)
 }
 
-fn load_target_graph(path: &str, std_dir: Option<&Path>, target: Target) -> Result<Graph, String> {
+fn load_target_graph(path: &str, std_dir: Option<&Path>, target: Target, lean: bool) -> Result<Graph, String> {
     let p = Path::new(path);
     if file_has_imports(p) {
         let mut prog = load_program_from_disk_with_std(p, std_dir)?;
+        if lean && target != Target::Wasm32 {
+            prog.resolve_contract_calls();
+        }
         let entry_stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or("module");
         let mut dep_errors = Vec::new();
         for d in &prog.diagnostics {
@@ -288,7 +291,7 @@ fn checked_entry(
     use_lean: bool,
 ) -> Result<(Graph, Postconditions), i32> {
     let mut posts = Postconditions::default();
-    let mut graph = load_target_graph(path, std_dir, target).map_err(|e| {
+    let mut graph = load_target_graph(path, std_dir, target, use_lean).map_err(|e| {
         eprintln!("{e}");
         2
     })?;

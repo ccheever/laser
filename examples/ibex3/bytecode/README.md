@@ -31,6 +31,17 @@ repeat a Rust walk. Every time is in nanoseconds for the entire app.
 Use `RUSTFLAGS="-C overflow-checks=on"` for the checked Rust sensitivity run.
 Both implementations are experimental in the matched table comparison.
 
+## Extracting the opcode offset
+
+`python3 examples/ibex3/bytecode/compare.py ../ibex3 --split-width --bench`
+uses a temporary two-file K project. The count and PC walks both call
+a reader with `certify bounds_eliminated`. It uses the postcondition
+of [the imported offset](address.lsrk) to check a two-byte load.
+The shipping Rust decoder remains the oracle. The `count`, `pcs` and
+`sized` timing rows compare the matched table walk. See the
+[contract trial](../../../llp/0049.010.000-contract-replay.rfc.md#ibex3-width-extraction)
+for the linked code comparison, limitations and build cost.
+
 ## Direct control experiments
 
 On Darwin Arm64 with LLVM objdump, run the checked control and named

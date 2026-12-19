@@ -17,7 +17,15 @@ use laser_verify::LeanCheckMask;
 
 use crate::{blake3_hex, BuildArtifact, BuildPolicy, CachePartition, Replayed, SunfishCache};
 
+// @ref LLP 0049.010.000#one-body-for-proof-and-emission — source positions
+// are for diagnostics only. Never include them in interface or object keys.
+// Present for every K module, including modules with no mapped clauses.
+pub(crate) struct KReplay {
+    pub(crate) lines: BTreeMap<(laser_ir::FnId, usize), usize>,
+}
+
 pub(crate) struct ModuleInputs {
+    k: Option<KReplay>,
     pub(crate) interface: String,
     pub(crate) deps: Vec<(String, String)>,
 }
@@ -58,7 +66,21 @@ pub(crate) fn interfaces(program: &ProgramIr) -> Result<Vec<ModuleInputs>, Strin
         if known.insert(m.name.clone(), interface.clone()).is_some() {
             return Err(format!("duplicate module `{}`", m.name));
         }
-        inputs.push(ModuleInputs { interface, deps });
+        let replay = if k {
+            let map = program.k_sources.get(&m.name);
+            let mut lines = BTreeMap::new();
+            for f in &m.functions {
+                for (i, clause) in f.ensures.iter().enumerate() {
+                    if let Some(o) = map.and_then(|map| map.origin(clause.span())) {
+                        lines.insert((f.id, i), o.line);
+                    }
+                }
+            }
+            Some(KReplay { lines })
+        } else {
+            None
+        };
+        inputs.push(ModuleInputs { interface, deps, k: replay });
     }
     Ok(inputs)
 }
@@ -136,13 +158,11 @@ impl SunfishCache {
         &self,
         program: &mut ProgramIr,
         artifact: impl Fn(&T) -> Option<&BuildArtifact>,
-        build: impl Fn(&mut IrModule, &[(String, String)]) -> Result<T, String> + Sync,
+        build: impl Fn(&mut IrModule, &ModuleInputs) -> Result<T, String> + Sync,
     ) -> Result<Vec<T>, String> {
         self.with_interfaces(program, artifact, |modules, inputs| {
             let jobs = modules.iter_mut().zip(inputs).collect();
-            run_jobs(jobs, parallelism(), |(module, input)| {
-                build(module, &input.deps)
-            })
+            run_jobs(jobs, parallelism(), |(module, input)| build(module, input))
         })
     }
 
@@ -206,11 +226,11 @@ impl SunfishCache {
         self.build_modules(
             program,
             |a: &BuildArtifact| Some(a),
-            |m, deps| {
+            |m, input| {
                 if k { check_tier1_contracts(m)?; }
                 self.build_object_no_evict(
                     m,
-                    deps,
+                    &input.deps,
                     opt_flag,
                     sanitize,
                     policy,
@@ -248,7 +268,7 @@ impl SunfishCache {
         let result = run_jobs(jobs, parallelism(), |(m, input)| {
             let (_, request, clauses) = self.prepare_replay(m, &input.deps, k)?;
             let mask = laser_verify::run_lean_check(bin, &request.path, request.total_sites, None)?;
-            Self::apply_replay(m, &mask, BuildPolicy::default(), clauses)?;
+            Self::apply_replay(m, &mask, BuildPolicy::default(), clauses, input.k.as_ref())?;
             Ok(mask)
         });
         self.enforce_lru_budget(CachePartition::Core)?;
@@ -275,8 +295,8 @@ impl SunfishCache {
         self.build_modules(
             program,
             |(a, _): &(Option<BuildArtifact>, LeanCheckMask)| a.as_ref(),
-            |m, deps| {
-                let replay = self.replay_module(m, deps, lean_bin, policy, true, None)?;
+            |m, input| {
+                let replay = self.replay_module(m, &input.deps, lean_bin, policy, input.k.as_ref(), None)?;
                 if !replay.certify_ok {
                     return Err(format!("missing certificate for {}", replay.module.name));
                 }
@@ -299,21 +319,21 @@ impl SunfishCache {
         symbol_prefix: &str,
         policy: BuildPolicy,
     ) -> Result<Vec<(BuildArtifact, LeanCheckMask)>, String> {
-        let k = !program.k_sources.is_empty();
+        program.resolve_contract_calls();
         self.build_modules(
             program,
             |(a, _): &(BuildArtifact, LeanCheckMask)| Some(a),
-            |m, deps| {
+            |m, input| {
                 self.build_checked_object_no_evict(
                     m,
-                    deps,
+                    &input.deps,
                     opt_flag,
                     sanitize,
                     lean_bin,
                     policy,
                     false,
                     symbol_prefix,
-                    k,
+                    input.k.as_ref(),
                     None,
                 )
             },
@@ -360,6 +380,7 @@ impl SunfishCache {
         if !(1..=Self::MAX_REPLAY_WORKERS).contains(&limit) {
             return Err(format!("expected 1 to {} Lean replay workers", Self::MAX_REPLAY_WORKERS));
         }
+        program.resolve_contract_calls();
         let replay_workers = thread::available_parallelism().map_or(1, usize::from).min(limit);
         let k = !program.k_sources.is_empty();
         self.with_interfaces(
@@ -401,7 +422,7 @@ impl SunfishCache {
                 let (lsri_hash, request, clauses) = self.prepare_replay(module, &input.deps, k)?;
                 bytes += request.witness.len();
                 batch.push(request);
-                pending.push((module, &input.deps, lsri_hash, clauses));
+                pending.push((module, input, lsri_hash, clauses));
                 // Release witness strings after roughly 1 MiB plus at most one module.
                 if bytes >= 1 << 20 {
                     break;
@@ -411,12 +432,12 @@ impl SunfishCache {
                 let names: Vec<_> = pending.iter().map(|(m, ..)| m.name.as_str()).collect();
                 format!("Lean batch [{}]: {e}", names.join(", "))
             })?;
-            for ((module, deps, lsri_hash, clauses), mask) in pending.into_iter().zip(masks) {
-                let certify_ok = Self::apply_replay(module, &mask, policy, clauses)
+            for ((module, input, lsri_hash, clauses), mask) in pending.into_iter().zip(masks) {
+                let certify_ok = Self::apply_replay(module, &mask, policy, clauses, input.k.as_ref())
                     .map_err(|e| format!("{}: {e}", module.name))?;
                 checked.push(Replayed {
                     module,
-                    deps,
+                    deps: &input.deps,
                     lsri_hash,
                     mask,
                     certify_ok,
