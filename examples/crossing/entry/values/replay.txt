@@ -1,0 +1,114 @@
+Full replay and reverse-order repeat. Temporary paths omitted.
+compiler BLAKE3 9921741885d9a33ee8229c4829e20907eb0a7a8e295048f2d329857cc1e8443c SHA-256 18a63bd4c5b8240d395c0166bb23e59460752cdbb449cda0d7406d13e6f18bb2
+client0 BLAKE3 b97baafbfdc62f392a0027e23185ddbc16c0b52681f8803c7879342fd1967c3d SHA-256 4ba82ebeede98bf884d0f49193ef5e2bca69e29cff84bbd889bad7b3321f5244
+client1 BLAKE3 1bb7467ae42d73d79ce13c75d75ed39e556b72fcdf29dbbfbda94de1c66f35d9 SHA-256 7e1d1723480518dc0f265445e73c4b3b77bc4b91bbed834acee0fd1816d26b31
+times.csv BLAKE3 237c87b4a80150c8be094da1e2e9f4f75a15ca9576ac6155a26f1430e06ed5c7 SHA-256 af57de58233dbb96972fc051af598cdb06252c1c3b523c42798b90c7a2f57fec
+repeat.csv BLAKE3 cdaec4afa18b6ad46443ff7071585cd42f0fd2b7b35cde63377534ed617520c8 SHA-256 18d05b71136c706b6c4a07dc61acc28af4975f957c3bcab92263015e1aa0a149
+Original stdout after the temporary path. The compiler line uses BLAKE3.
+rustc 1.97.0 (2d8144b78 2026-07-07)
+binary: rustc
+commit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3
+commit-date: 2026-07-07
+host: aarch64-apple-darwin
+release: 1.97.0
+LLVM version: 22.1.6
+ Apple M5 Ultra
+
+compiler 9921741885d9a33ee8229c4829e20907eb0a7a8e295048f2d329857cc1e8443c
+values-lift 17 8 4.869
+axioms checked lift
+values-matched 17 8 4.835
+axioms checked matched
+values-mixed 22 8 4.855
+axioms checked mixed
+values-select 19 4 4.819
+axioms checked select
+values-contribution 19 4 5.013
+axioms checked contribution
+values-branch 17 4 4.935
+axioms checked branch
+values-bottom 17 4 5.36
+axioms checked bottom
+values-ribbon 19 6 5.139
+axioms checked ribbon
+lift 27 8 4.373
+axioms checked lift
+bottom_lift 27 8 4.368
+axioms checked bottom_lift
+repair 22 4 3.707
+axioms checked repair
+calls_lift 164 stack stp	x26, x25, [sp, #-0x50]! vector False
+fast_lift 408 stack - vector True
+ordered_lift 396 stack - vector True
+scalar_lift 312 stack - vector False
+fast_repair 408 stack - vector False
+scalar_repair 408 stack - vector False
+select_repair 468 stack - vector True
+simple_repair 348 stack - vector False
+fast_ribbon 260 stack - vector True
+scalar_ribbon 80 stack - vector False
+client0values-lift 17 8 4.204
+lift 0x100380580 calls {}
+client0values-matched 17 8 4.37
+matched 0x100380600 calls {}
+client0values-mixed 22 8 4.147
+mixed 0x100380680 calls {9: '0x1003806d0'}
+client0values-select 19 4 4.673
+select 0x100380700 calls {}
+client0values-contribution 19 4 4.809
+contribution 0x100380780 calls {}
+client0values-branch 17 4 3.973
+branch 0x100380800 calls {}
+client0values-bottom 17 4 4.156
+bottom 0x100380880 calls {}
+client0values-ribbon 19 6 4.109
+ribbon 0x100380900 calls {}
+client0lift 27 8 3.911
+lift 0x100380400 calls {8: '0x10038045c', 10: '0x100380464', 14: '0x10038045c'}
+five linked changes refused
+client0bottom_lift 27 8 4.056
+bottom_lift 0x100380480 calls {8: '0x1003804dc', 10: '0x1003804e4', 14: '0x1003804dc'}
+client0repair 22 4 3.974
+repair 0x100380500 calls {9: '0x10038054c'}
+lift 552 cases
+repair 552 cases
+ribbon 552 cases
+
+calls_lift 164 stack stp	x26, x25, [sp, #-0x50]! vector False
+fast_lift 408 stack - vector True
+ordered_lift 396 stack - vector True
+scalar_lift 312 stack - vector False
+fast_repair 408 stack - vector False
+scalar_repair 408 stack - vector False
+select_repair 468 stack - vector True
+simple_repair 348 stack - vector False
+fast_ribbon 260 stack - vector True
+scalar_ribbon 80 stack - vector False
+client1values-lift 17 8 4.073
+lift 0x10037fac0 calls {}
+client1values-matched 17 8 4.118
+matched 0x10037fa40 calls {}
+client1values-mixed 22 8 5.715
+mixed 0x10037f9c0 calls {9: '0x10037fa10'}
+client1values-select 19 4 5.793
+select 0x10037f940 calls {}
+client1values-contribution 19 4 4.468
+contribution 0x10037f8c0 calls {}
+client1values-branch 17 4 4.147
+branch 0x10037f840 calls {}
+client1values-bottom 17 4 4.233
+bottom 0x10037f7c0 calls {}
+client1values-ribbon 19 6 4.081
+ribbon 0x10037f740 calls {}
+client1lift 27 8 3.845
+lift 0x10037fc40 calls {8: '0x10037fc9c', 10: '0x10037fca4', 14: '0x10037fc9c'}
+five linked changes refused
+client1bottom_lift 27 8 3.985
+bottom_lift 0x10037fbc0 calls {8: '0x10037fc1c', 10: '0x10037fc24', 14: '0x10037fc1c'}
+client1repair 22 4 4.323
+repair 0x10037fb40 calls {9: '0x10037fb8c'}
+lift 552 cases
+repair 552 cases
+ribbon 552 cases
+
+checked

@@ -1,0 +1,57 @@
+-- @ref LLP 0049.017.013.005#revision-for-selection
+open Local.Final
+def spec := Local.reference params defs program cut
+def actual := (Local.decodeProgram words).bind fun code =>
+  Local.assembleMode true params code procs clobbers cut
+
+def leaves := Local.contracts authored clobbers procs
+def retained : Bool :=
+  match leaves, defs.mapM Local.definition with
+  | some subs, some names => subs.all fun c => names.any fun d => decide (d = c.summary)
+  | _, _ => false
+
+def verdict : Option Verdict := do
+  let p ← spec
+  let q ← actual
+  return comparePlans (params.length+2) cut.carried.length p q
+
+theorem checked : Local.decodeProgram words = some authored ∧ retained = true ∧
+    verdict = some .agrees := by
+  run_tac do
+    if spec.isNone then
+      throwError "value entry refused a source binding, carry or private definition"
+    if actual.isNone then
+      throwError "value entry refused a frame, convention, live register, guard, access, progress or path budget"
+    unless retained do
+      throwError "retained procedure differs from its portable definition"
+    match verdict with
+    | some .invalid => throwError "value entry has an unbound reference, large expression or arity mismatch"
+    | some .budget => throwError "value substitution exceeds 256 nodes"
+    | some .change => throwError "value entry disagrees on cells, carried words or result"
+    | _ => pure ()
+  refine ⟨?_, ?_, ?_⟩ <;> decide +kernel
+
+theorem verifiedLeaves : ∃ subs, leaves = some subs ∧ ∀ sub ∈ subs, Local.Realizes authored sub := by
+  have ok : leaves.isSome = true := by decide +kernel
+  cases h : leaves with
+  | none => rw [h] at ok; cases ok
+  | some subs => exact ⟨subs,rfl,Local.contractsSound h⟩
+
+theorem equivalent (r : Wide) (m : Memory) :
+    Local.decodeProgram words = some authored ∧ retained = true ∧
+    (∃ subs, leaves = some subs ∧ ∀ sub ∈ subs, Local.Realizes authored sub) ∧
+    (∀ host, Storage r m host → ∀ i n, Ready (low r 1) (low r 3) i (n+1) →
+      ∀ b, b = 0 ∨ b = 2 → Local.Final.address r b i % 4 = 0 ∧ Local.Final.address r b i + 4 ≤ 2^64 ∧
+        host (Local.Final.address r b i) = some (m b i)) ∧
+    ∃ p q, spec = some p ∧ actual = some q ∧
+      (q.checkedRun r m).map visible = some (visible (p.run r m)) ∧
+      ∀ d j, (low r 1).toNat ≤ j → (p.run r m).cells d j = m d j := by
+  obtain ⟨decoded,keep,ok⟩ := checked
+  simp only [verdict,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
+    Option.some.injEq] at ok
+  obtain ⟨p,hp,q,hq,compared⟩ := ok
+  exact ⟨decoded,keep,verifiedLeaves,initialized r m,p,q,hp,hq,sound compared r m⟩
+
+#print axioms projection
+#print axioms equivalent
+end Laser.Entry

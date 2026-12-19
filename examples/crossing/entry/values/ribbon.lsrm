@@ -1,0 +1,26 @@
+machine arm64 ribbon abi align 64:
+	clobber x0,x1,x4,x5,x8,x9,x10,x11,x12,nzcv
+	observe values
+	iterate visit index w8 remaining w1 carry prev=w4,slope=w5
+	entry:
+		cmp w3,w1
+		b.lo done
+		mov w8,#0
+	visit:
+		cbz w1,done
+		ldr w9,[x0,w8,uxtw #2]
+		ldr w10,[x2,w8,uxtw #2]
+		sub w1,w1,#1
+		sub w11,w9,w4
+		mov w4,w10
+		sub w12,w11,w5
+		sub w5,w10,w9
+		str w12,[x0,w8,uxtw #2]
+		sub w10,w5,w11
+		str w10,[x2,w8,uxtw #2]
+		add w8,w8,#1
+		b visit
+	done:
+		str w4,[x6]
+		mov w0,#0
+		ret

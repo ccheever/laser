@@ -20,6 +20,10 @@ with its local helpers. This directory contains the development replay.
   explicitly reuses the difference and writes two arithmetic operations
   directly. The comparison isolates the cost of that combination only.
 
+For a separate choice of final values under the same source,
+see [checked value schedules](../values/README.md). That opt-in
+allows eliminating calls and reads, and requires stronger host premises.
+
 ## Write a local procedure
 
 In a closed module, give the public function two u32 views followed

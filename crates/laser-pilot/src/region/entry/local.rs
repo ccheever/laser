@@ -46,19 +46,33 @@ fn convention(text: &str) -> Result<Procedure> {
 }
 
 pub fn requested(src: &str) -> bool {
-    src.lines().any(|s| s.trim_start().starts_with("proc "))
+    src.lines()
+        .any(|s| s.trim_start().starts_with("proc ") || s.trim_start().starts_with("observe "))
 }
 
 pub fn parse(src: &str) -> Result<(Entry, Vec<Procedure>)> {
+    parse_selection(src, false)
+}
+
+// @ref LLP 0049.017.013.005#revision-for-selection
+pub fn parse_selection(src: &str, values: bool) -> Result<(Entry, Vec<Procedure>)> {
     if src.len() > 262144 {
         return Err("entry source exceeds 256 KiB".into());
     }
     let mut procs = Vec::<Procedure>::new();
     let mut main = String::new();
     let mut in_body = false;
+    let mut observed = false;
+    let mut saw_cut = false;
     for (i, line) in src.lines().enumerate() {
         let text = line.split_once("//").map_or(line, |p| p.0).trim();
-        if let Some(binding) = text.strip_prefix("proc ") {
+        saw_cut |= text.starts_with("iterate ");
+        if text == "observe values" {
+            if observed || in_body || saw_cut || !procs.is_empty() {
+                return Err("observe values must appear once before iterate".into());
+            }
+            observed = true;
+        } else if let Some(binding) = text.strip_prefix("proc ") {
             let p = convention(binding).map_err(|e| format!("machine line {}: {e}", i + 1))?;
             if in_body || procs.len() == 8 || procs.iter().any(|q| q.name == p.name) {
                 return Err("expected 1–8 distinct proc declarations before entry".into());
@@ -72,11 +86,14 @@ pub fn parse(src: &str) -> Result<(Entry, Vec<Procedure>)> {
         }
         main.push('\n');
     }
+    if observed != values {
+        return Err("observe values and --observe-values must agree".into());
+    }
     let body = Body::parse(&main, false)?;
     let [cut] = body.iterations.as_slice() else {
         return Err("local calls need one iteration header".into());
     };
-    if procs.is_empty()
+    if (!values && procs.is_empty())
         || body.commute.is_some()
         || body.rows.len() > 256
         || !cut.keep.is_empty()
@@ -111,7 +128,8 @@ pub fn parse(src: &str) -> Result<(Entry, Vec<Procedure>)> {
         }
     }
     procs.sort_by_key(|p| p.pc);
-    if procs[0].pc <= cut.pc || procs.windows(2).any(|p| p[0].pc == p[1].pc) {
+    if procs.first().is_some_and(|p| p.pc <= cut.pc) || procs.windows(2).any(|p| p[0].pc == p[1].pc)
+    {
         return Err("procedure bodies need distinct starts after the loop".into());
     }
     let mut words = Vec::new();

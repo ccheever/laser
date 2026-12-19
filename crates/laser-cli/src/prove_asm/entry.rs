@@ -143,14 +143,16 @@ pub(super) fn build(
     prefix: &str,
     image: Option<&Path>,
     permission: Option<&str>,
+    values: bool,
     json: bool,
 ) -> Result<String, String> {
     let text = fs::read_to_string(path).map_err(io)?;
     let m = v.module();
     // @ref LLP 0049.017.013.004#the-visit-contract
     use laser_pilot::region::entry::local;
-    let (entry, procedures) = if local::requested(&text) {
-        let (entry, procedures) = local::parse(&text)?;
+    // @ref LLP 0049.017.013.005#revision-for-selection
+    let (entry, procedures) = if values || local::requested(&text) {
+        let (entry, procedures) = local::parse_selection(&text, values)?;
         (entry, Some(procedures))
     } else {
         (Entry::parse_for_export(&text, m)?, None)
@@ -167,15 +169,25 @@ pub(super) fn build(
         return Err("commute requires a counted edit".into());
     }
     let program = match &procedures {
-        Some(procs) => source::local::program(v, &entry, procs)?,
+        Some(procs) => source::local::program(v, &entry, procs, values)?,
         None => source::program(v, &entry)?,
     };
     let name = &entry.name;
     // @ref LLP 0049.017.012.002#independent-edits-under-a-single-loan
     // A caller built against the exact ABI must not silently resolve
     // an implementation selected with weaker observation requirements.
+    // @ref LLP 0049.017.013.005#revision-for-selection
+    // Reserve a namespace on the complete symbol: neither a custom
+    // strict prefix nor the prefix/name boundary may recreate it.
+    const VALUE_SCOPE: &str = "laser_k_values__";
     let scoped;
-    let prefix = if let Some((view, number)) = &entry.commute {
+    let prefix = if values {
+        if !is_valid_symbol_prefix(prefix) {
+            return Err("invalid entry symbol prefix".into());
+        }
+        scoped = format!("{VALUE_SCOPE}{prefix}");
+        scoped.as_str()
+    } else if let Some((view, number)) = &entry.commute {
         if !is_valid_symbol_prefix(prefix) {
             return Err("invalid entry symbol prefix".into());
         }
@@ -185,6 +197,9 @@ pub(super) fn build(
         prefix
     };
     let symbol = format!("_{prefix}{name}");
+    if !values && symbol[1..].starts_with(VALUE_SCOPE) {
+        return Err("reserved value observation namespace".into());
+    }
     if !is_valid_symbol_prefix(prefix) || !is_valid_symbol_prefix(&symbol) {
         return Err("invalid entry symbol".into());
     }
@@ -199,7 +214,9 @@ pub(super) fn build(
     // continue using the original control-splitting decision rule.
     let multi = source::uses_ranges(m, &entry);
     let (model, kind, common, check) = if !entry.iterations.is_empty() {
-        let model = if procedures.is_some() {
+        let model = if values {
+            "paired-u32-values"
+        } else if procedures.is_some() {
             "local-call-u32-trace"
         } else if requested.is_some() {
             "commuting-u32-trace"
@@ -228,7 +245,9 @@ pub(super) fn build(
                 include_str!("entry/iterate.lean"),
                 include_str!("entry/group.lean")
             ),
-            if procedures.is_some() {
+            if values {
+                include_str!("entry/valuecheck.lean.in")
+            } else if procedures.is_some() {
                 include_str!("entry/localcheck.lean.in")
             } else if requested.is_some() {
                 concat!(
@@ -281,7 +300,9 @@ pub(super) fn build(
     } else {
         ""
     };
-    let exchange = if requested.is_some() {
+    let exchange = if values {
+        include_str!("entry/value.lean")
+    } else if requested.is_some() {
         include_str!("entry/commute.lean")
     } else {
         ""
@@ -335,7 +356,19 @@ pub(super) fn build(
     };
     let mut contract = String::new();
     let mut scope = String::new();
-    if procedures.is_some() {
+    if values {
+        let frame = if procedures.as_ref().is_some_and(|p| p.is_empty()) {
+            0
+        } else {
+            16
+        };
+        contract = format!(
+            "/* Value observation for the whole entry. May access skipped cells.\n * Supply aligned initialized live ordinary views with u32 lengths,\n * no overlap involving edits, no observers, concurrent modifications or faults,\n * a separate output and {frame} private stack bytes. */\n"
+        );
+        scope = format!(
+            r#""observation":"values","private_frame_bytes":{frame},"requires":["initialized_stable_views","exclusive_edits","no_edit_overlap","separate_output","no_observers_or_faults","aligned_nonwrapping_spans"],"#
+        );
+    } else if procedures.is_some() {
         contract.push_str("/* Local procedures with u32 extents. Supply initialized live views,\n * no overlap involving edits, a separate live output, and the usual\n * aligned private stack. This entry saves FP and LR in 16 bytes. */\n");
         scope.push_str(r#""private_frame_bytes":16,"#);
     }

@@ -100,7 +100,7 @@ structure Work where
 abbrev Check := StateT Work Option
 
 def fetch (g : Context) (pc : Nat) : Check Op := do
-  guard (2 ≤ pc && pc < g.limit)
+  guard ((g.leaves.isEmpty || 2 ≤ pc) && pc < g.limit)
   let w ← get
   guard (w.spent < 1024)
   set {w with spent := w.spent+1, seen := w.seen ||| 2^pc}
@@ -114,15 +114,19 @@ def liveAt (env : Env) : Nat × Value → Bool
   | (r,.out) => match env.lookup r with | some .out => true | _ => false
   | _ => false
 
-def walk (g : Context) : Nat → Nat → Env → Nat → Check Tree
-  | 0, _, _, _ => failure
-  | fuel+1, pc, regs, n => do
+-- @ref LLP 0049.017.013.005#revision-for-selection
+-- Only consecutive selects may reuse the captured comparison. Neither
+-- an incoming edge nor a call can supply flags to the first select.
+def walkMode (g : Context) (values : Bool) : Nat → Nat → Env → Nat → Option E → Check Tree
+  | 0, _, _, _, _ => failure
+  | fuel+1, pc, regs, n, test => do
     if pc == g.cut.pc && fuel+1 != 256 then
       guard (g.live.all (liveAt regs))
       return .jump (← datum regs g.cut.index) (← datum regs g.cut.remaining)
         (← (g.cut.physical.mapM (datum regs) : Option (List E)))
     let op ← fetch g pc
-    let go := walk g fuel
+    let resume := walkMode g values fuel
+    let go := fun j s k => resume j s k none
     let next := fun env => go (pc+1) env n
     match op with
     | .arm (.basic (.mem false d a 0)) =>
@@ -130,10 +134,12 @@ def walk (g : Context) : Nat → Nat → Env → Nat → Check Tree
       let result ← datum regs d
       -- The entire exit is atomic to the walker. No entry into its
       -- interior, no instructions between the output and the return.
-      guard (g.writes.contains 0 && (g.cut.pc < pc || pc+3 < g.cut.pc))
+      let last := if g.leaves.isEmpty then pc+2 else pc+3
+      guard (g.writes.contains 0 && (g.cut.pc < pc || last < g.cut.pc))
       let .arm (.basic (.imm true 0 0)) ← fetch g (pc+1) | failure
-      let .pop ← fetch g (pc+2) | failure
-      let .arm (.basic .ret) ← fetch g (pc+3) | failure
+      unless g.leaves.isEmpty do
+        let .pop ← fetch g (pc+2) | failure
+      let .arm (.basic .ret) ← fetch g last | failure
       return .done result
     | .arm (.basic (.jump dest)) => go dest regs n
     | .arm (.basic (.test r zero dest)) =>
@@ -141,6 +147,18 @@ def walk (g : Context) : Nat → Nat → Env → Nat → Check Tree
       let yes ← go dest regs n
       let no ← next regs
       return if zero then .test v yes no else .test v no yes
+    | .arm (.basic (.decision (.compare a true 0))) =>
+      guard (values && g.writes.contains 64)
+      let v ← datum regs a
+      resume (pc+1) regs n (some v)
+    | .arm (.basic (.decision (.select d a b eq))) =>
+      guard (values && g.writes.contains d)
+      let some v := test | failure
+      let x ← selectSource regs a
+      let y ← selectSource regs b
+      let z := if eq then E.choose v x y else E.choose v y x
+      guard (Group.small z)
+      resume (pc+1) (assignReg regs d (.data z)) n test
     | .arm (.basic (.decision (.compare a false b))) =>
       guard (g.writes.contains 64 && pc+1 != g.cut.pc)
       let .arm (.bound lower dest) ← fetch g (pc+1) | failure
@@ -169,6 +187,9 @@ def walk (g : Context) : Nat → Nat → Env → Nat → Check Tree
     | .arm (.basic ins) => next (← dataStep g.writes regs ins)
     | _ => failure
 
+def walk (g : Context) (fuel pc : Nat) (regs : Env) (n : Nat) : Check Tree :=
+  walkMode g false fuel pc regs n none
+
 def body : Tree → Option Visit
   | .jump (.calc .plus (.arg 0) (.lit 1)) (.calc .minus (.arg 1) (.lit 1)) xs => some (.next xs)
   | .test e y n => do return .branch e (← body y) (← body n)
@@ -177,24 +198,30 @@ def body : Tree → Option Visit
   | .call d xs r => do return .call d xs (← body r)
   | _ => none
 
-def assemble (params : List Param) (code : List Op) (procs : List Convention)
+def assembleMode (values : Bool) (params : List Param) (code : List Op) (procs : List Convention)
     (writes : List Nat) (cut : Cut) : Option Plan := do
-  let .push::.frame::_ := code | none
+  let startPc := if procs.isEmpty then 0 else 2
+  if procs.isEmpty then
+    guard values
+  else
+    let .push::.frame::_ := code | none
   let .view _ _::.view _ _::tail := params | none
   guard (tail.all (fun p => match p with | .scalar _ => true | _ => false))
-  let first::_ := procs | none
-  guard (2 < cut.pc && cut.pc < first.pc && code.length ≤ 256 && (procs.map Convention.id).Nodup)
+  let limit := (procs.head?.map Convention.pc).getD code.length
+  guard (startPc < cut.pc && cut.pc < limit && code.length ≤ 256 && (procs.map Convention.id).Nodup)
   let boot := start false 0 params
   let live := boot.filter (fun p => match p.2 with | .addr .. | .out => true | _ => false)
   let slots := cut.index::cut.remaining::cut.physical
   guard (slots ++ live.map Prod.fst).Nodup
-  let g := Context.mk code.toArray first.pc cut writes live (← contracts code writes procs)
-  let (intro,w) ← walk g 256 2 boot 0 ⟨2,3,[]⟩
+  let g := Context.mk code.toArray limit cut writes live (← contracts code writes procs)
+  let (intro,w) ← walkMode g values 256 startPc boot 0 none ⟨startPc,2^startPc-1,[]⟩
   let .lower (.arg 3) (.arg 1) (.done miss) (.jump (.lit 0) (.arg 1) init) := intro | none
-  let (cycle,work) ← walk g 256 cut.pc (formal slots ++ live) 0 w
-  guard (work.seen == 2^first.pc-1 && procs.all (fun c => work.used.contains c.pc))
+  let (cycle,work) ← walkMode g values 256 cut.pc (formal slots ++ live) 0 none w
+  guard (work.seen == 2^limit-1 && procs.all (fun c => work.used.contains c.pc))
   let .test (.arg 1) (.done result) active := cycle | none
   return ⟨miss,init,← body active,result⟩
+
+def assemble := assembleMode false
 
 end Local
 open Local

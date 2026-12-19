@@ -54,6 +54,7 @@ pub(crate) fn validate_experiment(args: &[String], flag: &str) -> Result<(), Str
                     .ok_or_else(|| format!("missing {a} argument"))?;
                 a.as_str()
             }
+            "--observe-values" if flag == "--prove-asm" => a.as_str(),
             "--commute-edits" if flag == "--prove-asm" => {
                 it.next().filter(|s| !s.is_empty() && !s.starts_with('-'))
                     .ok_or("--commute-edits expects VIEW:N")?;
@@ -160,11 +161,15 @@ pub(crate) fn validate_experiment(args: &[String], flag: &str) -> Result<(), Str
             return Err(format!("duplicate {key}"));
         }
     }
+    if seen.contains("--observe-values")
+        && (!seen.contains("--machine-entry") || seen.contains("--commute-edits")) {
+        return Err("--observe-values requires --machine-entry without --commute-edits".into());
+    }
     if seen.contains("--commute-edits") && !seen.contains("--machine-entry") {
         return Err("--commute-edits requires --machine-entry".into());
     }
     if seen.contains("--machine-entry") && seen.iter().any(|&k| !matches!(k,
-        "--machine-entry" | "--commute-edits" | "--prove-asm" | "--release" | "--emit-abi" | "--static-lib"
+        "--machine-entry" | "--commute-edits" | "--observe-values" | "--prove-asm" | "--release" | "--emit-abi" | "--static-lib"
         | "--symbol-prefix" | "--json" | "--lean" | "--require-linked-entries"))
     {
         return Err("--machine-entry excludes other selection and transformation options".into());

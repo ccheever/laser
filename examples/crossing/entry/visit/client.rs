@@ -11,6 +11,7 @@ struct View {
 
 type Lift = unsafe extern "C" fn(View, View, u32, *mut u32) -> u32;
 type Repair = unsafe extern "C" fn(View, View, u32, u32, *mut u32) -> u32;
+#[allow(dead_code)]
 unsafe extern "C" {
     fn bottom_lift(a: View, b: View, s: u32, o: *mut u32) -> u32;
     fn inner_lift(a: View, b: View, s: u32, o: *mut u32) -> u32;
@@ -36,7 +37,11 @@ enum Method {
 }
 use Method::*;
 
-fn methods(repair: bool) -> Vec<(&'static str, Method)> {
+#[cfg(value_trial)]
+include!("../values/arms.rs");
+
+#[cfg(not(value_trial))]
+fn methods(repair: bool, _name: &str) -> Vec<(&'static str, Method)> {
     if repair {
         vec![
             ("k", Sparse(laser_repair)),
@@ -82,7 +87,7 @@ fn invoke(f: Method, x: &mut [u32], y: &mut [u32], s: u32, m: u32) -> u32 {
 fn pilot(name: &str, modules: &[IrModule], x: &mut [u32], y: &mut [u32], s: u32, m: u32) -> u32 {
     let val = |a: &[u32]| Val::Slice(a.iter().map(|v| Val::Int((*v).into())).collect());
     let mut args = vec![val(x), val(y), Val::Int(s.into())];
-    if name == "repair" {
+    if matches!(name, "repair" | "ribbon") {
         args.push(Val::Int(m.into()));
     }
     let mut state = PilotState::new_program(&modules[0], modules, 2_000_000);
@@ -102,9 +107,20 @@ fn pilot(name: &str, modules: &[IrModule], x: &mut [u32], y: &mut [u32], s: u32,
 
 // Different computation from the two executable Rust controls. Use
 // wide signed intermediates, applying the u32 projection at each use.
-fn oracle(repair: bool, x: &mut [u32], y: &mut [u32], s: u32, m: u32) -> u32 {
+fn oracle(repair: bool, name: &str, x: &mut [u32], y: &mut [u32], s: u32, m: u32) -> u32 {
     if x.len() > y.len() {
         return s;
+    }
+    if name == "ribbon" {
+        // Independent three-point stencil over interleaved samples.
+        let (mut older, mut prev) = (s as i64 - m as i64, s as i64);
+        for (l, r) in x.iter_mut().zip(y) {
+            let (a, b) = (*l as i64, *r as i64);
+            *l = (a - 2 * prev + older) as u32;
+            *r = (b - 2 * a + prev) as u32;
+            (older, prev) = (a, b);
+        }
+        return prev as u32;
     }
     let mut sum = s as i64;
     for j in 0..x.len() {
@@ -164,7 +180,18 @@ fn check(name: &str, path: &str) {
                 (random(&mut z), random(&mut z))
             };
             let (mut want_x, mut want_y) = (x.clone(), y.clone());
-            let result = oracle(repair, &mut want_x[1..=a], &mut want_y[1..=b], s, m);
+            let result = oracle(repair, name, &mut want_x[1..=a], &mut want_y[1..=b], s, m);
+            if name == "ribbon" && a <= b {
+                let (mut value, mut slope) = (s, m);
+                for i in 1..=a {
+                    for (d, expected) in [(want_x[i], x[i]), (want_y[i], y[i])] {
+                        slope = slope.wrapping_add(d);
+                        value = value.wrapping_add(slope);
+                        assert_eq!(value, expected);
+                    }
+                }
+                assert_eq!(value, result);
+            }
             let test = |tag: &str, method: Option<Method>| {
                 let (mut l, mut r) = (x.clone(), y.clone());
                 let (p, q) = (&mut l[1..=a], &mut r[1..=b]);
@@ -178,7 +205,7 @@ fn check(name: &str, path: &str) {
                 );
             };
             test("pilot", None);
-            for (tag, f) in methods(repair) {
+            for (tag, f) in methods(repair, name) {
                 test(tag, Some(f));
             }
             count += 1;
@@ -218,21 +245,34 @@ fn balanced(n: usize, rep: usize, id: usize) -> Vec<usize> {
         shuffle(&mut indices, &mut seed);
         indices
     };
-    let (arms, row, col) = (perm(), perm(), perm());
+    let (arms, row) = (perm(), perm());
+    #[cfg(not(value_trial))]
+    let col = perm();
+    // Williams order on an even number of arms. Also balances each
+    // ordered pair of consecutive, distinct arms within a round.
+    #[cfg(value_trial)]
+    let col: Vec<_> = (0..n)
+        .map(|i| match i {
+            0 => 0,
+            i if i % 2 == 1 => i.div_ceil(2),
+            i => n - i / 2,
+        })
+        .collect();
     let r = row[rep.saturating_sub(1) % n];
     col.into_iter().map(|c| arms[(r + c) % n]).collect()
 }
 
 fn time(rounds: usize, placement: usize) {
-    assert_eq!(rounds % 70, 0);
+    #[cfg(not(value_trial))]
+    let (block, names) = (70, ["lift", "repair", "dense", "cluster"]);
+    #[cfg(value_trial)]
+    let (block, names) = (20, ["lift", "repair", "dense", "cluster", "ribbon"]);
+    assert_eq!(rounds % block, 0);
     for rep in 0..=rounds {
-        for (kind, name) in ["lift", "repair", "dense", "cluster"]
-            .into_iter()
-            .enumerate()
-        {
-            let repair = name != "lift";
+        for (kind, name) in names.into_iter().enumerate() {
+            let repair = matches!(name, "repair" | "dense" | "cluster");
             for (case, width) in [4096, 0, 257, 1048576].into_iter().enumerate() {
-                if kind > 1 && case != 0 {
+                if matches!(name, "dense" | "cluster") && case != 0 {
                     continue;
                 }
                 let batch = if width == 0 {
@@ -257,9 +297,13 @@ fn time(rounds: usize, placement: usize) {
                     .map(|_| random(&mut z))
                     .collect::<Vec<_>>();
                 let (mut x, mut y) = (input.clone(), dest.clone());
-                let arms = methods(repair);
+                let arms = methods(repair, name);
                 let mut expected = None;
-                for pos in balanced(arms.len(), rep, placement * 16 + kind * 4 + case) {
+                for pos in balanced(
+                    arms.len(),
+                    rep,
+                    placement * names.len() * 4 + kind * 4 + case,
+                ) {
                     let (tag, f) = arms[pos];
                     x.copy_from_slice(&input);
                     y.copy_from_slice(&dest);
@@ -293,6 +337,9 @@ fn main() {
     } else {
         check("lift", &args[1]);
         check("repair", &args[2]);
+        #[cfg(value_trial)]
+        check("ribbon", &args[3]);
+        #[cfg(not(value_trial))]
         check("thin", &args[3]);
     }
 }

@@ -1,0 +1,26 @@
+machine arm64 repair abi align 64:
+	clobber x0,x1,x4,x7,x8,x9,nzcv
+	observe values
+	iterate visit index w7 remaining w1 carry total=w4,mask=w5
+	entry:
+		cmp w3,w1
+		b.lo done
+		mov w7,#0
+		b visit
+	body:
+		ldr w8,[x0,w7,uxtw #2]
+		cbz w8,skip
+		ldr w9,[x2,w7,uxtw #2]
+		eor w8,w8,w5
+		add w8,w8,w9
+		str w8,[x2,w7,uxtw #2]
+		add w4,w4,w8
+	skip:
+		add w7,w7,#1
+		sub w1,w1,#1
+	visit:
+		cbnz w1,body
+	done:
+		str w4,[x6]
+		mov w0,#0
+		ret

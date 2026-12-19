@@ -50,8 +50,15 @@ def digest(file):
 def select(key, dest, image=None, refuse=None):
     name, prefix, calls, returns = functions[key]
     src, code = here/(name+".lsrk"), here/(key+".lsrm")
+    return build(key, name, prefix, calls, returns, src, code, dest, image, refuse)
+
+
+def build(key, name, prefix, calls, returns, src, code, dest, image, refuse, values=False):
     cmd = [compiler, "build", src, "--release", "--prove-asm", "--machine-entry", code,
            "--symbol-prefix", prefix, "--emit-abi", dest, "--static-lib", dest/"lib.a", "--json"]
+    if values:
+        cmd += ["--observe-values"]
+        prefix = "laser_k_values__"+prefix
     if image:
         cmd += ["--require-linked-entries", image]
     start = monotonic()
@@ -62,7 +69,16 @@ def select(key, dest, image=None, refuse=None):
     row = json.loads(raw)
     require(row == json.loads((dest/"selection.json").read_text()), "report")
     require(row["function"] == name+"."+name and row["symbol"] == "_"+prefix+name, "identity")
-    require(row["model"] == "local-call-u32-trace" and row["private_frame_bytes"] == 16, "scope")
+    if values:
+        require(row["model"] == "paired-u32-values" and row["observation"] == "values", "scope")
+        require(set(row["requires"]) == {"initialized_stable_views","exclusive_edits","no_edit_overlap",
+            "separate_output","no_observers_or_faults","aligned_nonwrapping_spans"}, "host")
+        for ext in [".h",".rs"]:
+            binding = (dest/(name+ext)).read_text()
+            require(prefix+name in binding and "May access skipped cells" in binding, "binding")
+    else:
+        require(row["model"] == "local-call-u32-trace", "scope")
+    require(row["private_frame_bytes"] == (16 if calls else 0), "frame")
     require(row["runtime_binding_verified"] is False, "runtime claim")
     for tag, item in [("source", src), ("machine", code), ("archive", dest/"lib.a"),
                       ("proof", dest/"selection.lean")]:
@@ -92,7 +108,7 @@ def select(key, dest, image=None, refuse=None):
     require(actual == {i: base+4*t for i,t in calls.items()}, (key,actual,base))
     require([i for i,w in enumerate(words) if w == 0xd65f03c0] == returns, "return PCs")
     print(key, hex(base), "calls", {i: hex(t) for i,t in actual.items()}, flush=True)
-    if key == "lift":
+    if key == "lift" and not values:
         changes = [(8, 0x94000011), (8, 0x94000010), (24, 0xd65f0000),
                    (6, words[6] ^ 4096), (3, 0x54000003 | (17 << 5))]
         for i, word in changes:
@@ -116,8 +132,8 @@ def compile_control(tag, original=False):
     return path
 
 
-def client(objects, name):
-    cmd = rust + ["-L", f"dependency={target}/deps"]
+def client(objects, name, flags=()):
+    cmd = rust + list(flags) + ["-L", f"dependency={target}/deps"]
     for crate in ("laser_ir","laser_pilot","laser_syntax"):
         cmd += ["--extern", f"{crate}={target}/lib{crate}.rlib"]
     image = out/name

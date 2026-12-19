@@ -1090,3 +1090,6 @@ mod fragment_tests;
 
 #[path = "visit/tests.rs"]
 mod visit_tests;
+
+#[path = "values/tests.rs"]
+mod value_tests;

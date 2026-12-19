@@ -33,6 +33,7 @@ pub(in super::super) fn program(
     v: &BoundModule<'_>,
     entry: &Entry,
     procs: &[Procedure],
+    values: bool,
 ) -> Result<String> {
     let m = v.module();
     let mask = v.mask();
@@ -42,7 +43,13 @@ pub(in super::super) fn program(
         || !m.imported_roms.is_empty()
         || !m.records.is_empty()
         || !m.sums.is_empty()
-        || m.functions.len() != procs.len() + 1
+        || (!values && m.functions.len() != procs.len() + 1)
+        || m.functions.len() > 9
+        || m.functions
+            .iter()
+            .filter(|g| g.is_pub || g.export_abi)
+            .count()
+            != 1
         || !m.functions.iter().all(signature)
     {
         return Err("expected one closed public loop and private word procedures".into());
@@ -93,15 +100,12 @@ pub(in super::super) fn program(
     let mut defs = Vec::new();
     let mut conventions = Vec::new();
     let mut remaining = 252;
-    for proc in procs {
-        let leaf = m
-            .functions
-            .iter()
-            .find(|g| !g.is_pub && !g.export_abi && g.name == proc.name)
-            .ok_or_else(|| format!("expected private definition for {}", proc.name))?;
-        if leaf.params.len() != proc.inputs.len() || !leaf.params.iter().all(|&id| scalar(leaf, id))
-        {
-            return Err("helper signature and physical arguments disagree".into());
+    // @ref LLP 0049.017.013.005#revision-for-selection
+    // Keep the whole portable family, including helpers that have
+    // no physical definition under value observation.
+    for leaf in m.functions.iter().filter(|g| !g.is_pub) {
+        if leaf.params.len() > 8 || !leaf.params.iter().all(|&id| scalar(leaf, id)) {
+            return Err("expected private word inputs".into());
         }
         let formals = leaf.params.iter().map(|id| id.0).collect::<Vec<_>>();
         defs.push(format!(
@@ -109,6 +113,16 @@ pub(in super::super) fn program(
             leaf.id.0,
             stmts(&leaf.body, &mut remaining, None)?
         ));
+    }
+    for proc in procs {
+        let leaf = m
+            .functions
+            .iter()
+            .find(|g| !g.is_pub && !g.export_abi && g.name == proc.name)
+            .ok_or_else(|| format!("expected private definition for {}", proc.name))?;
+        if leaf.params.len() != proc.inputs.len() {
+            return Err("helper signature and physical arguments disagree".into());
+        }
         conventions.push(format!(
             "⟨{}, {}, {:?}, {}, {:?}⟩",
             leaf.id.0, proc.pc, proc.inputs, proc.result, proc.writes

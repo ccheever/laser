@@ -1,0 +1,21 @@
+fn bend(sample,prior,delta:u32)->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	return (sample-%prior)-%delta
+
+@export_abi
+pub fn ribbon(edit evens:Slice[u32],edit odds:Slice[u32],seed:u32,initial:u32)->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if evens.len>odds.len: return seed
+	var prev=seed
+	var slope=initial
+	for i in 0..<evens.len:
+		let a=evens[i]
+		let b=odds[i]
+		let da=a-%prev
+		evens[i]=bend(sample:a,prior:prev,delta:slope)
+		odds[i]=bend(sample:b,prior:a,delta:da)
+		prev=b
+		slope=b-%a
+	return prev
