@@ -22,11 +22,13 @@ target/debug/laser build "$v/visit/lift.lsrk" --release --prove-asm \
   302 words, including one helper called ten times per full cycle.
 
 A declaration fixes a word count, its optional interval and the live
-physical representation. A progressing path must advance both views and
+physical representation. A progressing edge to another group must advance both views and
 decrease the count by exactly its width. A path which consumes nothing
 can pass to a later declaration. Order those declarations accordingly.
 Both kinds of edge must establish the target's facts and projected
-values. A normal return needs zero remaining. The short second view
+values. A normal return needs zero unprocessed pairs. The
+[last window](../returns/README.md) may finish without advancing dead
+cursors or the physical count. The short second view
 has a separate immediate return check. Compare each reported
 `group_points` PC with the expanded code, measured in words from entry.
 

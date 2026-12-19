@@ -1,0 +1,13 @@
+@export_abi
+pub fn undo(edit prior:Slice[u32],edit live:Slice[u32],seed:u32)->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if prior.len>live.len: return seed
+	var total=seed
+	for i in 0..<prior.len:
+		let now=prior[i]
+		let old=now-%live[i]
+		live[i]=now
+		prior[i]=old
+		total=total+%old
+	return total

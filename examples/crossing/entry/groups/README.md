@@ -43,7 +43,7 @@ The compiler inserts no load, register move, reduction or cleanup.
 ## Write a group
 
 Use [value observation](../values/README.md) in the machine file and
-at build time. Replace `iterate` with two `group` declarations. Name
+at build time. These examples replace `iterate` with two `group` declarations. Name
 the actual test labels, first for 2–16 pairs and then for one. Keep
 the same list of carry names at both. W1 counts pairs in these examples.
 Use a compare followed by `b.hs` or `b.lo`, or `cbz` or `cbnz` for
@@ -53,7 +53,9 @@ with unconditional branches, scalar private calls and conditional
 selection. Give every instruction a reachable position.
 
 X0 and X2 now point to the next words. Use scaled literal offsets
-and advance both by exactly four bytes per consumed pair. Loads and
+and advance both by exactly four bytes per consumed pair when
+continuing. [Final edits](../returns/README.md) may return directly
+once the incoming count equals the number of consumed pairs. Loads and
 stores, including both halves of a paired load or store, must fit
 in the current group. All reads see preceding stores. Preserve the
 result pointer. Keep live words in distinct declared slots. At the
@@ -61,8 +63,9 @@ next label no other scratch register or lane is available. Use X0–X15,
 V0–V7 or V16–V31 and declare all clobbers including NZCV. Private
 scalar calls can retire an entire X alias. A leafless entry needs no
 stack. Retained helpers use the existing 16-byte frame. Selection
-limits are 256 instruction words, 1,024 charged steps and 256 nodes
-per checked expression.
+limits include 256 instruction words per fragment, 1,024 charged
+steps and 256 nodes per checked expression. See [joins](../joins/README.md)
+for multiple widths and larger procedures.
 
 The export here is `laser_k_groups__laser_lift`. Use the generated
 bindings. The host supplies initialized, stable, aligned ordinary

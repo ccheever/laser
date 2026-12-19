@@ -1099,3 +1099,6 @@ mod group_schedule_tests;
 
 #[path = "joins/tests.rs"]
 mod join_tests;
+
+#[path = "returns/tests.rs"]
+mod return_tests;

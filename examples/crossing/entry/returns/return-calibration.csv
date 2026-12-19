@@ -1,0 +1,673 @@
+placement,round,workload,size,arm,batch,ns
+0,1,delta,4096,copy rust four repeat k assisted matched direct eight sixteen same selective,64,42541 42709 47167 42541 42459 42458 47042 42333 47167 47125 42291 803000
+0,1,delta,0,assisted copy eight selective sixteen k same direct repeat rust matched four,32768,340625 338375 320125 1453167 310667 337209 310042 339875 354750 354791 348292 326041
+0,1,delta,257,four repeat direct matched selective same eight copy k rust sixteen assisted,1020,40750 37500 37958 40833 804500 37542 40916 38000 37417 37459 41291 38166
+0,1,delta,1048576,rust copy selective k repeat eight four sixteen assisted direct matched same,1,182208 166166 3287375 167417 171958 185125 186458 186750 163625 170791 186334 164167
+0,1,delta,1,copy eight four assisted direct k repeat same rust matched sixteen selective,262144,625250 620875 679042 619625 623917 620250 619333 617042 616084 742625 622500 1535250
+0,1,delta,2,rust matched repeat direct selective same eight assisted k four copy sixteen,131072,330292 401208 329875 372292 1208625 344750 343208 345375 345166 370542 344541 342458
+0,1,delta,3,eight k assisted direct matched four repeat sixteen same rust copy selective,87381,243250 310917 287000 248042 277375 245125 237000 250708 286958 236125 289416 1088333
+0,1,delta,4,copy assisted sixteen direct selective repeat same four eight rust matched k,65536,172625 172417 207500 172250 1110708 266916 187292 179000 203584 302375 187500 189208
+0,1,delta,16,selective matched direct repeat four assisted rust copy eight same k sixteen,16384,880625 63542 60375 85958 63833 61583 86041 61833 63334 62125 61542 65709
+0,1,delta,21,assisted eight sixteen same repeat four direct selective copy rust matched k,12483,60791 67292 66666 56125 117416 57334 54750 890875 55208 119500 56875 54667
+0,1,brief,4096,k eight assisted four repeat same matched rust direct sixteen selective copy,64,42334 47333 48167 47542 43958 42542 47500 41750 41875 46625 803334 41750
+0,1,brief,0,assisted same direct four rust k matched selective sixteen copy eight repeat,32768,328334 308959 325250 316208 323708 300958 370167 1474000 305916 329166 317083 337333
+0,1,brief,257,selective sixteen rust matched direct four same repeat k copy assisted eight,1020,802125 40667 37625 40625 37583 40333 37209 37167 37208 37500 37666 40334
+0,1,undo,4096,sixteen k eight repeat rust four thirtytwo copy same matched,64,47209 41792 46791 42875 42375 46834 67584 42625 43417 47708
+0,1,undo,0,k same eight rust four matched copy repeat thirtytwo sixteen,32768,304208 294000 315125 336542 365292 310542 306125 327041 323875 311125
+0,1,undo,257,copy same thirtytwo eight matched four repeat k rust sixteen,1020,38250 38500 40833 40625 41042 40958 38000 37833 38334 41167
+0,1,undo,1048576,repeat four eight thirtytwo k same sixteen rust matched copy,1,167625 184875 186750 184583 163667 174042 197833 170042 192667 167542
+0,1,undo,1,thirtytwo four repeat eight k same matched rust sixteen copy,262144,727750 687000 632584 651917 600791 587875 621583 620167 653084 604459
+0,1,undo,2,thirtytwo same eight four k matched repeat sixteen rust copy,131072,345792 323334 340708 372167 324375 330209 330000 331000 330083 325709
+0,1,undo,3,thirtytwo matched copy repeat sixteen k rust eight same four,87381,253833 240792 235334 256125 243291 233584 235834 240416 234459 237542
+0,1,undo,4,four same rust sixteen thirtytwo repeat copy matched eight k,65536,179959 194250 277541 195333 203250 263917 194041 197875 195291 193334
+0,1,undo,16,k rust matched sixteen repeat eight copy thirtytwo four same,16384,59833 94708 61542 62125 90667 61375 59000 86792 62084 59625
+0,1,undo,21,copy eight repeat matched sixteen k rust four same thirtytwo,12483,67458 67166 122083 64334 66916 64000 122000 56208 63958 81125
+0,1,empty,0,assisted copy direct eight k selective same sixteen matched rust four repeat,32768,76833 76500 77959 78500 76708 69750 76375 78208 77875 69916 69625 69000
+0,1,empty_undo,0,same four matched copy eight sixteen repeat thirtytwo k rust,32768,77833 69083 76791 76750 76375 77292 69000 76667 76667 69042
+0,1,flat,4096,eight rust k four repeat selective same sixteen copy assisted direct matched,64,46459 41875 41875 46792 57875 823167 43833 47500 42667 42709 42417 48500
+0,1,flat,0,sixteen eight same rust direct matched repeat selective k four copy assisted,32768,318583 327291 331042 340542 335250 371709 364334 1496333 319792 335083 320792 337125
+0,1,flat,257,selective copy four sixteen eight direct repeat matched k assisted same rust,1020,846583 38042 40166 40167 40166 37292 37417 40250 37583 38625 36916 38041
+0,2,delta,4096,sixteen selective direct same assisted eight repeat matched rust k copy four,64,47000 870250 52334 41459 42875 47583 42250 47167 41958 42458 42416 46875
+0,2,delta,0,copy selective assisted k eight direct sixteen rust same four repeat matched,32768,344000 1488708 350542 334666 316167 334041 337333 337500 338041 334958 325875 355459
+0,2,delta,257,direct four selective repeat eight matched k same sixteen copy assisted rust,1020,37125 41875 829625 37583 40500 40083 37083 37167 40292 37000 37291 36917
+0,2,delta,1048576,selective rust repeat copy four k assisted eight matched sixteen same direct,1,3233542 176500 180334 167584 191209 167458 184750 202584 187250 187209 163792 169583
+0,2,delta,1,assisted k eight same copy matched four selective direct sixteen repeat rust,262144,620750 618584 623250 632833 633959 765000 703583 1490666 647375 641625 618500 617917
+0,2,delta,2,sixteen copy four k assisted eight same selective direct repeat matched rust,131072,345709 347709 400500 370417 353541 343458 346584 1176416 374459 332750 405208 333292
+0,2,delta,3,selective copy rust same sixteen repeat four matched direct assisted k eight,87381,1072000 257500 236375 287250 250458 236333 242125 270083 259041 261208 295375 248208
+0,2,delta,4,four rust repeat k direct matched assisted eight copy same sixteen selective,65536,178791 270833 295583 200083 188084 193125 190125 215875 189250 185667 203625 1082042
+0,2,delta,16,matched repeat selective assisted direct copy four same rust sixteen eight k,16384,61500 84334 892708 60542 67959 64709 61958 62333 103541 65083 62208 61333
+0,2,delta,21,repeat sixteen direct assisted copy eight matched same k four rust selective,12483,117375 71250 58458 54458 56416 66625 55916 57584 56000 56292 116167 907667
+0,2,brief,4096,matched repeat direct assisted selective k copy eight sixteen four rust same,64,47792 42791 47708 42625 850750 48167 48375 47083 47584 46583 42167 42125
+0,2,brief,0,selective copy k repeat four eight same sixteen assisted matched direct rust,32768,1556959 327750 342167 342041 351208 312209 303417 297917 325666 343583 363542 355250
+0,2,brief,257,eight assisted copy k repeat same four direct matched rust sixteen selective,1020,40833 40250 38625 38000 39917 37791 46833 37917 41500 50250 40750 845542
+0,2,undo,4096,repeat four k copy sixteen matched eight same rust thirtytwo,64,42542 46959 41833 41958 46833 47208 46750 41791 42625 46750
+0,2,undo,0,copy four thirtytwo eight sixteen k repeat same matched rust,32768,329541 362958 343708 320458 332333 306334 347333 314833 309250 343791
+0,2,undo,257,matched thirtytwo repeat copy rust same sixteen eight k four,1020,41792 42333 38958 39000 39083 37708 41083 41291 38042 42209
+0,2,undo,1048576,matched sixteen copy k rust eight same repeat thirtytwo four,1,188500 187666 168333 181250 171959 200834 170084 180125 187000 185542
+0,2,undo,1,rust copy same sixteen eight matched four k thirtytwo repeat,262144,653791 590708 588958 624584 619292 618416 683750 587250 681500 616167
+0,2,undo,2,four matched same sixteen thirtytwo copy eight rust k repeat,131072,392917 343750 334250 362000 352083 339208 353458 359541 336000 342625
+0,2,undo,3,eight four k same repeat rust matched sixteen thirtytwo copy,87381,245042 247958 242583 242125 238292 245709 247208 236375 248750 233792
+0,2,undo,4,thirtytwo rust copy four eight same k sixteen matched repeat,65536,213125 283458 205875 179708 195417 193833 193333 194375 195583 265417
+0,2,undo,16,thirtytwo same eight four sixteen copy rust repeat k matched,16384,87625 59417 61584 63250 61333 59542 92584 91125 61125 61625
+0,2,undo,21,thirtytwo same four rust k sixteen matched repeat eight copy,12483,81250 68250 55916 121667 68083 65917 63708 121750 66250 63708
+0,2,empty,0,selective sixteen eight rust copy repeat assisted four direct matched k same,32768,83125 76666 76792 69375 76833 68959 76708 68916 73583 83166 77209 76250
+0,2,empty_undo,0,rust k thirtytwo repeat sixteen eight copy matched four same,32768,69792 84250 69750 76500 78542 79458 77584 77541 77375 78375
+0,2,flat,4096,four selective rust sixteen eight assisted k matched repeat direct same copy,64,46875 795833 42459 47292 46958 42625 42000 46583 42250 42208 42166 42084
+0,2,flat,0,eight rust sixteen matched same selective direct four repeat assisted k copy,32768,338417 350958 301625 361416 342000 1497625 338250 340084 329500 349167 320375 338417
+0,2,flat,257,sixteen direct copy matched selective assisted four rust eight same repeat k,1020,44583 35667 41542 51000 888125 36709 38917 37208 40000 38917 37209 38416
+0,3,delta,4096,rust repeat copy assisted four direct k sixteen matched selective eight same,64,29000 28250 35542 28125 29084 28917 28791 29500 31625 816667 33375 28500
+0,3,delta,0,same sixteen repeat eight matched assisted four copy rust selective direct k,32768,337834 307750 354417 333000 352416 333125 332375 341417 353084 1487875 356583 353625
+0,3,delta,257,sixteen k assisted eight rust selective copy direct same four matched repeat,1020,40708 38084 37750 40542 37792 802500 37584 37833 37459 40750 40916 37666
+0,3,delta,1048576,assisted four matched repeat same selective direct rust sixteen copy eight k,1,117833 115250 124458 113958 113750 3254166 113167 113416 120750 112958 120916 116375
+0,3,delta,1,rust repeat sixteen direct selective four matched copy same eight k assisted,262144,616542 616041 621125 616750 1494583 718834 765791 649500 659333 640583 636750 634416
+0,3,delta,2,direct same matched assisted rust four repeat sixteen selective copy eight k,131072,380458 353500 416708 359459 333834 373459 332042 372041 1252041 350875 347917 350459
+0,3,delta,3,copy same selective repeat rust matched sixteen assisted four eight direct k,87381,287042 287417 1073042 235416 235500 257625 250458 286250 242334 242458 249375 256375
+0,3,delta,4,matched eight k same rust selective four sixteen repeat copy direct assisted,65536,186959 195750 184584 184375 262250 1083334 169791 208541 262916 185625 184333 184292
+0,3,delta,16,direct selective four matched rust repeat eight assisted k copy sixteen same,16384,58084 848084 59541 57791 83542 81958 58292 58167 58209 57500 58666 59334
+0,3,delta,21,k matched rust copy selective direct four repeat same sixteen eight assisted,12483,55584 64708 119916 55417 909875 55292 64042 118833 56041 67917 67834 55125
+0,3,brief,4096,rust sixteen same copy four selective eight direct k matched assisted repeat,64,28833 29334 28083 28125 29292 794334 29250 28250 28000 30458 28375 28208
+0,3,brief,0,copy repeat selective eight k sixteen four matched same rust assisted direct,32768,345375 332708 1497250 322417 342542 327167 343750 367250 321334 325417 341625 349167
+0,3,brief,257,copy eight repeat assisted four k matched same sixteen direct selective rust,1020,37542 40667 37041 37875 48792 36792 38625 37542 42208 38000 826750 37875
+0,3,undo,4096,k repeat sixteen four eight copy rust matched thirtytwo same,64,29417 29667 31083 30584 37041 28875 31083 28500 36791 28375
+0,3,undo,0,sixteen thirtytwo repeat copy matched four rust eight same k,32768,308209 328459 336333 303250 323041 370167 333667 313375 301625 290875
+0,3,undo,257,eight four same k copy sixteen thirtytwo rust matched repeat,1020,40500 40333 37292 37291 37500 40333 40584 37250 40167 37458
+0,3,undo,1048576,rust copy same matched thirtytwo sixteen four k repeat eight,1,124250 117500 115959 117500 117792 118416 114000 114084 114792 116041
+0,3,undo,1,matched k sixteen repeat copy thirtytwo rust four same eight,262144,620667 585125 619792 616917 604625 688458 618208 680458 587042 619792
+0,3,undo,2,matched sixteen four copy same rust thirtytwo repeat eight k,131072,332042 332500 371500 323917 324167 329250 348792 329792 342250 323334
+0,3,undo,3,matched repeat thirtytwo k copy eight sixteen four rust same,87381,237250 235292 248625 234792 233500 240459 236250 237708 236209 235417
+0,3,undo,4,rust four thirtytwo same copy sixteen eight repeat k matched,65536,262750 178375 204875 194167 192083 194583 194416 262208 193875 194916
+0,3,undo,16,rust sixteen k eight matched thirtytwo repeat same copy four,16384,92500 58958 58583 59041 58250 93167 92417 58083 57292 59000
+0,3,undo,21,rust sixteen same repeat thirtytwo copy four eight k matched,12483,123667 67000 65542 123875 83833 65417 57792 66167 103500 83917
+0,3,empty,0,rust repeat sixteen four selective matched eight same copy k assisted direct,32768,71125 70750 78333 70500 70375 78750 78417 78417 78083 78375 78417 78375
+0,3,empty_undo,0,thirtytwo rust sixteen k copy repeat four eight same matched,32768,78708 70417 78500 127417 78208 70666 71083 78417 78209 78667
+0,3,flat,4096,selective sixteen four assisted rust matched eight direct k copy repeat same,64,805584 29875 30000 45333 28791 31250 29834 28959 28708 28750 29000 28709
+0,3,flat,0,k repeat copy direct assisted same four sixteen selective eight matched rust,32768,435042 362208 316417 328542 333292 314875 323333 301625 1454584 311042 348042 327208
+0,3,flat,257,same k rust repeat assisted eight matched four direct selective sixteen copy,1020,37917 38416 37834 38208 38125 40917 40917 41000 37833 801500 40708 37917
+0,4,delta,4096,selective same sixteen eight direct matched assisted k repeat four rust copy,64,794458 42000 46958 46791 42167 47083 42333 42042 42459 47000 42375 42042
+0,4,delta,0,rust four direct matched k repeat selective same copy sixteen assisted eight,32768,334584 333375 335833 358750 336000 334167 1434625 324542 336000 310958 361125 324583
+0,4,delta,257,rust assisted copy sixteen same k matched eight repeat selective four direct,1020,39208 38583 39542 42167 38375 38834 41459 42458 38250 827625 41417 38541
+0,4,delta,1048576,eight sixteen k direct copy same rust matched selective assisted repeat four,1,212750 187042 164416 164375 164125 169458 170375 184916 3150291 162333 169917 194458
+0,4,delta,1,sixteen rust selective repeat matched direct same four k copy assisted eight,262144,636250 607166 1424000 618084 740333 620584 620083 680792 615042 616208 615791 621291
+0,4,delta,2,matched direct rust same repeat assisted selective four eight sixteen k copy,131072,410042 382375 343542 358459 342916 358250 1216167 383750 352584 353000 358958 360167
+0,4,delta,3,four sixteen direct rust k selective eight copy assisted same matched repeat,87381,246709 259000 254958 243916 265084 1121417 247875 297583 298334 296542 265833 241625
+0,4,delta,4,sixteen copy selective assisted same direct eight repeat matched four k rust,65536,195167 181958 1039333 180625 184125 184250 194500 285709 184250 169417 184375 280625
+0,4,delta,16,sixteen k same eight copy rust assisted four repeat direct matched selective,16384,64334 61417 62625 63792 61833 86792 62833 63208 88208 61958 63584 881291
+0,4,delta,21,same four eight selective assisted rust sixteen k repeat matched direct copy,12483,61833 56459 76667 844666 52834 115125 65500 53417 115458 54916 54167 53791
+0,4,brief,4096,copy selective sixteen direct rust matched same repeat four assisted eight k,64,41584 795417 46875 41750 43666 48500 42833 42375 47375 42375 49625 50916
+0,4,brief,0,rust direct matched assisted sixteen same eight four repeat k copy selective,32768,347208 337750 354166 335542 308125 322667 312542 329125 335959 309959 326500 1493792
+0,4,brief,257,same direct k rust assisted selective eight sixteen copy matched repeat four,1020,37792 37417 37000 37375 37125 801833 37375 37833 36542 42417 34708 50250
+0,4,undo,4096,rust eight thirtytwo sixteen same k matched repeat copy four,64,52000 46333 47792 46750 42250 42084 47334 42792 42000 46709
+0,4,undo,0,thirtytwo copy sixteen four repeat eight matched k rust same,32768,328875 300667 311666 359167 346458 316250 305292 307750 328416 301208
+0,4,undo,257,sixteen rust k repeat four matched eight thirtytwo same copy,1020,40709 37917 38541 37875 40958 40875 40667 40917 37334 37250
+0,4,undo,1048576,copy matched rust sixteen same k thirtytwo eight four repeat,1,165333 185959 174292 185834 170708 164250 185958 186041 186000 166583
+0,4,undo,1,repeat thirtytwo k four matched eight sixteen same copy rust,262144,636541 702833 605042 707750 656750 627458 610000 583875 585541 615375
+0,4,undo,2,repeat k rust eight copy thirtytwo sixteen same matched four,131072,338583 332708 344333 352000 338209 354375 339375 334458 338125 378750
+0,4,undo,3,k eight repeat four matched same thirtytwo rust copy sixteen,87381,252709 242084 249208 241791 242042 249625 259959 243667 239292 253250
+0,4,undo,4,k eight matched copy repeat thirtytwo sixteen rust same four,65536,197750 197458 210250 198875 272958 210208 216583 273500 196916 186542
+0,4,undo,16,same four thirtytwo copy eight repeat sixteen matched rust k,16384,62042 63083 88709 61292 63417 95125 62042 62333 92834 61542
+0,4,undo,21,four thirtytwo k same matched rust eight sixteen copy repeat,12483,57416 83375 66333 67500 67709 124125 65750 66417 66458 123750
+0,4,empty,0,copy eight assisted selective direct sixteen k rust same repeat matched four,32768,77834 78292 78583 69917 79166 77458 77500 70250 79792 76917 78333 71541
+0,4,empty_undo,0,eight matched repeat same k four rust copy thirtytwo sixteen,32768,77458 78875 71792 79542 76583 70625 70583 78750 78125 78333
+0,4,flat,4096,rust four eight selective k sixteen repeat assisted same matched copy direct,64,42792 47125 47125 828125 42292 47334 42542 42708 47541 52667 42458 42417
+0,4,flat,0,four assisted selective copy matched k rust repeat eight direct sixteen same,32768,344042 351458 1496584 323042 376083 330167 343833 359125 335417 321000 304250 316750
+0,4,flat,257,rust same assisted k matched repeat direct eight sixteen four copy selective,1020,37500 36959 37458 37333 40541 37125 37458 40334 40584 40167 37417 785250
+0,5,delta,4096,four copy k rust matched repeat eight assisted same direct selective sixteen,64,48333 41875 41875 41958 46625 42125 46791 41875 41500 41500 809375 47583
+0,5,delta,0,matched repeat four same rust sixteen direct eight k assisted selective copy,32768,356375 342625 348334 347584 341417 311375 345083 321250 340416 344042 1493333 339208
+0,5,delta,257,matched same repeat copy four rust direct assisted selective sixteen eight k,1020,41917 38500 38375 38459 42208 38833 38459 38500 831250 41750 43208 38500
+0,5,delta,1048576,four repeat assisted selective matched rust same copy direct k sixteen eight,1,201000 174084 175417 3283250 181375 167709 168958 155958 159958 169292 183875 174917
+0,5,delta,1,matched selective same sixteen k rust assisted repeat eight direct copy four,262144,775333 1483750 640250 638792 632417 638250 635750 637667 643875 646083 659208 679000
+0,5,delta,2,copy k sixteen eight four selective assisted repeat same rust direct matched,131072,343000 342250 341167 339834 368958 1200709 343042 327792 343083 328208 368625 399458
+0,5,delta,3,k direct eight four assisted sixteen matched rust repeat selective same copy,87381,297417 262542 251625 244500 259250 259584 276083 238959 246166 1097833 295375 274542
+0,5,delta,4,k matched rust eight four same repeat selective direct sixteen assisted copy,65536,189875 188791 295208 199958 177875 193416 279000 1114625 196250 207792 189916 189500
+0,5,delta,16,four direct rust selective eight matched k repeat sixteen assisted same copy,16384,62167 59917 84625 852000 62000 61334 59792 83541 61375 59291 60042 59583
+0,5,delta,21,copy direct matched repeat k sixteen rust assisted selective eight four same,12483,54667 54292 56292 116084 56625 66250 115959 55833 872166 68500 57458 56583
+0,5,brief,4096,sixteen copy rust selective same direct four matched eight repeat k assisted,64,48666 42667 42458 792208 43125 41750 46500 46584 46833 42750 41458 41708
+0,5,brief,0,eight sixteen repeat matched copy rust selective direct k assisted four same,32768,313209 306958 336042 354500 319708 322000 1484500 334917 325875 352041 333459 321000
+0,5,brief,257,rust selective direct sixteen same matched k four assisted repeat eight copy,1020,37667 801709 37333 40625 37083 40416 37083 40250 37167 37208 40708 37250
+0,5,undo,4096,same thirtytwo matched rust copy eight four sixteen repeat k,64,41916 46834 47042 42625 42208 46833 46916 46917 42542 41583
+0,5,undo,0,eight k four same copy rust thirtytwo matched sixteen repeat,32768,314209 297750 355166 291541 300917 331416 321500 303958 307083 332042
+0,5,undo,257,same eight copy four thirtytwo k matched sixteen repeat rust,1020,39041 41375 44916 41166 41125 37875 40875 46959 44750 38125
+0,5,undo,1048576,eight repeat k four sixteen thirtytwo matched same copy rust,1,186625 173916 169709 184667 186291 195709 186500 177625 178417 172834
+0,5,undo,1,same rust eight copy four sixteen thirtytwo matched repeat k,262144,603625 657750 622000 585750 679083 619208 681291 619709 623666 621542
+0,5,undo,2,eight thirtytwo k same repeat four rust matched copy sixteen,131072,347042 346708 326125 324667 333208 374208 333667 333667 323583 331667
+0,5,undo,3,same rust four sixteen eight copy k thirtytwo repeat matched,87381,235000 236125 236459 239125 241208 235250 253416 263208 256333 249167
+0,5,undo,4,matched k repeat eight sixteen copy same thirtytwo four rust,65536,197500 196292 272875 212375 212916 206209 195833 214458 182792 296083
+0,5,undo,16,copy repeat four matched same k thirtytwo rust eight sixteen,16384,60916 94208 64417 63125 61792 62500 105041 99417 62291 68542
+0,5,undo,21,sixteen repeat rust copy same eight thirtytwo matched four k,12483,65625 124875 123167 66084 65417 66750 87209 65375 56750 64833
+0,5,empty,0,repeat four rust matched sixteen same selective k eight direct copy assisted,32768,69958 69583 69042 76584 76709 76666 69000 76625 76625 76666 76625 76709
+0,5,empty_undo,0,copy sixteen four thirtytwo same rust matched k eight repeat,32768,83208 77500 69750 77541 77458 69667 77458 78250 81875 75458
+0,5,flat,4096,copy same direct repeat matched k assisted eight sixteen rust selective four,64,47834 42500 42667 43625 53000 43250 42667 47792 47750 42625 813542 49000
+0,5,flat,0,repeat direct k same copy sixteen assisted eight four rust selective matched,32768,351875 344125 326333 338334 327500 339375 340375 316791 335917 336959 1445541 374666
+0,5,flat,257,eight four repeat selective k copy same sixteen rust direct assisted matched,1020,41500 41708 38416 813167 38333 38209 37792 41333 38000 37916 37958 41000
+0,6,delta,4096,repeat assisted rust direct copy sixteen four selective k same matched eight,64,42791 42500 42750 42708 42667 47417 47583 812708 42667 42208 47542 46750
+0,6,delta,0,sixteen eight same assisted repeat copy matched selective four k rust direct,32768,325625 326542 340708 355583 350833 345250 366875 1477375 336292 337042 339041 330792
+0,6,delta,257,selective direct eight four k repeat sixteen matched assisted same rust copy,1020,802000 37375 40375 40500 37292 37542 40375 40791 37750 37584 37792 37333
+0,6,delta,1048576,copy k rust eight selective sixteen repeat direct four same assisted matched,1,167208 172250 171375 186958 3226459 190542 170042 166250 191667 167208 171791 189500
+0,6,delta,1,four copy direct eight repeat assisted rust k sixteen same selective matched,262144,688167 629625 628125 627125 626833 631208 628291 630209 631917 623917 1455417 751750
+0,6,delta,2,k eight copy selective sixteen repeat four rust assisted matched same direct,131072,368416 372375 354500 1212209 347417 337125 377084 334542 347333 405208 347625 375625
+0,6,delta,3,matched assisted repeat eight same k copy direct selective four rust sixteen,87381,256958 287167 233708 237625 255208 255625 255166 250084 1109709 247375 240791 261208
+0,6,delta,4,assisted direct copy repeat sixteen four selective rust same k eight matched,65536,194000 198000 200042 268208 206333 179333 1123667 281792 193125 185500 196792 185458
+0,6,delta,16,repeat assisted matched copy selective same direct sixteen four k rust eight,16384,84792 60250 62083 60750 869500 60625 60459 62125 62375 61667 103666 62709
+0,6,delta,21,direct repeat copy sixteen matched assisted k eight rust same selective four,12483,55375 117875 57125 67125 56750 54375 55167 68833 128041 55459 883917 57542
+0,6,brief,4096,four same eight rust k sixteen assisted copy repeat selective matched direct,64,47209 42375 47333 42500 42083 47666 42167 42333 42416 798041 47334 42292
+0,6,brief,0,repeat eight copy sixteen selective matched k rust four direct same assisted,32768,349833 313125 338334 320834 1512583 363625 323708 344583 340333 337542 333041 350542
+0,6,brief,257,k same assisted direct eight rust copy selective repeat sixteen four matched,1020,38375 38833 38333 38000 41459 38208 38166 812334 37792 41583 40875 41292
+0,6,undo,4096,four copy repeat matched k same sixteen thirtytwo eight rust,64,47542 43000 43250 47208 42625 42708 47292 47167 47708 43167
+0,6,undo,0,rust matched same repeat k sixteen eight thirtytwo four copy,32768,349000 305625 307291 349667 316209 319375 307917 325291 373875 299750
+0,6,undo,257,k sixteen four rust eight repeat same matched copy thirtytwo,1020,37833 40750 40208 38000 40417 38083 37875 40875 38000 40667
+0,6,undo,1048576,k eight sixteen repeat matched four copy thirtytwo rust same,1,166250 187000 192292 174250 187125 188125 171500 186709 168083 163500
+0,6,undo,1,k repeat matched thirtytwo sixteen four copy eight rust same,262144,595458 626417 635041 691584 628458 691375 594667 627792 624458 592917
+0,6,undo,2,k eight repeat thirtytwo rust same copy four sixteen matched,131072,351541 355500 353791 366542 343625 356250 333542 372208 331541 331833
+0,6,undo,3,rust sixteen same copy four thirtytwo eight matched k repeat,87381,237250 237875 236417 236292 236583 249084 242333 239291 236709 237541
+0,6,undo,4,eight copy k thirtytwo matched rust repeat four sixteen same,65536,197292 195458 194500 206292 196458 267750 266750 179667 196791 196333
+0,6,undo,16,four copy same repeat thirtytwo matched eight k sixteen rust,16384,61667 59000 60042 111917 86583 62958 61333 59416 62584 107083
+0,6,undo,21,repeat copy sixteen eight rust matched same k thirtytwo four,12483,119667 64166 66959 66667 119083 67375 67833 67417 89000 57042
+0,6,empty,0,eight selective copy sixteen assisted rust direct repeat k four same matched,32768,77500 70625 69875 77542 70667 70500 78042 69042 69083 69042 69666 77583
+0,6,empty_undo,0,four copy same sixteen matched thirtytwo eight rust repeat k,32768,69750 77459 69708 77583 79500 77542 77417 69750 69709 69625
+0,6,flat,4096,matched direct assisted copy sixteen same selective repeat four k rust eight,64,47833 42666 43125 43291 47625 42500 796000 42917 46833 42000 42083 47042
+0,6,flat,0,matched selective rust four eight assisted sixteen copy same k direct repeat,32768,359625 1493542 348166 347125 320375 359500 300458 316583 318042 314458 332833 338375
+0,6,flat,257,direct matched sixteen assisted copy rust selective same four k eight repeat,1020,37542 40208 40666 37500 37541 45584 802709 37458 41750 38500 40792 38084
+0,7,delta,4096,k four matched copy eight rust same repeat selective assisted sixteen direct,64,28833 31375 31000 28791 29666 28708 28833 28750 794250 28416 29250 28542
+0,7,delta,0,direct rust k four selective matched copy repeat assisted same eight sixteen,32768,337125 341333 363416 356459 1493333 350750 335958 334875 342167 333875 317917 308208
+0,7,delta,257,k eight sixteen selective assisted direct rust four copy repeat same matched,1020,37667 40500 40291 802458 38166 37667 37167 40791 37375 37500 37209 40375
+0,7,delta,1048576,k eight copy sixteen rust direct selective same repeat matched four assisted,1,114542 117250 113625 115625 113583 112791 3240875 113709 114667 125667 121708 113875
+0,7,delta,1,repeat direct rust four sixteen copy selective eight matched assisted same k,262144,617041 622333 620000 682917 621000 618083 1511667 635792 769417 640417 636833 629458
+0,7,delta,2,eight selective k repeat copy rust sixteen matched four direct assisted same,131072,343000 1213958 346167 331209 346333 347583 361291 415750 373625 370125 343875 344167
+0,7,delta,3,repeat matched same assisted copy eight selective k rust direct sixteen four,87381,236959 261583 255084 287375 288459 241584 1066500 287083 234625 247208 252375 243667
+0,7,delta,4,direct repeat assisted four copy rust sixteen k selective matched same eight,65536,200917 266500 188583 173875 187334 262542 246583 184500 1090583 185250 184208 194041
+0,7,delta,16,k eight sixteen rust same four copy direct assisted selective repeat matched,16384,59166 60458 58834 81667 60583 58417 59625 59834 58333 855041 84250 58708
+0,7,delta,21,eight same assisted four sixteen selective repeat rust direct k copy matched,12483,68916 56792 55291 59209 68791 916791 118792 117792 55875 54958 56250 58542
+0,7,brief,4096,assisted k repeat eight matched four direct same selective rust copy sixteen,64,28584 28750 35875 29958 31750 30167 28792 28583 793542 28292 29292 29375
+0,7,brief,0,sixteen matched eight rust repeat direct copy assisted selective same k four,32768,315416 369542 330583 347875 329250 344625 329917 344750 1478167 322292 303083 331125
+0,7,brief,257,matched four sixteen repeat selective copy rust eight direct assisted same k,1020,40958 40541 40291 37250 838459 39417 39000 42208 38334 38500 38500 38000
+0,7,undo,4096,copy matched four same repeat thirtytwo k rust sixteen eight,64,32583 29667 30000 29625 29750 36917 30291 28958 29791 30000
+0,7,undo,0,four eight copy k thirtytwo same sixteen rust repeat matched,32768,355500 316875 302834 306959 327750 299375 308709 340166 321166 304625
+0,7,undo,257,four k eight sixteen same rust copy repeat thirtytwo matched,1020,40875 37291 40833 40667 37583 37458 37666 37750 40791 40708
+0,7,undo,1048576,four thirtytwo repeat same eight rust k copy sixteen matched,1,114916 121209 114375 112792 120584 114375 112750 114416 115792 114666
+0,7,undo,1,sixteen matched copy k rust repeat same thirtytwo eight four,262144,639417 646583 602042 611583 631208 630916 600416 703125 639541 703291
+0,7,undo,2,copy rust sixteen repeat matched k four eight same thirtytwo,131072,342709 359541 338166 331250 332792 328916 372583 347042 329250 350583
+0,7,undo,3,four same eight rust k sixteen repeat copy matched thirtytwo,87381,239417 236167 240208 236792 235042 237791 234584 234000 238125 248958
+0,7,undo,4,copy thirtytwo eight rust k four matched same repeat sixteen,65536,193709 222042 216209 263750 193875 178916 194750 195834 279541 198916
+0,7,undo,16,matched k repeat rust copy sixteen four eight same thirtytwo,16384,57458 56542 90375 89375 56625 57708 58875 57791 56791 86083
+0,7,undo,21,same rust thirtytwo sixteen four repeat k copy matched eight,12483,66792 121875 89250 66458 55917 121792 65125 64458 63292 65959
+0,7,empty,0,k direct same assisted matched copy four eight repeat selective rust sixteen,32768,69958 76834 68916 76708 77459 76666 69083 76666 69042 69042 68959 69084
+0,7,empty_undo,0,k repeat rust eight thirtytwo matched sixteen same copy four,32768,78334 70250 69458 78833 78125 77459 80000 77625 69958 69625
+0,7,flat,4096,k eight repeat rust same four copy selective direct sixteen matched assisted,64,28875 30250 29208 28584 28750 29625 29542 804500 28625 29667 30875 28792
+0,7,flat,0,selective four matched assisted rust copy eight k sixteen repeat same direct,32768,1464625 336792 360500 341791 339667 320583 319042 323000 310750 327375 320250 333916
+0,7,flat,257,four selective eight copy repeat sixteen k direct same matched rust assisted,1020,40708 809167 41041 37667 38125 41042 37709 37750 37959 42541 38666 38709
+0,8,delta,4096,matched k eight four same copy selective rust sixteen repeat direct assisted,64,47459 42750 47375 47500 42417 42833 803916 42833 47208 42708 42750 43084
+0,8,delta,0,eight assisted sixteen copy same selective repeat k matched direct four rust,32768,318875 347000 312291 339792 351875 1496333 344375 340333 366625 356875 337875 341000
+0,8,delta,257,assisted sixteen rust k copy eight same selective matched direct repeat four,1020,38208 41583 38208 37958 37959 41291 38208 811667 41292 38334 38250 41041
+0,8,delta,1048576,direct same sixteen matched eight assisted k four copy repeat rust selective,1,171500 172500 189833 188209 187583 171667 171875 186625 171375 172458 170417 3259250
+0,8,delta,1,selective sixteen matched rust same repeat k direct assisted four eight copy,262144,1460083 627458 750291 622917 624167 651709 623709 623208 624375 685417 627542 623875
+0,8,delta,2,assisted four same sixteen direct copy matched k rust eight repeat selective,131072,355875 375042 351250 349459 378167 349958 406875 350417 352125 361792 350333 1224250
+0,8,delta,3,direct four k sixteen eight rust assisted selective matched copy repeat same,87381,251250 243292 290167 252458 242084 237375 258291 1068292 259084 290000 237250 258625
+0,8,delta,4,selective sixteen same copy eight assisted matched direct k repeat rust four,65536,1132958 208417 187125 171917 196333 187583 172291 188333 186583 266542 269417 169625
+0,8,delta,16,rust four eight direct k selective sixteen matched same repeat copy assisted,16384,107333 62459 62500 61209 60583 859792 62333 62833 60750 85292 60375 60375
+0,8,delta,21,rust k selective matched four copy same direct eight repeat assisted sixteen,12483,117458 55000 884958 57250 56375 54834 54916 56417 67625 117292 57375 66917
+0,8,brief,4096,selective direct copy matched sixteen repeat rust assisted same k four eight,64,795875 42959 41792 47500 47542 41916 41959 42250 42458 42166 47250 47708
+0,8,brief,0,direct assisted rust same matched four sixteen k eight selective repeat copy,32768,341583 342375 343041 324333 359375 338167 312417 322667 320208 1453000 343000 328792
+0,8,brief,257,assisted k eight same copy direct repeat rust four selective matched sixteen,1020,37583 37958 40917 37333 37459 37791 37709 37667 41084 857625 41417 40875
+0,8,undo,4096,thirtytwo rust same eight matched sixteen copy k four repeat,64,47542 43375 48500 47417 53542 47458 43708 42791 47417 43000
+0,8,undo,0,matched repeat rust sixteen same thirtytwo k copy eight four,32768,310458 339291 320250 314875 322208 335292 296666 305250 313042 368667
+0,8,undo,257,thirtytwo copy matched same repeat eight rust four sixteen k,1020,41083 38000 41333 37916 38208 41417 38417 41042 40708 37625
+0,8,undo,1048576,sixteen k matched eight copy repeat rust four same thirtytwo,1,201625 172500 186458 190625 168416 168791 180000 189125 175458 187417
+0,8,undo,1,four eight thirtytwo same repeat rust k copy matched sixteen,262144,689833 626750 658708 608167 627208 633208 595333 607792 627750 621208
+0,8,undo,2,sixteen copy matched rust four repeat same k thirtytwo eight,131072,334459 336083 338791 336292 375042 335625 333000 332709 350167 347083
+0,8,undo,3,copy thirtytwo sixteen matched rust repeat same k four eight,87381,237750 250500 252417 240709 237833 237458 236792 237792 239958 240542
+0,8,undo,4,repeat matched sixteen k same eight four copy rust thirtytwo,65536,268625 198583 196875 195167 194625 197375 181583 198250 266417 202583
+0,8,undo,16,repeat matched copy k four rust same sixteen thirtytwo eight,16384,93417 63041 59875 60000 63250 91667 60583 62750 102416 62125
+0,8,undo,21,matched k eight four copy thirtytwo repeat same sixteen rust,12483,66417 67833 68000 57250 68625 82417 125958 65000 66750 123125
+0,8,empty,0,direct assisted k copy same eight matched selective four sixteen repeat rust,32768,79792 78959 79666 71917 78625 79291 79333 71209 71125 79416 71334 70958
+0,8,empty_undo,0,matched same eight four repeat copy k sixteen rust thirtytwo,32768,78625 78709 78625 71000 67166 78708 78708 78583 67250 78792
+0,8,flat,4096,same repeat copy k direct eight matched rust assisted four sixteen selective,64,42625 42625 42584 42209 42584 47459 47084 42459 42584 47542 47375 804959
+0,8,flat,0,direct same repeat sixteen k eight copy rust assisted matched four selective,32768,331042 315542 328750 301375 311834 316209 314292 317167 330917 346792 328750 1447417
+0,8,flat,257,copy sixteen selective direct four matched eight assisted repeat rust k same,1020,38125 41708 813458 38292 41208 40750 41125 37834 37709 37625 37708 37917
+0,9,delta,4096,eight matched same k selective four sixteen copy direct rust assisted repeat,64,47500 47125 46459 42167 803083 47333 47208 42375 42333 42875 42416 42417
+0,9,delta,0,repeat same matched sixteen four eight rust assisted direct copy k selective,32768,328042 328333 382250 300083 324458 309542 323833 327375 324709 329917 326750 1446000
+0,9,delta,257,same copy matched rust repeat assisted four sixteen direct k selective eight,1020,37833 38292 41167 38250 37916 38125 40792 40583 37792 38000 809750 40750
+0,9,delta,1048576,matched assisted same four direct repeat sixteen selective eight rust k copy,1,187083 172042 169791 187250 171750 167125 188916 3211125 189708 172333 171542 166333
+0,9,delta,1,same matched k selective assisted sixteen eight rust copy repeat four direct,262144,624167 749959 624792 1454000 627000 626583 625875 623833 624667 624167 687709 626542
+0,9,delta,2,selective repeat eight rust k matched copy direct sixteen same four assisted,131072,1207250 333208 345000 333333 353000 404542 347542 375833 346709 347500 374833 348042
+0,9,delta,3,same repeat copy matched selective assisted rust eight sixteen k four direct,87381,259208 237666 258250 260709 1111208 289959 238041 243000 252834 298791 244209 251791
+0,9,delta,4,same selective eight sixteen matched copy k assisted rust direct four repeat,65536,187500 1104916 196959 206583 187500 187959 187583 187708 267750 187334 172375 266667
+0,9,delta,16,copy same assisted sixteen repeat k matched eight selective rust direct four,16384,60375 60375 61833 62167 84375 87542 62208 62042 860792 84541 60541 71250
+0,9,delta,21,four selective same rust eight k assisted matched sixteen copy repeat direct,12483,56584 885041 54583 117292 65125 54083 54917 56084 67292 54250 117208 54125
+0,9,brief,4096,repeat assisted matched k direct eight selective four copy same sixteen rust,64,42791 42542 46959 42500 42625 47167 801750 47166 42416 42375 47334 42625
+0,9,brief,0,four k same selective assisted copy direct repeat rust eight matched sixteen,32768,330875 314958 295500 1449167 336209 315583 326958 326167 306958 307209 362417 314625
+0,9,brief,257,four repeat matched copy sixteen eight selective assisted rust k direct same,1020,41250 38208 41625 37875 41250 47667 817583 38084 38583 38250 39459 38000
+0,9,undo,4096,matched same copy thirtytwo four rust repeat eight k sixteen,64,47084 42542 42333 47375 47458 42792 43000 47250 42125 47333
+0,9,undo,0,repeat sixteen matched thirtytwo rust copy same four k eight,32768,348167 309750 306875 333167 334084 301334 295167 362958 322084 321333
+0,9,undo,257,repeat matched rust thirtytwo sixteen copy k same four eight,1020,38209 41291 38500 41333 41500 38083 38208 38125 41375 41291
+0,9,undo,1048576,same rust thirtytwo copy four matched repeat sixteen eight k,1,173000 175416 189166 172750 189500 188042 175666 187833 187916 172708
+0,9,undo,1,eight same four rust thirtytwo copy repeat sixteen k matched,262144,650125 747125 626583 624375 688250 594208 623458 624875 686042 628166
+0,9,undo,2,rust repeat copy k sixteen eight matched thirtytwo four same,131072,337625 333667 328208 405292 334042 348042 333500 349709 344958 405458
+0,9,undo,3,repeat k matched eight thirtytwo four copy same sixteen rust,87381,238375 291875 240666 243208 250000 238083 237125 237084 238500 237125
+0,9,undo,4,sixteen repeat same matched four k rust eight thirtytwo copy,65536,196000 267708 195375 194583 181875 195208 319917 197667 207333 196666
+0,9,undo,16,sixteen eight rust thirtytwo k same matched four repeat copy,16384,61875 62167 91625 88625 60417 60375 64292 62333 91792 59666
+0,9,undo,21,eight matched copy k repeat four sixteen thirtytwo rust same,12483,69166 65250 65625 65041 120666 57417 66041 81875 120541 67542
+0,9,empty,0,same k matched direct four assisted repeat copy rust eight sixteen selective,32768,77458 77417 77417 77584 69666 77625 69667 77417 70166 77584 124000 93042
+0,9,empty_undo,0,repeat eight k matched rust same thirtytwo four sixteen copy,32768,95000 88375 89709 90875 71167 71375 101708 71041 79458 86833
+0,9,flat,4096,direct copy matched same assisted repeat sixteen k selective eight four rust,64,42500 42625 47000 42667 42459 42666 46958 42416 852042 47209 47750 42708
+0,9,flat,0,same sixteen direct eight repeat rust k matched copy selective assisted four,32768,328500 312417 363208 331333 328333 363000 318500 350834 336375 1532209 353792 338167
+0,9,flat,257,repeat eight k four same selective rust copy assisted sixteen matched direct,1020,89625 41041 38709 41375 40417 837625 38167 37959 38083 41334 41125 37959
+0,10,delta,4096,same eight selective matched sixteen k direct four assisted copy repeat rust,64,42792 47750 814959 47250 56917 42500 42167 47500 42583 42417 49416 42750
+0,10,delta,0,selective k copy direct assisted rust eight four sixteen matched same repeat,32768,1490125 332959 330209 327208 329125 329292 315375 325792 308083 348291 326250 327750
+0,10,delta,257,repeat matched four same direct copy selective rust eight assisted k sixteen,1020,38333 41083 40917 38084 38167 37792 813916 38333 41208 37750 38125 41083
+0,10,delta,1048576,same matched direct assisted sixteen four eight repeat k selective copy rust,1,171584 188208 171333 166459 188291 189417 188000 166417 171791 3211291 166084 184500
+0,10,delta,1,direct four repeat copy rust eight sixteen assisted selective k matched same,262144,627209 686291 623333 625125 623708 625125 625500 625209 1448917 633667 754958 628250
+0,10,delta,2,four sixteen assisted copy same k direct eight matched selective rust repeat,131072,376916 348584 349708 349917 350000 349083 375875 346875 409000 1187792 335916 336917
+0,10,delta,3,rust selective sixteen copy four same direct repeat k matched eight assisted,87381,237417 1075625 248625 287500 241416 287459 247958 235791 290042 259709 242917 290625
+0,10,delta,4,repeat four direct rust assisted k copy matched sixteen eight selective same,65536,265042 173833 186292 265250 186125 185208 188833 187875 206791 202625 1085958 187833
+0,10,delta,16,same sixteen copy k assisted eight repeat rust matched four selective direct,16384,61959 62792 60834 60583 60458 62667 85042 84292 62000 62083 859167 60500
+0,10,delta,21,matched copy k direct rust repeat selective sixteen four assisted same eight,12483,57625 56583 55125 54541 117292 122125 879917 67166 57125 56458 54958 66625
+0,10,brief,4096,same rust four sixteen eight copy k selective assisted direct repeat matched,64,42458 42667 47166 47417 47167 42375 42167 805000 42250 42458 42625 47334
+0,10,brief,0,k selective four copy same repeat assisted eight direct sixteen rust matched,32768,321250 1473416 341042 341208 337000 344958 342250 321750 341750 328667 340750 358167
+0,10,brief,257,direct rust same selective k sixteen assisted matched eight four copy repeat,1020,37458 37584 38041 808250 37500 41042 37917 40791 40833 41125 37958 37583
+0,10,undo,4096,eight sixteen rust k thirtytwo repeat same four matched copy,64,47208 47333 43125 42542 47125 43041 42458 47459 47166 42458
+0,10,undo,0,same rust k matched eight repeat four sixteen copy thirtytwo,32768,307166 339625 301708 309834 317542 329500 360000 311791 304208 330875
+0,10,undo,257,rust repeat sixteen matched k thirtytwo four copy eight same,1020,37750 38417 41875 41541 38208 41334 41375 38125 41375 38250
+0,10,undo,1048576,thirtytwo same four rust repeat copy eight matched k sixteen,1,189667 166208 187958 173458 168833 168334 187583 186041 172083 187833
+0,10,undo,1,copy sixteen rust matched same k eight repeat four thirtytwo,262144,593375 628167 624708 627375 588584 591708 627042 622209 686250 682667
+0,10,undo,2,same four thirtytwo matched eight sixteen k copy repeat rust,131072,333125 376333 351000 335750 346959 336166 332458 333375 335917 334542
+0,10,undo,3,sixteen copy rust thirtytwo same matched four repeat eight k,87381,239833 236417 235209 280250 237542 241750 238833 236625 241917 237333
+0,10,undo,4,same sixteen four repeat rust matched thirtytwo k copy eight,65536,197458 198667 181750 267208 304708 202291 206000 193542 194375 197625
+0,10,undo,16,eight thirtytwo sixteen same rust four k copy matched repeat,16384,61625 86958 62583 59583 93833 62667 60417 59625 62333 91792
+0,10,undo,21,k four matched thirtytwo eight same copy rust repeat sixteen,12483,69958 57625 67208 82459 67916 65500 66500 139167 123334 66000
+0,10,empty,0,sixteen rust selective repeat eight four copy matched assisted same direct k,32768,76667 68917 69666 69833 76750 69000 77625 77542 77625 69209 69875 69042
+0,10,empty_undo,0,sixteen thirtytwo copy rust four k same repeat matched eight,32768,77833 77500 77500 69709 69708 77458 77542 69875 81417 77500
+0,10,flat,4096,assisted matched sixteen direct selective copy four same rust repeat eight k,64,42459 47333 47208 42458 805959 42458 47375 42250 42542 42625 47541 42416
+0,10,flat,0,copy k assisted repeat four direct selective same matched sixteen rust eight,32768,318292 315916 338708 329250 328583 323667 1449208 315875 345417 330166 346000 327250
+0,10,flat,257,k repeat same eight rust four assisted selective matched copy direct sixteen,1020,38042 38334 39042 41375 37666 56667 39000 823916 41084 38083 37667 41209
+0,11,delta,4096,assisted direct repeat sixteen rust selective copy same four eight k matched,64,35000 28833 29084 30083 28667 801333 28583 28625 29917 29792 28750 31041
+0,11,delta,0,four matched rust repeat direct same k sixteen selective eight copy assisted,32768,340125 359542 339625 320542 337500 337375 311458 311416 1451750 320167 345000 335917
+0,11,delta,257,copy rust same assisted matched sixteen repeat k four eight direct selective,1020,38208 38417 37875 37667 41250 41125 37875 37958 40791 41041 38166 812458
+0,11,delta,1048576,sixteen direct eight same k matched copy assisted rust four selective repeat,1,117125 114875 126583 115125 115083 126375 115167 114541 116416 117041 3205416 114542
+0,11,delta,1,eight assisted copy k four same direct matched repeat selective rust sixteen,262144,627792 628334 625625 625750 686959 625500 623334 753083 624375 1450792 626708 631542
+0,11,delta,2,repeat rust selective matched eight direct k same copy assisted sixteen four,131072,337084 335875 1206875 407458 346834 373875 348083 348125 348250 347833 347458 375917
+0,11,delta,3,sixteen rust four selective direct copy k same eight repeat assisted matched,87381,255209 238625 242959 1074250 249333 290792 290417 257500 244083 237375 257917 260500
+0,11,delta,4,rust k four matched repeat eight direct same assisted selective copy sixteen,65536,266292 186916 171667 255625 272042 279792 239500 253750 186500 1100791 186958 207125
+0,11,delta,16,assisted copy repeat same matched sixteen selective k direct eight four rust,16384,58333 59125 83834 59500 58625 59125 855500 61334 58584 58958 59000 82875
+0,11,delta,21,selective rust four k same matched eight copy assisted direct sixteen repeat,12483,882792 117458 57375 56584 55125 57042 66542 55083 54667 56334 66625 117375
+0,11,brief,4096,eight four k same assisted rust repeat sixteen matched copy direct selective,64,29958 29833 28791 29125 28833 28750 28667 30167 31291 45167 29000 906000
+0,11,brief,0,matched rust sixteen direct eight assisted repeat same copy four selective k,32768,398333 344000 311917 343625 345208 340625 385042 320125 327959 335958 1498042 382417
+0,11,brief,257,repeat copy four eight matched assisted sixteen k selective same rust direct,1020,46708 46458 49750 50958 50167 45417 50708 45750 814417 47666 46833 46250
+0,11,undo,4096,rust eight repeat matched four same k sixteen copy thirtytwo,64,29500 30542 29375 35500 59292 29041 29083 30292 29125 30916
+0,11,undo,0,four matched same thirtytwo k repeat eight copy sixteen rust,32768,388083 330458 314209 415583 371291 357542 311209 303500 334458 336917
+0,11,undo,257,four k copy matched rust same eight repeat sixteen thirtytwo,1020,59917 47916 37958 41542 38375 38416 43167 38417 57500 51500
+0,11,undo,1048576,four copy repeat k rust eight same matched thirtytwo sixteen,1,116375 114250 116459 114667 116041 116542 115042 116250 122708 116292
+0,11,undo,1,k four same copy matched sixteen rust thirtytwo repeat eight,262144,594000 688750 593041 594459 626334 625416 626500 689416 623667 626166
+0,11,undo,2,repeat sixteen eight same four thirtytwo copy matched k rust,131072,334625 335875 346084 328541 375875 351375 328250 336084 328625 334250
+0,11,undo,3,sixteen copy repeat matched thirtytwo rust four eight k same,87381,244625 237167 237792 239125 250750 237250 239917 241625 237417 236791
+0,11,undo,4,sixteen thirtytwo rust four k repeat copy same eight matched,65536,198833 207416 287292 180791 196208 265375 195000 195667 197208 198042
+0,11,undo,16,eight thirtytwo rust matched copy sixteen k four same repeat,16384,58250 85834 113583 58292 57834 58292 57541 59083 58708 92708
+0,11,undo,21,eight repeat thirtytwo rust sixteen k four copy same matched,12483,65792 120834 100000 120583 66416 66333 58125 65334 68958 67125
+0,11,empty,0,matched same four k repeat direct rust assisted sixteen copy selective eight,32768,77750 77458 70125 77417 69833 77583 69750 77541 69958 69792 72250 77500
+0,11,empty_undo,0,repeat four eight same matched k rust sixteen copy thirtytwo,32768,69750 69709 77459 78083 77542 77500 69666 77542 77542 77417
+0,11,flat,4096,repeat k same eight copy rust direct four matched selective assisted sixteen,64,29125 28958 28500 29834 29041 28875 28834 29833 31542 808334 28958 29917
+0,11,flat,0,assisted copy four k selective repeat matched direct rust same eight sixteen,32768,340667 321500 337958 323333 1454958 342334 360083 340000 332000 320542 319292 312125
+0,11,flat,257,matched assisted direct rust sixteen same copy k selective repeat four eight,1020,40750 38083 37958 37625 40958 37542 37958 37875 810542 37750 40791 40708
+0,12,delta,4096,direct sixteen assisted selective repeat same rust eight copy matched four k,64,42459 47541 42250 802458 42500 42375 42333 47209 42666 47333 47292 42166
+0,12,delta,0,k direct selective rust copy four assisted matched eight repeat sixteen same,32768,344416 340708 1452375 345083 343167 338750 348209 359625 321250 338333 310917 343375
+0,12,delta,257,eight selective k direct sixteen four assisted repeat rust matched copy same,1020,41166 809916 37750 37667 41000 40917 37625 37583 38167 41167 37583 37834
+0,12,delta,1048576,repeat selective four rust assisted copy matched k same eight direct sixteen,1,170833 3201125 187583 172584 165250 171708 189417 172000 171583 188458 171500 187417
+0,12,delta,1,k same assisted matched eight selective copy sixteen four rust direct repeat,262144,628541 624542 625916 751167 625959 1452208 625333 629667 687000 622875 624333 623667
+0,12,delta,2,same assisted direct four matched sixteen rust copy repeat k selective eight,131072,351792 351375 377792 375500 406500 346959 336083 351334 336250 351208 1185709 346417
+0,12,delta,3,assisted eight matched k repeat direct same four copy sixteen selective rust,87381,257917 243791 261000 290458 238167 249416 258125 243125 290291 253000 1075375 237875
+0,12,delta,4,eight same matched selective k sixteen rust copy four assisted repeat direct,65536,200333 187583 187708 1103875 187792 208334 266875 187458 172958 187709 266667 187250
+0,12,delta,16,eight rust k four sixteen direct same selective copy matched assisted repeat,16384,62500 85250 60625 62583 62542 60291 61041 855167 61458 62417 60375 104292
+0,12,delta,21,sixteen assisted repeat eight direct same copy four matched selective k rust,12483,65834 55584 117750 66625 55208 55750 57000 57583 56584 881458 56375 117292
+0,12,brief,4096,direct matched selective repeat copy assisted sixteen k rust eight same four,64,42709 47208 798125 42458 42208 42459 47208 42292 42459 47292 42417 47375
+0,12,brief,0,same four assisted k direct selective rust copy matched repeat sixteen eight,32768,326750 335916 345750 313792 341416 1459166 345167 345167 360875 330833 315167 323000
+0,12,brief,257,sixteen matched selective four rust repeat direct copy same eight k assisted,1020,40917 40916 808416 40792 37750 38125 37750 37791 37791 41209 37916 37709
+0,12,undo,4096,k four copy repeat thirtytwo rust sixteen eight same matched,64,42875 47709 42250 43084 47292 43042 47375 47292 42250 47541
+0,12,undo,0,k same eight four sixteen matched rust thirtytwo copy repeat,32768,325250 357917 313833 396958 301875 324541 344250 332542 311709 382083
+0,12,undo,257,sixteen eight thirtytwo rust repeat copy same four matched k,1020,42125 41000 41292 38417 38417 45583 51750 41375 41583 37959
+0,12,undo,1048576,matched sixteen eight thirtytwo k same copy rust four repeat,1,205917 195833 187958 191125 174708 165875 206334 180375 187667 230125
+0,12,undo,1,matched same rust k repeat four eight copy thirtytwo sixteen,262144,862167 751958 666041 626583 707000 760083 757375 645625 785375 630250
+0,12,undo,2,rust k matched copy thirtytwo four same eight sixteen repeat,131072,359667 337375 339084 347666 389667 456500 464750 497458 337584 486042
+0,12,undo,3,eight same rust k matched four copy thirtytwo sixteen repeat,87381,347459 260584 270292 239042 260625 398333 311792 256292 248375 247875
+0,12,undo,4,copy k eight rust matched sixteen same thirtytwo repeat four,65536,246750 197500 240416 276875 196625 265167 205583 259000 315458 183375
+0,12,undo,16,thirtytwo matched eight sixteen rust four copy repeat k same,16384,98250 78875 76917 101167 126917 62791 61125 95333 62208 101041
+0,12,undo,21,matched same copy four k sixteen rust thirtytwo repeat eight,12483,65459 69083 67000 56500 66041 66084 124625 83958 134834 67042
+0,12,empty,0,four matched repeat same rust k sixteen direct selective assisted eight copy,32768,96792 104375 91125 96792 69750 107542 147458 78750 96958 77708 78916 77625
+0,12,empty_undo,0,copy rust thirtytwo matched sixteen eight k repeat same four,32768,77666 69709 119916 84917 69833 79334 91125 71125 138375 71083
+0,12,flat,4096,sixteen assisted selective matched four direct rust copy eight same k repeat,64,50625 43000 814208 47167 47208 42334 42500 42458 47250 42292 42209 42291
+0,12,flat,0,rust matched eight selective sixteen four same assisted direct copy repeat k,32768,344250 358542 319000 1458250 311959 340042 320916 342416 340333 323625 341542 318292
+0,12,flat,257,assisted rust matched same direct k sixteen repeat copy eight selective four,1020,37875 37916 41000 37750 37542 37959 41167 37667 38042 40833 807750 40750
+1,1,delta,4096,eight rust k four repeat selective same sixteen copy assisted direct matched,64,47292 42667 42334 48292 43500 874666 43583 49000 48916 42375 42334 47292
+1,1,delta,0,sixteen eight same rust direct matched repeat selective k four copy assisted,32768,371459 317750 368250 338375 402750 388708 332000 1563667 331125 337167 392416 374041
+1,1,delta,257,selective copy four sixteen eight direct repeat matched k assisted same rust,1020,855917 39458 41708 41000 41292 40167 38417 41500 47375 47000 47375 46500
+1,1,delta,1048576,direct eight four k assisted same copy selective repeat sixteen rust matched,1,181541 198209 190000 170334 178750 180917 168542 3312292 176125 190708 173083 191167
+1,1,delta,1,assisted direct eight same copy matched repeat selective k four rust sixteen,262144,716750 648916 679292 712959 664208 820291 638208 1587083 680292 995083 641375 749583
+1,1,delta,2,rust copy sixteen direct same four assisted matched repeat k selective eight,131072,342625 362875 377959 390958 478333 418083 483167 464917 349458 365333 1307875 473750
+1,1,delta,3,direct matched eight repeat sixteen selective copy four k assisted rust same,87381,398708 262625 282625 269042 270042 1067708 424334 330333 305917 299833 253541 291500
+1,1,delta,4,copy selective direct four assisted rust sixteen repeat eight k same matched,65536,208208 1158000 246875 251875 188417 271709 218792 289083 324333 187792 197792 196375
+1,1,delta,16,k sixteen eight repeat rust copy same assisted direct four selective matched,16384,61291 93958 71000 84459 90959 59167 60250 60750 61375 66417 1069625 79542
+1,1,delta,21,same direct eight sixteen assisted four rust k copy selective matched repeat,12483,55042 54750 68416 66416 78208 82625 128542 56500 55375 937750 71458 119042
+1,1,brief,4096,sixteen direct copy four eight repeat rust assisted matched k selective same,64,47125 50292 42291 47291 47458 42584 42625 81791 46917 42750 870958 42500
+1,1,brief,0,copy matched k sixteen repeat assisted four direct rust same eight selective,32768,318625 421792 320291 354292 374000 383666 348542 339583 325166 379292 400875 1676125
+1,1,brief,257,eight sixteen direct assisted copy four same rust matched repeat k selective,1020,41209 43084 46208 40000 38125 40875 45375 46667 52750 48291 49750 907083
+1,1,undo,4096,matched k thirtytwo repeat rust same four sixteen copy eight,64,62417 42583 47417 44125 53542 42792 47417 47417 45041 47042
+1,1,undo,0,same copy eight sixteen four k repeat matched thirtytwo rust,32768,335500 316125 340458 372291 471250 290959 371500 302042 374959 345334
+1,1,undo,257,rust thirtytwo k repeat copy sixteen four matched same eight,1020,38292 41500 38166 55167 39500 41625 41125 41250 38167 50250
+1,1,undo,1048576,sixteen thirtytwo eight same k four repeat rust copy matched,1,190875 186791 188583 173375 167583 190125 170709 175792 173042 191125
+1,1,undo,1,eight rust same four thirtytwo sixteen repeat copy k matched,262144,628541 627125 594750 688125 689084 624708 625042 593458 595917 625584
+1,1,undo,2,eight rust k sixteen thirtytwo four matched repeat copy same,131072,337166 334000 329500 335333 351292 375500 335166 334125 328083 327917
+1,1,undo,3,copy same eight k thirtytwo matched rust repeat four sixteen,87381,237792 237500 240208 238708 251041 239459 238458 238417 243459 239416
+1,1,undo,4,copy matched rust four sixteen same thirtytwo k eight repeat,65536,195625 196875 309125 181750 196083 196083 206125 196334 197000 289125
+1,1,undo,16,repeat matched thirtytwo eight k copy same sixteen four rust,16384,93791 62291 88500 62416 60459 59333 59541 62375 63208 96375
+1,1,undo,21,copy rust same k thirtytwo matched repeat eight sixteen four,12483,67291 121125 66458 69125 82334 67583 130875 67917 65833 57000
+1,1,empty,0,four eight matched assisted repeat selective k rust same direct sixteen copy,32768,70292 77458 77625 69833 69833 69708 77667 69667 77375 77375 77541 77375
+1,1,empty_undo,0,thirtytwo sixteen rust matched four repeat copy k same eight,32768,77959 77333 70084 77458 69750 69667 77416 77542 77334 77542
+1,1,flat,4096,sixteen four matched eight selective rust direct k copy assisted repeat same,64,47666 47667 47875 47625 806125 43084 42625 42584 43333 42500 42500 42416
+1,1,flat,0,matched sixteen assisted copy k rust same four direct eight repeat selective,32768,347375 320167 342250 324709 386583 337709 321625 328042 390958 318834 332417 1648834
+1,1,flat,257,rust selective same direct sixteen four eight repeat k copy assisted matched,1020,47500 884708 38750 38459 42833 44167 41167 37875 38292 40417 37916 41208
+1,2,delta,4096,four selective rust sixteen eight assisted k matched repeat direct same copy,64,47458 854083 42542 109334 47625 42708 42541 47208 42792 42416 43166 43625
+1,2,delta,0,eight rust sixteen matched same selective direct four repeat assisted k copy,32768,334833 335833 355041 426333 372625 1867708 330584 336708 330291 343250 411500 367375
+1,2,delta,257,sixteen direct copy matched selective assisted four rust eight same repeat k,1020,41083 40208 38041 41000 945250 38334 40750 38333 42792 39291 38541 38084
+1,2,delta,1048576,matched rust sixteen repeat selective copy same assisted k four eight direct,1,191667 201166 196625 171708 3258250 167083 166916 167333 167041 187417 188625 173000
+1,2,delta,1,sixteen rust four k selective repeat matched copy same eight direct assisted,262144,628167 625459 686667 625750 1471583 632000 983000 638291 897833 780208 660542 739583
+1,2,delta,2,sixteen rust same copy assisted direct repeat four selective matched eight k,131072,414667 345375 364625 353417 359208 416584 339250 385083 1268792 489208 361583 353333
+1,2,delta,3,k copy rust sixteen same eight assisted direct four matched selective repeat,87381,386917 260917 239583 357875 445917 246167 351625 253125 262875 261875 1125291 240458
+1,2,delta,4,direct copy assisted selective sixteen four eight rust same repeat matched k,65536,227916 195333 191500 1134459 212500 180500 211875 280958 206875 289875 188833 216792
+1,2,delta,16,rust eight same k direct sixteen selective repeat matched copy four assisted,16384,100375 64667 62792 61875 63125 62333 905791 86208 64209 61459 73000 85542
+1,2,delta,21,matched copy repeat rust selective assisted k eight four same sixteen direct,12483,65625 79792 179125 138083 917334 55084 55625 67000 57917 56334 66875 57334
+1,2,brief,4096,same selective k matched assisted rust repeat eight four copy direct sixteen,64,51292 877750 42834 49500 42625 42958 42708 47458 47417 44916 43750 47292
+1,2,brief,0,direct same assisted selective sixteen eight matched rust copy four k repeat,32768,333084 328084 329042 1545875 305125 389250 375666 341208 329917 328000 316375 324125
+1,2,brief,257,rust repeat four selective assisted k sixteen matched eight same direct copy,1020,37958 38875 41042 836917 38250 38166 41208 41375 42083 39291 38250 37750
+1,2,undo,4096,same sixteen repeat eight k copy matched four thirtytwo rust,64,42500 47750 43041 47375 42791 42541 47416 48625 48834 44500
+1,2,undo,0,copy sixteen same k eight matched four rust repeat thirtytwo,32768,299958 327875 307375 295125 343000 295625 356084 339542 322000 321958
+1,2,undo,257,sixteen matched repeat eight thirtytwo same rust four k copy,1020,41250 41833 46500 41417 47667 38334 38167 41167 37958 38083
+1,2,undo,1048576,rust matched four copy same repeat thirtytwo k sixteen eight,1,183959 188709 195708 186667 176125 214709 186917 168875 189041 196541
+1,2,undo,1,sixteen copy four matched rust k eight repeat same thirtytwo,262144,657917 620417 724000 639334 630209 597000 647875 651125 611833 721750
+1,2,undo,2,same copy repeat matched four thirtytwo sixteen k rust eight,131072,337917 355459 360375 362709 398750 381000 371292 358625 368417 348042
+1,2,undo,3,k matched same repeat copy sixteen eight four thirtytwo rust,87381,263458 242375 269417 255708 238833 240750 240292 245750 253125 246959
+1,2,undo,4,eight thirtytwo repeat sixteen k rust same copy four matched,65536,198750 208542 310541 229750 198417 321708 197500 195250 196833 198375
+1,2,undo,16,matched eight repeat copy thirtytwo sixteen k rust same four,16384,61583 62375 93000 59750 88875 62042 59583 91666 60416 62708
+1,2,undo,21,four sixteen eight repeat matched thirtytwo k same rust copy,12483,57500 66042 66000 120333 66750 82875 68292 67041 120750 64250
+1,2,empty,0,sixteen same copy k direct repeat rust matched selective four assisted eight,32768,77917 77667 77416 77375 77791 69791 69708 77542 69667 69709 77542 77542
+1,2,empty_undo,0,matched repeat sixteen k thirtytwo eight rust same four copy,32768,77625 69792 77584 77500 77458 77458 69708 77375 69875 77458
+1,2,flat,4096,four eight sixteen rust matched k selective assisted direct same copy repeat,64,47084 47750 47250 42667 46875 42375 806250 42916 42750 42417 42542 42625
+1,2,flat,0,repeat direct selective same eight k four assisted rust matched copy sixteen,32768,326208 332042 1451250 313792 312334 311584 323791 328583 325000 344583 317916 304417
+1,2,flat,257,repeat copy four matched direct assisted selective k rust eight same sixteen,1020,37958 37750 40875 44667 37958 37958 810375 37875 37833 40958 37625 40958
+1,3,delta,4096,selective sixteen four assisted rust matched eight direct k copy repeat same,64,800334 29708 29959 28458 28917 31416 30000 28708 28667 28625 28667 28791
+1,3,delta,0,k repeat copy direct assisted same four sixteen selective eight matched rust,32768,331875 323792 334166 327000 327125 330917 320708 303542 1446625 309083 344125 325167
+1,3,delta,257,same k rust repeat assisted eight matched four direct selective sixteen copy,1020,37666 37708 37709 38250 37959 40667 40916 40750 37750 811250 41041 37958
+1,3,delta,1048576,repeat copy rust assisted matched four sixteen direct selective eight same k,1,114875 114834 116542 115042 126125 122500 121958 114083 3202333 116250 114292 114333
+1,3,delta,1,copy eight repeat assisted k direct rust same sixteen matched four selective,262144,625833 628167 625041 624250 625500 624333 627375 624625 626417 748708 685583 1460333
+1,3,delta,2,assisted same repeat sixteen selective rust eight copy k direct matched four,131072,351041 350916 336583 349084 1217292 334875 350542 350666 350667 376042 407541 376792
+1,3,delta,3,same rust assisted k four copy selective sixteen repeat eight matched direct,87381,259791 242167 258416 258292 242708 257417 1074417 250917 237375 242583 260666 250917
+1,3,delta,4,four rust selective repeat copy k direct matched assisted same sixteen eight,65536,173666 320167 1268292 313125 188417 189750 196583 188292 187459 189250 208792 202458
+1,3,delta,16,four matched assisted selective copy direct repeat same sixteen rust k eight,16384,116125 59500 59500 983042 66042 69292 85250 61209 60625 83666 58500 81834
+1,3,delta,21,assisted eight rust same copy direct matched sixteen repeat four selective k,12483,121042 69875 123083 55291 80875 54875 57792 68500 117334 56541 931292 54417
+1,3,brief,4096,matched rust selective eight same copy k sixteen assisted direct repeat four,64,31625 29208 816792 30042 28875 29041 28875 31375 28875 29042 29125 29916
+1,3,brief,0,k copy repeat matched four sixteen rust assisted eight direct selective same,32768,335500 323042 329292 363500 340709 322708 330833 334709 316084 345084 1475917 336792
+1,3,brief,257,assisted four sixteen rust eight repeat direct selective copy k same matched,1020,37750 41292 41417 37708 40541 43958 37834 845750 38084 38708 38292 41542
+1,3,undo,4096,repeat same k sixteen matched eight thirtytwo copy rust four,64,29375 29208 29833 30750 37917 30000 31833 29042 29000 31333
+1,3,undo,0,rust thirtytwo matched repeat k four sixteen eight copy same,32768,341042 319125 296625 315541 293833 352000 299625 307375 296042 285542
+1,3,undo,257,matched eight sixteen same repeat four thirtytwo copy rust k,1020,41125 40750 40834 37792 38125 41250 40916 37958 38250 37541
+1,3,undo,1048576,matched copy rust repeat four k same eight thirtytwo sixteen,1,120292 125209 125292 127291 123042 121416 120833 144250 115916 122583
+1,3,undo,1,four sixteen rust copy eight matched same k thirtytwo repeat,262144,692084 632959 662333 627083 665042 663500 613417 603250 724667 642042
+1,3,undo,2,matched thirtytwo copy k same eight repeat rust four sixteen,131072,379250 433459 332959 345292 335542 364250 342875 356917 384167 352625
+1,3,undo,3,rust thirtytwo four eight sixteen copy repeat same matched k,87381,291083 312208 240542 241500 263167 250916 258041 237166 246291 240250
+1,3,undo,4,four same matched k copy repeat rust eight sixteen thirtytwo,65536,189250 204750 198542 200000 213791 318000 286625 235542 325834 277000
+1,3,undo,16,sixteen rust copy four eight same matched k repeat thirtytwo,16384,58916 92375 57667 59541 59208 57417 66417 59000 97208 85666
+1,3,undo,21,k matched rust eight copy four same sixteen thirtytwo repeat,12483,75917 74917 149834 68709 65541 56750 105334 83417 94292 126334
+1,3,empty,0,assisted selective eight rust four direct matched copy repeat sixteen k same,32768,77500 69791 78666 69792 69792 78291 77458 83125 69708 69791 78083 78333
+1,3,empty_undo,0,rust thirtytwo four sixteen copy matched same repeat eight k,32768,69708 77625 76791 77542 77375 84958 77459 69834 77500 77417
+1,3,flat,4096,matched sixteen selective four direct eight copy rust repeat k same assisted,64,51084 30875 809500 30000 37875 30375 29542 29291 29417 28791 30875 30833
+1,3,flat,0,direct same repeat k selective assisted eight matched four sixteen rust copy,32768,338416 341625 327167 348083 1498416 364666 315000 437417 345209 336042 364000 319791
+1,3,flat,257,matched assisted copy k repeat eight four sixteen direct same selective rust,1020,41166 38333 37833 55500 37833 41834 41667 41042 37958 39667 905083 43417
+1,4,delta,4096,rust four eight selective k sixteen repeat assisted same matched copy direct,64,42625 47625 47375 849500 42500 48000 43625 43042 42250 47791 42334 42500
+1,4,delta,0,four assisted selective copy matched k rust repeat eight direct sixteen same,32768,342833 354041 1511208 348584 368875 498334 332583 339333 319042 352125 306833 359167
+1,4,delta,257,rust same assisted k matched repeat direct eight sixteen four copy selective,1020,61583 78917 38541 39125 42041 47583 38041 40958 41042 40958 37791 853750
+1,4,delta,1048576,copy assisted repeat four rust direct matched eight sixteen k selective same,1,172416 171500 167125 258209 188000 168125 195042 190917 188959 172792 3328250 168250
+1,4,delta,1,selective four matched sixteen same rust direct k assisted repeat eight copy,262144,1518709 755042 940166 637375 653958 640167 644209 636792 677916 640000 645708 691000
+1,4,delta,2,same sixteen assisted rust repeat copy selective direct eight four k matched,131072,372041 363916 369375 383625 338666 353334 1305625 380250 348458 411375 352875 405500
+1,4,delta,3,assisted same four rust selective k repeat copy matched sixteen direct eight,87381,296333 258250 241667 237625 1080625 290250 239000 290166 260166 251500 250250 243958
+1,4,delta,4,assisted direct sixteen copy eight selective same four matched rust k repeat,65536,187792 187625 206167 185500 198875 1100458 187750 172542 187708 316917 188209 267208
+1,4,delta,16,eight k rust sixteen same repeat direct copy selective assisted matched four,16384,63250 61083 85167 62833 60625 86292 60959 60667 862084 60250 62791 62583
+1,4,delta,21,selective repeat k matched four copy sixteen rust direct assisted same eight,12483,879458 118208 56625 56667 58125 56625 68167 117459 56334 56958 55125 67834
+1,4,brief,4096,direct four sixteen repeat copy assisted eight k rust same matched selective,64,42917 47500 47292 42875 42666 42583 47458 42417 42458 42625 47292 797125
+1,4,brief,0,matched sixteen copy assisted k direct repeat same four selective rust eight,32768,347750 301750 316167 334292 330875 331083 327333 307500 335042 1463541 332042 313291
+1,4,brief,257,matched same k copy selective direct repeat eight rust sixteen four assisted,1020,41167 38792 37875 38084 813583 37917 38208 41167 39583 40959 41083 38083
+1,4,undo,4096,sixteen eight same copy repeat four k rust matched thirtytwo,64,64125 49084 42250 42375 43083 48542 42958 51542 47250 47750
+1,4,undo,0,sixteen k copy matched same rust eight thirtytwo four repeat,32768,302750 311875 330167 310334 296584 325833 309583 320250 350917 320000
+1,4,undo,257,k rust copy thirtytwo four repeat same sixteen eight matched,1020,38292 38875 38708 41417 41334 50167 37875 41000 41208 41083
+1,4,undo,1048576,thirtytwo same sixteen four eight rust k matched repeat copy,1,187250 165458 189416 187250 187375 167708 166625 187375 177208 170708
+1,4,undo,1,same eight thirtytwo rust repeat four k sixteen matched copy,262144,595500 627625 689000 624083 623792 686875 593333 624375 625667 592375
+1,4,undo,2,sixteen four rust repeat eight same k copy thirtytwo matched,131072,335833 376625 337375 335667 344750 332667 331375 331083 350167 335208
+1,4,undo,3,four rust sixteen thirtytwo repeat eight matched copy k same,87381,238959 237458 238458 251208 237459 239333 238584 236584 236833 258417
+1,4,undo,4,sixteen rust thirtytwo copy eight matched repeat four k same,65536,196708 267292 206209 196042 195000 195083 266666 181750 195959 194833
+1,4,undo,16,same k four thirtytwo rust repeat sixteen matched copy eight,16384,59375 60333 63542 88542 93792 104625 62959 62458 59750 62666
+1,4,undo,21,same copy thirtytwo rust repeat k sixteen matched four eight,12483,66208 66166 82541 121291 122084 67667 67333 65750 56958 66333
+1,4,empty,0,selective rust assisted direct eight copy four sixteen matched same repeat k,32768,70041 69708 77459 77667 77459 77584 69958 77666 75959 69750 69792 69583
+1,4,empty_undo,0,same copy eight four k rust repeat thirtytwo matched sixteen,32768,77750 77584 77375 69917 77500 69792 69750 77542 77500 69625
+1,4,flat,4096,direct selective copy matched repeat sixteen same four assisted eight k rust,64,42375 805541 42542 46959 42500 47167 42333 47250 42542 47125 42375 42583
+1,4,flat,0,assisted matched k sixteen same copy direct rust repeat four selective eight,32768,343917 366417 318334 310083 316667 328917 331542 328042 316250 323167 1451666 308708
+1,4,flat,257,selective direct rust four same repeat sixteen copy eight matched k assisted,1020,849125 38709 38250 41500 38250 38709 41375 37833 41791 41250 38250 38250
+1,5,delta,4096,copy same direct repeat matched k assisted eight sixteen rust selective four,64,42417 42708 42416 43167 47417 42500 42541 47459 47542 42583 801875 47583
+1,5,delta,0,repeat direct k same copy sixteen assisted eight four rust selective matched,32768,340292 342000 338084 336333 327083 302917 326166 310458 321375 326625 1497000 352750
+1,5,delta,257,eight four repeat selective k copy same sixteen rust direct assisted matched,1020,41375 41125 37959 832750 38208 37708 37792 41083 37666 38042 37709 41291
+1,5,delta,1048576,assisted four copy direct repeat eight rust k matched same sixteen selective,1,166042 187500 165375 166208 172250 191167 167000 184083 190500 166333 188792 3284500
+1,5,delta,1,rust k sixteen repeat four copy selective eight matched assisted same direct,262144,634542 640000 638417 628375 701125 624792 1478208 625750 748750 625042 625125 623625
+1,5,delta,2,copy direct rust four sixteen matched same k assisted eight repeat selective,131072,348917 376250 334000 376875 353917 414042 349791 352417 355458 357250 340833 1253208
+1,5,delta,3,rust k same copy assisted sixteen four eight selective direct repeat matched,87381,237625 290541 290166 290334 291916 251042 243042 243125 1074459 293042 241708 260083
+1,5,delta,4,eight sixteen same assisted matched direct k copy repeat selective rust four,65536,198333 206958 187625 187750 187708 187792 187917 187084 291209 1100416 266625 172500
+1,5,delta,16,assisted four copy matched repeat selective sixteen direct k same eight rust,16384,60125 62625 60542 62083 85125 858834 62875 60250 62208 60750 63250 85292
+1,5,delta,21,rust assisted copy eight matched same repeat direct selective sixteen k four,12483,118458 56375 54916 69209 57208 58958 117500 55250 889958 67334 54667 57708
+1,5,brief,4096,repeat assisted four k direct same sixteen selective copy matched eight rust,64,42750 42500 46834 42291 42083 42333 47125 804166 42417 47000 47500 42542
+1,5,brief,0,sixteen assisted matched direct copy same k selective repeat eight four rust,32768,315625 345042 361583 341875 310958 313500 293333 1446625 328750 311750 330250 322458
+1,5,brief,257,repeat selective rust k four matched assisted same sixteen copy eight direct,1020,37792 830125 38416 38458 41500 42167 38792 38833 41416 39125 41791 38750
+1,5,undo,4096,k repeat matched same thirtytwo sixteen rust eight four copy,64,49042 43000 47291 48208 47417 48041 42750 46875 48875 43625
+1,5,undo,0,four eight repeat same thirtytwo copy rust sixteen matched k,32768,357208 307208 330416 295375 318750 298584 317834 298875 295333 292958
+1,5,undo,257,repeat sixteen thirtytwo matched rust eight k same copy four,1020,38125 41042 41208 40917 38209 40875 37875 38125 37666 41375
+1,5,undo,1048576,eight sixteen k thirtytwo repeat same copy four matched rust,1,189042 194333 167125 198459 183625 172875 172875 190458 186917 175375
+1,5,undo,1,repeat thirtytwo k same matched eight copy rust sixteen four,262144,630208 694833 615167 604083 641417 637292 613209 645708 634250 711042
+1,5,undo,2,repeat same four copy sixteen matched rust thirtytwo eight k,131072,334416 328667 375542 327833 337458 332958 333166 350917 336000 327708
+1,5,undo,3,sixteen four repeat rust matched thirtytwo k eight same copy,87381,239791 239792 241750 237459 238500 250333 236500 239291 237000 236875
+1,5,undo,4,k repeat same eight four thirtytwo matched sixteen copy rust,65536,195375 267959 195917 194542 182083 209208 195666 195375 195708 290916
+1,5,undo,16,copy sixteen eight rust matched four repeat same thirtytwo k,16384,61167 62209 61834 97958 61959 62083 91833 59667 88166 59875
+1,5,undo,21,rust k copy matched same eight thirtytwo four repeat sixteen,12483,121834 68833 67125 66208 68625 66666 81208 57125 120916 66792
+1,5,empty,0,repeat matched k four same eight sixteen assisted copy selective direct rust,32768,69875 77500 77584 69666 77459 77541 77500 77583 77666 69625 77542 69708
+1,5,empty_undo,0,eight same k copy repeat four matched rust sixteen thirtytwo,32768,77458 77542 77458 77625 69791 69708 77542 73208 77500 69834
+1,5,flat,4096,copy direct repeat selective same matched assisted sixteen k four rust eight,64,42459 42458 42458 803834 42458 47333 42709 47416 42625 47500 42333 47583
+1,5,flat,0,sixteen copy matched rust assisted four k eight same selective direct repeat,32768,298417 312875 344209 327542 331083 323750 313375 308084 309041 1444625 329875 329292
+1,5,flat,257,assisted k matched eight copy sixteen repeat same four rust direct selective,1020,38250 38583 40959 41292 38250 40959 38167 37791 41250 38625 37916 827917
+1,6,delta,4096,matched direct assisted copy sixteen same selective repeat four k rust eight,64,47500 42667 42709 42625 47625 43667 819000 42708 47333 42667 42917 47375
+1,6,delta,0,matched selective rust four eight assisted sixteen copy same k direct repeat,32768,346416 1479167 338125 338166 322666 342500 318167 336791 339875 317209 331125 328667
+1,6,delta,257,direct matched sixteen assisted copy rust selective same four k eight repeat,1020,38083 42125 41375 38000 38083 38583 810083 37834 41333 38042 41041 37792
+1,6,delta,1048576,selective sixteen same matched k rust eight repeat direct copy four assisted,1,3207084 185458 171791 191584 171667 168917 187334 172542 182500 171583 188625 173583
+1,6,delta,1,four sixteen selective rust matched k same repeat direct copy assisted eight,262144,700541 649167 1462875 625167 687375 628959 622875 623958 623333 623125 628250 626042
+1,6,delta,2,repeat assisted selective same eight sixteen k rust matched copy four direct,131072,338666 352875 1202083 351417 346958 351000 383041 356292 418458 357000 383167 388709
+1,6,delta,3,sixteen eight copy direct k matched rust repeat same selective assisted four,87381,255708 242709 292458 254333 299542 261541 250625 243042 296250 1093625 258709 243542
+1,6,delta,4,sixteen assisted eight direct same copy matched selective k four repeat rust,65536,255542 206041 200458 186708 187417 187291 194875 1107166 189750 175541 306500 274833
+1,6,delta,16,repeat copy sixteen assisted k four eight matched rust selective same direct,16384,85625 60666 62375 61000 68125 62083 62292 62500 85250 896959 61375 60875
+1,6,delta,21,copy rust matched assisted repeat eight selective same k direct four sixteen,12483,55084 123542 65083 54917 122916 66958 892250 56500 57000 55083 57375 67541
+1,6,brief,4096,eight copy rust sixteen matched direct selective four same repeat k assisted,64,49083 42833 42417 47333 47417 42375 812625 48125 42416 43042 42291 42459
+1,6,brief,0,eight rust selective four same repeat direct k assisted copy sixteen matched,32768,307167 328125 1450833 329625 312875 326666 326709 300333 329083 314000 298542 344708
+1,6,brief,257,copy direct same eight matched sixteen k assisted selective four repeat rust,1020,38334 38833 39000 41750 41125 41333 38125 38000 810583 41667 38375 37958
+1,6,undo,4096,four rust copy thirtytwo eight matched sixteen k same repeat,64,47500 43416 42541 47333 47167 47292 47209 42583 42541 43291
+1,6,undo,0,matched rust k thirtytwo sixteen repeat copy four same eight,32768,293666 326875 292250 318500 322417 326667 305583 355792 311834 306334
+1,6,undo,257,four copy same k eight rust matched thirtytwo sixteen repeat,1020,41375 38583 38667 38167 41292 38292 41166 41375 41000 38500
+1,6,undo,1048576,four rust same matched thirtytwo copy sixteen repeat eight k,1,188500 168166 173167 188375 187666 165958 188333 175583 188541 165750
+1,6,undo,1,rust four eight sixteen same copy thirtytwo matched repeat k,262144,624667 688042 630292 654125 594209 591209 688375 626708 623083 591875
+1,6,undo,2,copy matched same thirtytwo repeat k four eight sixteen rust,131072,334166 336416 335250 351084 336167 333541 376125 338375 335958 336917
+1,6,undo,3,repeat sixteen matched four k rust same thirtytwo copy eight,87381,238084 238750 239500 237875 236542 237541 237959 250500 236958 240125
+1,6,undo,4,repeat eight k thirtytwo same sixteen four rust matched copy,65536,267625 196291 195500 206500 197084 196125 181542 267791 197041 194667
+1,6,undo,16,eight copy matched sixteen repeat rust thirtytwo four k same,16384,62375 61250 62875 62166 94375 108666 94500 62459 59292 59792
+1,6,undo,21,eight four matched sixteen k repeat rust thirtytwo copy same,12483,66084 56708 67250 67167 68417 121333 121459 83333 65834 68791
+1,6,empty,0,copy sixteen direct same rust k selective repeat assisted matched eight four,32768,78583 77417 77667 77666 69792 77459 69875 69709 77625 77708 77417 70958
+1,6,empty_undo,0,copy four same rust eight thirtytwo k sixteen repeat matched,32768,77541 70333 77417 69750 78292 78042 77583 77458 70000 77542
+1,6,flat,4096,k assisted rust same eight repeat four copy sixteen direct matched selective,64,42792 42792 42583 42208 49542 42417 47416 42417 47250 43334 47292 818625
+1,6,flat,0,copy rust sixteen four matched eight assisted selective k repeat same direct,32768,316667 326291 298125 319334 341791 308208 351708 1499292 315834 337375 320875 336791
+1,6,flat,257,same rust sixteen selective eight direct k four assisted repeat matched copy,1020,38041 38208 42334 823250 43125 38375 38000 41417 38416 38292 41250 37875
+1,7,delta,4096,k eight repeat rust same four copy selective direct sixteen matched assisted,64,28750 30000 28834 28792 28625 30084 28792 816625 29500 29875 31416 38166
+1,7,delta,0,selective four matched assisted rust copy eight k sixteen repeat same direct,32768,1495750 334709 352416 338084 336750 331917 316000 359292 316209 323959 332500 327958
+1,7,delta,257,four selective eight copy repeat sixteen k direct same matched rust assisted,1020,40958 812042 41250 38333 38166 41042 38333 38250 38042 41125 38250 38167
+1,7,delta,1048576,rust repeat matched copy sixteen assisted selective four same direct k eight,1,117333 119167 128167 116083 124334 116667 3283250 132459 115333 116791 115333 123125
+1,7,delta,1,same matched direct selective assisted four eight sixteen copy rust repeat k,262144,627292 763416 638375 1507541 629542 682875 628500 627708 622041 625042 627458 622375
+1,7,delta,2,direct four copy matched rust k sixteen eight same selective assisted repeat,131072,377708 378042 352125 408541 336334 351167 349750 347750 351166 1220459 352375 335834
+1,7,delta,3,copy sixteen k eight rust direct same matched assisted repeat four selective,87381,293834 253208 292916 245084 252375 258250 291500 285209 258833 236500 243333 1067375
+1,7,delta,4,selective four copy rust direct repeat assisted k sixteen matched eight same,65536,1089917 172458 186458 267209 184500 264875 187000 203875 207333 194291 197500 172125
+1,7,delta,16,same rust direct eight selective k matched sixteen four repeat assisted copy,16384,58667 90416 60083 59500 866750 58833 58417 58750 58625 83500 60584 58458
+1,7,delta,21,four k sixteen selective direct repeat same matched eight copy assisted rust,12483,58208 56208 67541 883334 55250 117500 57250 58209 66709 54542 57250 131125
+1,7,brief,4096,selective matched same rust k eight assisted copy repeat sixteen four direct,64,815125 38125 29500 30541 28875 30583 28750 29500 29500 30084 31292 29458
+1,7,brief,0,repeat k four copy rust matched eight sixteen selective assisted same direct,32768,331541 329625 323042 316000 325875 349917 328166 305167 1494250 339167 322042 333291
+1,7,brief,257,sixteen assisted eight four direct rust copy repeat same selective matched k,1020,41875 38875 42042 42958 38459 38500 39375 38667 38291 839875 40916 37958
+1,7,undo,4096,thirtytwo matched rust k four repeat copy same eight sixteen,64,30958 30166 29125 28917 30042 30083 28875 29167 29875 30583
+1,7,undo,0,thirtytwo repeat rust four matched eight k same sixteen copy,32768,334458 335959 320167 354666 297208 314208 302916 302208 307000 302208
+1,7,undo,257,eight same matched four sixteen copy repeat k thirtytwo rust,1020,41208 38000 40917 40916 41250 37833 37916 37833 41250 38416
+1,7,undo,1048576,k eight repeat sixteen copy thirtytwo matched same rust four,1,114583 122292 115125 122375 113958 115333 121708 115167 115542 144500
+1,7,undo,1,thirtytwo same repeat eight k rust matched four copy sixteen,262144,716958 605208 640541 633833 600834 633709 642875 663542 602917 638958
+1,7,undo,2,k eight thirtytwo rust matched sixteen copy four same repeat,131072,329500 338417 352417 337459 337292 336417 329125 377291 330417 334958
+1,7,undo,3,thirtytwo eight rust copy four same sixteen k repeat matched,87381,254834 238167 236625 236875 238583 236500 238458 236667 236417 238917
+1,7,undo,4,same k four repeat matched eight copy thirtytwo rust sixteen,65536,205292 202292 190833 269834 194500 195000 196792 206041 269292 194625
+1,7,undo,16,four same rust k sixteen thirtytwo copy repeat eight matched,16384,58541 57583 89333 56959 58375 85958 57875 89292 58708 57916
+1,7,undo,21,thirtytwo same repeat copy sixteen rust four k eight matched,12483,81500 69667 120083 63875 67000 132375 57584 67042 67875 65959
+1,7,empty,0,eight assisted four selective matched rust repeat direct k copy same sixteen,32768,77833 77541 69834 69792 77542 69917 69708 77292 76709 76792 76625 77625
+1,7,empty_undo,0,four rust copy thirtytwo same sixteen eight matched k repeat,32768,72250 70917 78542 80167 78250 77500 80250 77542 77458 69125
+1,7,flat,4096,eight rust four k sixteen assisted matched same selective repeat direct copy,64,29666 28834 29667 28625 29416 28708 30916 28250 795666 28958 28833 28833
+1,7,flat,0,rust four copy eight sixteen selective matched repeat assisted direct k same,32768,335333 330917 322041 314416 304875 1485375 350334 318959 344292 333500 317084 320708
+1,7,flat,257,sixteen same eight rust k selective assisted direct matched four copy repeat,1020,41791 37833 41250 38208 38209 828708 38292 37833 41167 42625 37917 51375
+1,8,delta,4096,same repeat copy k direct eight matched rust assisted four sixteen selective,64,43333 42583 42167 42292 42208 54375 47459 43208 42625 47250 47417 817583
+1,8,delta,0,direct same repeat sixteen k eight copy rust assisted matched four selective,32768,347333 334541 335667 308208 328208 314167 340125 331916 338375 353041 326667 1472208
+1,8,delta,257,copy sixteen selective direct four matched eight assisted repeat rust k same,1020,37833 41708 831750 46375 52459 41459 41000 37875 37750 37583 37958 37458
+1,8,delta,1048576,same selective k sixteen eight matched direct rust four repeat assisted copy,1,172625 3190083 168375 185792 188292 188833 164625 172625 188375 166333 166042 165167
+1,8,delta,1,k repeat rust copy sixteen eight four assisted selective direct matched same,262144,617833 618250 617334 617750 620042 621458 679750 619958 1433875 624917 745208 617333
+1,8,delta,2,selective repeat eight assisted k same matched sixteen four rust direct copy,131072,1183166 333584 343833 370167 366791 367250 415333 349833 378583 344084 379125 360625
+1,8,delta,3,selective four repeat assisted matched same direct rust eight k sixteen copy,87381,1114625 256459 241000 278042 262750 296917 265042 237959 242459 290458 251500 266583
+1,8,delta,4,matched same k eight repeat sixteen rust assisted four direct selective copy,65536,190541 195792 198542 200416 273666 210959 268209 201958 181583 188500 1100958 172625
+1,8,delta,16,direct same selective rust matched eight four k assisted sixteen copy repeat,16384,59750 58875 885375 85750 62959 63958 62459 61083 60750 62417 73083 84750
+1,8,delta,21,sixteen four direct k same selective eight repeat assisted matched rust copy,12483,68542 57334 55375 56291 55583 896750 68917 117375 56125 56959 117000 56167
+1,8,brief,4096,copy sixteen eight direct rust four matched repeat selective assisted same k,64,42917 47292 47459 42583 42625 47292 47416 42584 797167 42750 42459 42500
+1,8,brief,0,four repeat rust k eight copy selective matched same sixteen direct assisted,32768,333583 335250 322750 318042 315500 320041 1439541 353000 317500 303542 334000 337375
+1,8,brief,257,same copy matched direct k eight selective sixteen repeat assisted rust four,1020,38334 38708 41458 38166 38125 41500 813666 41750 38042 38125 37959 41042
+1,8,undo,4096,eight copy sixteen four same rust repeat thirtytwo k matched,64,47666 42834 47458 47625 42583 43375 43333 47583 42542 47625
+1,8,undo,0,eight same four copy repeat sixteen thirtytwo k rust matched,32768,308042 290125 364667 291667 330208 297791 324042 297792 317625 297250
+1,8,undo,257,same four eight copy matched k sixteen rust repeat thirtytwo,1020,38375 41709 41542 37917 41083 38250 41208 38375 38167 41500
+1,8,undo,1048576,repeat k copy eight matched sixteen rust thirtytwo four same,1,169500 176333 169208 189417 190250 193125 171000 190250 222083 174791
+1,8,undo,1,k repeat matched thirtytwo copy same sixteen eight four rust,262144,609166 641209 627500 687958 593666 592458 626250 624834 690625 624000
+1,8,undo,2,thirtytwo k matched eight copy rust same sixteen repeat four,131072,351167 335917 336542 344792 352750 339833 334000 359083 354875 380250
+1,8,undo,3,eight copy thirtytwo same rust k four matched sixteen repeat,87381,254500 257333 271041 239709 238791 240417 270042 250000 242458 237125
+1,8,undo,4,rust copy sixteen matched thirtytwo four eight same repeat k,65536,273750 200625 206833 196458 210667 193834 204209 197375 273625 198959
+1,8,undo,16,k thirtytwo same repeat four matched rust eight sixteen copy,16384,70500 96042 60541 95125 64250 63333 92917 63667 71708 65417
+1,8,undo,21,sixteen repeat four thirtytwo eight same matched copy k rust,12483,66708 122333 56375 83833 65958 70083 65458 66083 66834 123917
+1,8,empty,0,rust direct selective copy assisted sixteen eight same four k matched repeat,32768,69917 77833 71958 77542 77500 77500 84583 81959 69750 70125 78250 70791
+1,8,empty_undo,0,repeat k matched eight sixteen same thirtytwo copy rust four,32768,69833 77541 77583 77542 77416 78000 78750 78791 73541 72125
+1,8,flat,4096,assisted same k repeat rust copy eight direct four selective sixteen matched,64,42375 42625 42250 51917 42334 42750 47458 42709 48292 823292 47208 46834
+1,8,flat,0,selective repeat eight direct four same rust k copy assisted sixteen matched,32768,1470917 326625 318541 334708 332208 327417 331709 313833 317375 332875 298750 345916
+1,8,flat,257,copy matched repeat assisted four k direct eight selective sixteen rust same,1020,37709 40833 37750 37459 40542 37667 37542 40667 814042 40833 38292 38375
+1,9,delta,4096,direct copy matched same assisted repeat sixteen k selective eight four rust,64,42542 43500 47500 42792 42458 44500 47583 44500 821916 47875 48333 43542
+1,9,delta,0,same sixteen direct eight repeat rust k matched copy selective assisted four,32768,330084 294042 330875 307083 326417 332584 333292 363959 336458 1480208 333375 325667
+1,9,delta,257,repeat eight k four same selective rust copy assisted sixteen matched direct,1020,37542 40959 37875 41084 37333 808833 38083 37834 37500 41291 40791 38041
+1,9,delta,1048576,four direct assisted eight copy k repeat same rust selective matched sixteen,1,187084 171417 171875 187000 171750 167000 166542 171000 166708 3264583 188083 186167
+1,9,delta,1,repeat copy k eight rust assisted sixteen direct four same selective matched,262144,622709 622209 624583 627875 627625 621209 623166 623375 722292 637709 1535084 774875
+1,9,delta,2,matched k four eight direct selective copy repeat rust assisted sixteen same,131072,435750 364750 379792 359458 385666 1230875 360125 341333 341208 360250 366209 350042
+1,9,delta,3,four assisted selective same repeat rust matched k direct copy eight sixteen,87381,240584 290416 1068041 261584 238083 238125 260250 258000 251708 290125 241250 248958
+1,9,delta,4,repeat k rust matched four same selective eight copy sixteen direct assisted,65536,291875 197917 266625 187250 172500 187625 1081625 198416 187542 207625 187625 188250
+1,9,delta,16,copy assisted repeat four sixteen matched k selective eight direct rust same,16384,60958 59750 85417 62583 62542 62250 60417 860292 62083 59875 84875 62000
+1,9,delta,21,k selective four repeat sixteen matched direct copy same rust eight assisted,12483,55583 894333 57708 117583 68583 56625 55125 55459 54833 123875 65959 55042
+1,9,brief,4096,rust eight matched copy selective sixteen same direct k four assisted repeat,64,42500 47334 47417 42375 799291 46708 42375 43167 42500 47000 43000 42500
+1,9,brief,0,assisted direct sixteen same matched selective copy eight k rust repeat four,32768,333833 329334 306375 318583 357834 1480958 319458 316583 335750 336459 329458 322208
+1,9,brief,257,selective k repeat matched rust same four copy assisted direct sixteen eight,1020,809625 38375 38250 41500 38375 37917 41333 38000 38250 38084 41292 58917
+1,9,undo,4096,copy four eight rust sixteen thirtytwo same matched repeat k,64,43416 47291 47209 43167 47333 47000 42083 47375 43333 42125
+1,9,undo,0,repeat four thirtytwo eight rust same matched copy k sixteen,32768,327833 353417 318084 308250 315750 295500 295875 293875 292708 299000
+1,9,undo,257,copy k four rust same thirtytwo eight repeat matched sixteen,1020,37833 38416 40667 38000 37959 41084 41750 37791 41083 40875
+1,9,undo,1048576,copy repeat matched k rust eight four sixteen same thirtytwo,1,188875 174959 195250 172084 174292 201625 185750 186416 172084 186916
+1,9,undo,1,copy matched sixteen k four repeat rust thirtytwo eight same,262144,593708 628333 627958 592833 687833 663709 649333 700875 641541 610375
+1,9,undo,2,four repeat sixteen same rust copy eight matched k thirtytwo,131072,373000 332916 336375 329208 332709 332542 337166 332208 324250 348208
+1,9,undo,3,matched repeat k sixteen same four copy rust eight thirtytwo,87381,240708 247583 238708 247834 247500 250125 236584 236667 238541 249083
+1,9,undo,4,matched four copy same rust k sixteen repeat thirtytwo eight,65536,196541 181625 196500 194875 267500 196125 195458 266667 206000 195333
+1,9,undo,16,rust four sixteen same copy k eight thirtytwo matched repeat,16384,92750 62209 61792 60291 58959 61084 61166 88583 62541 90917
+1,9,undo,21,repeat thirtytwo sixteen same four copy eight rust matched k,12483,120209 82000 68333 68625 56875 65667 68125 121666 65625 66583
+1,9,empty,0,direct copy rust sixteen selective same assisted k eight repeat four matched,32768,76875 77417 70000 78000 69750 77500 76750 92667 78500 69792 68917 78041
+1,9,empty_undo,0,sixteen matched thirtytwo repeat rust k four eight copy same,32768,77792 77500 77375 69750 69666 77459 69625 77583 77458 77375
+1,9,flat,4096,rust k eight assisted four same sixteen repeat matched copy selective direct,64,43334 42083 47959 42209 46959 42542 67917 50417 47208 43417 833792 42583
+1,9,flat,0,k assisted same matched direct sixteen repeat copy selective rust eight four,32768,316167 329291 312708 344416 327334 301166 332375 317166 1473750 328625 310375 328667
+1,9,flat,257,eight sixteen k same assisted rust matched selective copy direct repeat four,1020,40583 41125 37583 37750 37709 37583 40917 810541 38041 37709 37875 40709
+1,10,delta,4096,assisted matched sixteen direct selective copy four same rust repeat eight k,64,42375 47916 46542 41792 800333 42791 47417 42542 42125 42667 46834 41750
+1,10,delta,0,copy k assisted repeat four direct selective same matched sixteen rust eight,32768,339500 331667 332792 329583 328500 329167 1456458 337083 347500 337042 342666 310333
+1,10,delta,257,k repeat same eight rust four assisted selective matched copy direct sixteen,1020,37917 38041 37625 40834 38125 40875 38042 810625 41125 37875 37708 41000
+1,10,delta,1048576,k same eight selective direct sixteen four matched assisted rust copy repeat,1,172042 171750 188000 3260333 165667 188542 186666 185667 165417 171292 169042 172041
+1,10,delta,1,eight assisted copy direct repeat same k matched rust selective sixteen four,262144,626375 630500 626000 630000 627500 623666 628458 748834 624084 1443667 632209 709125
+1,10,delta,2,k eight matched selective four repeat direct assisted copy same rust sixteen,131072,352125 346708 406250 1186000 381791 336750 376375 351000 352167 351750 336292 348458
+1,10,delta,3,eight direct sixteen matched copy repeat k selective rust four same assisted,87381,241791 257750 252584 259250 293417 238333 290125 1067167 238917 243250 291209 259709
+1,10,delta,4,same eight matched sixteen k assisted repeat direct rust copy four selective,65536,188375 203833 187958 207084 188166 188125 267000 187291 271708 187500 173833 1088750
+1,10,delta,16,matched selective four direct assisted same copy rust repeat eight sixteen k,16384,62500 866333 62500 60542 60125 60083 59334 86125 84833 61833 61875 60333
+1,10,delta,21,eight same assisted direct rust sixteen copy four matched k repeat selective,12483,66292 55084 55583 61750 134583 64833 55667 57667 58167 55125 132333 879667
+1,10,brief,4096,assisted k repeat same four selective direct matched sixteen rust copy eight,64,42667 42375 42750 42500 47042 831750 63000 47291 47708 42750 42875 47959
+1,10,brief,0,selective eight same rust direct four assisted repeat sixteen k matched copy,32768,1443584 309250 312417 328000 326417 328083 324625 316458 300958 301750 345083 310250
+1,10,brief,257,four rust assisted repeat sixteen selective eight k direct matched copy same,1020,40959 37958 38250 37541 41417 807375 41084 37833 38167 41208 37917 37792
+1,10,undo,4096,rust thirtytwo four matched copy k eight repeat sixteen same,64,43334 47791 47334 47584 42750 42542 47709 43375 47542 42500
+1,10,undo,0,k matched sixteen rust copy thirtytwo same repeat eight four,32768,293542 296833 298750 327209 295958 319750 300375 318625 310417 350750
+1,10,undo,257,thirtytwo repeat rust sixteen k matched copy eight four same,1020,41166 37709 38417 40958 37541 40917 37709 63500 42042 48875
+1,10,undo,1048576,same four thirtytwo rust sixteen matched eight copy k repeat,1,170375 188917 186834 168459 186583 187083 189291 171750 171500 167917
+1,10,undo,1,matched k copy repeat sixteen thirtytwo four same rust eight,262144,629167 594958 595083 625625 630208 870666 687333 593750 625333 632916
+1,10,undo,2,rust sixteen eight four k repeat thirtytwo same matched copy,131072,337458 337250 348750 380792 337666 340500 354917 332666 337583 333917
+1,10,undo,3,same k copy matched eight repeat thirtytwo sixteen rust four,87381,234792 237875 234583 240792 237625 237500 252250 238625 236333 245125
+1,10,undo,4,thirtytwo sixteen eight rust repeat copy k matched same four,65536,218500 196416 196708 266750 264084 195083 195250 202541 196209 181625
+1,10,undo,16,thirtytwo repeat k matched same eight four copy rust sixteen,16384,87916 91708 59416 62125 59959 62333 61750 59375 91667 61916
+1,10,undo,21,matched eight k four rust sixteen copy repeat same thirtytwo,12483,65834 69125 66417 56167 120875 66584 65250 131583 67708 83041
+1,10,empty,0,same k sixteen repeat copy matched direct four rust eight selective assisted,32768,78417 84459 79542 69916 77583 78375 77541 69708 69709 77458 69875 77375
+1,10,empty_undo,0,k eight repeat same matched copy sixteen four thirtytwo rust,32768,78000 69667 69875 77417 69750 77541 77458 69792 77375 69959
+1,10,flat,4096,same repeat assisted copy k direct rust selective eight matched four sixteen,64,43042 43459 43292 42167 42250 42458 42250 800542 48333 47916 47125 47084
+1,10,flat,0,same k direct assisted repeat matched selective sixteen eight copy four rust,32768,324834 322917 343917 341625 332042 349333 1485250 298792 310625 315292 325542 327541
+1,10,flat,257,four repeat direct copy selective matched rust assisted same k sixteen eight,1020,41208 43875 39459 38792 825542 41083 38167 37958 40667 38333 41125 41167
+1,11,delta,4096,repeat k same eight copy rust direct four matched selective assisted sixteen,64,28709 28333 29167 29709 28750 28667 28875 29750 31125 804583 28833 29584
+1,11,delta,0,assisted copy four k selective repeat matched direct rust same eight sixteen,32768,332333 329333 321500 327708 1448167 329417 343042 322459 316709 326875 307875 296167
+1,11,delta,257,matched assisted direct rust sixteen same copy k selective repeat four eight,1020,40417 37250 37417 37375 40375 37042 37208 37042 841916 37750 41167 41667
+1,11,delta,1048576,sixteen matched selective rust same repeat k copy eight assisted direct four,1,130084 126333 3293208 149625 113750 113666 113792 113459 121708 114416 114666 115083
+1,11,delta,1,direct same assisted matched eight selective copy four repeat sixteen k rust,262144,616708 619291 622500 741459 641875 1517541 645250 689250 620916 624917 618250 616417
+1,11,delta,2,four matched direct k copy eight rust selective sixteen repeat same assisted,131072,372375 403459 380875 346584 353459 355834 340125 1236042 357000 342291 361000 356459
+1,11,delta,3,matched repeat direct selective eight four sixteen assisted copy same k rust,87381,263125 251167 251708 1082917 257500 250333 258208 307042 309958 295334 283500 249958
+1,11,delta,4,rust repeat four k selective matched copy same direct eight assisted sixteen,65536,274500 269667 175583 191209 1096166 184792 184791 183917 184792 195208 184416 204750
+1,11,delta,16,selective direct matched same four rust assisted eight copy k repeat sixteen,16384,851333 58250 58291 58667 58166 82333 57916 58209 58166 58792 81959 57958
+1,11,delta,21,repeat matched selective copy k rust four assisted sixteen eight direct same,12483,124125 56917 899791 62708 54917 118750 57417 56625 75750 73708 63292 62500
+1,11,brief,4096,k same assisted selective repeat matched four rust direct eight sixteen copy,64,28833 29875 29083 813000 29500 31167 31667 28792 28917 30625 30625 30125
+1,11,brief,0,rust four eight repeat selective k same copy direct matched assisted sixteen,32768,325167 322375 305750 321042 1432166 319708 300250 319000 324833 342166 325041 297375
+1,11,brief,257,k matched selective same repeat copy rust direct four eight assisted sixteen,1020,38125 57792 824208 37500 37333 37416 37750 37583 40917 40791 37750 40500
+1,11,undo,4096,matched repeat same thirtytwo eight k copy sixteen four rust,64,29875 29500 28708 29750 30916 29500 28625 29750 29792 29167
+1,11,undo,0,sixteen thirtytwo four rust repeat matched same eight k copy,32768,297000 315083 352083 353042 325167 292625 294750 305792 285750 291792
+1,11,undo,257,same k eight sixteen matched rust thirtytwo copy four repeat,1020,37584 37334 40416 40333 41000 37500 40625 37584 40459 37792
+1,11,undo,1048576,four sixteen rust eight thirtytwo same matched repeat k copy,1,125459 118167 118125 124458 117709 215291 122666 115458 114209 112958
+1,11,undo,1,rust same matched repeat sixteen eight copy thirtytwo four k,262144,619958 588334 622334 619875 644834 629250 597250 693167 690917 593042
+1,11,undo,2,four k thirtytwo eight sixteen matched copy rust repeat same,131072,374375 326125 349750 344750 334291 334084 329917 335625 333666 362291
+1,11,undo,3,k matched sixteen thirtytwo repeat rust same four eight copy,87381,245042 253125 248875 254791 252958 238166 245791 242042 242042 239375
+1,11,undo,4,copy eight four matched rust same thirtytwo k repeat sixteen,65536,193291 193000 178333 192208 262792 194292 205458 195208 318834 195500
+1,11,undo,16,rust thirtytwo eight repeat sixteen copy k matched same four,16384,91750 87375 60208 90500 57209 59417 58042 57458 57917 58875
+1,11,undo,21,thirtytwo repeat k four sixteen same matched rust copy eight,12483,83292 120667 67750 56083 65541 67958 63417 119250 66042 70667
+1,11,empty,0,k repeat same matched sixteen four copy eight direct assisted rust selective,32768,77458 69833 76750 76750 76625 69000 76583 76625 76667 76709 68916 68917
+1,11,empty_undo,0,k sixteen same matched rust thirtytwo four copy eight repeat,32768,76875 76542 76584 77541 70083 69833 69625 77583 77125 70667
+1,11,flat,4096,selective matched direct sixteen copy four repeat eight same rust assisted k,64,808583 31000 28666 29666 28666 29792 28500 29875 28625 28542 28583 28708
+1,11,flat,0,four eight rust selective copy repeat sixteen direct matched same assisted k,32768,319709 307041 327208 1434833 311250 347583 308458 337458 341625 311125 322500 307167
+1,11,flat,257,k eight assisted sixteen matched same copy rust repeat selective four direct,1020,37209 40625 38458 41083 40917 38417 38208 37666 37625 807750 40833 37709
+1,12,delta,4096,sixteen assisted selective matched four direct rust copy eight same k repeat,64,47333 41834 790250 46583 46583 41750 42042 41792 47791 48583 42375 42459
+1,12,delta,0,rust matched eight selective sixteen four same assisted direct copy repeat k,32768,330959 347750 307333 1446084 296584 327291 332542 325459 344666 342375 336792 335959
+1,12,delta,257,assisted rust matched same direct k sixteen repeat copy eight selective four,1020,38583 38167 41959 39125 38208 37875 40500 37250 38375 41708 806083 40708
+1,12,delta,1048576,eight k direct same four selective assisted sixteen copy matched repeat rust,1,195417 182625 166917 171500 190375 3270042 166292 194708 171750 186708 171250 177958
+1,12,delta,1,matched selective same four direct sixteen assisted rust eight k copy repeat,262144,759000 1500417 636417 706625 636209 637708 635541 636541 636625 640708 669542 643666
+1,12,delta,2,eight selective k repeat matched assisted four same direct sixteen copy rust,131072,347166 1200333 348792 335167 416584 351000 377083 350500 377916 342666 346291 333250
+1,12,delta,3,repeat selective matched four direct assisted eight same sixteen rust copy k,87381,237583 1071000 259958 243541 249500 298917 243000 302292 252500 243833 294792 266541
+1,12,delta,4,k matched repeat same rust eight four sixteen selective assisted copy direct,65536,188209 187584 267833 188959 268916 204208 179208 222250 1120292 192750 189625 190250
+1,12,delta,16,sixteen repeat k copy eight assisted rust four same matched direct selective,16384,62083 84292 59958 60083 62666 61375 84084 62125 61042 63625 60500 857583
+1,12,delta,21,direct sixteen same four eight k assisted selective rust repeat copy matched,12483,57500 67042 55000 56958 66792 55125 55042 878042 116000 115917 54583 56417
+1,12,brief,4096,four repeat direct assisted sixteen k copy same eight selective rust matched,64,49458 44167 43209 49250 58917 42125 42167 42583 47375 821667 43000 47708
+1,12,brief,0,same selective direct eight assisted rust sixteen four matched repeat copy k,32768,318791 1486042 326500 307750 329000 330417 298167 322500 347250 318833 308958 308959
+1,12,brief,257,direct eight copy sixteen same assisted matched four k rust selective repeat,1020,37333 40500 37417 40875 37584 37583 40459 40875 37584 37583 797292 37500
+1,12,undo,4096,copy eight four same rust matched sixteen repeat k thirtytwo,64,41958 46792 47041 41833 42459 46792 46750 42583 41833 46167
+1,12,undo,0,thirtytwo rust sixteen matched four eight repeat copy same k,32768,330750 324666 297458 291792 354125 328042 337875 295958 310333 289792
+1,12,undo,257,matched eight thirtytwo same four k repeat sixteen copy rust,1020,41333 41292 41541 38708 41666 37833 37958 41500 38875 39208
+1,12,undo,1048576,sixteen eight four same rust repeat thirtytwo copy matched k,1,188292 187625 186041 172459 169541 175458 201834 173000 189500 168250
+1,12,undo,1,k four thirtytwo copy eight sixteen repeat matched same rust,262144,599042 695917 681125 586333 618875 623667 624666 619042 608709 641458
+1,12,undo,2,matched rust eight same k repeat four copy thirtytwo sixteen,131072,342833 365542 365583 333167 328250 333000 372459 328375 346292 330875
+1,12,undo,3,copy eight four same rust repeat thirtytwo sixteen matched k,87381,234709 238833 236917 234792 235541 252791 253875 260750 246208 266167
+1,12,undo,4,sixteen repeat k thirtytwo same rust matched four eight copy,65536,197750 282542 195459 204500 193000 292666 194167 180666 193416 193583
+1,12,undo,16,thirtytwo repeat rust copy eight matched sixteen four k same,16384,87083 92583 91625 58916 61667 62750 61917 63083 58917 59625
+1,12,undo,21,rust eight same copy four matched repeat sixteen thirtytwo k,12483,121125 66833 66083 65666 57542 65459 133542 72375 82375 65375
+1,12,empty,0,matched four repeat eight k assisted same selective sixteen rust copy direct,32768,76667 69709 75042 76542 77834 76791 76500 69042 76667 68875 76542 76542
+1,12,empty_undo,0,rust same four k eight sixteen repeat matched copy thirtytwo,32768,74000 79250 77000 77541 78583 82917 70500 78041 77417 78625
+1,12,flat,4096,repeat copy same direct assisted selective k matched rust sixteen eight four,64,42583 42584 42333 42625 42375 823792 42875 47084 50125 47333 47583 54125
+1,12,flat,0,eight selective four repeat rust direct copy same sixteen k matched assisted,32768,315333 1438333 328708 331125 317250 348458 332541 318334 296583 310458 343000 326709
+1,12,flat,257,direct four selective repeat rust copy same matched sixteen assisted eight k,1020,37167 40250 804125 38000 37625 37458 37500 40459 40542 37458 40375 37583

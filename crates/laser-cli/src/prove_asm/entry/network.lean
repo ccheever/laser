@@ -30,6 +30,10 @@ def entry (g : Network) (p : Plan) : Predicate := fun lo hi e =>
         establish v.head.fs f && allEqual (outputs v.head f) p.initial
   | _ => false
 
+-- @ref LLP 0049.017.013.009#one-final-transition
+def resultAt (head : Boundary) (val result : E) (last : Frame) :=
+  equal (replace head.fs val) (plug last 0 result)
+
 def edge (g : Network) (p : Plan) (row : List E) (u : Node) : Predicate := fun lo hi e =>
   match e with
   | .send pc k cells args =>
@@ -38,8 +42,9 @@ def edge (g : Network) (p : Plan) (row : List E) (u : Node) : Predicate := fun l
     | some v =>
       decide (k ≤ lo ∧ (0 < k ∨ v.rank < u.rank) ∧ v.lo ≤ lo-k ∧ hi-k ≤ v.hi) &&
         (Phase.mk k u.head v.head cells args).test row
-  | .finish val =>
-    (decide (hi ≤ 1) && earlier 0 p.result) && equal (replace u.head.fs val) (plug (logical u.head) 0 p.result)
+  | .finish k cells val =>
+    decide (k ≤ lo ∧ hi ≤ k+1) && earlier 0 p.result &&
+      covers u.head.fs row cells (resultAt u.head val p.result) k 0 (logical u.head)
 
 def valid (g : Network) (p : Plan) (row : List E) (u : Node) :=
   decide (u.rank < g.period) && u.head.q.all (earlier 0) &&
@@ -60,7 +65,9 @@ def walk (g : Network) (l r : Word) : Nat → Nat → Nat → Nat → State → 
     let a := atHeader s i n
     let m := inputs s.mem i
     match ← u.body.pick a m n with
-    | .finish x => return (x.eval a m,s.mem)
+    | .finish k cells x =>
+      guard (SpanOK i k l.toNat ∧ SpanOK i k r.toNat)
+      return (x.eval a m,applyWindow cells a m i k s.mem)
     | .send dst k cells args =>
       guard (SpanOK i k l.toNat ∧ SpanOK i k r.toNat)
       let t : State := ⟨applyWindow cells a m i k s.mem,evaluateAll args a m,[]⟩
@@ -98,19 +105,19 @@ theorem path {arity : Nat} {p : Plan} {row : List E} {g : Network}
     rw [walk]
     simp only [found,Option.bind_eq_bind,Option.bind_some,h]
     cases e with
-    | finish x =>
+    | finish k cells x =>
       simp only [edge,Bool.and_eq_true,decide_eq_true_eq] at edgeOK
-      have hz : n = 0 := by omega
+      have exactWidth : n = k := by omega
       subst n
-      have ix : i = l.toNat := by omega
-      subst i
-      have val := equal_ok edgeOK.2 (atHeader s l.toNat 0) (inputs s.mem l.toNat)
-      rw [replace_eval rel.2.1,plugged,(tracks ok.1.2 rel _).1] at val
-      -- A terminal path has no view accesses. Its result expression
-      -- must be independent of the input samples.
-      rw [no_samples _ edgeOK.1.2] at val
-      rw [execute]
-      exact congrArg some (Prod.ext val rel.1)
+      have ix : i+k = l.toNat := len.1
+      have spans : SpanOK i k l.toNat ∧ SpanOK i k r.toNat := by
+        rw [span_iff,span_iff]; omega
+      obtain ⟨v,last,steps,mem,tracked,final⟩ :=
+        advanceWindow ready src ok.1.2 edgeOK.2 i k s t rel (Nat.le_refl k)
+      have val := equal_ok final (atHeader s i k) (inputs s.mem i)
+      rw [replace_eval rel.2.1,plugged,tracked.1,no_samples _ edgeOK.1.2] at val
+      rw [Nat.sub_self,ix] at val steps
+      simp [guard,spans,steps,execute,answer,val,mem]
     | send dst k cells args =>
       unfold edge at edgeOK
       cases dest : g.find dst with

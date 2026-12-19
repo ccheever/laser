@@ -114,9 +114,30 @@ def liveAt (env : Env) : Nat × Value → Bool
   | (r,.out) => match env.lookup r with | some .out => true | _ => false
   | _ => false
 
--- @ref LLP 0049.017.013.005#revision-for-selection
--- Only consecutive selects may reuse the captured comparison. Neither
--- an incoming edge nor a call can supply flags to the first select.
+-- @ref LLP 0049.017.013.009#comparison-lifetime
+-- Exhaustive over decoded classes. NZCV is an architectural assumption
+-- of each lowering. The decoder admits non-S arithmetic here. Scalar
+-- comparisons replace the snapshot. A procedure contract drops it.
+def Op.keeps : Op → Bool
+  | .arm (.basic (.decision (.compare ..))) | .call .. | .arm (.basic .ret)
+  | .push | .frame | .pop => false
+  | .arm (.basic (.decision (.select ..))) | .arm (.basic (.test ..))
+  | .arm (.basic (.jump ..)) | .arm (.basic (.imm ..)) | .arm (.basic (.copy ..))
+  | .arm (.basic (.offset ..)) | .arm (.basic (.binary ..)) | .arm (.basic (.mem ..))
+  | .arm (.bound ..) | .arm (.indexed ..) => true
+  | .arm (.quad q) =>
+    match q with
+    | .address .. | .load .. | .pair .. | .save .. | .savePair .. | .splat ..
+    | .broadcast .. | .insert .. | .extract .. | .sum .. | .zero .. | .binary ..
+    | .clear .. => true
+
+def transport {α : Type} (keeps : Bool) (old : Option α) : Option α :=
+  if keeps then old else none
+
+theorem snapshot {α : Type} {old : Option α} {x : α} {keeps : Bool}
+    (h : transport keeps old = some x) : keeps = true ∧ old = some x := by
+  cases keeps <;> simp_all [transport]
+
 def walkMode (g : Context) (values : Bool) : Nat → Nat → Env → Nat → Option E → Check Tree
   | 0, _, _, _, _ => failure
   | fuel+1, pc, regs, n, test => do
@@ -127,7 +148,8 @@ def walkMode (g : Context) (values : Bool) : Nat → Nat → Env → Nat → Opt
     let op ← fetch g pc
     let resume := walkMode g values fuel
     let go := fun j s k => resume j s k none
-    let next := fun env => go (pc+1) env n
+    let held := transport op.keeps test
+    let next := fun env => resume (pc+1) env n held
     match op with
     | .arm (.basic (.mem false d a 0)) =>
       let .out ← regs.lookup a | failure
@@ -141,10 +163,10 @@ def walkMode (g : Context) (values : Bool) : Nat → Nat → Env → Nat → Opt
         let .pop ← fetch g (pc+2) | failure
       let .arm (.basic .ret) ← fetch g last | failure
       return .done result
-    | .arm (.basic (.jump dest)) => go dest regs n
+    | .arm (.basic (.jump dest)) => resume dest regs n held
     | .arm (.basic (.test r zero dest)) =>
       let v ← datum regs r
-      let yes ← go dest regs n
+      let yes ← resume dest regs n held
       let no ← next regs
       return if zero then .test v yes no else .test v no yes
     | .arm (.basic (.decision (.compare a true 0))) =>
@@ -153,12 +175,14 @@ def walkMode (g : Context) (values : Bool) : Nat → Nat → Env → Nat → Opt
       resume (pc+1) regs n (some v)
     | .arm (.basic (.decision (.select d a b eq))) =>
       guard (values && g.writes.contains d)
-      let some v := test | failure
+      let some v := test | do
+        dbg_trace "paired select at pc {pc} requires a live zero comparison"
+        failure
       let x ← selectSource regs a
       let y ← selectSource regs b
       let z := if eq then E.choose v x y else E.choose v y x
       guard (Group.small z)
-      resume (pc+1) (assignReg regs d (.data z)) n test
+      resume (pc+1) (assignReg regs d (.data z)) n held
     | .arm (.basic (.decision (.compare a false b))) =>
       guard (g.writes.contains 64 && pc+1 != g.cut.pc)
       let .arm (.bound lower dest) ← fetch g (pc+1) | failure
@@ -172,7 +196,7 @@ def walkMode (g : Context) (values : Bool) : Nat → Nat → Env → Nat → Opt
       let .arg 0 ← datum regs i | failure
       if load then
         guard (g.writes.contains d)
-        return .read root (← go (pc+1) (assignReg regs d (.data (.sample n))) (n+1))
+        return .read root (← resume (pc+1) (assignReg regs d (.data (.sample n))) (n+1) held)
       guard edit
       return .write root (← datum regs d) (← next regs)
     | .call to =>

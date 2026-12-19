@@ -119,3 +119,6 @@ adapter!(four_delta, vectors::<1>);
 adapter!(eight_delta, vectors::<2>);
 adapter!(sixteen_delta, vectors::<4>);
 adapter!(matched_delta, matched);
+
+#[cfg(return_trial)]
+include!("../returns/undo.rs");

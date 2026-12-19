@@ -53,6 +53,11 @@ def check(key, image=None):
     name, widths = keys[key]
     code = here/(key+".lsrm")
     src = source(name) if key == "supply" else here/"delta.lsrk"
+    prefix = "short_" if key == "short" else "laser_"
+    return select(key,image,name,widths,prefix,src,code)
+
+
+def select(key,image,name,widths,prefix,src,code):
     labels, ops = {}, []
     text = code.read_text()
     for line in expand(text.split("\tentry:\n")[1]).splitlines():
@@ -64,11 +69,10 @@ def check(key, image=None):
     calls = {i: labels[op[3:]] for i,op in enumerate(ops) if op.startswith("bl ")}
     heads = [labels[h] for h in re.findall(r"^\tgroup (\w+) ",text,re.M)]
     spent, peak = trace(ops,labels,heads)
-    print(key,"visits",spent,"peak",peak,flush=True)
+    print(f"{key} visits {spent} peak {peak}",flush=True)
     if key == "supply":
         t.require((len(ops),spent,len(calls)) == (998,1024,12), key)
     dest = t.out/((image.name if image else "")+key)
-    prefix = "short_" if key == "short" else "laser_"
     row = t.build(key,name,prefix,calls,returns,src,code,dest,image,None,True,widths)
     t.require(heads == [p["pc"] for p in row["group_points"]],key)
     t.require(len(row["words"])==len(ops),key)

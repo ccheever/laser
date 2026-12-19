@@ -52,10 +52,13 @@ structure Phase where
 def back (p : Phase) : Frame :=
   ⟨.calc .plus (.arg 0) (.lit p.width), .calc .minus (.arg 1) (.lit p.width), p.next⟩
 
+def Phase.exit (p : Phase) (last : Frame) :=
+  allEqual last.values ((outputs p.target (back p)).map (replace p.head.fs))
+
 def Phase.test (p : Phase) (row : List E) :=
   p.head.q.all (earlier 0) && p.target.q.all (earlier 0) &&
   establish p.target.fs (restore p.head.fs (back p)) &&
-  covers p.head.fs row p.cells (outputs p.target (back p)) p.width 0 (logical p.head)
+  covers p.head.fs row p.cells p.exit p.width 0 (logical p.head)
 
 def tick (p : Phase) (i n : Nat) (s : State) : State :=
   let a := atHeader s i n
@@ -86,6 +89,36 @@ theorem backArgs (p : Phase) (i n : Nat) (s : State) (lo : p.width ≤ n) :
   rw [eq,BitVec.ofNat_add]
   simp only [tick,evaluateAll,header]
 
+-- @ref LLP 0049.017.013.009#one-final-transition
+theorem advanceWindow {head : Boundary} {cells : Window} {post : Frame → Bool}
+    {k : Nat} {t : Visit} {row : List E} {arity : Nat}
+    (valid : ready arity 0 t) (src : transfer seed 0 t = some row)
+    (early : head.q.all (earlier 0)) (ok : covers head.fs row cells post k 0 (logical head))
+    (i n : Nat) (s u : State) (fit : Related head i n s u) (lo : k ≤ n) :
+    ∃ v last, execute t n i u = execute t (n-k) (i+k) v ∧
+      v.mem = applyWindow cells (atHeader s i n) (inputs s.mem i) i k s.mem ∧
+      Tracks last (atHeader s i n) (inputs s.mem i) v (i+k) (n-k) ∧ post last := by
+  let a := atHeader s i n
+  let m := inputs s.mem i
+  let target := applyWindow cells a m i k s.mem
+  have total : k+(n-k) = n := Nat.add_sub_of_le lo
+  obtain ⟨v,last,h,final⟩ := splitRun valid src a m fit.2.1 target (n-k) k 0 i
+    _ u ok (by rw [total]; exact tracks early fit m)
+    (by
+      intro b j out
+      unfold Root at out
+      simp only [target,applyWindow,ite_eq_right out,← fit.1])
+    (by
+      intro b hb d hd
+      simp only [m,inputs,Nat.zero_add,fit.1]
+      rcases hb with rfl|rfl <;> congr 1 <;> omega)
+    (by
+      intro b hb d hd
+      simp only [target,applyWindow, ite_eq_left (show (b = 0 ∨ b = 2) ∧ i ≤ i+d ∧ i+d < i+k
+        from ⟨hb,by omega,by omega⟩),Nat.add_sub_cancel_left,Nat.zero_add])
+  rw [total] at h
+  exact ⟨v,last,h,final⟩
+
 theorem advanceGroup {p : Phase} {t : Visit} {row : List E} {arity : Nat}
     (valid : ready arity 0 t) (src : transfer seed 0 t = some row)
     (ok : p.test row) (i n : Nat) (s u : State) (fit : Related p.head i n s u)
@@ -95,27 +128,11 @@ theorem advanceGroup {p : Phase} {t : Visit} {row : List E} {arity : Nat}
   simp only [Phase.test,Bool.and_eq_true] at ok
   let a := atHeader s i n
   let m := inputs s.mem i
-  let target := (tick p i n s).mem
-  have start := tracks ok.1.1.1 fit m
-  have total : p.width+(n-p.width) = n := Nat.add_sub_of_le lo
-  obtain ⟨v,h,mem,vals⟩ := splitRun valid src a m fit.2.1 target (n-p.width) p.width 0 i
-    _ u ok.2 (by rw [total]; exact start)
-    (by
-      intro b j out
-      unfold target tick
-      unfold Root at out
-      simp only [applyWindow,ite_eq_right out,← fit.1])
-    (by
-      intro b hb d hd
-      simp only [m,inputs,Nat.zero_add,fit.1]
-      rcases hb with rfl|rfl <;> congr 1 <;> omega)
-    (by
-      intro b hb d hd
-      unfold target tick
-      simp only [applyWindow, ite_eq_left (show (b = 0 ∨ b = 2) ∧ i ≤ i+d ∧ i+d < i+p.width
-        from ⟨hb,by omega,by omega⟩),Nat.add_sub_cancel_left,Nat.zero_add]
-      rfl)
-  rw [total] at h
+  obtain ⟨v,last,h,mem,track,done⟩ := advanceWindow valid src ok.1.1.1 ok.2 i n s u fit lo
+  have vals := track.2.symm.trans (all_ok done a m)
+  have retained : Holds p.head.fs a := fit.2.1
+  simp only [evaluateAll,List.map_map,Function.comp_def,replace_eval retained] at vals
+  change v.carry = evaluateAll (outputs p.target (back p)) a m at vals
   have keep := established ok.1.2 a m
   rw [restores fit.2.1, backArgs p i n s lo] at keep
   rw [image ok.1.1.2,backArgs p i n s lo] at vals

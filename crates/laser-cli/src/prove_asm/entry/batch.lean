@@ -76,16 +76,19 @@ def applyWindow (cells : Window) (a m : Inputs) (i width : Nat) (old : Memory) :
 
 -- One unfolded portable row contains two final cells then all carries.
 -- Its samples refer solely to the untouched inputs of that one index.
-def covers (facts : Facts) (row : List E) (cells : Window) (output : List E) :
+-- @ref LLP 0049.017.013.009#one-final-transition
+-- Every row pays the same memory obligations. The consumer determines
+-- what must still be live after the last row.
+def covers (facts : Facts) (row : List E) (cells : Window) (post : Frame → Bool) :
     Nat → Nat → Frame → Bool
-  | 0, _, f => allEqual f.values (output.map (replace facts))
+  | 0, _, f => post f
   | k+1, j, f =>
     match row with
     | x::y::vs =>
       f.values.all small &&
       equal (plug f (4*j) x) (replace facts (cells 0 j)) &&
       equal (plug f (4*j) y) (replace facts (cells 2 j)) &&
-      covers facts row cells output k (j+1) (f.next (4*j) vs)
+      covers facts row cells post k (j+1) (f.next (4*j) vs)
     | _ => false
 
 theorem header (s : State) (i n : Nat) :
@@ -122,25 +125,23 @@ def Root (b : Nat) := b = 0 ∨ b = 2
 
 -- The already visited prefix and everything outside the group agree
 -- with the final window. The suffix still denotes the original inputs.
-theorem splitRun {facts : Facts} {row output : List E} {cells : Window}
+theorem splitRun {facts : Facts} {row : List E} {post : Frame → Bool} {cells : Window}
     {t : Visit} {count : Nat} (ready : Local.Final.ready count 0 t)
     (ok : transfer seed 0 t = some row)
     (a m : Inputs) (keep : Holds facts a) (target : Memory) (rest : Nat)
     (k j i : Nat) (f : Frame) (s : State)
-    (matchRows : covers facts row cells output k j f)
+    (matchRows : covers facts row cells post k j f)
     (start : Tracks f a m s i (k+rest))
     (outside : ∀ b p, ¬ (Root b ∧ i ≤ p ∧ p < i+k) → s.mem b p = target b p)
     (reads : ∀ b, Root b → ∀ d, d < k → m (4*(j+d)+b) = s.mem b (i+d))
     (writes : ∀ b, Root b → ∀ d, d < k → (cells b (j+d)).eval a m = target b (i+d)) :
-    ∃ u, execute t (k+rest) i s = execute t rest (i+k) u ∧
-      u.mem = target ∧ u.carry = evaluateAll output a m := by
+    ∃ u last, execute t (k+rest) i s = execute t rest (i+k) u ∧
+      u.mem = target ∧ Tracks last a m u (i+k) rest ∧ post last := by
   induction k generalizing j i f s with
   | zero =>
-    simp only [covers] at matchRows
-    refine ⟨s,by rw [Nat.zero_add,Nat.add_zero],funext fun b => funext fun p =>
-      outside b p (by omega),?_⟩
-    rw [← start.2,all_ok matchRows]
-    simp only [evaluateAll,List.map_map,Function.comp_def,replace_eval keep]
+    simp only [Nat.zero_add] at start
+    refine ⟨s,f,by rw [Nat.zero_add,Nat.add_zero],funext fun b => funext fun p =>
+      outside b p (by omega),by simpa only [Nat.add_zero] using start,matchRows⟩
   | succ k ih =>
     rw [Nat.succ_add] at start ⊢
     cases row with
@@ -174,7 +175,7 @@ theorem splitRun {facts : Facts} {row output : List E} {cells : Window}
                 (fun e => isRoot (.inr e))).trans (outside b i (fun e => isRoot e.1))
           · exact (t.elsewhere i _ _ _ _ _ _ atI).trans (outside b p (fun bad => out ⟨bad.1,by omega,by omega⟩))
         have head := next_header f (4*j) vs a m s u i (k+rest) start.1 h.2.2
-        obtain ⟨v,hv,final⟩ := ih (j+1) (i+1) _ u matchRows.2 head framed
+        obtain ⟨v,last,hv,final⟩ := ih (j+1) (i+1) _ u matchRows.2 head framed
           (by
             intro b hb d hd
             unfold u step
@@ -185,6 +186,7 @@ theorem splitRun {facts : Facts} {row output : List E} {cells : Window}
             intro b hb d hd
             rw [Nat.add_assoc,Nat.add_assoc,Nat.add_comm 1 d]
             exact writes b hb (d+1) (by omega))
-        exact ⟨v,by rw [execute,show i + k.succ = i+1+k by omega]; exact hv,final⟩
+        rw [show i+k.succ = i+1+k by omega]
+        exact ⟨v,last,by rw [execute]; exact hv,final⟩
 
 end Batch

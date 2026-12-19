@@ -41,8 +41,12 @@ Retain any subset of the private scalar functions. Include the paired
 16-byte frame when any remain. Omit it completely otherwise. Every
 declared helper needs a structurally reachable call and must implement
 its named definition, even on infeasible paths. A zero comparison can
-feed consecutive `csel` instructions with `eq` or `ne`. Other operations,
-jumps and calls end that sequence. Keep a single unsigned unit-stride
+feed several `csel` instructions with `eq` or `ne`. Each select uses
+the saved comparison and its current operands. Independent arithmetic,
+loads, stores, jumps and zero-test branches can intervene. A new compare
+replaces the old one. Calls, the iteration boundary and both successors
+of the register comparison guard drop the saved test. See
+[returning after edits](../returns/README.md). Keep a single unsigned unit-stride
 loop, two current cells, scalar carries and exact exit. No separate proof
 text is needed. See the RFC for proof limits and trusted components.
 

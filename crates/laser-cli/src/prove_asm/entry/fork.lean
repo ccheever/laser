@@ -6,7 +6,7 @@ open Local Local.Final Group
 -- incoming files agree on every physical register.
 inductive Exit where
   | send (pc width : Nat) (cells : Window) (args : List E)
-  | finish (result : E)
+  | finish (width : Nat) (cells : Window) (result : E)
 
 inductive Flow where
   | stop (e : Exit)

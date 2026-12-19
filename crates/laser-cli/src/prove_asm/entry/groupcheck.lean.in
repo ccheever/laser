@@ -16,6 +16,36 @@ def verdict : Option Bool := do
   let row ← transfer seed 0 p.body
   return ready cut.carried.length 0 p.body && q.test p row
 
+-- @ref LLP 0049.017.013.009#revision-for-implementation
+-- Entered only after a failed verdict. Report a failing obligation
+-- on the first bad group without trying to prove a relaxed graph.
+def groupProblem : String := Id.run do
+  let generic := "group disagrees on cells, carries, transition, rank, span, result or expression budget"
+  let some p := spec | return generic
+  let some g := actual | return generic
+  let some row := transfer seed 0 p.body | return generic
+  for u in g.nodes do
+    let test := fun pred => u.body.check pred u.lo u.hi
+    if test (g.edge p row u) then continue
+    let atPC := s!"group at pc {u.pc}"
+    unless test (fun _ _ _ => true) do
+      return s!"{atPC} needs a span guard before access or cursor movement"
+    unless test (fun lo hi e => match e with
+      | .finish k _ _ => decide (k ≤ lo ∧ hi ≤ k+1)
+      | .send .. => true) do
+      return s!"{atPC} needs remaining count equal to the width consumed at return"
+    unless test (fun _ _ e => match e with
+      | .finish k cells _ =>
+        Batch.covers u.head.fs row cells (fun _ => true) k 0 (Batch.logical u.head)
+      | .send .. => true) do
+      return s!"{atPC} cannot establish final view cells within the expression budget"
+    unless test (fun lo hi e => match e with
+      | .finish .. => g.edge p row u lo hi e
+      | .send .. => true) do
+      return s!"{atPC} cannot establish the result after the final edits"
+    return s!"{atPC} cannot establish a transition to its next group"
+  return generic
+
 theorem checked : Batch.decodeItems words = some authored ∧ retained = true ∧
     verdict = some true := by
   run_tac do
@@ -25,7 +55,7 @@ theorem checked : Batch.decodeItems words = some authored ∧ retained = true �
     unless retained do throwError "group retained a different helper"
     if verdict.isNone then throwError "group could not expand portable visit"
     unless verdict == some true do
-      throwError "group disagrees on cells, carries, transition, rank, span, result or expression budget"
+      throwError "{groupProblem}"
   refine ⟨?_,?_,?_⟩ <;> decide +kernel
 
 theorem verifiedLeaves : ∃ subs, leaves = some subs ∧

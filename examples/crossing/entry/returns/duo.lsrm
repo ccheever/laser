@@ -1,0 +1,52 @@
+machine arm64 lift abi align 64:
+	clobber x0,x1,x2,x4,x6,x7,x8,x9,x10,x11,x12,x13,nzcv
+	observe values
+	group duo 2 remaining w1 in 2.. carry total=w4
+	group tail 1 remaining w1 in 0..<2 carry total=w4
+	proc difference(w6,w7)->w8 clobber x8
+	entry:
+		stp x29,x30,[sp,#-16]!
+		mov x29,sp
+		cmp w3,w1
+		b.lo done
+		cmp w1,#2
+		b.lo tail
+	duo:
+		ldr w6,[x0]
+		ldr w7,[x2]
+		ldr w10,[x0,#4]
+		ldr w11,[x2,#4]
+		bl difference
+		add w9,w6,w7
+		sub w12,w10,w11
+		add w13,w10,w11
+		cmp w1,#3
+		str w8,[x2]
+		str w9,[x0]
+		str w12,[x2,#4]
+		str w13,[x0,#4]
+		sub w4,w4,w8
+		sub w4,w4,w12
+		b.lo done
+		add x0,x0,#8
+		add x2,x2,#8
+		sub w1,w1,#2
+		cmp w1,#2
+		b.hs duo
+	tail:
+		cbz w1,done
+		ldr w6,[x0]
+		ldr w7,[x2]
+		sub w8,w6,w7
+		add w9,w6,w7
+		str w8,[x2]
+		str w9,[x0]
+		sub w4,w4,w8
+	done:
+		str w4,[x5]
+		mov w0,#0
+		ldp x29,x30,[sp],#16
+		ret
+	difference:
+		sub w8,w6,w7
+		ret

@@ -151,13 +151,15 @@ fn all_cells_carries_and_short_path_matter() {
         &[
             ("clobber x11\n", "clobber x11,x10\n"),
             ("stp x29,x30,[sp,#-16]!", ""),
-            (
-                "bl difference",
-                "cmp w8,#0\n\t\tbl difference\n\t\tcsel w11,w11,w11,eq",
-            ),
             ("bl difference", "sub w11,w8,w9"),
         ],
     );
+    let across_call = MIXED.replace(
+        "bl difference",
+        "cmp w8,#0\n\t\tbl difference\n\t\tcsel w11,w11,w11,eq",
+    );
+    let err = select(&t, &across_call, "call", PERMIT, false);
+    assert!(err.contains("live zero comparison"), "{err}");
     // A one-visit oracle cannot see this change. Both stores and the
     // return are already determined, but the next iteration needs w5.
     t.write("deposit.lsrk", include_str!("ribbon.lsrk"));
@@ -181,6 +183,25 @@ fn conditional_update_requires_authority_and_fresh_flags() {
     t.write("deposit.lsrk", REPAIR);
     select(&t, CHOOSE, "yes", PERMIT, true);
     select(&t, include_str!("branch.lsrm"), "branch", PERMIT, true);
+    // @ref LLP 0049.017.013.009#comparison-lifetime
+    // The compare sees old w8. A later select reads the current w10.
+    let across = CHOOSE.replace(
+        "add w10,w10,w9\n\t\tadd w11,w4,w10\n\t\tcmp w8,#0",
+        "cmp w8,#0\n\t\tmov w8,w9\n\t\tadd w10,w10,w9\n\t\tadd w11,w4,w10\n\t\tb use\n\tuse:",
+    );
+    assert_ne!(across, CHOOSE);
+    select(&t, &across, "held", PERMIT, true);
+    let stale = across.replace("b use", "mov w10,w9\n\t\tb use");
+    select(&t, &stale, "stale", PERMIT, false);
+    let early = CHOOSE.replace("\t\tcmp w8,#0\n", "").replace(
+        "ldr w9,[x2,w7,uxtw #2]",
+        "cmp w8,#0\n\t\tldr w9,[x2,w7,uxtw #2]",
+    );
+    select(&t, &early, "early", PERMIT, true);
+    // A new comparison replaces the previous one, even in one arm.
+    let fork = "cmp w8,#0\n\t\tcbz w9,take\n\t\tcmp w9,#0\n\ttake:";
+    let bad = CHOOSE.replace("cmp w8,#0", fork);
+    select(&t, &bad, "diamond", PERMIT, false);
     // Even a store of the original value is a write.
     deny(
         &t,
@@ -188,8 +209,7 @@ fn conditional_update_requires_authority_and_fresh_flags() {
         &[
             ("cmp w8,#0", "str w8,[x0,w7,uxtw #2]\n\t\tcmp w8,#0"),
             ("cmp w8,#0", ""),
-            ("cmp w8,#0", "cmp w8,#0\n\t\tmov w10,w10"),
-            ("cmp w8,#0", "cmp w8,#0\n\t\tb use\n\tuse:"),
+            ("cmp w8,#0", "cmp w8,#0\n\t\tcmp w9,#0"),
             ("w9,w10,eq", "w9,w10,ne"),
             ("w4,w11,eq", "w4,w11,ne"),
             ("eor w10,w8,w5", "eor w10,w8,w4"),
@@ -197,4 +217,26 @@ fn conditional_update_requires_authority_and_fresh_flags() {
             ("w5\n\tentry:", "w9\n\tentry:"),
         ],
     );
+}
+
+#[test]
+fn paired_boundaries_drop_comparisons() {
+    if !ready() {
+        return;
+    }
+    let t = Trial::new("paired-boundaries");
+    t.write("deposit.lsrk", REPAIR);
+    let held = CHOOSE.replace("cmp w3,w1", "cmp w4,#0\n\t\tcmp w3,w1");
+    let no_change = "csel w4,w4,w4,eq\n\t\t";
+    let cut = CHOOSE
+        .replace("b visit", "cmp w4,#0\n\t\tb visit")
+        .replace("sub w1,w1,#1", "sub w1,w1,#1\n\t\tcmp w4,#0");
+    for code in [
+        held.replace("str w4,[x6]", &format!("{no_change}str w4,[x6]")),
+        held.replace("mov w7,#0", &format!("{no_change}mov w7,#0")),
+        cut.replace("cbnz w1,body", &format!("{no_change}cbnz w1,body")),
+    ] {
+        let err = select(&t, &code, "flag", PERMIT, false);
+        assert!(err.contains("live zero comparison"), "{err}");
+    }
 }

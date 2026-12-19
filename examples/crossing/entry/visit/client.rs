@@ -40,7 +40,10 @@ use Method::*;
 #[cfg(all(group_trial, not(frame_trial)))]
 include!("../groups/arms.rs");
 
-#[cfg(frame_trial)]
+#[cfg(return_trial)]
+include!("../returns/arms.rs");
+
+#[cfg(all(frame_trial, not(return_trial)))]
 include!("../frames/arms.rs");
 
 #[cfg(join_trial)]
@@ -119,6 +122,17 @@ fn pilot(name: &str, modules: &[IrModule], x: &mut [u32], y: &mut [u32], s: u32,
 fn oracle(repair: bool, name: &str, x: &mut [u32], y: &mut [u32], s: u32, m: u32) -> u32 {
     if x.len() > y.len() {
         return s;
+    }
+    #[cfg(return_trial)]
+    if name == "undo" {
+        let mut total = s as u64;
+        for (now, delta) in x.iter_mut().zip(y) {
+            let prior = (*now as i64 - *delta as i64) as u32;
+            *delta = *now;
+            *now = prior;
+            total += prior as u64;
+        }
+        return total as u32;
     }
     if name == "delta" {
         let mut count = s as u64;
@@ -245,6 +259,14 @@ fn check(name: &str, path: &str) {
                 );
             };
             test("pilot", None);
+            #[cfg(return_trial)]
+            if name == "delta" {
+                test("flat", Some(Pair(laser_k_groups__flat_delta)));
+                test("flat copy", Some(Pair(copy_flat)));
+                test("brief", Some(Pair(laser_k_groups__brief_delta)));
+                test("brief copy", Some(Pair(copy_brief)));
+                roundtrip(&x, &y, s, a, b);
+            }
             for (tag, f) in methods(repair, name) {
                 test(tag, Some(f));
             }
@@ -385,6 +407,10 @@ fn main() {
     let args: Vec<_> = std::env::args().collect();
     if args[1] == "time" {
         time(args[2].parse().unwrap(), args[3].parse().unwrap())
+    } else if cfg!(return_trial) {
+        check("lift", &args[1]);
+        check("delta", &args[2]);
+        check("undo", &args[3]);
     } else if cfg!(frame_trial) {
         check("lift", &args[1]);
         check("delta", &args[2]);
