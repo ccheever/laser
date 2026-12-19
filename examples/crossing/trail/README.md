@@ -138,3 +138,30 @@ The [portable run](data/portable/results.csv) passed timing controls.
 The [adjusted run](data/adjust/results.csv) failed three duplicate
 checks. The full [assessment](../../../llp/0046.048-frozen-trial-loop.rfc.md#replaying-the-arm64-design-in-k)
 retains those comparisons for diagnosis only.
+
+## Proving the original pair after disclosure
+
+After `replay.sh` above, use a fresh `*-ranked` directory for
+each link. [ranked.sh](ranked.sh) creates these directories and
+regenerates each input with the frozen compiler. It compares
+that input against the frozen replay before loading the new
+proof library from this checkout.
+
+```sh
+bash ranked.sh "$kit" "$t/linked"
+```
+
+[The pair theorem](proof/Trail.lean) starts the writer with
+arbitrary readable IDs, a live prefix, disjoint regions and two
+result slots. It relates every ordered write and the packed
+result to portable K. The reader receives the new low word and
+the same storage. [The receipt](proof/Receipt.lean) states what
+the caller can still read after publishing the sum. Both error
+paths have separate theorems. [The sample](proof/ClientTests.lean)
+gets 27 from the general result, including the overwritten append.
+
+The [assessment](../../../llp/0049.017.010.003-shared-operations.rfc.md#a-ranked-rule-at-loop-headers)
+explains the assumptions. The proof targets the original private
+entries, before the schedule replay. It assumes a caller that
+supplies the right reader arguments. It grants no ordinary build
+permission and no score to the frozen author.

@@ -1,5 +1,5 @@
 -- @ref LLP 0049.019.004#carry-a-proof-across-schedules
-import Path
+import Rank
 -- @ref LLP 0049.019.005#endpoints-and-a-concrete-execution
 import Live
 import ClearSource
@@ -71,7 +71,7 @@ theorem iteration (e s p n)
     (live : Live e s p (n+width)) (fits : e.output+4 ≤ 18446744073709551616)
     (align : p%4 = 0) (extent : p+4*(n+width) ≤ 18446744073709551616)
     (small : n+width ≤ 65536) :
-    Reaches words [loopPC] e loopPC s (again e p n) := by
+    Loop.Segment words [loopPC] e loopPC s (again e p n) := by
   have low : W n = n := Nat.mod_eq_of_lt (by omega)
   have diff := subCount n width small
   conv at diff in (occs := *) width => cbv
@@ -83,7 +83,9 @@ theorem iteration (e s p n)
   obtain ⟨⟨empty,out⟩,base,count,z,v⟩ := live
   have fit : X e.output = e.output := Nat.mod_eq_of_lt (by omega)
   have addr (x : Nat) (b : x < 18446744073709551616) : X x = x := Nat.mod_eq_of_lt b
-  linked_path
+  refine ⟨words.length,?_⟩
+  conv in decodeAll _ => cbv
+  conv in List.length _ => cbv
   conv in (occs := *) loopPC => cbv
   by_cases nz : n = 0
   case' pos => rw [nz] at diff count
@@ -101,38 +103,48 @@ theorem iteration (e s p n)
 def frame : Frame := ⟨gpr.contains,simd.contains,nzcv⟩
 theorem layout : frame.check words = true ∧ fetch words retPC = some .ret := by decide +kernel
 
--- Each successive visit consumes exactly width words. This condition is
--- on the whole segment, independent of the position of the decrement.
+-- @ref LLP 0049.017.010.003#a-ranked-rule-at-loop-headers
+def remaining : Loop (Nat × Nat) where
+  headers := [loopPC]
+  exits := []
+  pc := fun _ => loopPC
+  rank := Prod.snd
+  live := fun (p,n) e s => Live e s p n ∧ n ≠ 0 ∧ width ∣ n ∧
+    e.output+4 ≤ 18446744073709551616 ∧ p%4 = 0 ∧
+    p+4*n ≤ 18446744073709551616 ∧ n ≤ 65536
+  goal := fun (p,n) _ exit t w => exit = .ret retPC ∧ w = cells p 0 n ∧
+    t.r 0 = 0 ∧ t.result = some 0
+
+theorem closed : remaining.Closed words := by
+  rintro ⟨p,n⟩ e s ⟨live,nz,div,fits,align,extent,small⟩
+  have pos := size.1
+  have le := Nat.le_of_dvd (Nat.pos_of_ne_zero nz) div
+  obtain ⟨m,rfl⟩ : ∃ m, n = m+width := ⟨n-width,by omega⟩
+  refine ⟨by simp [remaining],_,iteration e s p m live fits align extent small,?_⟩
+  rintro (k|k) t w h r
+  · obtain ⟨rfl,more,ready,base,count,zero,rfl⟩ := h
+    -- The fill vector comes from its producer and the checked frame.
+    have keep : ArmBlock.Live.check words (ArmBlock.Live.interval loopPC words.length)
+        ⟨fun _ => true,fun j => j != fillReg,true⟩ = true := by decide +kernel
+    change Edit.Runs words e loopPC s _ _ t at r
+    have retained := (ArmBlock.Live.through keep r).2 (by decide +kernel) (by decide +kernel)
+    have state : Live e t (p+4*width) m :=
+      ⟨ready,base,count,zero,(retained.2.1 fillReg (by simp)).trans live.2.2.2.2⟩
+    have dvd := (Nat.dvd_add_iff_left (Nat.dvd_refl width)).mpr div
+    simp only [Loop.nextGoal,remaining,List.mem_singleton,ite_true]
+    refine ⟨(p+4*width,m),trivial,by omega,⟨state,more,dvd,fits,by omega,by omega,by omega⟩,?_⟩
+    rintro last u v ⟨stop,rfl,a,b⟩
+    exact ⟨stop,by rw [cells_join,Nat.add_comm width],a,b⟩
+  · obtain ⟨rfl,rfl,a,b,rfl⟩ := h
+    exact ⟨rfl,by simp,a,b⟩
+
 theorem drain (n p e s) (live : Live e s p n) (nz : n ≠ 0) (div : width ∣ n)
     (fits : e.output+4 ≤ 18446744073709551616)
     (align : p%4 = 0) (extent : p+4*n ≤ 18446744073709551616) (small : n ≤ 65536) :
     ∃ t, Edit.Runs words e loopPC s (cells p 0 n) retPC t ∧ t.r 0 = 0 ∧ t.result = some 0 := by
-  induction n using Nat.strongRecOn generalizing p e s with
-  | ind n ih =>
-    have pos := size.1
-    have le := Nat.le_of_dvd (Nat.pos_of_ne_zero nz) div
-    obtain ⟨m,rfl⟩ : ∃ m, n = m+width := ⟨n-width,by omega⟩
-    obtain ⟨exit,t,w,_,r,h⟩ := iteration e s p m live fits align extent small
-    cases exit with
-    | ret k =>
-      obtain ⟨rfl,rfl,a,b,rfl⟩ := h
-      rw [Nat.zero_add]
-      exact ⟨t,r,a,b⟩
-    | cut k =>
-      obtain ⟨rfl,more,ready,base,count,zero,rfl⟩ := h
-      -- The iteration postcondition supplies no claim about the vector.
-      -- Its zero comes from the producer and the checked register frame.
-      have keep : ArmBlock.Live.check words (ArmBlock.Live.interval loopPC words.length)
-          ⟨fun _ => true,fun j => j != fillReg,true⟩ = true := by decide +kernel
-      have retained := (ArmBlock.Live.through keep r).2 (by decide +kernel) (by decide +kernel)
-      have state : Live e t (p+4*width) m :=
-        ⟨ready,base,count,zero,(retained.2.1 fillReg (by simp)).trans live.2.2.2.2⟩
-      have dvd := (Nat.dvd_add_iff_left (Nat.dvd_refl width)).mpr div
-      obtain ⟨u,tail,a,b⟩ := ih m (by omega) (p+4*width)
-        (Edit.replay e (cells p 0 width)) t state more dvd fits (by omega) (by omega) (by omega)
-      have joined := r.thenRun tail
-      rw [cells_join,Nat.add_comm width] at joined
-      exact ⟨u,joined,a,b⟩
+  obtain ⟨exit,t,w,_,run,rfl,rfl,a,b⟩ := remaining.run closed (x:=(p,n)) (e:=e) (s:=s)
+    ⟨live,nz,div,fits,align,extent,small⟩
+  exact ⟨t,run,a,b⟩
 
 -- The caller supplies an exclusive writable history loan and a distinct
 -- live ABI slot in normal memory. Rejection needs no history access.
