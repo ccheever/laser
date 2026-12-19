@@ -379,7 +379,12 @@ impl<'a> FnVerifier<'a> {
         }
         let mut exit_oct = oct.clone();
         if let (Some(rv), Some(ret_expr)) = (self.vmap.result_var, ret_val) {
-            self.apply_var_assign(rv, ret_expr, &mut exit_oct);
+            if let PureExpr::Local(slice, Ty::Slice { writable: false, .. }, span) = ret_expr {
+                let len = PureExpr::SliceLen { slice: *slice, span: *span };
+                self.apply_var_assign(rv, &len, &mut exit_oct);
+            } else {
+                self.apply_var_assign(rv, ret_expr, &mut exit_oct);
+            }
         }
         for (ei, ens) in self.ensures.iter().enumerate() {
             if self.ensures_verdicts[ei] == ClauseVerdict::Unsupported {

@@ -754,6 +754,15 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     if let Some(&cid) = self.elab.fn_by_name.get(fname) {
                         let sig_ret = self.elab.fn_sigs[cid.0 as usize].ret_ty;
                         let sig_params = self.elab.fn_sigs[cid.0 as usize].params.clone();
+                        if matches!(sig_ret, Ty::Slice { .. }) {
+                            // @ref LLP 0043.043.000#explicit-root — the formal
+                            // index is valid only for a well-formed call.
+                            self.check_named_arg_rule(fname, cid, args, *csp);
+                            if out_dst.is_some() {
+                                self.elab.err("LSR1002", span,
+                                    "a projected slice supports statement with only", None);
+                            }
+                        }
                         view_ty = sig_ret;
                         mutable = matches!(sig_ret, Ty::View { mutable: true, .. } | Ty::Slice { writable: true, .. });
                         let mut cargs = Vec::new();

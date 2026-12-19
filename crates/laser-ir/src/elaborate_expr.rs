@@ -735,6 +735,17 @@ impl<'a, 'b> FnElab<'a, 'b> {
             Expr::Ident(name, sp) if allow_result && name == "result" => {
                 PureExpr::ResultVal(self.ret_ty, *sp)
             }
+            // @ref LLP 0043.043.000#length-evidence — the only numeric
+            // result of a slice in a contract is its actual length.
+            Expr::Field { base, field, span }
+                if allow_result && field == "len"
+                    && matches!(&**base, Expr::Ident(n, _) if n == "result")
+                    && self.lookup("result").is_none()
+                    && !self.quantified.iter().any(|n| n == "result")
+                    && matches!(self.ret_ty, Ty::Slice { writable: false, .. }) =>
+            {
+                PureExpr::ResultVal(Ty::Scalar(ScalarTy::U32), *span)
+            }
             // @ref LLP 0048.000#revision — a direct postcondition on
             // the return value. Do not rebind an existing source name.
             Expr::Field { base, field, span }

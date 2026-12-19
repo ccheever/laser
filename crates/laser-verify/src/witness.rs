@@ -64,6 +64,7 @@ pub(crate) struct CalleeMeta {
     pub(crate) len_max_by_idx: Vec<(usize, i128)>,
     pub(crate) requires: Vec<PureExpr>,
     pub(crate) has_ensures: bool,
+    pub(crate) returns_window: bool,
     pub(crate) result_hint: Option<crate::witness_ctrl::ResultHint>,
     // Set only once we have encoded all the callee's entry obligations.
     pub(crate) requires_complete: bool,
@@ -110,6 +111,7 @@ pub(crate) struct FnWitnessBuilder<'a> {
     /// Tight `(lo, hi)` bounds for untracked `__tN` temporaries returned by bounded pure builtins
     /// (`ctz32`, `ctz64`, `v128_first_msb_u8`), lowered to Lean `(havoc ((dv lo hi)))` on `Let`/`Assign`!
     pub(crate) projected_calls: BTreeSet<u32>,
+    pub(crate) length_calls: BTreeSet<u32>,
     pub(crate) builtin_tmp_bounds: BTreeMap<LocalId, (i128, i128)>,
     /// Active multi-variable user loop invariants (and their `iv`-shifted back-edge forms) carried
     /// across inner `If` joins inside loops so Lean proves 3-var invariants like `path_off + path_len <= pos`
@@ -668,6 +670,7 @@ fn serialize_module(
                     len_max_by_idx,
                     requires: f.requires.clone(),
                     has_ensures: !f.ensures.is_empty(),
+                    returns_window: f.returns_window(),
                     result_hint: None,
                     requires_complete: false,
                 },
@@ -720,6 +723,7 @@ fn serialize_module(
                 records: b.vmap.records.clone(),
                 record_result: b.vmap.record_result,
                 projected_calls: b.projected_calls.clone(),
+                length_calls: b.length_calls.clone(),
             });
         }
         fn_irs.push(ir);
@@ -774,7 +778,7 @@ fn serialize_module(
             ecs_s.join(" "),
             wcs_s.join(" "),
         ));
-        let complete_result = b.vmap.record_result.is_none() || (0..f.ensures.len()).all(|i|
+        let complete_result = (b.vmap.record_result.is_none() && !f.returns_window()) || (0..f.ensures.len()).all(|i|
             diag_table.postconditions.get(&(f.id.0, i)).is_some_and(|goals| !goals.is_empty()));
         let result_hint = if complete && exits && complete_result { b.result_hint() } else { None };
         for (sid, rec) in b.diag_sites {
@@ -911,6 +915,7 @@ impl<'a> FnWitnessBuilder<'a> {
             preferred_bounds,
             nonlinear_guard_hint: None,
             projected_calls: BTreeSet::new(),
+            length_calls: BTreeSet::new(),
             builtin_tmp_bounds: BTreeMap::new(),
             active_user_invs: Vec::new(),
             substitutions: Default::default(),
@@ -959,6 +964,7 @@ impl<'a> FnWitnessBuilder<'a> {
 
         let ret_ty_s = match f.ret_ty {
             Ty::Record(r) if b.vmap.record_result == Some(r) => "u32",
+            Ty::Slice { .. } if f.returns_window() => "u32",
             Ty::Scalar(sc) if sc != ScalarTy::Unit && sc != ScalarTy::Bool => scalar_tag_lean(sc),
             _ => "_",
         };

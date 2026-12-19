@@ -27,6 +27,8 @@ mod bundled;
 mod fields;
 #[path = "outcomes/loans.rs"]
 mod loans;
+#[path = "outcomes/returned_views.rs"]
+mod returned_views;
 #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
 #[path = "../../../examples/crossing/values_proof/tests.rs"]
 mod linked_values;

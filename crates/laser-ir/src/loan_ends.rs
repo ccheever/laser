@@ -41,7 +41,12 @@ impl Groups {
         }
     }
 
-    pub(crate) fn schedule(groups: Option<&Self>, locals: &[LocalDecl], body: &[IrStmt]) -> Ends {
+    pub(crate) fn schedule(
+        groups: Option<&Self>,
+        projections: &crate::view_origins::Projections,
+        locals: &[LocalDecl],
+        body: &[IrStmt],
+    ) -> Ends {
         let Some((first, ends)) = groups.and_then(|g| {
             let (first, id) = first_binding(locals, body)?;
             Some((first, g.0.get(&id)?))
@@ -61,12 +66,13 @@ impl Groups {
         // loan to a name. Unknown producers and explicit locks stay lexical.
         let mut derived = BTreeSet::new();
         for stmt in body {
-            match stmt {
-                IrStmt::SliceTail { dst, slice, .. } | IrStmt::SliceTake { dst, slice, .. }
-                    if !locals[slice.0 as usize].is_temp || derived.contains(slice) =>
-                {
-                    derived.insert(*dst);
+            if let Some((dst, src)) = projections.edge(stmt) {
+                if !locals[src.0 as usize].is_temp || derived.contains(&src) {
+                    derived.insert(dst);
                 }
+                continue;
+            }
+            match stmt {
                 IrStmt::FixedAsSlice {
                     dst, array: owner, ..
                 }
@@ -106,15 +112,15 @@ impl Groups {
                     if !locals[dst.0 as usize].is_temp && derived.contains(src) {
                         stops.push((last.get(dst).copied().unwrap_or(end), *dst));
                     }
-                    (dst, src)
+                    (*dst, *src)
                 }
-                IrStmt::SliceTail { dst, slice, .. } | IrStmt::SliceTake { dst, slice, .. } => {
-                    (dst, slice)
-                }
-                _ => continue,
+                _ => match projections.edge(stmt) {
+                    Some(edge) => edge,
+                    None => continue,
+                },
             };
-            let until = last.get(dst).copied().unwrap_or(end);
-            let parent = last.entry(*src).or_default();
+            let until = last.get(&dst).copied().unwrap_or(end);
+            let parent = last.entry(src).or_default();
             *parent = (*parent).max(until);
         }
         // Reverse declaration order at equal endpoints releases children first.

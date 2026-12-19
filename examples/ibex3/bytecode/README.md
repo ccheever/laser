@@ -42,6 +42,16 @@ The shipping Rust decoder remains the oracle. The `count`, `pcs` and
 [contract trial](../../../llp/0049.010.000-contract-replay.rfc.md#ibex3-width-extraction)
 for the linked code comparison, limitations and build cost.
 
+## Returning an opcode window
+
+Run `compare.py ../ibex3 --window borrowed` for a private K helper
+that returns two bytes of the opcode table. The instruction reader
+uses the whole word and the boundary readers use the low nibble.
+Use `--window local` for the same readers with a window at each site.
+Both accept `--forced` and `--bench`. The default decoder stays
+unchanged. See the [borrowed view trial](../../../llp/0043.043.000-rooted-results.rfc.md#ibex3-trial)
+for the ownership tests, residual guards and linked comparison.
+
 ## Direct control experiments
 
 On Darwin Arm64 with LLVM objdump, run the checked control and named

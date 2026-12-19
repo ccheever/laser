@@ -626,7 +626,7 @@ impl<'a> PilotState<'a> {
             // while other args lower through `ser_cexpr`!
             let is_tracked_len_arg =
                 matches!(a, PureExpr::Local(lid, _, _) if self.is_tracked_len(f, *lid));
-            if self.trace.is_some() && !is_tracked_len_arg {
+            if self.trace.is_some() && !is_tracked_len_arg && a.constant_slice_len().is_none() {
                 if let Some(plan) = self.projected_arg(f.id, site_id, callee, i) {
                     if !plan.accepts(a) {
                         return Err(PilotTrap::Unsupported("mismatched call schedule".into()));
@@ -698,7 +698,9 @@ impl<'a> PilotState<'a> {
                     }
                 }
                 if let Some(d) = dst {
-                    if !self.is_tracked_local(f, *d) && self.is_tracked_len(f, *d) {
+                    let returned_len = self.trace_schedule.as_ref().and_then(|s| s.get(&f.id))
+                        .is_some_and(|s| s.length_calls.contains(&site_id));
+                    if !returned_len && !self.is_tracked_local(f, *d) && self.is_tracked_len(f, *d) {
                         match &rv {
                             Val::View(v) => self.record_int(v.len() as i128),
                             Val::Bytes(b) => self.record_int(b.len() as i128),

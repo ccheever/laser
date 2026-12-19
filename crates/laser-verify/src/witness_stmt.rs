@@ -695,7 +695,14 @@ impl<'a> FnWitnessBuilder<'a> {
                 IrStmt::Return { value, .. } => {
                     // @ref LLP 0048.000#revision — one scalar operand
                     // carries the result of the nominal constructor.
+                    // @ref LLP 0043.043.000#length-evidence — project the
+                    // actual returned descriptor at every successful exit.
+                    let len;
                     let value = match (&self.vmap.record_result, value.as_ref()) {
+                        (_, Some(PureExpr::Local(id, Ty::Slice { .. }, span))) if self.f.returns_window() => {
+                            len = PureExpr::SliceLen { slice: *id, span: *span };
+                            Some(&len)
+                        }
                         (Some(id), Some(PureExpr::RecordLit { record, fields, .. })) if id == record => fields.first(),
                         (_, value) => value,
                     };
@@ -704,7 +711,7 @@ impl<'a> FnWitnessBuilder<'a> {
                         None => "_".into(),
                     };
                     let ret_hyps = if let (Some(rv), Some(v), Ty::Scalar(rty)) =
-                        (self.vmap.result_var, value, if self.vmap.record_result.is_some() { Ty::Scalar(ScalarTy::U32) } else { self.f.ret_ty })
+                        (self.vmap.result_var, value, if self.vmap.record_result.is_some() || self.f.returns_window() { Ty::Scalar(ScalarTy::U32) } else { self.f.ret_ty })
                     {
                         self.apply_assign_hyps(hyps, rv, rty, v, tag + 50)
                     } else {

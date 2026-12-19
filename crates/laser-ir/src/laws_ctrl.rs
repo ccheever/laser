@@ -27,6 +27,7 @@ pub(crate) fn check_ctrl_stmt(
     fn_metas: &[(String, FacetSet, Vec<(ParamMode, Ty)>, Ty)],
     externs: &[(String, FacetSet)],
     locks: &mut Vec<ActiveLock>,
+    lock_base: usize,
     live_linear: &mut BTreeSet<LocalId>,
     live_affine: &mut BTreeSet<LocalId>,
     live_cage_ptrs: &mut BTreeSet<LocalId>,
@@ -49,6 +50,7 @@ pub(crate) fn check_ctrl_stmt(
                 reject(diags, *span, "a borrow cannot produce a new owner");
             }
             if let Some(ic) = init_call {
+                loans.projections.check_with(ic, *root, *span, diags);
                 if let IrStmt::Call { args, dst, .. } = ic.as_ref() {
                     if dst.is_some_and(|id| {
                         defs.ownership(f.locals[id.0 as usize].ty) != OwnershipKind::Copy
@@ -89,6 +91,12 @@ pub(crate) fn check_ctrl_stmt(
             };
             check_lock_conflict(f, lock.clone(), locks, diags);
             locks.push(lock);
+            // The explicit lock now protects the selected temporary and
+            // its ancestors. Release unrelated actuals before the body.
+            let projected = init_call.as_deref().filter(|ic| loans.projections.edge(ic).is_some());
+            if let Some(IrStmt::Call { args, .. }) = projected {
+                crate::laws::release_temp_arg_view_locks(f, args, locks, lock_base);
+            }
             check_stmts(
                 f,
                 loans,
@@ -104,6 +112,9 @@ pub(crate) fn check_ctrl_stmt(
                 diags,
             );
             locks.pop();
+            if projected.is_some() {
+                crate::laws::release_temp_view(f, *root, locks, lock_base);
+            }
         }
         IrStmt::If {
             cond,

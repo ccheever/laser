@@ -49,4 +49,6 @@ pub struct ProofTraceSchedule {
     pub records: BTreeMap<LocalId, RecordProjection>,
     pub record_result: Option<RecordId>,
     pub projected_calls: BTreeSet<u32>,
+    /// The return operand supplies the slice length instead of an opaque read.
+    pub length_calls: BTreeSet<u32>,
 }

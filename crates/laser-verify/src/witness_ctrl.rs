@@ -123,7 +123,13 @@ impl<'a> FnWitnessBuilder<'a> {
                         projected = PureExpr::SliceLen { slice: *id, span: *span };
                         &projected
                     }
-                    (None, other) => other,
+                    (None, other) => match other.constant_slice_len() {
+                        Some(n) => {
+                            projected = PureExpr::Int(n.into(), Ty::Scalar(ScalarTy::U32), other.span());
+                            &projected
+                        }
+                        None => other,
+                    },
                 };
                 if !self.expr_value_fits_ty(hyps, ty, value) {
                     return None;
@@ -758,8 +764,17 @@ impl<'a> FnWitnessBuilder<'a> {
                 }
             }
         }
+        // @ref LLP 0043.043.000#length-evidence — write the length slot
+        // only for a serialized projection. Opaque calls keep the havoc.
+        let mut result_slot = dst.and_then(|id| self.vmap.call_var(id)).copied();
+        if callee_is_known && target.is_some_and(|m| m.returns_window)
+            && let Some(&len) = dst.and_then(|id| self.vmap.len_var.get(&id))
+        {
+            self.length_calls.insert(sid);
+            result_slot = Some(len);
+        }
         let dst_s = if let Some(d) = dst {
-            if let Some(&dv) = self.vmap.call_var(d) {
+            if let Some(dv) = result_slot {
                 let sc = match self.f.locals[d.0 as usize].ty { Ty::Scalar(s) => s, _ => ScalarTy::U32 };
                 let (lo, hi) = sc.bounds().unwrap_or((0, u32::MAX as i128));
                 if callee_is_known {
@@ -790,8 +805,8 @@ impl<'a> FnWitnessBuilder<'a> {
         } else { "_".into() };
         let mut carried = Vec::new();
         if entry_proved {
-            if let (Some(&dv), Some(hint)) = (
-                dst.and_then(|id| self.vmap.call_var(id)),
+            if let (Some(dv), Some(hint)) = (
+                result_slot,
                 self.callee_meta[&callee].result_hint.as_ref(),
             ) {
                 if let Some(facts) = self.call_facts(hint, dv, args, &after_hyps) {

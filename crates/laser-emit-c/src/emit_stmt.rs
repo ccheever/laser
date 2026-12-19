@@ -869,8 +869,15 @@ impl<'a> CEmitter<'a> {
                         let _ = writeln!(e.c, "{pad}}}");
                     });
                 }
-                IrStmt::WithLock { body, .. } => {
+                IrStmt::WithLock { binding, init_call, body, .. } => {
                     let _ = writeln!(self.c, "{pad}{{");
+                    // @ref LLP 0043.043.000#explicit-root — execute the
+                    // same projected call that proof replay sees.
+                    if let Some(init) = init_call.as_deref()
+                        && matches!(f.locals[binding.0 as usize].ty, Ty::Slice { .. })
+                    {
+                        self.emit_stmts(std::slice::from_ref(init), f, indent + 1);
+                    }
                     self.emit_stmts(body, f, indent + 1);
                     let _ = writeln!(self.c, "{pad}}}");
                 }

@@ -123,10 +123,10 @@ impl VarMap {
             }
         }
         let mut result_var = None;
-        if f.ret_ty.is_int() && !f.ensures.is_empty() && names.len() < MAX_PACK {
+        if (f.ret_ty.is_int() || f.returns_window()) && !f.ensures.is_empty() && names.len() < MAX_PACK {
             let idx = names.len();
             result_var = Some(idx);
-            names.push("result".to_string());
+            names.push(if f.returns_window() { "result.len" } else { "result" }.into());
         }
         // Use spare slots only. A helper must never evict a user local,
         // a length, or the function's own result from the bounded pack.

@@ -103,7 +103,8 @@ pub enum PureExpr {
         fields: Vec<PureExpr>,
         span: Span,
     },
-    /// Contract-only: `result` value inside `ensures:`.
+    /// Contract-only: `result` in `ensures:`. For a slice return,
+    /// `ResultVal(u32)` denotes `result.len`, never the address.
     ResultVal(Ty, Span),
     /// Contract-only: `when result is Sum.Variant(b) => cond`.
     WhenIs {
@@ -142,6 +143,16 @@ pub enum PureExpr {
 }
 
 impl PureExpr {
+    /// CheckIR represents a slice argument by its length. These values
+    /// have no run-time operand to evaluate and no address fact to export.
+    pub fn constant_slice_len(&self) -> Option<u32> {
+        match self {
+            Self::RomRef { len, .. } => Some(*len),
+            Self::ByteStr(bytes, _) => u32::try_from(bytes.len()).ok(),
+            _ => None,
+        }
+    }
+
     pub fn ty(&self) -> Ty {
         match self {
             Self::Int(_, t, _)
@@ -609,6 +620,14 @@ pub struct IrFunction {
     pub body: Vec<IrStmt>,
     pub header_span: Span,
     pub span: Span,
+}
+
+impl IrFunction {
+    /// @ref LLP 0043.043.000#length-evidence — only after Law 1a.
+    pub fn returns_window(&self) -> bool {
+        matches!(self.ret_ty, Ty::Slice { writable: false, .. })
+            && self.params.iter().any(|p| self.locals[p.0 as usize].is_project)
+    }
 }
 
 #[derive(Clone, Debug)]

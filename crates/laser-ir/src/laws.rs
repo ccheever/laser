@@ -27,6 +27,7 @@ pub(crate) enum LockKind {
 #[derive(Clone, Copy)]
 pub(crate) struct LoanContext<'a> {
     groups: Option<&'a Groups>,
+    pub(crate) projections: &'a crate::view_origins::Projections,
     k: bool,
 }
 
@@ -152,10 +153,12 @@ pub(crate) fn check_grouped(
             .iter()
             .map(|f| (format!("__modcall_{}", f.name), f.facets)),
     );
+    let projections = crate::view_origins::Projections::check(module, &mut diags);
     let defs = module.type_defs();
     for f in &module.functions {
         let k = k_end.is_some_and(|end| f.header_span.start < end);
-        check_fn_laws(f, groups.get(&f.id), defs, &fn_metas, &externs, k, &mut diags);
+        let loans = LoanContext { groups: groups.get(&f.id), projections: &projections, k };
+        check_fn_laws(f, loans, defs, &fn_metas, &externs, &mut diags);
         for req in &f.requires {
             lint_bms_expr(req, &mut diags);
         }
@@ -209,13 +212,13 @@ fn check_record_privilege_rules(module: &IrModule, diags: &mut Vec<Diagnostic>) 
 
 fn check_fn_laws(
     f: &IrFunction,
-    groups: Option<&Groups>,
+    loans: LoanContext<'_>,
     defs: TypeDefs<'_>,
     fn_metas: &[(String, FacetSet, Vec<(ParamMode, Ty)>, Ty)],
     externs: &[(String, FacetSet)],
-    k: bool,
     diags: &mut Vec<Diagnostic>,
 ) {
+    let k = loans.k;
     // Law 1a: returning a View/MutView requires EXACTLY ONE `project` parameter.
     let project_count = f
         .params
@@ -224,10 +227,10 @@ fn check_fn_laws(
         .count();
     if f.ret_ty.privilege() != Privilege::FirstClass {
         if project_count != 1 {
-            // @ref LLP 0043.043.000#revised-scope — only Beam can spell project.
+            // @ref LLP 0043.043.000#explicit-root — keep remedies language-specific.
             let (message, hint) = if k && matches!(f.ret_ty, Ty::Slice { .. }) {
-                (format!("K function `{}` cannot return a borrowed slice", f.name),
-                 "For an input slice, return integer bounds and use `data.tail(start).take(length)` in the caller. Use a byte literal where it is consumed, or fill a caller-supplied `edit` slice.")
+                (format!("K function `{}` needs a source for its borrowed slice", f.name),
+                 "For a private helper write `-> Slice[u8] from data` with the input element type, or return integer bounds and use `data.tail(start).take(length)` in the caller. Use a byte literal where it is consumed, or fill a caller-supplied `edit` slice.")
             } else if k {
                 (format!("K function `{}` cannot return a borrowed view", f.name),
                  "Keep the storage in the caller and return indices or a copy of the values.")
@@ -298,7 +301,7 @@ fn check_fn_laws(
 
     check_stmts(
         f,
-        LoanContext { groups, k },
+        loans,
         defs,
         &f.body,
         fn_metas,
@@ -351,7 +354,7 @@ pub(crate) fn check_stmts(
     diags: &mut Vec<Diagnostic>,
 ) {
     let lock_base = locks.len();
-    let mut ends = Groups::schedule(loans.groups, &f.locals, stmts);
+    let mut ends = Groups::schedule(loans.groups, loans.projections, &f.locals, stmts);
     for (index, stmt) in stmts.iter().enumerate() {
         // Container use-after-move & non-Copy element check (`ArenaClear`/`ArenaFill` included!).
         match stmt {
@@ -1006,7 +1009,7 @@ pub(crate) fn check_stmts(
                         live_cage_ptrs.insert(*d);
                     }
                 }
-                if f.locals
+                if loans.projections.attach(stmt, locks, diags) || f.locals
                     .get(dst.map(|d| d.0 as usize).unwrap_or(usize::MAX))
                     .map(|l| l.ty.privilege() == Privilege::FirstClass)
                     .unwrap_or(true)
@@ -1134,6 +1137,7 @@ pub(crate) fn check_stmts(
                     fn_metas,
                     externs,
                     locks,
+                    lock_base,
                     live_linear,
                     live_affine,
                     live_cage_ptrs,
@@ -1152,13 +1156,13 @@ pub(crate) fn check_stmts(
 
 /// @ref LLP 0041.005#checked-windows — follow the exact chain of unnamed
 /// reborrows, stopping at a named binding or a root without a view loan.
-fn release_temp_view(f: &IrFunction, view: LocalId, locks: &mut Vec<ActiveLock>, floor: usize) {
+pub(crate) fn release_temp_view(f: &IrFunction, view: LocalId, locks: &mut Vec<ActiveLock>, floor: usize) {
     if f.locals[view.0 as usize].is_temp {
         crate::loan_ends::release_chain(&f.locals, locks, floor, view);
     }
 }
 
-fn release_temp_arg_view_locks(
+pub(crate) fn release_temp_arg_view_locks(
     f: &IrFunction,
     args: &[(ParamMode, PureExpr)],
     locks: &mut Vec<ActiveLock>,

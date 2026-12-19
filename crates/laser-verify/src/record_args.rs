@@ -161,6 +161,8 @@ impl FnWitnessBuilder<'_> {
                 && let Some(lv) = self.vmap.len_var.get(id)
             {
                 out.push(format!("(var {lv} u32)"));
+            } else if let Some(n) = a.constant_slice_len() {
+                out.push(format!("(lit {n} u32)"));
             } else {
                 out.push(self.ser_cexpr(a, hyps));
             }

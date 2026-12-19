@@ -132,6 +132,43 @@ fn encoded_width(wire:u8)->u32:
     return path
 
 
+def opcode_window(source, work, variant):
+    # @ref LLP 0043.043.000#ibex3-trial — same table, offset and consumers.
+    code = source.read_text()
+    read = "TABLE.read_u16_le(as_u32(wire)<<1)"
+    if code.count(read) != 3 or code.count(read + "&15") != 2:
+        raise ValueError("expected the instruction, count and PC walks")
+    code = code.replace(read + "&15", "opcode_width(wire)").replace(read, "opcode_word(wire)")
+    address = (HERE / "address.lsrk").read_text()
+    code += "\n" + address.replace("pub fn offset", "fn offset").replace("facets no_gc", "facets no_gc, fuel")
+    if variant == "borrowed":
+        code += """
+fn descriptor(table:Slice[u8], off:u32)->Slice[u8] from table:
+  facets no_gc, fuel
+  certify no_alloc, bounds_eliminated
+  requires table.len>=2
+  requires off<=table.len-2
+  ensures result.len==2
+  return table.tail(off).take(2)
+"""
+        row = "descriptor(TABLE,offset(wire))"
+        certify = "no_alloc, bounds_eliminated"
+    else:
+        row = "TABLE.tail(offset(wire)).take(2)"
+        certify = "no_alloc"  # Measure residual guards on the inline control.
+    for name, result in (("word", "row.read_u16_le(0)"), ("width", "as_u32(row[0])&15")):
+        code += f"""
+fn opcode_{name}(wire:u8)->u32:
+  facets no_gc, fuel
+  certify {certify}
+  let row={row}
+  return {result}
+"""
+    path = work / "decode.lsrk"
+    path.write_text(code)
+    return path
+
+
 def run(args, work):
     engine = args.ibex.resolve()
     crate = engine / "crates/ibex-bc"
@@ -141,6 +178,8 @@ def run(args, work):
     source = HERE / "decode.lsrk"
     if args.split_width:
         source = split_width(source, work)
+    if args.window:
+        source = opcode_window(source, work, args.window)
     subprocess.run([laser, "test", source], check=True)
     if args.placement:
         import placement
@@ -154,6 +193,8 @@ def run(args, work):
         subprocess.run([laser, "test", source], check=True)
     else:
         mode = ["--force-all-checks"] if args.forced or args.placement else ["--lean"]
+        if args.window and args.forced:
+            mode.append("--lean")
     if args.inline:
         mode += ["--inline-record", "decode_inst"] if args.inline == "named" else ["--inline-records"]
     report = json.loads(subprocess.check_output([
@@ -246,6 +287,7 @@ if __name__ == "__main__":
     selection.add_argument("--parts", choices=["portable", "early", "late-portable", "late", "replay", "late-replay"])
     selection.add_argument("--placement", action="store_true")
     selection.add_argument("--split-width", action="store_true")
+    selection.add_argument("--window", choices=["borrowed", "local"])
     parser.add_argument("--forced", action="store_true")
     parser.add_argument("--bench", action="store_true")
     with tempfile.TemporaryDirectory(prefix="ibex-decode-") as work:

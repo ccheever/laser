@@ -756,17 +756,27 @@ impl<'a> PilotState<'a> {
                         }
                     }
                 }
-                IrStmt::WithLock {
-                    out_dst, body, ..
-                } => match self.exec_stmts(body, f, env, aliases)? {
-                    Flow::Give(v) => {
-                        if let Some(d) = out_dst {
-                            env[d.0 as usize] = v;
+                IrStmt::WithLock { binding, init_call, out_dst, body, .. } => {
+                    // @ref LLP 0043.043.000#explicit-root — the lexical
+                    // binding receives the projected value before use.
+                    if let Some(init) = init_call.as_deref()
+                        && matches!(f.locals[binding.0 as usize].ty, Ty::Slice { .. })
+                    {
+                        let flow = self.exec_stmts(std::slice::from_ref(init), f, env, aliases)?;
+                        if !matches!(flow, Flow::Next) {
+                            return Ok(flow);
                         }
                     }
-                    Flow::Next => {}
-                    other => return Ok(other),
-                },
+                    match self.exec_stmts(body, f, env, aliases)? {
+                        Flow::Give(v) => {
+                            if let Some(d) = out_dst {
+                                env[d.0 as usize] = v;
+                            }
+                        }
+                        Flow::Next => {}
+                        other => return Ok(other),
+                    }
+                }
                 IrStmt::Match {
                     scrutinee,
                     sum,
@@ -915,6 +925,13 @@ impl<'a> PilotState<'a> {
                 }
                 IrStmt::Return { value, .. } => {
                     let v = match value {
+                        Some(PureExpr::Local(id, Ty::Slice { .. }, span))
+                            if self.trace.is_some() && f.returns_window() =>
+                        {
+                            let len = PureExpr::SliceLen { slice: *id, span: *span };
+                            self.eval_pure_traced(&len, f, env)?;
+                            env[id.0 as usize].clone()
+                        }
                         Some(PureExpr::RecordLit { record, fields, .. })
                             if self.trace.is_some() && self.trace_schedule.as_ref()
                                 .and_then(|s| s.get(&f.id)?.record_result) == Some(*record) =>

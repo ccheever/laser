@@ -32,6 +32,7 @@ pub use k_program::{k_interface, load_k_host, load_k_kernel_graph, load_k_owner,
 pub mod module_graph;
 mod local_reads;
 mod loan_ends;
+mod view_origins;
 mod loop_writes;
 pub use loop_writes::{visit_loop_writes, visit_operand_writes};
 mod moves;

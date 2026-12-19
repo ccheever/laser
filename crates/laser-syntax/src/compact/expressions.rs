@@ -171,9 +171,22 @@ pub(super) fn signature(t: &[&str]) -> Result<String> {
     if !name(id) || rest.get(end + 1) != Some(&"->") || end + 3 >= rest.len() {
         return Err("expected a function name and return type".into());
     }
+    // @ref LLP 0043.043.000#explicit-root — mark the chosen formal.
+    // The typed checker must still establish the origin of each return.
+    let (result, root) = match &rest[end + 2..rest.len() - 1] {
+        [ty @ .., "from", input] if matches!(ty, ["Slice", "[", _, "]"]) => (ty, Some(*input)),
+        ty => (ty, None),
+    };
+    let inputs = parameters(&rest[2..end])?;
+    if let Some(id) = root {
+        let mut found = inputs.iter().filter(|p| p.name == id);
+        if !found.next().is_some_and(|p| !p.edit && p.ty == result) || found.next().is_some() {
+            return Err("from needs one matching read-only Slice parameter".into());
+        }
+    }
     let mut params = Vec::new();
-    for p in parameters(&rest[2..end])? {
-        let mode = if p.edit { "inout" } else { "in" };
+    for p in inputs {
+        let mode = if root == Some(p.name) { "project in" } else if p.edit { "inout" } else { "in" };
         let mutable = if p.edit && p.ty[0] == "Slice" {
             "Mut"
         } else {
@@ -192,7 +205,7 @@ pub(super) fn signature(t: &[&str]) -> Result<String> {
     Ok(format!(
         "{prefix} {id}({}) -> {}",
         params.join(", "),
-        signature_type(&rest[end + 2..rest.len() - 1])?
+        signature_type(result)?
     ))
 }
 

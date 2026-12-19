@@ -188,6 +188,12 @@ pub(crate) fn eval_pure_expr_with_site(
             Ok(Val::Bytes(Vec::new()))
         }
         PureExpr::Local(lid, _, _) => Ok(env[lid.0 as usize].clone()),
+        PureExpr::ResultVal(Ty::Scalar(ScalarTy::U32), _) => match result_val {
+            Some(Val::View(v)) => Ok(Val::Int(v.len() as i128)),
+            Some(Val::Slice(v)) => Ok(Val::Int(v.len() as i128)),
+            Some(Val::Bytes(b)) => Ok(Val::Int(b.len() as i128)),
+            _ => Ok(result_val.cloned().unwrap_or(Val::Unit)),
+        },
         PureExpr::ResultVal(_, _) => Ok(result_val.cloned().unwrap_or(Val::Unit)),
         PureExpr::SliceLen { slice, .. } => match &env[slice.0 as usize] {
             Val::View(v) => Ok(Val::Int(v.len() as i128)),
