@@ -9,13 +9,17 @@ export LASER_LEAN_CHECK="$kit/laser-lean-check" ELAN_TOOLCHAIN=leanprover/lean4:
 cd "$(dirname "$0")/.."
 # @ref LLP 0049.017.011#replacing-the-writer
 case "${3:-vector}" in
-    vector|batch|wide|step) experiment=${3:-vector} ;;
+    vector|batch|early|wide|step) experiment=${3:-vector} ;;
     *) exit 2 ;;
 esac
 folder="$objects/$experiment"
 mkdir "$folder"
 comparison="$objects/outer/libpaired.a"
-if [[ $experiment != vector ]];then
+# @ref LLP 0049.017.011#moving-data-across-branches
+if [[ $experiment == early ]];then
+    comparison="$objects/batch/libpaired.a"
+    bash batch/early.sh
+elif [[ $experiment != vector ]];then
     # @ref LLP 0049.017.011#reusing-a-loop-before-linking
     bash batch/loops.sh "$kit" "$objects" "$experiment"
     flags=(--cfg compare_batch)
@@ -69,7 +73,7 @@ build_position() {
         feed=elm/feed.lsrm
         if [[ $experiment != vector ]];then
             previous="$objects/vector/$placement/$route"
-            if [[ $experiment == wide || $experiment == step ]];then
+            if [[ $experiment == early || $experiment == wide || $experiment == step ]];then
                 previous="$objects/batch/$placement/$route"
                 feed=batch/feed.lsrm
                 writer=batch/refill.lsrm
@@ -91,6 +95,7 @@ build_position() {
             --require-linked-entries "$dir/joint" --json > "$dir/previous.json"
         if [[ $experiment != vector ]];then
             writer="$experiment/refill.lsrm"
+            if [[ $experiment == early ]]; then writer=batch/refill.lsrm; fi
             if [[ $route == x7 ]]; then writer="$dir/refill.lsrm"; fi
         fi
         bash vector/controls.sh "$dir" "$writer" "$experiment"

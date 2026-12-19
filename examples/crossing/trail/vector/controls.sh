@@ -15,6 +15,9 @@ fi
 if [[ $experiment == step ]]; then
     cp wide/Controls.lean "$dir"
     cp step/Pop.lean "$dir"
+elif [[ $experiment == early ]]; then
+    cp batch/Controls.lean "$dir"
+    cp vector/Controls.lean "$dir/ReaderControls.lean"
 else
     cp "$experiment/Controls.lean" "$dir"
 fi
@@ -33,6 +36,15 @@ for fact in $facts;do
 done
 python3 -B "$src/../compose/imports.py" Alternatives ../core/ArmBlock
 python3 -B "$src/../compose/imports.py" Controls $proof Alternatives
+# @ref LLP 0049.017.011#moving-data-across-branches
+if [[ $experiment == early ]]; then
+    lean -j2 -M2400 -DwarningAsError=true ReaderControls.lean > ReaderControls.log 2>&1 ||
+        { cat ReaderControls.log;exit 1; }
+    for fact in small wide mask sum;do
+        grep -Fx "'Difference.$fact' depends on axioms: [propext]" ReaderControls.log
+    done
+    python3 -B "$src/../compose/imports.py" ReaderControls ElmFare Alternatives
+fi
 # @ref LLP 0049.017.011#forwarding-facts-through-edits
 if [[ $experiment == step ]]; then
     lean -j2 -M2400 -DwarningAsError=true -o Pop.olean Pop.lean > Pop.log 2>&1 ||

@@ -24,14 +24,15 @@ def words(data, target):
 
 
 # @ref LLP 0049.017.011#replacing-the-writer
-mode = sys.argv[1]
+early = sys.argv[1] == "early"
+mode = "batch" if early else sys.argv[1]
 batch = mode in ('batch', 'wide', 'step')
 kit, root, writer = map(Path, sys.argv[2:])
 site = Path.cwd()
 trail = Path(__file__).resolve().parent.parent
 originals = {
     "_elm_feed": trail / (mode+"/feed.lsrm" if batch else "elm/feed.lsrm"),
-    "_elm_fare": trail / "vector/fare.lsrm",
+    "_elm_fare": trail / ("batch/early.lsrm" if early else "vector/fare.lsrm"),
     "_elm_refill": writer,
 }
 print("import ArmBlock\nnamespace Difference")
@@ -46,6 +47,8 @@ variants = [
     ("skippedAgain", "_elm_refill", "str w7,[x9],#0", "add x9,x9,#0"),
 ] if batch else [(name, "_elm_fare", old, new) for name, old, new in readers]
 # @ref LLP 0049.017.011#carrying-state-through-blocks
+if early:
+    variants += [(name, "_elm_fare", old, new) for name, old, new in readers]
 if mode in ("wide", "step"):
     variants = [
         (name, target, old.replace("w7", "first"), new)

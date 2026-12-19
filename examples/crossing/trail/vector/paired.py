@@ -20,6 +20,7 @@ ROUTES = ("x6", "x7")
 POSITIONS = ("front", "back")
 # @ref LLP 0049.017.011#replacing-the-writer
 MODES = ("reader", "paired")
+experiment = "vector"
 WIDE = False
 STEP = False
 
@@ -103,7 +104,7 @@ def load_data(src):
             run = report.parse(io.StringIO(csv))
             if (mode == "reader") != (run[1] == report.READERS) or "previous" not in run[1]:
                 raise ValueError("missing comparison")
-            if ("writer" in MODES) != (("step" if STEP else "matched") in run[1]):
+            if (mode != "reader" and experiment != "vector") != (("step" if STEP else "matched") in run[1]):
                 raise ValueError("wrong Rust control")
             if WIDE != ("retained" in run[1]):
                 raise ValueError("wrong writer width")
@@ -151,7 +152,7 @@ def summarize(src):
 
 
 if __name__ == "__main__":
-    if sys.argv[1] in ("vector", "batch", "wide", "step"):
+    if sys.argv[1] in ("vector", "batch", "early", "wide", "step"):
         experiment = sys.argv.pop(1)
         WIDE = experiment in ("wide", "step")
         STEP = experiment == "step"

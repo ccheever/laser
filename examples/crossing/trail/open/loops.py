@@ -1,4 +1,4 @@
-"""Prove each writer loop on an unlinked quote with no callable entry."""
+"""Prove loops before binding them to the final image."""
 # @ref LLP 0049.017.011#reusing-a-loop-before-linking
 from pathlib import Path
 import sys
@@ -23,10 +23,16 @@ def build(root, tag, name, experiment):
     # @ref LLP 0049.017.011#moving-blocks-between-proved-boundaries
     prefix = f"namespace {tag}\nopen _root_.Laser.Portable _root_.Laser.Dispatch\n"
     body = [prefix, local, (trail / "batch/Body.lean").read_text()]
-    if tag != "ElmLoop" and experiment in ("wide", "step"):
+    if tag != "ElmLoop":
         positions = section((proof / "FeedEntry.lean").read_text(), "Positions")
         redirect = (trail / "batch/Redirect.lean").read_text()
-        body.insert(0, "import MoveCut\nimport ElmLoop")
+        # @ref LLP 0049.017.011#moving-data-across-branches
+        library = "MoveCut"
+        if experiment == "batch":
+            library = "BlockReport"
+            moves = (trail / "batch/Reschedule.lean").read_text()
+            redirect = redirect.replace(section(redirect, "ByBranches"), moves)
+        body.insert(0, f"import {library}\nimport ElmLoop")
         body.append(redirect.replace("-- Linked positions.", positions))
     else:
         imports, proof_body = full(experiment)
@@ -48,15 +54,49 @@ def full(experiment):
     return imports, body
 
 
+# @ref LLP 0049.017.011#moving-data-across-branches
+def reader(root):
+    quote = payload((root / "fare.quote").read_text(), ("dispatch", "portable"))
+    blocks = (trail / "vector/Blocks.lean").read_text()
+    # The reader is primary in this standalone quote, a companion at the link.
+    cost = (proof / "FareSource.lean").read_text().replace("other0", "primary")
+    first, _ = (proof / "Fare.lean").read_text().split("\nsection ScalarEntry\n")
+    body = ["import Public", "import Rank", "import Delivery", "namespace FareLoop",
+            "open _root_.Laser.Portable _root_.Laser.Dispatch", quote,
+            (trail / "batch/Reader.lean").read_text()]
+    for part in (cost, first + "\n" + blocks + "\n#print axioms machine\nend Trail.Fare"):
+        _, region = without(part, "Contract").split("\nnamespace Trail.Fare\n", 1)
+        body += ["namespace Trail.Fare", "open _root_.Trail.Fare", region]
+    (root / "FareLoop.lean").write_text("\n".join(body)+"\nend FareLoop\n")
+
+
+def selection(root, tag, name):
+    quote = payload((root / (name+".quote")).read_text(), ("dispatch", "portable"))
+    body = ["import BlockReport", "import FareLoop", "namespace "+tag,
+            "open _root_.Laser.Portable _root_.Laser.Dispatch", quote,
+            (trail / "batch/Reader.lean").read_text(),
+            (trail / "batch/ReaderSchedule.lean").read_text(), "end "+tag]
+    (root / (tag+".lean")).write_text("\n".join(body)+"\n")
+
+
 if __name__ == "__main__":
     folder, mode = Path(sys.argv[1]), sys.argv[2]
+    if mode == "early":
+        selection(folder, "Early", "early")
+        sys.exit(0)
     modules = ["Fragment"]
-    if mode in ("wide", "step"):
+    if mode == "batch":
+        modules += ["Route", "Region", "BlockTree", "CompareBlocks", "BlockReport"]
+    else:
         modules += ["ForwardReads", "Route", "FlagsLink", "MatchOps", "Routes", "Move", "MoveCut"]
     checks = ["RouteTests"] if mode in ("wide", "step") else []
     for m in modules + checks:
         file = m+".lean"
         (folder / file).write_bytes((entry / file).read_bytes())
+    if mode == "batch":
+        reader(folder)
+        selection(folder, "Selected", "fare")
+        modules.extend(["FareLoop", "Selected"])
     build(folder, "ElmLoop", "feed", mode)
     build(folder, "FirLoop", "refill", mode)
     if mode == "step":

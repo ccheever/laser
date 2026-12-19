@@ -513,7 +513,7 @@ For `batch`, `wide` and `step`, the commands above run
 placement. They require a fresh output directory on one filesystem
 with hard links. No additional command or cache setup is needed.
 
-- `loops/source/` contains the quotes, two generated proofs and a
+- `loops/source/` contains the quotes, generated proofs and a
   changed portable program. `loops/compiled` records the artifacts.
 - Each link's `imports` lists the inodes it consumed. The four links
   use the same objects for each schedule. The linked entry, exit,
@@ -540,8 +540,9 @@ gives the comparison and limits.
 
 In `wide` and `step` the second proof now imports the first. The
 [adapter](batch/Redirect.lean) uses [a checked branch relation](../entry/MoveCut.lean)
-and the same entry invariant. `batch` still has two independent
-inductions. In `step`, [a third schedule](step/reordered.lsrm)
+and the same entry invariant. For `batch` see the
+[transfer across data operations](#moving-data-across-branches) below.
+In `step`, [a third schedule](step/reordered.lsrm)
 moves both boundaries. [Moved](step/Moved.lean) checks that
 transfer and three refusals on the unlinked quote. Only the
 first two modules enter the normal links.
@@ -623,3 +624,40 @@ for place in front back;do
     done
 done
 ```
+
+### Moving data across branches
+
+After the `batch` replay, keep its directory intact. This optional
+experiment changes the ordering of the SIMD reader in the two
+visits. From this directory run
+
+```sh
+PATH="$t/venv/bin:$PATH" bash vector/replay.sh "$current" "$t" early
+python3 -B vector/paired.py early data/early.jsonl.gz
+gzip -dc data/early.txt.gz
+```
+
+The first command extends the existing proof library with
+[one reader](batch/early.lsrm), checks four freshly linked
+images and collects timings. The last two reproduce the recorded
+statistics and display the proof and placement evidence.
+
+1. In K, mark corresponding boundaries. Here `combine16` and `combine4`
+   follow the last load on each path. Move scalar arithmetic and the
+   comparison ahead of the vector operations. Keep the branch after them.
+2. In [ReaderSchedule](batch/ReaderSchedule.lean) pair these labels
+   and the return points. [Reschedule](batch/Reschedule.lean) uses
+   the same rule to move the writer's count update across a branch.
+   The bound on `align_blocks` counts instructions between boundaries
+   including the branch. It puts no limit on loop iterations.
+3. Inspect `batch/loops/FirLoop.log` and `early/loops/Early.log`.
+   The diagnostic gives zero-based word positions, starting at
+   entry, and the first differing operations as decimal words.
+   These differences need a proof. Matching flags, register banks,
+   continuation and ordered edits can discharge it automatically.
+   See [writer](batch/RegionTests.lean) and
+   [reader](batch/ReaderTests.lean) counterexamples.
+4. Check the link's `ElmFare.log`, `Bound.log` and `Witness.log`.
+   A local comparison says nothing about whether the executable
+   actually calls that reader. The [assessment](../../../llp/0049.017.011-composition-by-contract.rfc.md#moving-data-across-branches)
+   explains what is checked and why the earlier reader remains the control.

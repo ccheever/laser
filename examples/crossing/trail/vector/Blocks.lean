@@ -229,6 +229,9 @@ theorem enter {c} (ready : clean e s) (src : s.r 0 = p)
       show n ≤ 1048576 by omega]
     exact Or.inr ⟨by decide +kernel,used,area⟩
 
+-- @ref LLP 0049.017.011#moving-data-across-branches
+theorem readerFrame : reader.frame.check reader.words = true := by decide +kernel
+
 theorem machine {c} (ready : clean e s) (src : s.r 0 = p)
     (len : W (s.r 1) = c) (used : W (s.r 2) = n) (free : storage e p c n xs) :
     ∃ k t, Edit.Runs reader.words e 0 s [] k t ∧ fetch reader.words k = some .ret ∧
@@ -237,7 +240,7 @@ theorem machine {c} (ready : clean e s) (src : s.r 0 = p)
   cases exit with
   | ret k =>
     obtain ⟨rfl,a,b⟩ := h
-    exact ⟨k,t,r,f,a,b,Edit.preserved roles.2.2.2.2 r⟩
+    exact ⟨k,t,r,f,a,b,Edit.preserved readerFrame r⟩
   | cut k =>
     obtain ⟨rfl,small,valid,branch⟩ := h
     have suffix : ∃ i u, Edit.Runs reader.words e 0 s [] header u ∧ live p n xs i e u := by
@@ -263,7 +266,7 @@ theorem machine {c} (ready : clean e s) (src : s.r 0 = p)
       obtain ⟨rfl,a,b⟩ := post
       have joined := prefixRun.thenRun rest
       have good : answer xs c n = total xs n := by unfold answer; split <;> first | rfl | omega
-      exact ⟨j,z,joined,ret,a,good.symm ▸ b,Edit.preserved roles.2.2.2.2 joined⟩
+      exact ⟨j,z,joined,ret,a,good.symm ▸ b,Edit.preserved readerFrame joined⟩
 
 #print axioms gather
 #print axioms vectorStep

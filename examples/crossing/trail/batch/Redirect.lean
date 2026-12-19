@@ -18,6 +18,7 @@ export ElmLoop.Trail.Feed
 def final (a : Views) (e : Env) (mark : Mark) : Post := fun exit t w =>
   exit = .cut publishPC ∧ completed a e mark t w
 
+section ByBranches
 theorem rerouted :
     Fragment.route ElmLoop.Trail.writer.words writer.words
       ElmLoop.Trail.Feed.firstPC firstPC ElmLoop.Trail.Feed.publishPC publishPC = true := by
@@ -37,6 +38,8 @@ theorem runWriter {a : Views} {e : Env} {s : State}
   · intro u v w bank done
     simp only [completed,bank.result,bank.r]
     exact done
+
+end ByBranches
 
 #print axioms sameProgram
 #print axioms rerouted

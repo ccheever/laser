@@ -1,0 +1,79 @@
+machine arm64 fare abi align 32:
+	clobber x0,x4,x5,x6,x7,v0,v1,v2,v3,v4,v7,nzcv
+	bind cursor=w4,bytes=v0,mask=v7
+	entry:
+		cmp w1,#256,lsl #12
+		b.hi invalid
+		cmp w2,w1
+		b.hi invalid
+		mov cursor,#0
+		mov w5,#0
+		cbz w2,done
+		cmp w2,#4
+		b.lo test
+		// Keep only byte 0 of each u32. Every index 255 produces zero.
+		dup bytes.4s,cursor
+		dup mask.4s,cursor
+		movn w5,#255
+		movn w6,#251
+		orr x5,x5,x6,lsl #32
+		ins mask.d[0],x5
+		movn w5,#247
+		movn w6,#243
+		orr x5,x5,x6,lsl #32
+		ins mask.d[1],x5
+		cmp w2,#16
+		b.lo quad
+	block:
+		add x5,x0,x4,lsl #2
+		ldp q1,q2,[x5]
+		ldp q3,q4,[x5,#32]
+	combine16:
+		add cursor,cursor,#16
+		add w5,cursor,#16
+		cmp w2,w5
+		tbl v1.16b,{v1.16b},mask.16b
+		tbl v3.16b,{v3.16b},mask.16b
+		tbl v2.16b,{v2.16b},mask.16b
+		tbl v4.16b,{v4.16b},mask.16b
+		add v1.4s,v1.4s,v2.4s
+		add v3.4s,v3.4s,v4.4s
+		add v1.4s,v1.4s,v3.4s
+		add bytes.4s,bytes.4s,v1.4s
+		b.hs block
+		add w5,cursor,#4
+		cmp w2,w5
+		b.lo reduce
+	quad:
+		add x5,x0,x4,lsl #2
+		ldr q1,[x5]
+	combine4:
+		add cursor,cursor,#4
+		add w5,cursor,#4
+		cmp w2,w5
+		tbl v1.16b,{v1.16b},mask.16b
+		add bytes.4s,bytes.4s,v1.4s
+		b.hs quad
+	reduce:
+		addv s0,bytes.4s
+		fmov w5,s0
+		add w5,w5,cursor
+	test:
+		cmp cursor,w2
+		b.hs done
+		ldr w6,[x0,x4,lsl #2]
+		mov w7,#255
+		and w6,w6,w7
+		add w5,w5,w6
+		add w5,w5,#1
+		add cursor,cursor,#1
+		b test
+	done:
+		str w5,[x3]
+		mov w0,#0
+		ret
+	invalid:
+		mov w5,#-1
+		str w5,[x3]
+		mov w0,#0
+		ret

@@ -22,6 +22,12 @@ for name in "${names[@]}";do
     "$kit/laser" query entry "$objects/settle/trial.lsrk" "$mode/$name.lsrm" \
         --proof-input --with-source --with-labels > "$folder/$name.quote"
 done
+if [[ $mode == batch ]];then
+    cp batch/RegionTests.lean "$folder"
+    tests+=(RegionTests)
+    "$kit/laser" query entry "$objects/settle/trial.lsrk" vector/fare.lsrm \
+        --proof-input --with-source --with-labels > "$folder/fare.quote"
+fi
 # Same machine words, different portable answer. Only quote the change.
 python3 -B - "$objects/settle/trial.lsrk" "$folder/source/changed.lsrk" <<'PY'
 from pathlib import Path
@@ -56,16 +62,31 @@ if [[ $mode == step ]];then
         grep -Fx "'OtherLoop.$fact' depends on axioms: $standard" OtherLoop.log
     done
 fi
-if [[ $mode != batch ]];then
+# @ref LLP 0049.017.011#moving-data-across-branches
+if [[ $mode == batch ]];then
+    for fact in portable machine;do
+        grep -Fx "'FareLoop.Trail.Fare.$fact' depends on axioms: $standard" FareLoop.log
+    done
+    for fact in sameProgram planned moved;do
+        grep -Fx "'Selected.Trail.Fare.$fact' depends on axioms: $standard" Selected.log
+    done
+    for fact in reverse duplicate incomplete missing;do
+        grep -Fx "'Motion.$fact' depends on axioms: $standard" RegionTests.log
+    done
+    grep -Fx "'ArmBlock.Region.atReturn' depends on axioms: $standard" Region.log
+    grep -Fx '[]' Selected.log
+    grep -Fx "'ArmBlock.Region.transfer' depends on axioms: $standard" Region.log
+    grep -Fx "'ArmBlock.Region.certify' depends on axioms: $standard" CompareBlocks.log
+else
     for fact in transfer redirect;do
         grep -Fx "'ArmBlock.Fragment.$fact' depends on axioms: $standard" MoveCut.log
     done
-    for m in "${writers[@]:1}";do
-        for fact in sameProgram rerouted;do
-            grep -Fx "'$m.Trail.Feed.$fact' depends on axioms: $standard" "$m.log"
-        done
-    done
 fi
+for m in "${writers[@]:1}";do
+    for fact in sameProgram rerouted;do
+        grep -Fx "'$m.Trail.Feed.$fact' depends on axioms: $standard" "$m.log"
+    done
+done
 for m in "${writers[@]}";do
     grep -Fx "'$m.Trail.Feed.runWriter' depends on axioms: $standard" "$m.log"
 done

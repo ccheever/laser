@@ -21,7 +21,7 @@ cat bytes
 # @ref LLP 0049.017.011#reusing-a-loop-before-linking
 audit=(../core)
 case "${3:-}" in
-    batch|wide|step)
+    batch|early|wide|step)
         library=../../loops
         (cd "$library"; shasum -a 256 -c compiled)
         for m in $(cat "$library/order");do ln "$library/$m.olean" .;done
@@ -36,6 +36,11 @@ done
 python3 -B "$scripts/audit.py" "${audit[@]}" $(cat Elm Fir) Bound $extra > imports
 if grep -Fq 'sorryAx' ./*.log; then exit 1; fi
 standard='[propext, Classical.choice, Quot.sound]'
+if [[ ${3:-} == early || ${3:-} == batch ]];then
+    for fact in matchesReader agrees;do
+        grep -Fxq "'Elm.Trail.Fare.$fact' depends on axioms: $standard" ElmFare.log
+    done
+fi
 for tag in Elm Fir; do
     for fact in provider accept refuse; do
         grep -Fxq "'$tag.$fact' depends on axioms: $standard" "${tag}Accept.log"

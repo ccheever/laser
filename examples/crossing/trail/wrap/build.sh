@@ -3,6 +3,10 @@
 # Run from examples/crossing/trail after compose/replay.sh.
 set -euo pipefail
 dir=$1
+# @ref LLP 0049.017.011#moving-data-across-branches
+experiment=${2:-}
+writers=$experiment
+if [[ $experiment == early ]]; then writers=batch; fi
 original="$objects/open/$route"
 writer=switch/feed.lsrm
 second=switch/revisit.lsrm
@@ -15,20 +19,22 @@ feed=elm/feed.lsrm
 reader=elm/fare.lsrm
 first=charge/reg.lsrm
 outer=wrap/settle.lsrm
-if [[ ${2:-} == vector || ${2:-} == batch || ${2:-} == wide || ${2:-} == step ]]; then
+if [[ ${2:-} == vector || $writers == batch || ${2:-} == wide || ${2:-} == step ]]; then
     # The only edits to the callers are their transitive scratch lists.
     reader=vector/fare.lsrm
+    if [[ $experiment == early ]]; then reader=batch/early.lsrm; fi
     python3 -B vector/scratch.py "$dir" "$reader" "$first" "$second" "$outer"
     first="$dir/reg.lsrm"
     second="$dir/revisit.lsrm"
     outer="$dir/settle.lsrm"
     previous="$objects/outer/$route"
     # @ref LLP 0049.017.011#replacing-the-writer
-    if [[ $2 == batch || $2 == wide || $2 == step ]]; then
+    if [[ $writers == batch || $2 == wide || $2 == step ]]; then
         previous="$objects/vector/$placement/$route"
         python3 -B batch/scratch.py batch "$previous" "$first" "$second" "$outer"
-        feed="$2/feed.lsrm"
-        writer="$2/refill.lsrm"
+        feed="$writers/feed.lsrm"
+        writer="$writers/refill.lsrm"
+        if [[ $experiment == early ]]; then previous="$objects/batch/$placement/$route"; fi
         if [[ $route == x7 ]]; then
             awk '{print} /str x6,/ {print "\t\tmov x7,x6\n\t\tmov w6,#0"; n++}
                 END {exit n!=2}' "$writer" > "$dir/refill.lsrm"
@@ -55,7 +61,7 @@ graph "$outer" > "$dir/plan.json"
 scripts="$PWD/wrap"
 (cd "$dir"; python3 -B "$scripts/listing.py")
 program=("$dir/program.S")
-if [[ ${2:-} == vector || ${2:-} == batch || ${2:-} == wide || ${2:-} == step ]]; then
+if [[ ${2:-} == vector || $writers == batch || ${2:-} == wide || ${2:-} == step ]]; then
     # Pad only after returns, never inside an inspected entry.
     python3 -B vector/positions.py "$2" "$previous" "$dir"
     if [[ $placement == front ]]; then
@@ -67,9 +73,10 @@ fi
 inputs=(-std=c11 -Wall -Wextra -Werror -I. -I"$base/abi" charge/compare.c -DSWITCH_WRITER
         -DCHECK_SETTLE -DCHECK_OUTER charge/upper.S wrap/dirty.S "${program[@]}"
         -I"$dir/.." wrap/paired.c "$objects"/{rain,gold}.o "$dir/../libpaired.a" "$base/abi/libk.a")
-if [[ ${2:-} == vector ]]; then
+if [[ $experiment == vector || $experiment == early ]]; then
     inputs+=(-DCOMPARE_VECTOR vector/time.c upper.S)
-elif [[ ${2:-} == batch || ${2:-} == wide || ${2:-} == step ]]; then
+fi
+if [[ $writers == batch || ${2:-} == wide || ${2:-} == step ]]; then
     inputs+=(-DCOMPARE_BATCH)
     if [[ $2 == wide || $2 == step ]]; then inputs+=(-DCOMPARE_WIDE); fi
     if [[ $2 == step ]]; then inputs+=(-DCOMPARE_STEP); fi
@@ -131,7 +138,7 @@ done < "$dir/cases"
 "$dir/joint"
 if [[ ${2:-} == step ]]; then inputs+=(-DCHECK_SPLITS); fi
 clang -O1 -fsanitize=address,undefined -fno-sanitize-recover=all "${inputs[@]}" -o "$dir/san"
-if [[ ${2:-} == step ]]; then
+if [[ $experiment == step || $experiment == early ]]; then
     graph "$outer" --require-linked-entries "$dir/san" > "$dir/san.json"
     python3 -B - "$dir/linked.json" "$dir/san.json" <<'PY'
 import json, sys
@@ -144,7 +151,7 @@ if len(timed) != 6 or timed != instrumented:
 PY
 fi
 "$dir/san"
-if [[ ${2:-} == batch || ${2:-} == wide || ${2:-} == step ]]; then
+if [[ $writers == batch || ${2:-} == wide || ${2:-} == step ]]; then
     for mode in writer paired; do
         "$dir/san" "$mode" > "$dir/$mode.san.csv"
         test "$(wc -l < "$dir/$mode.san.csv")" -eq 289

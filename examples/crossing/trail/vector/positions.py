@@ -29,6 +29,11 @@ def place(old, new):
             require(orig[name] == actual[name], name + " changed")
             continue
         extra = len(actual[name]["words"]) - len(orig[name]["words"])
+        # @ref LLP 0049.017.011#moving-data-across-branches
+        if experiment == "early":
+            require(extra == 0 and actual[name]["words"] != orig[name]["words"], "reader schedule")
+            require(dict(orig[name], words=actual[name]["words"]) == actual[name], "reader contract")
+            continue
         require(extra > 0, "expected longer " + name)
         start = source.index("_elm_"+name+":\n")
         stop = source.find(".p2align", start)
@@ -44,6 +49,8 @@ def controls(folder):
     names = ["_gold_feed", "_gold_fare", "_matched_feed", "_matched_settle",
              "_four_feed", "_four_settle", "_retained_feed", "_retained_settle",
              "_gale_feed", "_tuned_settle"]
+    if experiment == "early":
+        names = names[:4] + names[-2:] + ["_gale_fare"]
     listing = subprocess.check_output(
         ["llvm-objdump", "-d", "--disassemble-symbols=" + ",".join(names), folder / "joint"],
         text=True)
@@ -81,7 +88,7 @@ def check(root, route):
 
 
 experiment = sys.argv.pop(1)
-changed = {"vector": ("fare",), "batch": ("feed", "refill"),
+changed = {"early": ("fare",), "vector": ("fare",), "batch": ("feed", "refill"),
            "wide": ("feed", "refill"), "step": ("feed", "refill")}[experiment]
 if len(sys.argv) == 3:
     place(Path(sys.argv[1]), Path(sys.argv[2]))
@@ -94,4 +101,8 @@ else:
         print("same ten comparator listings and addresses across all four images",
               len(fixed[1]), "words")
     for r in ("x6", "x7"):
+        if experiment == "early":
+            a, b = (controls(Path(sys.argv[1])/p/r) for p in ("front", "back"))
+            require(a == b, "comparison functions moved or changed")
+            print(r, "same seven comparison listings across positions", len(a[1]), "words")
         check(Path(sys.argv[1]), r)

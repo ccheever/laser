@@ -157,10 +157,14 @@ def leaf(folder, tag, name, machine, channel, experiment=None):
         "import Delivery\nset_option maxRecDepth 16384\nset_option maxHeartbeats 5000000\n"
         +prefix+data+suffix)
     parts = {"Facts": trail / "elm/Facts.lean"}
-    if tag == "Elm":
+    # @ref LLP 0049.017.011#moving-data-across-branches
+    shared_reader = experiment in ("batch", "early")
+    if tag == "Elm" and shared_reader:
+        parts["Fare"] = trail / "batch/UseReader.lean"
+    elif tag == "Elm":
         parts.update({m: proof / (m+".lean") for m in ("FareSource","Fare")})
     # @ref LLP 0049.017.011#reusing-a-loop-before-linking
-    installed = experiment in ("batch", "wide", "step")
+    installed = experiment in ("batch", "early", "wide", "step")
     if installed:
         parts["FeedMachine"] = trail / "batch/Install.lean"
     else:
@@ -172,7 +176,9 @@ def leaf(folder, tag, name, machine, channel, experiment=None):
         text = path.read_text()
         # @ref LLP 0049.017.011#replacing-the-reader
         # Retain the scalar tail and provider theorem for both readers.
-        if m == "Fare" and experiment:
+        if m == "Fare" and experiment == "early":
+            text = text.replace("Selected", "Early")
+        if m == "Fare" and experiment and not shared_reader:
             start, old = text.split("\nsection ScalarEntry\n")
             _, end = old.split("\nend ScalarEntry\n")
             text = start + "\n" + (trail / "vector/Blocks.lean").read_text() + end
@@ -209,15 +215,15 @@ if __name__ == "__main__":
         core(root)
         client(root)
     elif sys.argv[2] == "Elm":
-        if sys.argv[3:] not in ([], ["vector"], ["batch"], ["wide"], ["step"]):
+        if sys.argv[3:] not in ([], ["vector"], ["batch"], ["early"], ["wide"], ["step"]):
             raise ValueError("unknown reader")
         leaf(root, "Elm", "feed", proof / "FeedMachine.lean", "reg", next(iter(sys.argv[3:]), None))
     elif sys.argv[2] == "Fir":
         route = {"x6": "reg", "x7": "next"}[sys.argv[3]]
-        if sys.argv[4:] not in ([], ["vector"], ["batch"], ["wide"], ["step"]):
+        if sys.argv[4:] not in ([], ["vector"], ["batch"], ["early"], ["wide"], ["step"]):
             raise ValueError("unknown provider")
         mode = next(iter(sys.argv[4:]), None)
-        machine = proof / "FeedMachine.lean" if mode in ("batch", "wide", "step") else trail / "switch/Cached.lean"
+        machine = proof / "FeedMachine.lean" if mode in ("batch", "early", "wide", "step") else trail / "switch/Cached.lean"
         leaf(root, "Fir", "refill", machine, route, mode)
     else:
         raise ValueError("unknown binding")
