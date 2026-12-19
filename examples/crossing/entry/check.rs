@@ -1,7 +1,10 @@
 //! @ref LLP 0049.019.001#revision — linked execution vs Pilot and Rust.
 use laser_pilot::{ExecOutcome, PilotState, Val};
+#[cfg(not(order))]
 use std::hint::black_box;
 
+#[cfg(order)]
+mod order;
 mod original {
     include!(concat!(env!("OUT_DIR"), "/one/deposit.rs"));
 }
@@ -108,6 +111,8 @@ fn compare(mix: bool, file: &str) {
                         assert_eq!(args[if mix { 2 } else { 0 }], view(&want[1..1 + len]));
                         if mix {
                             assert_eq!(args[1], view(s));
+                            #[cfg(order)]
+                            order::check(bias, s, dest, len, want, result);
                         }
                         for k in 0..if mix { 3 } else { 4 } {
                             let mut cells = dest;
@@ -149,6 +154,7 @@ fn compare(mix: bool, file: &str) {
     println!("{name}: {count} Pilot / matched Rust / linked cases");
 }
 
+#[cfg(not(order))]
 fn batch<const MODE: u8, const MIX: bool>(n: u32, varied: bool) -> (u128, u32) {
     let mut values = black_box([5u32, 9]);
     let mut b = black_box(12345u32);
@@ -196,6 +202,7 @@ fn batch<const MODE: u8, const MIX: bool>(n: u32, varied: bool) -> (u128, u32) {
     (start.elapsed().as_nanos(), result)
 }
 
+#[cfg(not(order))]
 fn timed<const MIX: bool>() {
     for varied in [false, true] {
         let mut order = vec![0, 1, 3];
@@ -226,8 +233,13 @@ fn main() {
     live(other::alt_deposit as *const (), TWO);
     live(mixed::laser_mix as *const (), THREE);
     if std::env::args().len() == 1 {
-        timed::<false>();
-        timed::<true>();
+        #[cfg(order)]
+        order::run();
+        #[cfg(not(order))]
+        {
+            timed::<false>();
+            timed::<true>();
+        }
         return;
     }
     if std::env::args().nth(3).as_deref() == Some("words") {

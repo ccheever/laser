@@ -12,13 +12,14 @@ style=${1:-original}
 deposit=deposit
 mix=mix
 portable="$j/mix.lsrk"
-if [[ $style = words ]]; then
+if [[ $style = words || $style = order ]]; then
     deposit=direct
     mix=hoist
+    if [[ $style = order ]]; then mix=shared; fi
     portable="$out/mix.lsrk"
     cp "$j/hoist.lsrk" "$portable"
 elif [[ $style != original ]]; then
-    echo "Expected original or words" >&2
+    echo "Expected original, words or order" >&2
     exit 1
 fi
 select_entry() {
@@ -57,6 +58,52 @@ with (out / "expected.rs").open("w") as f:
 PY
 flags=(--edition 2024 -C target-cpu=native -O)
 rustc "${flags[@]}" --emit=obj -C llvm-args=-align-all-functions=5 "$j/matched.rs" -o "$out/matched.o"
+# @ref LLP 0049.017.010.002#physical-order-of-continuations
+if [[ $style = order ]]; then
+    # Same source and ABI. Rename only the exported Rust functions.
+    sed 's/fn rust_/fn small_/g' "$j/matched.rs" > "$out/small.rs"
+    rustc "${flags[@]}" -C opt-level=s --emit=obj -C llvm-args=-align-all-functions=5 \
+        "$out/small.rs" -o "$out/small.o"
+    layouts() {
+        local group="$1" name
+        shift
+        for name in hoist forward once save; do
+            select_entry "$group$name" mix "$name" "${name}_" "$@"
+        done
+        select_entry "${group}copy" mix shared copy_ "$@"
+    }
+    layouts ""
+    python3 - "$out" <<'PY'
+from pathlib import Path
+import json, sys
+out = Path(sys.argv[1])
+with (out / "layouts.rs").open("w") as f:
+    for name in ("hoist", "forward", "once", "save"):
+        words = json.loads((out / f"{name}.json").read_text())["words"]
+        print(f"const {name.upper()}: &[u32] = &{words};", file=f)
+PY
+    inputs=("$out"/{matched.o,small.o} "$out"/{one,two,hoist,forward,once,save,three,copy}/lib.a)
+    for side in normal reverse; do
+        image="$out/$side"
+        args=()
+        for ((i=0; i<${#inputs[@]}; i++)); do
+            index=$i
+            if [[ $side = reverse ]]; then index=$(( ${#inputs[@]} - 1 - i )); fi
+            args+=(-C "link-arg=${inputs[$index]}")
+        done
+        rustc "${flags[@]}" --cfg order "$j/check.rs" -L dependency="$target/deps" \
+            --extern laser_ir="$target/liblaser_ir.rlib" --extern laser_pilot="$target/liblaser_pilot.rlib" \
+            "${args[@]}" -o "$image"
+        all_entries "$side-" --require-linked-entries "$image"
+        layouts "$side-" --require-linked-entries "$image"
+        "$image" "$j/deposit.lsrk" "$portable" "$style"
+    done
+    for side in normal reverse; do
+        "$out/$side" > "$out/$side.csv"
+        python3 "$j/results.py" "$out/$side.csv"
+    done
+    exit 0
+fi
 link_client() {
     rustc "${flags[@]}" "$j/check.rs" -L dependency="$target/deps" \
     --extern laser_ir="$target/liblaser_ir.rlib" --extern laser_pilot="$target/liblaser_pilot.rlib" \

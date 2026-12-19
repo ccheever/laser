@@ -4,6 +4,8 @@ set -euo pipefail
 j=examples/crossing/entry
 export OUT_DIR="$(mktemp -d "${TMPDIR:-/tmp}/laser-transfer.XXXXXXXX")"
 out="$OUT_DIR"
+# @ref LLP 0049.017.010.002#physical-order-of-continuations
+body=${1:-$j/combine.lsrm}
 echo "$out"
 target=${CARGO_TARGET_DIR:-target}/debug
 compiler=${LASER_ENTRY_COMPILER:-$target/laser}
@@ -12,7 +14,7 @@ request() {
     local folder="$1"
     shift
     "$compiler" build "$j/combine.lsrk" --release --prove-asm \
-        --machine-entry "$j/combine.lsrm" --json --emit-abi "$out/$folder" \
+        --machine-entry "$body" --json --emit-abi "$out/$folder" \
         --static-lib "$out/$folder/lib.a" "$@" > "$out/$folder.json"
 }
 request transfer

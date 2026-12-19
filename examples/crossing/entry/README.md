@@ -52,15 +52,20 @@ with wN naming the low word. The accepted operations are
 | `add`, `eor`, `orr` or `and` with three X or three W registers | Arithmetic or bitwise data |
 | `ldr wD, [xA]` and `str wD, [xA]` | First word of an authorized view, or the final output store |
 | `cbz wA, label` and `cbnz wA, label` | Test low word |
-| `b label` and `ret` | Forward transfer or status return |
+| `b label` and `ret` | Direct transfer or status return |
 
 Use one width per computation. Each W write clears the upper
 half of the corresponding X register and needs its clobber.
 Mix widths between instructions. Loads, stores and tests use W
 data and X addresses. A copy of an address is prohibited.
 
-Use forward labels only. Every instruction must be reachable,
-every path must return, and the graph must fit 256 instructions
+Place labels in either direction. A branch to an earlier block
+is legal when the graph stays acyclic, including a branch from
+an inline helper. [Shared](shared.lsrm) puts the empty destination
+case after the return. [Earlier](earlier.lsrm) sends two guards to
+an earlier handler. Named results still follow declaration order.
+Every instruction must be reachable, every path must return,
+and the graph must fit 256 instructions
 and 1,024 path steps counting shared tails on every predecessor.
 The K body is limited to 256 statements. Lean has a separate
 resource limit. Unsupported input, timeout, missing evidence or
@@ -93,7 +98,7 @@ runs the measurements. The safe Rust computation can inline.
 The matched C-ABI Rust entry lives in a separate object.
 
 Run `cargo test --offline -p laser-cli --test outcomes public_entry -- --nocapture`
-on Apple silicon. Check that all four tests ran without a `SKIPPED`
+on Apple silicon. Check that all tests ran without a `SKIPPED`
 notice. Missing tools will skip these cases. The linked negative
 fixtures never run. [Evidence](evidence.txt) includes the two
 compiler snapshots, linked identities, refusal summaries and
@@ -127,6 +132,20 @@ the earlier source read. This checks the instructions of the
 matched Rust definitions too, then reverses object order.
 It intentionally requires the Rust 1.97.0 Arm64 listings recorded
 for this host. A different optimizer can produce different words.
+
+Run `examples/crossing/entry/run order` to compare the
+[continuation layouts](../../../llp/0049.017.010.002-return-continuations.rfc.md#physical-order-of-continuations).
+Run from the root on Darwin Arm64 with Rust 1.97.0. The driver
+checks the live Rust words against [hoist](hoist.lsrm) at `-O`
+and [forward](forward.lsrm) at `-C opt-level=s`. A Rust version
+choosing different instructions may trip those assertions.
+`normal.csv` and `reverse.csv` in the printed directory record
+task, pair, layout, elapsed nanoseconds and checksum. Each ratio
+is shared time divided by the indicated arm. To repeat the early
+load trial, exchange `eor` with the next `ldr` in [shared](shared.lsrm)
+in a scratch checkout and rerun. To test the earlier handler with
+two overlapping immutable inputs, pass
+`examples/crossing/entry/earlier.lsrm` to the transfer driver.
 
 Run `examples/crossing/entry/transfer` for the independently
 authored `combine` using W and X register chains. It requires the

@@ -54,9 +54,33 @@ def control(path):
                   f"[{draws[250]:.3f}, {draws[9749]:.3f}]")
 
 
+def layouts(path):
+    groups = defaultdict(lambda: defaultdict(dict))
+    with path.open() as f:
+        for task, pair, name, ns, value in csv.reader(f):
+            row = groups[task][pair]
+            assert name not in row
+            row[name] = int(ns), value
+    assert set(groups) == {"0", "1", "2"}
+    rng = random.Random(159)
+    for task in sorted(groups):
+        print(("full", "mixed", "empty destination")[int(task)])
+        rows = list(groups[task].values())
+        assert len(rows) == 32
+        names = ["rust", "small", "hoist", "forward", "once", "save", "copy", "shared"]
+        assert all(set(r) == set(names) and len({v for _, v in r.values()}) == 1 for r in rows)
+        for name in names:
+            ratios = [r["shared"][0] / r[name][0] for r in rows]
+            draws = sorted(median(rng.choices(ratios, k=32)) for _ in range(10000))
+            print(name, f"{median(r[name][0] for r in rows)/2e6:.3f} ns",
+                  f"{median(ratios):.3f} [{draws[250]:.3f}, {draws[9749]:.3f}]")
+
+
 if __name__ == "__main__":
     data = Path(sys.argv[1])
-    if data.is_file():
+    if data.name in ('normal.csv', 'reverse.csv'):
+        layouts(data)
+    elif data.is_file():
         control(data)
     else:
         measurements(data)

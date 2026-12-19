@@ -1,0 +1,19 @@
+machine arm64 mix abi align 32:
+	clobber x0,x8,x9
+	inline fn copy_to(out value:x,src:x,done:label):
+		mov value,src
+		b done
+	entry:
+		cbz w2,finish
+		ldr w8,[x1]
+		cbz w4,skip
+		eor w8,w8,w0
+		ldr w9,[x3]
+		add w0,w8,w9
+		str w0,[x3]
+	finish:
+		str w0,[x5]
+		mov w0,#0
+		ret
+	skip:
+		copy_to(out value: x0,src: x8,done: finish)

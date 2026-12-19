@@ -120,6 +120,19 @@ fn equal_return_does_not_authorize_a_different_effect() {
     }
 }
 
+fn link_deposit(t: &Trial) {
+    t.write(
+        "client.c",
+        r#"#include "ok/deposit.h"
+int main(void) {
+    uint32_t a[]={3,17}, out=0;
+    if(laser_deposit((LaserMutSliceU32){a,2},9,&out)||a[0]!=10||a[1]!=17||out!=10) return 1;
+    return laser_deposit((LaserMutSliceU32){0,0},23,&out)||out!=23;
+}"#,
+    );
+    t.run("clang", &["client.c", "ok/lib.a", "-o", "client"], true);
+}
+
 #[test]
 fn compare_aligned_link_and_last_word() {
     if !ready() {
@@ -133,16 +146,7 @@ fn compare_aligned_link_and_last_word() {
         report.trim(),
         fs::read_to_string(t.0.join("ok/selection.json")).unwrap()
     );
-    t.write(
-        "client.c",
-        r#"#include "ok/deposit.h"
-int main(void) {
-    uint32_t a[]={3,17}, out=0;
-    if(laser_deposit((LaserMutSliceU32){a,2},9,&out)||a[0]!=10||a[1]!=17||out!=10) return 1;
-    return laser_deposit((LaserMutSliceU32){0,0},23,&out)||out!=23;
-}"#,
-    );
-    t.run("clang", &["client.c", "ok/lib.a", "-o", "client"], true);
+    link_deposit(&t);
     t.run("./client", &[], true);
     let flags = ["--require-linked-entries", "client"];
     let log = select(&t, CODE, "check", &flags, true);
@@ -306,6 +310,17 @@ fn layout_choices_check_even_unselected_combinations() {
     assert!(
         simple.contains(r#""layout_scalar_crosschecks":[true, true]"#),
         "{simple}"
+    );
+    // Re-exercise both physical choices with a shared earlier suffix.
+    let (decl, tail) = scalar.split_once("entry:\n").unwrap();
+    let (choice, finish) = tail.split_once("\n\t\tmov w0,#0\n").unwrap();
+    let reordered = format!(
+        "{decl}entry:\n\t\tb visit\n\tdone:\n\t\tmov w0,#0\n{finish}\n\tvisit:\n{choice}\n\t\tb done"
+    );
+    let report = ask(&reordered, true);
+    assert!(
+        report.contains(r#""layout_scalar_crosschecks":[true, true]"#),
+        "{report}"
     );
     t.write("walk.lsrk", dense);
     let fallthrough = machine.replace(
@@ -598,4 +613,103 @@ fn nested_graph_binds_all_exports_and_carries_scratch() {
         assert!(err.contains(error), "{err}");
         assert!(!err.contains("graph_blake3"));
     }
+}
+
+// @ref LLP 0049.017.010.002#physical-order-of-continuations
+#[test]
+fn signed_exits_replay_the_whole_edit() {
+    if !ready() {
+        return;
+    }
+    let t = Trial::new("entry-order");
+    t.write("deposit.lsrk", K);
+    let code = "machine arm64 deposit abi align 32:
+    clobber x0,x2,x8
+    inline fn choose(len:w,full:label,absent:label):
+        cbnz len,full
+        b absent
+    entry:
+        b test
+    touch:
+        ldr w8,[x0]
+        eor w2,w8,w2
+        str w2,[x0]
+    finish:
+        str w2,[x3]
+        mov w0,#0
+        ret
+    test:
+        choose(len: w1,full: touch,absent: finish)";
+    select(&t, code, "ok", &[], true);
+    link_deposit(&t);
+    let flags = ["--require-linked-entries", "client"];
+    select(&t, code, "check", &flags, true);
+    let flat = "machine arm64 deposit abi align 32:
+    clobber x0,x2,x8
+    entry:
+        b test
+    touch:
+        ldr w8,[x0]
+        eor w2,w8,w2
+        str w2,[x0]
+    finish:
+        str w2,[x3]
+        mov w0,#0
+        ret
+    test:
+        cbnz w1,touch
+        b finish";
+    select(&t, flat, "flat", &flags, true);
+    t.run("./client", &[], true);
+    for bad in [
+        code.replace("str w2,[x0]", "str w8,[x0]"),
+        code.replace("cbnz len", "cbz len"),
+        code.replace("absent: finish", "absent: touch"),
+    ] {
+        let err = select(&t, &bad, "bad", &[], false);
+        assert!(err.contains("machine entry rejected"), "{err}");
+    }
+    let err = select(
+        &t,
+        &code.replace("cbnz len", "cbz len"),
+        "bad",
+        &flags,
+        false,
+    );
+    assert!(err.contains("word 7"), "{err}");
+}
+
+#[test]
+fn signed_displacements_reject_underflow_and_wrong_width() {
+    if !ready() {
+        return;
+    }
+    let t = Trial::new("entry-displacements");
+    t.write(
+        "lean-toolchain",
+        include_str!("../../../lean/LaserCheck/lean-toolchain"),
+    );
+    t.write(
+        "Edges.lean",
+        concat!(
+            include_str!("../../../crates/laser-cli/src/prove_asm/entry/model.lean"),
+            r#"
+example :
+    decode 1 0x17ffffff = some (.jump 0) ∧
+    decode 1 0x34ffffe1 = some (.test 1 true 0) ∧
+    decode 0 0x17ffffff = none ∧ decode 0 0x34ffffe1 = none ∧
+    decode 8 0x14000000 = none ∧ decode 8 0x35000001 = none ∧
+    decode 255 0x16000000 = none ∧ decode 255 0x35800001 = none ∧
+    decode 0 0x15ffffff = some (.jump 33554431) ∧
+    decode 0 0x357fffe1 = some (.test 1 false 262143) ∧
+    decode 255 0xb5ffffe1 = none ∧ decode 255 0x97ffffff = none ∧
+    machine [.jump 1,.ret] [] 2 0 [(0,.data (.lit 0))] 0 (some (.lit 7)) =
+      some (.done (.lit 0) (.lit 7)) ∧
+    machine [.jump 3,.ret] [] 2 0 [(0,.data (.lit 0))] 0 (some (.lit 7)) = none ∧
+    machine [.jump 1,.jump 0] [] 2 0 [] 0 none = none := by decide +kernel
+end Laser.Entry
+"#,
+        ),
+    );
+    t.run("lean", &["Edges.lean"], true);
 }

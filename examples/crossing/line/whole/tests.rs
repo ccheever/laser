@@ -806,3 +806,72 @@ fn inline_operands_cannot_change_roles_or_escape_a_loop() {
     let log = inspect(&t, &stale, false, &[]);
     assert!(log.contains("overwritten register"), "{log}");
 }
+
+// @ref LLP 0049.017.010.002#physical-order-of-continuations
+#[test]
+fn earlier_exit_distinguishes_selection_inspection_and_refinement() {
+    let Some(t) = setup() else { return };
+    t.write("line.lsrk", include_str!("edges/branched/pick.lsrk"));
+    let body = "machine arm64 pick abi align 32:
+    clobber x0,x2
+    inline fn choose(bit:w,odd:label):
+        cbnz bit,odd
+    entry:
+        b decide
+    one:
+        mov w0,#1
+    end:
+        str w0,[x1]
+        mov w0,#0
+        ret
+    decide:
+        mov w2,#1
+        and w2,w0,w2
+        choose(bit: w2,odd: one)
+        mov w0,#0
+        b end";
+    let select = |ok| {
+        let report = t.run(
+            LASER,
+            &[
+                "build",
+                "line.lsrk",
+                "--release",
+                "--prove-asm",
+                "--machine-entry",
+                "body.lsrm",
+                "--emit-abi",
+                "selected",
+                "--static-lib",
+                "selected/lib.a",
+                "--json",
+            ],
+            ok,
+        );
+        assert_eq!(t.0.join("selected").exists(), ok);
+        report
+    };
+    let cycle = body
+        .replace("odd: one", "odd: decide")
+        .replace("b end", "b one");
+    let raw = inspect(&t, &cycle, true, &[]);
+    assert!(raw.contains(r#""proved":false,"selectable":false"#));
+    assert!(select(false).contains("cycle in public entry"));
+
+    let report = inspect(&t, body, true, &[]);
+    assert!(report.contains(r#""proved":false,"selectable":false"#));
+    let words = report
+        .split_once(r#""words":"#)
+        .unwrap()
+        .1
+        .split_once(']')
+        .unwrap()
+        .0;
+    let built = select(true);
+    assert!(built.contains(&format!(r#""words":{words}]"#)), "{built}");
+    let error = inspect(&t, body, false, &["--refine-bits", "1"]);
+    assert!(
+        error.contains("at most 64 words and forward edges"),
+        "{error}"
+    );
+}

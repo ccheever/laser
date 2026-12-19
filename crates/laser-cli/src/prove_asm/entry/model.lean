@@ -270,20 +270,27 @@ inductive Instr where
   | mem (load : Bool) (d a i : Nat)
   deriving DecidableEq
 
--- Match all fixed bits. No negative or zero displacements. A word
--- with an unrecognized shift, flag write, width or addressing mode fails.
+-- @ref LLP 0049.017.010.002#physical-order-of-continuations
+-- Displacements are signed word counts relative to the branch itself.
+-- Guard the subtraction so a target before the entry cannot become PC 0.
+def relative (pc bits field : Nat) : Option Nat := do
+  guard (field ≠ 0)
+  if field < 2^(bits-1) then return pc + field
+  guard (2^bits ≤ pc + field)
+  return pc + field - 2^bits
+
+-- Match all fixed bits. The walk checks that every destination exists.
 def decode (pc w : Nat) : Option Instr := do
   let d := w % 32
   let a := w / 32 % 32
   let b := w / 65536 % 32
   let i := w / 1024 % 4096
   if w = 0xd65f03c0 then return .ret
-  if w > 0x14000000 && w < 0x16000000 then return .jump (pc + (w - 0x14000000))
+  if w / 2^26 = 5 then return .jump (← relative pc 26 (w % 2^26))
   guard (d < 16)
   let t := w / 32 % 524288
   if w / 16777216 = 52 ∨ w / 16777216 = 53 then
-    guard (t > 0 && t < 262144)
-    return .test d (w / 16777216 == 52) (pc+t)
+    return .test d (w / 16777216 == 52) (← relative pc 19 t)
   guard (w < 2^32)
   let word := w < 2^31
   let base := w % 2^31

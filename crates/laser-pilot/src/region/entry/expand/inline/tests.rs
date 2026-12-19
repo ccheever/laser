@@ -617,7 +617,7 @@ fn exit_checks_enclosing_prefixes() {
     );
     refused(
         &CHOICE.replace("stop: zero", "stop: entry"),
-        "forward branch",
+        "cycle in public entry",
     );
     refused(&CHOICE.replace("stop: zero", "stop: x0"), "label argument");
     refused(&CHOICE.replace("stop: zero", "stop: not_here"), "unknown");
@@ -802,4 +802,69 @@ fn no_interior_entry_to_nested_helper_or_result_word() {
                 .is_err()
         );
     }
+}
+
+// @ref LLP 0049.017.010.002#physical-order-of-continuations
+#[test]
+fn earlier_exits_and_path_multiplicity() {
+    let prefix = "machine arm64 f abi align 32:\n    clobber x0\n    entry:\n";
+    // Entry jump, 255 parallel-edge tests, 256 suffixes of 3 words.
+    let head = "        b checks\n    done:\n        ret\n    checks:\n";
+    let mut arms = String::new();
+    for i in 0..8 {
+        arms.push_str(&format!("        cbz w0,next{i}\n    next{i}:\n"));
+    }
+    let counted =
+        |extra: &str| format!("{prefix}{head}{extra}{arms}        mov w0,#0\n        b done");
+    Entry::parse(&counted("")).unwrap();
+    refused(&counted("        mov w0,#0\n"), "1024 path steps");
+    for bad in [
+        "b entry",
+        "cbz w0,entry\n        ret",
+        "b after\n    before:\n        b after\n    after:\n        b before",
+        "cbnz w0,rare\n        ret\n    rare:\n        cbz w0,rare\n        ret",
+    ] {
+        refused(&format!("{prefix}        {bad}"), "cycle in public entry");
+    }
+    for dead in ["ret", "b island"] {
+        refused(
+            &format!("{prefix}        ret\n    island:\n        {dead}"),
+            "unreachable instruction",
+        );
+    }
+    refused(
+        &format!("{prefix}{head}        cbz w0,done"),
+        "falls through",
+    );
+}
+
+#[test]
+fn earlier_join_needs_the_result_on_both_paths() {
+    let valid = "machine arm64 f abi align 32:
+    clobber x0,x2
+    entry:
+        let answer=mov w2,w0
+        cbz w0,later
+    publish:
+        str answer,[x1]
+        mov w0,#0
+        ret
+    later:
+        b publish";
+    Entry::parse(valid).unwrap();
+    refused(
+        &valid.replace("b publish", "mov x2,#0\n        b publish"),
+        "overwritten register",
+    );
+    refused(
+        &valid.replace(
+            "let answer=mov w2,w0",
+            "cbnz w0,later\n        let answer=mov w2,w0",
+        ),
+        "missing producer",
+    );
+    let bypass = CHOICE
+        .replace("        str answer", "    publish:\n        str answer")
+        .replace("str w0,[x1]\n        ret", "b publish");
+    refused(&bypass, "exit bypasses result");
 }

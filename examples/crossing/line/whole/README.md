@@ -155,8 +155,10 @@ parameter. Every expansion must use each label. A label cannot
 supply a register, an immediate or an indirect destination. A
 plain `b` must end every enclosing helper and supplies no result.
 Conditional branches can continue inside the helper. A taken exit
-leaves every enclosing call. The public forward-only subset admits
-`b`, `cbz` and `cbnz` on its usual operands. The
+leaves every enclosing call. The public subset admits
+`b`, `cbz` and `cbnz` in either direction on its usual operands
+when the [whole graph stays acyclic](../../entry/README.md#writing-a-procedure).
+The separate scalar refinement mode requires forward edges. The
 [public example](../../entry/deposit-inline.lsrm) needs no flags.
 
 Every exit must define all `out` registers and must have read

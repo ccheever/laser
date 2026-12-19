@@ -279,6 +279,55 @@ impl<'a> Body<'a> {
     }
 }
 
+// @ref LLP 0049.017.010.002#physical-order-of-continuations
+// A taken branch is always edge zero, even if it names the next
+// instruction. Result checking needs that distinction at helper exits.
+struct Step {
+    writes: u128,
+    edges: [usize; 2],
+    len: usize,
+}
+
+impl Step {
+    fn successors(&self) -> &[usize] {
+        &self.edges[..self.len]
+    }
+}
+
+// Mirror the Lean walk. A completed suffix costs its full length on
+// every revisit. Only a return to the active path constitutes a cycle.
+fn check_paths(rows: &[expand::Line], graph: &[Step]) -> Result<()> {
+    let mut seen = vec![false; graph.len()];
+    let mut active = vec![false; graph.len()];
+    let mut pending = vec![(0, false)];
+    let mut budget = 1024usize;
+    while let Some((pc, leaving)) = pending.pop() {
+        if leaving {
+            active[pc] = false;
+            continue;
+        }
+        if active[pc] {
+            return Err(rows[pc].error("cycle in public entry"));
+        }
+        budget = budget
+            .checked_sub(1)
+            .ok_or("entry exceeds 1024 path steps")?;
+        seen[pc] = true;
+        active[pc] = true;
+        pending.push((pc, true));
+        for &to in graph[pc].successors().iter().rev() {
+            if to >= graph.len() {
+                return Err(rows[pc].error("entry falls through or branches outside"));
+            }
+            pending.push((to, false));
+        }
+    }
+    if let Some(pc) = seen.iter().position(|&s| !s) {
+        return Err(rows[pc].error("unreachable instruction"));
+    }
+    Ok(())
+}
+
 impl Entry {
     pub fn parse(src: &str) -> Result<Self> {
         Self::parse_in(src, None)
@@ -310,11 +359,6 @@ impl Entry {
             }
             clobber.push(reg);
         }
-        // Forward edges only. At 256 words every displacement fits signed
-        // imm19. Bound expansion at joins before replaying both successors.
-        let mut visits = vec![0usize; n + 1];
-        visits[0] = 1;
-        let mut budget = 1024usize;
         let mut words = Vec::new();
         let mut authored = Vec::new();
         let mut stores = Vec::new();
@@ -368,42 +412,27 @@ impl Entry {
             }
             authored.push(operands);
             words.push(word);
-            let count = visits[pc];
-            if count == 0 {
-                return Err(err("unreachable instruction".into()));
-            }
-            budget = budget
-                .checked_sub(count)
-                .ok_or("entry exceeds 1024 path steps")?;
             // Scalar entries have at most two successors. Store them
             // inline so we need no per-instruction allocation.
             let mut edges = [0; 2];
             let mut len = 0;
             if let Some(Op::Branch(_, to)) = op {
-                if to <= pc {
-                    return Err(err("entry needs a forward branch".into()));
-                }
-                visits[to] += count;
                 edges[len] = to;
                 len += 1;
             }
             if !matches!(op, Some(Op::Ret | Op::Branch(Test::Always, _))) {
-                visits[pc + 1] += count;
                 edges[len] = pc + 1;
                 len += 1;
             }
-            graph.push((u128::from(writes), edges, len));
+            graph.push(Step {
+                writes: writes.into(),
+                edges,
+                len,
+            });
         }
         helpers.finish()?;
-        if visits[n] != 0 {
-            return Err("entry falls through".into());
-        }
-        expand::check_results(
-            rows,
-            graph
-                .iter()
-                .map(|(writes, edges, len)| (*writes, &edges[..*len])),
-        )?;
+        check_paths(rows, &graph)?;
+        expand::check_results(rows, graph.iter().map(|s| (s.writes, s.successors())))?;
         Ok(Self {
             name: name.to_string(),
             align: *align,

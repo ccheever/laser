@@ -1,0 +1,26 @@
+machine arm64 combine abi align 32:
+	clobber x0,x8,x9,x10,x11
+	inline fn require(len:w,absent:label):
+		cbz len,absent
+	entry:
+		cbnz w1,rest
+	empty:
+		mov w11,#17
+		b finish
+	rest:
+		require(len: w4,absent: empty)
+		require(len: w6,absent: empty)
+		ldr w8,[x0]
+		ldr w9,[x3]
+		ldr w10,[x5]
+		mov w11,w8
+		add w11,w11,w2
+		eor x11,x11,x9
+		sub w11,w11,#3
+		and w11,w11,w10
+		str w11,[x5]
+		ldr w11,[x5]
+	finish:
+		str w11,[x7]
+		mov w0,#0
+		ret
