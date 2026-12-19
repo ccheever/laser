@@ -614,6 +614,70 @@ pub fn arena_push_havoc(in x: u32) -> u32
     let _ = std::fs::remove_dir_all(&tmp);
 }
 
+// Keep comment boundaries. Lean accepts e.g. by/- note -/admit.
+fn lean_code<'a>(line: &'a str, depth: &mut usize) -> Vec<&'a str> {
+    let mut parts = Vec::new();
+    let mut start = 0;
+    let mut chars = line.char_indices().peekable();
+    while let Some((i, c)) = chars.next() {
+        match (c, chars.peek().map(|&(_, ch)| ch)) {
+            ('-', Some('-')) if *depth == 0 => {
+                parts.push(&line[start..i]);
+                return parts;
+            }
+            ('/', Some('-')) => {
+                if *depth == 0 {
+                    parts.push(&line[start..i]);
+                }
+                *depth += 1;
+            }
+            ('-', Some('/')) if *depth > 0 => {
+                *depth -= 1;
+                start = i + 2;
+            }
+            _ => continue,
+        }
+        chars.next();
+    }
+    if *depth == 0 {
+        parts.push(&line[start..]);
+    }
+    parts
+}
+
+// EditProduct.lean defines the service predicate admits. Check the tactic
+// as a separate word. Keep the conservative substring check for sorryAx.
+fn contains_admit(parts: &[&str]) -> bool {
+    parts.iter().any(|code| {
+        code.split(|c: char| !c.is_ascii_alphanumeric() && c != '_' && c != '\'')
+            .any(|word| word == "admit")
+    })
+}
+
+#[test]
+fn lean_audit_distinguishes_predicate_names_from_proof_holes() {
+    let mut depth = 0;
+    for line in [
+        "def admits (ms : List Mode) : Prop := -- admit",
+        "/- outer /- inner -/ admit",
+        "admit -/ admits x",
+    ] {
+        assert!(!contains_admit(&lean_code(line, &mut depth)), "{line}");
+    }
+    assert_eq!(depth, 0);
+    for line in [
+        "admit",
+        "by admit",
+        "(by admit)",
+        "admits x := by admit;",
+        "· admit<;> done",
+        "by/- note -/admit",
+        "by admit/- note -/next",
+    ] {
+        assert!(contains_admit(&lean_code(line, &mut depth)), "{line}");
+    }
+}
+
 #[test]
 fn step_50_bigstep_soundness_verifiers_and_trace_replay_4th_arm() {
     let lean_check = find_lean_check_bin()
@@ -638,31 +702,17 @@ fn step_50_bigstep_soundness_verifiers_and_trace_replay_4th_arm() {
         let text = std::fs::read_to_string(p).unwrap();
         let loc = text.lines().count();
         assert!(loc <= 800, "{} has {loc} LOC (exceeds 800-LOC Step 5.0 cap)", p.display());
-        let mut in_block_comment = false;
+        let mut comment_depth = 0;
         for (idx, line) in text.lines().enumerate() {
-            let mut stripped = String::new();
-            let bytes = line.as_bytes();
-            let mut k = 0;
-            while k < bytes.len() {
-                if !in_block_comment && k + 1 < bytes.len() && bytes[k] == b'-' && bytes[k + 1] == b'-' {
-                    break;
-                }
-                if !in_block_comment && k + 1 < bytes.len() && bytes[k] == b'/' && bytes[k + 1] == b'-' {
-                    in_block_comment = true;
-                    k += 2;
-                    continue;
-                }
-                if in_block_comment && k + 1 < bytes.len() && bytes[k] == b'-' && bytes[k + 1] == b'/' {
-                    in_block_comment = false;
-                    k += 2;
-                    continue;
-                }
-                if !in_block_comment {
-                    stripped.push(bytes[k] as char);
-                }
-                k += 1;
-            }
-            for banned in ["sorry", "admit", "native_decide", "@[extern", "@[implemented_by", "axiom ", "unsafe "] {
+            let parts = lean_code(line, &mut comment_depth);
+            assert!(
+                !contains_admit(&parts),
+                "forbidden token `admit` in {}:{}: {line}",
+                p.display(),
+                idx + 1
+            );
+            let stripped = parts.concat();
+            for banned in ["sorry", "native_decide", "@[extern", "@[implemented_by", "axiom ", "unsafe "] {
                 assert!(
                     !stripped.contains(banned),
                     "forbidden token `{banned}` in {}:{}: {line}",
@@ -671,6 +721,7 @@ fn step_50_bigstep_soundness_verifiers_and_trace_replay_4th_arm() {
                 );
             }
         }
+        assert_eq!(comment_depth, 0, "unclosed block comment in {}", p.display());
     }
 
     // @ref LLP 0034.004#single-pass-witness-reading — include the compiled reader's equality proof.
