@@ -10,6 +10,11 @@ def machine(experiment):
     start, old = (proof / "FeedMachine.lean").read_text().split("\nsection SingleWriter\n")
     _, end = old.split("\nend SingleWriter\n")
     loop = (trail / "batch/Pairs.lean").read_text()
+    # @ref LLP 0049.017.011#restoring-room-after-a-pop
+    if experiment == "reopen":
+        shared, _ = loop.split("\ndef batch :=", 1)
+        start = (trail / "reopen/Scalar.lean").read_text().rstrip() + "\n"
+        loop = shared + "\n" + (trail / "reopen/Window.lean").read_text()
     if experiment in ("wide", "step"):
         common, old = loop.split("\nsection Paired\n")
         _, runner = old.split("\nend Paired\n")
@@ -28,9 +33,9 @@ def build(root, tag, name, experiment):
         redirect = (trail / "batch/Redirect.lean").read_text()
         # @ref LLP 0049.017.011#moving-data-across-branches
         library = "MoveCut"
-        if experiment == "batch":
+        if experiment in ("batch", "reopen"):
             library = "BlockReport"
-            moves = (trail / "batch/Reschedule.lean").read_text()
+            moves = (trail / experiment / "Reschedule.lean").read_text()
             redirect = redirect.replace(section(redirect, "ByBranches"), moves)
         body.insert(0, f"import {library}\nimport ElmLoop")
         body.append(redirect.replace("-- Linked positions.", positions))
@@ -85,7 +90,9 @@ if __name__ == "__main__":
         selection(folder, "Early", "early")
         sys.exit(0)
     modules = ["Fragment"]
-    if mode == "batch":
+    if mode == "reopen":
+        modules = []
+    elif mode == "batch":
         modules += ["Route", "Region", "BlockTree", "CompareBlocks", "BlockReport"]
     else:
         modules += ["ForwardReads", "Route", "FlagsLink", "MatchOps", "Routes", "Move", "MoveCut"]

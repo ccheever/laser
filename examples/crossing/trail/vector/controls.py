@@ -26,7 +26,7 @@ def words(data, target):
 # @ref LLP 0049.017.011#replacing-the-writer
 early = sys.argv[1] == "early"
 mode = "batch" if early else sys.argv[1]
-batch = mode in ('batch', 'wide', 'step')
+batch = mode in ('batch', 'wide', 'step', 'reopen')
 kit, root, writer = map(Path, sys.argv[2:])
 site = Path.cwd()
 trail = Path(__file__).resolve().parent.parent
@@ -47,6 +47,10 @@ variants = [
     ("skippedAgain", "_elm_refill", "str w7,[x9],#0", "add x9,x9,#0"),
 ] if batch else [(name, "_elm_fare", old, new) for name, old, new in readers]
 # @ref LLP 0049.017.011#carrying-state-through-blocks
+# @ref LLP 0049.017.011#restoring-room-after-a-pop
+if mode == "reopen":
+    for name, target in (("stuck","_elm_feed"),("stuckAgain","_elm_refill")):
+        variants.append((name, target, "add w11,w11,w6", "add w11,w11,#0"))
 if early:
     variants += [(name, "_elm_fare", old, new) for name, old, new in readers]
 if mode in ("wide", "step"):

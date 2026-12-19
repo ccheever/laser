@@ -5,7 +5,7 @@ set -euo pipefail
 kit=$1
 objects=$2
 mode=$3
-case "$mode" in batch|wide|step) ;; *) exit 2 ;; esac
+case "$mode" in batch|wide|step|reopen) ;; *) exit 2 ;; esac
 scripts="$PWD/open"
 folder="$objects/$mode/loops"
 core="$objects/open/core"
@@ -13,7 +13,11 @@ mkdir "$folder" "$folder/source"
 # @ref LLP 0049.017.011#moving-blocks-between-proved-boundaries
 names=(feed refill)
 tests=(Changed)
-if [[ $mode != batch ]];then tests+=(RouteTests);fi
+if [[ $mode == wide || $mode == step ]];then tests+=(RouteTests);fi
+if [[ $mode == reopen ]];then
+    cp reopen/CheckMotion.lean "$folder"
+    tests+=(CheckMotion)
+fi
 if [[ $mode == step ]];then
     names+=(reordered)
     tests+=(OtherLoop)
@@ -42,6 +46,18 @@ PY
     --proof-input --with-source --with-labels > "$folder/changed.quote"
 python3 -B open/loops.py "$folder" "$mode"
 cd "$folder"
+# @ref LLP 0049.017.011#restoring-room-after-a-pop
+audit=("$core")
+if [[ $mode == reopen ]];then
+    lib="$objects/batch/loops"
+    (cd "$lib"; shasum -a 256 -c compiled)
+    audit+=(--replace-writers "$lib")
+    for m in $(cat "$lib/order");do
+        case "$m" in ElmLoop|FirLoop) continue ;; esac
+        ln "$lib/$m.olean" .
+        echo "$m" >> inherited
+    done
+fi
 export LEAN_PATH=.:$core
 for m in $(cat order);do
     lean -j2 -M2400 -DwarningAsError=true -o "$m.olean" "$m.lean" > "$m.log" 2>&1 ||
@@ -52,7 +68,7 @@ for m in "${tests[@]}";do
         { cat "$m.log";exit 1; }
 done
 grep -Fx "'Different.changedSource' depends on axioms: [propext, Classical.choice, Quot.sound]" Changed.log
-python3 -B "$scripts/audit.py" "$core" $(cat order) "${tests[@]}" > imports
+python3 -B "$scripts/audit.py" "${audit[@]}" $(cat order) "${tests[@]}" > imports
 if grep -Fq 'sorryAx' ./*.log;then exit 1;fi
 standard='[propext, Classical.choice, Quot.sound]'
 writers=(ElmLoop FirLoop)
@@ -77,6 +93,10 @@ if [[ $mode == batch ]];then
     grep -Fx '[]' Selected.log
     grep -Fx "'ArmBlock.Region.transfer' depends on axioms: $standard" Region.log
     grep -Fx "'ArmBlock.Region.certify' depends on axioms: $standard" CompareBlocks.log
+elif [[ $mode == reopen ]];then
+    for fact in reverse duplicate incomplete missing;do
+        grep -Fx "'Motion.$fact' depends on axioms: $standard" CheckMotion.log
+    done
 else
     for fact in transfer redirect;do
         grep -Fx "'ArmBlock.Fragment.$fact' depends on axioms: $standard" MoveCut.log
@@ -90,5 +110,9 @@ done
 for m in "${writers[@]}";do
     grep -Fx "'$m.Trail.Feed.runWriter' depends on axioms: $standard" "$m.log"
 done
+if [[ $mode == reopen ]];then
+    cat inherited order > full
+    mv full order
+fi
 mv ./*.lean ./*.quote source/
 shasum -a 256 ./*.olean order > compiled

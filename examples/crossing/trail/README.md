@@ -661,3 +661,71 @@ statistics and display the proof and placement evidence.
    A local comparison says nothing about whether the executable
    actually calls that reader. The [assessment](../../../llp/0049.017.011-composition-by-contract.rfc.md#moving-data-across-branches)
    explains what is checked and why the earlier reader remains the control.
+
+### Restoring room after a pop
+
+To run the independent author's [two writers](reopen/) after
+`batch`, keep the `batch` directory on the same file system. Run
+
+```sh
+PATH="$t/venv/bin:$PATH" bash vector/replay.sh "$current" "$t" reopen
+python3 -B vector/paired.py reopen data/reopen.jsonl.gz
+gzip -dc data/reopen.txt.gz
+```
+
+The first command builds fresh writer proofs, reuses the other
+compiled modules from `batch` and checks four new programs. The
+second recomputes the recorded statistics. The third prints the
+author's account and checks, the import records, disassembly,
+negative controls and measurements. The author's paths in that
+account are relative to the private kit. See the
+[assessment](../../../llp/0049.017.011-composition-by-contract.rfc.md#restoring-room-after-a-pop)
+for the mapping to this tree.
+
+The `writer` and `paired` rows use the original tasks. Their
+`tight-` counterparts start the second visit with a full
+destination. [Four additional families](reopen/tasks.h) cover
+draining and refilling, repeated cancellation, a bounded random
+walk and alternating pairs of removals and appends. For each
+workload `ratio_same` compares the new writer against `batch` at
+matching addresses. The `renew` column is [policy-matched Rust](reopen/renew.rs).
+`tuned`, `four` and `retained` are the three existing Rust controls.
+`gold` uses the independent assembly entries.
+
+[Eligible](reopen/Eligible.lean) checks which instruction is
+reached under the loop invariant. [Recovery](reopen/Recovery.lean)
+shows why testing results alone can miss a failure to reopen.
+Read the two logs under each placement and register choice.
+These checks apply to the inspected programs. Ordinary builds
+still use the portable implementation.
+
+To compare [pair first](reopen/pairFirst.lsrm) against both
+controls, use absolute paths for `current` and `t`. From this
+directory run the following after the commands above.
+
+```sh
+python3 -B reopen/layout.py "$t" "$t/layout" reopen
+(cd "$t/layout/src/examples/crossing/trail" &&
+    PATH="$t/venv/bin:$PATH" bash vector/replay.sh "$current" "$t/layout" reopen layout)
+python3 -B reopen/layout.py "$t" "$t/revised" batch
+(cd "$t/revised/src/examples/crossing/trail" &&
+    PATH="$t/venv/bin:$PATH" bash vector/replay.sh "$current" "$t/revised" reopen)
+```
+
+The first replay holds `feed` fixed and changes the block order and
+branch direction in `refill`. The second compares both new writers
+directly with `batch`. In each copy, `reopen/refill.lsrm` contains
+the new layout and `batch/` holds the control writers. Both use
+the same `reopen` statistics format. Recompute the recorded results
+and inspect the listings and proof logs with
+
+```sh
+python3 -B vector/paired.py reopen data/reopen-layout.jsonl.gz
+python3 -B vector/paired.py reopen data/reopen-revised.jsonl.gz
+gzip -dc data/reopen-layout.txt.gz
+```
+
+The records keep the order used in each trial. The original
+negative tests named word positions. The replay now obtains the
+entry positions from labels in both layouts. See `CheckMotion.lean`
+in the archive for the earlier versions.

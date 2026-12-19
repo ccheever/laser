@@ -4,6 +4,11 @@
 use super::gale::{fare, Edit, Read};
 use core::slice;
 
+// @ref LLP 0049.017.011#restoring-room-after-a-pop
+#[cfg(compare_reopen)]
+use super::renew::feed;
+
+#[cfg(not(compare_reopen))]
 #[inline(always)]
 fn feed(edges: &[u32], trail: &mut [u32], mut n: usize) -> (usize, usize) {
     let mut i = 0;

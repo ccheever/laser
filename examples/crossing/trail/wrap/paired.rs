@@ -9,6 +9,11 @@ use core::slice;
 mod gale;
 
 // @ref LLP 0049.017.011#replacing-the-writer
+// @ref LLP 0049.017.011#restoring-room-after-a-pop
+#[cfg(compare_reopen)]
+#[path = "../reopen/renew.rs"]
+mod renew;
+
 #[cfg(all(compare_batch, not(compare_step)))]
 #[path = "../batch/matched.rs"]
 mod matched;

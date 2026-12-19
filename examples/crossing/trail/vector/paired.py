@@ -28,8 +28,17 @@ STEP = False
 def schedule():
     for block in range(BLOCKS):
         for i, route in enumerate(ROUTES if block % 2 == 0 else ROUTES[::-1]):
-            for j, mode in enumerate(MODES if (block + i) % 2 == 0 else MODES[::-1]):
-                first = (block + i + j) % 2
+            if experiment == "reopen":
+                # Balance all four mode slots per route and ordered mode
+                # neighbors. Cross which placement leads with route order.
+                modes = [MODES[(k+block+2*i) % 4] for k in (0,1,3,2)]
+            else:
+                modes = MODES if (block + i) % 2 == 0 else MODES[::-1]
+            for j, mode in enumerate(modes):
+                if experiment == "reopen":
+                    first = (block//2 + block//4 + ROUTES.index(route) + MODES.index(mode)) % 2
+                else:
+                    first = (block + i + j) % 2
                 for visit, position in enumerate((first, 1-first, 1-first, first)):
                     yield [block, route, mode, visit, POSITIONS[position]]
 
@@ -84,7 +93,11 @@ def collect(root, dest):
             env = os.environ.copy()
             if WIDE:
                 env["TRAIL_ORDER"] = orders()[2*block + visit//2]
-            csv = subprocess.check_output([program, mode], text=True, env=env)
+            # @ref LLP 0049.017.011#restoring-room-after-a-pop
+            env.pop("TRAIL_RECOVERY", None)
+            if mode.startswith("tight-"):
+                env["TRAIL_RECOVERY"] = "1"
+            csv = subprocess.check_output([program, mode.split("-")[-1]], text=True, env=env)
             print(json.dumps([key, images[route, position], csv]), file=out)
     for (route, position), digest in images.items():
         if identity(root / position / route) != digest:
@@ -99,12 +112,18 @@ def load_data(src):
             block, route, mode, visit, pos = key
             if key != expected or images.setdefault((route, pos), digest) != digest:
                 raise ValueError("unexpected order or image identity")
+            tight = mode.startswith("tight-")
+            if tight != csv.startswith("tight_round,"):
+                raise ValueError("wrong workload family")
+            if tight:
+                csv = csv[len("tight_"):]
             if WIDE:
                 csv = verify_order(csv, 2*block + visit//2)
             run = report.parse(io.StringIO(csv))
             if (mode == "reader") != (run[1] == report.READERS) or "previous" not in run[1]:
                 raise ValueError("missing comparison")
-            if (mode != "reader" and experiment != "vector") != (("step" if STEP else "matched") in run[1]):
+            control = {"step": "step", "reopen": "renew"}.get(experiment, "matched")
+            if (mode != "reader" and experiment != "vector") != (control in run[1]):
                 raise ValueError("wrong Rust control")
             if WIDE != ("retained" in run[1]):
                 raise ValueError("wrong writer width")
@@ -124,6 +143,8 @@ def summarize(src):
     for route in ROUTES:
         for mode in MODES:
             layout, arms, rounds, families = data[route, mode, 0, 0, "front"]
+            if mode.startswith("tight-"):
+                families = ("refill", "retrace", "walk", "cycle")
             print(route, mode, "median ns, then linked/control [95%] at same address, then within image")
             print("position size family linked previous_same ratio_same", *arms[1:])
             for pos, opposite in (POSITIONS, POSITIONS[::-1]):
@@ -152,11 +173,13 @@ def summarize(src):
 
 
 if __name__ == "__main__":
-    if sys.argv[1] in ("vector", "batch", "early", "wide", "step"):
+    if sys.argv[1] in ("vector", "batch", "early", "wide", "step", "reopen"):
         experiment = sys.argv.pop(1)
-        WIDE = experiment in ("wide", "step")
+        WIDE = experiment in ("wide", "step", "reopen")
         STEP = experiment == "step"
-        if experiment in ("batch", "wide", "step"):
+        if experiment == "reopen":
+            MODES = ("writer", "paired", "tight-writer", "tight-paired")
+        elif experiment in ("batch", "wide", "step"):
             MODES = ("writer", "paired")
     if len(sys.argv) == 3:
         collect(Path(sys.argv[1]), Path(sys.argv[2]))

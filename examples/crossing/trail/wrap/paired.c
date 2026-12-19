@@ -52,7 +52,11 @@ enum { COUNT=6 };
 #ifdef COMPARE_BATCH
 extern Settle matched_settle;
 #define OTHER_RUST matched_settle
-#ifdef COMPARE_STEP
+// @ref LLP 0049.017.011#restoring-room-after-a-pop
+#ifdef COMPARE_REOPEN
+#include "../reopen/tasks.h"
+#define OTHER_NAME "renew"
+#elif defined(COMPARE_STEP)
 #define OTHER_NAME "step"
 #else
 #define OTHER_NAME "matched"
@@ -104,12 +108,21 @@ static void trials(Measure *run) {
 #else
     static const U order[COUNT]={0,1,5,2,4,3};
 #endif
+#ifdef COMPARE_REOPEN
+    const char *extra=getenv("TRAIL_RECOVERY");
+    assert(!extra || !strcmp(extra,"1"));
+    if(extra) fputs("tight_",stdout);
+#endif
     puts("round,size,family,reps,linked,portable," CONTROL_NAME ",gold," OTHER_NAME ",tuned" MORE_NAMES);
     for(U turn=0;turn<24;turn++) {
         for(U block=0;block<12;block++) {
             U task=(block+turn)%12;
             U seed=7261+turn*113+task;
+#ifdef COMPARE_REOPEN
+            Task t=(extra?tight_task:prepare)(task/4,task%4,seed,seed%64);
+#else
             Task t=prepare(task/4,task%4,seed,seed%64);
+#endif
 #ifdef COMPARE_BATCH
             // The frozen generator uses the append input for the initial
             // cell too. Start with different contents on every fresh run.

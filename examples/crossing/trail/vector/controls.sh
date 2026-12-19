@@ -15,9 +15,9 @@ fi
 if [[ $experiment == step ]]; then
     cp wide/Controls.lean "$dir"
     cp step/Pop.lean "$dir"
-elif [[ $experiment == early ]]; then
+elif [[ $experiment == early || $experiment == reopen ]]; then
     cp batch/Controls.lean "$dir"
-    cp vector/Controls.lean "$dir/ReaderControls.lean"
+    if [[ $experiment == early ]];then cp vector/Controls.lean "$dir/ReaderControls.lean";fi
 else
     cp "$experiment/Controls.lean" "$dir"
 fi
@@ -74,4 +74,21 @@ if [[ $experiment == wide || $experiment == step ]];then
         grep -Fx "'Difference.$fact' depends on axioms: [propext, Classical.choice, Quot.sound]" Branches.log
     done
     python3 -B "$src/../compose/imports.py" Branches Boundaries
+fi
+# @ref LLP 0049.017.011#restoring-room-after-a-pop
+if [[ $experiment == reopen ]];then
+    cp "$src/../reopen/Recovery.lean" "$src/../reopen/Eligible.lean" .
+    lean -j2 -M2400 -DwarningAsError=true Eligible.lean > Eligible.log 2>&1 ||
+        { cat Eligible.log;exit 1; }
+    grep -Fx "'Eligible.first' depends on axioms: [propext]" Eligible.log
+    for fact in feed refill;do
+        grep -Fx "'Eligible.$fact' depends on axioms: [propext, Classical.choice, Quot.sound]" Eligible.log
+    done
+    python3 -B "$src/../compose/imports.py" Eligible Boundaries
+    lean -j2 -M2400 -DwarningAsError=true Recovery.lean > Recovery.log 2>&1 ||
+        { cat Recovery.log;exit 1; }
+    for fact in feed refill;do
+        grep -Fx "'Recovery.$fact' depends on axioms: [propext, Classical.choice, Quot.sound]" Recovery.log
+    done
+    python3 -B "$src/../compose/imports.py" Recovery Boundaries
 fi

@@ -9,9 +9,14 @@ export LASER_LEAN_CHECK="$kit/laser-lean-check" ELAN_TOOLCHAIN=leanprover/lean4:
 cd "$(dirname "$0")/.."
 # @ref LLP 0049.017.011#replacing-the-writer
 case "${3:-vector}" in
-    vector|batch|early|wide|step) experiment=${3:-vector} ;;
+    vector|batch|early|wide|step|reopen) experiment=${3:-vector} ;;
     *) exit 2 ;;
 esac
+export comparison_mode="$experiment"
+if (( $# > 3 ));then
+    [[ $# == 4 && $experiment == reopen && $4 == layout ]] || exit 2
+    comparison_mode=layout
+fi
 folder="$objects/$experiment"
 mkdir "$folder"
 comparison="$objects/outer/libpaired.a"
@@ -21,10 +26,12 @@ if [[ $experiment == early ]];then
     bash batch/early.sh
 elif [[ $experiment != vector ]];then
     # @ref LLP 0049.017.011#reusing-a-loop-before-linking
+    # @ref LLP 0049.017.011#restoring-room-after-a-pop
     bash batch/loops.sh "$kit" "$objects" "$experiment"
     flags=(--cfg compare_batch)
-    if [[ $experiment == wide || $experiment == step ]]; then
+    if [[ $experiment == wide || $experiment == step || $experiment == reopen ]]; then
         flags+=(--cfg compare_wide)
+        if [[ $experiment == reopen ]];then flags+=(--cfg compare_reopen);fi
         if [[ $experiment == step ]]; then flags+=(--cfg compare_step); fi
         export TRAIL_RETAINED="$folder/retained.rs"
         python3 -B wide/retain.py > "$TRAIL_RETAINED"
@@ -73,7 +80,7 @@ build_position() {
         feed=elm/feed.lsrm
         if [[ $experiment != vector ]];then
             previous="$objects/vector/$placement/$route"
-            if [[ $experiment == early || $experiment == wide || $experiment == step ]];then
+            if [[ $experiment == early || $experiment == wide || $experiment == step || $experiment == reopen ]];then
                 previous="$objects/batch/$placement/$route"
                 feed=batch/feed.lsrm
                 writer=batch/refill.lsrm
@@ -113,6 +120,6 @@ wait "$child" || status=1
 wait "$other" || status=1
 cat "$folder/"{front,back}.log
 if ((status)); then exit 1;fi
-python3 -B vector/positions.py "$experiment" "$folder"
+python3 -B vector/positions.py "$comparison_mode" "$folder"
 python3 -B vector/paired.py "$experiment" "$folder" "$folder/timings.jsonl.gz" > "$folder/report"
 cat "$folder/report"

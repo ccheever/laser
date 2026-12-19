@@ -27,10 +27,16 @@ else:
     # The loop sources are absent. Only the audited objects compiled
     # for these schedules may supply their module names in this link.
     names = sys.argv[2:]
-    if names[0] == "--loops":
+    # @ref LLP 0049.017.011#restoring-room-after-a-pop
+    if names[0] in ("--loops", "--replace-writers"):
+        replace = names[0] == "--replace-writers"
         loops = Path(names[1]).resolve()
         names = names[2:]
         for name in (loops / "order").read_text().split():
+            if replace and name in ("ElmLoop", "FirLoop"):
+                if name not in names:
+                    raise ValueError("missing replacement " + name)
+                continue
             obj = here / (name+".olean")
             if (core / obj.name).exists() or (here / (name+".lean")).exists():
                 raise ValueError("shadowed loop module " + name)

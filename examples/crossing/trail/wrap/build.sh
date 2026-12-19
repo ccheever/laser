@@ -7,6 +7,9 @@ dir=$1
 experiment=${2:-}
 writers=$experiment
 if [[ $experiment == early ]]; then writers=batch; fi
+# @ref LLP 0049.017.011#restoring-room-after-a-pop
+paired=0
+case "$writers" in batch|wide|step|reopen) paired=1 ;; esac
 original="$objects/open/$route"
 writer=switch/feed.lsrm
 second=switch/revisit.lsrm
@@ -19,7 +22,7 @@ feed=elm/feed.lsrm
 reader=elm/fare.lsrm
 first=charge/reg.lsrm
 outer=wrap/settle.lsrm
-if [[ ${2:-} == vector || $writers == batch || ${2:-} == wide || ${2:-} == step ]]; then
+if [[ $experiment == vector || $paired == 1 ]]; then
     # The only edits to the callers are their transitive scratch lists.
     reader=vector/fare.lsrm
     if [[ $experiment == early ]]; then reader=batch/early.lsrm; fi
@@ -29,12 +32,12 @@ if [[ ${2:-} == vector || $writers == batch || ${2:-} == wide || ${2:-} == step 
     outer="$dir/settle.lsrm"
     previous="$objects/outer/$route"
     # @ref LLP 0049.017.011#replacing-the-writer
-    if [[ $writers == batch || $2 == wide || $2 == step ]]; then
+    if ((paired)); then
         previous="$objects/vector/$placement/$route"
         python3 -B batch/scratch.py batch "$previous" "$first" "$second" "$outer"
         feed="$writers/feed.lsrm"
         writer="$writers/refill.lsrm"
-        if [[ $experiment == early ]]; then previous="$objects/batch/$placement/$route"; fi
+        if [[ $experiment == early || $experiment == reopen ]]; then previous="$objects/batch/$placement/$route"; fi
         if [[ $route == x7 ]]; then
             awk '{print} /str x6,/ {print "\t\tmov x7,x6\n\t\tmov w6,#0"; n++}
                 END {exit n!=2}' "$writer" > "$dir/refill.lsrm"
@@ -61,9 +64,9 @@ graph "$outer" > "$dir/plan.json"
 scripts="$PWD/wrap"
 (cd "$dir"; python3 -B "$scripts/listing.py")
 program=("$dir/program.S")
-if [[ ${2:-} == vector || $writers == batch || ${2:-} == wide || ${2:-} == step ]]; then
+if [[ $experiment == vector || $paired == 1 ]]; then
     # Pad only after returns, never inside an inspected entry.
-    python3 -B vector/positions.py "$2" "$previous" "$dir"
+    python3 -B vector/positions.py "${comparison_mode:-$2}" "$previous" "$dir"
     if [[ $placement == front ]]; then
         program+=("$dir/previous.S")
     else
@@ -76,9 +79,10 @@ inputs=(-std=c11 -Wall -Wextra -Werror -I. -I"$base/abi" charge/compare.c -DSWIT
 if [[ $experiment == vector || $experiment == early ]]; then
     inputs+=(-DCOMPARE_VECTOR vector/time.c upper.S)
 fi
-if [[ $writers == batch || ${2:-} == wide || ${2:-} == step ]]; then
+if ((paired)); then
     inputs+=(-DCOMPARE_BATCH)
-    if [[ $2 == wide || $2 == step ]]; then inputs+=(-DCOMPARE_WIDE); fi
+    if [[ $2 == wide || $2 == step || $2 == reopen ]]; then inputs+=(-DCOMPARE_WIDE); fi
+    if [[ $2 == reopen ]]; then inputs+=(-DCOMPARE_REOPEN); fi
     if [[ $2 == step ]]; then inputs+=(-DCOMPARE_STEP); fi
 fi
 clang -O3 "${inputs[@]}" -o "$dir/joint"
@@ -136,9 +140,9 @@ done < "$dir/cases"
     cat Negative.log
 )
 "$dir/joint"
-if [[ ${2:-} == step ]]; then inputs+=(-DCHECK_SPLITS); fi
+if [[ $experiment == step || $experiment == reopen ]]; then inputs+=(-DCHECK_SPLITS); fi
 clang -O1 -fsanitize=address,undefined -fno-sanitize-recover=all "${inputs[@]}" -o "$dir/san"
-if [[ $experiment == step || $experiment == early ]]; then
+if [[ $experiment == step || $experiment == early || $experiment == reopen ]]; then
     graph "$outer" --require-linked-entries "$dir/san" > "$dir/san.json"
     python3 -B - "$dir/linked.json" "$dir/san.json" <<'PY'
 import json, sys
@@ -151,10 +155,16 @@ if len(timed) != 6 or timed != instrumented:
 PY
 fi
 "$dir/san"
-if [[ $writers == batch || ${2:-} == wide || ${2:-} == step ]]; then
+if ((paired)); then
     for mode in writer paired; do
         "$dir/san" "$mode" > "$dir/$mode.san.csv"
         test "$(wc -l < "$dir/$mode.san.csv")" -eq 289
         echo "instrumented driver passed $mode, 288 timed tasks"
+        if [[ $experiment == reopen ]]; then
+            TRAIL_RECOVERY=1 "$dir/san" "$mode" > "$dir/$mode.tight.csv"
+            test "$(wc -l < "$dir/$mode.tight.csv")" -eq 289
+            grep -q '^tight_round,' "$dir/$mode.tight.csv"
+            echo "instrumented driver passed $mode, 288 recovery tasks"
+        fi
     done
 fi

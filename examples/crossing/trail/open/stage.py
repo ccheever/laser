@@ -158,13 +158,13 @@ def leaf(folder, tag, name, machine, channel, experiment=None):
         +prefix+data+suffix)
     parts = {"Facts": trail / "elm/Facts.lean"}
     # @ref LLP 0049.017.011#moving-data-across-branches
-    shared_reader = experiment in ("batch", "early")
+    shared_reader = experiment in ("batch", "early", "reopen")
     if tag == "Elm" and shared_reader:
         parts["Fare"] = trail / "batch/UseReader.lean"
     elif tag == "Elm":
         parts.update({m: proof / (m+".lean") for m in ("FareSource","Fare")})
     # @ref LLP 0049.017.011#reusing-a-loop-before-linking
-    installed = experiment in ("batch", "early", "wide", "step")
+    installed = experiment in ("batch", "early", "wide", "step", "reopen")
     if installed:
         parts["FeedMachine"] = trail / "batch/Install.lean"
     else:
@@ -215,15 +215,15 @@ if __name__ == "__main__":
         core(root)
         client(root)
     elif sys.argv[2] == "Elm":
-        if sys.argv[3:] not in ([], ["vector"], ["batch"], ["early"], ["wide"], ["step"]):
+        if sys.argv[3:] not in ([], ["vector"], ["batch"], ["early"], ["wide"], ["step"], ["reopen"]):
             raise ValueError("unknown reader")
         leaf(root, "Elm", "feed", proof / "FeedMachine.lean", "reg", next(iter(sys.argv[3:]), None))
     elif sys.argv[2] == "Fir":
         route = {"x6": "reg", "x7": "next"}[sys.argv[3]]
-        if sys.argv[4:] not in ([], ["vector"], ["batch"], ["early"], ["wide"], ["step"]):
+        if sys.argv[4:] not in ([], ["vector"], ["batch"], ["early"], ["wide"], ["step"], ["reopen"]):
             raise ValueError("unknown provider")
         mode = next(iter(sys.argv[4:]), None)
-        machine = proof / "FeedMachine.lean" if mode in ("batch", "early", "wide", "step") else trail / "switch/Cached.lean"
+        machine = proof / "FeedMachine.lean" if mode in ("batch", "early", "wide", "step", "reopen") else trail / "switch/Cached.lean"
         leaf(root, "Fir", "refill", machine, route, mode)
     else:
         raise ValueError("unknown binding")
