@@ -22,8 +22,11 @@ fn word(text: &str) -> Result<usize> {
 }
 
 // @ref LLP 0049.017.012.000#four-word-registers-at-the-cut
-fn parts(text: &str, slots: &mut Vec<usize>) -> Result<Vec<usize>> {
-    let regs = if text.starts_with('v') {
+fn parts(text: &str, slots: &mut Vec<usize>, cursor: bool) -> Result<Vec<usize>> {
+    let regs = if cursor && text.starts_with('v') && text.contains(".s[") {
+        let (v, j) = super::quad::element(text)?;
+        vec![super::quad::lanes(v).start + j]
+    } else if text.starts_with('v') {
         super::quad::lanes(super::quad::vector(text)?).collect()
     } else {
         vec![word(text)?]
@@ -89,6 +92,16 @@ fn interval(text: &str) -> Result<(u32, u32)> {
 
 impl Iteration {
     pub(super) fn parse(text: &str, labels: &Labels) -> Result<Self> {
+        Self::read(text, labels, false)
+    }
+
+    // @ref LLP 0049.017.013.006#an-authored-group
+    // Slot 16 denotes the logical index only. It is not a W register.
+    pub(super) fn cursor(text: &str, labels: &Labels) -> Result<Self> {
+        Self::read(text, labels, true)
+    }
+
+    fn read(text: &str, labels: &Labels, cursor: bool) -> Result<Self> {
         let tokens = text.split_whitespace().collect::<Vec<_>>();
         let ["iterate", label, terms @ ..] = tokens.as_slice() else {
             return Err("expected iterate LABEL [range N] index wI remaining wN".into());
@@ -112,7 +125,7 @@ impl Iteration {
             .get(*label)
             .filter(|&&pc| pc != 0)
             .ok_or("iterate needs a label after entry")?;
-        let (index, remaining) = (word(i)?, word(n)?);
+        let (index, remaining) = (if cursor { 16 } else { word(i)? }, word(n)?);
         let mut slots = vec![index, remaining];
         if index == remaining {
             return Err("iterate words overlap".into());
@@ -130,7 +143,7 @@ impl Iteration {
                 let (lhs, rhs) = item
                     .split_once('=')
                     .ok_or("expected register=expression after keep")?;
-                let regs = parts(lhs, &mut slots)?;
+                let regs = parts(lhs, &mut slots, cursor)?;
                 // @ref LLP 0049.017.012.002#independent-edits-under-a-single-loan
                 let (base, values) = if rhs.starts_with('w') {
                     (Some(word(rhs)?), vec![0; regs.len()])
@@ -159,7 +172,7 @@ impl Iteration {
                 }
                 let mut group = Vec::new();
                 for part in r.split("+%") {
-                    group.extend(parts(part.trim(), &mut slots)?);
+                    group.extend(parts(part.trim(), &mut slots, cursor)?);
                 }
                 carries.push((name.to_owned(), group));
             }

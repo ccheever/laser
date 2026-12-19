@@ -37,7 +37,7 @@ fn arranged(s: &str, shape: &str) -> Result<usize> {
     )
 }
 
-fn element(s: &str) -> Result<(usize, usize)> {
+pub(super) fn element(s: &str) -> Result<(usize, usize)> {
     let (v, k) = s.split_once(".s[").ok_or("expected vN.s[lane]")?;
     let index = match k {
         "0]" => 0,

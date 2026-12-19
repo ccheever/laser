@@ -37,7 +37,10 @@ enum Method {
 }
 use Method::*;
 
-#[cfg(value_trial)]
+#[cfg(group_trial)]
+include!("../groups/arms.rs");
+
+#[cfg(all(value_trial, not(group_trial)))]
 include!("../values/arms.rs");
 
 #[cfg(not(value_trial))]
@@ -87,7 +90,7 @@ fn invoke(f: Method, x: &mut [u32], y: &mut [u32], s: u32, m: u32) -> u32 {
 fn pilot(name: &str, modules: &[IrModule], x: &mut [u32], y: &mut [u32], s: u32, m: u32) -> u32 {
     let val = |a: &[u32]| Val::Slice(a.iter().map(|v| Val::Int((*v).into())).collect());
     let mut args = vec![val(x), val(y), Val::Int(s.into())];
-    if matches!(name, "repair" | "ribbon") {
+    if matches!(name, "repair" | "ribbon" | "echo") {
         args.push(Val::Int(m.into()));
     }
     let mut state = PilotState::new_program(&modules[0], modules, 2_000_000);
@@ -110,6 +113,18 @@ fn pilot(name: &str, modules: &[IrModule], x: &mut [u32], y: &mut [u32], s: u32,
 fn oracle(repair: bool, name: &str, x: &mut [u32], y: &mut [u32], s: u32, m: u32) -> u32 {
     if x.len() > y.len() {
         return s;
+    }
+    if name == "echo" {
+        let mut state = s;
+        for (l, r) in x.iter_mut().zip(y) {
+            let (a, b) = (*l as i64, *r as i64);
+            let tap = (state & m) as i64;
+            *l = (a + tap) as u32;
+            *r = (b - tap) as u32;
+            assert_eq!(l.wrapping_add(*r), (a + b) as u32);
+            state = ((state ^ (a - b) as u32) as i64 + a + b) as u32;
+        }
+        return state;
     }
     if name == "ribbon" {
         // Independent three-point stencil over interleaved samples.
@@ -151,7 +166,8 @@ fn check(name: &str, path: &str) {
     assert!(g.diagnostics.is_empty() && !g.modules[0].has_errors());
     let mut z = 301;
     let mut count = 0;
-    for (a, b) in (0..=21)
+    let limit = if cfg!(group_trial) { 64 } else { 21 };
+    for (a, b) in (0..=limit)
         .flat_map(|i| [(i, i), (i, i + 1), (i + 1, i)])
         .chain([(257, 257), (4096, 4100), (4096, 4095)])
     {
@@ -265,9 +281,14 @@ fn balanced(n: usize, rep: usize, id: usize) -> Vec<usize> {
 fn time(rounds: usize, placement: usize) {
     #[cfg(not(value_trial))]
     let (block, names) = (70, ["lift", "repair", "dense", "cluster"]);
-    #[cfg(value_trial)]
+    #[cfg(echo_trial)]
+    let (block, names) = (60, ["unrolled"]);
+    #[cfg(all(group_trial, not(echo_trial)))]
+    let (block, names) = (60, ["lift", "repair", "dense", "cluster", "ribbon", "echo"]);
+    #[cfg(all(value_trial, not(group_trial)))]
     let (block, names) = (20, ["lift", "repair", "dense", "cluster", "ribbon"]);
-    assert_eq!(rounds % block, 0);
+    let calibration = cfg!(group_trial) && rounds == 12;
+    assert!(calibration || rounds % block == 0);
     for rep in 0..=rounds {
         for (kind, name) in names.into_iter().enumerate() {
             let repair = matches!(name, "repair" | "dense" | "cluster");
@@ -281,7 +302,7 @@ fn time(rounds: usize, placement: usize) {
                     (262144 / width).max(1)
                 };
                 let stride = if width == 0 { 22 } else { width };
-                let mut z = 30 + rep as u32;
+                let mut z = (if calibration { 3000 } else { 30 }) + rep as u32;
                 let input = (0..stride * batch)
                     .map(|i| {
                         let a = random(&mut z);
@@ -297,7 +318,10 @@ fn time(rounds: usize, placement: usize) {
                     .map(|_| random(&mut z))
                     .collect::<Vec<_>>();
                 let (mut x, mut y) = (input.clone(), dest.clone());
+                #[cfg(not(group_trial))]
                 let arms = methods(repair, name);
+                #[cfg(group_trial)]
+                let arms = timed(repair, name, width);
                 let mut expected = None;
                 for pos in balanced(
                     arms.len(),
@@ -334,11 +358,15 @@ fn main() {
     let args: Vec<_> = std::env::args().collect();
     if args[1] == "time" {
         time(args[2].parse().unwrap(), args[3].parse().unwrap())
+    } else if cfg!(echo_trial) {
+        check("echo", &args[1]);
     } else {
         check("lift", &args[1]);
         check("repair", &args[2]);
         #[cfg(value_trial)]
         check("ribbon", &args[3]);
+        #[cfg(group_trial)]
+        check("echo", &args[4]);
         #[cfg(not(value_trial))]
         check("thin", &args[3]);
     }

@@ -1,0 +1,71 @@
+machine arm64 echo abi align 64:
+	clobber x0,x1,x2,x4,x7,x8,x9,x10,x11,x12,x13,x14,x15,nzcv
+	observe values
+	group full 3 remaining w1 carry prev=w4,mask=w5
+	group tail 1 remaining w1 carry prev=w4,mask=w5
+	entry:
+		cmp w3,w1
+		b.lo done
+		b full
+	body:
+		ldr w7,[x0]
+		ldr w8,[x2]
+		ldr w9,[x0,#4]
+		ldr w10,[x2,#4]
+		ldr w11,[x0,#8]
+		ldr w12,[x2,#8]
+		sub w13,w7,w8
+		add w14,w7,w8
+		and w15,w4,w5
+		eor w4,w4,w13
+		sub w13,w9,w10
+		add w4,w4,w14
+		add w14,w9,w10
+		add w7,w7,w15
+		sub w8,w8,w15
+		and w15,w4,w5
+		eor w4,w4,w13
+		sub w13,w11,w12
+		add w4,w4,w14
+		add w14,w11,w12
+		str w7,[x0]
+		str w8,[x2]
+		add w9,w9,w15
+		sub w10,w10,w15
+		and w15,w4,w5
+		eor w4,w4,w13
+		str w9,[x0,#4]
+		str w10,[x2,#4]
+		add w4,w4,w14
+		add w11,w11,w15
+		sub w12,w12,w15
+		str w11,[x0,#8]
+		str w12,[x2,#8]
+		add x0,x0,#12
+		add x2,x2,#12
+		sub w1,w1,#3
+	full:
+		cmp w1,#3
+		b.hs body
+		b tail
+	one:
+		ldr w7,[x0]
+		ldr w8,[x2]
+		and w15,w4,w5
+		sub w13,w7,w8
+		add w14,w7,w8
+		eor w4,w4,w13
+		add w7,w7,w15
+		sub w8,w8,w15
+		add w4,w4,w14
+		str w7,[x0]
+		str w8,[x2]
+		add x0,x0,#4
+		add x2,x2,#4
+		sub w1,w1,#1
+	tail:
+		cbnz w1,one
+	done:
+		str w4,[x6]
+		mov w0,#0
+		ret

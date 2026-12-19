@@ -143,3 +143,7 @@ duplicate measurements. For Ribbon show a separate sensitivity check
 with medians over 20 consecutive rounds in addition to four-round blocks.
 Analyze the two placements separately. This
 is a small compiler experiment with no shipping equivalent.
+
+For schedules that consume multiple pairs at once, see
+[grouped visits](../groups/README.md). Their advancing addresses
+require representable end pointers and a distinct export namespace.

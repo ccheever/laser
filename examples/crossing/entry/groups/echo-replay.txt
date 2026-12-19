@@ -1,0 +1,28 @@
+compiler BLAKE3 06ea26fdef81140b45538c7cde4c4e0fe7258d0dac36cccdf465834c488071c6
+group-echo 60 5 4.74
+axioms checked echo
+echo0 BLAKE3 1a471ac16546d5be81a949c53a71f5a8b16ab4f5134258d10e460d79da987b09
+echo0group-echo 60 5 5.643
+echo 0x100380a00 calls {}
+fast_echo 80 bytes vector False frame -
+scalar_echo 80 bytes vector False frame -
+rust_three 304 bytes vector False frame -
+rust_four 400 bytes vector False frame -
+rust_six 448 bytes vector False frame -
+rust_eight 784 bytes vector False frame -
+echo 1584 cases
+
+echo1 BLAKE3 d49b97889aef2b3e002b700b65fa169a5422f50ad926ee0af7e7144a8f56ac97
+echo1group-echo 60 5 4.936
+echo 0x10037fa80 calls {}
+fast_echo 80 bytes vector False frame -
+scalar_echo 80 bytes vector False frame -
+rust_three 304 bytes vector False frame -
+rust_four 400 bytes vector False frame -
+rust_six 448 bytes vector False frame -
+rust_eight 784 bytes vector False frame -
+echo 1584 cases
+
+calibrated
+timed 0
+timed 1

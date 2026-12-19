@@ -151,11 +151,11 @@ pub(super) fn build(
     // @ref LLP 0049.017.013.004#the-visit-contract
     use laser_pilot::region::entry::local;
     // @ref LLP 0049.017.013.005#revision-for-selection
-    let (entry, procedures) = if values || local::requested(&text) {
-        let (entry, procedures) = local::parse_selection(&text, values)?;
-        (entry, Some(procedures))
+    let (entry, procedures, group) = if values || local::requested(&text) {
+        let (entry, procedures, width) = local::parse_selection(&text, values)?;
+        (entry, Some(procedures), width)
     } else {
-        (Entry::parse_for_export(&text, m)?, None)
+        (Entry::parse_for_export(&text, m)?, None, None)
     };
     // @ref LLP 0049.017.012.002#revision-for-range-selection
     let requested = entry
@@ -169,7 +169,7 @@ pub(super) fn build(
         return Err("commute requires a counted edit".into());
     }
     let program = match &procedures {
-        Some(procs) => source::local::program(v, &entry, procs, values)?,
+        Some(procs) => source::local::program(v, &entry, procs, values, group)?,
         None => source::program(v, &entry)?,
     };
     let name = &entry.name;
@@ -179,13 +179,20 @@ pub(super) fn build(
     // @ref LLP 0049.017.013.005#revision-for-selection
     // Reserve a namespace on the complete symbol: neither a custom
     // strict prefix nor the prefix/name boundary may recreate it.
+    // @ref LLP 0049.017.013.006#review-revision — representable end cursors.
+    const GROUP_SCOPE: &str = "laser_k_groups__";
     const VALUE_SCOPE: &str = "laser_k_values__";
     let scoped;
     let prefix = if values {
         if !is_valid_symbol_prefix(prefix) {
             return Err("invalid entry symbol prefix".into());
         }
-        scoped = format!("{VALUE_SCOPE}{prefix}");
+        let scope = if group.is_some() {
+            GROUP_SCOPE
+        } else {
+            VALUE_SCOPE
+        };
+        scoped = format!("{scope}{prefix}");
         scoped.as_str()
     } else if let Some((view, number)) = &entry.commute {
         if !is_valid_symbol_prefix(prefix) {
@@ -197,6 +204,9 @@ pub(super) fn build(
         prefix
     };
     let symbol = format!("_{prefix}{name}");
+    if group.is_none() && symbol[1..].starts_with(GROUP_SCOPE) {
+        return Err("reserved group observation namespace".into());
+    }
     if !values && symbol[1..].starts_with(VALUE_SCOPE) {
         return Err("reserved value observation namespace".into());
     }
@@ -214,7 +224,9 @@ pub(super) fn build(
     // continue using the original control-splitting decision rule.
     let multi = source::uses_ranges(m, &entry);
     let (model, kind, common, check) = if !entry.iterations.is_empty() {
-        let model = if values {
+        let model = if group.is_some() {
+            "grouped-u32-values"
+        } else if values {
             "paired-u32-values"
         } else if procedures.is_some() {
             "local-call-u32-trace"
@@ -227,7 +239,9 @@ pub(super) fn build(
         };
         (
             model,
-            if procedures.is_some() {
+            if group.is_some() {
+                "Batch.Item"
+            } else if procedures.is_some() {
                 "Local.Op"
             } else {
                 "Code"
@@ -245,7 +259,9 @@ pub(super) fn build(
                 include_str!("entry/iterate.lean"),
                 include_str!("entry/group.lean")
             ),
-            if values {
+            if group.is_some() {
+                include_str!("entry/groupcheck.lean.in")
+            } else if values {
                 include_str!("entry/valuecheck.lean.in")
             } else if procedures.is_some() {
                 include_str!("entry/localcheck.lean.in")
@@ -300,7 +316,15 @@ pub(super) fn build(
     } else {
         ""
     };
-    let exchange = if values {
+    let exchange = if group.is_some() {
+        concat!(
+            include_str!("entry/value.lean"),
+            include_str!("entry/batch.lean"),
+            include_str!("entry/phase.lean"),
+            include_str!("entry/cursors.lean"),
+            include_str!("entry/groupwalk.lean")
+        )
+    } else if values {
         include_str!("entry/value.lean")
     } else if requested.is_some() {
         include_str!("entry/commute.lean")
@@ -362,11 +386,22 @@ pub(super) fn build(
         } else {
             16
         };
+        let cursor = if let Some(size) = group {
+            stats = format!(r#""group_pairs":{size},"tail_pairs":1,"#);
+            " Require representable one-past cursors, a disjoint aligned stack, exclusive edits, and a separate aligned writable u32 output even on a miss."
+        } else {
+            ""
+        };
+        let ends = if group.is_some() {
+            r#","representable_view_ends","disjoint_aligned_stack","aligned_writable_output""#
+        } else {
+            ""
+        };
         contract = format!(
-            "/* Value observation for the whole entry. May access skipped cells.\n * Supply aligned initialized live ordinary views with u32 lengths,\n * no overlap involving edits, no observers, concurrent modifications or faults,\n * a separate output and {frame} private stack bytes. */\n"
+            "/* Value observation for the whole entry. May access skipped cells.\n * Supply aligned initialized live ordinary views with u32 lengths,\n * no overlap involving edits, no observers, concurrent modifications or faults,\n * a separate output and {frame} private stack bytes.{cursor} */\n"
         );
         scope = format!(
-            r#""observation":"values","private_frame_bytes":{frame},"requires":["initialized_stable_views","exclusive_edits","no_edit_overlap","separate_output","no_observers_or_faults","aligned_nonwrapping_spans"],"#
+            r#""observation":"values","private_frame_bytes":{frame},"requires":["initialized_stable_views","exclusive_edits","no_edit_overlap","separate_output","no_observers_or_faults","aligned_nonwrapping_spans"{ends}],"#
         );
     } else if procedures.is_some() {
         contract.push_str("/* Local procedures with u32 extents. Supply initialized live views,\n * no overlap involving edits, a separate live output, and the usual\n * aligned private stack. This entry saves FP and LR in 16 bytes. */\n");

@@ -1,0 +1,55 @@
+machine arm64 lift abi align 64:
+	clobber x0,x1,x2,x4,x6,x7,x8,x9,x10,x11,x12,x13,x14,x15,nzcv
+	observe values
+	group full 3 remaining w1 carry total=w4
+	group tail 1 remaining w1 carry total=w4
+	entry:
+		cmp w3,w1
+		b.lo done
+		b full
+	body:
+		ldr w6,[x0]
+		ldr w7,[x2]
+		ldr w8,[x0,#4]
+		ldr w9,[x2,#4]
+		ldr w10,[x0,#8]
+		ldr w11,[x2,#8]
+		add w12,w6,w7
+		sub w13,w6,w7
+		add w14,w8,w9
+		sub w15,w8,w9
+		add w6,w10,w11
+		sub w7,w10,w11
+		str w12,[x0]
+		str w13,[x2]
+		str w14,[x0,#4]
+		str w15,[x2,#4]
+		str w6,[x0,#8]
+		str w7,[x2,#8]
+		sub w4,w4,w13
+		add x0,x0,#12
+		sub w4,w4,w15
+		add x2,x2,#12
+		sub w4,w4,w7
+		sub w1,w1,#3
+	full:
+		cmp w1,#3
+		b.hs body
+		b tail
+	one:
+		ldr w6,[x0]
+		ldr w7,[x2]
+		sub w8,w6,w7
+		add w9,w6,w7
+		str w9,[x0]
+		str w8,[x2]
+		sub w4,w4,w8
+		add x0,x0,#4
+		add x2,x2,#4
+		sub w1,w1,#1
+	tail:
+		cbnz w1,one
+	done:
+		str w4,[x5]
+		mov w0,#0
+		ret

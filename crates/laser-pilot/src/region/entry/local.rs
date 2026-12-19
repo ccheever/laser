@@ -3,6 +3,8 @@
 //! No assembler relocations. The separate decoder resolves each BL.
 use super::{Body, Entry, Result, Width, decision, identifier, instruction, iterate, register};
 
+mod group;
+
 pub struct Procedure {
     pub name: String,
     pub pc: usize,
@@ -46,21 +48,25 @@ fn convention(text: &str) -> Result<Procedure> {
 }
 
 pub fn requested(src: &str) -> bool {
-    src.lines()
-        .any(|s| s.trim_start().starts_with("proc ") || s.trim_start().starts_with("observe "))
+    src.lines().any(|s| {
+        s.trim_start().starts_with("proc ")
+            || s.trim_start().starts_with("observe ")
+            || s.trim_start().starts_with("group ")
+    })
 }
 
 pub fn parse(src: &str) -> Result<(Entry, Vec<Procedure>)> {
-    parse_selection(src, false)
+    parse_selection(src, false).map(|(e, p, _)| (e, p))
 }
 
 // @ref LLP 0049.017.013.005#revision-for-selection
-pub fn parse_selection(src: &str, values: bool) -> Result<(Entry, Vec<Procedure>)> {
+pub fn parse_selection(src: &str, values: bool) -> Result<(Entry, Vec<Procedure>, Option<usize>)> {
     if src.len() > 262144 {
         return Err("entry source exceeds 256 KiB".into());
     }
     let mut procs = Vec::<Procedure>::new();
     let mut main = String::new();
+    let mut groups = Vec::new();
     let mut in_body = false;
     let mut observed = false;
     let mut saw_cut = false;
@@ -72,6 +78,14 @@ pub fn parse_selection(src: &str, values: bool) -> Result<(Entry, Vec<Procedure>
                 return Err("observe values must appear once before iterate".into());
             }
             observed = true;
+        } else if let Some(binding) = text.strip_prefix("group ") {
+            if !values || !observed || saw_cut || in_body || !procs.is_empty() || groups.len() >= 2
+            {
+                return Err(
+                    "expected full and tail group declarations after observe values".into(),
+                );
+            }
+            groups.push(binding);
         } else if let Some(binding) = text.strip_prefix("proc ") {
             let p = convention(binding).map_err(|e| format!("machine line {}: {e}", i + 1))?;
             if in_body || procs.len() == 8 || procs.iter().any(|q| q.name == p.name) {
@@ -89,17 +103,20 @@ pub fn parse_selection(src: &str, values: bool) -> Result<(Entry, Vec<Procedure>
     if observed != values {
         return Err("observe values and --observe-values must agree".into());
     }
-    let body = Body::parse(&main, false)?;
-    let [cut] = body.iterations.as_slice() else {
-        return Err("local calls need one iteration header".into());
-    };
+    let mut body = Body::parse(&main, false)?;
+    let size = group::headers(&mut body, &groups)?;
+    let cut = body
+        .iterations
+        .first()
+        .ok_or("local calls need one iteration header")?;
     if (!values && procs.is_empty())
         || body.commute.is_some()
         || body.rows.len() > 256
-        || !cut.keep.is_empty()
-        || cut.range.is_some()
-        || cut.interval.is_some()
-        || cut.carries.iter().any(|(_, rs)| rs.len() != 1)
+        || size.is_none()
+            && (!cut.keep.is_empty()
+                || cut.range.is_some()
+                || cut.interval.is_some()
+                || cut.carries.iter().any(|(_, rs)| rs.len() != 1))
     {
         return Err("local calls require scalar carries and at most 256 words".into());
     }
@@ -107,6 +124,8 @@ pub fn parse_selection(src: &str, values: bool) -> Result<(Entry, Vec<Procedure>
     for field in body.declared.split(',').map(str::trim) {
         let r = if field == "nzcv" {
             decision::NZCV
+        } else if size.is_some() && field.starts_with('v') {
+            32 + super::quad::vector(field)?
         } else {
             let (r, Width::X) = register(field)? else {
                 return Err("expected X clobber".into());
@@ -139,6 +158,13 @@ pub fn parse_selection(src: &str, values: bool) -> Result<(Entry, Vec<Procedure>
             return Err(line.error("inline frames unavailable inside local-call entries"));
         }
         let row = line.text.as_str();
+        if size.is_some()
+            && let Some((bits, op)) = group::vector(row).map_err(|e| line.error(&e))?
+        {
+            words.push(bits);
+            operands.push(op);
+            continue;
+        }
         let (word, op) = match row {
             "stp x29,x30,[sp,#-16]!" => (0xa9bf7bfd, ".push".into()),
             "mov x29,sp" => (0x910003fd, ".frame".into()),
@@ -173,14 +199,19 @@ pub fn parse_selection(src: &str, values: bool) -> Result<(Entry, Vec<Procedure>
             }
         };
         words.push(word);
-        operands.push(
-            if op.starts_with(".basic ") || op.starts_with(".bound ") || op.starts_with(".indexed ")
-            {
-                format!(".arm ({op})")
-            } else {
-                op
-            },
-        );
+        let item = if op.starts_with(".basic ")
+            || op.starts_with(".bound ")
+            || op.starts_with(".indexed ")
+        {
+            format!(".arm ({op})")
+        } else {
+            op
+        };
+        operands.push(if size.is_some() {
+            format!(".plain ({item})")
+        } else {
+            item
+        });
     }
     Ok((
         Entry {
@@ -197,5 +228,6 @@ pub fn parse_selection(src: &str, values: bool) -> Result<(Entry, Vec<Procedure>
             stores: Vec::new(),
         },
         procs,
+        size,
     ))
 }

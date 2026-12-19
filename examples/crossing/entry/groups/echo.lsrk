@@ -1,0 +1,21 @@
+fn feedback(prior,side,pair:u32)->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	return (prior^side)+%pair
+
+@export_abi
+pub fn echo(edit left:Slice[u32],edit right:Slice[u32],seed:u32,mask:u32)->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if left.len>right.len: return seed
+	var prev=seed
+	for i in 0..<left.len:
+		let a=left[i]
+		let b=right[i]
+		let side=a-%b
+		let pair=a+%b
+		let tap=prev&mask
+		left[i]=a+%tap
+		right[i]=b-%tap
+		prev=feedback(prior:prev,side:side,pair:pair)
+	return prev

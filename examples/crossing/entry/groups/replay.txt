@@ -1,0 +1,145 @@
+2026-12-19 Darwin Arm64 grouped builds, three parallel workers
+Library, words, approved sites and build wall seconds, before standalone Lean replay
+compiler BLAKE3 06ea26fdef81140b45538c7cde4c4e0fe7258d0dac36cccdf465834c488071c6
+rustc 1.97.0 (2d8144b78 2026-07-07)
+binary: rustc
+commit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3
+commit-date: 2026-07-07
+host: aarch64-apple-darwin
+release: 1.97.0
+LLVM version: 22.1.6
+ Apple M5 Ultra
+
+group-three 44 8 6.075
+group-mixed 49 8 6.114
+group-lift 39 8 6.348
+axioms checked three
+axioms checked mixed
+axioms checked lift
+group-ribbon 51 6 6.232
+group-repair 47 4 6.591
+group-four 41 6 6.077
+axioms checked ribbon
+axioms checked four
+axioms checked repair
+values-lift 17 8 4.847
+group-echo 60 5 6.164
+group-sixteen 75 6 6.576
+axioms checked lift
+axioms checked echo
+axioms checked sixteen
+values-select 19 4 4.991
+values-branch 17 4 4.989
+values-contribution 19 4 5.269
+axioms checked select
+axioms checked branch
+axioms checked contribution
+values-ribbon 19 6 5.135
+strict 27 8 4.856
+axioms checked ribbon
+axioms checked lift
+checked 14
+
+LLVM disassembly, bytes, SIMD and stack use
+client0 BLAKE3 428d0a083c3c3158e8bc3c0277bd857bd69aac381e977fc5ac95917d982e1055
+fast_lift 408 vector True frame -
+ordered_lift 396 vector True frame -
+scalar_lift 312 vector False frame -
+tuned_lift 420 vector True frame -
+fast_repair 408 vector False frame -
+scalar_repair 408 vector False frame -
+select_repair 468 vector True frame -
+simple_repair 348 vector False frame -
+tuned_repair 436 vector True frame -
+fast_ribbon 260 vector True frame -
+scalar_ribbon 80 vector False frame -
+tuned_ribbon 436 vector True frame -
+fast_echo 80 vector False frame -
+scalar_echo 80 vector False frame -
+client1 BLAKE3 de99b372f4f42c7be05e895ab433dcf7d50ae4b84d93225fc2a6f81d61ba6a95
+fast_lift 408 vector True frame -
+ordered_lift 396 vector True frame -
+scalar_lift 312 vector False frame -
+tuned_lift 420 vector True frame -
+fast_repair 408 vector False frame -
+scalar_repair 408 vector False frame -
+select_repair 468 vector True frame -
+simple_repair 348 vector False frame -
+tuned_repair 436 vector True frame -
+fast_ribbon 260 vector True frame -
+scalar_ribbon 80 vector False frame -
+tuned_ribbon 436 vector True frame -
+fast_echo 80 vector False frame -
+scalar_echo 80 vector False frame -
+
+Per image rebuilds, selection, whole-buffer checks and refusal probes
+client0group-three 44 8 7.32
+three 0x100381980 calls {}
+client0group-mixed 49 8 7.414
+mixed 0x100381a40 calls {12: '0x100381afc'}
+client0group-lift 39 8 7.681
+lift 0x1003818c0 calls {}
+client0group-ribbon 51 6 6.632
+ribbon 0x100381c00 calls {}
+client0group-four 41 6 6.505
+four 0x100381d00 calls {}
+client0group-repair 47 4 6.949
+repair 0x100381b40 calls {}
+client0values-lift 17 8 5.513
+lift 0x100381640 calls {}
+client0group-echo 60 5 7.072
+echo 0x100381f00 calls {}
+client0group-sixteen 75 6 7.513
+sixteen 0x100381dc0 calls {}
+client0values-select 19 4 5.292
+select 0x1003816c0 calls {}
+client0values-branch 17 4 5.098
+branch 0x100381740 calls {}
+client0values-contribution 19 4 5.226
+contribution 0x1003817c0 calls {}
+client0values-ribbon 19 6 5.084
+ribbon 0x100381840 calls {}
+client0strict 27 8 4.798
+lift 0x1003815c0 calls {8: '0x10038161c', 10: '0x100381624', 14: '0x10038161c'}
+five linked changes refused
+lift 1584 cases
+repair 1584 cases
+ribbon 1584 cases
+echo 1584 cases
+
+8 changed group intervals refused
+client1group-mixed 49 8 6.382
+mixed 0x100380180 calls {12: '0x10038023c'}
+client1group-three 44 8 6.433
+three 0x100380280 calls {}
+client1group-lift 39 8 6.675
+lift 0x100380340 calls {}
+client1group-ribbon 51 6 6.534
+ribbon 0x10037ffc0 calls {}
+client1group-four 41 6 6.316
+four 0x10037ff00 calls {}
+client1group-repair 47 4 6.847
+repair 0x1003800c0 calls {}
+client1values-lift 17 8 5.054
+lift 0x100380600 calls {}
+client1group-echo 60 5 6.442
+echo 0x10037fcc0 calls {}
+client1group-sixteen 75 6 6.74
+sixteen 0x10037fdc0 calls {}
+client1values-select 19 4 5.042
+select 0x100380580 calls {}
+client1values-branch 17 4 5.056
+branch 0x100380500 calls {}
+client1values-contribution 19 4 4.996
+contribution 0x100380480 calls {}
+client1values-ribbon 19 6 4.975
+ribbon 0x100380400 calls {}
+client1strict 27 8 4.823
+lift 0x100380680 calls {8: '0x1003806dc', 10: '0x1003806e4', 14: '0x1003806dc'}
+five linked changes refused
+lift 1584 cases
+repair 1584 cases
+ribbon 1584 cases
+echo 1584 cases
+
+8 changed group intervals refused

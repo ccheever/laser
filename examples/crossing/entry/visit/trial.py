@@ -53,12 +53,12 @@ def select(key, dest, image=None, refuse=None):
     return build(key, name, prefix, calls, returns, src, code, dest, image, refuse)
 
 
-def build(key, name, prefix, calls, returns, src, code, dest, image, refuse, values=False):
+def build(key, name, prefix, calls, returns, src, code, dest, image, refuse, values=False, group=None):
     cmd = [compiler, "build", src, "--release", "--prove-asm", "--machine-entry", code,
            "--symbol-prefix", prefix, "--emit-abi", dest, "--static-lib", dest/"lib.a", "--json"]
     if values:
         cmd += ["--observe-values"]
-        prefix = "laser_k_values__"+prefix
+        prefix = ("laser_k_groups__" if group else "laser_k_values__")+prefix
     if image:
         cmd += ["--require-linked-entries", image]
     start = monotonic()
@@ -70,9 +70,14 @@ def build(key, name, prefix, calls, returns, src, code, dest, image, refuse, val
     require(row == json.loads((dest/"selection.json").read_text()), "report")
     require(row["function"] == name+"."+name and row["symbol"] == "_"+prefix+name, "identity")
     if values:
-        require(row["model"] == "paired-u32-values" and row["observation"] == "values", "scope")
-        require(set(row["requires"]) == {"initialized_stable_views","exclusive_edits","no_edit_overlap",
-            "separate_output","no_observers_or_faults","aligned_nonwrapping_spans"}, "host")
+        model = "grouped-u32-values" if group else "paired-u32-values"
+        require(row["model"] == model and row["observation"] == "values", "scope")
+        required = {"initialized_stable_views","exclusive_edits","no_edit_overlap",
+            "separate_output","no_observers_or_faults","aligned_nonwrapping_spans"}
+        if group:
+            required.update(["representable_view_ends","disjoint_aligned_stack","aligned_writable_output"])
+            require(row["group_pairs"] == group and row["tail_pairs"] == 1, "width")
+        require(set(row["requires"]) == required, "host")
         for ext in [".h",".rs"]:
             binding = (dest/(name+ext)).read_text()
             require(prefix+name in binding and "May access skipped cells" in binding, "binding")

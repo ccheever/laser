@@ -34,6 +34,7 @@ pub(in super::super) fn program(
     entry: &Entry,
     procs: &[Procedure],
     values: bool,
+    group: Option<usize>,
 ) -> Result<String> {
     let m = v.module();
     let mask = v.mask();
@@ -183,18 +184,19 @@ pub(in super::super) fn program(
         };
         visible.push(*dst);
     }
-    let (cut, _) = points(
-        f,
-        &visible,
-        &[&entry.iterations[0]],
-        &[0, 2],
-        4 + scalars.len(),
-        true,
-    )?;
+    let cuts = entry.iterations.iter().collect::<Vec<_>>();
+    let (cut, points) = points(f, &visible, &cuts, &[0, 2], 4 + scalars.len(), true)?;
+    let batch = match group {
+        Some(size) => format!(
+            "def groupSize : Nat := {size}\ndef tailCut : Cut := ({} : Cut × Nat × Nat).1\n",
+            points[1]
+        ),
+        None => String::new(),
+    };
     let bindings = stmts(setup, &mut remaining, None)?;
     let visit = script(body, &mut remaining, Some(iv.0), true)?;
     Ok(format!(
-        "def params : List Param := [{}]\ndef defs : List Definition := [{}]\ndef procs : List Convention := [{}]\ndef cut : Cut := {cut}\ndef program : Loop := ⟨{}, {bindings}, {}, {visit}, {}⟩\n",
+        "def params : List Param := [{}]\ndef defs : List Definition := [{}]\ndef procs : List Convention := [{}]\ndef cut : Cut := {cut}\n{batch}def program : Loop := ⟨{}, {bindings}, {}, {visit}, {}⟩\n",
         params.join(", "),
         defs.join(", "),
         conventions.join(", "),

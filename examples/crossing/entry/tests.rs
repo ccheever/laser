@@ -1093,3 +1093,6 @@ mod visit_tests;
 
 #[path = "values/tests.rs"]
 mod value_tests;
+
+#[path = "groups/tests.rs"]
+mod group_schedule_tests;
