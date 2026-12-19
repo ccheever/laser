@@ -132,15 +132,22 @@ fn encoded_width(wire:u8)->u32:
     return path
 
 
-def opcode_window(source, work, variant):
+def opcode_window(source, work, variant, import_offset=False):
     # @ref LLP 0043.043.000#ibex3-trial — same table, offset and consumers.
     code = source.read_text()
     read = "TABLE.read_u16_le(as_u32(wire)<<1)"
     if code.count(read) != 3 or code.count(read + "&15") != 2:
         raise ValueError("expected the instruction, count and PC walks")
     code = code.replace(read + "&15", "opcode_width(wire)").replace(read, "opcode_word(wire)")
-    address = (HERE / "address.lsrk").read_text()
-    code += "\n" + address.replace("pub fn offset", "fn offset").replace("facets no_gc", "facets no_gc, fuel")
+    # @ref LLP 0049.015.001#inline-trial — vary the producer independently.
+    address = HERE / "address.lsrk"
+    if import_offset:
+        shutil.copy(address, work)
+        code = 'from "address.lsrk" import offset\n' + code
+        off = "offset(wire:)"
+    else:
+        code += "\n" + address.read_text().replace("pub fn offset", "fn offset").replace("facets no_gc", "facets no_gc, fuel")
+        off = "offset(wire)"
     if variant == "borrowed":
         code += """
 fn descriptor(table:Slice[u8], off:u32)->Slice[u8] from table:
@@ -151,16 +158,15 @@ fn descriptor(table:Slice[u8], off:u32)->Slice[u8] from table:
   ensures result.len==2
   return table.tail(off).take(2)
 """
-        row = "descriptor(TABLE,offset(wire))"
-        certify = "no_alloc, bounds_eliminated"
+        row = f"descriptor(TABLE,{off})"
     else:
-        row = "TABLE.tail(offset(wire)).take(2)"
-        certify = "no_alloc"  # Measure residual guards on the inline control.
+        row = f"TABLE.tail({off}).take(2)"
+    # @ref LLP 0049.015.001#independent-bounds — demand both proofs in both forms.
     for name, result in (("word", "row.read_u16_le(0)"), ("width", "as_u32(row[0])&15")):
         code += f"""
 fn opcode_{name}(wire:u8)->u32:
   facets no_gc, fuel
-  certify {certify}
+  certify no_alloc, bounds_eliminated
   let row={row}
   return {result}
 """
@@ -179,7 +185,7 @@ def run(args, work):
     if args.split_width:
         source = split_width(source, work)
     if args.window:
-        source = opcode_window(source, work, args.window)
+        source = opcode_window(source, work, args.window, args.import_offset)
     subprocess.run([laser, "test", source], check=True)
     if args.placement:
         import placement
@@ -288,7 +294,11 @@ if __name__ == "__main__":
     selection.add_argument("--placement", action="store_true")
     selection.add_argument("--split-width", action="store_true")
     selection.add_argument("--window", choices=["borrowed", "local"])
+    parser.add_argument("--import-offset", action="store_true", help="use a sibling offset provider with either --window form")
     parser.add_argument("--forced", action="store_true")
     parser.add_argument("--bench", action="store_true")
+    args = parser.parse_args()
+    if args.import_offset and not args.window:
+        parser.error("--import-offset requires --window")
     with tempfile.TemporaryDirectory(prefix="ibex-decode-") as work:
-        run(parser.parse_args(), Path(work))
+        run(args, Path(work))

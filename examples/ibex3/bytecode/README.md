@@ -48,7 +48,10 @@ Run `compare.py ../ibex3 --window borrowed` for a private K helper
 that returns two bytes of the opcode table. The instruction reader
 uses the whole word and the boundary readers use the low nibble.
 Use `--window local` for the same readers with a window at each site.
-Both accept `--forced` and `--bench`. The default decoder stays
+Add `--import-offset` to either form to move the offset calculation
+into [a sibling module](address.lsrk). Both readers demand verified
+bounds in all four combinations. See the [extent trial](../../../llp/0049.015.001-reusing-extents.rfc.md#inline-trial).
+All forms accept `--forced` and `--bench`. The default decoder stays
 unchanged. See the [borrowed view trial](../../../llp/0043.043.000-rooted-results.rfc.md#ibex3-trial)
 for the ownership tests, residual guards and linked comparison.
 

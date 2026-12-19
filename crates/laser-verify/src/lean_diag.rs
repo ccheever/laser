@@ -181,8 +181,8 @@ pub(crate) fn format_lin_ineq(
             .get(&v)
             .cloned()
             .unwrap_or_else(|| format!("v{v}"));
-        if c == -1 {
-            return format!("{nm} >= {}", -ineq.rhs);
+        if c == -1 && let Some(lower) = ineq.rhs.checked_neg() {
+            return format!("{nm} >= {lower}");
         }
         if c == 1 {
             return format!("{nm} <= {}", ineq.rhs);
@@ -212,7 +212,7 @@ pub(crate) fn format_lin_ineq(
         } else if c > 0 {
             parts.push(format!("+ {c}*{nm}"));
         } else {
-            parts.push(format!("- {}*{nm}", -c));
+            parts.push(format!("- {}*{nm}", c.unsigned_abs()));
         }
     }
     let lhs = if parts.is_empty() {
@@ -221,6 +221,121 @@ pub(crate) fn format_lin_ineq(
         parts.join(" ")
     };
     format!("{lhs} <= {}", ineq.rhs)
+}
+
+// @ref LLP 0049.015.001#independent-bounds — report actual premises,
+// including the offset bound that a generic type-range summary can hide.
+// This list is for diagnosis only. Never add it to the proof context.
+pub(crate) fn bound_context(
+    hyps: &[LinIneq],
+    goal: &LinIneq,
+    vmap: &VarMap,
+    local_names: &BTreeMap<LocalId, String>,
+) -> String {
+    let rows = bound_rows(hyps, goal);
+    if rows.is_empty() {
+        return summarize_hyps(hyps, vmap, local_names, 6);
+    }
+    rows.iter()
+        .map(|h| format_lin_ineq(h, vmap, local_names))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+fn bound_rows<'a>(hyps: &'a [LinIneq], goal: &LinIneq) -> Vec<&'a LinIneq> {
+    const LIMIT: usize = 6;
+    let mut bounds = BTreeMap::<_, &LinIneq>::new();
+    for h in hyps {
+        if h.coeffs.len() == 1
+            && let Some((&v, &k)) = h.coeffs.first_key_value()
+            && k.unsigned_abs() == 1
+        {
+            let best = bounds.entry((v, k.signum())).or_insert(h);
+            if h.rhs < best.rhs {
+                *best = h;
+            }
+        }
+    }
+
+    // Project each candidate to the exact left side of the goal.
+    // Comparing right sides then finds the tightest explanation,
+    // independently of how many weaker relations appeared first.
+    let mut best = None;
+    if !goal.coeffs.is_empty() {
+        for h in hyps {
+            if h.coeffs.len() <= goal.coeffs.len()
+                || h.coeffs.len() - goal.coeffs.len() >= LIMIT
+                || !goal.coeffs.iter().all(|(v, k)| h.coeffs.get(v) == Some(k))
+            {
+                continue;
+            }
+            let projected = h.coeffs.iter().try_fold(h.rhs, |rhs, (&v, &k)| {
+                if goal.coeffs.contains_key(&v) {
+                    return Some(rhs);
+                }
+                let bound = bounds.get(&(v, -k.signum()))?;
+                rhs.checked_add(k.checked_abs()?.checked_mul(bound.rhs)?)
+            });
+            if let Some(rhs) = projected
+                && best.is_none_or(|(limit, _)| rhs < limit)
+            {
+                best = Some((rhs, h));
+            }
+        }
+    }
+
+    let mut rows = Vec::new();
+    let mut show = |h: &'a LinIneq| {
+        if rows.len() < LIMIT && !rows.contains(&h) {
+            rows.push(h);
+        }
+    };
+    if let Some((_, h)) = best {
+        show(h);
+        for (&v, &k) in &h.coeffs {
+            if !goal.coeffs.contains_key(&v) {
+                show(bounds[&(v, -k.signum())]);
+            }
+        }
+    }
+    for (&v, &k) in &goal.coeffs {
+        if let Some(bound) = bounds.get(&(v, k.signum())) {
+            show(bound);
+        }
+    }
+    if best.is_none() {
+        for h in hyps {
+            if h.coeffs.len() >= 2 && h.coeffs.iter().any(|(v, k)| {
+                goal.coeffs.get(v).is_some_and(|g| k.signum() == g.signum())
+            }) {
+                show(h);
+            }
+        }
+    }
+    rows
+}
+
+#[test]
+fn closest_complete_bounds_win_even_after_six_distractors() {
+    let goal = LinIneq::from_terms([(0, -1)], -2);
+    let mut rows = Vec::new();
+    for v in 1..=3 {
+        rows.push(LinIneq::from_terms([(0, -1), (v, -1)], 0));
+        rows.push(LinIneq::from_terms([(v, 1)], 100));
+    }
+    rows.extend([
+        LinIneq::from_terms([(0, -1), (6, -1)], -100), // missing bound
+        LinIneq::from_terms([(0, -1), (2, i128::MIN)], 0),
+        LinIneq::from_terms([(0, -1), (4, 1), (5, -1)], 0),
+        LinIneq::from_terms([(4, -1)], -512),
+        LinIneq::from_terms([(5, 1)], 511),
+        LinIneq::from_terms([(5, 1)], 999),
+    ]);
+    let expected = rows[8..11].to_vec();
+    for _ in 0..2 {
+        assert_eq!(bound_rows(&rows, &goal), expected.iter().collect::<Vec<_>>());
+        rows.reverse();
+    }
 }
 
 /// Format up to `max_n` most informative surviving cutpoint facts for a diagnostic message.
@@ -245,7 +360,7 @@ pub(crate) fn summarize_hyps(
         if items.len() >= max_n {
             break;
         }
-        if h.rhs.abs() < 1_000_000 {
+        if h.rhs.unsigned_abs() < 1_000_000 {
             let s = format_lin_ineq(h, vmap, local_names);
             if seen.insert(s.clone()) {
                 items.push(s);

@@ -265,3 +265,206 @@ fn actual_return_lengths_drive_call_checks_and_replay() {
         );
     }
 }
+
+// @ref LLP 0049.015.001#independent-bounds — the same two bytes
+// must fit whether the caller names the suffix or passes it on.
+#[test]
+fn inline_window_keeps_both_bounds_across_calls() {
+    use laser_verify::{build_module_lsrw_with_diags, find_lean_check_bin, run_lean_check};
+    let t = Trial::new("window-bounds");
+    let code = WINDOWS;
+    let beam = laser_syntax::compact::lower(code).unwrap();
+    let m = laser_ir::elaborate_k("windows", &beam, &[], None).0;
+    assert!(!m.has_errors(), "{:?}", m.diagnostics);
+    let (witness, total, table) = build_module_lsrw_with_diags(&m, "window", "bounds");
+    t.write("bounds.lsrw", &witness);
+    let checker = find_lean_check_bin().unwrap();
+    let mask = run_lean_check(&checker, &t.0.join("bounds.lsrw"), total, None).unwrap();
+    assert!(mask.fn_masks.iter().all(|f| f.cutpoints_ok));
+    // Each of pass_on and changed calls offset as well as first.
+    // Both producer calls must pass. Only the changed consumer fails.
+    assert_eq!(
+        (mask.total_sites, mask.approved_sites),
+        (24, 21),
+        "{mask:?}"
+    );
+    assert_eq!(table.sites.len(), 24);
+    let callee_id = |name: &str| m.functions.iter().find(|f| f.name == name).unwrap().id.0;
+    for (name, callee, expected) in [
+        ("direct", None, true),
+        ("named", None, true),
+        ("wider", None, false),
+        ("shorter", None, false),
+        ("pass_on", Some("offset"), true),
+        ("pass_on", Some("first"), true),
+        ("changed", Some("offset"), true),
+        ("changed", Some("first"), false),
+    ] {
+        let kind = if callee.is_some() {
+            "call_requires"
+        } else {
+            "slice_take"
+        };
+        let target = callee.map(callee_id);
+        let mut sites = table
+            .sites
+            .values()
+            .filter(|s| s.fn_name == name && s.site_kind == kind && s.callee == target);
+        let site = sites
+            .next()
+            .unwrap_or_else(|| panic!("{name} {kind} {callee:?}"));
+        assert!(sites.next().is_none());
+        if !expected {
+            let (base, off) = match name {
+                "shorter" => (511, "__t0 <= 510"),
+                "wider" => (512, "__t0 <= 511"),
+                "changed" => (512, "off <= 511"),
+                _ => unreachable!(),
+            };
+            assert!(
+                site.detail.contains(&format!("table.len >= {base}")),
+                "{site:?}"
+            );
+            assert!(site.detail.contains(off), "{site:?}");
+        }
+        let row = mask
+            .fn_masks
+            .iter()
+            .find(|r| r.fn_id == site.fn_id)
+            .unwrap();
+        assert_eq!(
+            row.approved_sites.contains(&site.site_id),
+            expected,
+            "{name}"
+        );
+    }
+}
+
+const WINDOWS: &str = r#"fn offset(wire:u8)->u32:
+  facets no_gc, fuel
+  certify no_alloc
+  ensures result<=510
+  let idx=as_u32(wire)<<1
+  if idx>510: return 0
+  return idx
+
+fn loose(wire:u8)->u32:
+  facets no_gc, fuel
+  certify no_alloc
+  ensures result<=511
+  return offset(wire)
+
+fn first(data:Slice[u8])->u32:
+  facets no_gc, fuel
+  certify no_alloc
+  requires data.len>=2
+  return data.read_u16_le(0)
+
+@export_abi
+pub fn direct(table:Slice[u8],wire:u8)->u32:
+  facets no_gc, fuel
+  certify no_alloc
+  requires table.len>=512
+  let row=table.tail(offset(wire)).take(2)
+  return row.read_u16_le(0)
+
+@export_abi
+pub fn named(table:Slice[u8],wire:u8)->u32:
+  facets no_gc, fuel
+  certify no_alloc
+  requires table.len>=512
+  let off=offset(wire)
+  let rest=table.tail(off)
+  let row=rest.take(2)
+  return row.read_u16_le(0)
+
+@export_abi
+pub fn wider(table:Slice[u8],wire:u8)->u32:
+  facets no_gc, fuel
+  certify no_alloc
+  requires table.len>=512
+  let row=table.tail(loose(wire)).take(2)
+  return row.read_u16_le(0)
+
+@export_abi
+pub fn shorter(table:Slice[u8],wire:u8)->u32:
+  facets no_gc, fuel
+  certify no_alloc
+  requires table.len>=511
+  let row=table.tail(offset(wire)).take(2)
+  return row.read_u16_le(0)
+
+@export_abi
+pub fn pass_on(table:Slice[u8],wire:u8)->u32:
+  facets no_gc, fuel
+  certify no_alloc
+  requires table.len>=512
+  return first(table.tail(offset(wire)))
+
+@export_abi
+pub fn changed(table:Slice[u8],wire:u8)->u32:
+  facets no_gc, fuel
+  certify no_alloc
+  requires table.len>=512
+  var off=offset(wire)
+  off=511
+  return first(table.tail(off))
+"#;
+
+#[test]
+fn short_window_and_reassigned_offset_still_trap_in_native_calls() {
+    let t = Trial::new("window-guards");
+    t.write("windows.lsrk", WINDOWS);
+    t.write(
+        "guard.c",
+        r#"#include "windows.h"
+#include <assert.h>
+int main(void) {
+    uint8_t data[513] = {0};
+    data[510] = 7;
+    data[511] = 2;
+    data[512] = 9;
+    LaserSliceU8 whole = { data, 512 };
+    LaserSliceU8 small = { data, 511 };
+    LaserSliceU8 large = { data, 513 };
+    uint32_t word = 0;
+    assert(laser_direct(whole,255,&word)==LASER_OK && word==519);
+    assert(laser_named(whole,255,&word)==LASER_OK && word==519);
+    assert(laser_pass_on(whole,255,&word)==LASER_OK && word==519);
+    assert(laser_wider(whole,255,&word)==LASER_OK && word==519);
+    assert(laser_shorter(whole,255,&word)==LASER_OK && word==519);
+    assert(laser_shorter(small,255,&word)==LASER_TRAP_BOUNDS);
+    assert(laser_changed(large,255,&word)==LASER_OK && word==2306);
+    assert(laser_changed(whole,255,&word)==LASER_TRAP_CONTRACT);
+    return 0;
+}
+"#,
+    );
+    for forced in [false, true] {
+        let mut args = vec![
+            "build",
+            "windows.lsrk",
+            "--release",
+            "--lean",
+            "--emit-abi",
+            ".",
+            "--static-lib",
+            "lib.a",
+            "--json",
+        ];
+        if forced {
+            args.push("--force-all-checks");
+        }
+        let log = t.run(LASER, &args, true);
+        assert!(log.contains(r#""lean_approved":21"#), "{log}");
+        if forced {
+            assert!(log.contains(r#""checks_elided":0"#), "{log}");
+        }
+        t.run(
+            "clang",
+            &["-std=c11", "-O3", "guard.c", "lib.a", "-o", "probe"],
+            true,
+        );
+        t.run("./probe", &[], true);
+    }
+}

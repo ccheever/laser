@@ -13,7 +13,7 @@ use crate::domain_ops::{
     assume_cond, collect_modified_vars, eval_interval, expr_as_var, reseed_var_type_bounds,
 };
 use crate::farkas::LinIneq;
-use crate::lean_diag::{format_lin_ineq, summarize_hyps, LeanRejectReason};
+use crate::lean_diag::{bound_context, format_lin_ineq, summarize_hyps, LeanRejectReason};
 use crate::lean_mask::{
     drop_var, range_hyps, scalar_tag_lean, shift_var_in_ineq, var_range_hyps,
 };
@@ -616,7 +616,7 @@ impl<'a> FnWitnessBuilder<'a> {
         let callee_is_known = earlier && target.is_some_and(|m| m.requires_complete && m.accepts_args(args));
         let arg_strs = self.call_operands(callee, args, sid, callee_is_known, hyps);
         let mut entry_proved = false;
-        let mut missing_call_goal: Option<String> = None;
+        let mut missing_call_goal = None;
         if let Some(meta) = target {
             // Mirror `Checker.lean:358,394-404,540-554` (`substIneq` + `calleeLenParamGoals`):
             // callees with contracts OR constrained container params (`Arena`/`Pool`/`FixedArray`)
@@ -641,7 +641,7 @@ impl<'a> FnWitnessBuilder<'a> {
                                 req_certs.push(pf);
                             } else {
                                 if missing_call_goal.is_none() {
-                                    missing_call_goal = Some(format_lin_ineq(&g, &self.vmap, &self.local_names));
+                                    missing_call_goal = Some(g);
                                 }
                                 all_ok = false;
                             }
@@ -670,7 +670,7 @@ impl<'a> FnWitnessBuilder<'a> {
                             req_certs.push(pf);
                         } else {
                             if missing_call_goal.is_none() {
-                                missing_call_goal = Some(format_lin_ineq(&g, &self.vmap, &self.local_names));
+                                missing_call_goal = Some(g);
                             }
                             all_ok = false;
                         }
@@ -687,11 +687,19 @@ impl<'a> FnWitnessBuilder<'a> {
                     "callee preconditions proved".into(), String::new(),
                 );
             } else if callee_is_known {
-                let goal_s = missing_call_goal.unwrap_or_else(|| "callee requires clause".into());
-                let facts_s = summarize_hyps(hyps, &self.vmap, &self.local_names, 6);
+                let (goal_s, facts_s) = match missing_call_goal {
+                    Some(g) => (
+                        format_lin_ineq(&g, &self.vmap, &self.local_names),
+                        bound_context(hyps, &g, &self.vmap, &self.local_names),
+                    ),
+                    None => (
+                        "callee requires clause".into(),
+                        summarize_hyps(hyps, &self.vmap, &self.local_names, 6),
+                    ),
+                };
                 self.record_site_diag(
                     sid, "call_requires", span, false, Some(LeanRejectReason::CertMissing),
-                    format!("cannot prove callee precondition `{goal_s}` from cutpoint facts: {facts_s}"),
+                    format!("cannot prove callee precondition `{goal_s}` from selected facts: {facts_s}"),
                     format!("Establish `{goal_s}` before this call."),
                 );
             }

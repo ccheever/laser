@@ -22,7 +22,7 @@ use crate::cert_extract::{extract_proof_cert, ProofCert};
 use crate::domain_ops::{assume_cond, VarMap};
 use crate::farkas::LinIneq;
 use crate::lean_diag::{
-    format_lin_ineq, summarize_hyps, LeanFnNote, LeanRejectReason, LeanSiteRecord, WitnessDiagTable,
+    bound_context, format_lin_ineq, LeanFnNote, LeanRejectReason, LeanSiteRecord, WitnessDiagTable,
 };
 use crate::lean_mask::{
     drop_var, fmt_cert, fmt_ineq, len_range_hyps, range_hyps, scalar_tag_lean,
@@ -357,7 +357,7 @@ impl<'a> FnWitnessBuilder<'a> {
                 );
             } else {
                 let goal_s = format_lin_ineq(missing, &self.vmap, &self.local_names);
-                let facts_s = summarize_hyps(hyps, &self.vmap, &self.local_names, 6);
+                let facts_s = bound_context(hyps, missing, &self.vmap, &self.local_names);
                 let (reason, hint) = if let Some(ref gh) = self.nonlinear_guard_hint {
                     (LeanRejectReason::NonlinearOrWrap, gh.clone())
                 } else {
@@ -368,7 +368,7 @@ impl<'a> FnWitnessBuilder<'a> {
                 };
                 self.record_site_diag(
                     sid, site_kind, span, false, Some(reason),
-                    format!("cannot prove `{goal_s}` from cutpoint facts: {facts_s}"),
+                    format!("cannot prove `{goal_s}` from selected facts: {facts_s}"),
                     hint,
                 );
             }

@@ -21,8 +21,18 @@ fn opposite(a: &LinIneq, b: &LinIneq) -> bool {
             .all(|(v, k)| k.checked_neg().is_some_and(|n| b.coeffs.get(v) == Some(&n)))
 }
 
-fn finish(hyps: &[LinIneq], goal: &LinIneq, mults: Vec<(usize, u64)>) -> Option<ProofCert> {
-    let pf = ProofCert::FarkasCG { mults, div: 1 };
+fn finish(hyps: &[LinIneq], goal: &LinIneq, mults: &[(usize, u64)]) -> Option<ProofCert> {
+    // Reject weak rows before allocating coefficient maps for exact replay.
+    let rhs = mults.iter().try_fold(0i128, |sum, &(i, m)| {
+        sum.checked_add(hyps[i].rhs.checked_mul(i128::from(m))?)
+    })?;
+    if rhs > goal.rhs {
+        return None;
+    }
+    let pf = ProofCert::FarkasCG {
+        mults: mults.to_vec(),
+        div: 1,
+    };
     pf.verify(hyps, goal).then_some(pf)
 }
 
@@ -83,34 +93,50 @@ impl Budget {
             }
         }
 
-        // The expression may itself be bounded by a named value, e.g.
-        // 3*n = words and words <= MAX. Try that pair even when the
-        // output variable did not occur in the goal.
+        // Try the direct bounds first. Reuse the prefix and allocation
+        // for each candidate, even when a row fails halfway through.
+        let prefix = mults.len();
+        let direct = rest.iter().try_for_each(|(&v, &c)| {
+            let index = bounds[v][usize::from(c < 0)]?;
+            mults.push((index, u64::try_from(c.unsigned_abs()).ok()?));
+            Some(())
+        });
+        if direct.is_some()
+            && let Some(pf) = finish(hyps, goal, &mults)
+        {
+            return Some(pf);
+        }
+
+        // @ref LLP 0049.015.001#independent-bounds — a remaining term
+        // need not be the pivot of an assignment. Select a row with its
+        // exact coefficient, then cancel *every* other term with a bound.
         if rest.len() == 1 {
             let (&x, &c) = rest.first_key_value()?;
-            for &(i, v, _) in &definitions {
-                if hyps[i].coeffs.len() != 2 {
+            'row: for (i, h) in hyps.iter().enumerate() {
+                if h.coeffs.len() < 2 || h.coeffs.get(&x) != Some(&c) || !usable(h) {
                     continue;
                 }
-                for j in [i, i + 1] {
-                    if hyps[j].coeffs.get(&x) == Some(&c)
-                        && v != x
-                        && let Some(bound) = bounds[v][usize::from(hyps[j].coeffs[&v] > 0)]
-                    {
-                        let mut pair = mults.clone();
-                        pair.extend([(j, 1), (bound, 1)]);
-                        if let Some(pf) = finish(hyps, goal, pair) {
-                            return Some(pf);
-                        }
+                mults.truncate(prefix);
+                mults.push((i, 1));
+                for (&v, &k) in &h.coeffs {
+                    if v == x {
+                        continue;
                     }
+                    // Positive k needs a lower bound on v and vice versa.
+                    let Some(index) = bounds[v][usize::from(k > 0)] else {
+                        continue 'row;
+                    };
+                    let Ok(weight) = u64::try_from(k.unsigned_abs()) else {
+                        continue 'row;
+                    };
+                    mults.push((index, weight));
+                }
+                if let Some(pf) = finish(hyps, goal, &mults) {
+                    return Some(pf);
                 }
             }
         }
-        for (v, c) in rest {
-            let index = bounds[v][usize::from(c < 0)]?;
-            mults.push((index, u64::try_from(c.unsigned_abs()).ok()?));
-        }
-        finish(hyps, goal, mults)
+        None
     }
 }
 
@@ -140,6 +166,97 @@ mod tests {
         h[6].rhs -= 1;
         h[1].rhs += 1;
         assert!(Budget::default().prove(&h, &goal).is_none());
+    }
+
+    #[test]
+    fn bounds_survive_numbering_order_and_reversed_definitions() {
+        // len = end - start with end >= 512 and start <= 510.
+        for end in 0..3 {
+            for start in 0..3 {
+                if start == end {
+                    continue;
+                }
+                let len = 3 - end - start;
+                let mut equality = [
+                    LinIneq::from_terms([(len, 1), (start, 1), (end, -1)], 0),
+                    LinIneq::from_terms([(len, -1), (start, -1), (end, 1)], 0),
+                ];
+                for _ in 0..2 {
+                    let mut rows = equality.to_vec();
+                    rows.push(LinIneq::from_terms([(end, -1)], -512));
+                    rows.push(LinIneq::from_terms([(start, 1)], 510));
+                    let goal = LinIneq::from_terms([(len, -1)], -2);
+                    let proof = Budget::default()
+                        .prove(&rows, &goal)
+                        .unwrap_or_else(|| panic!("unproved {rows:?}"));
+                    assert!(proof.verify(&rows, &goal));
+                    rows[3].rhs = 511;
+                    assert!(!proof.verify(&rows, &goal));
+                    assert!(Budget::default().prove(&rows, &goal).is_none());
+                    equality.reverse();
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn one_sided_fact_uses_both_signs_and_checks_every_term() {
+        let goal = LinIneq::from_terms([(0, 1)], 18);
+        // x + 2*a - 3*b + c <= 12, a >= 4, b <= 5, c >= 1.
+        let mut h = vec![
+            LinIneq::from_terms([(0, 1), (1, 2), (2, -3), (3, 1)], 12),
+            LinIneq::from_terms([(1, -1)], -4),
+            LinIneq::from_terms([(2, 1)], 5),
+            LinIneq::from_terms([(3, -1)], -1),
+        ];
+        let pf = Budget::default().prove(&h, &goal).unwrap();
+        assert!(pf.verify(&h, &goal));
+        for i in 0..h.len() {
+            let mut weak = h.clone();
+            weak[i].rhs += 1;
+            assert!(!pf.verify(&weak, &goal));
+            assert!(Budget::default().prove(&weak, &goal).is_none());
+            weak.remove(i);
+            assert!(Budget::default().prove(&weak, &goal).is_none());
+        }
+        h[3] = LinIneq::from_terms([(3, 1)], 1);
+        h[0].coeffs.insert(3, i128::MIN);
+        assert!(Budget::default().prove(&h, &goal).is_none());
+        h[3] = LinIneq::from_terms([(3, -1)], -1);
+        h[0].coeffs.insert(3, 1);
+        h[2].rhs = i128::MAX;
+        assert!(Budget::default().prove(&h, &goal).is_none());
+        h[2].rhs = 5;
+        h[0].cancelled = Box::new([4]);
+        assert!(Budget::default().prove(&h, &goal).is_none());
+    }
+
+    #[test]
+    fn skip_incomplete_overflowing_and_weak_rows_then_try_the_last_variable() {
+        let last = MAX_PACK - 1;
+        let goal = LinIneq::from_terms([(0, 1)], 1);
+        let mut rows = vec![
+            LinIneq::from_terms([(0, 1)], 2),
+            LinIneq::from_terms([(0, 1), (1, -1), (2, 1)], 0),
+            LinIneq::from_terms([(0, 1), (1, -1)], i128::MAX),
+            LinIneq::from_terms([(0, 1), (1, -1)], 1),
+            LinIneq::from_terms([(1, 1)], 1),
+            LinIneq::from_terms([(0, 1), (MAX_PACK, -1)], 0),
+            LinIneq::from_terms([(MAX_PACK, 1)], 1),
+        ];
+        assert!(Budget::default().prove(&rows, &goal).is_none());
+        rows.push(LinIneq::from_terms([(0, 1), (last, -1)], 0));
+        rows.push(LinIneq::from_terms([(last, 1)], 1));
+        let proof = Budget::default().prove(&rows, &goal).unwrap();
+        assert!(proof.verify(&rows, &goal));
+        rows[0].rhs = 1;
+        assert_eq!(
+            Budget::default().prove(&rows, &goal),
+            Some(ProofCert::FarkasCG {
+                mults: vec![(0, 1)],
+                div: 1
+            })
+        );
     }
 
     #[test]
