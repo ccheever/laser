@@ -47,7 +47,8 @@ for status at exit. Clobbers still apply.
   immediate scalar store. Match every memory event in order unless
   [independent edits](#read-ahead-in-one-edit-pass) are enabled. Inline
   helpers may take `out` data and `stores` bases.
-* The 256 word and 256 statement limits still apply. Each of the
+* Allow [256 words per fragment](#count-between-headers) and 256
+  source statements in total. Each of the
   machine and source walks has its own 1,024 step limit. Shared
   tails count for each path. Lean separately limits replay.
   `iterate` is a build declaration. The larger inspection language
@@ -165,13 +166,15 @@ An unused high lane still needs a defined value.
   S, Q and V aliases share one physical register. Keep W and X
   operands within 0 through 15. Both sizes support register `sub`.
 * Compute an address with `add x6,x0,w4,uxtw #2`. Use the address
-  once with `ldr q3,[x6]` or `ldp q3,q6,[x6]`. Guard at least
+  with `ldr q3,[x6]` or `ldp q3,q6,[x6]`. Guard at least
   four or eight remaining words, respectively. The address cannot
   cross the loop header. The view needs ordinary, stable, little-endian
   word storage. A 16-byte alignment promise is unnecessary. Loads
   preserve source read order. For an edit, `str q3,[x6]` and
-  `stp q3,q6,[x6]` use the same addressing and guard rules. First
-  derive a fresh address for the store, even after a matching load.
+  `stp q3,q6,[x6]` use the same addressing and guard rules. A
+  [retained base](retain.lsrm) still denotes the original index if
+  you advance W4. A write to W6 or X6 kills it on that path. Each
+  use checks the full span, including a paired store after one load.
   Every enclosing helper must declare `stores` on the original view.
 * Use `movi` on `.4s` with an unsigned byte, `dup` from W,
   `mov` or `ins` into `.s[0]` through `.s[3]` of a defined vector,
@@ -215,8 +218,25 @@ may go to any declaration. The textual order of instructions is
 free. [Alternate](alternate.lsrm) changes registers around a
 two-label cycle. Both schedules use one proof of the counted
 source loop. Each implementation is still selected separately.
-These are checked cuts inside one entry, with the same 256-word
-and 1,024-path-step limits as before.
+These are checked cuts inside one entry.
+
+## Count between headers
+
+[Sweep](sweep.lsrk) performs six scans. The [nine-wide body](sweep.lsrm)
+has 286 instructions after expanding `step`. The [ten-wide version](deep.lsrm)
+has 310. Select either with the command above using `sweep.lsrk` and a
+fresh destination. Both pass the ordinary counted check.
+
+Start at entry or an `iterate` header. Stop on return or arrival at
+any header. Count at most 256 distinct instructions across **all**
+branches from that start. Charge a suffix reachable from two starts
+to both. Every visit including repeated visits costs one of the same
+1,024 steps for the whole procedure. Splitting conditional values has
+its own check. Each header still needs an induction argument. Adding
+an ordinary label buys no space. For longer procedures the report
+includes `fragments` (including entry), `peak_words` and `path_steps`.
+The [caller experiment](../flow/README.md) measures the separate cost
+of composing selected procedures.
 
 ## Hand the same view to another loop
 

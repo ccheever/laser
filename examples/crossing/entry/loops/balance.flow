@@ -1,0 +1,12 @@
+start copy value seed test
+test branch mode light heavy
+heavy call t5 sweep left value take
+take copy value t5 again
+light call t6 brighten right value use
+use copy value t6 again
+again call t7 sweep right value got
+got copy value t7 check
+check branch value stop finish
+finish call t8 brighten left value done
+done return t8
+stop return value

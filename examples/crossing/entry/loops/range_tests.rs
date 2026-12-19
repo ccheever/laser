@@ -136,7 +136,7 @@ fn statement_and_expansion_budgets_cover_all_ranges() {
 }
 
 #[test]
-fn expression_growth_and_reuse_of_consumed_addresses_are_refused() {
+fn expression_growth_and_writes_through_a_reader_are_refused() {
     if !ready() {
         return;
     }

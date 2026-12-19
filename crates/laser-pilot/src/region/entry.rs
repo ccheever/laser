@@ -12,6 +12,8 @@ pub struct Entry {
     pub iterations: Vec<Iteration>,
     pub commute: Option<(String, usize)>,
     pub split_fits: bool,
+    pub peak_words: usize,
+    pub path_steps: usize,
     pub name: String,
     pub align: u32,
     pub clobber: Vec<usize>,
@@ -247,7 +249,8 @@ impl<'a> Body<'a> {
         let mut labels = Labels::new();
         let mut rows = Vec::new();
         let mut padding = Vec::new();
-        let max = if inspect { 4096 } else { 256 };
+        // @ref LLP 0049.017.013.003#inside-an-ordinary-selected-procedure
+        let max = if inspect { 4096 } else if declarations.is_empty() { 256 } else { 1024 };
         let mut positions = Vec::new();
         let mut choices = Vec::new();
         for mut raw in expand::prepare(lines, max, &placements, variant, &mut choices)? {
@@ -358,7 +361,7 @@ impl Step {
 
 // Mirror the Lean walk. A completed suffix costs its full length on
 // every revisit. Only a return to the active path constitutes a cycle.
-fn check_paths(rows: &[expand::Line], graph: &[Step], cuts: &[Iteration]) -> Result<bool> {
+fn check_paths(rows: &[expand::Line], graph: &[Step], cuts: &[Iteration]) -> Result<(bool,usize,usize)> {
     let mut seen = vec![false; graph.len()];
     let mut active = vec![false; graph.len()];
     // @ref LLP 0049.017.012.000#width-and-reachability
@@ -382,7 +385,13 @@ fn check_paths(rows: &[expand::Line], graph: &[Step], cuts: &[Iteration]) -> Res
     // Both arms of a select have the same physical successors and flag
     // lifetime. Accumulate their old cost without cloning the walk.
     let mut split = Some(budget);
+    // @ref LLP 0049.017.013.003#revision-before-the-trial
+    // A join reached from two cuts belongs to both fragments. Inside
+    // one fragment we count a PC once but still charge every visit.
+    let mut origin = vec![usize::MAX; graph.len()];
+    let mut peak = 0;
     while let Some(root) = roots.pop() {
+        let mut size = 0;
         pending.push((root, false, decision::State::Missing, 1usize));
         while let Some((pc, leaving, flags, weight)) = pending.pop() {
             if leaving {
@@ -398,6 +407,14 @@ fn check_paths(rows: &[expand::Line], graph: &[Step], cuts: &[Iteration]) -> Res
             split = split.and_then(|left| left.checked_sub(weight));
             if cuts.is_empty() && split.is_none() {
                 return Err("entry exceeds 1024 path steps".into());
+            }
+            if origin[pc] != root {
+                origin[pc] = root;
+                size += 1;
+                if size > 256 {
+                    return Err(rows[pc].error("fragment exceeds 256 instructions"));
+                }
+                peak = peak.max(size);
             }
             seen[pc] = true;
             active[pc] = true;
@@ -426,7 +443,7 @@ fn check_paths(rows: &[expand::Line], graph: &[Step], cuts: &[Iteration]) -> Res
     if let Some(pc) = seen.iter().position(|&s| !s) {
         return Err(rows[pc].error("unreachable instruction"));
     }
-    Ok(split.is_some())
+    Ok((split.is_some(),peak,1024-budget))
 }
 
 impl Entry {
@@ -477,7 +494,8 @@ impl Entry {
             labels,
             ..
         } = body;
-        if rows.len() > 256 || !body.padding.is_empty() {
+        let max = if body.iterations.is_empty() { 256 } else { 1024 };
+        if rows.len() > max || !body.padding.is_empty() {
             return Err("outside scalar entry limits".into());
         }
         let n = rows.len();
@@ -663,12 +681,14 @@ impl Entry {
             });
         }
         helpers.finish()?;
-        let split_fits = check_paths(rows, &graph, &body.iterations)?;
+        let (split_fits,peak_words,path_steps) = check_paths(rows, &graph, &body.iterations)?;
         expand::check_results(rows, graph.iter().map(|s| (s.writes, s.successors())))?;
         Ok(Self {
             iterations: body.iterations.clone(),
             commute: body.commute.map(|(name,n)| (name.into(),n)),
             split_fits,
+            peak_words,
+            path_steps,
             name: name.to_string(),
             align: *align,
             clobber,

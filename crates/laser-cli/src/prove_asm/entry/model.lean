@@ -215,6 +215,15 @@ inductive Value where
   | data (v : E)
 
 abbrev Env := List (Nat × Value)
+-- @ref LLP 0049.017.013.003#revision-before-the-trial
+-- W and X share a single key. A write retires every earlier version.
+def assignReg (regs : Env) (d : Nat) (v : Value) : Env :=
+  (d,v) :: regs.filter (fun p => p.1 != d)
+
+theorem onlyBinding (regs : Env) (d : Nat) (v : Value) :
+    (assignReg regs d v).filter (fun p => p.1 == d) = [(d,v)] := by
+  simp [assignReg, List.filter_filter]
+
 def datum (env : Env) (n : Nat) : Option E := do
   let .data v ← env.lookup n | none
   return v
@@ -318,7 +327,7 @@ def Decision.apply {α : Type} (op : Decision) (writes : List Nat)
     guard (writes.contains d)
     let lhs ← selectSource regs a
     let rhs ← selectSource regs b
-    let put := fun zero => next ((d, .data (.clip (if zero == eq then lhs else rhs))) :: regs)
+    let put := fun zero => next (assignReg regs d (.data (.clip (if zero == eq then lhs else rhs))))
                                   (.known zero)
     match flag with
     | .unset => none
@@ -326,7 +335,7 @@ def Decision.apply {α : Type} (op : Decision) (writes : List Nat)
     | .pending v _ =>
       if values then
         let result := if eq then E.choose v lhs rhs else E.choose v rhs lhs
-        next ((d, .data (.clip result)) :: regs) (.pending v none)
+        next (assignReg regs d (.data (.clip result))) (.pending v none)
       else return fork v (← put true) (← put false)
 
 def decodeDecision (w : Nat) : Option Decision := do

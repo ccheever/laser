@@ -1,0 +1,24 @@
+@export_abi
+pub fn sweep(edit cells:Slice[u32],seed:u32)->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	var value=seed
+	for i1 in 0..<cells.len:
+		value=value+%cells[i1]
+		cells[i1]=value
+	for i2 in 0..<cells.len:
+		value=value+%cells[i2]
+		cells[i2]=value
+	for i3 in 0..<cells.len:
+		value=value+%cells[i3]
+		cells[i3]=value
+	for i4 in 0..<cells.len:
+		value=value+%cells[i4]
+		cells[i4]=value
+	for i5 in 0..<cells.len:
+		value=value+%cells[i5]
+		cells[i5]=value
+	for i6 in 0..<cells.len:
+		value=value+%cells[i6]
+		cells[i6]=value
+	return value

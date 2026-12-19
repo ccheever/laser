@@ -116,7 +116,7 @@ def explore (values permit markJumps : Bool) (fields : Nat) (code : List Code) (
   let next := fun env count result => step env count result flag
   let setReg := fun d v => do
     guard (writes.contains d)
-    next ((d, .data v) :: regs) n out
+    next (assignReg regs d (.data v)) n out
   let data := fun (word : Bool) d v => setReg d (if word then .clip v else v)
   match op with
   | .quad ins =>
@@ -136,7 +136,7 @@ def explore (values permit markJumps : Bool) (fields : Nat) (code : List Code) (
     let idx ← datum regs i
     if load then
       guard (writes.contains d)
-      return .read idx (← next ((d,.data (.sample n)) :: regs) (n+1) [])
+      return .read idx (← next (assignReg regs d (.data (.sample n))) (n+1) [])
     guard (edit && permit)
     return .write idx (← datum regs d) (← next regs n [])
   | .basic ins =>
@@ -184,6 +184,6 @@ def cycleFor (values : Bool) (ps : List Param) (root : Nat) (cut : Cut) (writes 
   let v ← viewFor ps root
   let regs ← headerEnv v cut
   let walk := explore values true false 1 code writes v
-    (fun pc => if pc == cut.pc then some (0,cut) else none) code.length
+    (fun pc => if pc == cut.pc then some (0,cut) else none) (min code.length 256)
   return ⟨← walk 0 true (start false 0 ps) 0 [] .unset,
           ← walk cut.pc true regs 0 [] .unset⟩

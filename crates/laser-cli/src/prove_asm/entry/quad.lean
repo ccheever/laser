@@ -214,39 +214,39 @@ def apply (writes : List Nat) (root : Nat) (permit : Bool) (regs : Env) (n : Nat
   let store := fun d v => do
     guard (writes.contains (32+d))
     next (set regs d v) n
-  let consume := fun a writing => do
+  let access := fun a writing => do
     let .derived base i edit ← regs.lookup a | none
     guard (base == root && Group.small i && Group.earlier n i)
     guard (!writing || (edit && permit))
-    -- Drop all old bindings for the consumed pointer, including
-    -- any hidden datum previously assigned to the same register.
-    return (regs.filter (fun item => item.1 != a), i)
+    -- Address formation captured the index expression. A load or
+    -- store has no base write-back. The next W or X write kills it.
+    return i
   match op with
   | .address d a i =>
     guard (writes.contains d)
     let .addr base edit ← regs.lookup a | none
     guard (base = root)
-    next ((d,.derived base (← datum regs i) edit) :: regs) n
+    next (assignReg regs d (.derived base (← datum regs i) edit)) n
   | .load d a =>
     guard (writes.contains (32+d))
-    let (env,i) ← consume a false
-    let rest ← next (set env d fun j => .sample (n+j)) (n+4)
+    let i ← access a false
+    let rest ← next (set regs d fun j => .sample (n+j)) (n+4)
     return block i rest
   | .pair d b a =>
     guard (writes.contains (32+d) && writes.contains (32+b) && d != b)
-    let (env,i) ← consume a false
-    let first := set env d fun j => .sample (n+j)
+    let i ← access a false
+    let first := set regs d fun j => .sample (n+j)
     let both := set first b fun j => .sample (n+4+j)
     let rest ← next both (n+8)
     -- Certify the entire span before the first observation. Neither
     -- four-word block can be separated by another instruction.
     return pairBlock i rest
   | .save d a =>
-    let (env,i) ← consume a true
-    return .span i 4 (writeFour i (← get regs d) (← next env n))
+    let i ← access a true
+    return .span i 4 (writeFour i (← get regs d) (← next regs n))
   | .savePair d b a =>
-    let (env,i) ← consume a true
-    let tail := writeFour (.calc .plus i (.lit 4)) (← get regs b) (← next env n)
+    let i ← access a true
+    let tail := writeFour (.calc .plus i (.lit 4)) (← get regs b) (← next regs n)
     return .span i 8 (writeFour i (← get regs d) tail)
   | .splat d k => store d fun _ => .lit k
   | .broadcast d a =>
@@ -259,7 +259,7 @@ def apply (writes : List Nat) (root : Nat) (permit : Bool) (regs : Env) (n : Nat
   | .extract d a j =>
     guard (writes.contains d)
     let x ← get regs a
-    next ((d,.data (.clip (x j))) :: regs) n
+    next (assignReg regs d (.data (.clip (x j)))) n
   | .sum d a =>
     let x ← get regs a
     let total := E.calc .plus (.calc .plus (x 0) (x 1)) (.calc .plus (x 2) (x 3))

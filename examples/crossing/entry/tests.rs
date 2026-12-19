@@ -1084,3 +1084,6 @@ mod quad_tests;
 
 #[path = "loops/edit_tests.rs"]
 mod edit_tests;
+
+#[path = "loops/fragment_tests.rs"]
+mod fragment_tests;

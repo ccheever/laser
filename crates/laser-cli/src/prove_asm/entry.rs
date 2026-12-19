@@ -17,7 +17,27 @@ mod inspect;
 mod portable;
 pub(crate) use inspect::query;
 
-fn replay(stage: &Bundle, proof: &str) -> Result<(), String> {
+// @ref LLP 0049.017.013.003#revision-before-the-trial
+// Demand this report from the instruction count, independently of
+// the generator. Omitting the extra decision must fail selection.
+fn expected_claims(words: usize) -> String {
+    let budget = if words > 256 {
+        "'Laser.Entry.fragmentBudget' depends on axioms: [propext]\n"
+    } else {
+        ""
+    };
+    let axioms = "depends on axioms: [propext, Classical.choice, Quot.sound]";
+    format!("{budget}'Laser.Entry.projection' {axioms}\n'Laser.Entry.equivalent' {axioms}")
+}
+
+#[test]
+fn long_entry_requires_budget_claim() {
+    let ordinary = expected_claims(256);
+    assert_ne!(ordinary, expected_claims(257));
+    assert_eq!(expected_claims(1024), expected_claims(257));
+}
+
+fn replay(stage: &Bundle, proof: &str, words: usize) -> Result<(), String> {
     const PIN: &str = include_str!("../../../../lean/LaserCheck/lean-toolchain");
     let path = stage.out.join("selection.lean");
     write(&path, proof)?;
@@ -29,8 +49,7 @@ fn replay(stage: &Bundle, proof: &str) -> Result<(), String> {
     let report = laser_verify::lean_mask::bounded_replay(
         &mut cmd, &stage.temp("report"), 65536, 45,
     ).map_err(|e|format!("machine entry rejected (operands, defined registers, clobbers, guards, effects, result or status): {e}"))?;
-    let axioms = "depends on axioms: [propext, Classical.choice, Quot.sound]";
-    let expected = format!("'Laser.Entry.projection' {axioms}\n'Laser.Entry.equivalent' {axioms}");
+    let expected = expected_claims(words);
     if report.trim() != expected || fs::read(&path).map_err(io)? != proof.as_bytes() {
         return Err("unexpected entry proof or axioms".into());
     }
@@ -198,8 +217,26 @@ pub(super) fn build(
         ""
     };
     let exchange = if requested.is_some() { include_str!("entry/commute.lean") } else { "" };
+    // @ref LLP 0049.017.013.003#revision-before-the-trial
+    // Charge even shared paths in a second walk over the decoder.
+    let mut work = String::new();
+    let mut stats = String::new();
+    if entry.words.len() > 256 {
+        let roots = if multi {
+            "ranges.flatMap fun r => r.points.map fun p => p.1.pc"
+        } else if entry.uses_blocks() {
+            "points.map fun p => p.1.pc"
+        } else {
+            "[cut.pc]"
+        };
+        work = format!(
+            "{}\ndef headers : List Nat := {roots}\ntheorem fragmentBudget : ((decodeAll words).any fun code => Fragments.fits code headers {} {} allowSplit) = true := by decide +kernel\n#print axioms fragmentBudget\n",
+            include_str!("entry/fragments.lean"), entry.peak_words, entry.path_steps
+        );
+        stats = format!(r#""fragments":{},"peak_words":{},"path_steps":{},"#,entry.iterations.len()+1,entry.peak_words,entry.path_steps);
+    }
     let proof = format!(
-        "{prelude}{}\n{common}{ranges}{exchange}{}def words : List Nat := {:?}\ndef clobbers : List Nat := {:?}\ndef authored : List {kind} := [{}]\n{check}",
+        "{prelude}{}\n{common}{ranges}{exchange}{}def words : List Nat := {:?}\ndef clobbers : List Nat := {:?}\ndef authored : List {kind} := [{}]\n{work}{check}",
         include_str!("entry/model.lean"),
         program,
         entry.words,
@@ -237,7 +274,7 @@ pub(super) fn build(
     write(&stage.out.join("portable.lsrw"), v.witness())?;
     write(&stage.out.join("portable.json"), v.verdict())?;
     let digest = object(stage, &entry, &symbol)?;
-    replay(stage, &proof)?;
+    replay(stage, &proof, entry.words.len())?;
     let archive = native::pack_entry(stage, stage.temp("entry.o"), digest.clone())?;
     let report = format!(
         concat!(
@@ -245,7 +282,7 @@ pub(super) fn build(
             r#""source_blake3":"{}","machine_blake3":"{}","ir_hash":"{}","interface_blake3":"{}","#,
             r#""witness_blake3":"{}","proof_blake3":"{}","object_blake3":"{}","archive_blake3":"{}","#,
             r#""alignment":{},"clobbers":{:?},"words":{:?},"approved_sites":{},"#,
-            r#""model":"{}",{}"linked":{},"runtime_binding_verified":false}}"#
+            r#""model":"{}",{}{}"linked":{},"runtime_binding_verified":false}}"#
         ),
         jstr(&format!("{module}.{name}")),
         jstr(&symbol),
@@ -263,6 +300,7 @@ pub(super) fn build(
         v.mask().approved_sites,
         model,
         scope,
+        stats,
         link
     );
     write(&stage.out.join("selection.json"), &report)?;

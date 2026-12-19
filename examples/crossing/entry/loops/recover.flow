@@ -1,0 +1,11 @@
+probe call t3 sweep left seed save
+save copy value t3 inspect
+inspect branch value retry advance
+retry call t5 sweep right seed adopt
+adopt copy value t5 join
+join branch value early finish
+early return seed
+advance call t6 sweep left value update
+update copy value t6 join
+finish call t7 sweep right value done
+done return t7

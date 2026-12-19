@@ -80,7 +80,7 @@ fn store_requires_root_authority_in_every_frame() {
 }
 
 #[test]
-fn a_vector_store_consumes_the_address_and_all_live_lanes() {
+fn a_vector_store_requires_a_live_address_and_all_lanes() {
     if !ready() {
         return;
     }
@@ -100,7 +100,7 @@ fn a_vector_store_consumes_the_address_and_all_live_lanes() {
             "range 1 at pc",
         ),
         ("data: q1", "data: q0", "range 1 at pc"),
-        ("add x6,x0,w4,uxtw #2\n\t\tput", "put", "operand"),
+        ("add x6,x0,w4,uxtw #2\n\t\tput", "mov w6,w4\n\t\tput", "operand"),
         (
             "add x6,x0,w4,uxtw #2\n\t\tput",
             "add x6,x3,w4,uxtw #2\n\t\tput",

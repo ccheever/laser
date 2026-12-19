@@ -1,0 +1,14 @@
+from "sweep.lsrk" import sweep
+from "brighten.lsrk" import brighten
+
+pub fn balance(edit left:Slice[u32],edit right:Slice[u32],seed:u32,mode:u32)->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	var value=seed
+	if mode!=0:
+		value=sweep(edit cells:left,seed:value)
+	else:
+		value=brighten(edit cells:right,bias:value)
+	value=sweep(edit cells:right,seed:value)
+	if value==0: return value
+	return brighten(edit cells:left,bias:value)

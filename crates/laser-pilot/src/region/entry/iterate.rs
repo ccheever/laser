@@ -278,6 +278,40 @@ mod tests {
             )
         };
         assert_eq!(Entry::parse(&code(127)).unwrap().words.len(), 256);
-        assert!(Entry::parse(&code(128)).is_err());
+        let bigger = Entry::parse(&code(128)).unwrap();
+        assert_eq!(
+            (bigger.words.len(), bigger.peak_words, bigger.path_steps),
+            (257, 129, 257)
+        );
+        assert_eq!(Entry::parse(&code(255)).unwrap().peak_words, 256);
+        assert!(
+            Entry::parse(&code(256))
+                .err()
+                .unwrap()
+                .contains("fragment exceeds")
+        );
+        // Both arms fit separately. Together they have 257 PCs.
+        let arms = format!(
+            "{HEAD}\t\tb one\n\tone:\n\t\tcbz w3,alt\n{}\t\tb two\n\talt:\n{}\ttwo:\n\t\tret\n",
+            "\t\tmov w3,#0\n".repeat(127),
+            "\t\tmov w3,#0\n".repeat(128)
+        );
+        assert!(
+            Entry::parse(&arms)
+                .err()
+                .unwrap()
+                .contains("fragment exceeds")
+        );
+        let shared = format!(
+            "{HEAD}\t\tb one\n\tone:\n\t\tcbz w3,two\n\t\tb end\n\ttwo:\n{}\tend:\n{}\t\tret\n",
+            "\t\tmov w3,#0\n".repeat(8),
+            "\t\tmov w3,#0\n".repeat(250)
+        );
+        assert!(
+            Entry::parse(&shared)
+                .err()
+                .unwrap()
+                .contains("fragment exceeds")
+        );
     }
 }

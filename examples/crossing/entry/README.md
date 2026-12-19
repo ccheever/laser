@@ -30,6 +30,10 @@ and the complete selected interval at the declared alignment.
 A successful comparison of a file alone cannot tell you which
 definition a running program uses.
 
+The [caller experiment](flow/README.md) joins independently selected
+entries across branches and distinct edit buffers. It checks a model
+of the caller and tests the linked executable separately.
+
 ## Writing a procedure
 
 For a full counted range see [selected loops](loops/README.md).
@@ -99,8 +103,10 @@ an inline helper. [Shared](shared.lsrm) puts the empty destination
 case after the return. [Earlier](earlier.lsrm) sends two guards to
 an earlier handler. Named results still follow declaration order.
 Every instruction must be reachable, every path must return,
-and the graph must fit 256 instructions
-and 1,024 path steps counting shared tails on every predecessor.
+and a graph without counted loops must fit 256 instructions.
+[Counted entries](loops/README.md#count-between-headers) allow
+256 instructions per checked fragment. Both paths retain the limit
+of 1,024 visits counting shared tails on every predecessor.
 The K body is limited to 256 statements. Lean has a separate
 resource limit. Unsupported input, timeout, missing evidence or
 mismatched words fail the request.

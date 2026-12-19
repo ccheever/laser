@@ -1,0 +1,12 @@
+from "sweep.lsrk" import sweep
+
+pub fn recover(edit left:Slice[u32],edit right:Slice[u32],seed:u32)->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	var value=sweep(edit cells:left,seed:seed)
+	if value==0:
+		value=sweep(edit cells:right,seed:seed)
+	else:
+		value=sweep(edit cells:left,seed:value)
+	if value==0: return seed
+	return sweep(edit cells:right,seed:value)

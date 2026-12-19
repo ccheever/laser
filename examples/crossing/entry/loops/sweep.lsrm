@@ -1,0 +1,91 @@
+machine arm64 sweep abi align 64:
+	clobber x0,x1,x2,x4,x5,nzcv
+	iterate pass1 range 1 index w4 remaining w1 carry value=w2
+	iterate pass2 range 2 index w1 remaining w4 carry value=w2
+	iterate pass3 range 3 index w4 remaining w1 carry value=w2
+	iterate pass4 range 4 index w1 remaining w4 carry value=w2
+	iterate pass5 range 5 index w4 remaining w1 carry value=w2
+	iterate pass6 range 6 index w1 remaining w4 carry value=w2
+	inline fn step(stores row:x,edit pos:w,edit acc:w,out item:w):
+		ldr item,[row,pos,uxtw #2]
+		add acc,acc,item
+		str acc,[row,pos,uxtw #2]
+		add pos,pos,#1
+	entry:
+		mov w4,#0
+	pass1:
+		cmp w1,#9
+		b.lo tail1
+		comptime for k in 0..<9:
+			step(stores row: x0,edit pos: w4,edit acc: w2,out item: w5)
+		sub w1,w1,#9
+		b pass1
+	tail1:
+		cbz w1,pass2
+		step(stores row: x0,edit pos: w4,edit acc: w2,out item: w5)
+		sub w1,w1,#1
+		b pass1
+	pass2:
+		cmp w4,#9
+		b.lo tail2
+		comptime for k in 0..<9:
+			step(stores row: x0,edit pos: w1,edit acc: w2,out item: w5)
+		sub w4,w4,#9
+		b pass2
+	tail2:
+		cbz w4,pass3
+		step(stores row: x0,edit pos: w1,edit acc: w2,out item: w5)
+		sub w4,w4,#1
+		b pass2
+	pass3:
+		cmp w1,#9
+		b.lo tail3
+		comptime for k in 0..<9:
+			step(stores row: x0,edit pos: w4,edit acc: w2,out item: w5)
+		sub w1,w1,#9
+		b pass3
+	tail3:
+		cbz w1,pass4
+		step(stores row: x0,edit pos: w4,edit acc: w2,out item: w5)
+		sub w1,w1,#1
+		b pass3
+	pass4:
+		cmp w4,#9
+		b.lo tail4
+		comptime for k in 0..<9:
+			step(stores row: x0,edit pos: w1,edit acc: w2,out item: w5)
+		sub w4,w4,#9
+		b pass4
+	tail4:
+		cbz w4,pass5
+		step(stores row: x0,edit pos: w1,edit acc: w2,out item: w5)
+		sub w4,w4,#1
+		b pass4
+	pass5:
+		cmp w1,#9
+		b.lo tail5
+		comptime for k in 0..<9:
+			step(stores row: x0,edit pos: w4,edit acc: w2,out item: w5)
+		sub w1,w1,#9
+		b pass5
+	tail5:
+		cbz w1,pass6
+		step(stores row: x0,edit pos: w4,edit acc: w2,out item: w5)
+		sub w1,w1,#1
+		b pass5
+	pass6:
+		cmp w4,#9
+		b.lo tail6
+		comptime for k in 0..<9:
+			step(stores row: x0,edit pos: w1,edit acc: w2,out item: w5)
+		sub w4,w4,#9
+		b pass6
+	tail6:
+		cbz w4,done
+		step(stores row: x0,edit pos: w1,edit acc: w2,out item: w5)
+		sub w4,w4,#1
+		b pass6
+	done:
+		str w2,[x3]
+		mov w0,#0
+		ret
