@@ -6,7 +6,7 @@ dir=$1
 route=$2
 cd "$(dirname "$0")/.."
 python3 -B open/stage.py "$dir" Elm "${@:3}"
-python3 -B open/stage.py "$dir" Fir "$route"
+python3 -B open/stage.py "$dir" Fir "$route" "${@:3}"
 scripts="$PWD/open"
 cp open/Bound.lean "$dir"
 extra=

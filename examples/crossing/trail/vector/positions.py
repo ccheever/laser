@@ -1,4 +1,4 @@
-"""Keep both call graphs at the same addresses when the two readers trade places."""
+"""Keep both call graphs at the same addresses when implementations trade places."""
 # @ref LLP 0049.017.011#replacing-the-reader
 import json
 from pathlib import Path
@@ -18,19 +18,23 @@ def procedures(path):
     return result
 
 
+# @ref LLP 0049.017.011#replacing-the-writer
 def place(old, new):
     orig, actual = (procedures(d/"plan.json") for d in (old, new))
-    for name in orig:
-        if name != "fare":
-            require(orig[name] == actual[name], name + " changed")
-    extra = len(actual["fare"]["words"]) - len(orig["fare"]["words"])
-    require(extra > 0, "expected longer reader")
     source = (old/"program.S").read_text()
-    start = source.index("_elm_fare:\n")
-    stop = source.index(".p2align", start)
-    require(source[start:stop].count(".long ") == len(orig["fare"]["words"]), "reader slot")
-    padded = source[:stop] + f".fill {extra},4,0xd503201f\n" + source[stop:]
-    (new/"previous.S").write_text(padded.replace("_elm_", "_base_"))
+    for name in orig:
+        if name not in changed:
+            require(orig[name] == actual[name], name + " changed")
+            continue
+        extra = len(actual[name]["words"]) - len(orig[name]["words"])
+        require(extra > 0, "expected longer " + name)
+        start = source.index("_elm_"+name+":\n")
+        stop = source.find(".p2align", start)
+        if stop == -1:
+            stop = len(source)
+        require(source[start:stop].count(".long ") == len(orig[name]["words"]), name+" slot")
+        source = source[:stop] + f".fill {extra},4,0xd503201f\n" + source[stop:]
+    (new/"previous.S").write_text(source.replace("_elm_", "_base_"))
 
 
 def check(root, route):
@@ -48,15 +52,17 @@ def check(root, route):
         for name in a:
             for key in ("address", "file_offset", "alignment"):
                 require(a[name][key] == b[name][key], (route, key, name))
-            if name != "fare":
+            if name not in changed:
                 require(a[name]["words"] == b[name]["words"], name)
-        print(route, "identical caller and writer words at the same addresses, reader at",
-              hex(a["fare"]["address"]))
-    require(first["fare"]["address"] != other["fare"]["address"], "reader did not move")
-    for a, b in [(first, other), (control, swapped)]:
-        require(a["fare"]["words"] == b["fare"]["words"], "reader changed across positions")
+        print(route, "unchanged words outside", *changed, "at",
+              *(hex(a[name]["address"]) for name in changed))
+    for name in changed:
+        require(first[name]["address"] != other[name]["address"], name+" did not move")
+        for a, b in [(first, other), (control, swapped)]:
+            require(a[name]["words"] == b[name]["words"], name+" changed across positions")
 
 
+changed = {"vector": ("fare",), "batch": ("feed", "refill")}[sys.argv.pop(1)]
 if len(sys.argv) == 3:
     place(Path(sys.argv[1]), Path(sys.argv[2]))
 else:

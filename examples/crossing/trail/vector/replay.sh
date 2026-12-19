@@ -7,12 +7,26 @@ export objects=$(cd "$2" && pwd)
 export base="$objects/settle"
 export LASER_LEAN_CHECK="$kit/laser-lean-check" ELAN_TOOLCHAIN=leanprover/lean4:v4.36.0
 cd "$(dirname "$0")/.."
-mkdir "$objects/vector"
+# @ref LLP 0049.017.011#replacing-the-writer
+case "${3:-vector}" in
+    vector|batch) experiment=${3:-vector} ;;
+    *) exit 2 ;;
+esac
+folder="$objects/$experiment"
+mkdir "$folder"
+comparison="$objects/outer/libpaired.a"
+if [[ $experiment == batch ]];then
+    comparison="$folder/libpaired.a"
+    rustc +1.99.1 --crate-type=staticlib --edition=2021 -Clto=fat -Copt-level=3 \
+        -Ctarget-cpu=native -Ccodegen-units=1 -Cpanic=abort --cfg compare_batch \
+        wrap/paired.rs -o "$comparison"
+fi
 build_position() {
     export placement="$1"
-    root="$objects/vector/$placement"
+    root="$folder/$placement"
     mkdir "$root"
-    for item in prepare.h libpaired.a shared shared.sum;do
+    ln -s "$comparison" "$root/libpaired.a"
+    for item in prepare.h shared shared.sum;do
         ln -s "$objects/outer/$item" "$root/$item"
     done
     ln -s "$base" "$root/input"
@@ -30,7 +44,7 @@ build_position() {
         export route
         dir="$root/$route"
         mkdir "$dir"
-        bash wrap/build.sh "$dir" vector
+        bash wrap/build.sh "$dir" "$experiment"
         original="$objects/open/$route"
         writer=switch/feed.lsrm
         second=switch/revisit.lsrm
@@ -38,26 +52,39 @@ build_position() {
             writer="$original/refill.lsrm"
             second="$original/revisit.lsrm"
         fi
+        reader=elm/fare.lsrm
+        first=charge/reg.lsrm
+        outer=wrap/settle.lsrm
+        if [[ $experiment == batch ]];then
+            previous="$objects/vector/$placement/$route"
+            reader=vector/fare.lsrm
+            first="$previous/reg.lsrm"
+            second="$previous/revisit.lsrm"
+            outer="$previous/settle.lsrm"
+        fi
         "$kit/laser" query entry "$base/trial.lsrk" --compose settle --providers feed,fare,refill \
-            --body elm/feed.lsrm --body elm/fare.lsrm --body "$writer" --body "$second" \
-            --body charge/reg.lsrm --body wrap/settle.lsrm --symbol-prefix base_ \
+            --body elm/feed.lsrm --body "$reader" --body "$writer" --body "$second" \
+            --body "$first" --body "$outer" --symbol-prefix base_ \
             --require-linked-entries "$dir/joint" --json > "$dir/previous.json"
-        bash vector/controls.sh "$dir" "$writer"
+        if [[ $experiment == batch ]];then
+            writer=batch/refill.lsrm
+            if [[ $route == x7 ]]; then writer="$dir/refill.lsrm"; fi
+        fi
+        bash vector/controls.sh "$dir" "$writer" "$experiment"
         freeze > "$dir/reused"
         cmp "$root/frozen" "$dir/reused"
         echo "$placement $route shared inputs and previous graph checked"
     done
 }
-build_position front > "$objects/vector/front.log" 2>&1 &
+build_position front > "$folder/front.log" 2>&1 &
 child=$!
-build_position back > "$objects/vector/back.log" 2>&1 &
+build_position back > "$folder/back.log" 2>&1 &
 other=$!
 status=0
 wait "$child" || status=1
 wait "$other" || status=1
-cat "$objects/vector/"{front,back}.log
+cat "$folder/"{front,back}.log
 if ((status)); then exit 1;fi
-python3 -B vector/positions.py "$objects/vector"
-python3 -B vector/paired.py "$objects/vector" "$objects/vector/timings.jsonl.gz" \
-    > "$objects/vector/report"
-cat "$objects/vector/report"
+python3 -B vector/positions.py "$experiment" "$folder"
+python3 -B vector/paired.py "$experiment" "$folder" "$folder/timings.jsonl.gz" > "$folder/report"
+cat "$folder/report"

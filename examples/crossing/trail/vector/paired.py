@@ -16,6 +16,7 @@ import report
 BLOCKS = 12
 ROUTES = ("x6", "x7")
 POSITIONS = ("front", "back")
+# @ref LLP 0049.017.011#replacing-the-writer
 MODES = ("reader", "paired")
 
 
@@ -60,6 +61,8 @@ def load_data(src):
             run = report.parse(io.StringIO(csv))
             if (mode == "reader") != (run[1] == report.READERS) or "previous" not in run[1]:
                 raise ValueError("missing comparison")
+            if ("writer" in MODES) != ("matched" in run[1]):
+                raise ValueError("wrong Rust control")
             table[route, mode, block, visit // 2, pos] = run
         if next(data, None) is not None or len(set(images.values())) != 4:
             raise ValueError("unexpected run count or duplicate images")
@@ -104,6 +107,10 @@ def summarize(src):
 
 
 if __name__ == "__main__":
+    if sys.argv[1] in ("vector", "batch"):
+        experiment = sys.argv.pop(1)
+        if experiment == "batch":
+            MODES = ("writer", "paired")
     if len(sys.argv) == 3:
         collect(Path(sys.argv[1]), Path(sys.argv[2]))
     summarize(Path(sys.argv[-1]))

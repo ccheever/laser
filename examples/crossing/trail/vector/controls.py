@@ -1,4 +1,4 @@
-"""Demand changed K readers on the unchanged image. Only Lean runs the variants."""
+"""Demand changed K providers on the unchanged image. Only Lean runs the variants."""
 # @ref LLP 0049.017.011#replacing-the-reader
 import json
 from pathlib import Path
@@ -6,10 +6,11 @@ import subprocess
 import sys
 
 
-def query(body, image=False):
+def query(body, target, image=False):
     args = [kit / "laser", "query", "entry", root / "input/trial.lsrk", "--compose", "settle",
             "--providers", "feed,fare,refill", "--symbol-prefix", "elm_", "--json"]
-    for src in (trail / "elm/feed.lsrm", body, writer, site / "reg.lsrm",
+    providers = [body if name == target else path for name, path in originals.items()]
+    for src in (*providers, site / "reg.lsrm",
                 site / "revisit.lsrm", site / "settle.lsrm"):
         args.extend(["--body", src])
     if image:
@@ -17,35 +18,47 @@ def query(body, image=False):
     return subprocess.run(args, capture_output=True, text=True)
 
 
-def words(data):
-    reader, = [p for p in json.loads(data)["procedures"] if p["symbol"] == "_elm_fare"]
-    return reader["words"]
+def words(data, target):
+    item, = [p for p in json.loads(data)["procedures"] if p["symbol"] == target]
+    return item["words"]
 
 
-kit, root, writer = map(Path, sys.argv[1:])
+# @ref LLP 0049.017.011#replacing-the-writer
+batch = sys.argv[1] == "batch"
+kit, root, writer = map(Path, sys.argv[2:])
 site = Path.cwd()
 trail = Path(__file__).resolve().parent.parent
-text = (trail / "vector/fare.lsrm").read_text()
-original = words((site / "linked.json").read_text())
+originals = {
+    "_elm_feed": trail / ("batch/feed.lsrm" if batch else "elm/feed.lsrm"),
+    "_elm_fare": trail / "vector/fare.lsrm",
+    "_elm_refill": writer,
+}
 print("import ArmBlock\nnamespace Difference")
-for name, old, new in [
+readers = [
     ("short", "cmp w2,#4", "cmp w2,#3"),
     ("long", "cmp w2,#16", "cmp w2,#15"),
     ("wrongByte", "movn w5,#255", "movn w5,#254"),
     ("omitted", "add w5,w5,cursor", "add w5,w5,#0"),
-]:
+]
+variants = [
+    ("skipped", "_elm_feed", "str w7,[x9],#0", "add x9,x9,#0"),
+    ("skippedAgain", "_elm_refill", "str w7,[x9],#0", "add x9,x9,#0"),
+] if batch else [(name, "_elm_fare", old, new) for name, old, new in readers]
+for name, target, old, new in variants:
+    text = originals[target].read_text()
+    original = words((site / "linked.json").read_text(), target)
     if text.count(old) != 1:
         raise ValueError(old)
     path = site / (name + ".lsrm")
     path.write_text(text.replace(old, new))
-    report = query(path)
+    report = query(path, target)
     report.check_returncode()
-    changed = words(report.stdout)
+    changed = words(report.stdout, target)
     if len(original) != len(changed):
         raise ValueError("changed declaration length")
     pos, = [i for i, (x, y) in enumerate(zip(original, changed)) if x != y]
-    result = query(path, True)
-    error = f"query entry: linked _elm_fare differs at word {pos}"
+    result = query(path, target, True)
+    error = f"query entry: linked {target} differs at word {pos}"
     if result.returncode == 0 or result.stdout or result.stderr.strip() != error:
         raise ValueError((name, result.returncode, result.stderr))
     print(f"-- {name} {error}")

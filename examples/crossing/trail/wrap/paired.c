@@ -20,7 +20,7 @@ static U assembly(LaserSliceU32 r,LaserMutSliceU32 t,U used,U flag,W *y) {
 }
 
 // @ref LLP 0049.017.011#replacing-the-reader
-#ifdef COMPARE_VECTOR
+#if defined(COMPARE_VECTOR) || defined(COMPARE_BATCH)
 extern Settle base_settle;
 #define CONTROL base_settle
 #define CONTROL_NAME "previous"
@@ -38,14 +38,23 @@ static U same_calls(LaserSliceU32 r,LaserMutSliceU32 t,U used,U flag,W *y) {
 #endif
 
 enum { COUNT=6 };
+#ifdef COMPARE_BATCH
+extern Settle matched_settle;
+#define OTHER_RUST matched_settle
+#define OTHER_NAME "matched"
+#else
+#define OTHER_RUST scalar_settle
+#define OTHER_NAME "scalar"
+#endif
 static Settle *const impl[COUNT]={
-    elm_settle,k_settle,CONTROL,assembly,scalar_settle,tuned_settle
+    elm_settle,k_settle,CONTROL,assembly,OTHER_RUST,tuned_settle
 };
 
 // One indirect call per visit for every candidate, with both output
 // words consumed. Start empty and reuse the exact same initialized storage.
 __attribute__((noinline))
-static W run(Settle *fn,const Task *t,U reps) {
+static W integrated(U arm,const Task *t,U reps) {
+    Settle *fn=impl[arm];
     LaserSliceU32 a={t->chunk[0].ptr,t->chunk[0].len},b={t->chunk[1].ptr,t->chunk[1].len};
     LaserMutSliceU32 trail={t->trail.ptr,t->trail.len};
     U status=0;
@@ -63,21 +72,33 @@ static W run(Settle *fn,const Task *t,U reps) {
     return ns;
 }
 
-void paired(void) {
+// @ref LLP 0049.017.011#replacing-the-writer
+typedef W Measure(U,const Task *,U);
+#ifdef COMPARE_BATCH
+static void check_visits(const Task *t);
+#endif
+
+static void trials(Measure *run) {
     static const U order[COUNT]={0,1,5,2,4,3};
-    puts("round,size,family,reps,linked,portable," CONTROL_NAME ",gold,scalar,tuned");
+    puts("round,size,family,reps,linked,portable," CONTROL_NAME ",gold," OTHER_NAME ",tuned");
     for(U turn=0;turn<24;turn++) {
         for(U block=0;block<12;block++) {
             U task=(block+turn)%12;
             U seed=7261+turn*113+task;
             Task t=prepare(task/4,task%4,seed,seed%64);
+#ifdef COMPARE_BATCH
+            // The frozen generator uses the append input for the initial
+            // cell too. Start with different contents on every fresh run.
+            for(U j=0;j<t.trail.len;j++) t.trail.ptr[j]=~t.trail.ptr[j];
+            check_visits(&t);
+#endif
             // Check the whole allocation on a fresh two-visit run.
             U initial[4096],expected[4096];
             size_t bytes=t.trail.len*sizeof(U);
             memcpy(initial,t.trail.ptr,bytes);
             for(U j=0;j<COUNT;j++) {
                 memcpy(t.trail.ptr,initial,bytes);
-                run(impl[j],&t,1);
+                run(j,&t,1);
                 if (!j) memcpy(expected,t.trail.ptr,bytes);
                 else assert(!memcmp(t.trail.ptr,expected,bytes));
             }
@@ -85,8 +106,8 @@ void paired(void) {
             U reps=4*t.reps;
             for(U j=0;j<COUNT;j++) {
                 U arm=(order[j]+turn+task)%COUNT;
-                run(impl[arm],&t,3);
-                times[arm]=run(impl[arm],&t,reps);
+                run(arm,&t,3);
+                times[arm]=run(arm,&t,reps);
             }
             printf("%u,%u,%u,%u",turn,t.size,task%4,reps);
             for(U j=0;j<COUNT;j++) printf(",%llu",(unsigned long long)times[j]);
@@ -94,3 +115,69 @@ void paired(void) {
         }
     }
 }
+
+void paired(void) { trials(integrated); }
+
+#ifdef COMPARE_BATCH
+extern Feed elm_refill,base_feed,base_refill,matched_feed;
+
+static U portable(Read r,Edit t,U used,W *y) {
+    return k_feed((LaserSliceU32){r.ptr,r.len},(LaserMutSliceU32){t.ptr,t.len},used,y);
+}
+
+static Feed *const calls[2][COUNT]={
+    {elm_feed,portable,base_feed,gold_feed,matched_feed,gale_feed},
+    {elm_refill,portable,base_refill,gold_feed,matched_feed,gale_feed}
+};
+
+extern Receipt oracle(Read,Edit,U);
+
+// Check each intermediate state too, including writes erased on visit two.
+static void check_visits(const Task *t) {
+    U initial[4096],cells[4096],saved[4096];
+    size_t bytes=t->trail.len*sizeof(U);
+    memcpy(initial,t->trail.ptr,bytes);
+    memcpy(cells,initial,bytes);
+    memcpy(saved,initial,bytes);
+    U used=0;
+    for(U pass=0;pass<2;pass++) {
+        Read input=t->chunk[pass];
+        Receipt expected=oracle(input,(Edit){cells,t->trail.len},used);
+        assert(expected.packet==t->expected[pass] && expected.price==t->fare[pass]);
+        LaserSliceU32 r={input.ptr,input.len};
+        LaserMutSliceU32 b={t->trail.ptr,t->trail.len};
+        for(U arm=0;arm<COUNT;arm++) {
+            W out=~expected.packet;
+            memcpy(b.ptr,initial,bytes);
+            assert(!calls[pass][arm](input,t->trail,used,&out));
+            assert(out==expected.packet && !memcmp(b.ptr,cells,bytes));
+            W value=((W)expected.price<<32)|(U)expected.packet;
+            out=~value;
+            memcpy(b.ptr,initial,bytes);
+            assert(!impl[arm](r,b,used,pass,&out));
+            assert(out==value && !memcmp(b.ptr,cells,bytes));
+        }
+        used=(U)expected.packet;
+        if(!pass) memcpy(initial,cells,bytes);
+    }
+    memcpy(t->trail.ptr,saved,bytes);
+}
+
+__attribute__((noinline))
+static W isolated(U arm,const Task *t,U reps) {
+    Feed *a=calls[0][arm],*b=calls[1][arm];
+    U status=0;
+    W x=0,y=0,sx=0,sy=0;
+    W begin=clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
+    for(U i=0;i<reps;i++) {
+        status|=a(t->chunk[0],t->trail,0,&x);
+        status|=b(t->chunk[1],t->trail,(U)x,&y);
+        sx+=x; sy+=y;
+    }
+    W ns=clock_gettime_nsec_np(CLOCK_UPTIME_RAW)-begin;
+    assert(!status && sx==reps*t->expected[0] && sy==reps*t->expected[1]);
+    return ns;
+}
+
+void writers(void) { trials(isolated); }
+#endif

@@ -53,6 +53,31 @@ def process (a : Views) : Loop Mark where
     accessible a e.read mark.n ∧ ready a mark.locals mark.i mark.n
   goal := fun mark e => final a e mark
 
+-- @ref LLP 0049.017.011#replacing-the-writer
+-- A portable prefix can span several source iterations. Its continuation
+-- must work for every suffix, using the exact memory left by that prefix.
+def Prefix (a : Views) (e : Env) (u : Locals) (i n j m : Nat) (w : Writes) :=
+  ∃ v, ready a v j m ∧ accessible a (Edit.replay e w).read m ∧
+    ∀ last z edits, final a (Edit.replay e w) ⟨j,m,v⟩ last z edits →
+      final a e ⟨i,n,u⟩ last z (w++edits)
+
+theorem one (bound : Areas a) {i u} (mem : accessible a e.read n) (more : i < a.len)
+    (walk : proceeds a e.read u w (i+1) (after n w))
+    (log : w = [] ∨ (n < a.cap ∧ ∃ x, w = [(a.ptr+4*n,x)])) :
+    Prefix a e u i n (i+1) (after n w) w := by
+  obtain ⟨cost,v,cheap,walked,next⟩ := walk
+  obtain ⟨within,available⟩ := updated bound mem log
+  refine ⟨v,next,available,?_⟩
+  intro last z edits suffix
+  obtain ⟨atExit,clear,out,inside,j,b,le',value,readable,tail⟩ := suffix
+  refine ⟨atExit,clear,out,?_,j,b,le',value,?_,?_⟩
+  · simpa only [Wide.inside,List.all_append,Bool.and_eq_true] using
+      And.intro within inside
+  · change accessible a (Edit.replay e (w++edits)).read b
+    rw [Edit.replay_append]
+    exact readable
+  · exact Source.back walked tail (by simp only [budget]; omega)
+
 theorem advance (bound : Areas a) {i u s}
     (ok : (process a).live ⟨i,n,u⟩ e s) {exit t}
     (step : visit a e u i n exit t w) :
@@ -66,19 +91,10 @@ theorem advance (bound : Areas a) {i u s}
     split at step
     · rename_i atHeader
       subst k
-      obtain ⟨more,⟨cost,v,cheap,walked,next⟩,regs',log⟩ := step
-      obtain ⟨within,available⟩ := updated bound mem log
+      obtain ⟨more,walk,regs',log⟩ := step
+      obtain ⟨v,next,available,accept⟩ := one bound mem more walk log
       simp only [Loop.nextGoal,process,List.mem_singleton,ite_true]
-      refine ⟨⟨i+1,after n w,v⟩,trivial,by dsimp; omega,⟨regs',more,available,next⟩,?_⟩
-      intro last z edits suffix
-      obtain ⟨atExit,clear,out,inside,j,b,le',value,readable,tail⟩ := suffix
-      refine ⟨atExit,clear,out,?_,j,b,le',value,?_,?_⟩
-      · simpa only [Wide.inside,List.all_append,Bool.and_eq_true] using
-          And.intro within inside
-      · change accessible a (Edit.replay e (w++edits)).read b
-        rw [Edit.replay_append]
-        exact readable
-      · exact Source.back walked tail (by simp only [budget]; omega)
+      exact ⟨⟨i+1,after n w,v⟩,trivial,by dsimp; omega,⟨regs',more,available,next⟩,accept⟩
     · obtain ⟨rfl,rfl,clear,out,value,b,cheap,done⟩ := step
       simp only [Loop.nextGoal,process,List.mem_singleton,ite_eq_right distinct]
       exact ⟨rfl,clear,out,rfl,i,n,le,value,mem,b,by unfold budget; dsimp; omega,done⟩

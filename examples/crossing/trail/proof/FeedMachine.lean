@@ -23,8 +23,11 @@ theorem iteration (bound : Areas a) (ok : regs a e s i n) (le : i ≤ a.len)
   have pos : W i = i := Nat.mod_eq_of_lt (by omega)
   have width : W a.cap = a.cap := Nat.mod_eq_of_lt (by omega)
   have hs (x y) : (compare32 x y).test .hs = decide (x ≥ y) := rfl
-  have head : header = 7 := by decide +kernel
-  have last : publishPC = 24 := by decide +kernel
+  -- The same scalar proof can follow an arbitrary checked prefix.
+  have head := Eq.refl header
+  conv at head => rhs; cbv
+  have last := Eq.refl publishPC
+  conv at last => rhs; cbv
   have mix : n ||| (i <<< 32) = pack i n := by
     rw [Nat.or_comm,Nat.shiftLeft_eq]; exact combine i n (by omega)
   have fit : X (pack i n) = pack i n := Nat.mod_eq_of_lt (by unfold pack; omega)
@@ -84,7 +87,7 @@ theorem iteration (bound : Areas a) (ok : regs a e s i n) (le : i ≤ a.len)
   rw [readStep (p:=a.ptr+4*(n-1)) (x:=y) (e:=e) 8 9 (.minus 4)
     (by decide) (by rfl) (by decide) (by rfl) (by rw [prior]; simp [tip,back])
     topAlign topSafe top]
-  simp only [show (10:Nat)-1=9 from rfl,show (11:Nat)+1=12 from rfl]
+  simp only [Nat.reduceSub,Nat.reduceAdd]
   follow_op
   by_cases same : W y = W x
   · have popOne := pop here more positive limit valid edge top same
@@ -119,9 +122,11 @@ theorem closed (bound : Areas a) : (process a).Closed writer.words := by
   exact fun _ _ _ step _ => advance bound (i:=i) (n:=n) (s:=s) (u:=u) (e:=e)
     ⟨regs,le,mem,locals⟩ step
 
+section SingleWriter
 theorem runWriter (bound : Areas a) {x : Mark} (start : (process a).live x e s) :
     Reaches writer.words [publishPC] e header s (final a e x) :=
   (process a).run (closed bound) start
 
+end SingleWriter
 #print axioms runWriter
 end Trail.Feed

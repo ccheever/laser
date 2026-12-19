@@ -409,3 +409,34 @@ pair results by input across successive launches in both orders.
 The remaining ratios use the named competitor in the same image,
 so `previous` compares different addresses. All ratios divide the
 new time by the control time. See [the decision and limitations](../../../llp/0049.017.011-composition-by-contract.rfc.md#replacing-the-reader).
+
+### Replacing the writer
+
+After completing the reader replay, leave `$t/batch` free. Run
+
+```sh
+PATH="$t/venv/bin:$PATH" bash vector/replay.sh "$current" "$t" batch
+python3 -B vector/paired.py batch data/batch.jsonl.gz
+gzip -dc data/batch.txt.gz
+```
+
+The first command uses the preceding reader links as controls and
+adds a [matching Rust algorithm](batch/matched.rs). The second
+recomputes the archived results. The third prints the proof logs,
+disassembly, input identities and measurements.
+
+[Feed](batch/feed.lsrm) falls through to a two-word store.
+[Refill](batch/refill.lsrm) advances the cursor earlier and falls
+through to cancellation. Both use the same [proof](batch/Pairs.lean).
+It replaces only `SingleWriter` in the private [scalar proof](proof/FeedMachine.lean).
+Both fall back to the scalar loop when fewer than two input words
+or two guaranteed free cells remain. Near capacity a matching input
+can still remove the live top.
+
+`writer` measures two writer calls and consumes both packets.
+`paired` measures two whole visits, including the reader. Both use
+the same input split and storage. As above, `ratio_same` compares
+the new K implementation with the preceding K implementation at
+the same address. For the comparator columns see the
+[assessment](../../../llp/0049.017.011-composition-by-contract.rfc.md#replacing-the-writer).
+[Both missing-write controls](batch/Controls.lean) run only in the model.

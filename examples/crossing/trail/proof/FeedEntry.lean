@@ -6,7 +6,9 @@ open ArmBlock ArmBlock.Path Laser.Portable
 set_option maxHeartbeats 4000000
 set_option maxRecDepth 8192
 
-def header := (writer.location? "test").get (by decide +kernel)
+-- @ref LLP 0049.017.011#replacing-the-writer
+def firstPC := (writer.location? "test").get (by decide +kernel)
+def header := (writer.location? "scalar").getD firstPC
 def publishPC := (writer.location? "done").get (by decide +kernel) + 1
 def badPC := (writer.location? "invalid").get (by decide +kernel) + 1
 
@@ -34,18 +36,18 @@ def initialPost (a : Views) (e : Env) (n : Nat) : Post
   | .cut k, t, w => w = [] ∧
     if a.cap > 1048576 ∨ n > a.cap then
       k = badPC ∧ t.result = none ∧ t.r 5 = e.output ∧ t.r 6 = 18446744073709551615
-    else k = header ∧ regs a e t 0 n
+    else k = firstPC ∧ regs a e t 0 n
 
 variable {a : Views} {e : Env} {s : State} {i n : Nat} {u : Locals}
 
 theorem start (ok : args a e s) (used : W (s.r 4) = n) :
-    Reaches writer.words [header,badPC] e 0 s (initialPost a e n) := by
+    Reaches writer.words [firstPC,badPC] e 0 s (initialPost a e n) := by
   obtain ⟨empty,out,src,len,ptr,cap⟩ := ok
   have width : W a.cap = a.cap := by rw [← cap,word32]
   have cnt : W n = n := by rw [← used,word32]
-  have h : header = 7 := by decide +kernel
+  have h : firstPC = 7 := by decide +kernel
   linked_path
-  conv in header => cbv
+  conv in firstPC => cbv
   conv in badPC => cbv
   by_cases big : a.cap > 1048576
   · run_path

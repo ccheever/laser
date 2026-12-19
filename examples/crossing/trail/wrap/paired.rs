@@ -8,6 +8,11 @@ use core::slice;
 #[path = "../rust/gale.rs"]
 mod gale;
 
+// @ref LLP 0049.017.011#replacing-the-writer
+#[cfg(compare_batch)]
+#[path = "../batch/matched.rs"]
+mod matched;
+
 #[inline(always)]
 fn scalar(edges: &[u32], trail: &mut [u32], used: u32, cached: bool) -> u64 {
     let mut n = used as usize;
