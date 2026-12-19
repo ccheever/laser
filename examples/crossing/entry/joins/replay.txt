@@ -1,0 +1,58 @@
+compiler BLAKE3 ea60314c38a459cb6217f5f7718f010c460439d344eeb6bd77cdacb789507fa1
+join-lift 40 8 6.886
+join-repair 48 4 7.132
+join-middle 54 8 7.25
+axioms checked lift
+axioms checked repair
+axioms checked middle
+join-ribbon 52 6 6.551
+join-alternate 69 8 6.519
+join-wide 302 8 11.319
+axioms checked ribbon
+axioms checked alternate
+seed_lift 39 8 6.701
+seed_repair 47 4 6.703
+axioms checked wide
+axioms checked seed_lift
+axioms checked seed_repair
+join0 3c91fcb358cbc51016c6000762d86d8ed60508cfea5c5e1d377ab7ea9cda7bf1
+join0join-lift 40 8 7.538
+join0join-repair 48 4 7.538
+lift 0x100381900 calls {}
+repair 0x100381ac0 calls {}
+join0join-middle 54 8 7.55
+middle 0x1003819c0 calls {}
+join0join-alternatejoin0join-ribbon 52 6 69 8 7.085
+ 7.099
+alternateribbon 0x100381b80 0x100382140 calls {}
+ calls {39: '0x10038224c'}
+join0join-wide 302 8 11.937
+wide 0x100381c80 calls {8: '0x100382130', 17: '0x100382130', 26: '0x100382130', 35: '0x100382130', 44: '0x100382130', 53: '0x100382130', 62: '0x100382130', 71: '0x100382130', 80: '0x100382130', 89: '0x100382130'}
+join0seed_lift 39 8 7.244
+join0seed_repair 47 4 7.241
+seed_lift 0x100382280 calls {}
+seed_repair 0x100382340 calls {}
+lift 1584 cases
+repair 1584 cases
+ribbon 1584 cases
+
+join1 0d63202a38ef22b6c57f94757bc6624d25427191283250a74d23f2dd0edf2494
+join1join-lift 40 8 9.707
+lift 0x1003807c0 calls {}
+join1join-repair 48 4 9.74
+repair 0x100380600 calls {}
+join1join-middle 54 8 9.855
+middle 0x1003806c0 calls {}
+join1join-ribbon 52 6 6.671
+join1join-alternate 69 8 6.522
+ribbon 0x100380500 calls {}
+alternate 0x10037ff00 calls {39: '0x10038000c'}
+join1join-wide 302 8 10.953
+wide 0x100380040 calls {8: '0x1003804f0', 17: '0x1003804f0', 26: '0x1003804f0', 35: '0x1003804f0', 44: '0x1003804f0', 53: '0x1003804f0', 62: '0x1003804f0', 71: '0x1003804f0', 80: '0x1003804f0', 89: '0x1003804f0'}
+join1seed_lift 39 8 6.662
+seed_lift 0x10037fe40 calls {}
+join1seed_repair 47 4 6.727
+seed_repair 0x10037fd80 calls {}
+lift 1584 cases
+repair 1584 cases
+ribbon 1584 cases

@@ -4,10 +4,24 @@ open Local Local.Final Group
 
 -- Moving a subtraction into one of several sums must preserve the sign
 -- of the entire subtrahend. In particular a - (b - c) is not a - b - c.
+-- @ref LLP 0049.017.013.007#obligations-at-a-join
+-- A horizontal reduction may happen before subtracting the lanes.
+def negSum : E → E
+  | .calc .plus x y => .calc .plus (negSum x) (negSum y)
+  | x => .calc .minus (.lit 0) x
+
+theorem neg_ok (x : E) (a m : Inputs) :
+    (negSum x).eval a m = -x.eval a m := by
+  induction x with
+  | «calc» op x y h k =>
+    cases op <;> simp [negSum,E.eval,operate,h,k,BitVec.sub_eq_add_neg]
+    rw [BitVec.neg_add, BitVec.sub_eq_add_neg]
+  | _ => simp [negSum,E.eval,operate,BitVec.sub_eq_add_neg]
+
 def additive : E → E
   | .calc op x y =>
     match op with
-    | .minus => .calc .plus (additive x) (.calc .minus (.lit 0) (additive y))
+    | .minus => .calc .plus (additive x) (negSum (additive y))
     | _ => .calc op (additive x) (additive y)
   | .clip x => additive x
   | .choose v x y => .choose (additive v) (additive x) (additive y)
@@ -17,7 +31,7 @@ theorem add_ok (x : E) (a m : Inputs) :
     (additive x).eval a m = x.eval a m := by
   induction x with
   | «calc» op x y h k =>
-    cases op <;> simp only [additive,E.eval,operate,h,k]
+    cases op <;> simp only [additive,E.eval,operate,neg_ok,h,k]
     simp [BitVec.sub_eq_add_neg]
   | _ => simp_all [additive,E.eval]
 

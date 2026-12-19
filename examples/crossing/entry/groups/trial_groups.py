@@ -14,12 +14,12 @@ def obj(path, name, flags=()):
     return dest
 
 
-def copies(keys=groups):
+def copies(keys=groups, folder=here, expand=lambda s: s):
     # Reassemble the authored instructions using rustc and LLVM, avoiding
     # the compiler's numeric encodings. Scope local labels per procedure.
     asm = []
     for key in keys:
-        text = (here/(key+".lsrm")).read_text().split("\tentry:\n")[1]
+        text = expand((folder/(key+".lsrm")).read_text().split("\tentry:\n")[1])
         for label in re.findall(r"^\t(\w+):$",text,re.M):
             text = re.sub(r"\b"+label+r"\b","L"+key+"_"+label,text)
         asm.append(f".text\n.p2align 6\n.globl _copy_{key}\n.no_dead_strip _copy_{key}\n_copy_{key}:\n"+text)

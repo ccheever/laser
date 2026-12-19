@@ -166,7 +166,7 @@ fn writes(op: Op, len: usize) -> Result<u128> {
 
 impl Procedure {
     pub fn parse(text: &str, m: &IrModule, providers: &[&str], stage: &Path) -> Result<Self> {
-        let body = Body::parse_in(text, true, Some(m), 0)?;
+        let body = Body::parse_in(text, true, Some(m), 0, false)?;
         let name = body.name.to_owned();
         let align = body.align;
         let declared = clobbers(body.declared)?;

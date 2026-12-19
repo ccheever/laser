@@ -34,7 +34,7 @@ pub(in super::super) fn program(
     entry: &Entry,
     procs: &[Procedure],
     values: bool,
-    group: Option<usize>,
+    group: Option<&[usize]>,
 ) -> Result<String> {
     let m = v.module();
     let mask = v.mask();
@@ -187,10 +187,17 @@ pub(in super::super) fn program(
     let cuts = entry.iterations.iter().collect::<Vec<_>>();
     let (cut, points) = points(f, &visible, &cuts, &[0, 2], 4 + scalars.len(), true)?;
     let batch = match group {
-        Some(size) => format!(
-            "def groupSize : Nat := {size}\ndef tailCut : Cut := ({} : Cut × Nat × Nat).1\n",
-            points[1]
-        ),
+        Some(widths) => {
+            let nodes = widths
+                .iter()
+                .zip(points)
+                .map(|(w, p)| format!("Batch.point {w} {p}"))
+                .collect::<Vec<_>>();
+            format!(
+                "def groupPoints : List Batch.Point := [{}]\n",
+                nodes.join(", ")
+            )
+        }
         None => String::new(),
     };
     let bindings = stmts(setup, &mut remaining, None)?;

@@ -1,0 +1,77 @@
+machine arm64 lift abi align 64:
+	clobber x0,x1,x2,x4,x6,x7,x8,x9,nzcv
+	observe values
+	group first 10 remaining w1 carry total=w4
+	group second 12 remaining w1 carry total=w4
+	group third 8 remaining w1 carry total=w4
+	group last 1 remaining w1 carry total=w4
+	proc difference(w6,w7)->w8 clobber x8
+	entry:
+		stp x29,x30,[sp,#-16]!
+		mov x29,sp
+		cmp w3,w1
+		b.lo done
+	first:
+		cmp w1,#10
+		b.lo last
+		comptime for k in 0..<10:
+			ldr w6,[x0]
+			ldr w7,[x2]
+			bl difference
+			add w9,w6,w7
+			str w8,[x2]
+			str w9,[x0]
+			sub w4,w4,w8
+			add x0,x0,#4
+			add x2,x2,#4
+		sub w1,w1,#10
+	second:
+		cmp w1,#12
+		b.lo last
+		comptime for k in 0..<12:
+			ldr w6,[x0]
+			ldr w7,[x2]
+			add w9,w6,w7
+			sub w8,w6,w7
+			str w9,[x0]
+			str w8,[x2]
+			sub w4,w4,w8
+			add x0,x0,#4
+			add x2,x2,#4
+		sub w1,w1,#12
+	third:
+		cmp w1,#8
+		b.lo last
+		comptime for k in 0..<8:
+			ldr w6,[x0]
+			ldr w7,[x2]
+			sub w8,w6,w7
+			add w9,w6,w7
+			sub w4,w4,w8
+			str w9,[x0]
+			add x0,x0,#4
+			str w8,[x2]
+			add x2,x2,#4
+		sub w1,w1,#8
+		b first
+	last:
+		cbz w1,done
+		ldr w6,[x0]
+		ldr w7,[x2]
+		sub w8,w6,w7
+		add w9,w6,w7
+		sub w4,w4,w8
+		str w9,[x0]
+		str w8,[x2]
+		add x0,x0,#4
+		add x2,x2,#4
+		sub w1,w1,#1
+		b last
+	done:
+		str w4,[x5]
+		mov w0,#0
+		ldp x29,x30,[sp],#16
+		ret
+	difference:
+		sub w8,w6,w7
+		ret

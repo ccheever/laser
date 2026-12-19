@@ -76,7 +76,10 @@ def build(key, name, prefix, calls, returns, src, code, dest, image, refuse, val
             "separate_output","no_observers_or_faults","aligned_nonwrapping_spans"}
         if group:
             required.update(["representable_view_ends","disjoint_aligned_stack","aligned_writable_output"])
-            require(row["group_pairs"] == group and row["tail_pairs"] == 1, "width")
+            if isinstance(group, list):
+                require([p["width"] for p in row["group_points"]] == group, "headers")
+            else:
+                require(row["group_pairs"] == group and row["tail_pairs"] == 1, "width")
         require(set(row["requires"]) == required, "host")
         for ext in [".h",".rs"]:
             binding = (dest/(name+ext)).read_text()
@@ -93,7 +96,8 @@ def build(key, name, prefix, calls, returns, src, code, dest, image, refuse, val
         # Replay the two exact axiom reports outside the compiler too.
         report = run(["lean","-j2","-DwarningAsError=true",dest/"selection.lean"])
         axioms = "depends on axioms: [propext, Classical.choice, Quot.sound]"
-        require(report.strip().splitlines() == [
+        budget = ["'Laser.Entry.fragmentBudget' depends on axioms: [propext]"] if len(row["words"]) > 256 else []
+        require(report.strip().splitlines() == budget + [
             f"'Laser.Entry.{thm}' {axioms}" for thm in ("projection","equivalent")
         ], report[:350])
         print("axioms checked", key, flush=True)

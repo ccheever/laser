@@ -169,7 +169,7 @@ pub(super) fn build(
         return Err("commute requires a counted edit".into());
     }
     let program = match &procedures {
-        Some(procs) => source::local::program(v, &entry, procs, values, group)?,
+        Some(procs) => source::local::program(v, &entry, procs, values, group.as_deref())?,
         None => source::program(v, &entry)?,
     };
     let name = &entry.name;
@@ -321,7 +321,10 @@ pub(super) fn build(
             include_str!("entry/value.lean"),
             include_str!("entry/batch.lean"),
             include_str!("entry/phase.lean"),
+            include_str!("entry/fork.lean"),
+            include_str!("entry/network.lean"),
             include_str!("entry/cursors.lean"),
+            include_str!("entry/groupbudget.lean"),
             include_str!("entry/groupwalk.lean")
         )
     } else if values {
@@ -335,7 +338,12 @@ pub(super) fn build(
     // Charge even shared paths in a second walk over the decoder.
     let mut work = String::new();
     let mut stats = String::new();
-    if entry.words.len() > 256 {
+    if group.is_some() {
+        work.push_str(include_str!("entry/groupmeter.lean.in"));
+        if entry.words.len() > 256 {
+            work.push_str("#print axioms fragmentBudget\n");
+        }
+    } else if entry.words.len() > 256 {
         let roots = if multi {
             "ranges.flatMap fun r => r.points.map fun p => p.1.pc"
         } else if entry.uses_blocks() {
@@ -386,8 +394,25 @@ pub(super) fn build(
         } else {
             16
         };
-        let cursor = if let Some(size) = group {
-            stats = format!(r#""group_pairs":{size},"tail_pairs":1,"#);
+        let cursor = if let Some(widths) = &group {
+            let points = entry
+                .iterations
+                .iter()
+                .zip(widths)
+                .map(|(c, k)| {
+                    let (lo, hi) = c.interval.unwrap_or((0, u32::MAX));
+                    format!(
+                        r#"{{"pc":{},"width":{k},"lo":{lo},"hi_exclusive":{},"remaining":{}}}"#,
+                        c.pc,
+                        u64::from(hi) + 1,
+                        c.remaining
+                    )
+                })
+                .collect::<Vec<_>>();
+            if let [first, last] = widths.as_slice() {
+                stats = format!(r#""group_pairs":{first},"tail_pairs":{last},"#);
+            }
+            stats.push_str(&format!(r#""group_points":[{}],"#, points.join(",")));
             " Require representable one-past cursors, a disjoint aligned stack, exclusive edits, and a separate aligned writable u32 output even on a miss."
         } else {
             ""

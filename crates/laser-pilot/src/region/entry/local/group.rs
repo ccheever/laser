@@ -1,43 +1,39 @@
 //! @ref LLP 0049.017.013.006#an-authored-group
 use super::super::{Body, Iteration, Result, quad};
 
-pub(super) fn headers(body: &mut Body<'_>, groups: &[&str]) -> Result<Option<usize>> {
+pub(super) fn headers(body: &mut Body<'_>, groups: &[&str]) -> Result<Option<Vec<usize>>> {
     if groups.is_empty() {
         if body.iterations.len() != 1 {
             return Err("local calls need one iteration header".into());
         }
         return Ok(None);
     }
-    if !body.iterations.is_empty() || groups.len() != 2 {
-        return Err("expected full group then scalar group without iterate".into());
+    // @ref LLP 0049.017.013.007#the-programmer-chooses-the-graph
+    if !body.iterations.is_empty() {
+        return Err("group and iterate cannot be combined".into());
     }
-    let mut size = 0;
-    for (j, line) in groups.iter().enumerate() {
+    let mut widths = Vec::new();
+    for line in groups {
         let words = line.split_whitespace().collect::<Vec<_>>();
         let [label, width, "remaining", rest @ ..] = words.as_slice() else {
             return Err("expected group LABEL WIDTH remaining wN [carry ...]".into());
         };
         let k = width.parse::<usize>().map_err(|_| "invalid group width")?;
-        if k.to_string() != *width
-            || (if j == 0 {
-                !(2..=16).contains(&k)
-            } else {
-                k != 1
-            })
-        {
-            return Err("full group width must be 2–16 and tail width 1".into());
+        if k.to_string() != *width || k > 16 {
+            return Err("expected group width 1–16 or 0 for a result store".into());
         }
         let text = format!("iterate {label} index cursor remaining {}", rest.join(" "));
         let cut = Iteration::cursor(&text, &body.labels)?;
-        if cut.interval.is_some() || cut.keep.iter().any(|(_, b, _)| *b == Some(cut.index)) {
-            return Err("cursor groups have no physical index or interval".into());
+        if k == 0 && cut.interval != Some((0, 0)) {
+            return Err("terminal group requires in 0..<1".into());
         }
-        if j == 0 {
-            size = k;
+        if cut.keep.iter().any(|(_, b, _)| *b == Some(cut.index)) {
+            return Err("cursor groups have no physical index".into());
         }
+        widths.push(k);
         body.iterations.push(cut);
     }
-    Ok(Some(size))
+    Ok(Some(widths))
 }
 
 fn bytes(s: &str) -> Result<usize> {

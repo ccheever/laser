@@ -88,7 +88,7 @@ fn methods(repair: bool, _name: &str) -> Vec<(&'static str, Method)> {
     }
 }
 
-#[cfg(not(any(echo_trial, seed_trial)))]
+#[cfg(not(any(echo_trial, seed_trial, join_trial)))]
 fn methods(_repair: bool, name: &str) -> Vec<(&'static str, Method)> {
     match name {
         "lift" => vec![

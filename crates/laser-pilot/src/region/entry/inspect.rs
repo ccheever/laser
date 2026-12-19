@@ -249,7 +249,7 @@ impl<'a> Plan<'a> {
     }
 
     fn variant(source: &'a str, module: Option<&'a IrModule>, mask: usize) -> Result<Self> {
-        let body = Body::parse_in(source, true, module, mask)?;
+        let body = Body::parse_in(source, true, module, mask, false)?;
         let clobber = clobbers(body.declared)?;
         let rows = body
             .rows

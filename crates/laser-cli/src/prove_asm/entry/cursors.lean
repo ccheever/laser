@@ -83,7 +83,8 @@ def scalarParts (code : List Item) : List Local.Op :=
 
 structure File where
   regs : Env
-  cells : Window := fresh
+  stores : List ((Nat × Nat) × E) := []
+  active : Bool := false
 
 def ptr (regs : Env) (a : Nat) : Option (Nat × Nat × Bool) := do
   match ← regs.lookup a with
@@ -97,8 +98,11 @@ def File.access (f : File) (a width offset size : Nat) (writing : Bool) :
   guard ((!writing || edit) && j+offset+size ≤ width)
   return (b,j+offset)
 
+def File.cells (f : File) : Window := fun b i =>
+  (f.stores.lookup (b,i)).getD (fresh b i)
+
 def File.store (f : File) (b i : Nat) (v : E) : File :=
-  {f with cells := fun d j => if b == d && i == j then v else f.cells d j}
+  {f with stores := ((b,i),v) :: f.stores}
 
 def File.set (f : File) (d : Nat) (v : Value) : File :=
   {f with regs := assignReg f.regs d v}
@@ -159,7 +163,7 @@ def File.mix (f : File) (writes : List Nat) (d : Nat) (lane : Nat → Option E) 
   let w ← lane 3
   f.four d fun j => match j with | 0 => x | 1 => y | 2 => z | _ => w
 
-def File.issue (f : File) (width : Nat) (writes : List Nat) (op : Item) : Option File := do
+def File.operate (f : File) (width : Nat) (writes : List Nat) (op : Item) : Option File := do
   let r := f.regs
   match op with
   | .ext d a b n =>
@@ -198,5 +202,19 @@ def File.issue (f : File) (width : Nat) (writes : List Nat) (op : Item) : Option
       lo.vector writes load e b (i+4)
     | _ => f.math writes q
   | _ => none
+
+-- @ref LLP 0049.017.013.007#obligations-at-a-join
+-- Moving a pointer above the original base needs room even when a
+-- later instruction discards it. No test can license a prior use.
+def File.issue (f : File) (width : Nat) (writes : List Nat) (op : Item) : Option File := do
+  let next ← f.operate width writes op
+  match op with
+  | .plain (.arm (.basic (.mem ..)))
+  | .plain (.arm (.quad (.load ..))) | .plain (.arm (.quad (.save ..)))
+  | .plain (.arm (.quad (.pair ..))) | .plain (.arm (.quad (.savePair ..))) =>
+    return {next with active := true}
+  | .plain (.arm (.basic (.offset false .plus _ _ bytes))) =>
+    return {next with active := f.active || bytes != 0}
+  | _ => return next
 
 end Batch

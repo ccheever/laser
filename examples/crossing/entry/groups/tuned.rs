@@ -11,7 +11,7 @@ pub struct View {
 // SAFETY for each intrinsic loop. The slices are equal length. The
 // rounded-down endpoint leaves two complete four-word vectors per step.
 #[inline(always)]
-fn lift(x: &mut [u32], y: &mut [u32], mut seed: u32) -> u32 {
+fn lift<const FOUR: bool>(x: &mut [u32], y: &mut [u32], mut seed: u32) -> u32 {
     let end = x.len() / 8 * 8;
     unsafe {
         let mut sums = [vdupq_n_u32(0); 2];
@@ -28,8 +28,20 @@ fn lift(x: &mut [u32], y: &mut [u32], mut seed: u32) -> u32 {
             }
         }
         seed = seed.wrapping_sub(vaddvq_u32(vaddq_u32(sums[0], sums[1])));
+        // @ref LLP 0049.017.013.007#decide-by-transfer
+        if FOUR && x.len() - end >= 4 {
+            let a = x.as_mut_ptr().add(end);
+            let b = y.as_mut_ptr().add(end);
+            let l = vld1q_u32(a);
+            let r = vld1q_u32(b);
+            let d = vsubq_u32(l, r);
+            vst1q_u32(a, vaddq_u32(l, r));
+            vst1q_u32(b, d);
+            seed = seed.wrapping_sub(vaddvq_u32(d));
+        }
     }
-    for (l, r) in x[end..].iter_mut().zip(&mut y[end..]) {
+    let tail = if FOUR { x.len() / 4 * 4 } else { end };
+    for (l, r) in x[tail..].iter_mut().zip(&mut y[tail..]) {
         let d = l.wrapping_sub(*r);
         *l = l.wrapping_add(*r);
         *r = d;
@@ -108,7 +120,24 @@ pub unsafe extern "C" fn tuned_lift(a: View, b: View, s: u32, out: *mut u32) -> 
         out.write(if a.len > b.len {
             s
         } else {
-            lift(
+            lift::<false>(
+                std::slice::from_raw_parts_mut(a.ptr, n),
+                std::slice::from_raw_parts_mut(b.ptr, n),
+                s,
+            )
+        })
+    }
+    0
+}
+#[cfg(join_trial)]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn four_lift(a: View, b: View, s: u32, out: *mut u32) -> u32 {
+    let n = a.len as usize;
+    unsafe {
+        out.write(if a.len > b.len {
+            s
+        } else {
+            lift::<true>(
                 std::slice::from_raw_parts_mut(a.ptr, n),
                 std::slice::from_raw_parts_mut(b.ptr, n),
                 s,

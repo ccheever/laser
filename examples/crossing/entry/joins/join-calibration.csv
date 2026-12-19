@@ -1,0 +1,385 @@
+placement,round,workload,size,arm,batch,ns
+0,1,lift_chain,4096,copy previous control repeat k tuned scalar four rust ordered same direct,64,28625 55291 35625 34042 43250 31334 74125 32500 31208 30708 30125 29750
+0,1,lift_chain,0,tuned copy rust direct ordered k same four repeat previous scalar control,32768,312000 350292 336333 321834 362625 345541 320250 337833 324500 328875 414959 335375
+0,1,lift_chain,257,control repeat four scalar direct same rust copy k previous ordered tuned,1020,40209 39542 42166 75834 40500 40166 38958 40334 39625 40125 38250 41292
+0,1,lift_chain,4,previous copy direct k repeat rust control ordered tuned four scalar same,65536,460750 411958 464541 407792 440333 426291 505625 480958 424500 403833 670208 412292
+0,1,lift_free,4096,copy rust control tuned four k repeat same previous scalar ordered direct,64,28875 31708 30291 31083 30542 29291 29458 29042 29084 73500 29500 29209
+0,1,lift_free,0,previous scalar repeat four direct same rust tuned k control copy ordered,32768,336209 423458 337875 339083 318625 336083 324334 304875 328208 330208 340458 369250
+0,1,lift_free,257,rust k tuned four scalar control repeat ordered same previous copy direct,1020,38583 41833 41708 41875 75750 40209 38750 38791 40084 39667 40000 40125
+0,1,lift_free,4,copy tuned ordered four direct repeat same control rust previous scalar k,65536,408750 421542 484125 448167 448416 446834 400750 500500 433167 454583 600541 381834
+0,1,repair_chain,4096,select repeat previous copy same k simple scalar tuned rust,64,24250 372791 27584 27375 26458 26000 70583 360000 26000 340958
+0,1,repair_chain,0,tuned same select simple k scalar previous copy repeat rust,32768,456583 371792 390250 382958 327542 775834 334166 328292 778584 757541
+0,1,repair_chain,257,repeat previous select copy tuned rust simple k same scalar,1020,350375 30750 30083 29291 29333 307083 72791 27917 28125 341541
+0,1,repair_chain,4,k repeat scalar same tuned copy simple rust previous select,65536,463750 905833 908875 462250 885792 463291 477958 895833 473834 518708
+0,1,repair_free,4096,select scalar copy same previous rust simple repeat k tuned,64,24125 339000 27625 26709 26750 341375 71042 324625 26125 26084
+0,1,repair_free,0,rust simple k scalar copy previous repeat select tuned same,32768,775167 382417 328000 767042 337958 338583 766375 391333 448083 335084
+0,1,repair_free,257,same tuned copy select scalar simple k previous repeat rust,1020,26708 30833 29333 29250 349125 72917 28375 28583 382208 326667
+0,1,repair_free,4,same repeat select k previous simple scalar rust copy tuned,65536,459542 910083 521500 457875 474667 472375 903500 895208 463125 883833
+0,2,lift_chain,4096,ordered direct four same tuned rust repeat scalar previous k copy control,64,29042 31167 31583 30500 31083 30125 29791 73709 29583 29375 29292 29000
+0,2,lift_chain,0,copy direct tuned k rust four ordered previous same control repeat scalar,32768,345292 319125 307083 349750 337083 339459 337833 329167 337417 338917 325750 380375
+0,2,lift_chain,257,four control direct repeat rust scalar k same ordered copy tuned previous,1020,41791 40542 41000 39500 39125 76041 40000 39375 38625 39916 41000 40000
+0,2,lift_chain,4,direct previous repeat copy control k tuned rust scalar ordered same four,65536,446959 458250 441875 403417 497584 402083 416084 427209 608625 435542 393791 401459
+0,2,lift_free,4096,tuned k rust same copy scalar control direct four ordered repeat previous,64,30000 31500 30625 30000 29459 73709 30542 30792 31000 30166 30000 29583
+0,2,lift_free,0,ordered copy control k tuned rust same direct four repeat scalar previous,32768,333667 338458 331250 331542 297750 331584 328500 307875 332125 320542 374750 317917
+0,2,lift_free,257,direct copy previous same ordered repeat control scalar four tuned k rust,1020,39167 40083 40083 40083 38334 38208 55166 75958 41833 49875 40125 38375
+0,2,lift_free,4,control previous repeat k four scalar tuned rust copy same ordered direct,65536,501125 452125 440625 400667 398292 603500 419958 436667 401167 398084 429583 448625
+0,2,repair_chain,4096,same previous simple select tuned repeat rust copy scalar k,64,24209 26750 68250 26500 25625 343833 296875 25209 328625 25500
+0,2,repair_chain,0,scalar copy simple rust same repeat tuned previous select k,32768,781709 334666 378708 779750 327667 760042 447500 342917 371125 326791
+0,2,repair_chain,257,rust k copy scalar previous same repeat simple select tuned,1020,390625 30208 26625 347791 28666 28625 350583 72542 29042 28792
+0,2,repair_chain,4,select previous rust simple copy tuned same scalar repeat k,65536,490292 483416 911958 474708 457917 893500 458333 899125 887542 459791
+0,2,repair_free,4096,simple previous k copy tuned select repeat scalar rust same,64,71500 28959 28041 27083 26125 25667 345042 336333 331500 25416
+0,2,repair_free,0,select same previous tuned scalar repeat simple copy rust k,32768,370125 329459 337959 452500 773916 771250 380500 330709 769292 325292
+0,2,repair_free,257,copy same scalar tuned k select repeat simple rust previous,1020,26666 29500 345958 28750 28333 27250 350833 71917 305500 27917
+0,2,repair_free,4,simple rust k tuned repeat copy same scalar select previous,65536,467250 905917 464166 889208 901333 460916 508416 915417 535334 501167
+0,3,lift_chain,4096,previous repeat copy tuned control four k ordered scalar direct rust same,64,28625 30625 29625 30291 29333 30083 28750 29167 73625 29000 28750 28541
+0,3,lift_chain,0,same ordered repeat rust scalar tuned control copy previous direct four k,32768,353334 365208 363958 313084 376625 307541 335167 354917 328209 322416 332541 341041
+0,3,lift_chain,257,ordered k tuned rust previous direct copy four same control scalar repeat,1020,37959 40458 41583 38292 39584 40167 39708 40917 39833 39750 76167 38250
+0,3,lift_chain,4,tuned control scalar repeat same direct four previous ordered copy rust k,65536,421000 505750 608458 437083 409000 452375 401667 480459 488833 431916 437167 406417
+0,3,lift_free,4096,previous repeat ordered four direct control scalar copy same rust k tuned,64,28542 30750 30542 30917 29708 29333 73250 28958 28791 29042 28833 30083
+0,3,lift_free,0,four same scalar tuned previous control repeat ordered direct copy rust k,32768,335959 335333 377167 300750 325875 332208 329042 328333 317459 340459 326709 334375
+0,3,lift_free,257,copy same direct repeat previous scalar ordered tuned control rust four k,1020,39958 40500 40000 38375 40000 75959 38333 41083 39875 38208 41000 39250
+0,3,lift_free,4,scalar rust k same previous direct control ordered repeat copy four tuned,65536,600834 434625 400709 386167 456083 458708 502250 429959 431500 402167 393250 412292
+0,3,repair_chain,4096,k scalar copy rust repeat tuned select simple previous same,64,24333 340958 26166 344500 322291 25542 25334 93833 27708 29041
+0,3,repair_chain,0,simple scalar same copy tuned rust select repeat k previous,32768,384667 781625 334625 329542 451750 781584 384334 762500 326334 336000
+0,3,repair_chain,257,same simple scalar tuned k select rust repeat copy previous,1020,26916 73417 350292 30750 29833 28584 347625 312291 27791 27459
+0,3,repair_chain,4,rust select copy previous same simple repeat tuned k scalar,65536,911459 515750 464583 481083 469875 476125 909542 895833 465000 908542
+0,3,repair_free,4096,copy select previous scalar simple same k rust tuned repeat,64,24458 27125 27250 343041 70667 25625 25208 344334 24917 319625
+0,3,repair_free,0,previous select scalar same simple tuned rust repeat k copy,32768,337208 390959 777375 328459 381834 451791 781917 768333 330250 329250
+0,3,repair_free,257,simple previous select rust tuned repeat same k copy scalar,1020,72917 30250 29625 353917 28792 320375 28500 28250 27542 352250
+0,3,repair_free,4,k simple repeat rust same tuned select copy previous scalar,65536,464542 475125 908250 897834 465500 891084 529792 499708 484667 911291
+0,4,lift_chain,4096,direct same ordered rust four scalar tuned k repeat control previous copy,64,28625 31000 30500 29875 30250 73625 30625 29042 29375 28917 29250 28792
+0,4,lift_chain,0,previous control four scalar k repeat direct same copy ordered tuned rust,32768,328500 334458 332375 377333 343791 330833 316834 336291 386208 332500 301834 328875
+0,4,lift_chain,257,previous tuned copy ordered same k scalar rust repeat direct control four,1020,39375 41708 40083 38417 40000 39375 76208 38000 38167 39375 39208 40833
+0,4,lift_chain,4,rust ordered k four copy same previous scalar direct tuned repeat control,65536,436166 436084 408458 410375 410209 409125 468667 603458 499459 420167 432875 503292
+0,4,lift_free,4096,ordered previous direct repeat scalar four same control k copy tuned rust,64,28958 30875 29584 29500 73500 29958 28917 28750 28875 28875 29875 29000
+0,4,lift_free,0,scalar four previous same repeat tuned direct control rust ordered k copy,32768,378209 337042 322500 336709 330291 301208 310542 326833 320125 326417 326750 338417
+0,4,lift_free,257,control ordered four previous k direct rust copy tuned same scalar repeat,1020,40000 39208 41208 39333 39875 39334 38125 39500 41083 39208 75792 37708
+0,4,lift_free,4,ordered copy direct tuned same four rust repeat scalar control k previous,65536,432208 400958 446500 412166 398667 397750 435208 420792 603458 549250 394500 455792
+0,4,repair_chain,4096,repeat copy select k previous scalar same rust simple tuned,64,346750 27791 25667 25250 24875 340209 24583 331875 70708 24584
+0,4,repair_chain,0,repeat previous rust k copy select scalar tuned simple same,32768,784084 339250 764667 331750 329375 387375 832917 508334 487333 327583
+0,4,repair_chain,257,select repeat tuned previous simple copy same rust scalar k,1020,27125 348875 27959 28417 72458 27291 27375 317791 351500 26792
+0,4,repair_chain,4,simple tuned previous scalar select k rust repeat copy same,65536,475458 896208 480708 918084 518625 476041 912584 901792 471041 471583
+0,4,repair_free,4096,previous copy simple select k scalar tuned same repeat rust,64,24250 28125 71250 25250 25250 349292 24500 24958 340875 322375
+0,4,repair_free,0,simple scalar rust previous k select copy same repeat tuned,32768,386500 804875 777417 339542 328708 390541 330292 315416 756667 449875
+0,4,repair_free,257,tuned select same simple copy previous scalar rust k repeat,1020,27583 30250 28125 72500 27250 27250 352750 345584 27250 307916
+0,4,repair_free,4,repeat k same simple select rust previous tuned scalar copy,65536,993209 461083 458292 476584 522541 889541 472750 890875 902958 460875
+0,5,lift_chain,4096,control copy k previous scalar repeat rust tuned same four direct ordered,64,28958 30667 29208 29250 73458 29292 29083 29917 29000 30208 29000 29125
+0,5,lift_chain,0,scalar repeat control same previous ordered four rust k tuned direct copy,32768,377875 330709 332625 341375 328250 387334 339041 337917 343708 306417 322041 346209
+0,5,lift_chain,257,scalar same repeat copy control previous four tuned direct ordered rust k,1020,75833 40750 38708 40042 39500 39958 41042 41333 39833 38167 38416 39541
+0,5,lift_chain,4,control repeat tuned direct scalar previous same copy four k ordered rust,65536,498167 439583 422542 465292 668458 473709 409500 408041 402125 404250 442125 434167
+0,5,lift_free,4096,scalar direct same ordered k previous tuned repeat rust four copy control,64,72667 30250 28708 29083 28750 28542 29541 29000 29000 30000 28666 28666
+0,5,lift_free,0,copy k ordered rust control direct tuned repeat same previous four scalar,32768,342208 335084 330750 331834 330083 311000 303000 319250 325167 320708 330750 374291
+0,5,lift_free,257,k four rust control tuned ordered scalar previous repeat direct same copy,1020,39792 41375 38042 39084 40959 37958 75583 39709 38292 39042 39750 39084
+0,5,lift_free,4,k scalar previous rust control same repeat direct four ordered tuned copy,65536,407959 633625 482167 491875 515458 417583 417708 441833 403417 474375 418542 398583
+0,5,repair_chain,4096,simple same tuned previous rust select scalar repeat k copy,64,69458 25834 24791 25042 347667 24500 338000 382208 27042 36292
+0,5,repair_chain,0,k select previous tuned repeat same rust simple copy scalar,32768,328916 387458 333583 454750 779458 322292 772208 382042 328209 776292
+0,5,repair_chain,257,simple tuned same select scalar repeat k previous rust copy,1020,72625 29500 29167 28875 388667 372500 29208 27833 353250 27875
+0,5,repair_chain,4,previous simple select tuned rust scalar copy k same repeat,65536,482209 499292 518292 904583 909375 911208 465750 467166 461250 937000
+0,5,repair_free,4096,rust repeat same tuned scalar k select simple copy previous,64,357208 332041 28208 26541 362792 26000 25916 70833 25291 25083
+0,5,repair_free,0,k rust copy simple repeat scalar tuned previous same select,32768,327333 778625 327834 385000 756250 771083 448708 334875 328792 394542
+0,5,repair_free,257,scalar copy k same repeat tuned rust select previous simple,1020,350375 30333 29583 28625 358916 28958 329500 27958 27000 72500
+0,5,repair_free,4,scalar previous copy select tuned same rust repeat simple k,65536,922375 482083 473041 527833 875375 468458 951084 963541 472167 467083
+0,6,lift_chain,4096,repeat tuned previous four copy ordered control direct k same scalar rust,64,29333 31625 30292 30750 29208 29291 28917 29083 28791 28750 73917 29083
+0,6,lift_chain,0,ordered rust same tuned repeat copy scalar direct control k previous four,32768,360334 335875 343750 307417 324542 347167 412875 343250 347292 343833 328750 333875
+0,6,lift_chain,257,direct four rust control k repeat ordered scalar tuned same previous copy,1020,39958 42083 38750 39458 39625 38167 38292 76458 41166 39500 40042 39417
+0,6,lift_chain,4,copy k previous rust direct ordered repeat four control same tuned scalar,65536,406792 408125 459458 442875 456417 437417 422125 400834 556292 407208 418667 603917
+0,6,lift_free,4096,control copy four rust repeat tuned previous k ordered same direct scalar,64,28458 30208 30666 29166 29250 30041 28625 28709 29292 28833 28834 73500
+0,6,lift_free,0,k rust copy direct ordered repeat control previous tuned scalar same four,32768,338042 332167 336875 315375 326292 318375 327584 320000 341458 374500 327250 332000
+0,6,lift_free,257,scalar tuned repeat rust same k copy four direct control previous ordered,1020,75208 41333 38375 38500 39875 39708 39500 40792 39792 39209 39792 38000
+0,6,lift_free,4,tuned four copy repeat ordered control direct previous same k rust scalar,65536,412916 389292 400667 439125 427583 499375 445000 450042 397292 428791 444167 662625
+0,6,repair_chain,4096,scalar rust k tuned copy simple repeat same select previous,64,345792 354083 25459 24875 25458 69250 331417 25042 24958 24500
+0,6,repair_chain,0,copy rust scalar repeat simple previous same k tuned select,32768,329167 789500 789416 816500 380709 381167 334250 312916 447375 387375
+0,6,repair_chain,257,k scalar rust same copy simple previous tuned repeat select,1020,27209 352042 346208 27334 27291 71625 26667 26792 329042 26500
+0,6,repair_chain,4,scalar k tuned repeat simple same previous copy select rust,65536,915416 463458 898167 919375 508792 466458 482250 465000 521292 885583
+0,6,repair_free,4096,k simple tuned previous repeat copy rust select same scalar,64,24208 70292 25292 26000 344625 25542 330500 24667 24458 336708
+0,6,repair_free,0,scalar previous simple select rust same k tuned copy repeat,32768,774584 335417 393959 413875 869417 327542 311958 451000 328375 762291
+0,6,repair_free,257,previous rust simple repeat select k tuned scalar same copy,1020,26625 359333 72541 309708 27375 27000 27542 343333 26709 27458
+0,6,repair_free,4,select same previous repeat scalar k copy simple tuned rust,65536,522834 466500 501417 926041 917917 474042 477041 499917 891209 885708
+0,7,lift_chain,4096,k control scalar copy rust previous same repeat direct tuned ordered four,64,28959 30666 73958 29917 29875 29542 29250 29292 29042 30542 29625 30375
+0,7,lift_chain,0,four previous k control direct scalar copy repeat tuned same rust ordered,32768,334042 342500 348125 335000 315417 378042 340292 333875 302209 334291 326333 346334
+0,7,lift_chain,257,k rust ordered direct tuned four previous control copy repeat same scalar,1020,39208 39250 38417 40125 41292 41333 38916 38750 38959 37541 39292 73875
+0,7,lift_chain,4,k rust copy ordered previous four direct same repeat scalar control tuned,65536,401000 437083 421875 487792 460209 402250 450666 400083 433958 605250 502334 419167
+0,7,lift_free,4096,repeat four previous control ordered copy direct rust scalar tuned same k,64,29000 31250 29417 29459 29375 29208 28958 29084 73542 30083 28875 28833
+0,7,lift_free,0,rust direct k repeat copy previous ordered scalar control four tuned same,32768,332625 317958 338000 321666 337209 321916 342333 375416 330125 335875 304750 326500
+0,7,lift_free,257,repeat scalar same tuned copy rust direct k previous four ordered control,1020,38167 76500 40000 41250 39916 38000 39792 39208 39792 41000 38458 39916
+0,7,lift_free,4,four repeat tuned control copy previous ordered k direct scalar same rust,65536,396333 443125 424375 500083 398750 450459 446750 396000 450834 603334 403417 435292
+0,7,repair_chain,4096,tuned simple rust same scalar previous k select copy repeat,64,24250 69917 349500 24709 337917 24375 24250 24041 24208 333083
+0,7,repair_chain,0,previous k repeat select rust tuned copy same scalar simple,32768,333250 398459 802291 388916 779541 448958 327542 326625 774708 386333
+0,7,repair_chain,257,copy rust previous k repeat scalar select same tuned simple,1020,26625 356542 29083 28625 334416 347959 27542 27542 27708 72583
+0,7,repair_chain,4,copy rust same select repeat previous k simple scalar tuned,65536,513041 908584 484916 514000 881000 481333 458667 479667 897333 898208
+0,7,repair_free,4096,same rust scalar repeat select tuned copy k previous simple,64,24208 347208 338208 333291 25708 24667 25083 25000 25292 86417
+0,7,repair_free,0,tuned repeat same copy select k previous rust scalar simple,32768,451000 781125 344458 327833 371000 325916 330791 774125 777292 381291
+0,7,repair_free,257,repeat k rust scalar previous copy simple same select tuned,1020,354917 30417 335166 348042 29791 29458 72458 28208 28125 28458
+0,7,repair_free,4,previous select scalar same copy repeat tuned k rust simple,65536,468709 489916 918708 462208 458667 910208 893125 462375 878000 470375
+0,8,lift_chain,4096,scalar k rust control same copy direct previous ordered repeat four tuned,64,73041 30042 30417 29334 31625 28875 29417 29209 29500 29209 30417 29959
+0,8,lift_chain,0,rust tuned ordered copy same direct repeat k scalar four control previous,32768,336375 304000 360959 348208 342833 320584 329625 340958 378167 332166 331833 326834
+0,8,lift_chain,257,tuned ordered previous k copy rust same direct scalar four repeat control,1020,58667 63042 39291 39583 39750 38292 39875 39959 75916 40875 38292 39292
+0,8,lift_chain,4,four same ordered scalar rust tuned k control copy repeat previous direct,65536,402917 408458 482791 607083 439625 419375 401959 506625 407750 433625 461083 455583
+0,8,lift_free,4096,direct ordered scalar previous same repeat k four tuned control rust copy,64,28708 30209 73250 29333 29584 30125 30375 31000 30584 29250 29708 29000
+0,8,lift_free,0,tuned control same ordered four copy scalar k previous rust repeat direct,32768,303584 332209 339875 359834 334833 336917 376500 327167 323542 328291 315333 316750
+0,8,lift_free,257,four control k ordered rust previous tuned direct scalar copy repeat same,1020,40833 40167 39250 38250 38333 39041 41000 40083 75625 39125 38458 39666
+0,8,lift_free,4,direct ordered same copy rust tuned scalar four k repeat previous control,65536,454625 472000 400500 397916 435541 409750 606584 393750 395667 429667 454458 498041
+0,8,repair_chain,4096,previous select same repeat simple copy tuned k rust scalar,64,24333 26833 26375 359458 80417 29750 24083 26167 342750 331833
+0,8,repair_chain,0,rust repeat copy previous scalar k simple select same tuned,32768,785459 764041 328666 333708 777708 330042 383417 385417 314834 450667
+0,8,repair_chain,257,previous copy repeat rust select k tuned scalar simple same,1020,27166 30750 346875 327166 29208 28916 28833 346000 72125 27750
+0,8,repair_chain,4,repeat same k copy scalar rust tuned select simple previous,65536,912834 465334 464583 469292 909500 886333 893500 520042 503292 475375
+0,8,repair_free,4096,tuned k repeat simple rust previous same copy scalar select,64,24000 27208 344375 70208 328625 26083 25667 25750 334208 24959
+0,8,repair_free,0,same tuned select repeat previous copy scalar k simple rust,32768,328541 452333 396208 786375 339834 328209 771458 352292 398041 776667
+0,8,repair_free,257,rust repeat previous k simple scalar select copy tuned same,1020,351875 300583 29750 29917 72542 346084 28292 28166 28125 27459
+0,8,repair_free,4,copy scalar tuned previous rust select simple same k repeat,65536,467625 903667 890667 467042 898208 533833 472333 461250 453541 894375
+0,9,lift_chain,4096,rust scalar same k direct control ordered copy four previous tuned repeat,64,28875 74500 29833 29416 29708 29416 29209 28750 30291 29292 30042 28958
+0,9,lift_chain,0,repeat same scalar ordered control rust previous tuned four copy k direct,32768,331250 344250 377583 359958 333208 319250 325625 303041 339125 348333 342584 320417
+0,9,lift_chain,257,same copy scalar previous repeat tuned control ordered four k direct rust,1020,38833 39458 75084 39750 38125 40875 39875 38250 41291 39209 39042 38042
+0,9,lift_chain,4,scalar tuned same control four repeat ordered direct rust previous k copy,65536,603792 422375 403792 500458 405709 484000 480250 459708 466958 466542 399625 399208
+0,9,lift_free,4096,same scalar k direct tuned ordered rust previous copy repeat control four,64,28584 74042 29041 29125 30041 28958 29541 29084 30125 32833 30667 30000
+0,9,lift_free,0,direct repeat rust previous k scalar copy four ordered same control tuned,32768,320042 333834 303584 321417 336959 377459 336167 335833 327667 328708 334666 307292
+0,9,lift_free,257,same repeat copy scalar direct tuned previous rust ordered k control four,1020,40167 39000 40500 74958 39625 41625 40167 38417 38541 40125 44334 41208
+0,9,lift_free,4,same direct rust ordered scalar copy k tuned previous four control repeat,65536,402083 448833 439791 434541 603542 400167 389500 419958 460292 398833 505291 431667
+0,9,repair_chain,4096,copy k repeat scalar select rust previous tuned same simple,64,24125 26458 348208 341042 26000 341291 25708 24958 25250 69625
+0,9,repair_chain,0,select tuned k same previous simple repeat scalar rust copy,32768,391000 450250 331542 315000 339084 383000 779583 776167 759583 332875
+0,9,repair_chain,257,scalar same k simple rust tuned copy select previous repeat,1020,348250 30292 53458 72750 352125 29292 28584 28250 27667 299125
+0,9,repair_chain,4,tuned scalar simple k previous repeat select same rust copy,65536,897333 916166 478041 464083 478167 908666 519959 470417 896083 499375
+0,9,repair_free,4096,scalar same select rust copy repeat previous tuned simple k,64,348417 26500 27125 356542 25916 339750 25709 25417 70667 24959
+0,9,repair_free,0,copy k repeat rust tuned simple same scalar select previous,32768,328584 326000 774667 755208 452459 377709 317333 772916 405750 338875
+0,9,repair_free,257,select simple tuned previous same rust copy repeat scalar k,1020,26500 73083 29709 28792 28208 369167 27500 356167 350750 26625
+0,9,repair_free,4,rust tuned simple copy k scalar repeat previous same select,65536,907708 887750 475250 478958 472083 916042 908667 474959 461083 525459
+0,10,lift_chain,4096,same rust direct scalar ordered k four control tuned copy repeat previous,64,28458 30292 29208 77208 29167 28958 30208 29708 30125 28958 29167 29125
+0,10,lift_chain,0,direct k copy four tuned previous rust control ordered scalar same repeat,32768,322583 343917 346542 338250 312125 327042 362125 336250 347292 376000 344708 331166
+0,10,lift_chain,257,repeat scalar control same four copy direct previous rust tuned k ordered,1020,38208 76625 40125 39542 41292 39792 39375 39333 37917 41167 39916 38083
+0,10,lift_chain,4,same scalar four tuned ordered control rust repeat k direct copy previous,65536,406584 606042 403125 424417 439875 501708 440416 424541 406375 452167 400833 456917
+0,10,lift_free,4096,four control repeat copy previous rust ordered tuned direct k scalar same,64,29875 30416 29833 29292 28917 29000 28875 30000 28834 28667 73583 28750
+0,10,lift_free,0,control ordered tuned copy same k four rust scalar direct previous repeat,32768,334042 333125 300959 339000 335917 322375 334750 328458 371000 324708 321750 330541
+0,10,lift_free,257,previous direct ordered copy control same four repeat k scalar rust tuned,1020,39792 40292 38500 39542 39334 39125 40833 37875 39334 75417 38084 41208
+0,10,lift_free,4,repeat control four previous tuned k copy scalar ordered rust direct same,65536,434250 495958 397708 453084 417625 396083 401958 604250 476292 497375 459125 399500
+0,10,repair_chain,4096,rust tuned scalar simple k same copy previous repeat select,64,345667 26917 345375 70375 25500 25333 25125 25041 329250 24625
+0,10,repair_chain,0,same simple tuned scalar select copy k rust previous repeat,32768,333500 384167 449958 785084 391833 329291 323750 811834 335792 768334
+0,10,repair_chain,257,tuned select simple repeat same previous scalar copy k rust,1020,27375 29125 72166 359917 27334 27166 345000 27458 27417 327083
+0,10,repair_chain,4,same copy repeat rust k select scalar previous tuned simple,65536,464834 470750 920083 889916 461583 537875 930375 480875 886417 473000
+0,10,repair_free,4096,repeat tuned rust k same simple scalar previous select copy,64,344000 26958 316000 26125 25875 70708 338542 25250 25041 25375
+0,10,repair_free,0,repeat copy tuned k same rust select simple previous scalar,32768,778250 332541 455709 350542 348833 777208 393750 383875 335916 779250
+0,10,repair_free,257,k scalar repeat copy rust same previous tuned simple select,1020,26708 348208 352250 28250 314833 27625 27250 28416 72625 27625
+0,10,repair_free,4,tuned copy rust scalar simple previous k select repeat same,65536,899000 459541 926167 908208 472417 468500 459250 527375 885500 457416
+0,11,lift_chain,4096,tuned four repeat ordered previous direct copy same control rust k scalar,64,29666 31000 30083 29042 29084 29042 28542 28375 28500 28708 28291 72375
+0,11,lift_chain,0,control scalar previous repeat four same k ordered direct rust copy tuned,32768,337334 409209 336875 334458 334000 346500 318333 332541 320000 322459 348084 309958
+0,11,lift_chain,257,copy previous same tuned scalar ordered repeat k control rust four direct,1020,40000 39792 39625 41791 76166 38500 38500 39458 40375 38250 41375 39375
+0,11,lift_chain,4,ordered four rust same k scalar copy tuned previous control direct repeat,65536,434083 396083 462667 439292 402792 605459 406125 421000 456875 504250 451416 441834
+0,11,lift_free,4096,rust tuned copy k control same four scalar repeat direct previous ordered,64,28917 31250 29208 29459 29417 28792 29875 72875 28791 28333 29417 29250
+0,11,lift_free,0,repeat previous direct scalar rust four k same copy tuned ordered control,32768,332750 325208 336292 377083 321000 332125 335417 315375 337083 300666 332750 331542
+0,11,lift_free,257,ordered previous control direct four copy k same rust repeat tuned scalar,1020,38541 40042 40333 40209 41291 40167 39542 39583 38500 38583 41583 75833
+0,11,lift_free,4,previous k control scalar repeat rust four same tuned direct copy ordered,65536,462167 398167 499209 606833 431250 419167 393041 395250 416000 451791 398333 471292
+0,11,repair_chain,4096,tuned repeat simple k rust select copy same previous scalar,64,24000 352167 70416 26083 330083 26417 25667 26167 25917 341000
+0,11,repair_chain,0,select tuned copy scalar same repeat rust simple previous k,32768,392208 465750 330000 773542 324875 771792 754750 381375 334125 318375
+0,11,repair_chain,257,repeat same select copy simple scalar k tuned rust previous,1020,351459 29084 28167 28083 72334 346583 27458 27333 340000 27416
+0,11,repair_chain,4,scalar repeat simple same k tuned copy previous rust select,65536,953917 904041 474500 464500 459959 877458 466917 473083 898500 512291
+0,11,repair_free,4096,repeat tuned simple same k copy select rust previous scalar,64,343959 26333 70583 26292 25958 25459 24958 328750 24916 338291
+0,11,repair_free,0,repeat select same previous tuned k simple rust scalar copy,32768,777333 396667 331500 334541 451167 316208 379875 768958 778125 329917
+0,11,repair_free,257,scalar k simple same select rust copy repeat tuned previous,1020,352041 28916 72542 28000 27042 351667 27500 360750 28375 31334
+0,11,repair_free,4,same scalar select k simple repeat copy tuned rust previous,65536,463083 909875 531917 461250 472291 896542 460542 897292 900250 475500
+0,12,lift_chain,4096,four ordered tuned direct repeat same previous rust copy scalar control k,64,30083 30333 30375 29709 29375 28916 28792 29000 28416 73833 28583 28458
+0,12,lift_chain,0,k four direct previous copy control tuned scalar rust repeat ordered same,32768,344709 333000 320083 329625 345333 337708 303333 377459 332000 304584 331250 342834
+0,12,lift_chain,257,rust direct k four ordered control tuned repeat previous scalar copy same,1020,38000 40667 40209 41625 38333 39417 42333 50500 40666 80375 39750 53166
+0,12,lift_chain,4,repeat direct control previous tuned copy scalar k same rust four ordered,65536,434458 451666 497417 458459 418750 408084 605958 406334 397584 440375 403625 483250
+0,12,lift_free,4096,k same tuned scalar rust direct copy ordered control previous four repeat,64,29333 29208 30625 73542 29375 29333 33208 29250 28416 28167 30000 29125
+0,12,lift_free,0,same tuned four control scalar ordered previous copy repeat k direct rust,32768,349791 303375 337834 331709 378791 332250 324084 339041 332959 338667 316417 321292
+0,12,lift_free,257,tuned rust scalar k repeat four same control copy ordered direct previous,1020,41208 39209 76084 40083 38500 41541 40167 39541 39583 38250 39500 39708
+0,12,lift_free,4,rust same scalar direct k ordered previous copy control tuned repeat four,65536,483708 409459 601584 462917 390209 430417 452458 403375 504875 418125 437000 397000
+0,12,repair_chain,4096,previous copy scalar rust same simple select tuned k repeat,64,24458 26583 342583 345417 26875 70125 25667 25083 25500 323333
+0,12,repair_chain,0,same copy rust select previous tuned k scalar simple repeat,32768,327833 326709 781958 384208 332792 446209 328875 780459 384083 780250
+0,12,repair_chain,257,simple select k repeat rust same previous copy tuned scalar,1020,72542 29791 29542 344125 296542 29125 29583 28667 28583 345000
+0,12,repair_chain,4,k simple copy scalar rust repeat select same previous tuned,65536,463958 473250 470083 911708 909000 907541 519750 464958 480292 888792
+0,12,repair_free,4096,previous select scalar k rust simple copy repeat same tuned,64,25792 26292 339292 25458 358667 70083 24750 307958 24750 24667
+0,12,repair_free,0,same repeat tuned select simple previous scalar k copy rust,32768,328125 775083 448667 397000 383208 336208 765625 317000 329208 765500
+0,12,repair_free,257,rust repeat same previous k tuned scalar copy simple select,1020,371250 334875 28167 28000 27375 27750 343875 27459 72250 27375
+0,12,repair_free,4,k repeat scalar tuned same previous select rust simple copy,65536,462250 913916 923292 893708 460000 477083 486750 902167 480750 462709
+1,1,lift_chain,4096,ordered rust tuned copy control four repeat direct scalar same k previous,64,29084 29792 30500 29292 28875 30291 28625 29167 73125 28875 28542 28459
+1,1,lift_chain,0,direct same control four repeat tuned ordered scalar previous rust copy k,32768,326167 353708 325625 348625 350250 313625 342667 394333 334875 365708 355584 353958
+1,1,lift_chain,257,four k repeat tuned copy ordered rust scalar same direct control previous,1020,41000 39959 38500 41250 39250 38125 38166 75375 39292 39792 39042 39625
+1,1,lift_chain,4,ordered tuned same previous control copy direct repeat rust scalar four k,65536,476334 431209 418667 471292 468083 422125 460500 458125 445459 631250 419958 413583
+1,1,lift_free,4096,tuned k same repeat copy previous scalar direct control ordered rust four,64,29833 29709 29292 29375 29417 28666 73041 28625 28625 28542 29000 29834
+1,1,lift_free,0,copy ordered four control rust repeat k same scalar previous tuned direct,32768,351208 344584 348666 321833 339666 318500 346291 329833 388500 326250 315958 322209
+1,1,lift_free,257,control k copy scalar tuned four repeat same direct ordered previous rust,1020,39667 39750 39625 75042 40958 41083 38125 39291 39291 38292 39417 38208
+1,1,lift_free,4,direct tuned four rust copy same previous scalar control repeat k ordered,65536,461666 430084 410792 451125 418375 412750 465041 630833 479875 436625 406792 447166
+1,1,repair_chain,4096,same simple rust repeat k previous tuned copy scalar select,64,24250 71666 333041 319208 26292 26083 25125 25334 334416 24708
+1,1,repair_chain,0,select rust same copy tuned k repeat simple previous scalar,32768,384625 793625 345709 339292 462167 338416 773375 384625 343500 782917
+1,1,repair_chain,257,tuned simple repeat same copy previous scalar select k rust,1020,27083 72792 342167 29000 29041 27500 344625 27417 27542 312000
+1,1,repair_chain,4,rust select tuned repeat same scalar k copy previous simple,65536,916375 508041 904166 891708 478792 907666 473833 477208 497709 482125
+1,1,repair_free,4096,previous tuned copy simple rust same scalar select repeat k,64,24459 25542 25750 70250 330625 25875 337208 25250 316834 24959
+1,1,repair_free,0,tuned copy same k repeat scalar select rust simple previous,32768,463750 337708 352500 343833 776833 776792 385917 755917 400250 344667
+1,1,repair_free,257,copy rust k same repeat simple tuned previous select scalar,1020,26875 341875 28333 27708 314084 72375 28875 27458 27083 355500
+1,1,repair_free,4,previous simple tuned repeat rust k scalar copy select same,65536,484542 483041 932542 917792 889041 460250 902166 461750 486625 443167
+1,2,lift_chain,4096,control tuned repeat ordered scalar rust k copy previous four same direct,64,29000 32291 30667 30458 73000 29625 29833 29166 29209 30083 29375 28708
+1,2,lift_chain,0,copy previous k ordered rust repeat scalar control tuned direct four same,32768,378250 325792 348083 334583 350083 321917 374959 319750 304208 314875 337666 332291
+1,2,lift_chain,257,previous control direct same scalar rust ordered copy tuned repeat k four,1020,39167 39792 39458 39125 75500 38167 38250 40000 41125 38209 39292 41209
+1,2,lift_chain,4,k four scalar rust repeat direct copy control previous same tuned ordered,65536,402292 421709 636792 455500 445959 469125 419291 461167 470334 420625 433250 457000
+1,2,lift_free,4096,scalar copy control same rust tuned four k ordered repeat direct previous,64,72792 29083 28708 29209 29208 29958 29833 28500 28959 28666 29000 28292
+1,2,lift_free,0,repeat same control previous ordered direct copy tuned four scalar rust k,32768,373042 347042 323959 332375 341125 318458 347750 318000 345167 388208 332000 337083
+1,2,lift_free,257,tuned copy repeat control direct k previous scalar rust four ordered same,1020,41000 39791 38375 39292 39292 40667 40833 87416 38458 46000 38584 40375
+1,2,lift_free,4,four direct copy tuned previous rust control same k scalar ordered repeat,65536,419792 495083 421459 430709 468000 446958 463334 414750 407000 627500 462584 430208
+1,2,repair_chain,4096,k rust tuned same scalar simple select repeat copy previous,64,24459 333917 25958 25333 342792 68667 24666 321916 25000 24792
+1,2,repair_chain,0,copy k rust simple select scalar same previous tuned repeat,32768,345709 331375 798375 403250 389125 792750 319083 332958 451209 772625
+1,2,repair_chain,257,copy repeat scalar tuned k simple rust same select previous,1020,26459 339083 366292 28917 28209 72875 324375 27792 26917 26500
+1,2,repair_chain,4,copy simple scalar previous repeat k select same rust tuned,65536,479292 479791 921458 494292 911417 483625 521542 478708 884333 903417
+1,2,repair_free,4096,select k same repeat simple scalar tuned rust previous copy,64,24083 25417 25542 331292 69792 369584 26083 318625 26625 25750
+1,2,repair_free,0,rust previous scalar simple k select copy repeat tuned same,32768,781000 344083 778458 387375 344666 385500 339791 774833 463917 338125
+1,2,repair_free,257,simple previous same scalar rust select copy tuned k repeat,1020,71750 28084 44333 373000 360792 30875 29750 29667 28750 349000
+1,2,repair_free,4,same select copy scalar k rust repeat tuned simple previous,65536,472250 517417 475416 911500 472583 909000 892917 910875 481625 491084
+1,3,lift_chain,4096,tuned ordered control rust repeat copy scalar four k direct previous same,64,30291 29334 29542 29375 29208 29458 73166 30459 28834 29083 28791 28917
+1,3,lift_chain,0,four tuned same scalar direct rust control k repeat copy ordered previous,32768,348208 314541 351959 388708 329208 348250 328458 350042 342708 355541 345042 362084
+1,3,lift_chain,257,same rust control copy previous repeat direct four scalar k ordered tuned,1020,39834 38834 39542 39750 39875 38042 39833 41042 75542 38958 37833 40833
+1,3,lift_chain,4,control same direct ordered rust tuned four previous k copy scalar repeat,65536,460917 420542 461917 458750 454833 437625 417042 465667 413334 419875 628958 450292
+1,3,lift_free,4096,copy same scalar tuned control k rust repeat four previous ordered direct,64,28375 29666 73417 30417 28792 29041 29208 29209 30167 28542 29166 28375
+1,3,lift_free,0,scalar k tuned rust direct four previous copy same ordered repeat control,32768,393333 346667 315333 343166 321291 347125 329458 344833 336041 341208 334750 384750
+1,3,lift_free,257,rust previous ordered direct same repeat four tuned scalar copy k control,1020,38083 39875 38583 39416 40167 38167 41041 40583 74000 39083 39083 39208
+1,3,lift_free,4,previous copy control four k direct ordered tuned repeat rust scalar same,65536,458542 415125 465958 412166 415750 462042 444709 429125 448542 438667 628375 428041
+1,3,repair_chain,4096,copy select previous scalar repeat tuned simple k same rust,64,24208 24666 25334 352917 335666 26959 69208 26292 26334 318417
+1,3,repair_chain,0,rust copy select k same simple tuned scalar repeat previous,32768,794666 340125 391375 341709 318583 388625 462833 785916 788000 344417
+1,3,repair_chain,257,k scalar rust copy select repeat previous tuned same simple,1020,26875 355416 343500 29000 28500 311667 27667 27875 26917 71458
+1,3,repair_chain,4,k same previous tuned simple rust copy select scalar repeat,65536,470875 467042 490500 912375 485208 931166 478167 523417 907916 884459
+1,3,repair_free,4096,rust copy scalar previous repeat tuned k simple select same,64,336542 25250 342250 25250 320833 24791 24875 70583 24417 24375
+1,3,repair_free,0,previous simple rust select scalar repeat k same copy tuned,32768,340458 389458 781875 383583 778750 760083 345917 322834 339125 465291
+1,3,repair_free,257,previous scalar simple select same tuned rust repeat copy k,1020,27042 352083 72083 27792 27291 27208 339834 292375 27333 26625
+1,3,repair_free,4,repeat k simple copy previous same tuned select rust scalar,65536,931125 469458 479917 475209 491667 470666 917250 521500 903334 907541
+1,4,lift_chain,4096,rust copy ordered four tuned direct control same repeat previous scalar k,64,28875 29834 29584 30125 30250 29459 29084 29250 29333 28917 73083 28792
+1,4,lift_chain,0,ordered repeat previous control copy direct k same rust four scalar tuned,32768,348625 345625 331084 323500 352750 323209 350542 322833 335083 344875 389291 315542
+1,4,lift_chain,257,k tuned four ordered repeat scalar copy direct rust previous same control,1020,39459 41291 41167 38333 38042 75167 39208 39166 38084 39583 39125 39625
+1,4,lift_chain,4,same ordered control tuned direct previous rust copy four repeat k scalar,65536,421458 454458 466291 437583 458584 470042 450000 421417 417042 448625 418416 629750
+1,4,lift_free,4096,same tuned copy k scalar repeat control previous rust direct four ordered,64,29208 30625 29000 29209 73750 29084 28917 29084 29292 28792 29917 28750
+1,4,lift_free,0,k rust scalar four tuned copy direct ordered previous control same repeat,32768,349291 342458 395000 348625 316333 345500 324667 339417 328459 325500 345292 338708
+1,4,lift_free,257,copy control tuned k repeat scalar direct four previous same rust ordered,1020,40333 40708 41292 40250 38167 76291 39959 41417 40042 39500 38334 38291
+1,4,lift_free,4,tuned rust direct same four scalar copy repeat previous ordered control k,65536,430833 460041 470750 414000 410208 630417 419959 441791 486209 448834 459500 412416
+1,4,repair_chain,4096,select scalar copy tuned previous k repeat rust simple same,64,24167 343291 24750 24042 24208 23959 325625 303750 70417 24458
+1,4,repair_chain,0,scalar previous simple repeat k tuned copy same rust select,32768,841875 343708 400041 794000 341417 460416 337792 318792 764000 387958
+1,4,repair_chain,257,previous select same rust simple k tuned scalar repeat copy,1020,26417 29166 27958 337167 72500 27458 27334 346250 310834 27292
+1,4,repair_chain,4,scalar copy repeat simple select previous rust k tuned same,65536,924792 472208 905916 484166 516958 492750 885708 481625 904500 474416
+1,4,repair_free,4096,copy previous rust tuned scalar simple repeat same k select,64,24333 25583 328750 27167 333708 70584 316583 25667 25250 24833
+1,4,repair_free,0,simple select previous repeat rust same scalar tuned k copy,32768,398750 385875 343042 781000 755125 338000 774167 457500 317917 335125
+1,4,repair_free,257,tuned repeat select k scalar copy previous rust simple same,1020,27084 356000 54333 31292 347584 26958 26834 309875 71958 26666
+1,4,repair_free,4,k copy repeat same simple select previous scalar tuned rust,65536,475292 469084 923042 473875 483708 519625 490708 913667 900791 903416
+1,5,lift_chain,4096,four direct copy same rust previous ordered k tuned scalar control repeat,64,30500 29917 29417 29041 29000 28750 29333 28750 29583 73167 28583 28833
+1,5,lift_chain,0,control direct repeat same ordered four previous tuned copy scalar k rust,32768,326292 326084 346375 354125 347083 344916 334792 314583 351875 387458 345041 349667
+1,5,lift_chain,257,copy repeat rust four same k control tuned previous ordered direct scalar,1020,39875 39042 38334 41000 39958 39208 39958 41292 39875 38166 39084 78167
+1,5,lift_chain,4,direct control rust same four ordered k tuned scalar previous repeat copy,65536,459125 467291 454625 417000 426208 459125 417000 438500 632667 465333 449250 432250
+1,5,lift_free,4096,direct ordered previous four repeat rust k control tuned scalar same copy,64,28625 30792 30083 30791 29916 29333 29000 28750 30125 72958 28833 28750
+1,5,lift_free,0,rust four k copy scalar ordered tuned control direct repeat previous same,32768,343167 346125 345791 346625 390666 340042 313375 319583 320333 329500 327459 332250
+1,5,lift_free,257,scalar four k same control ordered copy rust tuned previous repeat direct,1020,76000 41875 39667 39792 39792 38459 39917 37916 41209 39417 37875 39417
+1,5,lift_free,4,copy four previous direct control tuned k rust ordered same repeat scalar,65536,417417 414083 469958 461834 458083 436000 417000 450875 441875 406875 437917 628125
+1,5,repair_chain,4096,rust same k simple tuned repeat scalar previous select copy,64,335042 26708 26459 70084 25541 321458 343958 24708 25083 24791
+1,5,repair_chain,0,tuned same repeat select previous rust scalar copy simple k,32768,461709 343833 784834 383750 646125 760042 783167 339208 429167 338125
+1,5,repair_chain,257,scalar copy k repeat rust tuned select simple previous same,1020,351959 28250 29125 339083 311125 28334 27584 72458 27125 27333
+1,5,repair_chain,4,simple previous copy k scalar same repeat tuned select rust,65536,479375 480375 473250 477333 914041 466583 915917 904667 507541 888375
+1,5,repair_free,4096,same select simple k tuned repeat previous scalar copy rust,64,24291 26166 70750 25500 24959 332291 25375 341916 24750 318000
+1,5,repair_free,0,repeat same select tuned simple copy previous k rust scalar,32768,780750 337625 381000 460458 382750 333375 351542 333208 783875 788375
+1,5,repair_free,257,rust same copy simple k previous repeat scalar tuned select,1020,342125 27958 27875 72334 26792 27000 283667 354334 26750 26750
+1,5,repair_free,4,select scalar same rust copy tuned k previous repeat simple,65536,518084 917750 471625 912291 527167 910000 475583 494833 909125 482375
+1,6,lift_chain,4096,scalar repeat k control previous tuned same ordered direct rust four copy,64,72791 29875 28667 29083 28875 29875 28583 29166 28916 29042 29875 28792
+1,6,lift_chain,0,k copy rust previous scalar ordered tuned repeat four control same direct,32768,354917 358834 346750 332875 392125 345250 317500 344500 348416 324917 352125 324875
+1,6,lift_chain,257,control same previous rust direct copy scalar repeat ordered four tuned k,1020,39458 40041 39334 38708 39834 39917 75334 37917 38083 41209 40875 39416
+1,6,lift_chain,4,copy repeat previous scalar tuned k ordered four same rust control direct,65536,433667 451417 465250 630250 436083 416333 457083 411583 418417 452667 459083 461125
+1,6,lift_free,4096,four rust ordered control direct scalar previous copy repeat same k tuned,64,30250 29375 29375 28875 28834 73708 28833 28833 29333 28584 28583 29875
+1,6,lift_free,0,four copy rust ordered k control scalar repeat tuned same direct previous,32768,348792 347875 343625 337458 344791 321458 388458 332708 314208 337459 321167 329208
+1,6,lift_free,257,repeat tuned direct copy previous control rust k ordered scalar same four,1020,38584 41375 40042 39375 39292 40000 38000 39209 38084 75333 40042 41083
+1,6,lift_free,4,same scalar rust repeat tuned ordered direct k four control copy previous,65536,426416 629625 450834 441084 433042 465708 466167 395917 420750 480084 415916 460750
+1,6,repair_chain,4096,simple repeat same previous rust copy k select tuned scalar,64,70125 335167 25833 25584 321417 25459 24791 24750 24584 341500
+1,6,repair_chain,0,same select tuned rust repeat copy previous k scalar simple,32768,337500 381041 464375 779875 758125 335959 343167 334709 782250 385250
+1,6,repair_chain,257,same previous simple select tuned rust repeat k copy scalar,1020,26708 28125 72042 27542 27916 343500 345916 45417 26750 350584
+1,6,repair_chain,4,previous k simple same copy tuned scalar rust repeat select,65536,488417 477917 483625 473125 476792 897166 919375 906125 882708 519834
+1,6,repair_free,4096,k repeat select scalar same rust simple copy tuned previous,64,24166 337166 26791 339000 26000 321833 70208 25708 25209 25084
+1,6,repair_free,0,scalar rust k previous copy simple tuned select same repeat,32768,773417 780584 337959 343292 336042 386292 460584 390333 322333 763000
+1,6,repair_free,257,select tuned scalar repeat previous k simple copy same rust,1020,26542 28500 352458 339791 30542 28583 72667 28041 27500 314500
+1,6,repair_free,4,simple repeat previous k tuned copy rust same scalar select,65536,480833 926250 490291 473625 916750 471250 908375 489083 937334 516334
+1,7,lift_chain,4096,previous k same scalar direct repeat four control copy tuned rust ordered,64,28500 29625 29417 73500 29250 29167 30333 28583 28875 30708 29416 29584
+1,7,lift_chain,0,tuned scalar four rust same k direct copy control previous repeat ordered,32768,314375 392334 346292 345500 351250 342125 328333 356084 324000 333208 345000 343500
+1,7,lift_chain,257,scalar direct ordered previous tuned control k same four rust repeat copy,1020,75125 40000 38708 40125 41459 39792 39959 39083 41041 38000 37959 39250
+1,7,lift_chain,4,four rust k direct scalar control repeat same copy ordered previous tuned,65536,414708 449167 422291 464708 628333 463084 438500 411333 420000 493458 470584 432667
+1,7,lift_free,4096,rust control four scalar ordered copy direct same previous tuned repeat k,64,28917 28917 30458 73791 29709 28750 28583 28875 28458 29625 28791 29042
+1,7,lift_free,0,direct tuned previous scalar same k repeat rust control four ordered copy,32768,322709 316917 336166 392375 346916 324958 345375 318625 322125 361541 342250 348375
+1,7,lift_free,257,previous direct rust repeat ordered tuned same copy four control scalar k,1020,39750 39458 37917 37792 38000 41000 39750 39250 41417 39125 76834 39167
+1,7,lift_free,4,scalar repeat same ordered rust k tuned control direct previous four copy,65536,631041 453167 417917 447875 436125 407417 430542 457083 453833 454833 425458 421500
+1,7,repair_chain,4096,tuned k scalar rust select same copy simple previous repeat,64,23958 25208 343375 330708 25208 25417 25084 70417 25041 309208
+1,7,repair_chain,0,previous repeat scalar tuned simple same k select copy rust,32768,344458 794459 790500 457000 388792 337416 320750 409625 339917 787417
+1,7,repair_chain,257,rust k select scalar previous copy same repeat simple tuned,1020,350167 28167 28084 350542 29583 28541 28083 333916 71125 28375
+1,7,repair_chain,4,same tuned k rust previous select simple repeat copy scalar,65536,473209 907542 472917 924625 487500 518792 478708 900916 476416 904708
+1,7,repair_free,4096,scalar rust repeat copy k previous select tuned same simple,64,344708 331958 305709 27167 26209 25584 25292 24917 24666 70583
+1,7,repair_free,0,k scalar copy rust tuned previous same simple repeat select,32768,339541 778042 336625 779000 458083 342500 337709 389542 783417 428417
+1,7,repair_free,257,k copy repeat rust tuned same select simple scalar previous,1020,26541 29583 347042 300542 29333 28875 28209 72375 347208 27417
+1,7,repair_free,4,rust tuned scalar previous select simple same repeat copy k,65536,931333 912459 919792 488500 511083 479417 470250 945417 472625 464583
+1,8,lift_chain,4096,same previous direct k four scalar copy repeat rust control ordered tuned,64,28917 30959 30791 30041 31083 73625 29583 29750 29542 28916 29250 30083
+1,8,lift_chain,0,previous ordered copy repeat k control rust direct scalar same tuned four,32768,333750 344375 352875 345875 349875 325792 344250 326375 438875 354542 315625 349375
+1,8,lift_chain,257,ordered scalar tuned direct k previous four control repeat same copy rust,1020,38125 76041 42000 40084 39958 39834 41375 39666 38167 39334 39958 38167
+1,8,lift_chain,4,previous copy tuned repeat ordered scalar same k control four direct rust,65536,465916 421500 431416 454208 455125 630917 420917 406208 465750 415000 461875 459541
+1,8,lift_free,4096,previous direct repeat ordered k four tuned rust same control copy scalar,64,28458 29292 29083 29000 28667 29916 30000 32208 40958 30042 28917 73417
+1,8,lift_free,0,same previous repeat direct control tuned ordered scalar copy k four rust,32768,348791 331417 343750 320458 322833 315709 339167 393583 351000 346708 347667 339333
+1,8,lift_free,257,ordered rust same previous four direct scalar repeat k tuned control copy,1020,38334 38375 39583 39959 41292 39375 75625 38334 40292 42125 39416 39750
+1,8,lift_free,4,repeat ordered scalar k same control rust previous tuned copy direct four,65536,449583 444041 629125 414958 404834 462541 436834 463042 435833 420417 460625 413417
+1,8,repair_chain,4096,scalar tuned select k copy rust previous same repeat simple,64,344292 25666 28708 28083 27625 334708 26209 26292 305083 70542
+1,8,repair_chain,0,simple scalar k previous copy repeat rust tuned select same,32768,389958 784375 344500 344792 339000 786334 765542 459084 388875 337167
+1,8,repair_chain,257,simple same tuned previous repeat select copy rust scalar k,1020,72083 44458 32000 26375 353708 28166 27584 330625 357166 27292
+1,8,repair_chain,4,repeat scalar select copy rust simple tuned previous same k,65536,907875 906625 518875 478083 877375 479208 896583 482209 469791 473333
+1,8,repair_free,4096,tuned simple previous same copy select rust k scalar repeat,64,24042 70584 26584 26250 26250 24833 338709 25458 340583 309333
+1,8,repair_free,0,select repeat simple same previous tuned rust copy scalar k,32768,389000 788959 398166 343958 343916 463833 777000 337417 800291 373084
+1,8,repair_free,257,same simple rust previous copy scalar k select repeat tuned,1020,28750 73167 347042 28416 28000 358542 27583 27208 325792 27500
+1,8,repair_free,4,copy same k select repeat scalar simple rust previous tuned,65536,471166 474834 470125 519125 918458 911000 525375 904833 483958 908083
+1,9,lift_chain,4096,repeat control scalar tuned k ordered previous rust same copy direct four,64,29000 31041 73333 30917 29250 29458 29250 29000 28875 29209 28833 30375
+1,9,lift_chain,0,scalar rust tuned k four copy same previous direct ordered control repeat,32768,390459 345709 317167 352750 347708 353291 348583 335084 324125 344291 329125 345375
+1,9,lift_chain,257,repeat four copy k rust tuned same ordered control scalar previous direct,1020,38125 41791 39750 39875 38167 41042 39833 38084 39709 75542 39958 39875
+1,9,lift_chain,4,scalar k repeat four copy rust previous direct tuned control ordered same,65536,630709 419917 454625 416917 421458 454375 469042 464666 435583 465250 453917 421333
+1,9,lift_free,4096,ordered four direct rust previous control repeat scalar k copy tuned same,64,29042 30625 29250 29292 29041 29041 28916 73416 28959 28791 30042 28792
+1,9,lift_free,0,previous direct same tuned repeat scalar control k ordered rust copy four,32768,329709 320667 349084 317500 344916 397000 323166 337916 354458 332750 345125 344625
+1,9,lift_free,257,same ordered four rust scalar previous k direct control repeat copy tuned,1020,39333 38083 41083 38292 75834 39667 39833 39458 39208 37917 39750 41291
+1,9,lift_free,4,k control ordered previous repeat copy scalar four same direct rust tuned,65536,418417 461375 446292 463916 448167 421000 629750 413875 420375 460917 448459 442083
+1,9,repair_chain,4096,previous copy repeat select simple scalar same tuned rust k,64,24375 26125 336500 25583 70042 333416 24417 24166 320917 24416
+1,9,repair_chain,0,repeat tuned previous same scalar select simple rust k copy,32768,795500 469208 345084 348417 781084 382375 387833 775750 338875 334792
+1,9,repair_chain,257,select rust previous k same scalar simple copy tuned repeat,1020,26625 348333 29292 28167 27708 378291 72750 27375 27541 335500
+1,9,repair_chain,4,select repeat rust scalar tuned copy same simple k previous,65536,513875 916958 890125 910750 908000 475833 482833 482625 471625 494458
+1,9,repair_free,4096,simple same tuned select previous k copy repeat rust scalar,64,70583 25833 25250 25208 25333 24500 25125 338500 319042 341625
+1,9,repair_free,0,copy k tuned scalar same rust repeat previous select simple,32768,337333 334541 463416 780334 324084 806000 779292 342583 385417 383667
+1,9,repair_free,257,scalar select previous tuned simple repeat same k rust copy,1020,367042 27708 27791 28042 72417 343333 27083 26959 297750 26917
+1,9,repair_free,4,scalar rust select tuned same previous copy simple k repeat,65536,914500 904875 521000 942500 498958 530875 476334 482125 469917 904458
+1,10,lift_chain,4096,direct same four previous copy k rust scalar ordered repeat tuned control,64,28625 29416 30708 29541 29834 29333 29584 73333 29042 29166 30125 28750
+1,10,lift_chain,0,repeat control ordered direct previous same copy four k tuned rust scalar,32768,346209 325333 346708 326292 376834 352458 352583 346708 347833 315708 335917 386250
+1,10,lift_chain,257,rust copy same repeat control four previous k direct tuned scalar ordered,1020,38291 40125 39458 38333 39334 41000 39167 39375 39250 40959 76042 38167
+1,10,lift_chain,4,repeat scalar copy k previous four tuned rust ordered direct same control,65536,454792 629750 421792 421333 465667 417042 435375 448916 451500 458167 420167 462334
+1,10,lift_free,4096,repeat previous k direct tuned ordered same four copy rust scalar control,64,28791 29375 29125 28791 30000 29208 29208 30084 28834 29250 73083 28875
+1,10,lift_free,0,tuned scalar direct k previous rust same four repeat copy control ordered,32768,319500 393292 323625 348709 328417 342208 338875 345208 333125 347291 323084 343875
+1,10,lift_free,257,direct repeat previous tuned rust copy ordered control same k four scalar,1020,39292 38709 39917 41167 38125 39166 38042 39167 39333 39167 40917 75625
+1,10,lift_free,4,rust same tuned scalar direct repeat four ordered copy k previous control,65536,449250 417417 434625 630000 458292 436875 416292 446459 415417 417667 462416 459792
+1,10,repair_chain,4096,repeat previous simple copy same select rust scalar k tuned,64,334959 26750 71791 25458 24959 25291 319833 336250 25875 24666
+1,10,repair_chain,0,k simple copy scalar rust previous select repeat same tuned,32768,339625 390958 335125 785875 785791 345875 390750 763208 337583 458083
+1,10,repair_chain,257,repeat tuned copy simple scalar same k previous rust select,1020,342792 28875 27459 72250 351334 27667 27792 27750 317291 27083
+1,10,repair_chain,4,tuned rust same select k repeat previous scalar simple copy,65536,904750 927834 475542 525667 470208 899917 490250 909541 483958 477083
+1,10,repair_free,4096,repeat scalar k rust select copy same previous simple tuned,64,339666 337166 25667 322125 25000 25000 25333 24459 69959 23708
+1,10,repair_free,0,same tuned repeat copy select k simple scalar previous rust,32768,337875 462834 777459 338792 385583 324291 382583 767250 334917 750958
+1,10,repair_free,257,repeat k tuned copy select rust scalar same previous simple,1020,327541 24750 26625 26458 26375 312000 333667 25334 26000 71292
+1,10,repair_free,4,tuned previous rust simple scalar repeat select k same copy,65536,913833 483959 917667 484208 912416 889208 512333 470042 460583 468250
+1,11,lift_chain,4096,copy four rust direct ordered same tuned previous control k repeat scalar,64,28333 29958 29041 28708 28667 28375 29333 27916 27959 27958 28417 72375
+1,11,lift_chain,0,same four direct tuned control scalar repeat rust ordered k previous copy,32768,353583 346167 323166 309750 329458 392542 346791 318416 346416 354166 360791 357000
+1,11,lift_chain,257,tuned ordered k scalar four direct repeat previous copy control rust same,1020,41208 38792 40083 76041 41209 39500 38167 39583 40291 39916 38500 40208
+1,11,lift_chain,4,rust direct four control k same scalar ordered repeat tuned copy previous,65536,454833 461208 419625 470625 422208 409375 632125 455541 454584 438583 457416 470333
+1,11,lift_free,4096,k repeat tuned previous same direct copy ordered scalar four control rust,64,29125 30250 30583 29417 29458 29250 29125 29250 73375 30333 29250 29208
+1,11,lift_free,0,control repeat ordered same copy previous four direct rust tuned k scalar,32768,325708 343209 355459 346625 348583 330417 348250 322625 340000 316625 374042 422917
+1,11,lift_free,257,four same scalar ordered k rust control previous copy direct tuned repeat,1020,41375 40458 75709 38583 39667 37833 40000 39500 39667 40083 41166 37833
+1,11,lift_free,4,ordered k repeat control scalar previous same copy rust four tuned direct,65536,472041 418125 449875 460584 643208 500750 413000 421250 451083 412791 470375 460458
+1,11,repair_chain,4096,tuned repeat previous select copy k scalar same simple rust,64,24125 333125 25584 25541 25750 25334 336458 25666 70417 318208
+1,11,repair_chain,0,previous scalar select repeat simple rust copy k tuned same,32768,344875 786209 390750 790416 385459 766875 339125 334833 458333 323083
+1,11,repair_chain,257,k copy scalar rust previous repeat tuned select simple same,1020,26750 29125 361875 336083 28458 317792 28583 27916 72541 27625
+1,11,repair_chain,4,same rust simple scalar copy previous repeat select k tuned,65536,473167 910083 485208 910209 476250 482625 937959 517375 473375 903250
+1,11,repair_free,4096,simple select previous tuned rust copy same scalar k repeat,64,70792 25917 25500 25125 333667 25250 25042 342708 24875 316833
+1,11,repair_free,0,same previous select tuned k simple copy repeat rust scalar,32768,340792 338042 384834 470000 330708 426500 335209 777083 760417 783250
+1,11,repair_free,257,select copy same k tuned simple previous repeat rust scalar,1020,26416 29083 27542 27875 27667 72500 27250 343125 304458 349709
+1,11,repair_free,4,previous simple repeat k select rust tuned same copy scalar,65536,478333 480375 929416 472750 517292 905042 908833 466792 471417 905583
+1,12,lift_chain,4096,k scalar previous repeat same control direct tuned four ordered copy rust,64,28625 74292 29167 29583 29250 29125 29250 30250 30166 28792 28917 29667
+1,12,lift_chain,0,rust k scalar copy tuned previous four ordered same repeat direct control,32768,349375 354542 409917 382459 322125 379958 347917 344000 355167 348000 327416 326208
+1,12,lift_chain,257,direct previous scalar control ordered same tuned rust k copy four repeat,1020,38625 39750 78042 39625 38250 39625 41125 38125 39709 39667 41000 37917
+1,12,lift_chain,4,tuned previous ordered copy same repeat control scalar direct k rust four,65536,443791 464500 455791 453875 423959 450750 466083 636042 464458 408500 438292 412583
+1,12,lift_free,4096,control scalar rust copy four same ordered tuned direct k previous repeat,64,28584 73834 29583 29291 30125 28750 29000 30333 29166 29042 28708 29750
+1,12,lift_free,0,ordered control copy repeat four same rust previous k direct scalar tuned,32768,343417 325833 348583 349875 349042 348500 331000 329167 340208 319750 390750 313125
+1,12,lift_free,257,k scalar control four copy same tuned ordered repeat rust direct previous,1020,39792 75792 39333 41333 39750 39375 41250 37833 37875 37958 39208 39167
+1,12,lift_free,4,control previous k copy ordered four repeat direct scalar tuned same rust,65536,466334 463000 415417 436334 482333 439458 477000 457000 630500 436333 419041 449708
+1,12,repair_chain,4096,copy previous scalar tuned simple repeat rust select same k,64,24375 28292 346583 26167 70000 329375 310041 25958 25459 25083
+1,12,repair_chain,0,select previous simple scalar copy repeat tuned rust same k,32768,390500 340417 389875 786833 345333 783375 462500 760250 338083 318375
+1,12,repair_chain,257,previous scalar tuned k simple copy same rust select repeat,1020,26542 368625 27791 27666 72542 27333 27542 338416 27125 296583
+1,12,repair_chain,4,simple same copy rust repeat scalar k previous tuned select,65536,482709 496292 483375 905000 880708 904666 477000 489666 902041 509041
+1,12,repair_free,4096,scalar repeat copy k tuned same select rust simple previous,64,351209 335750 28542 26959 26625 25875 25291 318167 70208 24916
+1,12,repair_free,0,k select copy same rust previous scalar tuned repeat simple,32768,353333 385209 336250 323458 779833 341375 780583 460291 775667 397833
+1,12,repair_free,257,repeat scalar simple rust k previous copy tuned select same,1020,339375 359334 72458 322000 27000 33250 31208 27583 28958 28208
+1,12,repair_free,4,repeat previous select simple tuned k copy rust scalar same,65536,922458 486667 519459 487333 911000 473125 475000 903500 910500 474333

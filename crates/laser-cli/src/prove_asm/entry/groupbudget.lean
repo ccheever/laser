@@ -1,0 +1,71 @@
+-- @ref LLP 0049.017.013.007#finite-work
+namespace Batch
+
+structure Point where
+  cut : Cut
+  width : Nat
+  lo : Nat
+  hi : Nat
+
+def point (k : Nat) (v : Cut × Nat × Nat) : Point := ⟨v.1,k,v.2.1,v.2.2+1⟩
+
+namespace Budget
+
+-- Start only at entry. Track reached roots separately from covered
+-- words. BL visits the leaf and resumes at the next PC. The separate
+-- leaf proof requires an exact return with no nested calls.
+structure Pending where
+  pc : Nat
+  miss : Bool := false
+
+structure Work where
+  todo : List Pending := [{pc := 0}]
+  roots : List Nat := []
+  queue : List Nat := []
+  seen : Nat := 0
+  here : Nat := 0
+  size : Nat := 0
+  spent : Nat := 0
+
+def push (heads : List Nat) (pc : Nat) (miss : Bool) (w : Work) :=
+  if !miss && heads.contains pc then
+    if w.roots.contains pc then w
+    else {w with roots := pc :: w.roots, queue := pc :: w.queue}
+  else {w with todo := ⟨pc,miss⟩ :: w.todo}
+
+def walk (code : Array Item) (heads : List Nat) (guardPC : Nat) :
+    Nat → Work → Option Work
+  | 0, _ => none
+  | fuel+1, w => do
+    let ⟨pc,miss⟩ :: more := w.todo | do
+      let pc :: queue := w.queue | return w
+      walk code heads guardPC fuel {w with queue, todo := [{pc}], here := 0, size := 0}
+    let op ← code[pc]?
+    let bit := 2^pc
+    let size := if (w.here &&& bit) == 0 then w.size+1 else w.size
+    guard (size ≤ 256 && w.spent < 1024)
+    let v := {w with
+      todo := more, size, spent := w.spent+1
+      seen := w.seen ||| bit, here := w.here ||| bit}
+    let send := push heads
+    let next := send (pc+1) miss v
+    let after := match op with
+      | .plain (.arm (.basic .ret)) => v
+      | .plain (.arm (.basic (.jump dst))) => send dst miss v
+      | .plain (.arm (.bound lo dst)) =>
+        send dst (miss || (pc == guardPC && lo))
+          (send (pc+1) (miss || (pc == guardPC && !lo)) v)
+      | .plain (.arm (.basic (.test _ _ dst))) | .plain (.call dst) => send dst miss next
+      | _ => next
+    walk code heads guardPC fuel after
+
+def fits (code : List Item) (points : List Point) (first : Nat) :=
+  let heads := points.map fun p => p.cut.pc
+  !heads.isEmpty && heads.length ≤ 256 && code.length ≤ 1024 &&
+    decide heads.Nodup &&
+    match walk code.toArray heads (first+1) (1025+heads.length) {} with
+    | none => false
+    | some w => w.seen == 2^code.length-1 && w.roots.length == heads.length
+
+end Budget
+end Batch

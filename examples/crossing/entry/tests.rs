@@ -1096,3 +1096,6 @@ mod value_tests;
 
 #[path = "groups/tests.rs"]
 mod group_schedule_tests;
+
+#[path = "joins/tests.rs"]
+mod join_tests;

@@ -160,14 +160,14 @@ struct Body<'a> {
 }
 impl<'a> Body<'a> {
     fn parse(src: &'a str, inspect: bool) -> Result<Self> {
-        Self::parse_in(src, inspect, None, 0)
+        Self::parse_in(src, inspect, None, 0, false)
     }
 
     fn parse_in(
         src: &'a str,
         inspect: bool,
         module: Option<&'a laser_ir::IrModule>,
-        variant: usize,
+        variant: usize, grouped: bool,
     ) -> Result<Self> {
         if src.len() > 262144 {
             return Err("entry source exceeds 256 KiB".into());
@@ -250,7 +250,7 @@ impl<'a> Body<'a> {
         let mut rows = Vec::new();
         let mut padding = Vec::new();
         // @ref LLP 0049.017.013.003#inside-an-ordinary-selected-procedure
-        let max = if inspect { 4096 } else if declarations.is_empty() { 256 } else { 1024 };
+        let max = if inspect { 4096 } else if !grouped && declarations.is_empty() { 256 } else { 1024 };
         let mut positions = Vec::new();
         let mut choices = Vec::new();
         for mut raw in expand::prepare(lines, max, &placements, variant, &mut choices)? {
@@ -455,7 +455,7 @@ impl Entry {
         Self::parse_in(src, None)
     }
     fn parse_in(src: &str, module: Option<&laser_ir::IrModule>) -> Result<Self> {
-        Self::encode_body(&Body::parse_in(src, false, module, 0)?)
+        Self::encode_body(&Body::parse_in(src, false, module, 0, false)?)
     }
 
     // @ref LLP 0050.001.008#checking-both-choices — the inspector can

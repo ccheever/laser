@@ -1,0 +1,10 @@
+-- @ref LLP 0049.017.013.007#finite-work
+-- Keep this decision outside assembly. Reducing both walks in
+-- one kernel expression can retain both complete histories.
+def withinBudget := (Batch.decodeItems words).any fun code =>
+  Batch.Budget.fits code groupPoints (if procs.isEmpty then 0 else 2)
+
+theorem fragmentBudget : withinBudget = true := by
+  run_tac do
+    unless withinBudget do throwError "group exceeds path budget or has unreachable words or points"
+  decide +kernel

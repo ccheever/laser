@@ -40,6 +40,9 @@ use Method::*;
 #[cfg(group_trial)]
 include!("../groups/arms.rs");
 
+#[cfg(join_trial)]
+include!("../joins/arms.rs");
+
 #[cfg(all(value_trial, not(group_trial)))]
 include!("../values/arms.rs");
 
@@ -278,6 +281,7 @@ fn balanced(n: usize, rep: usize, id: usize) -> Vec<usize> {
     col.into_iter().map(|c| arms[(r + c) % n]).collect()
 }
 
+#[cfg(not(join_trial))]
 fn time(rounds: usize, placement: usize) {
     #[cfg(not(value_trial))]
     let (block, names) = (70, ["lift", "repair", "dense", "cluster"]);
@@ -360,6 +364,10 @@ fn main() {
     let args: Vec<_> = std::env::args().collect();
     if args[1] == "time" {
         time(args[2].parse().unwrap(), args[3].parse().unwrap())
+    } else if cfg!(join_trial) {
+        check("lift", &args[1]);
+        check("repair", &args[2]);
+        check("ribbon", &args[3]);
     } else if cfg!(seed_trial) {
         check("lift", &args[1]);
         check("repair", &args[2]);

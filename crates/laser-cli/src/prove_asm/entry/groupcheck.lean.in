@@ -2,7 +2,7 @@
 open Local.Final
 def spec := Local.reference params defs program cut
 def actual := (Batch.decodeItems words).bind fun code =>
-  Batch.assemble params code procs clobbers cut tailCut groupSize
+  Batch.assemble params code procs clobbers cut groupPoints
 
 def leaves := Local.contracts (Batch.scalarParts authored) clobbers procs
 def retained : Bool :=
@@ -25,7 +25,7 @@ theorem checked : Batch.decodeItems words = some authored ∧ retained = true �
     unless retained do throwError "group retained a different helper"
     if verdict.isNone then throwError "group could not expand portable visit"
     unless verdict == some true do
-      throwError "group disagrees on cells, carries, transition, result or expression budget"
+      throwError "group disagrees on cells, carries, transition, rank, span, result or expression budget"
   refine ⟨?_,?_,?_⟩ <;> decide +kernel
 
 theorem verifiedLeaves : ∃ subs, leaves = some subs ∧
@@ -37,7 +37,7 @@ theorem verifiedLeaves : ∃ subs, leaves = some subs ∧
 
 theorem equivalent (r : Wide) (m : Memory) (h : Batch.Host)
     (host : Batch.Premises r m params (if procs.isEmpty then 0 else 16) h) :
-    Batch.decodeItems words = some authored ∧ retained = true ∧
+    withinBudget = true ∧ Batch.decodeItems words = some authored ∧ retained = true ∧
     (∃ subs, leaves = some subs ∧ ∀ sub ∈ subs, Local.Realizes (Batch.scalarParts authored) sub) ∧
     (∀ b i n k j, Batch.Root b →
       Ready (low r 1) (low r 3) i n → k ≤ n → j ≤ k →
@@ -53,7 +53,7 @@ theorem equivalent (r : Wide) (m : Memory) (h : Batch.Host)
   simp only [verdict,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
     Option.some.injEq,Bool.and_eq_true] at ok
   obtain ⟨p,hp,q,hq,row,step,valid,passed⟩ := ok
-  exact ⟨decoded,keep,verifiedLeaves,Batch.cursor host.initialized host.endFits,
+  exact ⟨fragmentBudget,decoded,keep,verifiedLeaves,Batch.cursor host.initialized host.endFits,
     p,q,hp,hq,Batch.complete valid step passed r m,(Local.agree p r m).2⟩
 
 #print axioms projection

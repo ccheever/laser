@@ -60,7 +60,10 @@ pub fn parse(src: &str) -> Result<(Entry, Vec<Procedure>)> {
 }
 
 // @ref LLP 0049.017.013.005#revision-for-selection
-pub fn parse_selection(src: &str, values: bool) -> Result<(Entry, Vec<Procedure>, Option<usize>)> {
+pub fn parse_selection(
+    src: &str,
+    values: bool,
+) -> Result<(Entry, Vec<Procedure>, Option<Vec<usize>>)> {
     if src.len() > 262144 {
         return Err("entry source exceeds 256 KiB".into());
     }
@@ -79,11 +82,14 @@ pub fn parse_selection(src: &str, values: bool) -> Result<(Entry, Vec<Procedure>
             }
             observed = true;
         } else if let Some(binding) = text.strip_prefix("group ") {
-            if !values || !observed || saw_cut || in_body || !procs.is_empty() || groups.len() >= 2
+            if !values
+                || !observed
+                || saw_cut
+                || in_body
+                || !procs.is_empty()
+                || groups.len() >= 256
             {
-                return Err(
-                    "expected full and tail group declarations after observe values".into(),
-                );
+                return Err("expected up to 256 group declarations after observe values".into());
             }
             groups.push(binding);
         } else if let Some(binding) = text.strip_prefix("proc ") {
@@ -103,7 +109,7 @@ pub fn parse_selection(src: &str, values: bool) -> Result<(Entry, Vec<Procedure>
     if observed != values {
         return Err("observe values and --observe-values must agree".into());
     }
-    let mut body = Body::parse(&main, false)?;
+    let mut body = Body::parse_in(&main, false, None, 0, !groups.is_empty())?;
     let size = group::headers(&mut body, &groups)?;
     let cut = body
         .iterations
@@ -111,7 +117,7 @@ pub fn parse_selection(src: &str, values: bool) -> Result<(Entry, Vec<Procedure>
         .ok_or("local calls need one iteration header")?;
     if (!values && procs.is_empty())
         || body.commute.is_some()
-        || body.rows.len() > 256
+        || (size.is_none() && body.rows.len() > 256)
         || size.is_none()
             && (!cut.keep.is_empty()
                 || cut.range.is_some()
