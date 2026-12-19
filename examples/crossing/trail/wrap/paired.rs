@@ -13,6 +13,11 @@ mod gale;
 #[path = "../batch/matched.rs"]
 mod matched;
 
+// @ref LLP 0049.017.011#carrying-state-through-blocks
+#[cfg(compare_wide)]
+#[path = "../wide/four.rs"]
+mod four;
+
 #[inline(always)]
 fn scalar(edges: &[u32], trail: &mut [u32], used: u32, cached: bool) -> u64 {
     let mut n = used as usize;

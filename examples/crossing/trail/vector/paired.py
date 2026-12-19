@@ -1,7 +1,9 @@
 """Interleave the two executables and compare the same addresses in both."""
 # @ref LLP 0049.017.011#replacing-the-reader
 from collections import defaultdict
+from functools import lru_cache
 import gzip
+import os
 import io
 import json
 import random
@@ -18,6 +20,7 @@ ROUTES = ("x6", "x7")
 POSITIONS = ("front", "back")
 # @ref LLP 0049.017.011#replacing-the-writer
 MODES = ("reader", "paired")
+WIDE = False
 
 
 def schedule():
@@ -27,6 +30,39 @@ def schedule():
                 first = (block + i + j) % 2
                 for visit, position in enumerate((first, 1-first, 1-first, first)):
                     yield [block, route, mode, visit, POSITIONS[position]]
+
+
+# @ref LLP 0049.017.011#carrying-state-through-blocks
+@lru_cache(maxsize=1)
+def orders():
+    # Both halves of a crossover pair see the same order. Each task,
+    # including its offsets, sees every arm in each slot three times.
+    rng = random.Random(20261219)
+    rows = [[] for _ in range(2*BLOCKS)]
+    # Williams design. Each nonzero difference mod 8 occurs once
+    # between neighbors. Shifting the labels gives every ordered pair.
+    pattern = (0, 1, 7, 2, 6, 3, 5, 4)
+    for start in range(0, len(rows), 8):
+        for _ in range(24*12):
+            arms = rng.sample("01234567", 8)
+            for i, shift in enumerate(rng.sample(range(8), 8)):
+                rows[start+i].append("".join(arms[(x+shift) % 8] for x in pattern))
+    return ["".join(row) for row in rows]
+
+
+def verify_order(csv, index):
+    lines = csv.splitlines()
+    if len(lines) != 289 or not lines[0].endswith(",order"):
+        raise ValueError("missing arm order")
+    result = [lines[0].rsplit(",", 1)[0]]
+    for line in lines[1:]:
+        row, order = line.rsplit(",", 1)
+        turn, size, family, *_ = map(int, row.split(","))
+        i = (12*turn + 4*(17, 257, 4096).index(size) + family)*8
+        if order != orders()[index][i:i+8]:
+            raise ValueError("wrong arm order")
+        result.append(row)
+    return "\n".join(result)
 
 
 def collect(root, dest):
@@ -41,9 +77,12 @@ def collect(root, dest):
     images = {(r, p): identity(root / p / r) for r in ROUTES for p in POSITIONS}
     with gzip.open(dest, "xt") as out:
         for key in schedule():
-            _, route, mode, _, position = key
+            block, route, mode, visit, position = key
             program = root / position / route / "joint"
-            csv = subprocess.check_output([program, mode], text=True)
+            env = os.environ.copy()
+            if WIDE:
+                env["TRAIL_ORDER"] = orders()[2*block + visit//2]
+            csv = subprocess.check_output([program, mode], text=True, env=env)
             print(json.dumps([key, images[route, position], csv]), file=out)
     for (route, position), digest in images.items():
         if identity(root / position / route) != digest:
@@ -58,11 +97,15 @@ def load_data(src):
             block, route, mode, visit, pos = key
             if key != expected or images.setdefault((route, pos), digest) != digest:
                 raise ValueError("unexpected order or image identity")
+            if WIDE:
+                csv = verify_order(csv, 2*block + visit//2)
             run = report.parse(io.StringIO(csv))
             if (mode == "reader") != (run[1] == report.READERS) or "previous" not in run[1]:
                 raise ValueError("missing comparison")
             if ("writer" in MODES) != ("matched" in run[1]):
                 raise ValueError("wrong Rust control")
+            if WIDE != ("retained" in run[1]):
+                raise ValueError("wrong writer width")
             table[route, mode, block, visit // 2, pos] = run
         if next(data, None) is not None or len(set(images.values())) != 4:
             raise ValueError("unexpected run count or duplicate images")
@@ -107,9 +150,10 @@ def summarize(src):
 
 
 if __name__ == "__main__":
-    if sys.argv[1] in ("vector", "batch"):
+    if sys.argv[1] in ("vector", "batch", "wide"):
         experiment = sys.argv.pop(1)
-        if experiment == "batch":
+        WIDE = experiment == "wide"
+        if experiment in ("batch", "wide"):
             MODES = ("writer", "paired")
     if len(sys.argv) == 3:
         collect(Path(sys.argv[1]), Path(sys.argv[2]))

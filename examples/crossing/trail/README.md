@@ -440,3 +440,38 @@ the new K implementation with the preceding K implementation at
 the same address. For the comparator columns see the
 [assessment](../../../llp/0049.017.011-composition-by-contract.rfc.md#replacing-the-writer).
 [Both missing-write controls](batch/Controls.lean) run only in the model.
+
+### Carrying state through blocks
+
+Keep the preceding links and leave `$t/wide` free. The four-input
+trial uses the two-input writers as its baseline. From this directory
+run
+
+```sh
+PATH="$t/venv/bin:$PATH" bash vector/replay.sh "$current" "$t" wide
+python3 -B vector/paired.py wide data/wide.jsonl.gz
+gzip -dc data/wide.txt.gz
+```
+
+[Feed](wide/feed.lsrm) takes the fallthrough path for distinct inputs
+and [refill](wide/refill.lsrm) for a cancelling pair. They share
+[one private proof](wide/Four.lean) of the register holding the live
+top. Both the two-input and four-input proofs use [the same runner](batch/Pairs.lean)
+to connect successive groups to the portable K program. [The controls](wide/Controls.lean)
+exercise a stale top, a missing write and a pop that the fast path
+mistakes for an append.
+
+In the report, `previous` is the preceding K algorithm at another
+address. Use `ratio_same` to compare K at the same address. `matched`
+retains the earlier two-input Rust comparison. `four` runs the
+[corresponding four-input Rust algorithm](wide/four.rs). `tuned`
+is Gale. [The retained version](wide/retain.py) forces both writes
+on its double-cancellation path. The raw batches record the timed
+order for each task. The analysis checks the permutations and
+matches the order within each crossover pair. Each implementation
+runs in every timed slot three times and immediately precedes
+each other implementation three times within a task. The ten
+directly measured Rust and assembly symbols must have identical
+addresses and disassembly words across all four links. The
+[assessment](../../../llp/0049.017.011-composition-by-contract.rfc.md#carrying-state-through-blocks)
+records the comparison limits.

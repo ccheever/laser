@@ -37,7 +37,18 @@ static U same_calls(LaserSliceU32 r,LaserMutSliceU32 t,U used,U flag,W *y) {
 }
 #endif
 
+// @ref LLP 0049.017.011#carrying-state-through-blocks
+#ifdef COMPARE_WIDE
+enum { COUNT=8 };
+extern Settle four_settle,retained_settle;
+extern Feed four_feed,retained_feed;
+#define MORE_NAMES ",four,retained,order"
+#include <stdlib.h>
+#include <string.h>
+#else
 enum { COUNT=6 };
+#define MORE_NAMES ""
+#endif
 #ifdef COMPARE_BATCH
 extern Settle matched_settle;
 #define OTHER_RUST matched_settle
@@ -47,7 +58,10 @@ extern Settle matched_settle;
 #define OTHER_NAME "scalar"
 #endif
 static Settle *const impl[COUNT]={
-    elm_settle,k_settle,CONTROL,assembly,OTHER_RUST,tuned_settle
+    elm_settle,k_settle,CONTROL,assembly,OTHER_RUST,tuned_settle,
+#ifdef COMPARE_WIDE
+    four_settle,retained_settle,
+#endif
 };
 
 // One indirect call per visit for every candidate, with both output
@@ -79,8 +93,14 @@ static void check_visits(const Task *t);
 #endif
 
 static void trials(Measure *run) {
+#ifdef COMPARE_WIDE
+    // One permutation per task. Sanitizer runs use the identity.
+    const char *orders=getenv("TRAIL_ORDER");
+    assert(!orders || strlen(orders)==24*12*COUNT);
+#else
     static const U order[COUNT]={0,1,5,2,4,3};
-    puts("round,size,family,reps,linked,portable," CONTROL_NAME ",gold," OTHER_NAME ",tuned");
+#endif
+    puts("round,size,family,reps,linked,portable," CONTROL_NAME ",gold," OTHER_NAME ",tuned" MORE_NAMES);
     for(U turn=0;turn<24;turn++) {
         for(U block=0;block<12;block++) {
             U task=(block+turn)%12;
@@ -104,13 +124,26 @@ static void trials(Measure *run) {
             }
             W times[COUNT];
             U reps=4*t.reps;
+#ifdef COMPARE_WIDE
+            const char *order=orders ? orders+(turn*12+task)*COUNT : "01234567";
+            U seen=0;
+#endif
             for(U j=0;j<COUNT;j++) {
+#ifdef COMPARE_WIDE
+                U arm=order[j]-'0';
+                assert(arm<COUNT && !(seen & (1u<<arm)));
+                seen|=1u<<arm;
+#else
                 U arm=(order[j]+turn+task)%COUNT;
+#endif
                 run(arm,&t,3);
                 times[arm]=run(arm,&t,reps);
             }
             printf("%u,%u,%u,%u",turn,t.size,task%4,reps);
             for(U j=0;j<COUNT;j++) printf(",%llu",(unsigned long long)times[j]);
+#ifdef COMPARE_WIDE
+            printf(",%.*s",COUNT,order);
+#endif
             putchar('\n');
         }
     }
@@ -126,8 +159,16 @@ static U portable(Read r,Edit t,U used,W *y) {
 }
 
 static Feed *const calls[2][COUNT]={
-    {elm_feed,portable,base_feed,gold_feed,matched_feed,gale_feed},
-    {elm_refill,portable,base_refill,gold_feed,matched_feed,gale_feed}
+    {elm_feed,portable,base_feed,gold_feed,matched_feed,gale_feed,
+#ifdef COMPARE_WIDE
+        four_feed,retained_feed,
+#endif
+    },
+    {elm_refill,portable,base_refill,gold_feed,matched_feed,gale_feed,
+#ifdef COMPARE_WIDE
+        four_feed,retained_feed,
+#endif
+    }
 };
 
 extern Receipt oracle(Read,Edit,U);

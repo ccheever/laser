@@ -7,9 +7,10 @@ src="$PWD/vector"
 experiment=$3
 facts="small wide mask sum"
 proof=ElmFare
-if [[ $experiment == batch ]];then
+if [[ $experiment != vector ]];then
     facts="history historyAgain"
     proof="ElmFeed FirFeed"
+    if [[ $experiment == wide ]];then facts+=" cache cacheAgain overlap overlapAgain"; fi
 fi
 cp "$experiment/Controls.lean" "$dir"
 writer=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")

@@ -34,11 +34,32 @@ extern void paired(void);
 #ifdef COMPARE_BATCH
 extern U matched_settle(LaserSliceU32,LaserMutSliceU32,U,U,W *);
 extern Feed matched_feed;
-static U isolated[LIMIT+PAD];
-#define RUST_ARMS 3
-#else
-#define RUST_ARMS 2
+// @ref LLP 0049.017.011#carrying-state-through-blocks
+#ifdef COMPARE_WIDE
+extern U four_settle(LaserSliceU32,LaserMutSliceU32,U,U,W *);
+extern U retained_settle(LaserSliceU32,LaserMutSliceU32,U,U,W *);
+extern Feed four_feed,retained_feed;
 #endif
+static Feed *const rust_writers[]={
+    matched_feed,
+#ifdef COMPARE_WIDE
+    four_feed,retained_feed,
+#endif
+};
+enum { WRITERS=sizeof rust_writers/sizeof rust_writers[0] };
+static U isolated[WRITERS][LIMIT+PAD];
+#endif
+typedef U RustClient(LaserSliceU32,LaserMutSliceU32,U,U,W *);
+static RustClient *const clients[]={
+    scalar_settle,tuned_settle,
+#ifdef COMPARE_BATCH
+    matched_settle,
+#endif
+#ifdef COMPARE_WIDE
+    four_settle,retained_settle,
+#endif
+};
+enum { RUST_ARMS=sizeof clients/sizeof clients[0] };
 static U rust[RUST_ARMS][LIMIT+PAD];
 extern U elm_settle(LaserSliceU32,LaserMutSliceU32,U,U,W *);
 extern U dirty_settle(LaserSliceU32,LaserMutSliceU32,U,U,W *);
@@ -74,7 +95,7 @@ static void exercise(U c,U len,U used) {
     memcpy(outer,values,(c+PAD)*sizeof(U));
     for(U i=0;i<RUST_ARMS;i++) memcpy(rust[i],values,(c+PAD)*sizeof(U));
 #ifdef COMPARE_BATCH
-    memcpy(isolated,values,(c+PAD)*sizeof(U));
+    for(U i=0;i<WRITERS;i++) memcpy(isolated[i],values,(c+PAD)*sizeof(U));
 #endif
 #endif
 #endif
@@ -137,20 +158,19 @@ static void exercise(U c,U len,U used) {
         assert(!memcmp(input,original,(len+PAD)*sizeof(U)));
         assert(!memcmp(outer,values,(c+PAD)*sizeof(U)));
 #ifdef COMPARE_BATCH
-        got.result=~target.packet;
-        assert(!matched_feed((Read){batch.ptr,len},(Edit){c?isolated+left:NULL,c},used,&got.result));
-        assert(got.lo==123 && got.result==target.packet && got.hi==456);
-        assert(!memcmp(input,original,(len+PAD)*sizeof(U)));
-        assert(!memcmp(isolated,values,(c+PAD)*sizeof(U)));
+        for(U i=0;i<WRITERS;i++) {
+            got.result=~target.packet;
+            Edit dst={c?isolated[i]+left:NULL,c};
+            assert(!rust_writers[i]((Read){batch.ptr,len},dst,used,&got.result));
+            assert(got.lo==123 && got.result==target.packet && got.hi==456);
+            assert(!memcmp(input,original,(len+PAD)*sizeof(U)));
+            assert(!memcmp(isolated[i],values,(c+PAD)*sizeof(U)));
+        }
 #endif
         for(U i=0;i<RUST_ARMS;i++) {
             store=(LaserMutSliceU32){c?rust[i]+left:NULL,c};
             got.result=~expected;
-            U (*client)(LaserSliceU32,LaserMutSliceU32,U,U,W *)=i?tuned_settle:scalar_settle;
-#ifdef COMPARE_BATCH
-            if(i==2) client=matched_settle;
-#endif
-            assert(!client(batch,store,used,flag[turn],&got.result));
+            assert(!clients[i](batch,store,used,flag[turn],&got.result));
             assert(got.lo==123 && got.result==expected && got.hi==456);
             assert(!memcmp(input,original,(len+PAD)*sizeof(U)));
             assert(!memcmp(rust[i],values,(c+PAD)*sizeof(U)));
@@ -251,6 +271,9 @@ int main(void) {
     printf("%u visits each, scalar and tuned inlined Rust\n",visits);
 #ifdef COMPARE_BATCH
     printf("%u visits each, isolated and integrated matched two-input Rust\n",visits);
+#ifdef COMPARE_WIDE
+    printf("%u visits each, isolated and integrated four-input Rust and Gale with both cancellation writes\n",visits);
+#endif
 #endif
     printf("%u linked K settle visits, including dirty upper halves on flags 0 and 1\n",visits);
 #endif

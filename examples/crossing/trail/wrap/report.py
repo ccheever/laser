@@ -32,6 +32,8 @@ def parse(src):
         # @ref LLP 0049.017.011#replacing-the-writer
         if data.fieldnames and "matched" in data.fieldnames:
             arms = (*DEFAULT[:2], "previous", "gold", "matched", "tuned")
+            if "four" in data.fieldnames:
+                arms = (*arms, "four", "retained")
         if data.fieldnames != ["round", "size", "family", "reps", *arms]:
             raise ValueError("unexpected comparison")
     cells = {(n, f): {} for n in repeat for f in range(len(families))}

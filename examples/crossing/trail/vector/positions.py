@@ -1,6 +1,8 @@
 """Keep both call graphs at the same addresses when implementations trade places."""
 # @ref LLP 0049.017.011#replacing-the-reader
 import json
+import re
+import subprocess
 from pathlib import Path
 import sys
 
@@ -37,6 +39,22 @@ def place(old, new):
     (new/"previous.S").write_text(source.replace("_elm_", "_base_"))
 
 
+# @ref LLP 0049.017.011#carrying-state-through-blocks
+def controls(folder):
+    names = ["_gold_feed", "_gold_fare", "_matched_feed", "_matched_settle",
+             "_four_feed", "_four_settle", "_retained_feed", "_retained_settle",
+             "_gale_feed", "_tuned_settle"]
+    listing = subprocess.check_output(
+        ["llvm-objdump", "-d", "--disassemble-symbols=" + ",".join(names), folder / "joint"],
+        text=True)
+    found = re.findall(r"^([0-9a-f]+) <(_\w+)>:$", listing, re.M)
+    require(sorted(name for _, name in found) == sorted(names), "missing comparison symbol")
+    words = re.findall(r"^([0-9a-f]+):\s+([0-9a-f]{8})\s", listing, re.M)
+    addresses = {int(pc, 16) for pc, _ in words}
+    require(all(int(pc, 16) in addresses for pc, _ in found), "empty control")
+    return found, words
+
+
 def check(root, route):
     def paths(position):
         folder = root/position/route
@@ -62,9 +80,18 @@ def check(root, route):
             require(a[name]["words"] == b[name]["words"], name+" changed across positions")
 
 
-changed = {"vector": ("fare",), "batch": ("feed", "refill")}[sys.argv.pop(1)]
+experiment = sys.argv.pop(1)
+changed = {"vector": ("fare",), "batch": ("feed", "refill"),
+           "wide": ("feed", "refill")}[experiment]
 if len(sys.argv) == 3:
     place(Path(sys.argv[1]), Path(sys.argv[2]))
 else:
+    if experiment == "wide":
+        folders = [Path(sys.argv[1])/p/r for p in ("front", "back") for r in ("x6", "x7")]
+        fixed = controls(folders[0])
+        for folder in folders[1:]:
+            require(fixed == controls(folder), "comparison functions moved or changed")
+        print("same ten comparator listings and addresses across all four images",
+              len(fixed[1]), "words")
     for r in ("x6", "x7"):
         check(Path(sys.argv[1]), r)

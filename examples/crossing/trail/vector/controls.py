@@ -24,12 +24,13 @@ def words(data, target):
 
 
 # @ref LLP 0049.017.011#replacing-the-writer
-batch = sys.argv[1] == "batch"
+mode = sys.argv[1]
+batch = mode in ('batch', 'wide')
 kit, root, writer = map(Path, sys.argv[2:])
 site = Path.cwd()
 trail = Path(__file__).resolve().parent.parent
 originals = {
-    "_elm_feed": trail / ("batch/feed.lsrm" if batch else "elm/feed.lsrm"),
+    "_elm_feed": trail / (mode+"/feed.lsrm" if batch else "elm/feed.lsrm"),
     "_elm_fare": trail / "vector/fare.lsrm",
     "_elm_refill": writer,
 }
@@ -44,6 +45,17 @@ variants = [
     ("skipped", "_elm_feed", "str w7,[x9],#0", "add x9,x9,#0"),
     ("skippedAgain", "_elm_refill", "str w7,[x9],#0", "add x9,x9,#0"),
 ] if batch else [(name, "_elm_fare", old, new) for name, old, new in readers]
+# @ref LLP 0049.017.011#carrying-state-through-blocks
+if mode == "wide":
+    variants = [
+        (name, target, old.replace("w7", "first"), new)
+        for name, target, old, new in variants
+    ] + [
+        ("stale", "_elm_feed", "mov top,fourth", "mov top,third"),
+        ("staleAgain", "_elm_refill", "mov top,fourth", "mov top,third"),
+        ("unchecked", "_elm_feed", "cmp top,third", "cmp top,first"),
+        ("uncheckedAgain", "_elm_refill", "cmp top,third", "cmp top,first"),
+    ]
 for name, target, old, new in variants:
     text = originals[target].read_text()
     original = words((site / "linked.json").read_text(), target)

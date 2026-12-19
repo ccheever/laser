@@ -85,6 +85,20 @@ theorem openWindow (ok : regs a e s 0 n) (mem : accessible a e.read n) :
   · simp [wp,step,change,ordinary,next,exec,↓decrease,Operand.get,State.low,State.set,
       State.flags,clip,Option.join,opened,regs,args,window, *] <;> omega
 
+-- @ref LLP 0049.017.011#carrying-state-through-blocks
+-- An implementation owns its local invariant and program counters.
+-- The induction needs just a decreasing portable suffix and its edits.
+def NextGroup (running : Views → Env → State → Nat → Nat → Prop)
+    (a : Views) (e : Env) (u : Locals) (i n limit k : Nat) (t : State) (w : Writes) :=
+  (k = header ∧ w = [] ∧ regs a e t i n) ∨
+    (t.r 11 = limit ∧ ∃ j m, i < j ∧ window a j m limit ∧
+      regs a (Edit.replay e w) t j m ∧ Prefix a e u i n j m w ∧
+      running a (Edit.replay e w) t m k)
+
+section Paired
+def running (_ : Views) (_ : Env) (_ : State) (_ k : Nat) := k = batch
+theorem cold : running a e s n batch := rfl
+
 def result (a : Views) (e : Env) (u : Locals) (i n limit : Nat) : Post
   | .ret _, _, _ => False
   | .cut k,t,w =>
@@ -186,30 +200,41 @@ theorem groupStep (bound : Areas a) (ok : regs a e s i n)
       refine ⟨i+2,by omega,n+2,?_⟩
       exact ⟨⟨by omega,high,by omega⟩,by simp [regs,args,Edit.replay, *],pairs⟩
 
+theorem resumeGroup (bound : Areas a) (ok : regs a e s i n)
+    (mem : accessible a e.read n) (here : ready a u i n)
+    (upto : s.r 11 = limit) (span : window a i n limit) {pc}
+    (entry : running a e s n pc) :
+    ∃ k t w, Edit.Runs writer.words e pc s w k t ∧ NextGroup running a e u i n limit k t w := by
+  obtain rfl : pc = batch := entry
+  obtain ⟨_,path⟩ := groupStep bound ok mem here upto span
+  obtain ⟨exit,t,w,_,ran,step⟩ := sound path
+  cases exit with
+  | ret => contradiction
+  | cut k =>
+    refine ⟨k,t,w,ran,?_⟩
+    simp only [result,List.nil_append] at step
+    split at step
+    · exact .inl ⟨by assumption,step⟩
+    obtain ⟨atPC,kept,j,m,progress,span',next,prefix'⟩ := step
+    exact .inr ⟨kept,j,m,progress,span',next,prefix',atPC⟩
+end Paired
+
 theorem batches (bound : Areas a) (ok : regs a e s i n)
     (mem : accessible a e.read n) (here : ready a u i n)
-    (upto : s.r 11 = limit) (span : window a i n limit) :
-    Reaches writer.words [publishPC] e batch s (final a e ⟨i,n,u⟩) := by
+    (upto : s.r 11 = limit) (span : window a i n limit)
+    {pc} (entry : running a e s n pc) :
+    Reaches writer.words [publishPC] e pc s (final a e ⟨i,n,u⟩) := by
   generalize fuel : limit-i = fuelLeft
-  induction fuelLeft using Nat.strongRecOn generalizing e s i n u with
+  induction fuelLeft using Nat.strongRecOn generalizing e s i n u pc with
   | ind left ih =>
-    obtain ⟨_,path⟩ := groupStep bound ok mem here upto span
-    obtain ⟨exit,t,w,_,ran,step⟩ := sound path
-    cases exit with
-    | ret => contradiction
-    | cut k =>
-      simp only [result,List.nil_append] at step
-      split at step
-      · rename_i atScalar
-        subst k
-        obtain ⟨rfl,still⟩ := step
-        obtain ⟨last,z,v,checked,rest,post⟩ := (process a).run (closed bound)
-          (x:=⟨i,n,u⟩) (e:=e) (s:=t) ⟨still,Nat.le_trans span.1 span.2.1,mem,here⟩
-        exact ⟨last,z,v,checked,ran.thenRun rest,post⟩
-      obtain ⟨rfl,kept,j,m,progress,window',next,v,ready',mem',accept⟩ := step
-      have less : limit-j < left := by have := window'.1; omega
-      obtain ⟨last,z,edits,checked,rest,post⟩ := ih _ less next mem' ready' kept window' rfl
-      exact ⟨last,z,w++edits,checked,ran.thenRun rest,accept last z edits post⟩
+    obtain ⟨k,t,w,ran,step⟩ := resumeGroup bound ok mem here upto span entry
+    rcases step with ⟨rfl,rfl,still⟩ | ⟨kept,j,m,progress,window',next,⟨v,ready',mem',accept⟩,run⟩
+    · obtain ⟨last,z,v,checked,rest,post⟩ := (process a).run (closed bound)
+        (x:=⟨i,n,u⟩) (e:=e) (s:=t) ⟨still,Nat.le_trans span.1 span.2.1,mem,here⟩
+      exact ⟨last,z,v,checked,ran.thenRun rest,post⟩
+    have less : limit-j < left := by have := window'.1; omega
+    obtain ⟨last,z,edits,checked,rest,post⟩ := ih _ less next mem' ready' kept window' run rfl
+    exact ⟨last,z,w++edits,checked,ran.thenRun rest,accept last z edits post⟩
 
 theorem runWriter (bound : Areas a) {x : Mark} (start : (process a).live x e s)
     (zero : x.i = 0 := by rfl) :
@@ -219,5 +244,5 @@ theorem runWriter (bound : Areas a) {x : Mark} (start : (process a).live x e s)
   subst i
   obtain ⟨regs,_,mem,ready⟩ := start
   obtain ⟨exit,t,w,_,ran,rfl,rfl,ok,span⟩ := openWindow regs mem
-  obtain ⟨last,z,v,checked,rest,post⟩ := batches bound ok mem ready rfl span
+  obtain ⟨last,z,v,checked,rest,post⟩ := batches bound ok mem ready rfl span cold
   exact ⟨last,z,v,checked,ran.thenRun rest,post⟩

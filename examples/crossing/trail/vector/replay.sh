@@ -9,16 +9,22 @@ export LASER_LEAN_CHECK="$kit/laser-lean-check" ELAN_TOOLCHAIN=leanprover/lean4:
 cd "$(dirname "$0")/.."
 # @ref LLP 0049.017.011#replacing-the-writer
 case "${3:-vector}" in
-    vector|batch) experiment=${3:-vector} ;;
+    vector|batch|wide) experiment=${3:-vector} ;;
     *) exit 2 ;;
 esac
 folder="$objects/$experiment"
 mkdir "$folder"
 comparison="$objects/outer/libpaired.a"
-if [[ $experiment == batch ]];then
+if [[ $experiment != vector ]];then
+    flags=(--cfg compare_batch)
+    if [[ $experiment == wide ]]; then
+        flags+=(--cfg compare_wide)
+        export TRAIL_RETAINED="$folder/retained.rs"
+        python3 -B wide/retain.py > "$TRAIL_RETAINED"
+    fi
     comparison="$folder/libpaired.a"
     rustc +1.99.1 --crate-type=staticlib --edition=2021 -Clto=fat -Copt-level=3 \
-        -Ctarget-cpu=native -Ccodegen-units=1 -Cpanic=abort --cfg compare_batch \
+        -Ctarget-cpu=native -Ccodegen-units=1 -Cpanic=abort "${flags[@]}" \
         wrap/paired.rs -o "$comparison"
 fi
 build_position() {
@@ -55,19 +61,27 @@ build_position() {
         reader=elm/fare.lsrm
         first=charge/reg.lsrm
         outer=wrap/settle.lsrm
-        if [[ $experiment == batch ]];then
+        # @ref LLP 0049.017.011#carrying-state-through-blocks
+        feed=elm/feed.lsrm
+        if [[ $experiment != vector ]];then
             previous="$objects/vector/$placement/$route"
+            if [[ $experiment == wide ]];then
+                previous="$objects/batch/$placement/$route"
+                feed=batch/feed.lsrm
+                writer=batch/refill.lsrm
+                if [[ $route == x7 ]];then writer="$previous/refill.lsrm"; fi
+            fi
             reader=vector/fare.lsrm
             first="$previous/reg.lsrm"
             second="$previous/revisit.lsrm"
             outer="$previous/settle.lsrm"
         fi
         "$kit/laser" query entry "$base/trial.lsrk" --compose settle --providers feed,fare,refill \
-            --body elm/feed.lsrm --body "$reader" --body "$writer" --body "$second" \
+            --body "$feed" --body "$reader" --body "$writer" --body "$second" \
             --body "$first" --body "$outer" --symbol-prefix base_ \
             --require-linked-entries "$dir/joint" --json > "$dir/previous.json"
-        if [[ $experiment == batch ]];then
-            writer=batch/refill.lsrm
+        if [[ $experiment != vector ]];then
+            writer="$experiment/refill.lsrm"
             if [[ $route == x7 ]]; then writer="$dir/refill.lsrm"; fi
         fi
         bash vector/controls.sh "$dir" "$writer" "$experiment"

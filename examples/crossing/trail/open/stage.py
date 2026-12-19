@@ -139,7 +139,7 @@ def adapter(folder, tag, channel="reg"):
         f"namespace {tag}\n"+assembled+f"\nend {tag}\n")
 
 
-def leaf(folder, tag, name, machine, channel, vector=False, batch=False):
+def leaf(folder, tag, name, machine, channel, experiment=None):
     prefix = f"namespace {tag}\nopen _root_.Laser.Portable _root_.Laser.Dispatch\n"
     suffix = f"\nend {tag}\n"
     # Only the four exact compiler templates move to Image.lean.
@@ -159,15 +159,21 @@ def leaf(folder, tag, name, machine, channel, vector=False, batch=False):
         text = path.read_text()
         # @ref LLP 0049.017.011#replacing-the-reader
         # Retain the scalar tail and provider theorem for both readers.
-        if m == "Fare" and vector:
+        if m == "Fare" and experiment:
             start, old = text.split("\nsection ScalarEntry\n")
             _, end = old.split("\nend ScalarEntry\n")
             text = start + "\n" + (trail / "vector/Blocks.lean").read_text() + end
         # @ref LLP 0049.017.011#replacing-the-writer
-        if m == "FeedMachine" and batch:
+        if m == "FeedMachine" and experiment in ("batch", "wide"):
             start, old = text.split("\nsection SingleWriter\n")
             _, end = old.split("\nend SingleWriter\n")
-            text = start + "\n" + (trail / "batch/Pairs.lean").read_text() + end
+            loop = (trail / "batch/Pairs.lean").read_text()
+            # @ref LLP 0049.017.011#carrying-state-through-blocks
+            if experiment == "wide":
+                common, old = loop.split("\nsection Paired\n")
+                _, runner = old.split("\nend Paired\n")
+                loop = common + "\n" + (trail / "wide/Four.lean").read_text() + runner
+            text = start + "\n" + loop + end
         if m == "Facts":
             text = text.replace('def writer := linked "feed"', f'def writer := linked "{name}"')
         headers, body = text.split("\nnamespace ", 1)
@@ -194,15 +200,15 @@ if __name__ == "__main__":
         core(root)
         client(root)
     elif sys.argv[2] == "Elm":
-        if sys.argv[3:] not in ([], ["vector"], ["batch"]):
+        if sys.argv[3:] not in ([], ["vector"], ["batch"], ["wide"]):
             raise ValueError("unknown reader")
-        leaf(root, "Elm", "feed", proof / "FeedMachine.lean", "reg", bool(sys.argv[3:]), sys.argv[3:] == ["batch"])
+        leaf(root, "Elm", "feed", proof / "FeedMachine.lean", "reg", next(iter(sys.argv[3:]), None))
     elif sys.argv[2] == "Fir":
         route = {"x6": "reg", "x7": "next"}[sys.argv[3]]
-        if sys.argv[4:] not in ([], ["vector"], ["batch"]):
+        if sys.argv[4:] not in ([], ["vector"], ["batch"], ["wide"]):
             raise ValueError("unknown provider")
-        batch = sys.argv[4:] == ["batch"]
-        machine = proof / "FeedMachine.lean" if batch else trail / "switch/Cached.lean"
-        leaf(root, "Fir", "refill", machine, route, batch=batch)
+        mode = next(iter(sys.argv[4:]), None)
+        machine = proof / "FeedMachine.lean" if mode in ("batch", "wide") else trail / "switch/Cached.lean"
+        leaf(root, "Fir", "refill", machine, route, mode)
     else:
         raise ValueError("unknown binding")
