@@ -41,16 +41,15 @@ theorem start (ok : args a e s) (used : W (s.r 4) = n) :
   have width : W a.cap = a.cap := by rw [← cap,word32]
   have cnt : W n = n := by rw [← used,word32]
   have h : header = 7 := by decide +kernel
-  have b : badPC = 28 := by decide +kernel
   linked_path
   conv in header => cbv
   conv in badPC => cbv
   by_cases big : a.cap > 1048576
   · run_path
-    simp [initialPost,big,b,out]
+    simp [initialPost,big,out] <;> decide +kernel
   by_cases bad : n > a.cap
   · run_path
-    simp [initialPost,bad,b,out]
+    simp [initialPost,bad,out] <;> decide +kernel
   run_path
   simp [initialPost,big,bad,h,regs,args,out,src,len,ptr,cap,Nat.mul_comm n]
 
