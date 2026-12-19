@@ -68,9 +68,9 @@ if [[ $experiment == vector || $paired == 1 ]]; then
     # Pad only after returns, never inside an inspected entry.
     python3 -B vector/positions.py "${comparison_mode:-$2}" "$previous" "$dir"
     if [[ $placement == front ]]; then
-        program+=("$dir/previous.S")
+        program=("$dir/candidate.S" "$dir/previous.S")
     else
-        program=("$dir/previous.S" "$dir/program.S")
+        program=("$dir/previous.S" "$dir/candidate.S")
     fi
 fi
 inputs=(-std=c11 -Wall -Wextra -Werror -I. -I"$base/abi" charge/compare.c -DSWITCH_WRITER

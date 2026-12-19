@@ -46,12 +46,21 @@ def s : State :=
    fun _ => ⟨0,0,0,0⟩,⟨false,false⟩,none⟩
 
 -- The two inputs cancel. Preserve the first write and advance by two.
-def done : Post := fun j t w => j = 7 ∧ w = [(8192,7)] ∧ t.r 6 = 2
+-- @ref LLP 0049.017.011#carrying-the-cache-through-every-edge
+-- Even a postcondition ignoring the successor distinguishes these
+-- changes. The full transfer theorem still checks every successor.
+def done : Post := fun _ t w => w = [(8192,7)] ∧ t.r 6 = 2
+
+-- Preserve the branch displacement when the cancel block grows.
+def flipped := r.set (toPC+2) ((r[toPC+2]?.getD 0) ^^^ 1)
+#guard (match fetch r (toPC+2), fetch flipped (toPC+2) with
+  | some (.branch .ne j), some (.branch .eq k) => j == k
+  | _,_ => false)
 
 theorem missing :
     ¬ subgraph l (r.set (toPC+3) 0xd503201f) ps fromPC toPC 16 ∧
     ¬ subgraph l (r.set toPC 0x2a0903e6) ps fromPC toPC 16 ∧
-    ¬ subgraph l (r.set (toPC+2) 0x54000060) ps fromPC toPC 16 := by
+    ¬ subgraph l flipped ps fromPC toPC 16 := by
   -- NOP for store, copy x9's low half for the count, invert B.NE.
   refine ⟨?_,?_,?_⟩
   all_goals
@@ -62,6 +71,29 @@ theorem missing :
     have claim := bad e s done
     simp [Tree.run,Path.step,Path.change,Path.ordinary,next,exec,Addr.get,
       State.low,State.flags,State.set,Operand.get,s,done] at claim
+  all_goals simp [Edit.pairW] at claim
+
+-- A control-only error. Both stores and the packet can agree
+-- while a jump lands on the wrong continuation.
+def tailPC := (FirLoop.Trail.writer.location? "both").get (by decide +kernel) + 3
+def entryPC := (FirLoop.Trail.Feed.matchAt "test").2
+def redirected := r.set tailPC (0x14000000 + ((2^26 + entryPC - tailPC) % 2^26))
+#guard fetch r tailPC == some (.jump batch.2)
+#guard fetch redirected tailPC == some (.jump entryPC)
+
+def distinct : State := { s with r := fun i => if i = 8 then 8 else s.r i }
+
+theorem wrongExit : ¬ subgraph l redirected ps fromPC toPC 16 := by
+  unfold subgraph
+  conv in tree _ _ _ _ => cbv
+  conv in tree _ _ _ _ => cbv
+  intro bad
+  have claim := bad e distinct (fun j _ _ => j = batch.2)
+  simp [Tree.run,Path.step,Path.change,Path.ordinary,next,exec,Addr.get,
+    State.low,State.flags,State.set,Operand.get,distinct,s,X] at claim
+  exact (by decide +kernel : entryPC ≠ batch.2) (claim (by decide +kernel))
+
+#print axioms wrongExit
 
 #print axioms reverse
 #print axioms duplicate

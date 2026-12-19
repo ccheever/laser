@@ -36,8 +36,9 @@ theorem witness {ws e pair done pc n w}
   obtain ⟨rfl,a,b,rfl⟩ := h
   exact ⟨s,first,a,b⟩
 
--- Losing the consumed count from the absolute end still gives
--- the right complete history here, but never takes the pair.
+-- Losing the consumed count on refresh or skipping the update on
+-- a scalar removal gives the right complete history here, but
+-- never takes the pair.
 def recovers (a : LinkedEntry) (wrong : Words)
     (p : (a.location? "pair").isSome) (d : (a.location? "done").isSome) :=
   let pair := (a.location? "pair").get p

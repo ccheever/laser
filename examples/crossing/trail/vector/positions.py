@@ -21,26 +21,36 @@ def procedures(path):
 
 
 # @ref LLP 0049.017.011#replacing-the-writer
+# @ref LLP 0049.017.011#carrying-the-cache-through-every-edge
+def pad(source, name, words, extra):
+    start = source.index("_elm_"+name+":\n")
+    stop = source.find(".p2align", start)
+    if stop == -1:
+        stop = len(source)
+    require(source[start:stop].count(".long ") == len(words), name+" slot")
+    return source[:stop] + f".fill {extra},4,0xd503201f\n" + source[stop:]
+
+
 def place(old, new):
     orig, actual = (procedures(d/"plan.json") for d in (old, new))
-    source = (old/"program.S").read_text()
+    source, candidate = ((d/"program.S").read_text() for d in (old, new))
     for name in orig:
         if name not in changed:
             require(orig[name] == actual[name], name + " changed")
             continue
-        extra = len(actual[name]["words"]) - len(orig[name]["words"])
-        # @ref LLP 0049.017.011#moving-data-across-branches
+        before, after = orig[name]["words"], actual[name]["words"]
+        extra = len(after) - len(before)
         if experiment in ("early", "layout"):
-            require(extra == 0 and actual[name]["words"] != orig[name]["words"], name + " schedule")
-            require(dict(orig[name], words=actual[name]["words"]) == actual[name], name + " metadata")
-            continue
-        require(extra > 0, "expected longer " + name)
-        start = source.index("_elm_"+name+":\n")
-        stop = source.find(".p2align", start)
-        if stop == -1:
-            stop = len(source)
-        require(source[start:stop].count(".long ") == len(orig[name]["words"]), name+" slot")
-        source = source[:stop] + f".fill {extra},4,0xd503201f\n" + source[stop:]
+            require(extra == 0, name + " length")
+        if extra == 0:
+            require(after != before, name + " schedule")
+            require(dict(orig[name], words=after) == actual[name], name + " metadata")
+        elif extra > 0:
+            source = pad(source, name, before, extra)
+        else:
+            candidate = pad(candidate, name, after, -extra)
+    # Preserve both unpadded inputs so a later trial can reuse either.
+    (new/"candidate.S").write_text(candidate)
     (new/"previous.S").write_text(source.replace("_elm_", "_base_"))
 
 

@@ -729,3 +729,48 @@ The records keep the order used in each trial. The original
 negative tests named word positions. The replay now obtains the
 entry positions from labels in both layouts. See `CheckMotion.lean`
 in the archive for the earlier versions.
+
+### Carrying the cache through every edge
+
+The [incremental writers](increment/) update the previous end
+instead of subtracting the live count again. An [independent
+version](increment/shared/) shares one update block between
+cancellation and both pop paths. See the
+[proof and assessment](../../../llp/0049.017.011-composition-by-contract.rfc.md#carrying-the-cache-through-every-edge).
+
+Run after `batch`, `reopen` and the direct pair-first replay
+in `$t/revised`, on the same file system. The first replay uses
+the pair-first implementation as its control. The next two use
+`batch`. Each uses the same proof files and the
+[incremental Rust policy](increment/renew.rs) in the `renew` column.
+
+```sh
+python3 -B reopen/layout.py "$t/revised" "$t/policy" pairFirst increment
+python3 -B reopen/layout.py "$t" "$t/baseline" batch increment
+python3 -B reopen/layout.py "$t" "$t/shared" batch shared
+for run in policy baseline shared; do
+    dst="$t/$run"
+    (cd "$dst/src/examples/crossing/trail" &&
+        PATH="$t/venv/bin:$PATH" bash vector/replay.sh "$current" "$dst" reopen) || exit 1
+done
+python3 -B increment/compare.py "$t" "$t/revised" "$t/policy" "$t/baseline" "$t/shared"
+```
+
+The [comparison](increment/compare.py) checks both generated loop
+proofs across all five builds. It allows the three literal lists
+containing the K instructions, label positions and names to vary.
+It requires the inherited proof objects to be the same files.
+Use the per-link `Bound.log`, `Eligible.log` and `Edges.log` for
+the linked checks. The two new writers' `program.S` files retain
+the exact requested bodies. The comparison harness pads the
+shorter body after return in `previous.S` or `candidate.S`.
+
+To replay the archived statistics and inspect the proof and
+independent author records, run
+
+```sh
+for run in policy baseline shared; do
+    python3 -B vector/paired.py reopen "data/increment-$run.jsonl.gz" || exit 1
+done
+gzip -dc data/increment.txt.gz
+```

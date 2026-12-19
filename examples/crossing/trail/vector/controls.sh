@@ -91,4 +91,17 @@ if [[ $experiment == reopen ]];then
         grep -Fx "'Recovery.$fact' depends on axioms: [propext, Classical.choice, Quot.sound]" Recovery.log
     done
     python3 -B "$src/../compose/imports.py" Recovery Boundaries
+    # @ref LLP 0049.017.011#carrying-the-cache-through-every-edge
+    if grep -q $'^\tclamp:$' "$writer";then
+        cp "$src/../increment/Edges.lean" .
+        lean -j2 -M2400 -DwarningAsError=true Edges.lean > Edges.log 2>&1 ||
+            { cat Edges.log;exit 1; }
+        for fact in loaded back;do
+            grep -Fx "'Edges.$fact' depends on axioms: [propext]" Edges.log
+        done
+        for fact in feed refill;do
+            grep -Fx "'Edges.$fact' depends on axioms: [propext, Classical.choice, Quot.sound]" Edges.log
+        done
+        python3 -B "$src/../compose/imports.py" Edges Boundaries
+    fi
 fi

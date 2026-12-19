@@ -49,8 +49,28 @@ variants = [
 # @ref LLP 0049.017.011#carrying-state-through-blocks
 # @ref LLP 0049.017.011#restoring-room-after-a-pop
 if mode == "reopen":
-    for name, target in (("stuck","_elm_feed"),("stuckAgain","_elm_refill")):
-        variants.append((name, target, "add w11,w11,w6", "add w11,w11,#0"))
+    for target, suffix in (("_elm_feed",""),("_elm_refill","Again")):
+        text = originals[target].read_text()
+        if "\n\tclamp:" not in text:
+            variants.append(("stuck"+suffix, target, "add w11,w11,w6", "add w11,w11,#0"))
+            continue
+        # @ref LLP 0049.017.011#carrying-the-cache-through-every-edge
+        # Use the same scenarios when all three edges share one update.
+        add = "add w11,w11,#2"
+        if "\n\tbump:" in text:
+            variants.extend([
+                ("stuck"+suffix, target, add, "add w11,w11,#0"),
+                ("excess"+suffix, target, add, "add w11,w11,#3"),
+            ])
+        else:
+            for label, kind, amount in (("remove","stuck",0), ("pop","lostPop",0),
+                                        ("pair","lostPair",0), ("pop","excess",3)):
+                start = text.index("\n\t"+label+":")
+                end = text.index(add, start) + len(add)
+                block = text[start:end]
+                variants.append((kind+suffix, target, block,
+                                 block.replace(add, f"add w11,w11,#{amount}")))
+        variants.append(("uncapped"+suffix, target, "csel w11,w11,w1,lo", "mov w11,w11"))
 if early:
     variants += [(name, "_elm_fare", old, new) for name, old, new in readers]
 if mode in ("wide", "step"):
@@ -90,6 +110,12 @@ for name, target, old, new in variants:
         raise ValueError((name, result.returncode, result.stderr))
     print(f"-- {name} {error}")
     print(f"def {name} : ArmBlock.Words := {changed}")
+# @ref LLP 0049.017.011#carrying-the-cache-through-every-edge
+if mode == "reopen":
+    for target, suffix in (("_elm_feed",""),("_elm_refill","Again")):
+        if "\n\tbump:" in originals[target].read_text():
+            for name in ("lostPop","lostPair"):
+                print(f"def {name}{suffix} := stuck{suffix}")
 # @ref LLP 0049.017.011#reusing-a-loop-before-linking
 if batch:
     # Have K recompute both forward branches to the rejection path.

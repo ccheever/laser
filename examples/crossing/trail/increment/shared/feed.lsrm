@@ -1,0 +1,69 @@
+machine arm64 feed abi align 32:
+	clobber x0,x4,x6,x7,x8,x9,x10,x11,x12,nzcv
+	entry:
+		cmp w3,#256,lsl #12
+		b.hi invalid
+		cmp w4,w3
+		b.hi invalid
+		mov w4,w4
+		mov w6,#0
+		add x9,x2,x4,lsl #2
+	test:
+		sub w11,w3,w4
+		b clamp
+	pair:
+		cmp w7,w8
+		b.ne both
+		str w7,[x9],#0
+		mov w6,w10
+	bump:
+		add w11,w11,#2
+	clamp:
+		cmp w11,w1
+		csel w11,w11,w1,lo
+	batch:
+		add w10,w6,#2
+		cmp w10,w11
+		b.hi scalar
+		add x12,x0,x6,lsl #2
+		ldp w7,w8,[x12]
+		cbz w4,pair
+		ldur w12,[x9,#-4]
+		cmp w12,w7
+		b.ne pair
+	pop:
+		sub w4,w4,#1
+		sub x9,x9,#4
+		add w6,w6,#1
+		b bump
+	both:
+		stp w7,w8,[x9]
+		add x9,x9,#8
+		add w4,w4,#2
+		mov w6,w10
+		b batch
+	scalar:
+		cmp w6,w1
+		b.hs done
+		ldr w7,[x0,x6,lsl #2]
+		cbz w4,append
+		ldur w8,[x9,#-4]
+		cmp w8,w7
+		b.eq pop
+	append:
+		cmp w4,w3
+		b.eq done
+		str w7,[x9],#4
+		add w4,w4,#1
+		add w6,w6,#1
+		b batch
+	done:
+		orr x6,x4,x6,lsl #32
+		str x6,[x5]
+		mov w0,#0
+		ret
+	invalid:
+		mov x6,#-1
+		str x6,[x5]
+		mov w0,#0
+		ret

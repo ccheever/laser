@@ -6,9 +6,9 @@ def matchAt (name : String)
     (b : (writer.location? name).isSome := by decide +kernel) :=
   ((ElmLoop.Trail.writer.location? name).get a,(writer.location? name).get b)
 
--- Refill falls through to pop, advancing the input before shrinking
--- the live prefix. Its pair block hoists the shared cursor update and
--- falls through to the cancelling store. Both edges return to test.
+-- Match the same logical boundaries whether a writer recomputes
+-- the limit, increments it on each edge or shares an update block.
+-- No port is needed inside the calculation.
 def schedule : Ports := [matchAt "test",matchAt "batch",matchAt "pair",
   matchAt "pop",matchAt "scalar",
   (ElmLoop.Trail.Feed.publishPC,publishPC)]

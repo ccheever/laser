@@ -94,7 +94,12 @@ if [[ $mode == batch ]];then
     grep -Fx "'ArmBlock.Region.transfer' depends on axioms: $standard" Region.log
     grep -Fx "'ArmBlock.Region.certify' depends on axioms: $standard" CompareBlocks.log
 elif [[ $mode == reopen ]];then
-    for fact in reverse duplicate incomplete missing;do
+    # @ref LLP 0049.017.011#carrying-the-cache-through-every-edge
+    grep -Fx "'ElmLoop.Trail.Feed.clamp32' depends on axioms: [propext, Quot.sound]" ElmLoop.log
+    for fact in bump rebuilt closed;do
+        grep -Fx "'ElmLoop.Trail.Feed.$fact' depends on axioms: $standard" ElmLoop.log
+    done
+    for fact in reverse duplicate incomplete missing wrongExit;do
         grep -Fx "'Motion.$fact' depends on axioms: $standard" CheckMotion.log
     done
 else
