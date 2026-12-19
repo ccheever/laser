@@ -9,6 +9,11 @@ target=${CARGO_TARGET_DIR:-target}/debug
 compiler=${LASER_ENTRY_COMPILER:-$target/laser}
 cargo build --offline -p laser-cli -p laser-ir -p laser-pilot
 style=${1:-original}
+variant=${2:-original}
+if [[ $variant != original && ( $style != order || $variant != first ) ]]; then
+    echo "Expected order first for the alternate Rust source" >&2
+    exit 1
+fi
 deposit=deposit
 mix=mix
 portable="$j/mix.lsrk"
@@ -25,10 +30,13 @@ fi
 select_entry() {
     local folder="$1" spec="$2" body="$3" prefix="$4"
     shift 4
-    local file="$j/$spec.lsrk"
+    local file="$j/$spec.lsrk" machine="$j/$body.lsrm"
     if [[ $spec = mix ]]; then file="$portable"; fi
+    if [[ $style = order && $variant = first && ( $body = hoist || $body = forward ) ]]; then
+        machine="$out/$body.lsrm"
+    fi
     "$compiler" build "$file" --release --prove-asm \
-        --machine-entry "$j/$body.lsrm" --symbol-prefix "$prefix" --json \
+        --machine-entry "$machine" --symbol-prefix "$prefix" --json \
         --emit-abi "$out/$folder" --static-lib "$out/$folder/lib.a" "$@" >"$out/$folder.json"
 }
 all_entries() {
@@ -57,6 +65,14 @@ with (out / "expected.rs").open("w") as f:
         print(f"const {version.upper()}: &[u32] = &{words};", file=f)
 PY
 flags=(--edition 2024 -C target-cpu=native -O)
+# @ref LLP 0049.017.010.003#operand-order-in-public-entries
+# Pin the opposite ADD encoding, preserving the one portable K input.
+if [[ $style = order && $variant = first ]]; then
+    flags+=(--cfg read_first)
+    for body in hoist forward; do
+        sed -E 's/add w0, *w8, *w9/add w0,w9,w8/' "$j/$body.lsrm" > "$out/$body.lsrm"
+    done
+fi
 rustc "${flags[@]}" --emit=obj -C llvm-args=-align-all-functions=5 "$j/matched.rs" -o "$out/matched.o"
 # @ref LLP 0049.017.010.002#physical-order-of-continuations
 if [[ $style = order ]]; then
@@ -73,13 +89,16 @@ if [[ $style = order ]]; then
         select_entry "${group}copy" mix shared copy_ "$@"
     }
     layouts ""
-    python3 - "$out" <<'PY'
+    python3 - "$out" "$variant" <<'PY'
 from pathlib import Path
 import json, sys
 out = Path(sys.argv[1])
+operand_order = 0x0b080120 if sys.argv[2] == "first" else 0x0b090100
 with (out / "layouts.rs").open("w") as f:
     for name in ("hoist", "forward", "once", "save"):
         words = json.loads((out / f"{name}.json").read_text())["words"]
+        if name in ("hoist", "forward"):
+            assert words[5] == operand_order
         print(f"const {name.upper()}: &[u32] = &{words};", file=f)
 PY
     inputs=("$out"/{matched.o,small.o} "$out"/{one,two,hoist,forward,once,save,three,copy}/lib.a)
@@ -96,6 +115,9 @@ PY
             "${args[@]}" -o "$image"
         all_entries "$side-" --require-linked-entries "$image"
         layouts "$side-" --require-linked-entries "$image"
+        # Compare against the Rust symbols in the measured image too.
+        select_entry "$side-rust" mix hoist rust_ --require-linked-entries "$image"
+        select_entry "$side-small" mix forward small_ --require-linked-entries "$image"
         "$image" "$j/deposit.lsrk" "$portable" "$style"
     done
     for side in normal reverse; do

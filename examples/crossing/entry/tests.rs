@@ -713,3 +713,158 @@ end Laser.Entry
     );
     t.run("lean", &["Edges.lean"], true);
 }
+
+// @ref LLP 0049.017.010.003#operand-order-in-public-entries
+fn assert_disagreement(error: &str) {
+    // A timeout, failed guard or elaboration error is not evidence that
+    // the equality check distinguishes these two computations.
+    assert!(
+        error.contains("Tactic `decide` proved that the proposition")
+            && error.contains("Option.map Trace.erase actual = spec ∨")
+            && error.contains("= Option.map canonical spec\nis false"),
+        "{error}"
+    );
+}
+
+fn change_operands(body: &str, changes: &[(&str, &str)]) -> String {
+    let mut result = body.to_owned();
+    for &(old, new) in changes {
+        assert_eq!(result.matches(old).count(), 1, "{old} in {result}");
+        result = result.replace(old, new);
+    }
+    result
+}
+
+#[test]
+fn operand_order_does_not_change_effect_order() {
+    if !ready() {
+        return;
+    }
+    let t = Trial::new("entry-swaps");
+    let source = include_str!("combine.lsrk");
+    t.write("deposit.lsrk", source);
+    let swapped = change_operands(
+        include_str!("earlier.lsrm"),
+        &[
+            ("add w11,w11,w2", "add w11,w2,w11"),
+            ("eor x11,x11,x9", "eor x11,x9,x11"),
+            ("and w11,w11,w10", "and w11,w10,w11"),
+        ],
+    );
+    select(&t, &swapped, "ok", &[], true);
+    let refuse = |code: &str| {
+        let error = select(&t, code, "bad", &[], false);
+        assert_disagreement(&error);
+    };
+    for wrong in [
+        swapped.replace("and w11,w10,w11", "and w11,w9,w11"),
+        swapped.replace(
+            "ldr w8,[x0]\n\t\tldr w9,[x3]",
+            "ldr w9,[x3]\n\t\tldr w8,[x0]",
+        ),
+        swapped.replace("str w11,[x5]", "str w8,[x5]"),
+        swapped.replace("ldr w11,[x5]", ""),
+    ] {
+        assert_ne!(wrong, swapped);
+        refuse(&wrong);
+    }
+    t.write(
+        "deposit.lsrk",
+        &source.replace("((a+%bias)^b)-%3", "3-%((a+%bias)^b)"),
+    );
+    refuse(&swapped);
+    t.write("deposit.lsrk", include_str!("merge.lsrk"));
+    let merge = change_operands(
+        include_str!("merge.lsrm"),
+        &[
+            ("eor x8, x8, x6", "eor w8, w6, w8"),
+            ("orr x8, x8, x9", "orr x8, x9, x8"),
+            ("and x8, x8, x10", "and w8, w10, w8"),
+        ],
+    );
+    select(&t, &merge, "merge", &[], true);
+}
+
+#[test]
+fn operand_swaps_preserve_the_guard_and_exact_link_demand() {
+    if !ready() {
+        return;
+    }
+    let t = Trial::new("entry-guard-order");
+    let source = "@export_abi
+pub fn choose(a:u32,b:u32)->u32:
+\tfacets no_gc, fuel
+\tcertify no_alloc
+\tif (a^b)==0: return 3+%a
+\treturn (a+%b)+%a";
+    let body = "machine arm64 choose abi align 32:
+    clobber x0,x3
+    entry:
+        eor w3,w1,w0
+        cbnz w3,different
+        add w3,w0,#3
+        b finish
+    different:
+        add x3,x1,x0
+        add w3,w0,w3
+    finish:
+        str w3,[x2]
+        mov w0,#0
+        ret";
+    t.write("deposit.lsrk", source);
+    select(&t, body, "ok", &[], true);
+    t.write(
+        "client.c",
+        r#"#include "ok/deposit.h"
+int main(void) {
+    uint32_t out=0;
+    if(laser_choose(5,5,&out)||out!=8) return 1;
+    return laser_choose(2,3,&out)||out!=7;
+}"#,
+    );
+    t.run("clang", &["client.c", "ok/lib.a", "-o", "client"], true);
+    let flags = ["--require-linked-entries", "client"];
+    select(&t, body, "linked", &flags, true);
+    t.run("./client", &[], true);
+    let alternate = body.replace("eor w3,w1,w0", "eor w3,w0,w1");
+    select(&t, &alternate, "alternate", &[], true);
+    let err = select(&t, &alternate, "bad", &flags, false);
+    assert!(err.contains("word 0"), "{err}");
+    for wrong in [
+        body.replace("cbnz", "cbz"),
+        body.replace(
+            "add x3,x1,x0\n        add w3,w0,w3",
+            "add x3,x0,x0\n        add w3,w1,w3",
+        ),
+    ] {
+        let err = select(&t, &wrong, "bad", &[], false);
+        assert_disagreement(&err);
+    }
+}
+
+#[test]
+fn operand_order_at_the_path_limit() {
+    if !ready() {
+        return;
+    }
+    let t = Trial::new("entry-order-budget");
+    // One prefix, 127 tests and 128 copies of the seven-word suffix.
+    let k = format!(
+        "@export_abi\npub fn chain(a:u32,b:u32)->u32:\n\tfacets no_gc, fuel\n\tcertify no_alloc\n\tvar x=a+%a\n{}\tx=x+%b\n\tx=x+%x\n\tx=x+%x\n\treturn x+%b",
+        "\tif b==0: x=x\n".repeat(7)
+    );
+    let mut body =
+        "machine arm64 chain abi align 32:\n\tclobber x0\n\tentry:\n\t\tadd w0,w0,w0\n".to_string();
+    for i in 0..7 {
+        body.push_str(&format!("\t\tcbz w1,L{i}\n\tL{i}:\n"));
+    }
+    body.push_str("\t\tadd w0,w1,w0\n\t\tadd w0,w0,w0\n\t\tadd w0,w0,w0\n\t\tadd w0,w1,w0\n\t\tstr w0,[x2]\n\t\tmov w0,#0\n\t\tret");
+    t.write("deposit.lsrk", &k);
+    assert_eq!(body.matches("add w0,w1,w0").count(), 2);
+    let ordered = body.replace("add w0,w1,w0", "add w0,w0,w1");
+    select(&t, &ordered, "exact", &[], true);
+    select(&t, &body, "swapped", &[], true);
+    let wrong = body.replace("add w0,w1,w0\n\t\tstr", "add w0,w0,w0\n\t\tstr");
+    let err = select(&t, &wrong, "bad", &[], false);
+    assert_disagreement(&err);
+}

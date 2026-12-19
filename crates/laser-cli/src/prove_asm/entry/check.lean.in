@@ -1,28 +1,103 @@
+-- @ref LLP 0049.017.010.003#operand-order-in-public-entries
+-- The order chooses representatives only. Soundness below quantifies
+-- over all such choices. Neither program nor its execution is rewritten.
+def MathOp.commutative : MathOp → Bool
+  | .plus | .bxor | .band | .bor => true
+  | .minus => false
+
+def E.order : E → E → Ordering
+  | .arg i, .arg j | .lit i, .lit j | .sample i, .sample j => compare i j
+  | .clip a, .clip b => a.order b
+  | .calc op a b, .calc op' c d =>
+    match compare op.ctorIdx op'.ctorIdx with
+    | .eq => match a.order c with
+      | .eq => b.order d
+      | o => o
+    | o => o
+  | a, b => compare a.ctorIdx b.ctorIdx
+
+abbrev Cmp := E → E → Ordering
+
+def E.arrange (cmp : Cmp) : E → E
+  | .clip x => .clip (x.arrange cmp)
+  | .calc op x y =>
+    let a := x.arrange cmp
+    let b := y.arrange cmp
+    if op.commutative ∧ cmp a b = .gt then .calc op b a else .calc op a b
+  | x => x
+
+theorem E.arrange_eval (cmp : Cmp) (e : E) (args samples : Inputs) :
+    (e.arrange cmp).eval args samples = e.eval args samples := by
+  induction e with
+  | arg | lit | sample => rfl
+  | clip _ ih => exact ih
+  | «calc» op x y ih jh =>
+    simp only [arrange]
+    split
+    · rename_i h
+      rw [eval, ih, jh, eval]
+      cases op with
+      | minus => exact nomatch h.1
+      | plus => exact BitVec.add_comm _ _
+      | bxor => exact BitVec.xor_comm _ _
+      | band => exact BitVec.and_comm _ _
+      | bor => exact BitVec.or_comm _ _
+    · rw [eval, ih, jh, eval]
+
+def Trace.arrange (cmp : Cmp) : Trace → Trace
+  | .done s v => .done (s.arrange cmp) (v.arrange cmp)
+  | .read r i k => .read r i (k.arrange cmp)
+  | .write r i v k => .write r i (v.arrange cmp) (k.arrange cmp)
+  | .zero v y z => .zero (v.arrange cmp) (y.arrange cmp) (z.arrange cmp)
+
+theorem Trace.arrange_run (cmp : Cmp) (t : Trace) (args : Inputs)
+    (mem : Memory) (samples : Inputs) (n : Nat) :
+    (t.arrange cmp).run args mem samples n = t.run args mem samples n := by
+  induction t generalizing mem samples n <;> simp_all only [arrange, run, E.arrange_eval]
+
+def canonical := Trace.arrange E.order
+
 def spec := portable 257 (start true 0 params) 0 program
 def actual := (replay words).bind fun code =>
   machine code clobbers code.length 0 (start false 0 params) 0 none
 
+-- Decidable disjunction checks exact equality before trying canonical forms.
 theorem checked :
     replay words = some authored ∧
     (spec.map (Trace.guarded []) = some true) ∧
-    actual.map Trace.erase = spec := by decide +kernel
+    ((actual.map Trace.erase).map (Trace.guarded []) = some true) ∧
+    (actual.map Trace.erase = spec ∨
+      (actual.map Trace.erase).map canonical = spec.map canonical) := by
+  -- Separate decisions distinguish disagreement from a failed guard.
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> decide +kernel
 
 theorem equivalent (regs : Wide) (mem : Memory) (samples : Inputs) :
-    ∃ t : Trace, replay words = some authored ∧
-      spec = some t ∧ actual.map Trace.erase = some t ∧ t.guarded [] = true ∧
-      t.bounded (low regs) ∧ (∀ live, actual = some live → live.statusZero) ∧
-      actual.map (Trace.runWide regs mem samples 0) =
-        some (t.run (low regs) mem samples 0) := by
-  obtain ⟨decoded, safe, eq⟩ := checked
-  cases h : actual with
-  | none => rw [← eq, h] at safe; contradiction
-  | some live =>
-    rw [← eq, h] at safe
-    rw [← eq, h]
-    exact ⟨live.erase, decoded, rfl, rfl, Option.some.inj safe,
-      bounded_of_guarded live.erase (low regs) [] (by simp) (Option.some.inj safe),
-      (by intro v hv; cases hv; exact live.status [] (Option.some.inj safe)),
-      congrArg some (live.refines regs mem samples 0)⟩
+    ∃ t live : Trace, replay words = some authored ∧
+      spec = some t ∧ actual = some live ∧ canonical live.erase = canonical t ∧
+      t.guarded [] = true ∧ live.erase.guarded [] = true ∧
+      t.bounded (low regs) ∧ live.erase.bounded (low regs) ∧ live.statusZero ∧
+      live.runWide regs mem samples 0 = t.run (low regs) mem samples 0 := by
+  obtain ⟨decoded, safe, valid, eq⟩ := checked
+  cases hs : spec with
+  | none => rw [hs] at safe; cases safe
+  | some t =>
+    cases ha : actual with
+    | none => rw [ha] at valid; cases valid
+    | some live =>
+      rw [hs] at safe
+      rw [ha] at valid
+      rw [ha, hs] at eq
+      have h : canonical live.erase = canonical t := by
+        cases eq with
+        | inl e => exact congrArg canonical (Option.some.inj e)
+        | inr e => exact Option.some.inj e
+      have ht : t.guarded [] = true := Option.some.inj safe
+      have hl : live.erase.guarded [] = true := Option.some.inj valid
+      refine ⟨t, live, decoded, rfl, rfl, h, ht, hl,
+        bounded_of_guarded _ _ [] (by simp) ht,
+        bounded_of_guarded _ _ [] (by simp) hl, live.status [] hl, ?_⟩
+      rw [live.refines, ← live.erase.arrange_run E.order, ← t.arrange_run E.order]
+      exact congrArg (fun r : Trace => r.run (low regs) mem samples 0) h
 
 #print axioms projection
 #print axioms equivalent

@@ -82,6 +82,11 @@ Only the low word of a scalar register is significant. Write
 the result once, last among memory accesses and decisions, and
 return status zero in x0. The machine and portable implementations
 must agree on the ordered decisions, accesses, values and result.
+The [public proof](../../../llp/0049.017.010.003-shared-operations.rfc.md#operand-order-in-public-entries)
+permits exchanging the two inputs of wrapping addition, AND, OR
+and XOR, including nested operations. It preserves grouping,
+subtraction order and the identity of each read. Demanding a
+specific linked encoding still fixes the order of the registers.
 Different register names, branch direction and shared tails are fine.
 
 ## Reproduce
@@ -139,6 +144,10 @@ Run from the root on Darwin Arm64 with Rust 1.97.0. The driver
 checks the live Rust words against [hoist](hoist.lsrm) at `-O`
 and [forward](forward.lsrm) at `-C opt-level=s`. A Rust version
 choosing different instructions may trip those assertions.
+Run `examples/crossing/entry/run order first` to move the source
+load before the destination guard in Rust and swap the ADD inputs
+in both matching K bodies. Both runs also demand the exact Rust
+symbols from both executables against the same portable K source.
 `normal.csv` and `reverse.csv` in the printed directory record
 task, pair, layout, elapsed nanoseconds and checksum. Each ratio
 is shared time divided by the indicated arm. To repeat the early
