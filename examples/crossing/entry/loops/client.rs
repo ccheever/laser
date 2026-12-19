@@ -5,6 +5,10 @@ use laser_pilot::{ExecOutcome, PilotState, Val};
 use std::{hint::black_box, time::Instant};
 
 mod grouped;
+mod intrinsic;
+mod levels {
+    include!(concat!(env!("OUT_DIR"), "/signal/signal.rs"));
+}
 mod changes {
     include!(concat!(env!("OUT_DIR"), "/changes/changes.rs"));
 }
@@ -60,6 +64,10 @@ _dirty_four:
     movk x1,#65535,lsl #48
     movk x2,#51966,lsl #32
     b _four_score
+_dirty_duo:
+    movk x1,#51966,lsl #32
+    movk x2,#65535,lsl #48
+    b _duo_score
 _dirty_lanes:
     movk x1,#65535,lsl #48
     movk x2,#51966,lsl #32
@@ -78,6 +86,12 @@ _dirty_read:
 "
 );
 unsafe extern "C" {
+    fn vector_score(x: View, bias: u32, out: *mut u32) -> u32;
+    fn eight_score(x: View, bias: u32, out: *mut u32) -> u32;
+    fn duo_score(x: View, bias: u32, out: *mut u32) -> u32;
+    fn ramp_score(x: View, bias: u32, out: *mut u32) -> u32;
+    fn peeled_score(x: View, bias: u32, out: *mut u32) -> u32;
+    fn dirty_duo(x: View, bias: u32, out: *mut u32) -> u32;
     fn two_score(x: View, bias: u32, out: *mut u32) -> u32;
     fn pairs_score(x: View, bias: u32, out: *mut u32) -> u32;
     fn split_score(x: View, bias: u32, out: *mut u32) -> u32;
@@ -199,7 +213,15 @@ unsafe extern "C" fn fused(x: Edit, out: *mut u32) -> u32 {
 }
 
 type Pair = (&'static str, Write, Read);
-const PAIRS: [Pair; 21] = [
+const PAIRS: [Pair; 29] = [
+    ("vector", stride_integrate, vector_score),
+    ("eight", stride_integrate, eight_score),
+    ("duo", stride_integrate, duo_score),
+    ("ramp", stride_integrate, ramp_score),
+    ("peeled", stride_integrate, peeled_score),
+    ("intrinsic", stride_integrate, intrinsic::score),
+    ("intrinsic16", stride_integrate, intrinsic::score16),
+    ("same", stride_integrate, iterator_read),
     ("batch", w::laser_integrate, batch_score),
     ("lanes", w::laser_integrate, lanes_score),
     ("early", stride_integrate, batch_score),
@@ -273,6 +295,8 @@ fn check() {
             assert_eq!(observed, expected);
         }
     }
+    let signal = load("signal");
+    let levels = signal.modules.iter().find(|m| m.name == "signal").unwrap();
     let filter = load("filters");
     let filters = filter.modules.iter().find(|m| m.name == "filters").unwrap();
     let sensor = load("hold");
@@ -311,6 +335,23 @@ fn check() {
         assert_eq!(changes::changes(&mut data[1..=n], seed), Ok(expected));
         assert_eq!(&data[1..=n], encoded);
         assert_eq!((data[0], data[n + 1]), (99, 47));
+
+        let total = src
+            .iter()
+            .filter(|&&v| v != 0)
+            .fold(0u32, |a, v| a.wrapping_add(v.wrapping_sub(seed)));
+        let mut args = [val(&src), Val::Int(seed.into())];
+        assert_eq!(
+            PilotState::new_program(levels, &signal.modules, 2_000_000)
+                .eval_fn("signal", &mut args),
+            ExecOutcome::Return(Val::Int(total.into()))
+        );
+        let mut samples = vec![71];
+        samples.extend(&src);
+        samples.push(89);
+        assert_eq!(levels::signal(&samples[1..=n], seed), Ok(total));
+        assert_eq!(&samples[1..=n], &src);
+        assert_eq!((samples[0], samples[n + 1]), (71, 89));
 
         let mut running = seed;
         let mut filtered = src.clone();
@@ -394,12 +435,18 @@ fn check() {
             four_score,
             batch_score,
             lanes_score,
+            vector_score,
+            eight_score,
+            duo_score,
+            ramp_score,
+            peeled_score,
         ];
         let combinations = writers
             .into_iter()
             .flat_map(|w| readers.map(|r| ("proof", w, r)));
         for (_, write, read) in PAIRS.into_iter().chain(combinations).chain([
             ("dirty", dirty_write as Write, dirty_read as Read),
+            ("dirty_duo", dirty_turn as Write, dirty_duo as Read),
             ("dirty_lanes", dirty_turn as Write, dirty_lanes as Read),
             ("dirty_group", dirty_turn as Write, dirty_four as Read),
             ("dirty_choose", dirty_write as Write, dirty_choose as Read),
@@ -501,13 +548,25 @@ fn shuffle<T>(items: &mut [T], seed: &mut u32) {
 fn main() {
     check();
     println!("n,pct,mode,round,arm,ns");
-    for n in [16, 17, 256, 257, 4095, 4096] {
+    let edges = std::env::var_os("LASER_ENTRY_EDGES").is_some();
+    let sizes: &[usize] = if edges {
+        &[1, 3, 4, 7, 8, 15, 8388609]
+    } else {
+        &[16, 17, 256, 257, 4095, 4096]
+    };
+    for &n in sizes {
         for pct in [0, 50, 100] {
+            if edges && pct != 50 {
+                continue;
+            }
             for (name, mode) in [
                 ("writer", Mode::Writer),
                 ("reader", Mode::Reader),
                 ("chain", Mode::Chain),
             ] {
+                if edges && matches!(mode, Mode::Writer) {
+                    continue;
+                }
                 let mut arms = PAIRS
                     .iter()
                     .filter(|(id, _, _)| match mode {
@@ -522,7 +581,7 @@ fn main() {
                                 | "ordered"
                         ),
                         Mode::Reader => {
-                            !matches!(*id, "top" | "turn" | "stride" | "both" | "early")
+                            !matches!(*id, "top" | "turn" | "stride" | "both" | "early" | "same")
                         }
                         Mode::Chain => true,
                     })
@@ -531,7 +590,7 @@ fn main() {
                 if matches!(mode, Mode::Chain) {
                     arms.push(("fused", fused, None))
                 }
-                let mut batch = vec![0u32; 262144 / n * n];
+                let mut batch = vec![0u32; (262144 / n).max(1) * n];
                 let mut seed = (n as u32) ^ ((pct as u32) << 16) ^ (mode as u32);
                 let mut slots = (0..arms.len()).collect::<Vec<_>>();
                 let mut offsets = slots.clone();

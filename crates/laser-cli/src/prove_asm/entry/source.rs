@@ -169,6 +169,7 @@ fn range(
     for r in [cut.index, cut.remaining]
         .into_iter()
         .chain(cut.carries.iter().flat_map(|c| c.1.iter().copied()))
+        .chain(cut.keep.iter().map(|x| x.0))
     {
         if roots.contains(&r) || r == output {
             return Err(format!("iterate w{r} overlaps a live view or output"));
@@ -199,7 +200,7 @@ fn range(
     }
     let mut left = 254;
     Ok(format!(
-        "def params : List Param := [{}]\ndef program : RangeCode := ⟨{}, {}, {}, {}, {}⟩\ndef cut : Cut := ⟨{}, {}, {}, {map:?}⟩\n",
+        "def params : List Param := [{}]\ndef program : RangeCode := ⟨{}, {}, {}, {}, {}⟩\ndef cut : Cut := ⟨{}, {}, {}, {map:?}, {:?}⟩\n",
         args.join(", "),
         stmts(setup, &mut left, None)?,
         iv.0,
@@ -208,7 +209,8 @@ fn range(
         term(result)?,
         cut.pc,
         cut.index,
-        cut.remaining
+        cut.remaining,
+        cut.keep
     ))
 }
 

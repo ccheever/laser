@@ -1,0 +1,11 @@
+@export_abi
+pub fn levels(cells:Slice[u32],fill:u32)->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	var chan:u32=0
+	var flood:u32=0
+	for i in 0..<cells.len:
+		let pixel=cells[i]
+		chan=chan+%(pixel&255)
+		flood=flood+%(pixel|fill)
+	return chan^flood

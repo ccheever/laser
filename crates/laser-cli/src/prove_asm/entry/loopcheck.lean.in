@@ -7,19 +7,20 @@ def actualFor (values : Bool) :=
 
 def preflight (p : Counted) (c : Cycle) :=
   p.initial.all Group.small && Group.small p.result && Group.bounded p.body &&
-    Group.bounded c.enter && Group.bounded c.header
+    Group.bounded c.enter && Group.bounded c.header &&
+    (cut.keep.isEmpty || Group.bounded (Group.specialize cut.facts c.header))
 
 def checkFor (values : Bool) : Option Bool := do
   let p ← source
   let c ← actualFor values
   let l ← lengthSlot
   let q := Group.sums 2 cut.carried
-  return if values then preflight p c && Group.validates (Group.compact p) c l q else
-    (cut.carried.all (fun pair => pair.2.length == 1) && follows p c l) ||
-      (preflight p c && Group.validates p c l q)
+  return if values then preflight p c && Group.validates cut.facts (Group.compact p) c l q else
+    (cut.keep.isEmpty && cut.carried.all (fun pair => pair.2.length == 1) && follows p c l) ||
+      (preflight p c && Group.validates cut.facts p c l q)
 
 def hasSelect := authored.any fun
-  | .basic (.decision (.select ..)) => true
+  | .basic (.decision (.select ..)) | .quad (.zero ..) | .quad (.clear ..) => true
   | _ => false
 
 def plan := selectReplay allowSplit hasSelect checkFor
@@ -65,13 +66,13 @@ theorem equivalent (r : Wide) (high : Nat → Inputs) (m : Cells) :
       Together (low r l).toNat (p.run l (low r) m) (c.run l r high m) := by
     split at ok
     · simp only [Bool.and_eq_true] at ok
-      have composed := Group.allLengths _ _ _ _ ok.2 r high m
+      have composed := Group.allLengths _ _ _ _ _ ok.2 r high m
       simp only [Counted.run, Group.compact_fold] at composed
       exact composed
     simp only [Bool.or_eq_true, Bool.and_eq_true] at ok
     rcases ok with direct | grouped
     · exact allLengths p c l direct.2 r high m
-    · exact Group.allLengths p c l _ grouped.2 r high m
+    · exact Group.allLengths cut.facts p c l _ grouped.2 r high m
   obtain ⟨enter, header, runs⟩ := proof
   refine ⟨decoded, ⟨c,hc,enter,header⟩, ?_⟩
   unfold sourceRun machineRun

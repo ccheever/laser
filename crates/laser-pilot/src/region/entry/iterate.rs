@@ -9,6 +9,7 @@ pub struct Iteration {
     pub index: usize,
     pub remaining: usize,
     pub carries: Vec<(String, Vec<usize>)>,
+    pub keep: Vec<(usize, bool, u32)>,
 }
 
 fn word(text: &str) -> Result<usize> {
@@ -16,6 +17,48 @@ fn word(text: &str) -> Result<usize> {
         return Err("iterate expects a W register".into());
     };
     Ok(r)
+}
+
+// @ref LLP 0049.017.012.000#four-word-registers-at-the-cut
+fn parts(text: &str, slots: &mut Vec<usize>) -> Result<Vec<usize>> {
+    let regs = if text.starts_with('v') {
+        super::quad::lanes(super::quad::vector(text)?).collect()
+    } else {
+        vec![word(text)?]
+    };
+    for &r in &regs {
+        if slots.contains(&r) {
+            return Err("invalid or repeated iterate carry or register".into());
+        }
+        slots.push(r);
+    }
+    Ok(regs)
+}
+
+fn offsets(src: &str, count: usize) -> Result<(bool, Vec<u32>)> {
+    let (relative, src) = if src == "index" {
+        (true, "0")
+    } else if let Some(k) = src.strip_prefix("index+") {
+        (true, k)
+    } else {
+        (false, src)
+    };
+    let parse = |s: &str| {
+        s.parse::<u32>()
+            .ok()
+            .filter(|n| n.to_string() == s)
+            .ok_or_else(|| "expected unsigned keep offset".to_string())
+    };
+    let words = if let Some(list) = src.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
+        let values = list.split(',').map(parse).collect::<Result<Vec<_>>>()?;
+        if values.len() != count {
+            return Err("wrong number of keep offsets".into());
+        }
+        values
+    } else {
+        vec![parse(src)?; count]
+    };
+    Ok((relative, words))
 }
 
 impl Iteration {
@@ -33,6 +76,23 @@ impl Iteration {
         if index == remaining {
             return Err("iterate words overlap".into());
         }
+        let mut keep = Vec::new();
+        let rest = if let Some(j) = rest.iter().position(|&x| x == "keep") {
+            if j + 1 == rest.len() {
+                return Err("empty keep declaration".into());
+            }
+            for item in &rest[j + 1..] {
+                let (lhs, rhs) = item
+                    .split_once('=')
+                    .ok_or("expected register=expression after keep")?;
+                let regs = parts(lhs, &mut slots)?;
+                let (rel, values) = offsets(rhs, regs.len())?;
+                keep.extend(regs.into_iter().zip(values).map(|(r, k)| (r, rel, k)));
+            }
+            &rest[..j]
+        } else {
+            rest
+        };
         let mut carries = Vec::new();
         if !rest.is_empty() {
             let ["carry", list @ ..] = rest else {
@@ -46,16 +106,11 @@ impl Iteration {
                 if !identifier(name) || carries.iter().any(|(k, _)| k == name) {
                     return Err("invalid or repeated iterate carry or register".into());
                 }
-                let mut parts = Vec::new();
+                let mut group = Vec::new();
                 for part in r.split("+%") {
-                    let reg = word(part.trim())?;
-                    if slots.contains(&reg) {
-                        return Err("invalid or repeated iterate carry or register".into());
-                    }
-                    slots.push(reg);
-                    parts.push(reg);
+                    group.extend(parts(part.trim(), &mut slots)?);
                 }
-                carries.push((name.to_owned(), parts));
+                carries.push((name.to_owned(), group));
             }
         }
         Ok(Self {
@@ -63,6 +118,7 @@ impl Iteration {
             index,
             remaining,
             carries,
+            keep,
         })
     }
 }

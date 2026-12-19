@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import subprocess as sp
+from string import Template
 import tempfile
 from time import perf_counter
 
@@ -37,6 +38,12 @@ entries = {
     "changes": ("changes", "changes", "laser_"),
     "filters": ("filters", "filters", "laser_"),
     "hold": ("hold", "hold", "laser_"),
+    "signal": ("signal", "signal", "laser_"),
+    "vector": ("score", "vector", "vector_"),
+    "eight": ("score", "eight", "eight_"),
+    "duo": ("score", "duo", "duo_"),
+    "ramp": ("score", "ramp", "ramp_"),
+    "peeled": ("score", "peeled", "peeled_"),
 }
 image = out / "client"
 
@@ -49,7 +56,7 @@ def select(name, linked=False, wrong=False):
     source, machine, prefix = entries[name]
     if wrong:
         machine = {"choose": "total", "four": "split", "turn": "stride",
-                   "batch": "four", "rotated": "integrate"}[name]
+                   "batch": "four", "eight": "duo", "rotated": "integrate"}[name]
     dest = out / (("wrong-" if wrong else "linked-" if linked else "") + name)
     k = here / (source + ".lsrk")
     code = here / (machine + ".lsrm")
@@ -61,7 +68,7 @@ def select(name, linked=False, wrong=False):
     start = perf_counter()
     result = sp.run(args, capture_output=True, text=True, timeout=90)
     if wrong:
-        assert result.returncode and "differs at word" in result.stderr and not dest.exists()
+        assert result.returncode and "differs at word" in result.stderr and not dest.exists(), result.stderr
         return
     if result.returncode:
         raise ValueError(result.stderr)
@@ -102,7 +109,18 @@ def pair(writer, reader="score"):
         body, marker2, _ = body.partition("#print axioms projection")
         assert marker2 and f'def words : List Nat := {row["words"]}\n' in body
         bodies.append(f"namespace {namespace}\n{marker}{body}end {namespace}\n")
-    return common + "".join(bodies) + (here / "handoff.lean.in").read_text()
+    # Independent concrete controls. The all-input composition theorem
+    # is shared by every pairing. A zero reading vanishes in Signal,
+    # so Score's [1, 0] does not distinguish stale and post-edit data.
+    if reader == "signal":
+        # [2, 1, 1] integrates to [2, 5, 9]. Level 9 gives -11.
+        values = dict(size=3, first=2, rest=1, correct=2**32-11, stale=2**32-23,
+                      edited=2**32-4, empty=0, literal=16)
+    else:
+        values = dict(size=2, first=1, rest=0, correct=6, stale=3,
+                      edited=5, empty=2, literal=4)
+    handoff = Template((here / "handoff.lean.in").read_text()).substitute(values)
+    return common + "".join(bodies) + handoff
 
 
 def replay(name, text, refusal=None):
@@ -141,7 +159,9 @@ select("choose", True, True)
 select("turn", True, True)
 select("four", True, True)
 select("batch", True, True)
-for selected in ["choose", "total", "weight", "two", "pairs", "split", "four", "batch", "lanes"]:
+select("eight", True, True)
+for selected in ["choose", "total", "weight", "two", "pairs", "split", "four", "batch", "lanes",
+                 "vector", "eight", "duo", "ramp", "peeled", "signal"]:
     for writer in ["direct", "rotated", "stride", "turn"]:
         replay(writer + "-" + selected, pair(writer, selected))
 replay("direct-chain", pair("direct"))
@@ -149,17 +169,36 @@ replay("stride-chain", pair("stride"))
 replay("turn-chain", pair("turn"))
 text = pair("rotated")
 replay("composed", text)
-text = pair("rotated", "choose")
-for old, new in [(".post", ".stale"), (".post", ".editedAgain"),
-                 (".original", ".exhausted"), (".forwarded", ".literal")]:
-    expected = "def plan : Wiring := ⟨.post, .original, .forwarded⟩"
-    replay(new[1:], text.replace(expected, expected.replace(old, new), 1),
-           ["plan.legal = true\nis false", "probe plan = some 6\nis false"])
+for reader, expected_result in [("choose", 6), ("signal", 2**32-11)]:
+    text = pair("rotated", reader)
+    for old, new in [(".post", ".stale"), (".post", ".editedAgain"),
+                     (".original", ".exhausted"), (".forwarded", ".literal")]:
+        expected = "def plan : Wiring := ⟨.post, .original, .forwarded⟩"
+        changed = text.replace(expected, expected.replace(old, new), 1)
+        # For deliberate mismatches, avoid kernel conversion on two
+        # unequal results near 2^32. Still require the legality failure,
+        # the concrete discrepancy, and the independently kernel-checked
+        # exact outcomes of all four mutations in the positive replay.
+        query = f"probe plan = some {expected_result} := by decide +kernel"
+        assert query in changed
+        message = f"probe plan differs from expected result {expected_result}"
+        checked = f"""probe plan = some {expected_result} := by
+  run_tac do
+    if probe plan != some {expected_result} then throwError "{message}"
+  decide +kernel"""
+        replay(reader + "-" + new[1:], changed.replace(query, checked, 1),
+               ["plan.legal = true\nis false", "error: " + message])
 assert before["direct"]["words"][4] == 0xb8635806
 assert before["direct"]["words"][7] == 0xb8235805
 # Test the decoding decision itself independently of the machine parser.
 proof = (out / "direct/selection.lean").read_text()
 for word in (0xb8615806, 0xb8634806, 0xb8637806):
     replay(hex(word), proof.replace(str(0xb8635806), str(word), 1), ["decodeAll words = some authored\nis false"])
+proof = (out / "duo/selection.lean").read_text()
+assert 0xad4018c3 in before["duo"]["words"]
+for word in (0xad4014c3, 0xad4098c3, 0xad0018c3):
+    # Different destination, displacement or direction.
+    replay(hex(word), proof.replace(str(0xad4018c3), str(word), 1),
+           ["decodeAll words = some authored\nis false"])
 with (out / "measurements.csv").open("w") as f:
     sp.run([image], stdout=f, check=True)

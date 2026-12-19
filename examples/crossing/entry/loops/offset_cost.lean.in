@@ -1,0 +1,19 @@
+-- @ref LLP 0049.017.012.000#four-word-registers-at-the-cut
+namespace Laser.Entry
+-- Use the actual full arm from the selected 16-step schedule.
+-- Reconstruct one more indexed load, XOR, CMP/SEL and W add.
+def costs : Trip → Option (Nat × Nat)
+  | .less _ _ _ t | .read _ t => costs t
+  | .again i l [x,y] => do
+    let [q] := Group.sums 2 cut.carried | none
+    let size := fun v => Group.charge 512 (Group.plug ⟨i,l,[v,y]⟩ 0 q)
+    let j := E.clip (.calc .plus (.arg 0) (.lit 16))
+    let z := E.clip (.calc .bxor (.sample 16) j)
+    let term := E.clip (.choose (compareW (.sample 16) (.lit 0)) (.lit 0) z)
+    let extra := E.clip (.calc .plus x term)
+    return (512 - (← size x),512 - (← size extra))
+  | _ => none
+
+def cost := (actualFor true).bind (fun c => costs c.header)
+example : cost = some (256,272) := by decide +kernel
+end Laser.Entry

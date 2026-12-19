@@ -1,0 +1,257 @@
+//! @ref LLP 0049.017.012.000#four-word-registers-at-the-cut
+//! Physical frame effects use one slot for all aliases of a register.
+//! The proof environment separately names each low-to-high word.
+use super::{Result, Width, isa, register};
+
+pub(super) struct Instruction {
+    pub word: u32,
+    pub operands: String,
+    pub reads: u128,
+    pub writes: u128,
+}
+
+pub(super) fn vector(s: &str) -> Result<usize> {
+    let id = s.strip_prefix('v').ok_or("expected vN")?;
+    let (q, _) = register(&format!("q{id}"))?;
+    Ok(q - isa::VECTOR)
+}
+
+pub(super) fn lanes(v: usize) -> std::ops::Range<usize> {
+    let start = 128 + 4 * v;
+    start..start + 4
+}
+
+fn gp(s: &str, expected: Width) -> Result<usize> {
+    let (n, width) = register(s)?;
+    if width != expected {
+        return Err(format!("expected {expected:?} register"));
+    }
+    Ok(n)
+}
+
+fn arranged(s: &str, shape: &str) -> Result<usize> {
+    vector(
+        s.strip_suffix(shape)
+            .ok_or_else(|| format!("expected vN{shape}"))?,
+    )
+}
+
+fn element(s: &str) -> Result<(usize, usize)> {
+    let (v, k) = s.split_once(".s[").ok_or("expected vN.s[lane]")?;
+    let index = match k {
+        "0]" => 0,
+        "1]" => 1,
+        "2]" => 2,
+        "3]" => 3,
+        _ => return Err("expected lane 0 through 3".into()),
+    };
+    Ok((vector(v)?, index))
+}
+
+fn vbit(v: usize) -> u128 {
+    1 << (32 + v)
+}
+
+fn indexed(s: &str, prefix: char) -> Result<usize> {
+    vector(&format!(
+        "v{}",
+        s.strip_prefix(prefix).ok_or("expected vector alias")?
+    ))
+}
+
+pub(super) fn parse(row: &str) -> Result<Option<Instruction>> {
+    let Some((op, rest)) = row.split_once(char::is_whitespace) else {
+        return Ok(None);
+    };
+    let rest = rest.trim();
+    if !matches!(
+        op,
+        "add"
+            | "sub"
+            | "movi"
+            | "dup"
+            | "ldr"
+            | "ldp"
+            | "ins"
+            | "mov"
+            | "umov"
+            | "addv"
+            | "cmeq"
+            | "eor"
+            | "orr"
+            | "and"
+            | "bic"
+    ) {
+        return Ok(None);
+    }
+    if !rest.starts_with(['v', 'q', 's']) && op != "umov" && !(op == "add" && rest.contains("uxtw"))
+    {
+        return Ok(None);
+    }
+    let args = rest.split(',').map(str::trim).collect::<Vec<_>>();
+    let fields = |d: usize, a: usize| d as u32 | (a as u32) << 5;
+    let (word, code, reads, writes) = match (op, args.as_slice()) {
+        ("add", [dst, base, i, "uxtw #2"]) => {
+            let d = gp(dst, Width::X)?;
+            let a = gp(base, Width::X)?;
+            let b = gp(i, Width::W)?;
+            (
+                0x8b204800 | fields(d, a) | (b as u32) << 16,
+                format!("address {d} {a} {b}"),
+                (1 << a) | (1 << b),
+                1 << d,
+            )
+        }
+        ("ldr", [dst, ptr]) | ("ldp", [dst, _, ptr]) => {
+            let d = indexed(dst, 'q')?;
+            let a = gp(
+                ptr.strip_prefix('[')
+                    .and_then(|x| x.strip_suffix(']'))
+                    .ok_or("expected [xN]")?
+                    .trim(),
+                Width::X,
+            )?;
+            if op == "ldp" {
+                let b = indexed(args[1], 'q')?;
+                if d == b {
+                    return Err("paired load needs distinct destinations".into());
+                }
+                (
+                    0xad400000 | fields(d, a) | (b as u32) << 10,
+                    format!("pair {d} {b} {a}"),
+                    1 << a,
+                    vbit(d) | vbit(b),
+                )
+            } else {
+                (
+                    0x3dc00000 | fields(d, a),
+                    format!("load {d} {a}"),
+                    1 << a,
+                    vbit(d),
+                )
+            }
+        }
+        ("movi", [dst, k]) => {
+            let d = arranged(dst, ".4s")?;
+            let n = k
+                .strip_prefix('#')
+                .and_then(|i| i.parse::<u8>().ok().filter(|x| x.to_string() == i))
+                .ok_or("expected unsigned 8-bit immediate")? as u32;
+            (
+                0x4f000400 | ((n & 224) << 11) | ((n & 31) << 5) | d as u32,
+                format!("splat {d} {n}"),
+                0,
+                vbit(d),
+            )
+        }
+        ("dup", [dst, src]) => {
+            let d = arranged(dst, ".4s")?;
+            let a = gp(src, Width::W)?;
+            (
+                0x4e040c00 | fields(d, a),
+                format!("broadcast {d} {a}"),
+                1 << a,
+                vbit(d),
+            )
+        }
+        ("mov" | "ins", [dst, src]) => {
+            let (d, j) = element(dst)?;
+            let a = gp(src, Width::W)?;
+            (
+                0x4e041c00 | fields(d, a) | (j as u32) << 19,
+                format!("insert {d} {j} {a}"),
+                vbit(d) | (1 << a),
+                vbit(d),
+            )
+        }
+        ("umov", [dst, src]) => {
+            let d = gp(dst, Width::W)?;
+            let (a, j) = element(src)?;
+            (
+                0x0e043c00 | fields(d, a) | (j as u32) << 19,
+                format!("extract {d} {a} {j}"),
+                vbit(a),
+                1 << d,
+            )
+        }
+        ("addv", [dst, src]) => {
+            let d = indexed(dst, 's')?;
+            let a = arranged(src, ".4s")?;
+            (
+                0x4eb1b800 | fields(d, a),
+                format!("sum {d} {a}"),
+                vbit(a),
+                vbit(d),
+            )
+        }
+        ("cmeq", [dst, src, "#0"]) => {
+            let d = arranged(dst, ".4s")?;
+            let a = arranged(src, ".4s")?;
+            (
+                0x4ea09800 | fields(d, a),
+                format!("zero {d} {a}"),
+                vbit(a),
+                vbit(d),
+            )
+        }
+        (_, [dst, x, y]) => {
+            let (fixed, shape, op) = match op {
+                "add" => (0x4ea08400, ".4s", "plus"),
+                "sub" => (0x6ea08400, ".4s", "minus"),
+                "eor" => (0x6e201c00, ".16b", "bxor"),
+                "and" => (0x4e201c00, ".16b", "band"),
+                "orr" => (0x4ea01c00, ".16b", "bor"),
+                "bic" => (0x4e601c00, ".16b", "clear"),
+                _ => return Err("unsupported four-word operation".into()),
+            };
+            let d = arranged(dst, shape)?;
+            let a = arranged(x, shape)?;
+            let b = arranged(y, shape)?;
+            let code = if op == "clear" {
+                format!("clear {d} {a} {b}")
+            } else {
+                format!("binary .{op} {d} {a} {b}")
+            };
+            (
+                fixed | fields(d, a) | (b as u32) << 16,
+                code,
+                vbit(a) | vbit(b),
+                vbit(d),
+            )
+        }
+        _ => return Err("unsupported four-word operands".into()),
+    };
+    Ok(Some(Instruction {
+        word,
+        operands: format!(".quad (.{code})"),
+        reads,
+        writes,
+    }))
+}
+
+#[test]
+fn four_word_encodings_match_llvm_mc() {
+    // llvm-mc -triple=arm64-apple-darwin -show-encoding
+    // Separate from the Lean decoder, including encodings that the
+    // selected applications don't exercise, and high register fields.
+    for (source, word) in [
+        ("add x6,x0,w4,uxtw #2", 0x8b244806),
+        ("ldr q3,[x6]", 0x3dc000c3),
+        ("ldp q3,q5,[x6]", 0xad4014c3),
+        ("movi v3.4s,#0", 0x4f000403),
+        ("movi v31.4s,#255", 0x4f0707ff),
+        ("mov v2.s[3],w7", 0x4e1c1ce2),
+        ("dup v3.4s,w7", 0x4e040ce3),
+        ("umov w6,v3.s[2]", 0x0e143c66),
+        ("addv s6,v29.4s", 0x4eb1bba6),
+        ("cmeq v3.4s,v4.4s,#0", 0x4ea09883),
+        ("eor v16.16b,v20.16b,v19.16b", 0x6e331e90),
+        ("and v3.16b,v5.16b,v7.16b", 0x4e271ca3),
+        ("bic v3.16b,v5.16b,v7.16b", 0x4e671ca3),
+        ("orr v3.16b,v5.16b,v7.16b", 0x4ea71ca3),
+        ("add v3.4s,v5.4s,v7.4s", 0x4ea784a3),
+        ("sub v3.4s,v5.4s,v7.4s", 0x6ea784a3),
+    ] {
+        assert_eq!(parse(source).unwrap().unwrap().word, word, "{source}");
+    }
+}

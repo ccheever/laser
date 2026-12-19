@@ -1,0 +1,42 @@
+machine arm64 signal abi align 64:
+	clobber x0,x1,x4,x5,x6,x7,v0,v1,v2,v3,v4,v5,v6,nzcv
+	iterate visit index w4 remaining w1 carry level=w2,total=w5+%v0+%v1
+	inline fn deviate(edit item:v,lvl:v,edit sum:v,out mask:v):
+		cmeq mask.4s,item.4s,#0
+		sub item.4s,item.4s,lvl.4s
+		bic item.16b,item.16b,mask.16b
+		add sum.4s,sum.4s,item.4s
+	entry:
+		mov w4,#0
+		mov w5,#0
+		movi v0.4s,#0
+		movi v1.4s,#0
+		b visit
+	full:
+		dup v2.4s,w2
+		add x6,x0,w4,uxtw #2
+		ldp q3,q4,[x6]
+		deviate(edit item: v3,lvl: v2,edit sum: v0,out mask: v5)
+		deviate(edit item: v4,lvl: v2,edit sum: v1,out mask: v6)
+		add w4,w4,#8
+		sub w1,w1,#8
+	visit:
+		cmp w1,#8
+		b.hs full
+		cbz w1,done
+		ldr w6,[x0,w4,uxtw #2]
+		sub w7,w6,w2
+		cmp w6,#0
+		csel w7,wzr,w7,eq
+		add w5,w5,w7
+		add w4,w4,#1
+		sub w1,w1,#1
+		b visit
+	done:
+		add v0.4s,v0.4s,v1.4s
+		addv s0,v0.4s
+		umov w6,v0.s[0]
+		add w5,w5,w6
+		str w5,[x3]
+		mov w0,#0
+		ret

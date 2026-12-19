@@ -377,7 +377,10 @@ fn fixed_offsets_can_fit_more_contributions() {
     t.write("deposit.lsrk", include_str!("score.lsrk"));
     let (prefix, rest) = FOUR.split_once("\tfull:\n").unwrap();
     let (_, suffix) = rest.split_once("\tvisit:\n").unwrap();
-    for n in [10, 13, 14] {
+    // @ref LLP 0049.017.012.000#four-word-registers-at-the-cut
+    // Reusing the simplified source index admits the previous first
+    // refusal (14). The 256-node cap now stops this schedule at 17.
+    for n in [10, 13, 14, 16, 17] {
         let mut code = format!("{prefix}\tfull:\n");
         for j in 0..n {
             let sum = if j % 2 == 0 { 2 } else { 5 };
@@ -393,8 +396,18 @@ fn fixed_offsets_can_fit_more_contributions() {
             "\t\tadd w4,w4,#{n}\n\t\tsub w1,w1,#{n}\n\tvisit:\n"
         ));
         code.push_str(&suffix.replace("cmp w1,#4", &format!("cmp w1,#{n}")));
-        let log = select(&t, &code, &format!("offset{n}"), &[], n < 14);
-        if n == 14 {
+        let log = select(&t, &code, &format!("offset{n}"), &[], n < 17);
+        if n == 16 {
+            let mut proof = fs::read_to_string(t.0.join("offset16/selection.lean")).unwrap();
+            proof.push_str(include_str!("offset_cost.lean.in"));
+            t.write(
+                "lean-toolchain",
+                include_str!("../../../../lean/LaserCheck/lean-toolchain"),
+            );
+            t.write("Cost.lean", &proof);
+            t.run("lean", &["-DwarningAsError=true", "Cost.lean"], true);
+        }
+        if n == 17 {
             assert!(log.contains(BAD), "{log}");
         }
     }

@@ -139,6 +139,52 @@ kernel decision. A successful selection still includes the
 independently replayable kernel proof. The proof file and its
 digest have changed even for old schedules.
 
+## Carry vector registers through the loop
+
+[Vector](vector.lsrm), [Eight](eight.lsrm), [Duo](duo.lsrm),
+[Ramp](ramp.lsrm) and [Peeled](peeled.lsrm) all implement the same
+[portable Score](score.lsrk). The smallest uses
+
+```text
+	iterate visit index w4 remaining w1 carry total=w2+%v0 keep v1=index+[0,1,2,3] v2=4
+```
+
+At `visit` the scalar `total` equals the wrapping sum of `w2`
+and all four lanes of `v0`. Lane zero of `v1` equals `w4`. The
+next three lanes equal `w4` plus 1, 2 and 3 modulo 2³². Each
+lane of `v2` equals 4. The compiler checks these equalities at
+entry and on every path back, including the scalar tail. A
+`keep` item names a disjoint W or V register and a u32 constant
+or `index` with an optional unsigned offset. One value broadcasts.
+Use a bracketed list without spaces for individual lane values.
+An unused high lane still needs a defined value.
+
+* Declare clobbers with `v0` through `v7` or `v16` through `v31`.
+  S, Q and V aliases share one physical register. Keep W and X
+  operands within 0 through 15. Both sizes support register `sub`.
+* Compute an address with `add x6,x0,w4,uxtw #2`. Use the address
+  once with `ldr q3,[x6]` or `ldp q3,q6,[x6]`. Guard at least
+  four or eight remaining words, respectively. The address cannot
+  cross the loop header. The view needs ordinary, stable, little-endian
+  word storage. A 16-byte alignment promise is unnecessary. Loads
+  preserve source observation order. All writes remain scalar.
+* Use `movi` on `.4s` with an unsigned byte, `dup` from W,
+  `mov` or `ins` into `.s[0]` through `.s[3]` of a defined vector,
+  and `umov` back to W. Use `add`, `sub` and `cmeq` against zero
+  on `.4s`. Use `and`, `orr`, `eor` and `bic` on `.16b`.
+  `addv s0,v0.4s` sums the four words and clears the upper lanes.
+  Read all sources before writing the destination.
+* [Signal](signal.lsrk) has a [different helper](signal.lsrm).
+  It subtracts a level from nonzero readings. [Peeled](peeled.lsrm)
+  shows how to leave the loop after the last vector group without
+  advancing every index register on each individual tail word.
+  Each example uses the compiler's built-in proof rules.
+* [Levels](levels.lsrk) uses a [single paired load](levels.lsrm) to
+  drive two independent reductions. Its helper names the destinations
+  `chanv` and `floodv`. Avoid condition names such as `lo` and `hi`
+  for parameters. Run `cargo test -p laser-cli --test outcomes --
+  quad_tests` for the standalone linked transfer and refusal cases.
+
 ## Repeat the development trial
 
 Use Python 3 with `blake3` for the standalone experiment.
@@ -154,17 +200,21 @@ python3 "$q/ratios.py" --recorded "$q/decisions.csv" --arm weight
 python3 "$q/ratios.py" --recorded "$q/groups.csv" --arm both
 python3 "$q/ratios.py" --recorded "$q/turn.csv" --arm turn
 python3 "$q/ratios.py" --recorded "$q/values.csv" --arm early
+python3 "$q/ratios.py" --recorded "$q/simd.csv" --arm ramp
+python3 "$q/ratios.py" --recorded "$q/edges.csv" --arm peeled
 ```
 
-Each trial builds 19 archives and requires the exact entries in
+Each trial builds 25 archives and requires the exact entries in
 the linked image. The driver replays the [closed two-call theorem](handoff.lean.in)
-for each of four writers with ten readers. It tests miswirings,
+for each of four writers with fifteen Score schedules plus Signal.
+The reader-specific controls use different inputs to distinguish
+all four incorrect connections. The driver tests those miswirings,
 word mutations and native cases and writes `measurements.csv`.
 To summarize the three raw runs give `ratios.py` their measurement
-paths with `--arm early --save /tmp/new-pairs.csv`. Use a fresh path.
+paths with `--arm ramp --save /tmp/new-pairs.csv`. Use a fresh path.
 With no `--save`, raw runs create `paired.csv` in the working directory.
 
-The five reports cover successive experiments.
+The six reports cover successive experiments.
 
 * `paired.csv` records the two original branch runs.
 * `decisions.csv` has two runs each with the first client, expanded
@@ -175,10 +225,17 @@ The five reports cover successive experiments.
 * `turn.csv` adds Turn with Four as `turn` and balances execution
   slots using shuffled permutations.
 * `values.csv` adds the `batch` and `lanes` readers and Stride
-  with Batch as `early`. The last three tables rotate the archive
-  list by 0, 5 and 11 places for runs 0, 1 and 2. In this last
+  with Batch as `early`. The last four tables rotate the archive
+  list by 0, 5 and 11 places for runs 0, 1 and 2. In the `values.csv`
   experiment 21 timed rounds cover 21 of the 22 chain slots per arm.
   See [the assessment](../../../../llp/0049.017.012.000-ranked-entries.rfc.md#choice-results).
+* `simd.csv` adds five vector schedules, explicit Rust intrinsics
+  at eight and sixteen words per group and `same` for the K Stride
+  writer with the Rust iterator reader. The three links use the same
+  rotations. Each arm gets 21 of 30 chain slots per link. To repeat
+  the additional size checks, run a built client with
+  `LASER_ENTRY_EDGES=1` and redirect stdout to a fresh CSV. Use
+  `ratios.py` with `--save` for the table in `edges.csv`.
 
 Lower ratios favor the numerator. Use `--arm four` for the reader
 with the original rotated writer, `--arm stride` for Stride with

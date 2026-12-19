@@ -17,9 +17,9 @@ def values (f : Frame) (a s : Inputs) := f.values.map (fun x => x.eval a s)
 
 -- Every physical carry is read at the cut, never reconstructed
 -- from the portable state. At reentry the future register split is free.
-def fits (q : MapWords) (f : Frame) : Trip → Bool
-  | .again i l vs => same f.index i && same f.left l &&
-    sameList f.values (q.map (plug ⟨i,l,vs⟩ 0))
+def fits (fs : Facts) (q : MapWords) (f : Frame) : Trip → Bool
+  | .again i l vs => establish fs ⟨i,l,vs⟩ &&
+    (same f.index i && same f.left l && sameList f.values (q.map (plug ⟨i,l,vs⟩ 0)))
   | _ => false
 
 theorem no_samples (x : E) (h : earlier 0 x) (a s : Inputs) :
@@ -35,13 +35,14 @@ theorem no_samples (x : E) (h : earlier 0 x) (a s : Inputs) :
   | clip x ih => exact ih h
   | _ => rfl
 
-theorem fits_ok {q : MapWords} {f : Frame} {i l : E} {vs : List E}
-    (valid : q.all (earlier 0)) (h : fits q f (.again i l vs)) (a s : Inputs) :
+theorem fits_ok {fs : Facts} {q : MapWords} {f : Frame} {i l : E} {vs : List E}
+    (valid : q.all (earlier 0)) (h : fits fs q f (.again i l vs)) (a s : Inputs) :
+    Holds fs (slots (i.eval a s) (l.eval a s) (vs.map (fun v => v.eval a s))) ∧
     f.index.eval a s = i.eval a s ∧ f.left.eval a s = l.eval a s ∧
     values f a s = projected q (slots (i.eval a s) (l.eval a s) (vs.map (fun v => v.eval a s))) := by
   simp only [fits, Bool.and_eq_true] at h
-  refine ⟨same_eval h.1.1 a s, same_eval h.1.2 a s, ?_⟩
-  simp only [values, sameList_eval h.2 a s, List.map_map, Function.comp_def, plugged, projected]
+  refine ⟨established h.1 a s, same_eval h.2.1.1 a s, same_eval h.2.1.2 a s, ?_⟩
+  simp only [values, sameList_eval h.2.2 a s, List.map_map, Function.comp_def, plugged, projected]
   exact List.map_congr_left fun x hx => no_samples x (List.all_eq_true.mp valid x hx) _ _
 
 def exit (p : Counted) (hi : Nat) (f : Frame) : Trip → Bool
@@ -53,6 +54,7 @@ def exit (p : Counted) (hi : Nat) (f : Frame) : Trip → Bool
 abbrev Continue := Nat → Nat → Trip → Bool
 
 def partition (f : Frame) (lo hi : Nat) (visit : Continue) : Trip → Bool
+  | .span i k t => same f.index i && decide (k ≤ lo) && visit lo hi t
   | .less v k y z =>
     same f.left v && decide (lo < k ∧ k ≤ hi) && visit lo (k-1) y && visit k hi z
   | .test v y z => same f.left v && decide (lo = 0 ∧ 0 < hi) && visit lo 0 y && visit 1 hi z
@@ -61,19 +63,19 @@ def partition (f : Frame) (lo hi : Nat) (visit : Continue) : Trip → Bool
 -- Each descent discharges a guard or consumes an entire source body.
 -- The latter can have no events at all. The depth budget also covers
 -- this case. Only the latter opens the option of a backedge.
-def check (p : Counted) (q : MapWords) : Nat → Bool → Nat → Nat → Check
+def check (fs : Facts) (p : Counted) (q : MapWords) : Nat → Bool → Nat → Nat → Check
   | 0, _, _, _, _, _, _ => false
   | d+1, used, lo, hi, f, b, t =>
-    f.ready b && ((used && fits q f t) || exit p hi f t ||
-      partition f lo hi (fun l h r => check p q d used l h f b r) t ||
-      (decide (0 < lo) && one f b (check p q d true (lo-1) (hi-1)) p.body 0 t))
+    f.ready b && ((used && fits fs q f t) || exit p hi f t ||
+      partition f lo hi (fun l h r => check fs p q d used l h f b r) t ||
+      (decide (0 < lo) && one f b (check fs p q d true (lo-1) (hi-1)) p.body 0 t))
 
 def header (q : MapWords) : Frame := ⟨.arg 0, .arg 1, q⟩
 
-def validates (p : Counted) (c : Cycle) (l : Nat) (q : MapWords) : Bool :=
+def validates (fs : Facts) (p : Counted) (c : Cycle) (l : Nat) (q : MapWords) : Bool :=
   c.enter.zeros && c.header.zeros && q.all (earlier 0) &&
-    fits q ⟨.lit 0, .arg l, p.initial⟩ c.enter &&
-    check p q 256 false 0 (2^32-1) (header q) 0 c.header
+    fits fs q ⟨.lit 0, .arg l, p.initial⟩ c.enter &&
+    check fs p q 256 false 0 (2^32-1) (header q) 0 (specialize fs c.header)
 
 end Group
 
@@ -82,11 +84,15 @@ namespace Group
 theorem partition_ok {f : Frame} {n lo hi : Nat} {t : Trip} {visit : Continue}
     (ok : partition f lo hi visit t) (a s : Inputs) (len b : Nat) (m : Cells) (k : Next)
     (x : Option Answer) (count : (f.left.eval a s).toNat = n)
-    (min : lo ≤ n) (max : n ≤ hi)
+    (min : lo ≤ n) (max : n ≤ hi) (balance : (f.index.eval a s).toNat + n = len)
     (go : ∀ l h r, visit l h r → l ≤ n → n ≤ h →
       Together len x (r.run (wordsAt a) len k m s b)) :
     Together len x (t.run (wordsAt a) len k m s b) := by
   cases t <;> simp only [partition, Bool.and_eq_true, decide_eq_true_eq, Bool.false_eq_true] at ok
+  · rw [Trip.run]
+    unfold wordsAt
+    rw [← same_eval ok.1.1 a s, ite_eq_left (span_iff.mpr (by omega))]
+    exact go _ _ _ ok.2 min max
   · rw [Trip.run]
     rw [same_eval ok.1.1.1 a s] at count
     unfold wordsAt
@@ -106,14 +112,14 @@ theorem partition_ok {f : Frame} {n lo hi : Nat} {t : Trip} {visit : Continue}
     · exact go _ _ _ ok.1.2 min (by omega)
     · exact go _ _ _ ok.2 (by omega) max
 
-theorem checked_run (p : Counted) (q : MapWords) (len total : Nat)
+theorem checked_run (fs : Facts) (p : Counted) (q : MapWords) (len total : Nat)
     (a : Inputs) (next : Next)
     (small : len < 2^32) (valid : q.all (earlier 0))
     (back : ∀ i n xs m, i+n = len → n < total →
-      Together len (p.fold len n i (projected q (slots (.ofNat 32 i) (.ofNat 32 n) xs)) m)
+      Holds fs (slots (.ofNat 32 i) (.ofNat 32 n) xs) → Together len (p.fold len n i (projected q (slots (.ofNat 32 i) (.ofNat 32 n) xs)) m)
         (next (.ofNat 32 i) (.ofNat 32 n) xs m))
     (d : Nat) (used : Bool) (lo hi : Nat) (f : Frame) (b : Nat) (t : Trip)
-    (ok : check p q d used lo hi f b t)
+    (ok : check fs p q d used lo hi f b t)
     (i n : Nat) (balance : i+n = len) (min : lo ≤ n) (max : n ≤ hi)
     (rank : n ≤ total) (spent : used → n < total)
     (s : Inputs) (fresh : Fresh s b) (m : Cells)
@@ -129,12 +135,12 @@ theorem checked_run (p : Counted) (q : MapWords) (len total : Nat)
     obtain ⟨ready, ((edge | finish) | branch) | step⟩ := ok
     · obtain ⟨did, matchesCut⟩ := edge
       cases t <;> simp only [fits, Bool.false_eq_true] at matchesCut
-      obtain ⟨ex, el, es⟩ := fits_ok valid matchesCut a s
-      rw [← ex, ← el, ix, rem] at es
+      obtain ⟨holds, ex, el, es⟩ := fits_ok valid matchesCut a s
+      rw [← ex, ← el, ix, rem] at es holds
       rw [Trip.run, es]
       unfold wordsAt
       rw [← ex, ← el, ix, rem]
-      exact back i n _ _ balance (spent did)
+      exact back i n _ _ balance (spent did) holds
     · cases t <;> simp only [exit, Bool.and_eq_true, beq_iff_eq, Bool.false_eq_true] at finish
       have z : n = 0 := by omega
       clear count
@@ -150,7 +156,9 @@ theorem checked_run (p : Counted) (q : MapWords) (len total : Nat)
       unfold wordsAt
       rw [← same_eval finish.1.1.2 a s, no_samples p.result finish.1.2 _ s]
       exact ⟨_,rfl,rfl,rfl,by simp⟩
-    · apply partition_ok branch a s len b m next _ count min max
+    · have atIndex : (f.index.eval a s).toNat = i := by
+        rw [ix, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+      apply partition_ok branch a s len b m next _ count min max (by omega)
       intro l h r v mi ma
       exact ih used l h f b r v i n balance mi ma rank spent s fresh m ix rem
     · obtain ⟨pos,body⟩ := step
@@ -170,7 +178,7 @@ theorem checked_run (p : Counted) (q : MapWords) (len total : Nat)
         rw [Counted.fold]
         rw [arg]
         have cont : ∀ vs j r mem samples,
-            check p q d true (lo-1) (hi-1) (f.next b vs) (b+j) r → Fresh samples (b+j) →
+            check fs p q d true (lo-1) (hi-1) (f.next b vs) (b+j) r → Fresh samples (b+j) →
             f.args a samples = f.args a s →
             Together len
               (p.fold len n (i+1) (vs.map fun e => e.eval (f.args a samples) (shift b samples)) mem)
@@ -181,6 +189,7 @@ theorem checked_run (p : Counted) (q : MapWords) (len total : Nat)
           have hl : f.left.eval a samples = BitVec.ofNat 32 (n+1) :=
             (congrFun steady 1).trans rem
           have x : (f.next b vs).index.eval a samples = BitVec.ofNat 32 (i+1) := by
+            simp only [Frame.next, Sums.simplified]
             change f.index.eval a samples + 1 = _
             rw [hx, BitVec.ofNat_add]
             rfl
@@ -203,11 +212,12 @@ end Group
 -- branch chose a shorter group. There may be fuel left over at exit.
 namespace Group
 
-theorem walk_ok (p : Counted) (c : Cycle) (q : MapWords) (len : Nat)
+theorem walk_ok (fs : Facts) (p : Counted) (c : Cycle) (q : MapWords) (len : Nat)
     (small : len < 2^32) (valid : q.all (earlier 0))
-    (ok : check p q 256 false 0 (2^32-1) (header q) 0 c.header)
+    (ok : check fs p q 256 false 0 (2^32-1) (header q) 0 (specialize fs c.header))
     (high : Nat → Inputs) (fuel i n : Nat) (xs : List Word) (m : Cells)
-    (bound : n < fuel) (balance : i+n = len) :
+    (bound : n < fuel) (balance : i+n = len)
+    (facts : Holds fs (slots (.ofNat 32 i) (.ofNat 32 n) xs)) :
     Together len (p.fold len n i (projected q (slots (.ofNat 32 i) (.ofNat 32 n) xs)) m)
       (c.walk len high fuel (.ofNat 32 i) (.ofNat 32 n) xs m) := by
   induction fuel generalizing i n xs m with
@@ -216,14 +226,14 @@ theorem walk_ok (p : Counted) (c : Cycle) (q : MapWords) (len : Nat)
     rw [Cycle.walk]
     dsimp only
     rw [Trip.transport _ _ _ (machineValue _), low_widen,
-      ← Trip.transport _ _ _ (wordValue _)]
-    exact checked_run p q len n _ _ small valid
+      ← Trip.transport _ _ _ (wordValue _), ← specialize_run facts]
+    exact checked_run fs p q len n _ _ small valid
       (fun ix left vs cells h lt => ih ix left vs cells (by omega) h)
       _ _ _ _ _ _ _ ok i n balance (Nat.zero_le _) (by omega) (Nat.le_refl _)
       (by simp) emptyInputs (fun _ _ => rfl) m rfl rfl
 
-theorem allLengths (p : Counted) (c : Cycle) (l : Nat) (q : MapWords)
-    (ok : validates p c l q) (r : Wide) (high : Nat → Inputs) (m : Cells) :
+theorem allLengths (fs : Facts) (p : Counted) (c : Cycle) (l : Nat) (q : MapWords)
+    (ok : validates fs p c l q) (r : Wide) (high : Nat → Inputs) (m : Cells) :
     c.enter.fullStatus ∧ c.header.fullStatus ∧
       Together (low r l).toNat (p.run l (low r) m) (c.run l r high m) := by
   simp only [validates, Bool.and_eq_true] at ok
@@ -233,13 +243,13 @@ theorem allLengths (p : Counted) (c : Cycle) (l : Nat) (q : MapWords)
     ← Trip.transport _ _ _ (wordValue _), Counted.run]
   cases he : c.enter <;> simp only [he, fits, Bool.false_eq_true] at init
   rename_i x y phys
-  obtain ⟨ex,el,es⟩ := fits_ok (f := ⟨.lit 0,.arg l,p.initial⟩) (i := x) (l := y) (vs := phys) valid init (low r) emptyInputs
+  obtain ⟨holds,ex,el,es⟩ := fits_ok (f := ⟨.lit 0,.arg l,p.initial⟩) (i := x) (l := y) (vs := phys) valid init (low r) emptyInputs
   rw [Trip.run]
   unfold wordsAt
   rw [← ex, ← el]
-  rw [← ex, ← el] at es
-  have body := walk_ok p c q _ (low r l).isLt valid test high _ 0 _ (phys.map (fun v => v.eval (low r) emptyInputs)) m
-    (Nat.lt_succ_self _) (Nat.zero_add _)
+  rw [← ex, ← el] at es holds
+  have body := walk_ok fs p c q _ (low r l).isLt valid test high _ 0 _ (phys.map (fun v => v.eval (low r) emptyInputs)) m
+    (Nat.lt_succ_self _) (Nat.zero_add _) (by simpa [E.eval] using holds)
   rw [BitVec.ofNat_toNat, BitVec.setWidth_eq] at body
   simp only [E.eval] at es
   rw [← es] at body

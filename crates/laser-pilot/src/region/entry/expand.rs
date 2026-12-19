@@ -71,8 +71,18 @@ fn register(s: &str) -> Option<(bool, u32)> {
     }
 }
 
+// @ref LLP 0049.017.012.000#four-word-registers-at-the-cut
+// A condition token must survive register substitution verbatim.
+fn condition(s: &str) -> bool {
+    matches!(
+        s,
+        "eq" | "ne" | "hs" | "lo" | "ls" | "hi" | "lt" | "le" | "ge" | "gt"
+    )
+}
+
 fn variable(s: &str) -> bool {
     identifier(s)
+        && !condition(s)
         && !matches!(
             s,
             "xzr"
@@ -82,16 +92,6 @@ fn variable(s: &str) -> bool {
                 | "lsl"
                 | "lsr"
                 | "uxtw"
-                | "eq"
-                | "ne"
-                | "hs"
-                | "lo"
-                | "ls"
-                | "hi"
-                | "lt"
-                | "le"
-                | "ge"
-                | "gt"
                 | "entry"
                 | "log2"
                 | "stride"

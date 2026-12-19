@@ -1,0 +1,9 @@
+@export_abi
+pub fn signal(cells:Slice[u32],level:u32)->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	var total:u32=0
+	for i in 0..<cells.len:
+		let reading=cells[i]
+		if reading!=0: total=total+%(reading-%level)
+	return total

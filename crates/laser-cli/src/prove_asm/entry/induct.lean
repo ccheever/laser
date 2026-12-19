@@ -49,7 +49,7 @@ def consume := E.calc .minus (.arg 1) (.lit 1)
 
 def Trip.progress : Trip → Bool
   | .again i left _ => decide (i = advance ∧ left = consume)
-  | .done .. | .less .. => false
+  | .done .. | .less .. | .span .. => false
   | .test _ y z => y.progress && z.progress
   | .read i r | .write i _ r => decide (i = .arg 0) && r.progress
 
@@ -87,7 +87,7 @@ theorem Trip.step (t : Trip) (ok : t.progress) (a : Inputs) (len : Nat)
     (m : Cells) (s : Inputs) (n : Nat) :
     Together len (t.run (wordsAt a) len f m s n) (t.run (wordsAt a) len g m s n) := by
   induction t generalizing m s n with
-  | done | less => simp [progress] at ok
+  | done | less | span => simp [progress] at ok
   | again i left vs =>
     simp only [progress, decide_eq_true_eq] at ok
     rw [run, run, ok.1, ok.2]

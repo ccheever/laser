@@ -178,6 +178,11 @@ impl<'a> Helpers<'a> {
             let (key, class) = field.split_once(':').ok_or("expected parameter:class")?;
             let (mode, key) = mode(key.trim());
             let class = class.trim();
+            if super::condition(key) {
+                return Err(format!(
+                    "inline parameter {key} is reserved for an Arm64 condition code"
+                ));
+            }
             if !name_ok(key) || !seen.insert(key) || key == name || self.has(key) {
                 return Err(format!("invalid or duplicate inline parameter {key}"));
             }
@@ -526,21 +531,8 @@ fn instruction(
         let token = &rest[..end];
         rest = &rest[end..];
         if token.starts_with('#')
-            || matches!(
-                token,
-                "eq" | "ne"
-                    | "hs"
-                    | "lo"
-                    | "ls"
-                    | "hi"
-                    | "lt"
-                    | "le"
-                    | "ge"
-                    | "gt"
-                    | "lsl"
-                    | "lsr"
-                    | "uxtw"
-            )
+            || super::condition(token)
+            || matches!(token, "lsl" | "lsr" | "uxtw")
             || out.ends_with('[') && token.bytes().all(|b| b.is_ascii_digit())
         {
             out.push_str(token);

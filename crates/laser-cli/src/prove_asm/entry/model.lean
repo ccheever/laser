@@ -210,6 +210,7 @@ inductive Param where
 
 inductive Value where
   | addr (reg : Nat) (edit : Bool)
+  | derived (reg : Nat) (index : E)
   | out
   | data (v : E)
 
@@ -392,6 +393,7 @@ def decode (pc w : Nat) : Option Instr := do
   let op := base - (b*65536 + a*32 + d)
   match op with
   | 0x0b000000 => return .binary (decide word) .plus d a b
+  | 0x4b000000 => return .binary (decide word) .minus d a b
   | 0x2a000000 => return .binary (decide word) .bor d a b
   | 0x0a000000 => return .binary (decide word) .band d a b
   | 0x4a000000 => return .binary (decide word) .bxor d a b
@@ -437,7 +439,7 @@ def machineWith (code : List Instr) (writes : List Nat) (fuel pc : Nat) (regs : 
     | .out =>
       guard (!load && i == 0)
       next regs n (some (← datum regs d))
-    | .data _ => none
+    | .data _ | .derived .. => none
 
 def machine (code : List Instr) (writes : List Nat) (fuel pc : Nat) (regs : Env)
     (n : Nat) (out : Option E) := machineWith code writes fuel pc regs n out .unset

@@ -5,6 +5,7 @@ use super::{Labels, Result, identifier, isa, register};
 
 mod decision;
 mod iterate;
+mod quad;
 pub use iterate::Iteration;
 
 pub struct Entry {
@@ -75,6 +76,20 @@ fn instruction(row: &str, pc: usize, labels: &Labels) -> Result<(Option<Op>, u32
             }
             Ok(r)
         };
+        // @ref LLP 0049.017.012.000#four-word-registers-at-the-cut
+        // Match a vector difference with a scalar tail. Keep shifts
+        // and the flag-setting form outside this register operation.
+        if let ("sub", [_, lhs, rhs]) = (name, args.as_slice())
+            && !rhs.starts_with('#')
+        {
+            let (a, b) = (reg(lhs)?, reg(rhs)?);
+            let base = if word { 0x4b000000 } else { 0xcb000000 };
+            return Ok((
+                None,
+                base | (b as u32) << 16 | (a as u32) << 5 | dst as u32,
+                format!(".binary {word} .minus {dst} {a} {b}"),
+            ));
+        }
         if let ("mov", [_, src]) = (name, args.as_slice())
             && !src.starts_with('#')
         {
@@ -411,6 +426,14 @@ impl Entry {
                 clobber.push(decision::NZCV);
                 continue;
             }
+            if body.iteration.is_some() && r.trim().starts_with('v') {
+                let v = 32 + quad::vector(r.trim())?;
+                if clobber.contains(&v) {
+                    return Err("duplicate vector clobber".into());
+                }
+                clobber.push(v);
+                continue;
+            }
             let (reg, width) = register(r.trim())?;
             if width != Width::X || clobber.contains(&reg) {
                 return Err("expected distinct x0..x15 clobbers".into());
@@ -431,13 +454,25 @@ impl Entry {
                     "inline flags require entry inspection or explicit nzcv clobber".into(),
                 ));
             }
-            let indexed = if body.iteration.is_some() {
+            let vector = if body.iteration.is_some() {
+                quad::parse(row).map_err(err)?
+            } else {
+                None
+            };
+            let indexed = if body.iteration.is_some() && vector.is_none() {
                 iterate::indexed(row).map_err(err)?
             } else {
                 None
             };
             let mut flags = decision::Action::Preserve;
-            let (op, word, operands, reads, writes, store) = if let Some(i) = indexed {
+            let (op, word, operands, reads, writes, store) = if let Some(v) = vector {
+                if v.writes & !clobber.iter().fold(0u128, |bits, &i| bits | (1 << i)) != 0 {
+                    return Err(err(
+                        "missing clobber for four-word instruction destination".into()
+                    ));
+                }
+                (None, v.word, v.operands, v.reads, v.writes, None)
+            } else if let Some(i) = indexed {
                 (
                     None,
                     i.word,
@@ -486,8 +521,13 @@ impl Entry {
                 }
                 let (reads, writes) = match op {
                     Some(op) => super::flow::effects(op, 0),
-                    // A synthetic register MOV has Rm as source and Rd as destination.
-                    None => (1 << (word >> 16 & 31), 1 << (word & 31)),
+                    // Synthetic SUB and MOV both read Rm. Only MOV
+                    // encodes the zero register in Rn.
+                    None => {
+                        let rn = word >> 5 & 31;
+                        let reads = (1 << (word >> 16 & 31)) | if rn == 31 { 0 } else { 1 << rn };
+                        (reads, 1 << (word & 31))
+                    }
                 };
                 let store = match op {
                     Some(Op::Memory(m)) if !m.load => Some(m.base),

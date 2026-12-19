@@ -5,6 +5,14 @@ structure Cut where
   index : Nat
   remaining : Nat
   carried : List (Nat × List Nat)
+  keep : List (Nat × Bool × Nat)
+
+-- @ref LLP 0049.017.012.000#four-word-registers-at-the-cut
+def Cut.physical (c : Cut) := c.carried.flatMap Prod.snd ++ c.keep.map Prod.fst
+
+def Cut.facts (c : Cut) : Group.Facts :=
+  let first := 2 + (c.carried.flatMap Prod.snd).length
+  c.keep.zipIdx.map fun ((_,relative,k),j) => ⟨first+j,relative,k⟩
 
 structure RangeCode where
   setup : List Stmt
@@ -67,6 +75,7 @@ def counted (ps : List Param) (p : RangeCode) (cut : Cut) : Option Counted := do
 
 inductive Code where
   | basic (ins : Instr)
+  | quad (op : Quad)
   | bound (lower : Bool) (dst : Nat)
   | indexed (load : Bool) (d base index : Nat)
   deriving DecidableEq
@@ -76,6 +85,7 @@ def decodeWord (pc w : Nat) : Option Code := do
   let field := w / 32 % 524288
   if w = 0x54000002 + 32*field ∨ w = 0x54000003 + 32*field then
     return .bound (w % 2 == 1) (← relative pc 19 field)
+  if let some op := Quad.decode w then return .quad op
   if let some op := decode pc w then return .basic op
   let d := w % 32
   let a := w / 32 % 32
@@ -96,7 +106,7 @@ def explore (values : Bool) (code : List Code) (writes : List Nat) (view : View)
     guard (a = view.base ∧ edit = view.edit)
     let .out ← regs.lookup view.out | none
     return .again (← datum regs cut.index) (← datum regs cut.remaining)
-      (← (cut.carried.flatMap Prod.snd).mapM (datum regs))
+      (← cut.physical.mapM (datum regs))
   let fuel+1 := fuel | none
   let op ← code[pc]?
   let step := explore values code writes view cut fuel (pc+1) false
@@ -106,6 +116,9 @@ def explore (values : Bool) (code : List Code) (writes : List Nat) (view : View)
     next ((d, .data v) :: regs) n out
   let data := fun (word : Bool) d v => setReg d (if word then .clip v else v)
   match op with
+  | .quad ins =>
+    guard out.isNone
+    ins.apply writes view.base regs n fun env count => next env count none
   | .bound lower dst =>
     guard out.isNone
     let .pending _ (some (v,k)) := flag | none
@@ -149,7 +162,8 @@ def cycleFor (values : Bool) (ps : List Param) (root : Nat) (cut : Cut) (writes 
     (code : List Code) : Option Cycle := do
   let v ← viewFor ps root
   guard (cut.pc > 0)
-  let physical := cut.carried.flatMap Prod.snd
+  let physical := cut.physical
+  guard (cut.index < 16 && cut.remaining < 16 && physical.all Quad.valid)
   guard (cut.carried.all fun item => !item.2.isEmpty)
   guard (List.Nodup (v.base :: v.out :: cut.index :: cut.remaining :: physical))
   let kept := [(v.base, Value.addr v.base v.edit), (v.out, .out),

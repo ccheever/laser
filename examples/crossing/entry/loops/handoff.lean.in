@@ -54,16 +54,16 @@ theorem connected : plan.legal = true := by decide +kernel
 
 -- A concrete discriminator in addition to the all-input theorem.
 def probe (p : Wiring) : Option Word :=
-  (p.run (fun j => if j = 1 then 2 else 0) (fun _ => emptyInputs) (fun _ => emptyInputs)
-    (fun i => if i = 0 then 1 else 0)).map (fun x => x.2.result)
+  (p.run (fun j => if j = 1 then $size else 0) (fun _ => emptyInputs) (fun _ => emptyInputs)
+    (fun i => if i = 0 then $first else $rest)).map (fun x => x.2.result)
 
-theorem exampleChain : probe plan = some 6 := by decide +kernel
+theorem exampleChain : probe plan = some $correct := by decide +kernel
 
 theorem miswired :
-    probe ⟨.stale, .original, .forwarded⟩ = some 3 ∧
-    probe ⟨.editedAgain, .original, .forwarded⟩ = some 5 ∧
-    probe ⟨.post, .exhausted, .forwarded⟩ = some 2 ∧
-    probe ⟨.post, .original, .literal⟩ = some 4 := by
+    probe ⟨.stale, .original, .forwarded⟩ = some $stale ∧
+    probe ⟨.editedAgain, .original, .forwarded⟩ = some $edited ∧
+    probe ⟨.post, .exhausted, .forwarded⟩ = some $empty ∧
+    probe ⟨.post, .original, .literal⟩ = some $literal := by
   refine ⟨?_, ?_, ?_, ?_⟩ <;> decide +kernel
 
 theorem composed (r : Wide) (wh rh : Nat → Inputs) (m : Cells) :

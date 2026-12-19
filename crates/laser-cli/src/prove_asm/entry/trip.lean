@@ -12,6 +12,43 @@ theorem address (base x : BitVec 64) (len : Word)
     BitVec.toNat_setWidth] at *
   omega
 
+-- A live word extent suffices even if a hypothetical wrapping
+-- u32 comparison of the end index would have given the wrong answer.
+theorem addressSpan (base x : BitVec 64) (len : Word) (count : Nat)
+    (extent : base.toNat + 4*len.toNat ≤ 2^64)
+    (live : (x.setWidth 32).toNat + count ≤ len.toNat) (j : Nat) (lane : j < count) :
+    let i := x.setWidth 32
+    let ptr := base + ((i.setWidth 64) <<< 2)
+    ptr.toNat + 4*count ≤ base.toNat + 4*len.toNat ∧
+    (i + BitVec.ofNat 32 j).toNat = i.toNat + j ∧
+    ptr.toNat + 4*j = base.toNat + 4*(i.toNat+j) := by
+  have start := (Laser.Entry.address base x len extent (by omega)).1
+  have limit := len.isLt
+  dsimp only
+  rw [start, BitVec.toNat_add, BitVec.toNat_ofNat]
+  omega
+
+-- @ref LLP 0049.017.012.000#four-word-registers-at-the-cut
+-- Successful execution requires the full physical range. Its decision
+-- reduces to one natural-number test with no constraint on high bits.
+def SpanOK (i count len : Nat) : Prop :=
+  i + count ≤ len ∧ ∀ (base x : BitVec 64) (size : Word),
+    size.toNat = len → base.toNat + 4*len ≤ 2^64 → (x.setWidth 32).toNat = i →
+    ∀ j < count,
+      let ptr := base + (((x.setWidth 32).setWidth 64) <<< 2)
+      ptr.toNat + 4*count ≤ base.toNat + 4*len ∧
+      (x.setWidth 32 + BitVec.ofNat 32 j).toNat = i+j ∧
+      ptr.toNat + 4*j = base.toNat + 4*(i+j)
+
+theorem span_iff {i count len : Nat} : SpanOK i count len ↔ i + count ≤ len := by
+  refine ⟨And.left, fun fits => ⟨fits, ?_⟩⟩
+  intro base x size eq extent idx j lane
+  subst len i
+  exact addressSpan base x size count extent fits j lane
+
+instance (i count len : Nat) : Decidable (SpanOK i count len) :=
+  decidable_of_iff (i + count ≤ len) span_iff.symm
+
 abbrev Cells := Nat → Word
 inductive Event where
   | read (index : Nat) (v : Word)
@@ -27,6 +64,7 @@ def Answer.before (e : Event) (a : Answer) : Answer := {a with events := e :: a.
 
 inductive Trip where
   | again (i left : E) (values : List E)
+  | span (i : E) (count : Nat) (rest : Trip)
   | done (status result : E)
   | read (index : E) (rest : Trip)
   | write (index v : E) (rest : Trip)
@@ -45,6 +83,8 @@ def emptyInputs : Inputs := fun _ => 0
 def Trip.run (value : Eval) (len : Nat) (k : Next) (m : Cells) (s : Inputs)
     (n : Nat) : Trip → Option Answer
   | .again i left vs => k (value i s) (value left s) (vs.map (value · s)) m
+  | .span i count rest =>
+    if SpanOK (value i s).toNat count len then rest.run value len k m s n else none
   | .done status result => some ⟨value status s, value result s, m, []⟩
   | .test v y z =>
     if value v s = 0 then y.run value len k m s n else z.run value len k m s n
@@ -67,6 +107,7 @@ def norm (e : E) := e.erase.arrange E.order
 
 def Trip.normed : Trip → Trip
   | .again i left vs => .again (norm i) (norm left) (vs.map norm)
+  | .span i count t => .span (norm i) count t.normed
   | .done st v => .done (norm st) (norm v)
   | .test v y z => .test (norm v) y.normed z.normed
   | .less v k y z => .less (norm v) k y.normed z.normed
@@ -92,13 +133,13 @@ theorem wordValue (a : Inputs) (e : E) (s : Inputs) :
 def Trip.zeros : Trip → Bool
   | .done st _ => decide (st.erase = .lit 0)
   | .test _ y z | .less _ _ y z => y.zeros && z.zeros
-  | .read _ r | .write _ _ r => r.zeros
+  | .read _ r | .write _ _ r | .span _ _ r => r.zeros
   | .again .. => true
 
 def Trip.fullStatus : Trip → Prop
   | .done st _ => ∀ regs samples, st.wide regs samples = 0
   | .test _ y z | .less _ _ y z => y.fullStatus ∧ z.fullStatus
-  | .read _ r | .write _ _ r => r.fullStatus
+  | .read _ r | .write _ _ r | .span _ _ r => r.fullStatus
   | .again .. => True
 
 theorem Trip.status (t : Trip) (h : t.zeros) : t.fullStatus := by

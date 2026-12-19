@@ -677,10 +677,12 @@ fn labels_are_closed_and_jumps_cannot_continue() {
         ),
         "no normal result",
     );
-    refused(
-        &jump.replace("done:label", "lo:label"),
-        "invalid or duplicate",
-    );
+    for code in ["lo", "hi"] {
+        refused(
+            &jump.replace("done:label", &format!("{code}:label")),
+            "reserved for an Arm64 condition code",
+        );
+    }
     refused(
         &jump.replace("mov n,#0", "let done=mov n,#0"),
         "shadows label",

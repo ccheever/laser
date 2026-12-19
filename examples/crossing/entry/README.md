@@ -37,7 +37,9 @@ That path adds an explicit `iterate` header, scaled indexed
 word accesses, split sums and unsigned guards for grouped visits.
 [Counted selects](loops/README.md#schedule-loads-before-pure-choices)
 can also carry a conditional value through later arithmetic and
-ordered stores. The following acyclic rules apply without `iterate`.
+ordered stores. [Counted vector loops](loops/README.md#carry-vector-registers-through-the-loop)
+can carry four-word registers, use paired loads and prove index
+relationships on each return to the loop header. The following acyclic rules apply without `iterate`.
 
 The K source contains one public `@export_abi` function with
 `facets no_gc` and `certify no_alloc`. Use u32 locals, assignments,
@@ -56,7 +58,7 @@ with wN naming the low word. The accepted operations are
 | `mov xD, #k` or `mov wD, #k` | Unsigned 16-bit literal |
 | `mov xD, xA` or `mov wD, wA` | Data copy |
 | `add` or `sub` with two X or two W registers and `#k` | Unsigned 12-bit immediate |
-| `add`, `eor`, `orr` or `and` with three X or three W registers | Arithmetic or bitwise data |
+| `add`, `sub`, `eor`, `orr` or `and` with three X or three W registers | Arithmetic or bitwise data |
 | `ldr wD, [xA]` and `str wD, [xA]` | First word of an authorized view, or the final output store |
 | `cmp wA,wB` or `cmp wA,#k` | Save equality of low words, with an unshifted unsigned 12-bit immediate for `#k` |
 | `csel wD,wA,wB,eq` or `ne` | Select the first source if the saved condition holds, otherwise the second |

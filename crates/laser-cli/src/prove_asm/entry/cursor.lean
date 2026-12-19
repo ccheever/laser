@@ -116,8 +116,11 @@ namespace Group
 -- Compare one complete source step to a prefix of the machine tree.
 -- A continuation can require more steps or a restored cut.
 abbrev Check := Frame → Nat → Trip → Bool
+-- @ref LLP 0049.017.012.000#four-word-registers-at-the-cut
+-- Fold the proved source counter once at each step. Copying a chain
+-- of increments into every term needlessly charges quadratic space.
 def Frame.next (f : Frame) (b : Nat) (vs : List E) : Frame :=
-  ⟨.calc .plus f.index (.lit 1), .calc .minus f.left (.lit 1), vs.map (plug f b)⟩
+  ⟨Sums.simplify (.calc .plus f.index (.lit 1)), .calc .minus f.left (.lit 1), vs.map (plug f b)⟩
 
 def one (f : Frame) (b : Nat) (go : Check) : Trip → Nat → Trip → Bool
   | .again i l vs, j, t =>
@@ -161,7 +164,7 @@ theorem one_ok (f : Frame) (b : Nat) (go : Check)
     simp only [one, Bool.and_eq_true, decide_eq_true_eq] at ok
     rw [Trip.run, ok.1.1, ok.1.2]
     exact ih vs j t m s ok.2 fresh fixed
-  | done | less => cases t <;> exact nomatch ok
+  | done | less | span => cases t <;> exact nomatch ok
   | test x p r ph rh =>
     cases t <;> simp only [one, Bool.and_eq_true, Bool.false_eq_true] at ok
     rw [Trip.run, Trip.run, match_value ok.1.1]
