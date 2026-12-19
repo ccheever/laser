@@ -46,7 +46,18 @@ fn first(index: &PureExpr) -> Result<()> {
     Ok(())
 }
 
-fn stmts(body: &[IrStmt], left: &mut usize) -> Result<String> {
+fn access(index: &PureExpr, iv: Option<u32>) -> Result<u32> {
+    match iv {
+        None => {
+            first(index)?;
+            Ok(0)
+        }
+        Some(i) if matches!(index,PureExpr::Local(id,U32,_) if id.0==i) => Ok(i),
+        _ => Err("iterate needs the loop variable as its index".into()),
+    }
+}
+
+fn stmts(body: &[IrStmt], left: &mut usize, iv: Option<u32>) -> Result<String> {
     let mut out = Vec::with_capacity(body.len());
     for stmt in body {
         *left = left
@@ -59,8 +70,7 @@ fn stmts(body: &[IrStmt], left: &mut usize) -> Result<String> {
             IrStmt::SliceLoad {
                 dst, slice, index, ..
             } => {
-                first(index)?;
-                format!(".load {} {} 0", dst.0, slice.0)
+                format!(".load {} {} {}", dst.0, slice.0, access(index, iv)?)
             }
             IrStmt::SliceStore {
                 slice,
@@ -68,8 +78,7 @@ fn stmts(body: &[IrStmt], left: &mut usize) -> Result<String> {
                 value,
                 ..
             } => {
-                first(index)?;
-                format!(".store {} 0 {}", slice.0, term(value)?)
+                format!(".store {} {} {}", slice.0, access(index, iv)?, term(value)?)
             }
             IrStmt::Return { value: Some(v), .. } => format!(".finish {}", term(v)?),
             IrStmt::If {
@@ -96,14 +105,111 @@ fn stmts(body: &[IrStmt], left: &mut usize) -> Result<String> {
                 format!(
                     ".branch {} {} {}",
                     term(lhs)?,
-                    stmts(y, left)?,
-                    stmts(n, left)?
+                    stmts(y, left, iv)?,
+                    stmts(n, left, iv)?
                 )
             }
             _ => return Err("statement outside public entry subset".into()),
         });
     }
     Ok(format!("[{}]", out.join(", ")))
+}
+
+// @ref LLP 0049.017.012.000#a-cut-in-the-instruction-graph
+// Each source branch repeats its entire continuation in sourceTrip.
+// Charge it on both arms without actually expanding any shared tail.
+fn expanded(body: &[IrStmt], mut suffix: usize) -> Result<usize> {
+    for s in body.iter().rev() {
+        if let IrStmt::If {
+            then_body,
+            else_body,
+            ..
+        } = s
+        {
+            suffix = expanded(then_body, suffix)? + expanded(else_body, suffix)?;
+        }
+        suffix += 1;
+        if suffix > 1024 {
+            return Err("iterate exceeds 1024 expanded K steps".into());
+        }
+    }
+    Ok(suffix)
+}
+
+// Bind only names that exist before the range. Temporary and shadow
+// names never become physical bindings through the proof interface.
+fn range(
+    f: &laser_ir::IrFunction,
+    cut: &laser_pilot::region::entry::Iteration,
+    args: &[String],
+    roots: &[usize],
+    output: usize,
+) -> Result<String> {
+    let [
+        setup @ ..,
+        IrStmt::ForCounted {
+            iv,
+            start,
+            end: PureExpr::SliceLen { slice, .. },
+            invariants,
+            body,
+            ..
+        },
+        IrStmt::Return {
+            value: Some(result),
+            ..
+        },
+    ] = f.body.as_slice()
+    else {
+        return Err("iterate requires one full counted view range and scalar return".into());
+    };
+    if first(start).is_err() || !invariants.is_empty() || roots.len() != 1 {
+        return Err("iterate requires a single view from zero, without extra invariants".into());
+    }
+    for r in [cut.index, cut.remaining]
+        .into_iter()
+        .chain(cut.carries.iter().map(|c| c.1))
+    {
+        if roots.contains(&r) || r == output {
+            return Err(format!("iterate w{r} overlaps a live view or output"));
+        }
+    }
+    expanded(setup, expanded(body, 1)?)?;
+    let mut visible = f.params.clone();
+    for statement in setup {
+        match statement {
+            IrStmt::Let { dst, .. } => visible.push(*dst),
+            IrStmt::Assign { .. } => (),
+            _ => return Err("iterate requires a scalar preheader".into()),
+        }
+    }
+    let mut map = Vec::new();
+    for (name, reg) in &cut.carries {
+        let ids = visible
+            .iter()
+            .filter(|id| {
+                let l = &f.locals[id.0 as usize];
+                !l.is_temp && l.name == *name && l.ty == U32
+            })
+            .collect::<Vec<_>>();
+        let [id] = ids.as_slice() else {
+            return Err(format!("iterate needs one visible u32 named {name}"));
+        };
+        map.push((id.0, *reg));
+    }
+    let mut left = 254;
+    Ok(format!(
+        "def params : List Param := [{}]\ndef program : RangeCode := ⟨{}, {}, {}, {}, {}⟩\ndef cut : Cut := ⟨{}, {}, {}, {map:?}⟩\n",
+        args.join(", "),
+        stmts(setup, &mut left, None)?,
+        iv.0,
+        slice.0,
+        stmts(body, &mut left, Some(iv.0))?,
+        term(result)?,
+        cut.pc,
+        cut.index,
+        cut.remaining
+    ))
 }
 
 pub(super) fn program(v: &BoundModule<'_>, entry: &Entry) -> Result<String> {
@@ -146,6 +252,7 @@ pub(super) fn program(v: &BoundModule<'_>, entry: &Entry) -> Result<String> {
         return Err("entry requires all portable check sites and cutpoints approved".into());
     }
     let mut slots = 1;
+    let mut roots = Vec::new();
     let mut args = Vec::new();
     for &id in &f.params {
         let p = &f.locals[id.0 as usize];
@@ -174,6 +281,7 @@ pub(super) fn program(v: &BoundModule<'_>, entry: &Entry) -> Result<String> {
                 if p.mode==ParamMode::In && let Some((line,reg))=entry.stores.iter().find(|(_,reg)|*reg==slots-1) {
                     return Err(format!("machine line {line}: store through x{reg} cannot write immutable parameter {}",p.name));
                 }
+                roots.push(slots-1);
                 slots += 2;
                 format!(".view {} {}", id.0, p.mode == ParamMode::InOut)
             }
@@ -183,7 +291,10 @@ pub(super) fn program(v: &BoundModule<'_>, entry: &Entry) -> Result<String> {
     if slots > 8 {
         return Err("entry ABI exceeds x0..x7 with output".into());
     }
-    let body = stmts(&f.body, &mut 256)?;
+    if let Some(cut) = &entry.iteration {
+        return range(f, cut, &args, &roots, slots - 1);
+    }
+    let body = stmts(&f.body, &mut 256, None)?;
     Ok(format!(
         "def params : List Param := [{}]\ndef program : List Stmt := {body}\n",
         args.join(", ")
@@ -210,6 +321,6 @@ pub(super) fn scalar(m: &laser_ir::IrModule, name: &str) -> Result<String> {
     Ok(format!(
         "def params : List Param := [.scalar {}]\ndef program : List Stmt := {}\n",
         id.0,
-        stmts(&f.body, &mut 256)?
+        stmts(&f.body, &mut 256, None)?
     ))
 }

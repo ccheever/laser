@@ -1,0 +1,24 @@
+machine arm64 integrate abi align 32:
+	clobber x0,x1,x7,x8,x9,x10
+	iterate visit index w7 remaining w1 carry pos=w9,speed=w8
+	inline fn fetch(src:x,at:w,out dst:w):
+		ldr dst,[src,at,uxtw #2]
+	inline fn put(stores dst:x,at:w,val:w):
+		str val,[dst,at,uxtw #2]
+	entry:
+		mov w9,#0
+		mov w8,#0
+		mov w7,#0
+		b visit
+	next:
+		fetch(src: x0,at: w7,out dst: w10)
+		sub w1,w1,#1
+		add w8,w10,w8
+		add w9,w8,w9
+		put(stores dst: x0,at: w7,val: w9)
+		add w7,w7,#1
+	visit:
+		cbnz w1,next
+		str w9,[x2]
+		mov w0,#0
+		ret

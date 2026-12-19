@@ -868,3 +868,110 @@ fn operand_order_at_the_path_limit() {
     let err = select(&t, &wrong, "bad", &[], false);
     assert_disagreement(&err);
 }
+
+// @ref LLP 0049.017.012.000#trial — distinguish graph, frame and kernel
+// refusals. A timeout must never count as evidence.
+#[test]
+fn counted_selection() {
+    if !ready() {
+        return;
+    }
+    let t = Trial::new("counted-entry");
+    let direct = include_str!("loops/integrate.lsrm");
+    let helper = include_str!("loops/rotated.lsrm");
+    t.write("deposit.lsrk", include_str!("loops/integrate.lsrk"));
+    for (variant, dest) in [(direct, "direct"), (helper, "helper")] {
+        assert!(select(&t, variant, dest, &[], true).contains("counted-u32-trace"));
+    }
+    select(
+        &t,
+        include_str!("loops/extracted.lsrm"),
+        "extracted",
+        &[],
+        true,
+    );
+    for file in ["selection.lean", "lib.a"] {
+        assert_eq!(
+            fs::read(t.0.join("direct").join(file)).unwrap(),
+            fs::read(t.0.join("extracted").join(file)).unwrap()
+        );
+    }
+    let wrong = |src: &str, a: &str, b: &str, expected: &str| {
+        let changed = src.replacen(a, b, 1);
+        assert_ne!(src, changed);
+        let msg = select(&t, &changed, "refused", &[], false);
+        assert!(msg.contains(expected), "{a} -> {b}: {msg}");
+    };
+    let refused = "validate = some true\nis false";
+    for (a, b, why) in [
+        ("index w3", "index w1", "overlap"),
+        ("pos=w5", "speed=w5", "repeated"),
+        ("speed=w4", "lost=w4", "visible"),
+        ("uxtw #2", "uxtw #1", "uxtw #2"),
+        ("[x0,w3", "[x0,x3", "W register"),
+        ("speed=w4", "speed=w2", "overlaps"),
+        ("sub w1,w1,#1", "sub w1,w1,#0", refused),
+        ("add w3,w3,#1", "add w3,w3,#2", refused),
+        ("cbz w1", "cbnz w1", refused),
+        ("b visit", "mov w0,#0\n\t\tb visit", refused),
+        ("ldr w6,[x0,w3", "ldr w6,[x0,w1", refused),
+        ("str w5,[x0,w3,uxtw #2]", "mov w6,w5", refused),
+        ("mov w3,#0", "mov w3,#1", refused),
+    ] {
+        wrong(direct, a, b, why)
+    }
+    wrong(
+        direct,
+        "ldr w6",
+        "again:\n\t\tcbz w5,visit2\n\t\tb again\n\tvisit2:\n\t\tldr w6",
+        "cycle",
+    );
+    wrong(helper, "at: w7", "at: w1", refused);
+    wrong(helper, "out dst: w10", "out dst: w8", refused);
+    wrong(helper, "out dst: w10", "out dst: w0", "overlapping");
+    wrong(helper, "add w8,w10,w8", "add w8,w10,w6", refused);
+    wrong(helper, "ldr dst", "sub at,at,#1\n\t\tldr dst", "undeclared");
+    wrong(direct, "iterate visit", "iterate absent", "label");
+    wrong(
+        direct,
+        "remaining w1",
+        "remaining w16",
+        "unsupported register",
+    );
+    wrong(direct, "ret", "ret\n\ttrailing:", "trailing");
+    let score = include_str!("loops/score.lsrm");
+    let large = include_str!("loops/score.lsrk").replace(
+        "\t\tif item!=0: total=total+%(item^i)",
+        &"\t\tif item!=0: total=total+%(item^i)\n".repeat(10),
+    );
+    t.write("deposit.lsrk", &large);
+    assert!(select(&t, score, "refused", &[], false).contains("1024 expanded K steps"));
+    t.write("deposit.lsrk", include_str!("loops/score.lsrk"));
+    select(&t, score, "score", &[], true);
+    wrong(
+        score,
+        "cbz w6",
+        "str w6,[x0,w4,uxtw #2]\n\t\tcbz w6",
+        "immutable",
+    );
+    wrong(score, "cbz w6", "cbnz w6", refused);
+    let reload = include_str!("loops/reload.lsrm");
+    t.write("deposit.lsrk", include_str!("loops/reload.lsrk"));
+    select(&t, reload, "reload", &[], true);
+    let store = "str w3,[x0,w3,uxtw #2]";
+    let read = "ldr w6,[x0,w3,uxtw #2]";
+    wrong(
+        reload,
+        &format!("{store}\n\t\t{read}"),
+        &format!("{read}\n\t\t{store}"),
+        refused,
+    );
+    // Same final cells and result on every input, even though the first
+    // store disappeared. The replacement uses i rather than the reload.
+    wrong(
+        &reload.replace("add w4,w4,w6", "add w4,w4,w3"),
+        store,
+        "",
+        refused,
+    );
+}

@@ -1,0 +1,32 @@
+def source := counted params program cut
+def actual := (decodeAll words).bind (cycleFor params program.root cut clobbers)
+def lengthSlot := (viewFor params program.root).map (fun v => v.base+1)
+
+def validate : Option Bool := do
+  return follows (← source) (← actual) (← lengthSlot)
+
+theorem checked : decodeAll words = some authored ∧ validate = some true := by
+  constructor <;> decide +kernel
+
+def sourceRun (r : Wide) (m : Cells) : Option Answer := do
+  (← source).run (← lengthSlot) (low r) m
+def machineRun (r : Wide) (high : Nat → Inputs) (m : Cells) : Option Answer := do
+  (← actual).run (← lengthSlot) r high m
+
+theorem equivalent (r : Wide) (high : Nat → Inputs) (m : Cells) :
+    decodeAll words = some authored ∧
+    (∃ c, actual = some c ∧ c.enter.fullStatus ∧ c.header.fullStatus) ∧
+    Together (low r (lengthSlot.getD 0)).toNat (sourceRun r m) (machineRun r high m) := by
+  obtain ⟨decoded, valid⟩ := checked
+  unfold validate at valid
+  simp only [Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq] at valid
+  obtain ⟨p,hp,c,hc,l,hl,ok⟩ := valid
+  obtain ⟨enter, header, runs⟩ := allLengths p c l ok r high m
+  refine ⟨decoded, ⟨c,hc,enter,header⟩, ?_⟩
+  unfold sourceRun machineRun
+  rw [hp, hc, hl]
+  exact runs
+
+#print axioms projection
+#print axioms equivalent
+end Laser.Entry

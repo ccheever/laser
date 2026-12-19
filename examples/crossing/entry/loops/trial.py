@@ -1,0 +1,130 @@
+"""LLP 0049.017.012.002. Development replay for the two selected entries."""
+import json
+import os
+from pathlib import Path
+import subprocess as sp
+import tempfile
+from time import perf_counter
+
+from blake3 import blake3
+
+here = Path(__file__).resolve().parent
+root = here.parents[3]
+os.chdir(root)
+target = Path(os.environ.get("CARGO_TARGET_DIR", "target")).resolve() / "debug"
+compiler = os.environ.get("LASER_ENTRY_COMPILER", str(target / "laser"))
+out = Path(tempfile.mkdtemp(prefix="entry-loops."))
+os.environ["OUT_DIR"] = str(out)
+os.environ["ELAN_TOOLCHAIN"] = (root / "lean/LaserCheck/lean-toolchain").read_text().strip()
+print(out, flush=True)
+entries = {
+    "direct": ("integrate", "integrate", "top_"),
+    "rotated": ("integrate", "rotated", "laser_"),
+    "score": ("score", "score", "laser_"),
+    "reload": ("reload", "reload", "laser_"),
+}
+image = out / "client"
+
+
+def digest(path):
+    return blake3(path.read_bytes()).hexdigest()
+
+
+def select(name, linked=False, wrong=False):
+    source, machine, prefix = entries[name]
+    if wrong:
+        machine = "integrate"
+    dest = out / (("wrong-" if wrong else "linked-" if linked else "") + name)
+    k = here / (source + ".lsrk")
+    code = here / (machine + ".lsrm")
+    args = [compiler, "build", k, "--release", "--prove-asm", "--machine-entry",
+            code, "--symbol-prefix", prefix, "--emit-abi", dest, "--static-lib",
+            dest / "lib.a", "--json"]
+    if linked:
+        args.extend(["--require-linked-entries", image])
+    start = perf_counter()
+    result = sp.run(args, capture_output=True, text=True, timeout=90)
+    if wrong:
+        assert result.returncode and "differs at word" in result.stderr and not dest.exists()
+        return
+    if result.returncode:
+        raise ValueError(result.stderr)
+    row = json.loads(result.stdout)
+    assert row == json.loads((dest / "selection.json").read_text())
+    assert row["symbol"] == "_" + prefix + source
+    assert row["function"] == source + "." + source
+    assert row["model"] == "counted-u32-trace" and row["runtime_binding_verified"] is False
+    for key, item in [("source", k), ("machine", code), ("proof", dest / "selection.lean"),
+                      ("archive", dest / "lib.a")]:
+        assert row[key + "_blake3"] == digest(item)
+    if linked:
+        link = row["linked"]
+        assert link["image_blake3"] == digest(image)
+        pos = link["file_offset"]
+        data = b"".join(n.to_bytes(4, "little") for n in row["words"])
+        assert image.read_bytes()[pos:pos+len(data)] == data
+        assert dict(row, linked=None) == before[name]
+    print(name, "linked" if linked else "archive", len(row["words"]), round(perf_counter()-start, 3), flush=True)
+    return row
+
+
+def pair(writer):
+    # Both source instances are taken from fresh, individually replayed
+    # packages. Refuse any disagreement in shared code or selected image.
+    common = None
+    bodies = []
+    for name, namespace in [(writer, "Writer"), ("score", "Reader")]:
+        dest = out / ("linked-" + name)
+        path = dest / "selection.lean"
+        row = after[name]
+        assert digest(path) == row["proof_blake3"]
+        assert row["linked"]["image_blake3"] == digest(image)
+        head, marker, body = path.read_text().partition("def params :")
+        assert marker and (common is None or common == head)
+        common = head
+        body, marker2, _ = body.partition("#print axioms projection")
+        assert marker2 and f'def words : List Nat := {row["words"]}\n' in body
+        bodies.append(f"namespace {namespace}\n{marker}{body}end {namespace}\n")
+    return common + "".join(bodies) + (here / "handoff.lean.in").read_text()
+
+
+def replay(name, text, refusal=None):
+    (out / (name + ".lean")).write_text(text)
+    start = perf_counter()
+    p = sp.run(["lean", "-j2", "-M", "2048", "-DwarningAsError=true", "--stdin"],
+               input=text, text=True, capture_output=True, timeout=45)
+    if refusal:
+        assert p.returncode and all(msg in p.stdout for msg in refusal), p.stdout[:800]
+    else:
+        assert p.returncode == 0 and p.stdout.strip() == (
+            "'Laser.Entry.composed' depends on axioms: [propext, Classical.choice, Quot.sound]"
+        ), p.stdout[:1000]
+    print(name, round(perf_counter()-start, 3), flush=True)
+
+
+if not __debug__:
+    raise ValueError("run Python with assertions enabled")
+before = {name: select(name) for name in entries}
+sp.run(["rustc", "--edition", "2024", "-C", "target-cpu=native", "-O",
+        here / "client.rs", "-L", f"dependency={target}/deps",
+        "--extern", f"laser_ir={target}/liblaser_ir.rlib",
+        "--extern", f"laser_pilot={target}/liblaser_pilot.rlib",
+        *[f"-Clink-arg={out / name / 'lib.a'}" for name in entries], "-o", image], check=True)
+after = {name: select(name, True) for name in entries}
+select("rotated", True, True)
+replay("direct-chain", pair("direct"))
+text = pair("rotated")
+replay("composed", text)
+for old, new in [(".post", ".stale"), (".post", ".editedAgain"),
+                 (".original", ".exhausted"), (".forwarded", ".literal")]:
+    expected = "def plan : Wiring := ⟨.post, .original, .forwarded⟩"
+    replay(new[1:], text.replace(expected, expected.replace(old, new), 1),
+           ["plan.legal = true\nis false", "probe plan = some 6\nis false"])
+assert before["direct"]["words"][4] == 0xb8635806
+assert before["direct"]["words"][7] == 0xb8235805
+# Test the decoding decision itself independently of the machine parser.
+proof = (out / "direct/selection.lean").read_text()
+for word in (0xb8615806, 0xb8634806, 0xb8637806):
+    replay(hex(word), proof.replace(str(0xb8635806), str(word), 1), ["decodeAll words = some authored\nis false"])
+with (out / "measurements.csv").open("w") as f:
+    sp.run([image], stdout=f, check=True)

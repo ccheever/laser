@@ -1,0 +1,103 @@
+-- @ref LLP 0049.017.012.000#width-and-reachability
+-- A single view. Alignment and an allocation of 4*len bytes starting at
+-- base are caller obligations. No high index bit participates in UXTW.
+theorem address (base x : BitVec 64) (len : Word)
+    (extent : base.toNat + 4 * len.toNat ≤ 2^64)
+    (live : (x.setWidth 32).toNat < len.toNat) :
+    let i := (x.setWidth 32).toNat
+    (base + (((x.setWidth 32).setWidth 64) <<< 2)).toNat = base.toNat + 4*i ∧
+      base.toNat + 4*i + 4 ≤ base.toNat + 4*len.toNat := by
+  have bound := len.isLt
+  simp only [BitVec.toNat_add, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq,
+    BitVec.toNat_setWidth] at *
+  omega
+
+abbrev Cells := Nat → Word
+inductive Event where
+  | read (index : Nat) (v : Word)
+  | write (index : Nat) (v : Word)
+
+structure Answer where
+  status : Word
+  result : Word
+  cells : Cells
+  events : List Event
+
+def Answer.before (e : Event) (a : Answer) : Answer := {a with events := e :: a.events}
+
+inductive Trip where
+  | again (i left : E) (values : List E)
+  | done (status result : E)
+  | read (index : E) (rest : Trip)
+  | write (index v : E) (rest : Trip)
+  | test (v : E) (yes no : Trip)
+  deriving DecidableEq
+
+abbrev Next := Word → Word → List Word → Cells → Option Answer
+abbrev Eval := E → Inputs → Word
+def wordsAt (args : Inputs) : Eval := fun v s => v.eval args s
+def machineAt (regs : Wide) : Eval := fun v s => (v.wide regs s).setWidth 32
+def emptyInputs : Inputs := fun _ => 0
+
+-- Both observations use the current memory. A sample is bound only by
+-- the corresponding executed read, even after an earlier store.
+def Trip.run (value : Eval) (len : Nat) (k : Next) (m : Cells) (s : Inputs)
+    (n : Nat) : Trip → Option Answer
+  | .again i left vs => k (value i s) (value left s) (vs.map (value · s)) m
+  | .done status result => some ⟨value status s, value result s, m, []⟩
+  | .test v y z =>
+    if value v s = 0 then y.run value len k m s n else z.run value len k m s n
+  | .read idx rest =>
+    let i := (value idx s).toNat
+    if i < len then
+      (rest.run value len k m (fun j => if j = n then m i else s j) (n+1)).map
+        (Answer.before (.read i (m i)))
+    else none
+  | .write idx v rest =>
+    let i := (value idx s).toNat
+    if i < len then
+      (rest.run value len k (fun j => if j = i then value v s else m j) s n).map
+        (Answer.before (.write i (value v s)))
+    else none
+
+def norm (e : E) := e.erase.arrange E.order
+
+def Trip.normed : Trip → Trip
+  | .again i left vs => .again (norm i) (norm left) (vs.map norm)
+  | .done st v => .done (norm st) (norm v)
+  | .test v y z => .test (norm v) y.normed z.normed
+  | .read i r => .read (norm i) r.normed
+  | .write i v r => .write (norm i) (norm v) r.normed
+
+theorem Trip.transport (t : Trip) (value : Eval) (args : Inputs)
+    (same : ∀ e s, value e s = wordsAt args (norm e) s)
+    (len : Nat) (k : Next) (m : Cells) (s : Inputs) (n : Nat) :
+    t.run value len k m s n = t.normed.run (wordsAt args) len k m s n := by
+  induction t generalizing m s n <;>
+    simp_all only [run, normed, List.map_map, Function.comp_def]
+
+theorem machineValue (r : Wide) (e : E) (s : Inputs) :
+    machineAt r e s = wordsAt (low r) (norm e) s := by
+  simp only [machineAt, wordsAt, norm, E.arrange_eval, E.narrow]
+
+theorem wordValue (a : Inputs) (e : E) (s : Inputs) :
+    wordsAt a e s = wordsAt a (norm e) s := by
+  simp only [wordsAt, norm, E.arrange_eval]
+  induction e <;> simp_all only [E.erase, E.eval]
+
+def Trip.zeros : Trip → Bool
+  | .done st _ => decide (st.erase = .lit 0)
+  | .test _ y z => y.zeros && z.zeros
+  | .read _ r | .write _ _ r => r.zeros
+  | .again .. => true
+
+def Trip.fullStatus : Trip → Prop
+  | .done st _ => ∀ regs samples, st.wide regs samples = 0
+  | .test _ y z => y.fullStatus ∧ z.fullStatus
+  | .read _ r | .write _ _ r => r.fullStatus
+  | .again .. => True
+
+theorem Trip.status (t : Trip) (h : t.zeros) : t.fullStatus := by
+  induction t <;> simp_all only [zeros, fullStatus, decide_eq_true_eq, Bool.and_eq_true]
+  · exact E.fullZero _ h
+  · exact ⟨trivial, trivial⟩

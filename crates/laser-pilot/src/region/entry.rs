@@ -3,7 +3,11 @@
 use super::isa::{Layout, Logic, Mode, Op, Test, Width};
 use super::{Labels, Result, identifier, isa, register};
 
+mod iterate;
+pub use iterate::Iteration;
+
 pub struct Entry {
+    pub iteration: Option<Iteration>,
     pub name: String,
     pub align: u32,
     pub clobber: Vec<usize>,
@@ -119,6 +123,7 @@ pub use place::Placement;
 pub mod inspect;
 
 struct Body<'a> {
+    iteration: Option<Iteration>,
     name: &'a str,
     align: u32,
     declared: &'a str,
@@ -167,6 +172,11 @@ impl<'a> Body<'a> {
             .and_then(|(_, s)| s.trim_start().strip_prefix("clobber "))
             .ok_or("expected clobber xN, ...")?;
         let mut lines = lines.peekable();
+        let iteration = if inspect {
+            None
+        } else {
+            lines.next_if(|(_, s)| s.trim_start().starts_with("iterate "))
+        };
         let mut placements = Vec::new();
         while let Some((line, text)) = lines.next_if(|(_, s)| s.trim_start().starts_with("place "))
         {
@@ -266,7 +276,13 @@ impl<'a> Body<'a> {
                 .checked_sub(row.text.len() + 1)
                 .ok_or("resolved entry exceeds 256 KiB")?;
         }
+        let iteration = iteration
+            .map(|(line, s)| {
+                Iteration::parse(s, &labels).map_err(|e| format!("machine line {line}: {e}"))
+            })
+            .transpose()?;
         Ok(Self {
+            iteration,
             name,
             align,
             declared,
@@ -296,15 +312,28 @@ impl Step {
 
 // Mirror the Lean walk. A completed suffix costs its full length on
 // every revisit. Only a return to the active path constitutes a cycle.
-fn check_paths(rows: &[expand::Line], graph: &[Step]) -> Result<()> {
+fn check_paths(rows: &[expand::Line], graph: &[Step], cut: Option<usize>) -> Result<()> {
     let mut seen = vec![false; graph.len()];
     let mut active = vec![false; graph.len()];
-    let mut pending = vec![(0, false)];
+    // @ref LLP 0049.017.012.000#width-and-reachability
+    // Walk the prefix first. The header is a second root only if the
+    // prefix actually reaches it. Keep all edges for result analysis.
+    let mut pending = Vec::new();
+    if let Some(pc) = cut {
+        if pc >= graph.len() {
+            return Err("iteration label past last instruction".into());
+        }
+        pending.push((pc, false));
+    }
+    pending.push((0, false));
     let mut budget = 1024usize;
     while let Some((pc, leaving)) = pending.pop() {
         if leaving {
             active[pc] = false;
             continue;
+        }
+        if cut == Some(pc) && !seen[pc] {
+            return Err(rows[pc].error("unreachable iteration header"));
         }
         if active[pc] {
             return Err(rows[pc].error("cycle in public entry"));
@@ -319,7 +348,11 @@ fn check_paths(rows: &[expand::Line], graph: &[Step]) -> Result<()> {
             if to >= graph.len() {
                 return Err(rows[pc].error("entry falls through or branches outside"));
             }
-            pending.push((to, false));
+            if cut == Some(to) {
+                seen[to] = true;
+            } else {
+                pending.push((to, false));
+            }
         }
     }
     if let Some(pc) = seen.iter().position(|&s| !s) {
@@ -371,13 +404,28 @@ impl Entry {
             if raw.calls.iter().any(|site| site.entering()) {
                 return Err(err("inline flags require entry inspection".into()));
             }
-            let (op, word, operands) = instruction(row, pc, labels).map_err(err)?;
-            // @ref LLP 0049.019.005#revision — public entries have only
-            // scalar typed operations. The sole synthetic word is a MOV
-            // register whose source is Rm and destination is Rd.
-            let (reads, writes) = match op {
-                Some(op) => super::flow::effects(op, 0),
-                None => (1 << (word >> 16 & 31), 1 << (word & 31)),
+            let indexed = if body.iteration.is_some() {
+                iterate::indexed(row).map_err(err)?
+            } else {
+                None
+            };
+            let (op, word, operands, reads, writes, store) = if let Some(i) = indexed {
+                (None, i.word, i.operands, i.reads, i.writes, i.store)
+            } else {
+                let (op, word, mut operands) = instruction(row, pc, labels).map_err(err)?;
+                if body.iteration.is_some() {
+                    operands = format!(".basic ({operands})");
+                }
+                let (reads, writes) = match op {
+                    Some(op) => super::flow::effects(op, 0),
+                    // A synthetic register MOV has Rm as source and Rd as destination.
+                    None => (1 << (word >> 16 & 31), 1 << (word & 31)),
+                };
+                let store = match op {
+                    Some(Op::Memory(m)) if !m.load => Some(m.base),
+                    _ => None,
+                };
+                (op, word, operands, reads, writes, store)
             };
             raw.direct.check(reads.into(), writes.into()).map_err(err)?;
             if !raw.calls.is_empty() {
@@ -389,10 +437,7 @@ impl Entry {
                     _ => None,
                 };
                 raw.check_exit(labels, branch, word)?;
-                let bases = match op {
-                    Some(Op::Memory(m)) if !m.load => 1 << m.base,
-                    _ => 0,
-                };
+                let bases = store.map_or(0, |a| 1 << a);
                 helpers
                     .step(
                         &raw.calls,
@@ -405,10 +450,8 @@ impl Entry {
                     )
                     .map_err(err)?;
             }
-            if let Some(Op::Memory(m)) = op
-                && !m.load
-            {
-                stores.push((line, m.base));
+            if let Some(base) = store {
+                stores.push((line, base));
             }
             authored.push(operands);
             words.push(word);
@@ -431,9 +474,10 @@ impl Entry {
             });
         }
         helpers.finish()?;
-        check_paths(rows, &graph)?;
+        check_paths(rows, &graph, body.iteration.as_ref().map(|it| it.pc))?;
         expand::check_results(rows, graph.iter().map(|s| (s.writes, s.successors())))?;
         Ok(Self {
+            iteration: body.iteration.clone(),
             name: name.to_string(),
             align: *align,
             clobber,

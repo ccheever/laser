@@ -1,0 +1,9 @@
+@export_abi
+pub fn score(cells:Slice[u32],bias:u32)->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	var total=bias
+	for i in 0..<cells.len:
+		let item=cells[i]
+		if item!=0: total=total+%(item^i)
+	return total

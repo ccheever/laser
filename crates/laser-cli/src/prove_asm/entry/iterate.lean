@@ -1,0 +1,141 @@
+-- @ref LLP 0049.017.012.000#a-cut-in-the-instruction-graph
+-- Only numerals and closed constructors cross the Rust/Lean boundary.
+structure Cut where
+  pc : Nat
+  index : Nat
+  remaining : Nat
+  carried : List (Nat × Nat)
+
+structure RangeCode where
+  setup : List Stmt
+  iv : Nat
+  root : Nat
+  body : List Stmt
+  result : Term
+
+structure View where
+  base : Nat
+  edit : Bool
+  out : Nat
+
+def viewFor (ps : List Param) (id : Nat) : Option View := do
+  let .addr a edit ← (start true 0 ps).lookup id | none
+  let [out] := (start false 0 ps).filterMap fun (r, v) =>
+    match v with | .out => some r | _ => none
+    | none
+  guard (ps.countP (fun p => match p with | .view .. => true | _ => false) = 1)
+  return ⟨a, edit, out⟩
+
+def arguments (ids : List Nat) : Env :=
+  ids.zipIdx.map fun (id,j) => (id, .data (.arg (2+j)))
+
+def setupLocals (env : Env) : List Stmt → Option Env
+  | [] => some env
+  | .bind id v :: tail => do setupLocals ((id,.data (← v.resolve env)) :: env) tail
+  | _ => none
+
+-- The IV and original view come from the checked range. No binding
+-- for the remaining machine count or the view length enters this env.
+def sourceTrip (p : RangeCode) (edit : Bool) (ids : List Nat)
+    (fuel : Nat) (env : Env) (n : Nat) (body : List Stmt) : Option Trip := do
+  let fuel+1 := fuel | none
+  let s :: tail := body | return .again advance consume (← ids.mapM (datum env))
+  match s with
+  | .finish _ => none
+  | .bind id v =>
+    guard (id ≠ p.iv)
+    sourceTrip p edit ids fuel ((id,.data (← v.resolve env)) :: env) n tail
+  | .load id root i =>
+    guard (root = p.root ∧ i = p.iv ∧ id ≠ p.iv)
+    let next := (id, Value.data (.sample n)) :: env
+    return .read (← datum env i) (← sourceTrip p edit ids fuel next (n+1) tail)
+  | .store root i v =>
+    guard (edit && root == p.root && i == p.iv)
+    return .write (← datum env i) (← v.resolve env) (← sourceTrip p edit ids fuel env n tail)
+  | .branch v yes no =>
+    return .test (← v.resolve env) (← sourceTrip p edit ids fuel env n (yes ++ tail))
+      (← sourceTrip p edit ids fuel env n (no ++ tail))
+
+def counted (ps : List Param) (p : RangeCode) (cut : Cut) : Option Counted := do
+  let view ← viewFor ps p.root
+  let ids := cut.carried.map Prod.fst
+  guard (List.Nodup (p.iv :: p.root :: ids))
+  let origin ← setupLocals (start true 0 ps) p.setup
+  let values := arguments ids
+  let body ← sourceTrip p view.edit ids 257 ((p.iv, .data (.arg 0)) :: values) 0 p.body
+  return ⟨← ids.mapM (datum origin), body, ← p.result.resolve values⟩
+
+inductive Code where
+  | basic (ins : Instr)
+  | indexed (load : Bool) (d base index : Nat)
+  deriving DecidableEq
+
+def decodeWord (pc w : Nat) : Option Code := do
+  if let some op := decode pc w then return .basic op
+  let d := w % 32
+  let a := w / 32 % 32
+  let b := w / 65536 % 32
+  guard (d < 16 ∧ a < 16 ∧ b < 16)
+  let fields := b * 65536 + a * 32 + d
+  if w = 0xb8605800 + fields then return .indexed true d a b
+  guard (w = 0xb8205800 + fields)
+  return .indexed false d a b
+
+def decodeAll (ws : List Nat) := ws.zipIdx.mapM fun (w, i) => decodeWord i w
+
+def explore (code : List Code) (writes : List Nat) (view : View) (cut : Cut)
+    (fuel pc : Nat) (first : Bool) (regs : Env) (n : Nat) (out : Option E) : Option Trip := do
+  if pc = cut.pc ∧ first = false then
+    guard out.isNone
+    let .addr a edit ← regs.lookup view.base | none
+    guard (a = view.base ∧ edit = view.edit)
+    let .out ← regs.lookup view.out | none
+    return .again (← datum regs cut.index) (← datum regs cut.remaining)
+      (← cut.carried.mapM fun (_,r) => datum regs r)
+  let fuel+1 := fuel | none
+  let op ← code[pc]?
+  let next := explore code writes view cut fuel (pc+1) false
+  let setReg := fun d v => do
+    guard (writes.contains d)
+    next ((d, .data v) :: regs) n out
+  let data := fun (word : Bool) d v => setReg d (if word then .clip v else v)
+  match op with
+  | .indexed load d a i =>
+    guard out.isNone
+    let .addr base edit ← regs.lookup a | none
+    guard (base = view.base)
+    let idx ← datum regs i
+    if load then
+      guard (writes.contains d)
+      return .read idx (← next ((d,.data (.sample n)) :: regs) (n+1) none)
+    guard edit
+    return .write idx (← datum regs d) (← next regs n none)
+  | .basic ins =>
+    match ins with
+    | .ret => return .done (← datum regs 0) (← out)
+    | .jump dst => explore code writes view cut fuel dst false regs n out
+    | .test r zero dst =>
+      guard out.isNone
+      let v ← datum regs r
+      let taken ← explore code writes view cut fuel dst false regs n out
+      let fall ← next regs n out
+      return if zero then .test v taken fall else .test v fall taken
+    | .imm _ d k => setReg d (.lit k)
+    | .copy word d a => data word d (← datum regs a)
+    | .offset word op d a k => data word d (.calc op (← datum regs a) (.lit k))
+    | .binary word op d a b => data word d (.calc op (← datum regs a) (← datum regs b))
+    | .mem load d a i =>
+      guard (out.isNone && !load && i == 0)
+      let .out ← regs.lookup a | none
+      next regs n (some (← datum regs d))
+
+def cycleFor (ps : List Param) (root : Nat) (cut : Cut) (writes : List Nat)
+    (code : List Code) : Option Cycle := do
+  let v ← viewFor ps root
+  guard (cut.pc > 0)
+  guard (List.Nodup (v.base :: v.out :: cut.index :: cut.remaining :: cut.carried.map Prod.snd))
+  let kept := [(v.base, Value.addr v.base v.edit), (v.out, .out),
+    (cut.index, .data (.arg 0)), (cut.remaining, .data (.arg 1))]
+  let walk := explore code writes v cut code.length
+  return ⟨← walk 0 true (start false 0 ps) 0 none,
+          ← walk cut.pc true (kept ++ arguments (cut.carried.map Prod.snd)) 0 none⟩

@@ -130,14 +130,29 @@ pub(super) fn build(
         .map(|bytes| linked(bytes, &entry.words, entry.align, &symbol))
         .transpose()?
         .unwrap_or_else(|| "null".into());
+    // @ref LLP 0049.017.012.000#width-and-reachability — the two
+    // replays share the width and ordering laws. Preserve the old bytes
+    // for acyclic procedures, including their exact selection identity.
+    let (model, kind, common, check) = if entry.iteration.is_some() {
+        ("counted-u32-trace", "Code", concat!(
+            include_str!("entry/order.lean"), "\n",
+            include_str!("entry/trip.lean"),
+            include_str!("entry/induct.lean"),
+            include_str!("entry/iterate.lean")
+        ), include_str!("entry/loopcheck.lean.in"))
+    } else {
+        ("ordered-u32-trace", "Instr", "", concat!(
+            include_str!("entry/order.lean"), "\n",
+            include_str!("entry/check.lean.in")
+        ))
+    };
     let proof = format!(
-        "{}\n{}def words : List Nat := {:?}\ndef clobbers : List Nat := {:?}\ndef authored : List Instr := [{}]\n{}",
+        "{}\n{common}{}def words : List Nat := {:?}\ndef clobbers : List Nat := {:?}\ndef authored : List {kind} := [{}]\n{check}",
         include_str!("entry/model.lean"),
         program,
         entry.words,
         entry.clobber,
-        entry.operands.join(", "),
-        include_str!("entry/check.lean.in")
+        entry.operands.join(", ")
     );
     let bindings = try_emit_module(
         m,
@@ -166,7 +181,7 @@ pub(super) fn build(
             r#""source_blake3":"{}","machine_blake3":"{}","ir_hash":"{}","interface_blake3":"{}","#,
             r#""witness_blake3":"{}","proof_blake3":"{}","object_blake3":"{}","archive_blake3":"{}","#,
             r#""alignment":{},"clobbers":{:?},"words":{:?},"approved_sites":{},"#,
-            r#""model":"ordered-u32-trace","linked":{},"runtime_binding_verified":false}}"#
+            r#""model":"{}","linked":{},"runtime_binding_verified":false}}"#
         ),
         jstr(&format!("{module}.{name}")),
         jstr(&symbol),
@@ -182,6 +197,7 @@ pub(super) fn build(
         entry.clobber,
         entry.words,
         v.mask().approved_sites,
+        model,
         link
     );
     write(&stage.out.join("selection.json"), &report)?;

@@ -1,0 +1,11 @@
+@export_abi
+pub fn integrate(edit cells:Slice[u32])->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	var speed:u32=0
+	var pos:u32=0
+	for i in 0..<cells.len:
+		speed=speed+%cells[i]
+		pos=pos+%speed
+		cells[i]=pos
+	return pos

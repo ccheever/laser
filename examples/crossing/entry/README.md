@@ -32,6 +32,10 @@ definition a running program uses.
 
 ## Writing a procedure
 
+For a full counted range see [selected loops](loops/README.md).
+That path adds an explicit `iterate` header and scaled indexed
+word accesses. The following acyclic rules apply without it.
+
 The K source contains one public `@export_abi` function with
 `facets no_gc` and `certify no_alloc`. Use u32 locals, assignments,
 zero tests, reads and writes of the guarded first word,

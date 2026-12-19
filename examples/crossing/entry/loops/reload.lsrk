@@ -1,0 +1,11 @@
+@export_abi
+pub fn reload(edit cells:Slice[u32])->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	var total:u32=0
+	for i in 0..<cells.len:
+		cells[i]=i
+		let seen=cells[i]
+		total=total+%seen
+		cells[i]=total
+	return total

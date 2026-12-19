@@ -1,0 +1,19 @@
+machine arm64 reload abi align 32:
+	clobber x0,x1,x3,x4,x6
+	iterate visit index w3 remaining w1 carry total=w4
+	entry:
+		mov w3,#0
+		mov w4,#0
+	visit:
+		cbz w1,done
+		str w3,[x0,w3,uxtw #2]
+		ldr w6,[x0,w3,uxtw #2]
+		add w4,w4,w6
+		str w4,[x0,w3,uxtw #2]
+		add w3,w3,#1
+		sub w1,w1,#1
+		b visit
+	done:
+		str w4,[x2]
+		mov w0,#0
+		ret
