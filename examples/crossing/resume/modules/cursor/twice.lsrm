@@ -1,5 +1,6 @@
 machine arm64 walk abi align 32:
 	clobber x0,x2,x9,x10,x11,x13,x14,nzcv
+	place pcs=Slot.pc
 	bind code=x0,len=w1,pcs=x2,cap=w3,widths=x4,size=w5,out=x6
 	bind left=w11,remain=w14,pc=w9,last=w10,width=w13
 	inline fn validate(left:w,width:w,reject:label):
@@ -27,7 +28,7 @@ machine arm64 walk abi align 32:
 			sub remain,len,pc
 			ldrb width,[widths,x13]
 			validate(left: remain,width: width,reject: bad)
-			str pc,[pcs],#4
+			str pc,[pcs],#(sizeof(Slot))
 			comptime if i==0:
 				advance(edit pc: pc,width: width,edit left: left,len: len,full: final,more: second)
 				b success

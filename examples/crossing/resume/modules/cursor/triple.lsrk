@@ -1,0 +1,4 @@
+record Slot size 12 align 4:
+	pc: u32 at 0
+	tag: u32 at 4
+	origin: u32 at 8

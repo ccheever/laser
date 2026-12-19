@@ -1,0 +1,3 @@
+record Slot size 8 align 4:
+	pc: u32 at 0
+	tag: u32 at 4

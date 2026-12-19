@@ -29,26 +29,51 @@ def dense : Field where
   fixed _ _ _ := rfl
   lane _ _ _ := by simp
 
--- One logical plane of PCs followed by one plane of protected tags.
--- No shuffle is executed at runtime.
-def interleave (d : View) (i : Nat) :=
-  if i < d.base ∨ d.base+2*d.len ≤ i then i
-  else if i < d.base+d.len then d.base+2*(i-d.base)
-  else d.base+2*(i-(d.base+d.len))+1
+-- @ref LLP 0050.001.008#bind-a-parameter-to-its-physical-field
+-- Convert a row-major matrix of a rows by b columns to its transpose.
+-- Logical PCs occupy the first row. Padding-free physical records are
+-- the columns. This is a change of coordinates, not an executed copy.
+def transpose (base a b i : Nat) :=
+  if i < base ∨ base+a*b ≤ i then i
+  else base + ((i-base)/b + a*((i-base)%b))
 
-def planes (d : View) (i : Nat) :=
-  if i < d.base ∨ d.base+2*d.len ≤ i then i
-  else d.base+(i-d.base)/2 + (if (i-d.base)%2 = 0 then 0 else d.len)
+theorem invert (base a b i : Nat) :
+    transpose base b a (transpose base a b i) = i := by
+  conv => lhs; arg 4; unfold transpose
+  by_cases out : i < base ∨ base+a*b ≤ i
+  · rw [ite_eq_left out, transpose, Nat.mul_comm b a, ite_eq_left out]
+  have pos : 0 < a*b := by omega
+  have pa : 0 < a := by cases a <;> simp_all
+  have pb : 0 < b := by cases b <;> simp_all
+  have col := Nat.mod_lt (i-base) pb
+  have row : (i-base)/b < a :=
+    Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm b a]; omega)
+  have small : (i-base)/b + a*((i-base)%b) < b*a := by
+    rw [Nat.mul_comm b a]
+    have bound := Nat.mul_le_mul_left a (Nat.succ_le_of_lt col)
+    rw [Nat.mul_succ] at bound
+    omega
+  rw [ite_eq_right out, transpose,
+      ite_eq_right (not_or_intro (Nat.not_lt_of_ge (Nat.le_add_right _ _))
+        (Nat.not_le_of_lt (Nat.add_lt_add_left small base))), Nat.add_sub_cancel_left,
+      Nat.add_mul_div_left _ _ pa, Nat.add_mul_mod_self_left,
+      Nat.div_eq_of_lt row, Nat.mod_eq_of_lt row, Nat.zero_add, Nat.mod_add_div]
+  omega
 
-def tagged : Field where
-  stride := 2
-  positive := by decide
-  place := interleave
-  index := planes
-  left d i := by unfold planes interleave; repeat' first | omega | split
-  right d i := by unfold planes interleave; repeat' first | omega | split
+def ofStride (s : Nat) (positive : 0 < s) : Field where
+  stride := s
+  positive := positive
+  place d := transpose d.base s d.len
+  index d := transpose d.base d.len s
+  left d := invert d.base s d.len
+  right d := invert d.base d.len s
   fixed d i h := ite_eq_left h
-  lane d n h := by unfold interleave; repeat' first | omega | split
+  lane d n h := by
+    have := Nat.le_mul_of_pos_left d.len positive
+    rw [transpose, ite_eq_right (by omega), Nat.add_sub_cancel_left, Nat.div_eq_of_lt h,
+      Nat.mod_eq_of_lt h, Nat.zero_add]
+
+def tagged := ofStride 2 (by decide)
 
 variable (f : Field) (d : View)
 def region : View := ⟨d.base,f.stride*d.len⟩

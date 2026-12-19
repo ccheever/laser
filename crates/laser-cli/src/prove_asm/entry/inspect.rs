@@ -86,13 +86,13 @@ pub(super) struct Checked<'a> {
 }
 
 fn inspect<'a>(
-    m: &laser_ir::IrModule,
+    m: &'a laser_ir::IrModule,
     source: &'a str,
     prefix: &str,
     image: Option<&[u8]>,
     refine: bool,
 ) -> Result<Checked<'a>> {
-    let plan = Plan::parse(source)?;
+    let plan = Plan::parse_in(source, Some(m))?;
     let symbol = format!("_{prefix}{}", plan.name());
     if !is_valid_symbol_prefix(&symbol) {
         return Err("invalid symbol".into());
@@ -303,6 +303,61 @@ fn certificate(
     Ok(Some(proof))
 }
 
+// @ref LLP 0050.001.008#bind-a-parameter-to-its-physical-field
+// Keep the full record identity even when two layouts and their machine
+// words have the same size. No proof or execution rights come from this.
+fn placements(plan: &Plan, json: bool) -> Result<String> {
+    let mut rows = vec![];
+    for p in plan.placements() {
+        let r = p.record;
+        let mut fields = vec![];
+        for f in &r.fields {
+            let laser_ir::Ty::Scalar(s) = f.ty else {
+                return Err("expected scalar field".into());
+            };
+            use laser_ir::ScalarTy::*;
+            let kind = match s {
+                U8 => "u8",
+                U32 => "u32",
+                U64 => "u64",
+                I32 => "i32",
+                I64 => "i64",
+                Bool => "bool",
+                F32 => "f32",
+                F64 => "f64",
+                Unit | Usize(_) => return Err("expected a fixed-width field".into()),
+            };
+            fields.push(if json {
+                format!(
+                    r#"{{"name":{},"type":{},"offset":{},"size":{},"align":{}}}"#,
+                    jstr(&f.name),
+                    jstr(kind),
+                    f.offset,
+                    f.size,
+                    f.align
+                )
+            } else {
+                format!("{} {kind} at {}", f.name, f.offset)
+            });
+        }
+        rows.push(if json {
+            format!(concat!(
+                r#"{{"parameter":{},"index":{},"root":{},"count":{},"edit":{},"record":{},"field":{},"#,
+                r#""size":{},"align":{},"fields":[{}]}}"#),
+                jstr(p.parameter),p.index,p.root,p.root+1,p.edit,jstr(&r.name),jstr(&p.field.name),
+                r.size,r.align,fields.join(","))
+        } else {
+            format!("Place {}={}.{} (x{},w{} records, size {} align {}, {}). Unproved placement.\n",
+                p.parameter,r.name,p.field.name,p.root,p.root+1,r.size,r.align,fields.join(", "))
+        });
+    }
+    Ok(if json && !rows.is_empty() {
+        format!(r#""placements":[{}],"#, rows.join(","))
+    } else {
+        rows.join("")
+    })
+}
+
 fn report(args: &[String], json: bool) -> Result<String> {
     let [file, body, options @ ..] = args else {
         return Err("expected program.lsrk procedure.lsrm".into());
@@ -425,6 +480,15 @@ fn report(args: &[String], json: bool) -> Result<String> {
         .iter()
         .map(|s| inspect(&m, s, prefix, bytes.as_deref(), false))
         .collect::<Result<Vec<_>>>()?;
+    if (proof || bits.is_some())
+        && std::iter::once(&main)
+            .chain(&peers)
+            .any(|e| !e.plan.placements().is_empty())
+    {
+        return Err(
+            "record placement requires a separate physical proof, use entry inspection".into(),
+        );
+    }
     let sources = companions.len();
     for p in &peers {
         if companions.contains(&p.plan.name()) {
@@ -590,13 +654,21 @@ fn report(args: &[String], json: bool) -> Result<String> {
         };
         listing.push(display);
     }
+    let placed = placements(&plan, json)?;
+    let pending = if placed.is_empty() {
+        ""
+    } else {
+        r#","physical_placement""#
+    };
     Ok(if json {
         format!(
             concat!(
-                r#"{{"mode":"entry_inspection","target":"arm64-apple-darwin","proved":false,"selectable":false,"runtime_binding_verified":false,"#,
-                r#""trusted":["llvm-mc","register_flow","input_ranges","label_layout"],"pending":["access_bounds","termination","equivalence"],"dispatch_conditional_blake3":{},"scalar_model_refinement":{},"#,
+                r#"{{{}"mode":"entry_inspection","target":"arm64-apple-darwin","proved":false,"selectable":false,"runtime_binding_verified":false,"#,
+                r#""trusted":["llvm-mc","register_flow","input_ranges","label_layout"],"pending":["access_bounds","termination","equivalence"{}],"dispatch_conditional_blake3":{},"scalar_model_refinement":{},"#,
                 r#""symbol":{},"alignment":{},"source_blake3":"{}","machine_blake3":"{}","clobbers":{:?},"written":{:?},"words":{:?},"linked":{},"rows":[{}]}}"#
             ),
+            placed,
+            pending,
             dispatch,
             details,
             jstr(&symbol),
@@ -611,7 +683,7 @@ fn report(args: &[String], json: bool) -> Result<String> {
         )
     } else {
         format!(
-            "{symbol}, {} words, inspection only. Unproved bounds, termination and equivalence.\nLinked {link}\nConditional dispatch proof {dispatch}\nScalar model refinement {details}\n{}",
+            "{placed}{symbol}, {} words, inspection only. Unproved bounds, termination and equivalence.\nLinked {link}\nConditional dispatch proof {dispatch}\nScalar model refinement {details}\n{}",
             words.len(),
             listing.join("\n")
         )

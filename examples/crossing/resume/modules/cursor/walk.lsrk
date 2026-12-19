@@ -18,3 +18,7 @@ pub fn walk(code: Slice[u8], edit pcs: Slice[u32], widths: Slice[u8]) -> u64:
 		pc=pc+%n
 	if pc==code.len: return saved
 	return 4294967296
+
+// @ref LLP 0050.001.008#bind-a-parameter-to-its-physical-field
+record Slot size 4 align 4:
+	pc: u32 at 0

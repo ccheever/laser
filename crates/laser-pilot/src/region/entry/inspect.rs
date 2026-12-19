@@ -13,6 +13,7 @@ pub use flow::check_source_abi;
 
 pub struct Plan<'a> {
     source: &'a str,
+    module: Option<&'a IrModule>,
     body: Body<'a>,
     rows: Vec<Row>,
     clobber: u128,
@@ -231,7 +232,11 @@ fn row(text: &str, line: usize, pc: usize, labels: &Labels) -> Result<Row> {
 
 impl<'a> Plan<'a> {
     pub fn parse(source: &'a str) -> Result<Self> {
-        let body = Body::parse(source, true)?;
+        Self::parse_in(source, None)
+    }
+
+    pub fn parse_in(source: &'a str, module: Option<&'a IrModule>) -> Result<Self> {
+        let body = Body::parse_in(source, true, module)?;
         let clobber = clobbers(body.declared)?;
         let rows = body
             .rows
@@ -253,10 +258,14 @@ impl<'a> Plan<'a> {
             .collect::<Result<_>>()?;
         Ok(Self {
             source,
+            module,
             body,
             rows,
             clobber,
         })
+    }
+    pub fn placements(&self) -> &[super::Placement<'a>] {
+        &self.body.placements
     }
     pub fn name(&self) -> &str {
         self.body.name
@@ -302,6 +311,10 @@ impl<'a> Plan<'a> {
         stage: &Path,
         symbolic: bool,
     ) -> Result<(Vec<u32>, Vec<Effects>)> {
+        if !self.placements().is_empty() && !self.module.is_some_and(|bound| std::ptr::eq(bound, m))
+        {
+            return Err("placed entry requires the same checked K module".into());
+        }
         let words = encode(stage, self)?;
         if words.len() != self.rows.len() {
             return Err("expected one word per instruction".into());
@@ -318,7 +331,7 @@ impl<'a> Plan<'a> {
                 ));
             }
         }
-        if let Ok(other) = Entry::parse(self.source)
+        if let Ok(other) = Entry::parse_in(self.source, self.module)
             && other.words != words
         {
             return Err("inspection and proof encoders disagree".into());

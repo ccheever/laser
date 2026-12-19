@@ -4,12 +4,12 @@
 mod k;
 mod record_slots;
 use k::{LaserMutSlice, LaserSlice};
-use record_slots::{Place, Tagged, scan};
+use record_slots::{Place, Tagged, Triple, scan, twice};
 
-// Same register ABI, exposed table and out-slot as the two private
+// Same register ABI, exposed table and out-slot as the private
 // entries. Keep this boundary in the measured path.
 #[inline(always)]
-unsafe extern "C" fn matched<T: Place>(
+unsafe extern "C" fn matched<T: Place, const PAIR: bool>(
     code: LaserSlice<u8>,
     slots: LaserMutSlice<T>,
     sizes: LaserSlice<u8>,
@@ -24,7 +24,11 @@ unsafe extern "C" fn matched<T: Place>(
         )
     };
     let answer = if widths.len() == 256 {
-        scan(src, rows, widths)
+        if PAIR {
+            twice(src, rows, widths)
+        } else {
+            scan(src, rows, widths)
+        }
     } else {
         1 << 32
     };
@@ -34,7 +38,7 @@ unsafe extern "C" fn matched<T: Place>(
 }
 
 macro_rules! entry {
-    ($name:ident, $slot:ty) => {
+    ($name:ident, $slot:ty,$pair:literal) => {
         #[unsafe(no_mangle)]
         unsafe extern "C" fn $name(
             code: LaserSlice<u8>,
@@ -42,10 +46,14 @@ macro_rules! entry {
             sizes: LaserSlice<u8>,
             out: *mut u64,
         ) -> u32 {
-            // SAFETY: these two private imports have the same preconditions.
-            unsafe { matched(code, slots, sizes, out) }
+            // SAFETY: these private imports have the same preconditions.
+            unsafe { matched::<$slot, $pair>(code, slots, sizes, out) }
         }
     };
 }
-entry!(dense_control, u32);
-entry!(tagged_control, Tagged);
+entry!(dense_control, u32, false);
+entry!(dense_pair, u32, true);
+entry!(tagged_control, Tagged, false);
+entry!(tagged_pair, Tagged, true);
+entry!(triple_control, Triple, false);
+entry!(triple_pair, Triple, true);

@@ -114,6 +114,8 @@ fn instruction(row: &str, pc: usize, labels: &Labels) -> Result<(Option<Op>, u32
 // @ref LLP 0049.019.003#revision — one physical layout for inspection
 // and proof. A proof request must still reject unsupported source.
 mod expand;
+mod place;
+pub use place::Placement;
 pub mod inspect;
 
 struct Body<'a> {
@@ -123,9 +125,18 @@ struct Body<'a> {
     rows: Vec<expand::Line<'a>>,
     labels: Labels,
     padding: Vec<usize>,
+    placements: Vec<Placement<'a>>,
 }
 impl<'a> Body<'a> {
     fn parse(src: &'a str, inspect: bool) -> Result<Self> {
+        Self::parse_in(src, inspect, None)
+    }
+
+    fn parse_in(
+        src: &'a str,
+        inspect: bool,
+        module: Option<&'a laser_ir::IrModule>,
+    ) -> Result<Self> {
         if src.len() > 262144 {
             return Err("entry source exceeds 256 KiB".into());
         }
@@ -153,12 +164,37 @@ impl<'a> Body<'a> {
             .next()
             .and_then(|(_, s)| s.trim_start().strip_prefix("clobber "))
             .ok_or("expected clobber xN, ...")?;
+        let mut lines = lines.peekable();
+        let mut placements = Vec::new();
+        while let Some((line, text)) = lines.next_if(|(_, s)| s.trim_start().starts_with("place "))
+        {
+            if placements.is_empty()
+                && let Some(m) = module
+            {
+                if m.has_errors() {
+                    return Err("record placement requires an error-free K module".into());
+                }
+                m.validate_record_slots()?;
+            }
+            let placement = Placement::bind(module, name, &text.trim_start()[6..])
+                .map_err(|e| format!("machine line {line}: {e}"))?;
+            if placements
+                .iter()
+                .any(|p: &Placement| p.index == placement.index)
+            {
+                return Err(format!(
+                    "machine line {line}: duplicate placement of {}",
+                    placement.parameter
+                ));
+            }
+            placements.push(placement);
+        }
         let mut labels = Labels::new();
         let mut rows = Vec::new();
         let mut padding = Vec::new();
         let max = if inspect { 4096 } else { 256 };
         let mut positions = Vec::new();
-        for mut raw in expand::prepare(lines, max)? {
+        for mut raw in expand::prepare(lines, max, &placements)? {
             expand::layout(&mut raw, &positions)?;
             positions.push(rows.len());
             let line = raw.line;
@@ -218,7 +254,7 @@ impl<'a> Body<'a> {
             {
                 return Err(format!("iteration shadows machine label {var}"));
             }
-            row.resolve(&labels)?;
+            row.resolve(&labels, &placements)?;
             remaining = remaining
                 .checked_sub(row.text.len() + 1)
                 .ok_or("resolved entry exceeds 256 KiB")?;
@@ -230,12 +266,16 @@ impl<'a> Body<'a> {
             rows,
             labels,
             padding,
+            placements,
         })
     }
 }
 
 impl Entry {
     pub fn parse(src: &str) -> Result<Self> {
+        Self::parse_in(src, None)
+    }
+    fn parse_in(src: &str, module: Option<&laser_ir::IrModule>) -> Result<Self> {
         let Body {
             name,
             align,
@@ -243,7 +283,7 @@ impl Entry {
             rows,
             labels,
             ..
-        } = Body::parse(src, false)?;
+        } = Body::parse_in(src, false, module)?;
         let n = rows.len();
         let mut clobber = Vec::new();
         for r in declared.split(',') {

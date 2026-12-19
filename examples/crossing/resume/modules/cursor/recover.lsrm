@@ -1,5 +1,6 @@
 machine arm64 walk abi align 32:
 	clobber x0,x2,x9,x10,x11,x13,x14,nzcv
+	place pcs=Slot.pc
 	bind code=x0,len=w1,pcs=x2,cap=w3,widths=x4,size=w5,out=x6
 	bind left=w11,remain=w14,pc=w9,last=w10,width=w13
 	entry:
@@ -16,7 +17,7 @@ machine arm64 walk abi align 32:
 		cmp width,#0
 		ccmp remain,width,#0,ne
 		b.lo bad
-		str pc,[pcs],#4
+		str pc,[pcs],#(sizeof(Slot))
 		add pc,pc,width
 		subs left,left,#1
 		b.eq final

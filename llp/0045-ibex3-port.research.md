@@ -486,3 +486,17 @@ those costs. The host preallocated storage and supplied the counts.
 
 [inferred] Keep the layout experiment and production Rust. Application
 consumption, allocation and validation costs remain unresolved.
+
+[observed] The [three-layout repeat](0050.001.008-one-contract-through-linking.rfc.md#record-constant-results)
+added safe two-step Rust controls. Dense entry in the fresh run was
+0.8–2.0% faster than the inlined one-step control and 0.2–1.0%
+slower than the two-step control. With consumption it took 1.0–2.1%
+longer than the best of four Rust comparisons per case. Adding both
+a tag and an origin tripled the full scratch to 45,696 and 37,596
+bytes. On Mini React the three-word entry was 2.0% [0.6, 3.8] and
+1.2% [0.4, 2.7] slower than inlined two-step Rust on the two links.
+The dashboard comparison changed sign. These samples were under
+load and the duplicated K timing itself varied by several percent.
+
+[inferred] Retain the ability to change storage without rewriting
+the machine schedules or consumer proof. Keep production Rust.

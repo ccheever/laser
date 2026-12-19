@@ -1,6 +1,6 @@
 //! @ref LLP 0049.019.005#revision — lexical, finite helpers. The only
 //! substitutions are whole register operands, checked integers and named exits.
-use super::{Bindings, Line, Raw, Result, arm, expr, identifier, register, variable};
+use super::{Bindings, Line, Placement, Raw, Result, arm, expr, identifier, register, variable};
 use expr::Constants;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -257,9 +257,11 @@ impl<'a> Helpers<'a> {
         at: Option<(&'a str, u32)>,
         bindings: &Bindings<'a>,
         out: &mut Output<'a>,
+        places: &[Placement<'a>],
     ) -> Result<()> {
         let constants = at.into_iter().map(|(k, n)| (k, i64::from(n))).collect();
         let mut expansion = Expansion {
+            places,
             defs: &self.defs,
             used: &mut self.used,
             out,
@@ -270,6 +272,7 @@ impl<'a> Helpers<'a> {
 }
 
 struct Expansion<'b, 'a> {
+    places: &'b [Placement<'a>],
     defs: &'b BTreeMap<&'a str, Helper<'a>>,
     used: &'b mut BTreeSet<usize>,
     out: &'b mut Output<'a>,
@@ -320,6 +323,7 @@ impl<'a> Expansion<'_, 'a> {
             results,
             &mut connections,
             call.line,
+            self.places,
         )?;
         let mut inner = Results::default();
         let start = self.out.lines.len();
@@ -353,7 +357,7 @@ impl<'a> Expansion<'_, 'a> {
                     let text = if exit::branch(s.split_whitespace().next().unwrap_or("")) {
                         exit::expand(s, &local, &mut targets, &mut operands)
                     } else {
-                        instruction(s, &local, &constants, &mut operands)
+                        instruction(s, &local, &constants, &mut operands, self.places)
                     }
                     .map_err(|e| format!("in {name} at line {}: {e}", row.line))?;
                     let direct = operands.finish(
@@ -427,6 +431,7 @@ impl<'a> Helper<'a> {
         results: &mut Results<'a>,
         connections: &mut Vec<Connection<'a>>,
         line: usize,
+        places: &[Placement],
     ) -> Result<(Bindings<'a>, Constants<'a>, exit::Targets<'a>, Frame)> {
         let mut frame = Frame::new(self.flags);
         let mut local = Bindings::new();
@@ -455,7 +460,7 @@ impl<'a> Helper<'a> {
             if p.class == "label" {
                 targets.bind(p.name, exits.as_deref_mut(), arg)?;
             } else if p.class == "const" {
-                constants.insert(p.name, expr::constant(arg, values)?);
+                constants.insert(p.name, expr::constant(arg, values, places)?);
             } else {
                 let dep = results.take(arg, p.name, line)?;
                 let indexed = if top {
@@ -499,8 +504,9 @@ fn instruction(
     regs: &Bindings,
     values: &Constants,
     operands: &mut Operands,
+    places: &[Placement],
 ) -> Result<String> {
-    let text = expr::resolve_with(text, None, &Default::default(), Some(values))?;
+    let text = expr::resolve_with(text, None, &Default::default(), Some(values), places)?;
     let Some((op, args)) = text.split_once(char::is_whitespace) else {
         return Ok(text);
     };

@@ -1,6 +1,6 @@
 //! @ref LLP 0049.019.004#writing-the-blocks — evaluate after layout.
 //! Only differences of local addresses may escape as integer constants.
-use super::{Labels, Result};
+use super::{Labels, Placement, Result};
 use std::collections::BTreeMap;
 pub(super) type Constants<'a> = BTreeMap<&'a str, i64>;
 
@@ -38,6 +38,7 @@ impl Value {
 }
 
 struct Expr<'a> {
+    places: &'a [Placement<'a>],
     rest: &'a str,
     index: Option<(&'a str, u32)>,
     labels: &'a Labels,
@@ -93,6 +94,17 @@ impl Expr<'_> {
                 return Err("expected a positive power of two in log2".into());
             }
             Value::Number(i64::from(n.trailing_zeros()))
+        } else if let Some(op) = ["sizeof", "alignof", "offsetof"].into_iter().find(|name| {
+            self.rest
+                .trim_start()
+                .strip_prefix(name)
+                .is_some_and(|tail| tail.starts_with('('))
+        }) {
+            let (arg, tail) = self.rest.trim_start()[op.len() + 1..]
+                .split_once(')')
+                .ok_or_else(|| format!("expected ) after {op}"))?;
+            self.rest = tail;
+            Value::Number(super::super::place::constant(self.places, op, arg.trim())?)
         } else if self.take("stride(") {
             self.stride()?
         } else if self.take("(") {
@@ -137,14 +149,16 @@ impl Expr<'_> {
 
 // The opening parenthesis is mandatory. No unparsed expression is
 // forwarded to the assembler and no result can introduce new operands.
+#[cfg(test)]
 pub(super) fn resolve(text: &str, index: Option<(&str, u32)>, labels: &Labels) -> Result<String> {
-    resolve_with(text, index, labels, None)
+    resolve_with(text, index, labels, None, &[])
 }
 
 // @ref LLP 0049.019.005#revision — evaluate actuals once in caller scope.
 // No argument can introduce a token, resolve an implicit label or splice rows.
-pub(super) fn constant(text: &str, constants: &Constants) -> Result<i64> {
+pub(super) fn constant(text: &str, constants: &Constants, places: &[Placement]) -> Result<i64> {
     let mut e = Expr {
+        places,
         rest: text,
         index: None,
         labels: &Labels::new(),
@@ -162,12 +176,14 @@ pub(super) fn resolve_with(
     index: Option<(&str, u32)>,
     labels: &Labels,
     constants: Option<&Constants>,
+    places: &[Placement],
 ) -> Result<String> {
     let mut out = String::new();
     let mut rest = text;
     while let Some(i) = rest.find("#(") {
         out.push_str(&rest[..=i]);
         let mut e = Expr {
+            places,
             rest: &rest[i + 1..],
             index,
             labels,
@@ -186,6 +202,7 @@ pub(super) fn resolve_with(
         && rest[i + 1..].starts_with('(')
     {
         let mut e = Expr {
+            places,
             rest: &rest[i + 1..],
             index,
             labels,

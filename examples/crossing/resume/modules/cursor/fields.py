@@ -1,4 +1,4 @@
-"""Private caller with two physical types. Same typed Ibex3 observer."""
+"""Private caller with three physical types. Same typed Ibex3 observer."""
 # @ref LLP 0050.001.008#moving-the-pc-field
 import csv
 import hashlib
@@ -15,31 +15,7 @@ from cursor.model import HERE, replay
 from cursor.trial import proof_inputs, rust_words, unchanged
 from typed.proof import DECODER, query, renamed, replace
 
-SHAPES = ("dense","tagged")
-
-
-def images(w):
-    # The public dense ABI cannot describe a record field. Ask for
-    # inspection only. No ABI artifact from this query enters the link.
-    spec = w/"walk.lsrk"
-    spec.write_text(replace((HERE/"walk.lsrk").read_text(),"@export_abi\n",""))
-    result = {}
-    for shape in SHAPES:
-        for name in ("walk","flags","recover","twice"):
-            src = (HERE/(name+".lsrm")).read_text()
-            if shape == "tagged":
-                src = replace(src,"[pcs],#4","[pcs],#8")
-            key = shape+"_"+name
-            path = w/(key+".lsrm")
-            path.write_text(src)
-            report = json.loads(run(LASER,"query","entry",spec,path,
-                                    "--symbol-prefix",key+"_","--json"))
-            require(not report["proved"] and not report["selectable"] and
-                    report["alignment"] == 32 and report["symbol"] == "_"+key+"_walk"
-                    and report["clobbers"] == ["x0","x2","x9","x10","x11","x13","x14","nzcv"],key)
-            (w/(key+".json")).write_text(json.dumps(report,indent=2))
-            result[key] = report["words"]
-    return result
+from cursor.placements import BODIES, HOST, SHAPES, images, lean_data, refusals, statements
 
 
 def assemble(w,images,i,bypass=False):
@@ -48,6 +24,8 @@ def assemble(w,images,i,bypass=False):
     entry,body = [],[]
     for shape in SHAPES:
         dest = shape+("_walk" if bypass and shape=="tagged" else "_twice")
+        if bypass and shape=="dense":
+            dest = "tagged_twice"
         name = "_"+shape+"_entry"
         entry.extend([".private_extern "+name,name+":","b _"+dest+"_walk"])
         for variant in ("walk","twice"):
@@ -69,7 +47,11 @@ def build(root,w,images,i,bypass=False):
     subprocess.run(["cargo","+1.99.1","rustc","--target-dir",root/"target",
                     "--offline","--release","--","-Ctarget-cpu=native",
                     "-Clink-arg="+str(obj),"-Clink-arg="+str(root/"record_control.o"),
+                    "-Clink-arg=-Wl,-unexported_symbol,_dense_pair",
+                    "-Clink-arg=-Wl,-unexported_symbol,_tagged_pair",
+                    "-Clink-arg=-Wl,-unexported_symbol,_triple_pair",
                     "-Clink-arg=-Wl,-unexported_symbol,_tagged_control",
+                    "-Clink-arg=-Wl,-unexported_symbol,_triple_control",
                     "-Clink-arg=-Wl,-unexported_symbol,_dense_control"],cwd=root,check=True)
     exe = w/"compare"
     shutil.copy(root/"target/release/compare",exe)
@@ -93,7 +75,7 @@ def read_text(exe):
     asm = run("llvm-objdump","-d","--demangle",exe)
     (exe.parent/"linked.s").write_text(asm)
     addresses = {}
-    for name in re.findall(r"^.*\s(_(?:dense|tagged)_\w+)$",syms,re.M):
+    for name in re.findall(r"^.*\s(_(?:dense|tagged|triple)_\w+)$",syms,re.M):
         loc = re.findall(rf"^([a-f0-9]+)\s+l\s+F __TEXT,__text (?:\.hidden )?{name}$",syms,re.M)
         require(len(loc)==1 and name not in addresses,name)
         addresses[name]=int(loc[0],16)
@@ -103,13 +85,13 @@ def read_text(exe):
 
     def read(name,n):
         if name in SHAPES:
-            arg = "u32" if name=="dense" else "compare::record_slots::Tagged"
+            arg = "u32" if name=="dense" else "compare::record_slots::"+HOST[name][0]
             start = f"<compare::execute::<{arg}>>:"
             require(asm.count(start)==1,start)
             caller = asm.split(start)[1].split("\n\n",1)[0]
             sites = re.findall(rf"^ *([a-f0-9]+):\s+[a-f0-9]+\s+bl\s+0x[0-9a-f]+ <_{name}_entry>$",caller,re.M)
             require(len(sites)==1 and asm.count(f" <_{name}_entry>\n")==1, (start,sites))
-            require(f"<_{name}_control>" in caller,("missing Rust control",name))
+            require(all(f"<_{name}_{arm}>" in caller for arm in ("control","pair")),("missing Rust control",name))
             start = int(sites[0],16)
         else:
             start=addresses["_"+name]
@@ -120,28 +102,80 @@ def read_text(exe):
         words = list(struct.unpack_from(f"<{n}I",image,offset+start-base))
         require(words==[listing[p] for p in range(start,end,4)],name)
         return start, words
-    return read
+    return read, addresses["_tagged_twice_walk"]
 
 
-def prove(root,exe,i,images,inputs,bypass=False):
-    proof = root/"proof"
-    read = read_text(exe)
-    lines = ["import CarryValues","import FieldCases","open ArmBlock ArmBlock.Values PCs.Machine",
-             "set_option maxRecDepth 8192","set_option maxHeartbeats 4000000"]
-    claims = {}
-    controls=rust_words(root/"record_control.o",("dense_control","tagged_control"))
+def imports():
+    return ["import Body"+key.title() for key in SHAPES]
+
+
+def checked_bodies(root, images, views):
+    # Same-build reuse only. Each representation has its own proof.
+    # Relinking rechecks the concrete terms, entries and caller edges.
+    proof=root/"proof"
     for shape in SHAPES:
-        base,flags,recover,twice = [images[shape+"_"+k] for k in ("walk","flags","recover","twice")]
+        inputs=proof_inputs(proof)
+        other,flags,recover,actual = [images[shape+"_"+name] for name in BODIES]
+        lines = ["import CarryValues","import Physical","open ArmBlock ArmBlock.Values PCs.Machine",
+                 "set_option maxRecDepth 8192","set_option maxHeartbeats 4000000"]
+        lines.extend([
+            f"namespace {shape}",
+            *statements(root,shape,views[shape]),
+            f"def requestedSingle : Words := {other}",
+            f"def requested : Words := {actual}",
+            f"theorem seed : matchesPlan lane requestedSingle ⟨false,false,false,false⟩ := by",
+            "  exact ⟨by rfl,by rfl,by decide +kernel⟩",
+            f"theorem route : WritesField lane {flags} :=",
+            "  (writesField seed).move (by decide +kernel) (by decide +kernel)",
+            f"theorem recover : Certifies {flags} {recover} := by",
+            "  carry_values (loop 6 6 [(0,0),(1,1),(2,2),(4,4),(6,6),(9,9),(11,11)] [] [9]) within 40",
+            f"theorem unfoldLoop : Certifies {recover} {actual} := by",
+            "  carry_values (loop 6 6 [(0,0),(1,1),(2,2),(4,4),(6,6),(9,9),(11,11)] [] [9]) within 72",
+            f"theorem selected : WritesField lane requested :=",
+            "  (route.rename recover (by decide +kernel)).rename unfoldLoop (by decide +kernel)",
+        ])
+        name = "Body"+shape.title()
+        lines.extend(["#print axioms selected",f"end {shape}"])
+        (proof/(name+".lean")).write_text("\n".join(lines)+"\n")
+        compile_lean(proof,name,{shape+".selected":AXIOMS})
+        current=proof_inputs(proof)
+        for ext in (".lean",".olean"):
+            current.pop(proof/(name+ext))
+        require(current==inputs,"changed body proof input")
+
+    # A tagged proof cannot be imported as a dense-store implementation
+    # even when every register and the logical question are the same.
+    source = [*imports(),"open PCs.Machine",
+              f"example : WritesField dense.lane {images['dense_twice']} := tagged.selected"]
+    (proof/"Stale.lean").write_text("\n".join(source)+"\n")
+    compile_lean(proof,"Stale",rejection="Stale.lean:5:")
+
+
+def prove(root,exe,i,images,views,inputs,bypass=False):
+    proof = root/"proof"
+    read,read_tagged = read_text(exe)
+    lines = [*imports(), "open ArmBlock PCs.Machine", "set_option maxRecDepth 8192"]
+    claims = {}
+    controls=rust_words(root/"record_control.o",tuple(k+end for k in SHAPES for end in ("_control","_pair")))
+    for shape in SHAPES:
+        base,twice = images[shape+"_walk"],images[shape+"_twice"]
         symbol=shape+"_control"
         expected=[int(word,16) for word in controls[symbol]]
         loc,matched=read(symbol,len(expected))
         # Keep the supplied widths, byte loads, typed record step and
         # result slot. An internalized Rust implementation can lose all
         # but the actual loads even with inline(never).
-        store=0xb8004448 if shape=="dense" else 0xb8008448
+        store=0xb8000448 | (views[shape]["size"] << 12)
         require(matched==expected and matched[0]==0x710400bf and store in matched
                 and 0x386b688b in matched and matched[-3:]==[0xf90000c8,0x52800000,0xd65f03c0],
                 ("Rust ABI changed",shape,hex(loc)))
+        pair=[int(word,16) for word in controls[shape+"_pair"]]
+        _,linked_pair=read(shape+"_pair",len(pair))
+        # Two table lookups, both stores, minimum trip count and slot
+        # return are distinct from the single-step object above.
+        require(pair==linked_pair and pair[0]==0x710400bf and all(op in pair for op in
+                (0x9ac96d09,0x386c688c,0x386d688d,0xb900004b,0xb900016c)) and
+                pair[-3:]==[0xf90000cd,0x52800000,0xd65f03c0],"Rust pair control changed")
         call,[bl,continuation] = read(shape,2)
         pc,[op] = read(shape+"_entry",1)
         target,actual = read(shape+"_twice_walk",len(twice))
@@ -149,45 +183,46 @@ def prove(root,exe,i,images,inputs,bypass=False):
         require(actual == twice and other == base and target%64==32*(i^(shape=="dense")),shape)
         require((pc>target)==bool(i),shape)
         print(shape,hex(call),hex(bl),hex(continuation),hex(pc),hex(op),hex(target),len(actual)*4,"bytes",flush=True)
-        lines.extend([
-            f"namespace {shape}",
-            f"def single : Words := {other}",
-            f"def body : Words := {actual}",
-            f"theorem seed : matchesPlan Field.{shape} single ⟨false,false,false,false⟩ := by",
-            "  exact ⟨by rfl,by rfl,by decide +kernel⟩",
-            f"theorem route : WritesField Field.{shape} {flags} :=",
-            "  (writesField seed).move (by decide +kernel) (by decide +kernel)",
-            f"theorem recover : Certifies {flags} {recover} := by",
-            "  carry_values (loop 6 6 [(0,0),(1,1),(2,2),(4,4),(6,6),(9,9),(11,11)] [] [9]) within 40",
-            f"theorem unfoldLoop : Certifies {recover} {actual} := by",
-            "  carry_values (loop 6 6 [(0,0),(1,1),(2,2),(4,4),(6,6),(9,9),(11,11)] [] [9]) within 72",
-            f"theorem selected : WritesField Field.{shape} body :=",
-            "  (route.rename recover (by decide +kernel)).rename unfoldLoop (by decide +kernel)",
-        ])
-        if bypass and shape=="tagged":
+        lines.extend([f"namespace {shape}",
+                      f"def single : Words := {other}",
+                      f"def body : Words := {actual}",
+                      f"example : placement = {lean_data(views[shape])} := rfl",
+                      "example : requestedSingle = single := rfl",
+                      "example : requested = body := rfl"])
+        if bypass and shape=="dense":
+            # Same symbol and signature at the caller. The entry branch
+            # reaches the strided body, so its demand must be false.
+            dest = read_tagged
             lines.extend([f"example : ¬ Tail {pc} {op} {target} := by unfold Tail; decide +kernel",
-                          f"theorem fallback : Installed Field.tagged single {pc} {op} {alt} :=",
+                          f"example : Tail {pc} {op} {dest} := by unfold Tail; decide +kernel"])
+        elif bypass and shape=="tagged":
+            lines.extend([f"example : ¬ Tail {pc} {op} {target} := by unfold Tail; decide +kernel",
+                          f"theorem fallback : Installed lane single {pc} {op} {alt} :=",
                           "  install (writesField seed) (by unfold Fits; decide +kernel)",
                           "    (by unfold Tail; decide +kernel) (by decide +kernel)",
                           "#print axioms fallback"])
             claims[shape+".fallback"]=AXIOMS
         else:
-            lines.extend([f"theorem installed : Installed Field.{shape} body {pc} {op} {target} :=",
+            lines.extend([f"theorem installed : Installed lane body {pc} {op} {target} :=",
                           "  install selected (by unfold Fits; decide +kernel)",
                           "    (by unfold Tail; decide +kernel) (by decide +kernel)",
-                          f"theorem actualCall : Called Field.{shape} body {call} {bl} {pc} {op} {target} :=",
+                          f"theorem actualCall : Called lane body {call} {bl} {pc} {op} {target} :=",
                           "  called installed (by unfold Reaches; decide +kernel) (by unfold Segments; decide +kernel)",
                           f"example : ¬ Reaches {call} {bl} {target} := by unfold Reaches; decide +kernel",
                           f"theorem witness : PCs.Machine.invoke {call} {bl} Test.start = some ({pc}, Test.start.set 30 ({call}+4)) ∧",
-                          f"    Fulfilled Field.{shape} body {pc} {op} {target} Test.views (Test.env {target})",
+                          f"    Fulfilled lane body {pc} {op} {target} Test.views (Test.env {target})",
                           f"      (Test.start.set 30 ({call}+4)) Test.heap ⟨{call},8⟩ :=",
-                          f"  Test.exampleCall (f := Field.{shape}) (pc := {pc})",
+                          f"  Test.exampleCall (f := lane) (pc := {pc})",
                           f"  (call := {call}) (target := {target}) (by decide) (by decide) (by decide)",
                           "  (by decide) actualCall",
-                          "#print axioms installed","#print axioms actualCall","#print axioms witness"])
+                          f"theorem boundCall : PlacedCall placement revision extra body {call} {bl} {pc} {op} {target} :=",
+                          "  ⟨layoutOK, by decide, actualCall⟩",
+                          "#print axioms installed","#print axioms actualCall","#print axioms witness",
+                          "#print axioms boundCall"])
             claims[shape+".installed"]=AXIOMS
             claims[shape+".actualCall"]=AXIOMS
             claims[shape+".witness"]=AXIOMS
+            claims[shape+".boundCall"]=AXIOMS
         wrong = "dense" if shape=="tagged" else "tagged"
         lines.extend([f"example : ¬ matchesPlan Field.{wrong} single ⟨false,false,false,false⟩ := by",
                       "  intro h; have := h.2.1; contradiction",
@@ -206,10 +241,11 @@ def setup(w,trial):
     shutil.copy(HERE.parent/"walk.rs",w)
     for name in ("record_slots.rs","record_control.rs"):
         shutil.copy(HERE/name,w)
+    queried = images(w)
     run("rustc","+1.99.1","--edition=2024","--crate-type=lib","--emit=obj","-Copt-level=3",
         "-Cpanic=abort","-Ctarget-cpu=native",w/"record_control.rs","-o",w/"record_control.o")
     shutil.copy(HERE/"records.rs",w/"main.rs")
-    return images(w)
+    return queried
 
 
 def types(w):
@@ -220,8 +256,9 @@ def types(w):
         "--manifest-path",w/"Cargo.toml")
     libs = list((w/"target/debug/deps").glob("libibex_bc-*.rmeta"))
     require(len(libs)==1,libs)
-    for wrong,right in [("Tagged","u32"),("u32","Tagged")]:
-        name = "dense_entry" if right=="u32" else "tagged_entry"
+    for shape,other in zip(SHAPES,SHAPES[1:]+SHAPES[:1]):
+        name = shape+"_entry"
+        wrong = HOST[other][0]
         src = w/"Mismatch.rs"
         src.write_text(original+f"\nconst _: Entry<{wrong}> = {name};\n")
         # Check the negative variant against the same crate dependency.
@@ -271,7 +308,7 @@ def wrong_stride(w,images):
     # Replace exactly one post-indexed store at a time. Require rejection
     # by the same register transfer used in the positive proof.
     proof=w/"proof"
-    for shape,wrong in (SHAPES,SHAPES[::-1]):
+    for shape,wrong in zip(SHAPES,SHAPES[1:]+SHAPES[:1]):
         actual,other = [images[k+"_twice"] for k in (shape,wrong)]
         diffs = [i for i,(x,y) in enumerate(zip(actual,other)) if x!=y]
         require(len(actual)==len(other) and len(diffs)==2,diffs)
@@ -290,34 +327,73 @@ def wrong_stride(w,images):
                 log=(proof/(name+".log")).read_text()
                 require(log.startswith(f"{name}.lean:6:") and "error: unsolved goals" in log
                         and "heartbeat" not in log and "timeout" not in log and ".r 2 +" in log
-                        and "+ 4" in log and "+ 8" in log,log[:250])
+                        and all(f"+ {4*(SHAPES.index(s)+1)}" in log for s in (shape,wrong)),log[:250])
             else:
                 raise ValueError(("wrong stride accepted",shape,index))
 
 
+def save_rotations(root):
+    # Preserve the actual initial order and all samples in a rotation
+    # block. The arms move left by one after each complete round.
+    blocks={}
+    with (root/"fields.csv").open() as stream:
+        for link,process,case,block,r,arm,time in csv.reader(stream):
+            blocks.setdefault((link,process,case,block),[]).append((int(r),arm,time))
+    with (root/"placements.csv").open("w") as stream:
+        out=csv.writer(stream,lineterminator="\n")
+        for key,values in blocks.items():
+            order=[arm for r,arm,_ in values if r==0]
+            n=len(order)
+            require(n==7 and len(set(order))==n and len(values)==n*n,key)
+            for i,(r,arm,_) in enumerate(values):
+                require(r==i//n and arm==order[(r+i)%n],(key,r,arm))
+            out.writerow([*key," ".join(order),*(time for _,_,time in values)])
+    with (root/"fields.csv").open() as raw, (root/"placements.csv").open() as compact:
+        require(list(csv.reader(raw))==list(rotations(compact)), "changed paired samples")
+
+
+def rotations(stream):
+    for row in csv.reader(stream):
+        if len(row)==7:
+            yield row
+            continue
+        require(len(row)==54,"incomplete block")
+        order=row[4].split()
+        require(len(order)==7 and len(set(order))==7,"invalid rotation")
+        for i,value in enumerate(row[5:]):
+            yield [*row[:4],str(i//7),order[(i//7+i)%7],value]
+
+
 def summarize_fields(path):
-    # Bootstrap complete balanced five-round blocks within one image.
+    # Bootstrap complete rotation blocks or whole processes within one image.
     data = {}
     with path.open() as stream:
-        for link,run_no,case,block,r,arm,ns in csv.reader(stream):
+        for link,run_no,case,block,r,arm,ns in rotations(stream):
             batch=data.setdefault((link,case),{}).setdefault(arm,{})
             key=(int(run_no),int(block),int(r))
             require(key not in batch and float(ns)>0,(case,key,arm))
             batch[key]=float(ns)
+    legacy = "twice" not in data["0","mini-react-runtime-full-dense-entry"]
+    shapes = SHAPES[:2] if legacy else SHAPES
     expected={f"{app}-{mode}-{kind}-{part}" for app in ("mini-react-runtime","sloppy-react-dashboard")
-              for mode,part in (("full","entry"),("full","use"),("half","entry")) for kind in SHAPES}
+              for mode,part in (("full","entry"),("full","use"),("half","entry")) for kind in shapes}
     require(set(data)=={(i,c) for i in ("0","1") for c in expected},set(data))
-    rng = random.Random(182)
-    blocks=[(k,b) for k in range(3) for b in (1,2)]
+    controls=("native","matched","typed","k2") if legacy else ("native","twice","matched","pair","typed","k2")
+    runs=3 if legacy else 5
+    rounds=len(controls)+1
+    rng = random.Random(182 if legacy else 183)
     for key,arms in sorted(data.items()):
-        require(set(arms)=={"k","k2","matched","native","typed"} and all(
-            set(values)=={(k,b,r) for k,b in blocks for r in range(5)}
+        require(set(arms)=={"k",*controls} and all(
+            set(values)=={(k,b,r) for k in range(runs) for b in (1,2) for r in range(rounds)}
             for values in arms.values()),key)
         results=[]
-        for arm in ("native","matched","typed","k2"):
+        for arm in controls:
             def sample(k,b):
-                return [100*(arms["k"][k,b,r]/arms[arm][k,b,r]-1) for r in range(5)]
-            groups=[sample(k,b) for k,b in blocks]
+                return [100*(arms["k"][k,b,r]/arms[arm][k,b,r]-1) for r in range(rounds)]
+            # Retain the historical six-block statistic for data/fields.csv.
+            # For the new trial resample both blocks of each process together.
+            groups=([sample(k,b) for k in range(runs) for b in (1,2)] if legacy else
+                    [sample(k,1)+sample(k,2) for k in range(runs)])
             draws=sorted(median(sum(rng.choices(groups,k=len(groups)),[])) for _ in range(4000))
             results.append(f"{arm} {median(sum(groups,[])):.1f} [{draws[99]:.1f},{draws[3899]:.1f}]")
         print(*key,*results)
@@ -327,43 +403,47 @@ def check_sources(root,trial):
     paths = [trial/x for x in ("layout.bin","decode.lsrk","observe.lsrk")]
     paths.extend(p for p in root.iterdir() if p.suffix in (".lsrk",".lsrm",".rs",".bin",".o")
                  and p.name!="Mismatch.rs")
+    paths.extend(root/k/"walk.lsrk" for k in SHAPES)
     return {p:hashlib.sha256(p.read_bytes()).digest() for p in paths}
 
 
 def fields(w,trial):
-    queries = setup(w,trial)
+    queries,views = setup(w,trial)
     sources = check_sources(w,trial)
     proof = w/"proof"
     replay(proof,trial,w/"walk.lsrk")
     for name,claim in [("FieldTrace","writesField addresses"),
-                       ("ObserveField","called install untouched"),("FieldCases","Test.usable Test.exampleCall")]:
+                       ("ObserveField","called install untouched"),("FieldCases","Test.usable Test.exampleCall"), ("Physical","")]:
         shutil.copy(HERE/(name+".lean"),proof)
         compile_lean(proof,name,{"PCs.Machine."+step:AXIOMS for step in claim.split()})
     types(w)
+    refusals(w,views,queries)
     wrong_caller(w,trial)
     wrong_stride(w,queries)
+    checked_bodies(w,queries,views)
     inputs = proof_inputs(proof)
     bad = build(w,w/"bypass",queries,1,True)
-    prove(w,bad,1,queries,inputs,True)
+    prove(w,bad,1,queries,views,inputs,True)
     apps = [trial/"mini-react-runtime.ibc",trial/"sloppy-react-dashboard.ibc"]
     with (w/"fields.csv").open("w") as stream:
         for i in range(2):
             d = w/("run"+str(i))
             exe = build(w,d,queries,i)
             digest = hashlib.sha256(exe.read_bytes()).hexdigest()
-            prove(w,exe,i,queries,inputs)
+            prove(w,exe,i,queries,views,inputs)
             require(hashlib.sha256(exe.read_bytes()).hexdigest()==digest,"image changed")
             (d/"checked.txt").write_text(digest+"\n")
-            for j in range(3):
+            for j in range(5):
                 require(hashlib.sha256(exe.read_bytes()).hexdigest()==digest,"image changed")
                 unchanged(proof,inputs)
                 require(sources==check_sources(w,trial),"host or K input changed")
                 samples=d/f"samples{j}.csv"
                 timing=d/f"time{j}.txt"
-                seed=1820+10*i+j
+                seed=1830+10*i+j
                 with samples.open("w") as out, timing.open("w") as err:
                     subprocess.run(["/usr/bin/time","-l",exe,str(seed),*apps],stdout=out,stderr=err,check=True)
                 print(timing.read_text().split("page reclaims")[0],flush=True)
                 for line in samples.read_text().splitlines():
                     print(i,j,line,sep=",",file=stream)
-    summarize_fields(w/"fields.csv")
+    save_rotations(w)
+    summarize_fields(w/"placements.csv")

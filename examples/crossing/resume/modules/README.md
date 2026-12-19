@@ -279,15 +279,42 @@ records the Rust comparison and evidence limits.
 
 ### One observer over words or records
 
+Start with the dense declaration in [walk.lsrk](cursor/walk.lsrk)
+and the [two-copy loop](cursor/twice.lsrm). From this directory run
+
+```sh
+"$LASER" query entry cursor/walk.lsrk cursor/twice.lsrm --json
+```
+
+A machine procedure can place a logical slice in one field of a
+local K record with explicit size, alignment and scalar offsets.
+Write the placement after the clobbers and before any register bindings.
+
+```
+	place pcs=Slot.pc
+```
+
+The physical pointer points to the beginning of the first record.
+The length is in records. Use `#(sizeof(Slot))` for its byte stride.
+Use `#(offsetof(Slot.pc))` for a byte displacement and
+`#(log2(alignof(Slot)))` for the alignment's base-two exponent.
+You can pass these constants to inline helpers. Inspect the
+`placements` array for the parameter, base and count registers, edit
+mode and physical fields. Check the expanded instruction rows too.
+This command inspects a proposed implementation. It does not certify
+that each access hits the requested field. No placed entry is eligible
+for ordinary selection or the existing logical proof export.
+
 Use a fresh directory after the Ibex3 run, from
 `examples/crossing/resume` with `LASER` and `work` as above. Use
 Apple silicon, LLVM 22 and the pinned rustup and Lean tools. The
-record comparison depends on the two direct calls in the demangled
+record comparison depends on the direct calls for each layout in the demangled
 rustc 1.99.1 output. All executable images stay in the work directory.
 
 ```sh
 python3 -B modules/measure.py fields "$work/fields" "$work/pc"
-python3 -B modules/measure.py field-results modules/data/fields.csv
+python3 -B modules/measure.py field-results modules/data/placements.csv
+python3 -B modules/measure.py field-results modules/data/placements-relink.csv
 ```
 
 Read [Field](cursor/Field.lean) for the relation between abstract and
@@ -297,11 +324,23 @@ combines the real typed observer, the BL, the private entry branch,
 the body and the return to the next instruction. [FieldCases](cursor/FieldCases.lean)
 supplies a nonempty call that writes twice and fails. The generated
 `run0/Plans.lean` and `run1/Plans.lean` have the proofs for the two
-linked placements. Inspect `bypass/Plans.lean` for a call to a valid
-alternative that fails the requested target. No altered executable
-runs. `proof/Stride*.log` shows the failed transfer for each wrong
+linked placements. Inspect `bypass/Plans.lean` for a dense entry sent
+to a tagged body and a call to a valid alternative that fails the
+requested target. No altered executable runs. `proof/Stride*.log` shows the failed transfer for each wrong
 post-increment. `proof/Failure.lean` compares the original consumer
 with a fresh one that incorrectly reads an unpublished PC.
+
+[The three placements](cursor/placements.py) use one machine source
+per schedule. The driver substitutes the record declaration at the
+end of the K file with [two](cursor/tagged.lsrk) or
+[three](cursor/triple.lsrk) words. It requires identical quoted
+computations. Each placement generates Rust checks on the
+[real storage types](cursor/record_slots.rs) and becomes part of
+[the Lean statement](cursor/Physical.lean). Look for the result in
+`proof/BodyDense.lean`, `proof/BodyTagged.lean` or `proof/BodyTriple.lean`.
+Each link rechecks the precise bodies, calls, selected branches
+and returns. `proof/Stale.log` shows the attempted use of the
+tagged proof at a dense call.
 
 [The driver](cursor/fields.py) checks the local text symbols, section
 bytes and disassembly. It never exports a record entry with a dense
@@ -311,10 +350,20 @@ supplies a verified module's exact instruction count before timing
 the successful consumption pass. The consumer is a checksum. The
 half-capacity failure path has no published records to consume.
 
-[Samples](data/fields.csv) are link number, process, case, rotation
-block, round, arm and ns per batch. `k` and `k2` repeat the same linked
-body. `matched` uses the same argument and result convention in Rust,
-`native` uses an ordinary inlined Rust scan, and `typed` uses Ibex3's
+[Samples](data/placements.csv) store each complete rotation block in
+one row. The first five columns give link number, process, case,
+block and starting order. Each of seven rounds has seven measurements
+in execution order, in ns per batch. Rotate the order left one place
+after each round. The driver checks that unpacking reproduces the
+original stream. A [second collection](data/placements-relink.csv) used
+an earlier first executable after fresh link checks. Keep the runs
+separate. The same command also reads the earlier uncompressed
+[five-arm sample](data/fields.csv).
+
+`k` and `k2` repeat the same linked body. `native` and `twice` use
+inlined Rust with one and two iterations per loop. `matched` and
+`pair` use a [separately compiled Rust object](cursor/record_control.rs)
+with the same argument and result convention as K. `typed` uses Ibex3's
 instruction decoder. Compare within a case and placement. See the
-[assessment](../../../../llp/0050.001.008-one-contract-through-linking.rfc.md#field-results)
+[assessment](../../../../llp/0050.001.008-one-contract-through-linking.rfc.md#record-constant-results)
 for assumptions and interpretation.

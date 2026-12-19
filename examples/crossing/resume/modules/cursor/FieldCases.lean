@@ -48,7 +48,7 @@ theorem widths : table (projected heap) (views 2) = width := by
   conv => rhs; rw [← pos]
   rcases cases with rfl|rfl|rfl|rfl <;> simp <;> omega
 
-theorem usable {ws : Words} {pc target : Nat} (f : Field) (small : f.stride ≤ 2)
+theorem usable {ws : Words} {pc target : Nat} (f : Field) (small : f.stride ≤ 3)
     (a : 1024 ≤ pc) (b : 1024 ≤ target) :
     Ready f ws pc target (2*f.stride) views (env target) start heap := by
   refine ⟨rfl,?_,?_,?_,?_,?_,?_,?_,?_,?_,rfl,widths⟩
@@ -64,7 +64,7 @@ theorem usable {ws : Words} {pc target : Nat} (f : Field) (small : f.stride ≤ 
     simp [env]
 
 theorem exampleCall {ws : Words} {pc target call bl op : Nat} {f : Field}
-    (small : f.stride ≤ 2) (a : 1024 ≤ pc) (b : 1024 ≤ target) (host : 1024 ≤ call)
+    (small : f.stride ≤ 3) (a : 1024 ≤ pc) (b : 1024 ≤ target) (host : 1024 ≤ call)
     (linked : Called f ws call bl pc op target) :
     PCs.Machine.invoke call bl start = some (pc,start.set 30 (call+4)) ∧
     Fulfilled f ws pc op target views (env target) (start.set 30 (call+4)) heap ⟨call,8⟩ := by

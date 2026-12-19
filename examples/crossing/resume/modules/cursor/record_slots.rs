@@ -6,10 +6,17 @@ pub struct Tagged {
     pub tag: u32,
 }
 
-const _: () = {
-    assert!(size_of::<Tagged>() == 8 && align_of::<Tagged>() == 4);
-    assert!(std::mem::offset_of!(Tagged, pc) == 0 && std::mem::offset_of!(Tagged, tag) == 4);
-};
+#[repr(C)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Triple {
+    pub pc: u32,
+    pub tag: u32,
+    pub origin: u32,
+}
+
+// Assertions generated from the inspected placement, shared by the
+// host and the separately compiled Rust implementation.
+include!("layouts.rs");
 
 pub trait Place {
     fn pc(&mut self) -> &mut u32;
@@ -22,6 +29,12 @@ impl Place for u32 {
 }
 
 impl Place for Tagged {
+    fn pc(&mut self) -> &mut u32 {
+        &mut self.pc
+    }
+}
+
+impl Place for Triple {
     fn pc(&mut self) -> &mut u32 {
         &mut self.pc
     }
@@ -44,4 +57,29 @@ pub fn scan<T: Place>(code: &[u8], rows: &mut [T], widths: &[u8]) -> u64 {
         }
     }
     1 << 32
+}
+
+// The native Rust alternative can also retire two records per loop.
+// Keep the slice operations safe and the table visible to LLVM.
+#[inline(always)]
+pub fn twice<T: Place>(code: &[u8], rows: &mut [T], widths: &[u8]) -> u64 {
+    let limit = rows.len().min(code.len());
+    let mut next = rows[..limit].iter_mut();
+    let mut pc = 0;
+    loop {
+        for _ in 0..2 {
+            let (Some(row), Some(&op)) = (next.next(), code.get(pc)) else {
+                return 1 << 32;
+            };
+            let size = widths[op as usize] as usize;
+            if size == 0 || size > code.len() - pc {
+                return 1 << 32;
+            }
+            *row.pc() = pc as u32;
+            pc += size;
+            if pc == code.len() {
+                return (pc - size) as u64;
+            }
+        }
+    }
 }

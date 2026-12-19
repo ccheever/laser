@@ -1,6 +1,6 @@
 //! @ref LLP 0049.019.004#writing-the-blocks — finite construction of
 //! ordinary rows. Keep layout, instruction parsing and proof downstream.
-use super::{Labels, Result, identifier};
+use super::{Labels, Placement, Result, identifier};
 use std::collections::BTreeMap;
 mod expr;
 mod inline;
@@ -32,10 +32,10 @@ impl<'a> Line<'a> {
         format!("{message}: {e}")
     }
 
-    pub fn resolve(&mut self, labels: &Labels) -> Result<()> {
+    pub fn resolve(&mut self, labels: &Labels, places: &[Placement]) -> Result<()> {
         if self.text.contains('(') {
-            self.text = expr::resolve(&self.text, self.at, labels)
-                .map_err(|e| format!("machine line {}: {e}", self.line))?;
+            self.text = expr::resolve_with(&self.text, self.at, labels, None, places)
+                .map_err(|e| self.error(&e))?;
         }
         Ok(())
     }
@@ -240,13 +240,14 @@ fn arm<'r, 'a>(
     Ok(if yes { positive } else { negative })
 }
 
-struct Builder<'a> {
+struct Builder<'a, 'p> {
+    places: &'p [Placement<'a>],
     bindings: Bindings<'a>,
     helpers: inline::Helpers<'a>,
     output: inline::Output<'a>,
 }
 
-impl<'a> Builder<'a> {
+impl<'a> Builder<'a, '_> {
     fn emit(
         &mut self,
         raw: &Raw<'a>,
@@ -254,9 +255,14 @@ impl<'a> Builder<'a> {
         results: &mut inline::Results<'a>,
     ) -> Result<()> {
         let inline::Action::Instruction(s, capture) = inline::action(raw.text)? else {
-            return self
-                .helpers
-                .invoke(raw, results, at, &self.bindings, &mut self.output);
+            return self.helpers.invoke(
+                raw,
+                results,
+                at,
+                &self.bindings,
+                &mut self.output,
+                self.places,
+            );
         };
         let mut operands = inline::Operands::new(s, raw.line, results);
         let index = |text: &str| {
@@ -401,6 +407,7 @@ impl<'a> Builder<'a> {
 pub(super) fn prepare<'a>(
     lines: impl Iterator<Item = (usize, &'a str)>,
     max: usize,
+    places: &[Placement<'a>],
 ) -> Result<Vec<Line<'a>>> {
     let mut kind = None;
     let mut mixed = false;
@@ -440,6 +447,7 @@ pub(super) fn prepare<'a>(
         return Err("use consistent tabs or spaces for comptime suites".into());
     }
     let mut b = Builder {
+        places,
         bindings: Bindings::new(),
         helpers: inline::Helpers::default(),
         output: inline::Output::new(max),

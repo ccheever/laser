@@ -8,20 +8,50 @@ use std::hint::black_box;
 use walk::{ABSENT, WIDTH};
 
 mod record_slots;
-use record_slots::{Place, Tagged, scan};
+use record_slots::{Place, Tagged, Triple, scan, twice};
 
 type Entry<T> =
     unsafe extern "C" fn(LaserSlice<u8>, LaserMutSlice<T>, LaserSlice<u8>, *mut u64) -> u32;
 unsafe extern "C" {
+    fn dense_pair(
+        a: LaserSlice<u8>,
+        b: LaserMutSlice<u32>,
+        c: LaserSlice<u8>,
+        out: *mut u64,
+    ) -> u32;
     fn dense_control(
         a: LaserSlice<u8>,
         b: LaserMutSlice<u32>,
         c: LaserSlice<u8>,
         out: *mut u64,
     ) -> u32;
+    fn tagged_pair(
+        a: LaserSlice<u8>,
+        b: LaserMutSlice<Tagged>,
+        c: LaserSlice<u8>,
+        out: *mut u64,
+    ) -> u32;
     fn tagged_control(
         a: LaserSlice<u8>,
         b: LaserMutSlice<Tagged>,
+        c: LaserSlice<u8>,
+        out: *mut u64,
+    ) -> u32;
+    fn triple_pair(
+        a: LaserSlice<u8>,
+        b: LaserMutSlice<Triple>,
+        c: LaserSlice<u8>,
+        out: *mut u64,
+    ) -> u32;
+    fn triple_control(
+        a: LaserSlice<u8>,
+        b: LaserMutSlice<Triple>,
+        c: LaserSlice<u8>,
+        out: *mut u64,
+    ) -> u32;
+    fn triple_entry(
+        a: LaserSlice<u8>,
+        b: LaserMutSlice<Triple>,
         c: LaserSlice<u8>,
         out: *mut u64,
     ) -> u32;
@@ -43,12 +73,14 @@ trait Slot: Place + Copy + Eq + std::fmt::Debug {
     const ENTRY: Entry<Self>;
     fn new(i: u32) -> Self;
     const CONTROL: Entry<Self>;
+    const PAIR: Entry<Self>;
     fn read(self) -> u64;
 }
 
 impl Slot for u32 {
     const ENTRY: Entry<Self> = dense_entry;
     const CONTROL: Entry<Self> = dense_control;
+    const PAIR: Entry<Self> = dense_pair;
     fn new(i: u32) -> Self {
         i.wrapping_add(0xdead0000)
     }
@@ -61,6 +93,7 @@ impl Slot for u32 {
 impl Slot for Tagged {
     const ENTRY: Entry<Self> = tagged_entry;
     const CONTROL: Entry<Self> = tagged_control;
+    const PAIR: Entry<Self> = tagged_pair;
     fn new(i: u32) -> Self {
         Self {
             pc: u32::new(i),
@@ -73,6 +106,22 @@ impl Slot for Tagged {
     }
 }
 
+impl Slot for Triple {
+    const ENTRY: Entry<Self> = triple_entry;
+    const CONTROL: Entry<Self> = triple_control;
+    const PAIR: Entry<Self> = triple_pair;
+    fn new(i: u32) -> Self {
+        Self {
+            pc: u32::new(i),
+            tag: 0x80000000 | i,
+            origin: !i,
+        }
+    }
+    fn read(self) -> u64 {
+        u64::from(self.pc ^ self.tag ^ self.origin)
+    }
+}
+
 fn view(s: &[u8]) -> LaserSlice<u8> {
     LaserSlice {
         ptr: s.as_ptr(),
@@ -81,11 +130,26 @@ fn view(s: &[u8]) -> LaserSlice<u8> {
 }
 
 #[inline(always)]
-fn boundary<T: Slot>(code: &[u8], slots: &mut [T], entry: Entry<T>, out: &mut u64) -> u64 {
-    let dest = LaserMutSlice {
+fn destination<T>(slots: &mut [T]) -> LaserMutSlice<T> {
+    LaserMutSlice {
         ptr: slots.as_mut_ptr(),
         len: slots.len().try_into().unwrap(),
-    };
+    }
+}
+
+// Check what the real adapter builds without invoking an invalid call.
+fn descriptor<T: Slot>() {
+    let mut rows = [T::new(0), T::new(1)];
+    let raw = destination(&mut rows);
+    let fits = |p: *const T, n: u32| p == rows.as_ptr() && n as usize == rows.len();
+    assert!(fits(raw.ptr, raw.len));
+    assert!(!fits(raw.ptr.wrapping_add(1), raw.len));
+    assert!(!fits(raw.ptr, size_of_val(&rows) as u32));
+}
+
+#[inline(always)]
+fn boundary<T: Slot>(code: &[u8], slots: &mut [T], entry: Entry<T>, out: &mut u64) -> u64 {
+    let dest = destination(slots);
     // SAFETY: the private typed entry consumes a count of T, not a byte
     // count. All cells are initialized, the two mutable loans disjoint.
     let status = unsafe { entry(view(code), dest, view(&WIDTH), out) };
@@ -110,7 +174,7 @@ fn original<T: Slot>(code: &[u8], rows: &mut [T]) -> u64 {
     if pc == code.len() { saved } else { ABSENT }
 }
 
-const ARMS: [&str; 5] = ["k", "native", "typed", "matched", "k2"];
+const ARMS: [&str; 7] = ["k", "native", "typed", "matched", "k2", "twice", "pair"];
 
 // One inspected call site per physical type for tests and samples alike.
 #[inline(never)]
@@ -118,6 +182,8 @@ fn execute<T: Slot>(id: usize, code: &[u8], rows: &mut [T], consumer: bool, out:
     let result = match id {
         0 | 4 => boundary(code, rows, T::ENTRY, out),
         1 => scan(code, rows, &WIDTH),
+        5 => twice(code, rows, &WIDTH),
+        6 => boundary(code, rows, T::PAIR, out),
         3 => boundary(code, rows, T::CONTROL, out),
         2 => original(code, rows),
         _ => unreachable!(),
@@ -156,6 +222,7 @@ fn verify(code: &[u8], cap: usize) {
     for filled in [false, true] {
         check::<u32>(code, cap, filled);
         check::<Tagged>(code, cap, filled);
+        check::<Triple>(code, cap, filled);
     }
 }
 
@@ -187,7 +254,7 @@ fn measure<T: Slot>(
         // One warmup and two complete blocks per process. Every arm
         // occupies each position once per randomized rotation block.
         for block in 0..3 {
-            let mut order = [0, 1, 2, 3, 4];
+            let mut order = [0, 1, 2, 3, 4, 5, 6];
             for i in (1..order.len()).rev() {
                 *seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
                 order.swap(i, (*seed >> 32) as usize % (i + 1));
@@ -219,6 +286,9 @@ fn measure<T: Slot>(
 }
 
 fn main() {
+    descriptor::<u32>();
+    descriptor::<Tagged>();
+    descriptor::<Triple>();
     let mut args = std::env::args().skip(1);
     let mut seed = args.next().unwrap().parse::<u64>().unwrap();
     let mut checks = 0;
@@ -259,6 +329,13 @@ fn main() {
             }
             measure::<u32>(
                 &format!("{name}-{mode}-dense"),
+                &cases,
+                total,
+                mode == "full",
+                &mut seed,
+            );
+            measure::<Triple>(
+                &format!("{name}-{mode}-triple"),
                 &cases,
                 total,
                 mode == "full",

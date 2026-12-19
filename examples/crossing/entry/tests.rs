@@ -292,6 +292,8 @@ fn indexed_byte_inputs_keep_their_width_and_root() {
     for expected in [
         r#""selectable":false"#,
         r#""proved":false"#,
+        r#""parameter":"pcs","index":1,"root":2,"count":3,"edit":true,"record":"Slot","field":"pc""#,
+        r#""physical_placement""#,
         r#""root":0,"store":false,"bytes":1,"base":0,"index":9,"scale":1"#,
         r#""root":4,"store":false,"bytes":1,"base":4,"index":13,"scale":1"#,
     ] {
@@ -316,20 +318,32 @@ fn indexed_byte_inputs_keep_their_width_and_root() {
     let report = ask(&copied.replace(load, "ldrb w13,[x14,x9]"), true);
     assert!(report.contains(r#""root":0,"store":false,"bytes":1,"base":14"#));
     ask(&copied.replace(load, "ldr w13,[x14]"), false);
-    t.write("entry.lsrm", code);
-    let err = t.run(
-        LASER,
-        &[
-            "query",
-            "entry",
-            "walk.lsrk",
-            "entry.lsrm",
-            "--proof-input",
-            "--with-source",
-        ],
-        false,
-    );
-    assert!(err.contains("unsupported portable parameter"), "{err}");
+    // @ref LLP 0050.001.008#bind-a-parameter-to-its-physical-field
+    // Keep the original byte-view refusal independent of the earlier
+    // refusal for storage that requires a physical proof.
+    let literal = code
+        .replace("\tplace pcs=Slot.pc\n", "")
+        .replace("#(sizeof(Slot))", "#4");
+    for (body, why) in [
+        (code, "separate physical proof"),
+        (literal.as_str(), "unsupported portable parameter"),
+    ] {
+        t.write("entry.lsrm", body);
+        let err = t.run(
+            LASER,
+            &[
+                "query",
+                "entry",
+                "walk.lsrk",
+                "entry.lsrm",
+                "--proof-input",
+                "--with-source",
+            ],
+            false,
+        );
+        assert!(err.contains(why), "{err}");
+    }
     t.write("deposit.lsrk", spec);
     select(&t, code, "offline", &[], false);
+    select(&t, &literal, "literal", &[], false);
 }
