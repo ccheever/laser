@@ -1,0 +1,15 @@
+@export_abi
+pub fn delta(edit prior:Slice[u32],edit live:Slice[u32],seed:u32)->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if prior.len>live.len: return seed
+	var count=seed
+	for i in 0..<prior.len:
+		let old=prior[i]
+		let now=live[i]
+		let change=now-%old
+		prior[i]=now
+		live[i]=change
+		if change!=0:
+			count=count+%1
+	return count

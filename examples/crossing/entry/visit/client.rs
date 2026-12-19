@@ -37,8 +37,11 @@ enum Method {
 }
 use Method::*;
 
-#[cfg(group_trial)]
+#[cfg(all(group_trial, not(frame_trial)))]
 include!("../groups/arms.rs");
+
+#[cfg(frame_trial)]
+include!("../frames/arms.rs");
 
 #[cfg(join_trial)]
 include!("../joins/arms.rs");
@@ -117,6 +120,18 @@ fn oracle(repair: bool, name: &str, x: &mut [u32], y: &mut [u32], s: u32, m: u32
     if x.len() > y.len() {
         return s;
     }
+    if name == "delta" {
+        let mut count = s as u64;
+        for (before, live) in x.iter_mut().zip(y) {
+            let delta = *live as i64 - *before as i64;
+            count += u64::from(*live != *before);
+            let old = *before;
+            *before = *live;
+            *live = delta as u32;
+            assert_eq!(before.wrapping_sub(*live), old);
+        }
+        return count as u32;
+    }
     if name == "echo" {
         let mut state = s;
         for (l, r) in x.iter_mut().zip(y) {
@@ -169,7 +184,13 @@ fn check(name: &str, path: &str) {
     assert!(g.diagnostics.is_empty() && !g.modules[0].has_errors());
     let mut z = 301;
     let mut count = 0;
-    let limit = if cfg!(group_trial) { 64 } else { 21 };
+    let limit = if cfg!(frame_trial) {
+        216
+    } else if cfg!(group_trial) {
+        64
+    } else {
+        21
+    };
     for (a, b) in (0..=limit)
         .flat_map(|i| [(i, i), (i, i + 1), (i + 1, i)])
         .chain([(257, 257), (4096, 4100), (4096, 4095)])
@@ -281,7 +302,7 @@ fn balanced(n: usize, rep: usize, id: usize) -> Vec<usize> {
     col.into_iter().map(|c| arms[(r + c) % n]).collect()
 }
 
-#[cfg(not(join_trial))]
+#[cfg(not(any(join_trial, frame_trial)))]
 fn time(rounds: usize, placement: usize) {
     #[cfg(not(value_trial))]
     let (block, names) = (70, ["lift", "repair", "dense", "cluster"]);
@@ -364,6 +385,9 @@ fn main() {
     let args: Vec<_> = std::env::args().collect();
     if args[1] == "time" {
         time(args[2].parse().unwrap(), args[3].parse().unwrap())
+    } else if cfg!(frame_trial) {
+        check("lift", &args[1]);
+        check("delta", &args[2]);
     } else if cfg!(join_trial) {
         check("lift", &args[1]);
         check("repair", &args[2]);

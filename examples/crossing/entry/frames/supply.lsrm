@@ -1,0 +1,182 @@
+machine arm64 lift abi align 64:
+	clobber x0,x1,x2,x4,x6,x7,x8,x9,nzcv
+	observe values
+	group first 10 remaining w1 carry total=w4
+	group second 12 remaining w1 carry total=w4
+	group bulk0 2 remaining w1 carry total=w4
+	group bulk1 10 remaining w1 carry total=w4
+	group bulk2 12 remaining w1 carry total=w4
+	group bulk3 11 remaining w1 carry total=w4
+	group bulk4 13 remaining w1 carry total=w4
+	group bulk5 13 remaining w1 carry total=w4
+	group bulk6 14 remaining w1 carry total=w4
+	group third 8 remaining w1 carry total=w4
+	group last 1 remaining w1 carry total=w4
+	proc difference(w6,w7)->w8 clobber x8
+	entry:
+		stp x29,x30,[sp,#-16]!
+		mov x29,sp
+		cmp w3,w1
+		b.lo done
+	first:
+		cmp w1,#10
+		b.lo last
+		comptime for k in 0..<10:
+			ldr w6,[x0]
+			ldr w7,[x2]
+			bl difference
+			add w9,w6,w7
+			str w8,[x2]
+			str w9,[x0]
+			sub w4,w4,w8
+			add x0,x0,#4
+			add x2,x2,#4
+		sub w1,w1,#10
+	second:
+		cmp w1,#12
+		b.lo last
+		comptime for k in 0..<12:
+			ldr w6,[x0]
+			ldr w7,[x2]
+			add w9,w6,w7
+			sub w8,w6,w7
+			str w9,[x0]
+			str w8,[x2]
+			sub w4,w4,w8
+			add x0,x0,#4
+			add x2,x2,#4
+		sub w1,w1,#12
+	bulk0:
+		cmp w1,#2
+		b.lo last
+		comptime for k in 0..<2:
+			ldr w6,[x0]
+			ldr w7,[x2]
+			add w9,w6,w7
+			bl difference
+			str w9,[x0]
+			str w8,[x2]
+			sub w4,w4,w8
+			add x0,x0,#4
+			add x2,x2,#4
+		sub w1,w1,#2
+	bulk1:
+		cmp w1,#10
+		b.lo last
+		comptime for k in 0..<10:
+			ldr w6,[x0]
+			ldr w7,[x2]
+			add w9,w6,w7
+			sub w8,w6,w7
+			str w9,[x0]
+			str w8,[x2]
+			sub w4,w4,w8
+			add x0,x0,#4
+			add x2,x2,#4
+		sub w1,w1,#10
+	bulk2:
+		cmp w1,#12
+		b.lo last
+		comptime for k in 0..<12:
+			ldr w6,[x0]
+			ldr w7,[x2]
+			add w9,w6,w7
+			sub w8,w6,w7
+			str w9,[x0]
+			str w8,[x2]
+			sub w4,w4,w8
+			add x0,x0,#4
+			add x2,x2,#4
+		sub w1,w1,#12
+	bulk3:
+		cmp w1,#11
+		b.lo last
+		comptime for k in 0..<11:
+			ldr w6,[x0]
+			ldr w7,[x2]
+			add w9,w6,w7
+			sub w8,w6,w7
+			str w9,[x0]
+			str w8,[x2]
+			sub w4,w4,w8
+			add x0,x0,#4
+			add x2,x2,#4
+		sub w1,w1,#11
+	bulk4:
+		cmp w1,#13
+		b.lo last
+		comptime for k in 0..<13:
+			ldr w6,[x0]
+			ldr w7,[x2]
+			add w9,w6,w7
+			sub w8,w6,w7
+			str w9,[x0]
+			str w8,[x2]
+			sub w4,w4,w8
+			add x0,x0,#4
+			add x2,x2,#4
+		sub w1,w1,#13
+	bulk5:
+		cmp w1,#13
+		b.lo last
+		comptime for k in 0..<13:
+			ldr w6,[x0]
+			ldr w7,[x2]
+			add w9,w6,w7
+			sub w8,w6,w7
+			str w9,[x0]
+			str w8,[x2]
+			sub w4,w4,w8
+			add x0,x0,#4
+			add x2,x2,#4
+		sub w1,w1,#13
+	bulk6:
+		cmp w1,#14
+		b.lo last
+		comptime for k in 0..<14:
+			ldr w6,[x0]
+			ldr w7,[x2]
+			add w9,w6,w7
+			sub w8,w6,w7
+			str w9,[x0]
+			str w8,[x2]
+			sub w4,w4,w8
+			add x0,x0,#4
+			add x2,x2,#4
+		sub w1,w1,#14
+	third:
+		cmp w1,#8
+		b.lo last
+		comptime for k in 0..<8:
+			ldr w6,[x0]
+			ldr w7,[x2]
+			sub w8,w6,w7
+			add w9,w6,w7
+			sub w4,w4,w8
+			str w9,[x0]
+			add x0,x0,#4
+			str w8,[x2]
+			add x2,x2,#4
+		sub w1,w1,#8
+		b first
+	last:
+		cbz w1,done
+		ldr w6,[x0]
+		ldr w7,[x2]
+		sub w8,w6,w7
+		add w9,w6,w7
+		sub w4,w4,w8
+		str w9,[x0]
+		str w8,[x2]
+		add x0,x0,#4
+		add x2,x2,#4
+		sub w1,w1,#1
+		b last
+	done:
+		str w4,[x5]
+		mov w0,#0
+		ldp x29,x30,[sp],#16
+		ret
+	difference:
+		sub w8,w6,w7
+		ret

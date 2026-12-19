@@ -21,7 +21,9 @@ def assemble (values : Bool) (ps : List Param) (root : Nat) (primary : Cut)
   let cuts := points.map Prod.fst
   guard (cuts.map Cut.pc).Nodup
   let target := fun pc => (cuts.find? (fun c => c.pc == pc)).map (fun c => (pc,c))
-  let walk := fun pc regs => explore values true false 1 code writes v target (min code.length 256) pc true regs 0 [] .unset
+  let get := CodeIndex.read code
+  let walk := fun pc regs =>
+    explore values true false 1 get writes v target (min code.length 256) pc true regs 0 [] .unset
   let enter ← walk 0 (start false 0 ps)
   let nodes ← points.zipIdx.mapM fun ((c,lo,hi),j) => do
     guard (c.carried.map Prod.fst == primary.carried.map Prod.fst)

@@ -34,7 +34,7 @@ def budget (spent : Nat) : Option Nat := do
   let leaves ← contracts authored clobbers procs
   let boot := start false 0 params
   let live := boot.filter (fun p => match p.2 with | .addr .. | .out => true | _ => false)
-  let g := Context.mk authored.toArray 23 cut clobbers live leaves
+  let g := Context.mk (CodeIndex.read authored) 23 cut clobbers live leaves
   let (_,w) ← walk g 256 2 boot 0 ⟨spent+2,3,[]⟩
   let (_,work) ← walk g 256 cut.pc (formal [6,1,4] ++ live) 0 w
   return work.spent

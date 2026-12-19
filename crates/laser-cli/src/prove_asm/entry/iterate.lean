@@ -101,7 +101,7 @@ def decodeAll (ws : List Nat) := ws.zipIdx.mapM fun (w, i) => decodeWord i w
 -- @ref LLP 0049.017.012.002#consecutive-ranges-in-one-entry
 -- Keep the original view through the transfer. Each source range
 -- independently bounds writes. Results are terminal, in offset order.
-def explore (values permit markJumps : Bool) (fields : Nat) (code : List Code) (writes : List Nat) (view : View) (target : Nat → Option (Nat × Cut))
+def explore (values permit markJumps : Bool) (fields : Nat) (code : Nat → Option Code) (writes : List Nat) (view : View) (target : Nat → Option (Nat × Cut))
     (fuel pc : Nat) (first : Bool) (regs : Env) (n : Nat) (out : List E) (flag : Zero) : Option Trip := do
   if let some (dest,cut) := (if first then none else target pc) then
     guard out.isEmpty
@@ -111,7 +111,7 @@ def explore (values permit markJumps : Bool) (fields : Nat) (code : List Code) (
     return .again (← datum regs cut.index) (← datum regs cut.remaining)
       (← cut.physical.mapM (datum regs)) dest
   let fuel+1 := fuel | none
-  let op ← code[pc]?
+  let op ← code pc
   let step := explore values permit markJumps fields code writes view target fuel (pc+1) false
   let next := fun env count result => step env count result flag
   let setReg := fun d v => do
@@ -169,6 +169,11 @@ def explore (values permit markJumps : Bool) (fields : Nat) (code : List Code) (
       let .out ← regs.lookup a | none
       next regs n (out ++ [← datum regs d])
 
+theorem sameExplore (values permit markJumps : Bool) (fields : Nat) (xs : List Code) :
+    explore values permit markJumps fields (CodeIndex.read xs) =
+      explore values permit markJumps fields (fun i => xs[i]?) :=
+  congrArg (explore values permit markJumps fields) (CodeIndex.listRead xs)
+
 def headerEnv (v : View) (cut : Cut) : Option Env := do
   guard (cut.pc > 0)
   let physical := cut.physical
@@ -183,7 +188,7 @@ def cycleFor (values : Bool) (ps : List Param) (root : Nat) (cut : Cut) (writes 
     (code : List Code) : Option Cycle := do
   let v ← viewFor ps root
   let regs ← headerEnv v cut
-  let walk := explore values true false 1 code writes v
+  let walk := explore values true false 1 (CodeIndex.read code) writes v
     (fun pc => if pc == cut.pc then some (0,cut) else none) (min code.length 256)
   return ⟨← walk 0 true (start false 0 ps) 0 [] .unset,
           ← walk cut.pc true regs 0 [] .unset⟩

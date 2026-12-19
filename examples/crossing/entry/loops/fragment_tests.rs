@@ -67,6 +67,15 @@ def shared (k : Nat) : List Code :=
     List.replicate k (.basic (.imm true 4 0)) ++ [.basic .ret]
 example : Fragments.fits (shared 254) [1,2] 256 513 true = true := by decide +kernel
 example : Fragments.fits (shared 255) [1,2] 257 515 true = false := by decide +kernel
+-- A straight path, ten independent choices. The physical walk is
+-- small. Expanding all selects would exceed the separate split cap.
+def choices : List Code :=
+  (List.replicate 10 [Code.basic (.decision (.compare 1 true 0)),
+    Code.basic (.decision (.select 2 3 4 true))]).flatten ++ [.basic .ret]
+example : Fragments.fits choices [] 21 21 false = true ∧
+    Fragments.fits choices [] 21 21 true = false := by decide +kernel
+example (s : Bool) (check : Bool → Option Bool) :
+    selectReplay false s check = (true,check true) := rfl
 end Laser.Entry
 "#,
     );

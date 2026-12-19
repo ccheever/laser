@@ -256,6 +256,7 @@ pub(super) fn build(
                 include_str!("entry/choice.lean"),
                 include_str!("entry/facts.lean"),
                 include_str!("entry/quad.lean"),
+                include_str!("entry/codeindex.lean"),
                 include_str!("entry/iterate.lean"),
                 include_str!("entry/group.lean")
             ),

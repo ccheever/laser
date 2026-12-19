@@ -172,12 +172,15 @@ fn both_limits_include_private_work() {
             "cmp w1,#3",
             "comptime for k in 0..<4:\n\t\t\tcmp w1,#3\n\t\tcmp w1,#3",
         );
-    // The 1,024-visit case can exhaust the separate Lean memory cap.
-    // Demand actual selection for a shorter leaf, and the specific
-    // structural refusal (not any proof failure) just above 1,024.
-    let shorter = limit.replace("0..<95:", "0..<19:");
-    select(&t, &shorter, "aggregate", VALUES, true);
-    let extra = limit.replacen("0..<4:", "0..<5:", 1);
+    // @ref LLP 0049.017.013.008#one-lookup-law
+    select(&t, &limit, "aggregate", VALUES, true);
+    // Same coverage and program size. On a short second view visit the
+    // already reachable jump twice by redirecting only the first branch.
+    let shared = limit
+        .replace("0..<4:", "0..<3:")
+        .replace("done:", "via:\n\t\tb done\n\tdone:");
+    select(&t, &shared, "shared", VALUES, true);
+    let extra = shared.replacen("b.lo done", "b.lo via", 1);
     assert!(select(&t, &extra, "bad", VALUES, false).contains("group exceeds path budget"));
 }
 
@@ -204,4 +207,25 @@ fn declared_and_undeclared_shared_suffixes() {
             ("b.lo done", "b.lo shared"),
         ],
     );
+}
+
+#[test]
+fn instruction_positions_preserve_decisions() {
+    if !ready() {
+        return;
+    }
+    let t = trial("group-position");
+    let pad = |n| {
+        WIDE.replace(
+            "cmp w1,#10",
+            &format!("comptime for k in 0..<{n}:\n\t\t\tmov w4,w4\n\t\tcmp w1,#10"),
+        )
+    };
+    select(&t, &pad(161), "high", VALUES, true);
+    assert!(select(&t, &pad(162), "bad", VALUES, false).contains("group exceeds path budget"));
+    let supply = include_str!("../frames/supply.lsrm");
+    select(&t, supply, "rooms", VALUES, true);
+    let wrong = supply.replace("sub w1,w1,#14", "sub w1,w1,#13");
+    assert_ne!(supply, wrong);
+    assert!(select(&t, &wrong, "bad", VALUES, false).contains("group refused"));
 }

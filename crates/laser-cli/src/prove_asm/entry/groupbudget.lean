@@ -33,14 +33,14 @@ def push (heads : List Nat) (pc : Nat) (miss : Bool) (w : Work) :=
     else {w with roots := pc :: w.roots, queue := pc :: w.queue}
   else {w with todo := ⟨pc,miss⟩ :: w.todo}
 
-def walk (code : Array Item) (heads : List Nat) (guardPC : Nat) :
+def walk (code : Nat → Option Item) (heads : List Nat) (guardPC : Nat) :
     Nat → Work → Option Work
   | 0, _ => none
   | fuel+1, w => do
     let ⟨pc,miss⟩ :: more := w.todo | do
       let pc :: queue := w.queue | return w
       walk code heads guardPC fuel {w with queue, todo := [{pc}], here := 0, size := 0}
-    let op ← code[pc]?
+    let op ← code pc
     let bit := 2^pc
     let size := if (w.here &&& bit) == 0 then w.size+1 else w.size
     guard (size ≤ 256 && w.spent < 1024)
@@ -59,11 +59,17 @@ def walk (code : Array Item) (heads : List Nat) (guardPC : Nat) :
       | _ => next
     walk code heads guardPC fuel after
 
+-- Full traversal equality, including remaining work and failure.
+theorem sameWalk (xs : List Item) (heads : List Nat) (guardPC fuel : Nat) (w : Work) :
+    walk (CodeIndex.read xs) heads guardPC fuel w =
+      walk (fun i => xs.toArray[i]?) heads guardPC fuel w :=
+  CodeIndex.through xs (fun get => walk get heads guardPC fuel w)
+
 def fits (code : List Item) (points : List Point) (first : Nat) :=
   let heads := points.map fun p => p.cut.pc
   !heads.isEmpty && heads.length ≤ 256 && code.length ≤ 1024 &&
     decide heads.Nodup &&
-    match walk code.toArray heads (first+1) (1025+heads.length) {} with
+    match walk (CodeIndex.read code) heads (first+1) (1025+heads.length) {} with
     | none => false
     | some w => w.seen == 2^code.length-1 && w.roots.length == heads.length
 

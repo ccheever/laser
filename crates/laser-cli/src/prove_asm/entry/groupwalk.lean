@@ -3,7 +3,7 @@ namespace Batch
 open Local Local.Final
 
 structure Graph where
-  code : Array Item
+  code : Nat → Option Item
   start : Nat
   stop : Nat
   points : List Point
@@ -16,7 +16,7 @@ def Graph.fetch (g : Graph) (pc : Nat) : Local.Check Item := do
   let w ← get
   guard (w.spent < 1024)
   set {w with spent := w.spent+1, seen := w.seen ||| 2^pc}
-  g.code[pc]?
+  g.code pc
 
 def Graph.invoke (g : Graph) (f : File) (to : Nat) : Local.Check File := do
   let sub ← g.leaves.find? (fun c => c.abi.pc == to)
@@ -64,7 +64,7 @@ def Graph.path (g : Graph) (width : Nat) (miss : Bool) :
         return ← g.finish f pc
       if !first then return ← g.send f p.cut width
       if p.width == 0 then return ← g.finish f pc
-    if let some (.plain (.arm (.basic (.mem false _ a 0)))) := g.code[pc]? then
+    if let some (.plain (.arm (.basic (.mem false _ a 0)))) := g.code pc then
       if let some .out := f.regs.lookup a then return ← g.finish f pc
     let go := g.path width miss fuel
     let item ← g.fetch pc
@@ -113,6 +113,12 @@ def Graph.explore (g : Graph) (env : Env) : Local.Check Network := do
     return Node.mk c.pc p.lo p.hi (g.points.length-(j+1)) (boundary c) flow
   return ⟨bad,init,nodes⟩
 
+-- Includes the uncharged epilogue peek and every charged fetch.
+theorem Graph.sameExplore (g : Graph) (xs : List Item) (env : Env) (w : Local.Work) :
+    ({g with code := CodeIndex.read xs} : Graph).explore env w =
+      ({g with code := fun i => xs.toArray[i]?} : Graph).explore env w :=
+  CodeIndex.through xs (fun get => ({g with code := get} : Graph).explore env w)
+
 def assemble (params : List Param) (code : List Item) (procs : List Convention)
     (writes : List Nat) (cut : Cut) (points : List Point) : Option Network := do
   let .view _ _::.view _ _::rest := params | none
@@ -131,7 +137,7 @@ def assemble (params : List Param) (code : List Item) (procs : List Convention)
   let env := start false 0 params
   let live := env.filter (fun p => match p.2 with | .addr .. | .out => true | _ => false)
   let subs ← contracts (scalarParts code) writes procs
-  let g : Graph := ⟨code.toArray,first,stop,points,writes,subs,live⟩
+  let g : Graph := ⟨CodeIndex.read code,first,stop,points,writes,subs,live⟩
   let (route,work) ← g.explore env ⟨first,2^first-1,[]⟩
   guard (work.seen == 2^stop-1 && procs.all (fun c => work.used.contains c.pc))
   return route

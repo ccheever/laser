@@ -83,7 +83,7 @@ inductive Tree where
   | call (leaf : Summary) (args : List E) (rest : Tree)
 
 structure Context where
-  code : Array Op
+  code : Nat → Option Op
   limit : Nat
   cut : Cut
   writes : List Nat
@@ -104,7 +104,7 @@ def fetch (g : Context) (pc : Nat) : Check Op := do
   let w ← get
   guard (w.spent < 1024)
   set {w with spent := w.spent+1, seen := w.seen ||| 2^pc}
-  g.code[pc]?
+  g.code pc
 
 def liveAt (env : Env) : Nat × Value → Bool
   | (r,.addr root edit) =>
@@ -187,6 +187,11 @@ def walkMode (g : Context) (values : Bool) : Nat → Nat → Env → Nat → Opt
     | .arm (.basic ins) => next (← dataStep g.writes regs ins)
     | _ => failure
 
+theorem sameWalkMode (g : Context) (xs : List Op) :
+    walkMode {g with code := CodeIndex.read xs} =
+      walkMode {g with code := fun i => xs.toArray[i]?} :=
+  CodeIndex.through xs (fun get => walkMode {g with code := get})
+
 def walk (g : Context) (fuel pc : Nat) (regs : Env) (n : Nat) : Check Tree :=
   walkMode g false fuel pc regs n none
 
@@ -213,7 +218,7 @@ def assembleMode (values : Bool) (params : List Param) (code : List Op) (procs :
   let live := boot.filter (fun p => match p.2 with | .addr .. | .out => true | _ => false)
   let slots := cut.index::cut.remaining::cut.physical
   guard (slots ++ live.map Prod.fst).Nodup
-  let g := Context.mk code.toArray limit cut writes live (← contracts code writes procs)
+  let g := Context.mk (CodeIndex.read code) limit cut writes live (← contracts code writes procs)
   let (intro,w) ← walkMode g values 256 startPc boot 0 none ⟨startPc,2^startPc-1,[]⟩
   let .lower (.arg 3) (.arg 1) (.done miss) (.jump (.lit 0) (.arg 1) init) := intro | none
   let (cycle,work) ← walkMode g values 256 cut.pc (formal slots ++ live) 0 none w

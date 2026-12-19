@@ -57,8 +57,9 @@ def assemble (mode markJumps : Bool) (ps : List Param) (root : Nat) (rs : List R
   let cuts := points.map fun p => p.1.1
   guard (cuts.map Cut.pc).Nodup
   let target := fun pc => (cuts.find? (fun c => c.pc == pc)).map (fun c => (pc,c))
+  let get := CodeIndex.read code
   let walk := fun permit pc regs =>
-    explore mode permit markJumps fields code writes v target (min code.length 256) pc true regs 0 [] .unset
+    explore mode permit markJumps fields get writes v target (min code.length 256) pc true regs 0 [] .unset
   let enter ← walk (writesView 257 first.body) 0 (start false 0 ps)
   let nodes ← points.zipIdx.mapM fun (((c,lo,hi),permit),j) => do
     let body ← walk permit c.pc (← headerEnv v c)
