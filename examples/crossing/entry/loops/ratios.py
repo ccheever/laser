@@ -16,7 +16,8 @@ if (args.recorded and args.measurements) or (args.save and not args.measurements
 
 legacy = ["top", "bottom", "ordered", "iterator", "indexed", "fused"]
 decisions = ["choose", "total", "weight", "scalar"]
-columns = legacy[:2] + decisions + legacy[2:]
+groups = ["two", "pairs", "split", "four", "stride", "both", "narrow", "grouped"]
+columns = legacy[:2] + decisions + groups + ["turn"] + legacy[2:]
 data = {}
 for run, file in enumerate(args.measurements):
     with file.open() as f:
@@ -33,6 +34,10 @@ if not args.measurements:
             assert key not in data
             data[key] = {c: int(r[c]) for c in columns if r.get(c)}
 
+if not any("turn" in row for row in data.values()):
+    columns.remove("turn")
+if not any("four" in row for row in data.values()):
+    columns = legacy[:2] + decisions + legacy[2:]
 if not any("weight" in row for row in data.values()):
     columns = legacy
 if not data or args.arm not in columns:
@@ -41,9 +46,9 @@ if not data or args.arm not in columns:
 
 def expected(mode):
     if mode == "writer":
-        return set(legacy) - {"fused"}
+        return set(columns) & {"top", "bottom", "stride", "turn", "iterator", "indexed", "ordered"}
     if mode == "reader" and columns != legacy:
-        return set(columns) - {"top", "fused"}
+        return set(columns) - {"top", "stride", "both", "turn", "fused"}
     assert mode == "chain"
     return set(columns)
 

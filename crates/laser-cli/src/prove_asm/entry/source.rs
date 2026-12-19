@@ -168,7 +168,7 @@ fn range(
     }
     for r in [cut.index, cut.remaining]
         .into_iter()
-        .chain(cut.carries.iter().map(|c| c.1))
+        .chain(cut.carries.iter().flat_map(|c| c.1.iter().copied()))
     {
         if roots.contains(&r) || r == output {
             return Err(format!("iterate w{r} overlaps a live view or output"));
@@ -195,7 +195,7 @@ fn range(
         let [id] = ids.as_slice() else {
             return Err(format!("iterate needs one visible u32 named {name}"));
         };
-        map.push((id.0, *reg));
+        map.push((id.0, reg));
     }
     let mut left = 254;
     Ok(format!(

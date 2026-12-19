@@ -1,4 +1,4 @@
-"""LLP 0049.017.012.002. Development replay for the two selected entries."""
+"""LLP 0049.017.012.002. Development replay for selected entries and their composition."""
 import json
 import os
 from pathlib import Path
@@ -26,6 +26,13 @@ entries = {
     "total": ("score", "total", "total_"),
     "weight": ("score", "weight", "weight_"),
     "match_key": ("match_key", "match_key", "laser_"),
+    "two": ("score", "two", "two_"),
+    "pairs": ("score", "pairs", "pairs_"),
+    "split": ("score", "split", "split_"),
+    "four": ("score", "four", "four_"),
+    "turn": ("integrate", "turn", "turn_"),
+    "stride": ("integrate", "stride", "stride_"),
+    "changes": ("changes", "changes", "laser_"),
     "hold": ("hold", "hold", "laser_"),
 }
 image = out / "client"
@@ -38,7 +45,8 @@ def digest(path):
 def select(name, linked=False, wrong=False):
     source, machine, prefix = entries[name]
     if wrong:
-        machine = "total" if name == "choose" else "integrate"
+        machine = {"choose": "total", "four": "split", "turn": "stride",
+                   "rotated": "integrate"}[name]
     dest = out / (("wrong-" if wrong else "linked-" if linked else "") + name)
     k = here / (source + ".lsrk")
     code = here / (machine + ".lsrm")
@@ -112,9 +120,11 @@ if not __debug__:
     raise ValueError("run Python with assertions enabled")
 sp.run(["rustc", "--edition", "2024", "-C", "target-cpu=native", "-O",
         "-C", "no-vectorize-loops", "-C", "no-vectorize-slp",
-        "--crate-type=lib", "--emit=obj", here / "scalar.rs", "-o", out / "scalar.o"], check=True)
+        "--cfg", "scalar", "--crate-type=lib", "--emit=obj", here / "scalar.rs", "-o", out / "scalar.o"], check=True)
 before = {name: select(name) for name in entries}
 link_order = list(entries)
+rotate = int(os.environ.get("LASER_ROTATE_LINK", "0")) % len(link_order)
+link_order = link_order[rotate:] + link_order[:rotate]
 if os.environ.get("LASER_REVERSE_LINK") == "1":
     link_order.reverse()
 sp.run(["rustc", "--edition", "2024", "-C", "target-cpu=native", "-O",
@@ -125,10 +135,14 @@ sp.run(["rustc", "--edition", "2024", "-C", "target-cpu=native", "-O",
 after = {name: select(name, True) for name in entries}
 select("rotated", True, True)
 select("choose", True, True)
-for selected in ["choose", "total", "weight"]:
-    for writer in ["direct", "rotated"]:
+select("turn", True, True)
+select("four", True, True)
+for selected in ["choose", "total", "weight", "two", "pairs", "split", "four"]:
+    for writer in ["direct", "rotated", "stride", "turn"]:
         replay(writer + "-" + selected, pair(writer, selected))
 replay("direct-chain", pair("direct"))
+replay("stride-chain", pair("stride"))
+replay("turn-chain", pair("turn"))
 text = pair("rotated")
 replay("composed", text)
 text = pair("rotated", "choose")

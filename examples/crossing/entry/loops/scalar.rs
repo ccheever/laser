@@ -1,5 +1,7 @@
 //! @ref LLP 0049.017.012.000#selecting-values-across-decisions
 //! A separate scalar control. Keep the optimized Rust builds as well.
+mod grouped;
+
 #[repr(C)]
 pub struct View {
     ptr: *const u32,

@@ -260,8 +260,9 @@ def portable (fuel : Nat) (env : Env) (n : Nat) (body : List Stmt) : Option Trac
       (← portable fuel env n (no ++ tail))
 
 -- @ref LLP 0049.017.012.000#selecting-values-across-decisions
--- Only CMP W and CSEL W EQ/NE access NZCV. Capture the data at the
--- compare, even if later instructions overwrite its registers.
+-- Capture the operands at CMP W before their registers can change.
+-- EQ/NE observe Z. A counted LO/HS guard also needs the original
+-- operand and unshifted immediate to determine unsigned borrow.
 inductive Decision where
   | compare (reg : Nat) (immediate : Bool) (rhs : Nat)
   | select (d a b : Nat) (eq : Bool)
@@ -269,7 +270,7 @@ inductive Decision where
 
 inductive Zero where
   | unset
-  | pending (diff : E)
+  | pending (diff : E) (immediate : Option (E × Nat))
   | known (isZero : Bool)
 
 def compareW (a b : E) := E.clip (.calc .minus a b)
@@ -301,7 +302,7 @@ def Decision.apply {α : Type} (op : Decision) (writes : List Nat)
     guard (writes.contains 64)
     let lhs ← datum regs a
     let rhs ← if imm then some (.lit b) else datum regs b
-    next regs (.pending (compareW lhs rhs))
+    next regs (.pending (compareW lhs rhs) (if imm then some (lhs,b) else none))
   | .select d a b eq =>
     guard (writes.contains d)
     let lhs ← selectSource regs a
@@ -311,7 +312,7 @@ def Decision.apply {α : Type} (op : Decision) (writes : List Nat)
     match flag with
     | .unset => none
     | .known z => put z
-    | .pending v => return fork v (← put true) (← put false)
+    | .pending v _ => return fork v (← put true) (← put false)
 
 def decodeDecision (w : Nat) : Option Decision := do
   let d := w % 32

@@ -8,7 +8,7 @@ pub struct Iteration {
     pub pc: usize,
     pub index: usize,
     pub remaining: usize,
-    pub carries: Vec<(String, usize)>,
+    pub carries: Vec<(String, Vec<usize>)>,
 }
 
 fn word(text: &str) -> Result<usize> {
@@ -41,13 +41,21 @@ impl Iteration {
             for binding in list.join(" ").split(',') {
                 let (name, r) = binding.split_once('=').ok_or("expected name=wN")?;
                 let name = name.trim();
-                let r = word(r.trim())?;
-                if !identifier(name) || slots.contains(&r) || carries.iter().any(|(k, _)| k == name)
-                {
+                // @ref LLP 0049.017.012.000#several-source-steps-per-visit
+                // Grouping changes the cut relation, never the allocation.
+                if !identifier(name) || carries.iter().any(|(k, _)| k == name) {
                     return Err("invalid or repeated iterate carry or register".into());
                 }
-                slots.push(r);
-                carries.push((name.to_owned(), r));
+                let mut parts = Vec::new();
+                for part in r.split("+%") {
+                    let reg = word(part.trim())?;
+                    if slots.contains(&reg) {
+                        return Err("invalid or repeated iterate carry or register".into());
+                    }
+                    slots.push(reg);
+                    parts.push(reg);
+                }
+                carries.push((name.to_owned(), parts));
             }
         }
         Ok(Self {

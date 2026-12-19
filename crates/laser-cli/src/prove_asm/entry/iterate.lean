@@ -4,7 +4,7 @@ structure Cut where
   pc : Nat
   index : Nat
   remaining : Nat
-  carried : List (Nat × Nat)
+  carried : List (Nat × List Nat)
 
 structure RangeCode where
   setup : List Stmt
@@ -67,10 +67,15 @@ def counted (ps : List Param) (p : RangeCode) (cut : Cut) : Option Counted := do
 
 inductive Code where
   | basic (ins : Instr)
+  | bound (lower : Bool) (dst : Nat)
   | indexed (load : Bool) (d base index : Nat)
   deriving DecidableEq
 
 def decodeWord (pc w : Nat) : Option Code := do
+  -- Only LO and HS with a nonzero signed word displacement.
+  let field := w / 32 % 524288
+  if w = 0x54000002 + 32*field ∨ w = 0x54000003 + 32*field then
+    return .bound (w % 2 == 1) (← relative pc 19 field)
   if let some op := decode pc w then return .basic op
   let d := w % 32
   let a := w / 32 % 32
@@ -91,7 +96,7 @@ def explore (code : List Code) (writes : List Nat) (view : View) (cut : Cut)
     guard (a = view.base ∧ edit = view.edit)
     let .out ← regs.lookup view.out | none
     return .again (← datum regs cut.index) (← datum regs cut.remaining)
-      (← cut.carried.mapM fun (_,r) => datum regs r)
+      (← (cut.carried.flatMap Prod.snd).mapM (datum regs))
   let fuel+1 := fuel | none
   let op ← code[pc]?
   let step := explore code writes view cut fuel (pc+1) false
@@ -101,6 +106,13 @@ def explore (code : List Code) (writes : List Nat) (view : View) (cut : Cut)
     next ((d, .data v) :: regs) n out
   let data := fun (word : Bool) d v => setReg d (if word then .clip v else v)
   match op with
+  | .bound lower dst =>
+    guard out.isNone
+    let .pending _ (some (v,k)) := flag | none
+    guard (k > 0)
+    let take ← explore code writes view cut fuel dst false regs n none .unset
+    let fall ← step regs n none .unset
+    return if lower then .less v k take fall else .less v k fall take
   | .indexed load d a i =>
     guard out.isNone
     let .addr base edit ← regs.lookup a | none
@@ -137,9 +149,11 @@ def cycleFor (ps : List Param) (root : Nat) (cut : Cut) (writes : List Nat)
     (code : List Code) : Option Cycle := do
   let v ← viewFor ps root
   guard (cut.pc > 0)
-  guard (List.Nodup (v.base :: v.out :: cut.index :: cut.remaining :: cut.carried.map Prod.snd))
+  let physical := cut.carried.flatMap Prod.snd
+  guard (cut.carried.all fun item => !item.2.isEmpty)
+  guard (List.Nodup (v.base :: v.out :: cut.index :: cut.remaining :: physical))
   let kept := [(v.base, Value.addr v.base v.edit), (v.out, .out),
     (cut.index, .data (.arg 0)), (cut.remaining, .data (.arg 1))]
   let walk := explore code writes v cut code.length
   return ⟨← walk 0 true (start false 0 ps) 0 none .unset,
-          ← walk cut.pc true (kept ++ arguments (cut.carried.map Prod.snd)) 0 none .unset⟩
+          ← walk cut.pc true (kept ++ arguments physical) 0 none .unset⟩

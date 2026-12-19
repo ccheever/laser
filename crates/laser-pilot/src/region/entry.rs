@@ -108,7 +108,11 @@ fn instruction(row: &str, pc: usize, labels: &Labels) -> Result<(Option<Op>, u32
         pc,
         labels,
     )?;
-    let authored = operands(op, word)?;
+    let authored = if let Op::Branch(Test::Bit(isa::C, hs), to) = op {
+        format!(".bound {} {to}", !hs)
+    } else {
+        operands(op, word)?
+    };
     Ok((
         Some(op),
         if word { bits & 0x7fff_ffff } else { bits },
@@ -300,7 +304,7 @@ impl<'a> Body<'a> {
 // A taken branch is always edge zero, even if it names the next
 // instruction. Result checking needs that distinction at helper exits.
 struct Step {
-    reads_flags: bool,
+    flags: decision::Action,
     writes: u128,
     edges: [usize; 2],
     len: usize,
@@ -350,11 +354,7 @@ fn check_paths(rows: &[expand::Line], graph: &[Step], cut: Option<usize>) -> Res
         // A first select repeats the suffix for each symbolic outcome.
         // It never introduces an extra physical predecessor.
         let step = &graph[pc];
-        let (flags, copies) = flags.enter(
-            &rows[pc],
-            step.reads_flags,
-            step.writes & decision::FLAGS != 0,
-        )?;
+        let (flags, copies) = flags.enter(&rows[pc], step.flags)?;
         for (ordinal, &to) in step.successors().iter().enumerate().rev() {
             let next = flags.leave(&rows[pc], ordinal == 0)?;
             if to >= graph.len() {
@@ -432,6 +432,7 @@ impl Entry {
             } else {
                 None
             };
+            let mut flags = decision::Action::Preserve;
             let (op, word, operands, reads, writes, store) = if let Some(i) = indexed {
                 (
                     None,
@@ -445,6 +446,15 @@ impl Entry {
                 if !clobber.contains(&decision::NZCV) {
                     return Err(err("comparison and select require clobber nzcv".into()));
                 }
+                flags = match (
+                    choice.reads & decision::FLAGS != 0,
+                    choice.writes & decision::FLAGS != 0,
+                ) {
+                    (true, false) => decision::Action::Select,
+                    (false, true) if choice.bound_input => decision::Action::Threshold,
+                    (false, true) => decision::Action::Compare,
+                    _ => return Err(err("unexpected nzcv effects".into())),
+                };
                 let mut operands = choice.operands;
                 if body.iteration.is_some() {
                     operands = format!(".basic ({operands})")
@@ -459,7 +469,15 @@ impl Entry {
                 )
             } else {
                 let (op, word, mut operands) = instruction(row, pc, labels).map_err(err)?;
-                if body.iteration.is_some() {
+                let limit = matches!(op, Some(Op::Branch(Test::Bit(isa::C, _), _)));
+                if limit {
+                    flags = decision::Action::Guard;
+                    if body.iteration.is_none() || !clobber.contains(&decision::NZCV) {
+                        return Err(err(
+                            "unsigned guard requires iterate and explicit nzcv".into()
+                        ));
+                    }
+                } else if body.iteration.is_some() {
                     operands = format!(".basic ({operands})");
                 }
                 let (reads, writes) = match op {
@@ -475,7 +493,11 @@ impl Entry {
                     op,
                     word,
                     operands,
-                    u128::from(reads),
+                    if limit {
+                        decision::FLAGS
+                    } else {
+                        u128::from(reads)
+                    },
                     u128::from(writes),
                     store,
                 )
@@ -521,7 +543,7 @@ impl Entry {
                 len += 1;
             }
             graph.push(Step {
-                reads_flags: reads & decision::FLAGS != 0,
+                flags,
                 writes,
                 edges,
                 len,

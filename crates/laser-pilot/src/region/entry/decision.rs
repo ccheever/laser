@@ -1,6 +1,6 @@
 //! @ref LLP 0049.017.012.000#selecting-values-across-decisions
-//! EQ/NE depend only on Z. The public proof cannot observe the other
-//! flags, use an incoming condition or treat SP as a data register.
+//! EQ/NE depend only on Z. Counted LO/HS guards use C. Neither
+//! can use an incoming condition or treat SP as a data register.
 use super::{Result, Width, register};
 pub(super) const NZCV: usize = 64;
 pub(super) const FLAGS: u128 = 1 << NZCV;
@@ -10,6 +10,7 @@ pub(super) struct Decision {
     pub operands: String,
     pub reads: u128,
     pub writes: u128,
+    pub bound_input: bool,
 }
 
 fn data(s: &str) -> Result<usize> {
@@ -56,6 +57,7 @@ pub(super) fn parse(text: &str) -> Result<Option<Decision>> {
                 operands: format!(".decision (.compare {a} {} {b})", rhs.starts_with('#')),
                 reads,
                 writes: FLAGS,
+                bound_input: rhs.starts_with('#') && b != 0,
             }
         }
         ("csel", [dst, lhs, rhs, cond @ ("eq" | "ne")]) => {
@@ -72,6 +74,7 @@ pub(super) fn parse(text: &str) -> Result<Option<Decision>> {
                 operands: format!(".decision (.select {d} {a} {b} {eq})"),
                 reads: x | y | FLAGS,
                 writes: 1 << d,
+                bound_input: false,
             }
         }
         _ => return Err("expected cmp wA,wB or #k, or csel wD,wA,wB,eq or ne".into()),
@@ -79,39 +82,49 @@ pub(super) fn parse(text: &str) -> Result<Option<Decision>> {
 }
 
 #[derive(Clone, Copy)]
+pub(super) enum Action {
+    Preserve,
+    Compare,
+    Threshold,
+    Select,
+    Guard,
+}
+
+#[derive(Clone, Copy)]
 pub(super) enum State {
     Missing,
     Fresh,
+    Threshold,
     Split,
 }
 
 impl State {
     // Each path has its own lifetime. A cached branch outcome is valid
     // for all the consumers of the same definition, including NE uses.
-    pub(super) fn enter(
-        self,
-        row: &super::expand::Line,
-        reads: bool,
-        writes: bool,
-    ) -> Result<(Self, usize)> {
-        if reads && writes {
-            return Err(row.error("cannot read and replace nzcv in one instruction"));
-        }
+    pub(super) fn enter(self, row: &super::expand::Line, action: Action) -> Result<(Self, usize)> {
         let prior = if row.calls.iter().any(|site| site.entering()) {
             Self::Missing
         } else {
             self
         };
-        if writes {
-            return Ok((Self::Fresh, 1));
-        }
-        if !reads {
-            return Ok((prior, 1));
-        }
-        match prior {
-            Self::Missing => Err(row.error("csel requires live nzcv on every path")),
-            Self::Fresh => Ok((Self::Split, 2)),
-            Self::Split => Ok((Self::Split, 1)),
+        match action {
+            Action::Preserve => Ok((prior, 1)),
+            Action::Compare => Ok((Self::Fresh, 1)),
+            Action::Threshold => Ok((Self::Threshold, 1)),
+            // @ref LLP 0049.017.012.000#several-source-steps-per-visit
+            // The guard has two physical edges. Consume this comparison
+            // on both. No additional symbolic fork is needed.
+            Action::Guard => match prior {
+                Self::Threshold => Ok((Self::Missing, 1)),
+                _ => {
+                    Err(row.error("unsigned guard requires a fresh cmp with a positive immediate"))
+                }
+            },
+            Action::Select => match prior {
+                Self::Missing => Err(row.error("csel requires live nzcv on every path")),
+                Self::Fresh | Self::Threshold => Ok((Self::Split, 2)),
+                Self::Split => Ok((Self::Split, 1)),
+            },
         }
     }
 

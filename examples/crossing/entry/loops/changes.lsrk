@@ -1,0 +1,13 @@
+@export_abi
+pub fn changes(edit cells:Slice[u32],seed:u32)->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	var total:u32=0
+	var prev:u32=seed
+	for i in 0..<cells.len:
+		let cur=cells[i]
+		let d=cur^prev
+		cells[i]=d
+		total=total+%d
+		prev=cur
+	return total

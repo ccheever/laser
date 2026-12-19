@@ -31,6 +31,7 @@ inductive Trip where
   | read (index : E) (rest : Trip)
   | write (index v : E) (rest : Trip)
   | test (v : E) (yes no : Trip)
+  | less (v : E) (k : Nat) (yes no : Trip)
   deriving DecidableEq
 
 abbrev Next := Word → Word → List Word → Cells → Option Answer
@@ -47,6 +48,8 @@ def Trip.run (value : Eval) (len : Nat) (k : Next) (m : Cells) (s : Inputs)
   | .done status result => some ⟨value status s, value result s, m, []⟩
   | .test v y z =>
     if value v s = 0 then y.run value len k m s n else z.run value len k m s n
+  | .less v lim y z =>
+    if (value v s).toNat < lim then y.run value len k m s n else z.run value len k m s n
   | .read idx rest =>
     let i := (value idx s).toNat
     if i < len then
@@ -66,6 +69,7 @@ def Trip.normed : Trip → Trip
   | .again i left vs => .again (norm i) (norm left) (vs.map norm)
   | .done st v => .done (norm st) (norm v)
   | .test v y z => .test (norm v) y.normed z.normed
+  | .less v k y z => .less (norm v) k y.normed z.normed
   | .read i r => .read (norm i) r.normed
   | .write i v r => .write (norm i) (norm v) r.normed
 
@@ -87,17 +91,17 @@ theorem wordValue (a : Inputs) (e : E) (s : Inputs) :
 
 def Trip.zeros : Trip → Bool
   | .done st _ => decide (st.erase = .lit 0)
-  | .test _ y z => y.zeros && z.zeros
+  | .test _ y z | .less _ _ y z => y.zeros && z.zeros
   | .read _ r | .write _ _ r => r.zeros
   | .again .. => true
 
 def Trip.fullStatus : Trip → Prop
   | .done st _ => ∀ regs samples, st.wide regs samples = 0
-  | .test _ y z => y.fullStatus ∧ z.fullStatus
+  | .test _ y z | .less _ _ y z => y.fullStatus ∧ z.fullStatus
   | .read _ r | .write _ _ r => r.fullStatus
   | .again .. => True
 
 theorem Trip.status (t : Trip) (h : t.zeros) : t.fullStatus := by
   induction t <;> simp_all only [zeros, fullStatus, decide_eq_true_eq, Bool.and_eq_true]
   · exact E.fullZero _ h
-  · exact ⟨trivial, trivial⟩
+  all_goals exact ⟨trivial, trivial⟩

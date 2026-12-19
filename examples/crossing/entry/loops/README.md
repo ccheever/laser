@@ -38,9 +38,10 @@ for status at exit. Clobbers still apply.
   length later, bind `let n=cells.len` before the range and carry
   `n`. The remaining count is private to the machine schedule.
 * Start with zero index and full remaining length. Test that count
-  with `cbz` or `cbnz`. Every nonempty path advances the index by one,
-  consumes one count and reaches the label. The empty path stores
-  the result exactly once and returns full zero status.
+  with `cbz` or `cbnz` or the unsigned guard below. A path back to
+  the label has to complete one or more source steps. Advance the
+  index and decrease the count by that many. Return only after the
+  last element, store the result exactly once and return zero status.
 * Use `ldr wD,[xBase,wIndex,uxtw #2]` and the corresponding `str`
   only at the current index. Only the separate output uses an
   immediate store. Match source decisions and all reads and writes
@@ -76,6 +77,44 @@ For the same rule outside a loop see [match_key](match_key.lsrm).
 The [assessment](../../../../llp/0049.017.012.000-ranked-entries.rfc.md#decision-results)
 compares all three schedules.
 
+## Take several steps before coming back
+
+Keep one source loop. At the machine label specify how to recover
+each live source word. For instance, [Four](four.lsrm) uses
+
+```text
+	iterate visit index w4 remaining w1 carry total=w2+%w5
+```
+
+Here the total is the wrapping sum of two independent registers.
+Initialize both parts, preserve their sum after each group and
+return the combined result. Each register belongs to just one
+part of the mapping. The checker starts from any decomposition
+of the sum on every visit.
+
+A `cmp w1,#4` followed by `b.hs full` admits a group of four if
+w1 holds the current remaining count. The other path has zero
+through three items left. Test for zero there, process one if
+nonempty and return to the label. [Pairs](pairs.lsrm) instead
+finishes one odd item directly. [Two](two.lsrm) tests for zero
+again between steps. [Split](split.lsrm) gives Pairs two partial
+sums. The [writer](stride.lsrm) and its [bottom test](turn.lsrm)
+each make two edits per full group. [Changes](changes.lsrk)
+combines editing and [three partial sums](changes.lsrm).
+
+* Use `b.lo` for the lower interval and `b.hs` for the upper.
+  Declare `nzcv`. Use a fresh compare against 1 through 4095.
+  The check uses the W value at comparison time. The branch
+  consumes the comparison. Both intervals must be possible.
+* Complete source decisions, reads and writes in order. A later
+  index may be computed early. A later load may still have to wait
+  for an earlier select or store. Preserve the original view.
+* The grouped proof has depth 256 and checks up to 256 nodes per
+  expression before normalizing sums. Zero-test decisions split
+  the remaining proof paths. Larger unrolls can exceed the budget
+  with fewer than 256 instructions. The single-step proof remains
+  available for direct carries.
+
 ## Repeat the development trial
 
 Use Python 3 with `blake3` for the standalone experiment.
@@ -84,25 +123,38 @@ The driver prints its output directory first.
 
 ```sh
 python3 "$q/trial.py"
-LASER_REVERSE_LINK=1 python3 "$q/trial.py"
+LASER_ROTATE_LINK=5 python3 "$q/trial.py"
+LASER_ROTATE_LINK=11 python3 "$q/trial.py"
 python3 "$q/ratios.py"
 python3 "$q/ratios.py" --recorded "$q/decisions.csv" --arm weight
+python3 "$q/ratios.py" --recorded "$q/groups.csv" --arm both
+python3 "$q/ratios.py" --recorded "$q/turn.csv" --arm turn
 ```
 
-Each trial builds nine archives and requires their exact definitions
-in the linked image. Reversing archive order changes their locations.
-For both writers and all four readers the driver replays the
-[closed two-call theorem](handoff.lean.in), checks miswirings and
-word mutations, runs native cases and writes `measurements.csv`.
-The two reports summarize the original branch experiment and the
-later decision experiment. Runs 0 and 1 use the first client, runs
-2 and 3 check all eight pairings and runs 4 and 5 also set Weight's
-alignment to 64. Even runs link in declaration order, odd runs in
-reverse. Lower ratios favor the named numerator.
-For a fresh report give `ratios.py` the two raw measurement paths
-with `--arm weight --save /tmp/new-pairs.csv`. The output must be a
-new file. With no `--save`, raw runs create `paired.csv` in the
-working directory.
+Each trial builds 16 archives and requires the exact entries in
+the linked image. The driver replays the [closed two-call theorem](handoff.lean.in)
+for each of four writers with eight readers. It tests miswirings,
+word mutations and native cases and writes `measurements.csv`.
+To summarize the three raw runs give `ratios.py` their measurement
+paths with `--arm turn --save /tmp/new-pairs.csv`. Use a fresh path.
+With no `--save`, raw runs create `paired.csv` in the working directory.
+
+The four reports cover successive experiments.
+
+* `paired.csv` records the two original branch runs.
+* `decisions.csv` has two runs each with the first client, expanded
+  checks and 64-byte alignment for Weight. Odd runs reverse archive
+  order, even runs link in declaration order.
+* `groups.csv` pairs Stride and Four as `both`. It rotates arm
+  order between rounds.
+* `turn.csv` adds Turn with Four as `turn` and balances execution
+  slots using shuffled permutations. Both grouping tables rotate
+  the archive list by 0, 5 and 11 places for runs 0, 1 and 2.
+
+Lower ratios favor the numerator. Use `--arm four` for the reader
+with the original rotated writer, `--arm stride` for Stride with
+Weight. See [group results](../../../../llp/0049.017.012.000-ranked-entries.rfc.md#group-results)
+for the Rust controls and scope.
 
 The checked model assumes a valid aligned allocation, a live view,
 exclusive mutation and separate output storage. It does not prove

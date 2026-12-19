@@ -1,0 +1,44 @@
+machine arm64 changes abi align 32:
+	clobber x0,x1,x2,x4,x5,x6,x7,x8,x9,x10,x11,x12,nzcv
+	iterate visit index w4 remaining w1 carry total=w5+%w6+%w7,prev=w2
+	entry:
+		mov w4,#0
+		mov w5,#0
+		mov w6,#0
+		mov w7,#0
+	visit:
+		cmp w1,#3
+		b.lo rest
+		ldr w8,[x0,w4,uxtw #2]
+		eor w9,w8,w2
+		str w9,[x0,w4,uxtw #2]
+		add w5,w5,w9
+		add w4,w4,#1
+		ldr w10,[x0,w4,uxtw #2]
+		eor w11,w10,w8
+		str w11,[x0,w4,uxtw #2]
+		add w6,w6,w11
+		add w4,w4,#1
+		ldr w2,[x0,w4,uxtw #2]
+		eor w12,w2,w10
+		str w12,[x0,w4,uxtw #2]
+		add w7,w7,w12
+		add w4,w4,#1
+		sub w1,w1,#3
+		b visit
+	rest:
+		cbz w1,done
+		ldr w8,[x0,w4,uxtw #2]
+		eor w9,w8,w2
+		str w9,[x0,w4,uxtw #2]
+		add w5,w5,w9
+		mov w2,w8
+		add w4,w4,#1
+		sub w1,w1,#1
+		b visit
+	done:
+		add w5,w5,w6
+		add w5,w5,w7
+		str w5,[x3]
+		mov w0,#0
+		ret

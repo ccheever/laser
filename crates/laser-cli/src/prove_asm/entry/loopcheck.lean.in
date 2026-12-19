@@ -3,7 +3,13 @@ def actual := (decodeAll words).bind (cycleFor params program.root cut clobbers)
 def lengthSlot := (viewFor params program.root).map (fun v => v.base+1)
 
 def validate : Option Bool := do
-  return follows (← source) (← actual) (← lengthSlot)
+  let p ← source
+  let c ← actual
+  let l ← lengthSlot
+  -- Keep the existing one-step proof for direct carries. Its expression
+  -- equality need not pay the expansion budget of symbolic grouping.
+  return (cut.carried.all (fun pair => pair.2.length == 1) && follows p c l) ||
+    Group.validates p c l (Group.sums 2 cut.carried)
 
 theorem checked : decodeAll words = some authored ∧ validate = some true := by
   constructor <;> decide +kernel
@@ -21,7 +27,13 @@ theorem equivalent (r : Wide) (high : Nat → Inputs) (m : Cells) :
   unfold validate at valid
   simp only [Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq] at valid
   obtain ⟨p,hp,c,hc,l,hl,ok⟩ := valid
-  obtain ⟨enter, header, runs⟩ := allLengths p c l ok r high m
+  have proof : c.enter.fullStatus ∧ c.header.fullStatus ∧
+      Together (low r l).toNat (p.run l (low r) m) (c.run l r high m) := by
+    simp only [Bool.or_eq_true, Bool.and_eq_true] at ok
+    rcases ok with direct | grouped
+    · exact allLengths p c l direct.2 r high m
+    · exact Group.allLengths p c l _ grouped r high m
+  obtain ⟨enter, header, runs⟩ := proof
   refine ⟨decoded, ⟨c,hc,enter,header⟩, ?_⟩
   unfold sourceRun machineRun
   rw [hp, hc, hl]

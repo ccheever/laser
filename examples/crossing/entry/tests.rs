@@ -1071,3 +1071,6 @@ end Laser.Entry
     let bad = hold.replace("w2,w6,eq", "w2,w6,ne");
     assert!(select(&t, &bad, "bad", &[], false).contains("validate = some true\nis false"));
 }
+
+#[path = "loops/group_tests.rs"]
+mod group_tests;

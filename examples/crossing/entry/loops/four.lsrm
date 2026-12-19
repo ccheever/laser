@@ -1,0 +1,41 @@
+machine arm64 score abi align 64:
+	clobber x0,x1,x2,x4,x5,x6,x7,x8,x9,x10,x11,x12,nzcv
+	iterate visit index w4 remaining w1 carry total=w2+%w5
+	inline fn term(src:x,i:w,out value:w,out result:w):
+		clobber nzcv
+		ldr value,[src,i,uxtw #2]
+		eor result,value,i
+		cmp value,#0
+		csel result,wzr,result,eq
+	entry:
+		mov w4,#0
+		mov w5,#0
+		b visit
+	full:
+		add w8,w4,#1
+		add w11,w4,#2
+		add w12,w4,#3
+		term(src: x0,i: w4,out value: w6,out result: w7)
+		term(src: x0,i: w8,out value: w9,out result: w10)
+		add w2,w2,w7
+		add w5,w5,w10
+		term(src: x0,i: w11,out value: w6,out result: w7)
+		term(src: x0,i: w12,out value: w9,out result: w10)
+		add w2,w2,w7
+		add w5,w5,w10
+		add w4,w4,#4
+		sub w1,w1,#4
+	visit:
+		cmp w1,#4
+		b.hs full
+		cbz w1,done
+		term(src: x0,i: w4,out value: w6,out result: w7)
+		add w2,w2,w7
+		add w4,w4,#1
+		sub w1,w1,#1
+		b visit
+	done:
+		add w2,w2,w5
+		str w2,[x3]
+		mov w0,#0
+		ret

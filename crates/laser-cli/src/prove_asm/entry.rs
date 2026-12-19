@@ -138,7 +138,10 @@ pub(super) fn build(
             include_str!("entry/order.lean"), "\n",
             include_str!("entry/trip.lean"),
             include_str!("entry/induct.lean"),
-            include_str!("entry/iterate.lean")
+            include_str!("entry/iterate.lean"),
+            include_str!("entry/sum.lean"),
+            include_str!("entry/cursor.lean"),
+            include_str!("entry/group.lean")
         ), include_str!("entry/loopcheck.lean.in"))
     } else {
         ("ordered-u32-trace", "Instr", "", concat!(
