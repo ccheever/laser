@@ -71,7 +71,7 @@ fn comparisons_observe_the_defining_instruction() {
         "ldr w8,[x0]\n\t\tcmp w8,#0",
         "cannot establish",
     );
-    refuse(&t, DELTA, "cmp w8,#0", "cmp w8,#1", "live zero comparison");
+    refuse(&t, DELTA, "cmp w8,#0", "cmp w8,#1", "cannot establish");
     refuse(&t, DELTA, "cmp w8,#0", "", "live zero comparison");
     // A declaration does not pass flags even if every incoming edge did compare.
     refuse(&t, DELTA, "cmp w1,#8", "", "live unsigned comparison");
@@ -111,14 +111,16 @@ fn arithmetic_with_a_different_flag_effect_cannot_transport() {
             + r#"
 namespace Laser.Entry
 -- ADD, SUB, AND (W), ADD and SUB immediate, ADD cursor (X).
--- Their S forms are not the same instruction. Compare-immediate is
+-- A supported S form writes flags. ADDS X remains unsupported. Compare-immediate is
 -- a separate writer even when the destination is the zero register.
 def pairs : List (Nat × Nat) :=
   [(0x0b0700c9,0x2b0700c9),(0x4b0700c8,0x6b0700c8),(0x0a0700c8,0x6a0700c8),
-   (0x11000421,0x31000421),(0x51000421,0x71000421),(0x91002000,0xb1002000)]
+   (0x11000421,0x31000421),(0x51000421,0x71000421)]
 example : pairs.all (fun p =>
     ((Batch.decodeItem 9 p.1).any Batch.Item.keeps) &&
-    (Batch.decodeItem 9 p.2).isNone) = true := by decide +kernel
+    ((Batch.decodeItem 9 p.2).map Batch.Item.keeps == some false)) = true := by decide +kernel
+example : (Batch.decodeItem 9 0xb1002000).isNone = true := by decide +kernel
+example : (Batch.decodeItem 9 0x91002000).any Batch.Item.keeps = true := by decide +kernel
 -- ORR is a separate non-writing instruction, unlike ANDS.
 example : ((Batch.decodeItem 9 0x2a0700c8).map Batch.Item.keeps) = some true := by decide +kernel
 example : ((Batch.decodeItem 9 0x71000c3f).map Batch.Item.keeps) = some false := by decide +kernel

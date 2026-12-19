@@ -38,7 +38,7 @@ def trace(ops, labels, heads):
                     pending.append((dst,miss or bad))
             if op == "ret":
                 continue
-            if op.startswith(("b ", "bl ", "b.hs ", "b.lo ", "cbnz ", "cbz ")):
+            if op.startswith(("b ", "bl ", "b.hs ", "b.lo ", "b.eq ", "b.ne ", "cbnz ", "cbz ")):
                 dst = labels[re.split("[ ,]",op)[-1]]
                 add(dst, ops[pc-1] == "cmp w3,w1")
             if not op.startswith("b "):

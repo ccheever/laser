@@ -3,6 +3,7 @@
 //! No assembler relocations. The separate decoder resolves each BL.
 use super::{Body, Entry, Result, Width, decision, identifier, instruction, iterate, register};
 
+mod effects;
 mod group;
 
 pub struct Procedure {
@@ -164,6 +165,26 @@ pub fn parse_selection(
             return Err(line.error("inline frames unavailable inside local-call entries"));
         }
         let row = line.text.as_str();
+        if values
+            && let Some((bits, op)) =
+                effects::predicate(row, pc, &body.labels).map_err(|e| line.error(&e))?
+        {
+            words.push(bits);
+            operands.push(if size.is_some() {
+                format!(".plain ({op})")
+            } else {
+                op
+            });
+            continue;
+        }
+        if size.is_some()
+            && let Some((bits, op)) =
+                effects::access(row, pc, &body.labels).map_err(|e| line.error(&e))?
+        {
+            words.push(bits);
+            operands.push(op);
+            continue;
+        }
         if size.is_some()
             && let Some((bits, op)) = group::vector(row).map_err(|e| line.error(&e))?
         {

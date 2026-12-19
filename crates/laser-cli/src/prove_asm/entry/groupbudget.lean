@@ -55,7 +55,8 @@ def walk (code : Nat → Option Item) (heads : List Nat) (guardPC : Nat) :
       | .plain (.arm (.bound lo dst)) =>
         send dst (miss || (pc == guardPC && lo))
           (send (pc+1) (miss || (pc == guardPC && !lo)) v)
-      | .plain (.arm (.basic (.test _ _ dst))) | .plain (.call dst) => send dst miss next
+      | .plain (.arm (.basic (.test _ _ dst))) | .plain (.call dst)
+      | .plain (.onZero _ dst) => send dst miss next
       | _ => next
     walk code heads guardPC fuel after
 

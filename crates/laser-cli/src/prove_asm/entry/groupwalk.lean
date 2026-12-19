@@ -58,10 +58,10 @@ def Graph.finish (g : Graph) (f : File) (pc width : Nat) (miss : Bool) : Local.C
 -- @ref LLP 0049.017.013.009#comparison-lifetime
 def Item.keeps : Item → Bool
   | .plain op => op.keeps
-  | .ext .. | .bif .. => true
+  | .access .. | .ext .. | .bif .. => true
 
 def Graph.path (g : Graph) (width : Nat) (miss : Bool) :
-    Nat → Nat → File → Option (E × Nat) → Bool → Local.Check Flow
+    Nat → Nat → File → Option Snapshot → Bool → Local.Check Flow
   | 0, _, _, _, _ => failure
   | fuel+1, pc, f, flag, first => do
     if let some p := g.points.find? (fun p => p.cut.pc == pc) then
@@ -74,24 +74,23 @@ def Graph.path (g : Graph) (width : Nat) (miss : Bool) :
       if let some .out := f.regs.lookup a then return ← g.finish f pc width miss
     let go := g.path width miss fuel
     let item ← g.fetch pc
+    if let .plain op := item then
+      if let some p := op.predicate then
+        let (env,s) ← predicateStep p g.writes f.regs flag pc
+        return ← go (pc+1) {f with regs := env} (some s) false
     let held := transport item.keeps flag
     match item with
     | .plain (.arm (.basic (.jump to))) => go to f held false
     | .plain (.call to) => go (pc+1) (← g.invoke f to) none false
-    | .plain (.arm (.basic (.decision (.compare a true k)))) =>
-      go (pc+1) f (some (← datum f.regs a,k)) false
-    | .plain (.arm (.basic (.decision (.select d a b eq)))) =>
-      guard (g.writes.contains d)
-      let some (v,0) := flag | do
-        dbg_trace "group select at pc {pc} requires a live zero comparison"
+    | .plain (.onZero eq dst) =>
+      let some s := flag | do
+        dbg_trace "conditional branch at pc {pc} requires a live zero comparison"
         failure
-      let x ← selectSource f.regs a
-      let y ← selectSource f.regs b
-      let z := if eq then E.choose v x y else E.choose v y x
-      guard (Group.small z)
-      go (pc+1) (f.set d (.data z)) held false
+      let y ← go dst f held false
+      let n ← go (pc+1) f held false
+      return if eq then .branch s.zero 1 y n else .branch s.zero 1 n y
     | .plain (.arm (.bound lo dst)) =>
-      let some (x,k) := flag | do
+      let some (x,k) := flag.bind Snapshot.borrow | do
         dbg_trace "group branch at pc {pc} requires a live unsigned comparison"
         failure
       let y ← go dst f held false

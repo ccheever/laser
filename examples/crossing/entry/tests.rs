@@ -1102,3 +1102,6 @@ mod join_tests;
 
 #[path = "returns/tests.rs"]
 mod return_tests;
+
+#[path = "effects/tests.rs"]
+mod effect_tests;

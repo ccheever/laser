@@ -59,6 +59,7 @@ theorem cursor {r : Wide} {mem : Memory} {host : Nat → Option Word}
 
 inductive Item where
   | plain (op : Local.Op)
+  | access (op : Access)
   | ext (d a b n : Nat)
   | bif (d a b : Nat)
   deriving DecidableEq
@@ -72,7 +73,21 @@ def decodeItem (pc w : Nat) : Option Item := do
   if w == 0x6ee01c00 + fields || w == 0x6e000000 + fields + n*8192 then
     guard (Quad.allowed d && Quad.allowed a && Quad.allowed b)
     return if w == 0x6ee01c00 + fields then .bif d a b else .ext d a b n
-  return .plain (← decodeOp pc w)
+  if let some op := decodeOp pc w then return .plain op
+  return .access (← Access.decode w)
+
+-- Old encodings deliberately overlap with Access.decode. The
+-- ordered decoder has one answer. A new access can only be selected
+-- if the earlier decoder had no interpretation for these bits.
+theorem accessOrigin {pc w : Nat} {op : Access}
+    (ok : decodeItem pc w = some (.access op)) :
+    decodeOp pc w = none ∧ Access.decode w = some op := by
+  unfold decodeItem at ok
+  dsimp only at ok
+  split at ok
+  · split at ok <;> simp [guard, Option.bind_eq_some_iff] at ok
+  · cases ho : decodeOp pc w <;> simp [ho, Option.bind_eq_some_iff] at ok
+    exact ⟨rfl,ok⟩
 
 def decodeItems (ws : List Nat) := ws.zipIdx.mapM fun (w,i) => decodeItem i w
 
@@ -91,12 +106,6 @@ def ptr (regs : Env) (a : Nat) : Option (Nat × Nat × Bool) := do
   | .addr b edit => return (b,0,edit)
   | .derived b (.lit j) edit => return (b,j,edit)
   | _ => none
-
-def File.access (f : File) (a width offset size : Nat) (writing : Bool) :
-    Option (Nat × Nat) := do
-  let (b,j,edit) ← ptr f.regs a
-  guard ((!writing || edit) && j+offset+size ≤ width)
-  return (b,j+offset)
 
 def File.cells (f : File) : Window := fun b i =>
   (f.stores.lookup (b,i)).getD (fresh b i)
@@ -163,7 +172,57 @@ def File.mix (f : File) (writes : List Nat) (d : Nat) (lane : Nat → Option E) 
   let w ← lane 3
   f.four d fun j => match j with | 0 => x | 1 => y | 2 => z | _ => w
 
-def File.operate (f : File) (width : Nat) (writes : List Nat) (op : Item) : Option File := do
+-- @ref LLP 0049.017.013.010#memory-effects
+-- Each instruction is transactional. Every address is computed in
+-- the incoming file. A pair either reads two disjoint ranges into
+-- distinct registers or writes two ranges without changing registers.
+-- Nothing can observe a partial pair or an intermediate writeback.
+def File.transfer (f : File) (width : Nat) (writes : List Nat) (op : Access) : Option File := do
+  let (b,j,edit) ← ptr f.regs op.base
+  unless op.authorized edit writes do
+    dbg_trace "transfer lacks authority or overlaps a destination"
+    none
+  let some (i,next) := op.positions j width | do
+    dbg_trace "transfer or cursor outside group"
+    none
+  let update := op.mode != .offset
+  let part := fun (s : File) d k => do
+    if op.vector then s.vector writes op.load d b k
+    else if op.load then
+      guard (writes.contains d)
+      return s.set d (.data (f.cells b k))
+    else return s.store b k (← datum f.regs d)
+  let low ← part f op.first i
+  let both ← match op.second with
+    | none => some low
+    | some d => part low d (i + if op.vector then 4 else 1)
+  let result := if update then both.set op.base (.derived b (.lit next) edit) else both
+  return {result with active := true}
+
+theorem File.authority {f g : File} {w : Nat} {ws : List Nat} {op : Access}
+    (ok : f.transfer w ws op = some g) :
+    ∃ b j edit i k, ptr f.regs op.base = some (b,j,edit) ∧
+      op.authorized edit ws ∧ op.positions j w = some (i,k) ∧ g.active := by
+  unfold transfer at ok
+  cases h : ptr f.regs op.base with
+  | none => simp [h] at ok
+  | some p =>
+    obtain ⟨b,j,e⟩ := p
+    cases a : op.authorized e ws
+    · simp [h,a] at ok
+      contradiction
+    cases v : op.positions j w with
+    | none => simp [h,a,v] at ok; contradiction
+    | some pos =>
+      obtain ⟨i,k⟩ := pos
+      refine ⟨b,j,e,i,k,rfl,a,v,?_⟩
+      cases c : op.second <;> simp [h,a,v,c,Option.bind_eq_some_iff] at ok
+      · obtain ⟨_,_,rfl⟩ := ok
+        rfl
+      · obtain ⟨_,_,_,_,rfl⟩ := ok
+        rfl
+
+def File.issue (f : File) (width : Nat) (writes : List Nat) (op : Item) : Option File := do
   let r := f.regs
   match op with
   | .ext d a b n =>
@@ -173,17 +232,14 @@ def File.operate (f : File) (width : Nat) (writes : List Nat) (op : Item) : Opti
     f.mix writes d fun j => do
       let .choose test (.lit 4294967295) (.lit 0) ← datum r (Quad.slot b+j) | none
       return .choose test (← datum r (Quad.slot d+j)) (← datum r (Quad.slot a+j))
+  | .access m => f.transfer width writes m
   | .plain (.arm (.basic (.mem load d a offset))) =>
-    let (b,i) ← f.access a width offset 1 (!load)
-    if load then
-      guard (writes.contains d)
-      return f.set d (.data (f.cells b i))
-    return f.store b i (← datum r d)
+    f.transfer width writes ⟨load,false,d,none,a,.offset,4*offset⟩
   | .plain (.arm (.basic (.offset false .plus d a bytes))) =>
     guard (writes.contains d && bytes%4 == 0)
     let (b,j,edit) ← ptr r a
     guard (j+bytes/4 ≤ width)
-    return f.set d (.derived b (.lit (j+bytes/4)) edit)
+    return {f.set d (.derived b (.lit (j+bytes/4)) edit) with active := f.active || bytes != 0}
   | .plain (.arm (.basic (.copy false d a))) =>
     guard (writes.contains d)
     let _ ← ptr r a
@@ -192,29 +248,10 @@ def File.operate (f : File) (width : Nat) (writes : List Nat) (op : Item) : Opti
   | .plain (.arm (.quad q)) =>
     match q with
     | .load d a | .save d a =>
-      let load := q == .load d a
-      let (b,i) ← f.access a width 0 4 (!load)
-      f.vector writes load d b i
+      f.transfer width writes ⟨q == .load d a,true,d,none,a,.offset,0⟩
     | .pair d e a | .savePair d e a =>
-      let load := q == .pair d e a
-      let (b,i) ← f.access a width 0 8 (!load)
-      let lo ← f.vector writes load d b i
-      lo.vector writes load e b (i+4)
+      f.transfer width writes ⟨q == .pair d e a,true,d,some e,a,.offset,0⟩
     | _ => f.math writes q
   | _ => none
-
--- @ref LLP 0049.017.013.007#obligations-at-a-join
--- Moving a pointer above the original base needs room even when a
--- later instruction discards it. No test can license a prior use.
-def File.issue (f : File) (width : Nat) (writes : List Nat) (op : Item) : Option File := do
-  let next ← f.operate width writes op
-  match op with
-  | .plain (.arm (.basic (.mem ..)))
-  | .plain (.arm (.quad (.load ..))) | .plain (.arm (.quad (.save ..)))
-  | .plain (.arm (.quad (.pair ..))) | .plain (.arm (.quad (.savePair ..))) =>
-    return {next with active := true}
-  | .plain (.arm (.basic (.offset false .plus _ _ bytes))) =>
-    return {next with active := f.active || bytes != 0}
-  | _ => return next
 
 end Batch

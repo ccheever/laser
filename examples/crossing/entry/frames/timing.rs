@@ -1,17 +1,28 @@
 fn time(rounds: usize, placement: usize) {
     assert!(rounds == 12 || rounds % 60 == 0);
-    #[cfg(not(return_trial))]
+    #[cfg(not(any(return_trial, effect_trial)))]
     let names = ["still", "sparse", "half", "cluster", "dense"];
     #[cfg(return_trial)]
     let names = ["delta", "brief", "undo", "empty", "empty_undo", "flat"];
+    #[cfg(effect_trial)]
+    let names = ["delta", "empty"];
     for rep in 0..=rounds {
         for (kind, name) in names.into_iter().enumerate() {
-            #[cfg(not(return_trial))]
+            #[cfg(not(any(return_trial, effect_trial)))]
             let widths = [4096, 0, 257, 1048576].into_iter().chain(1..=21);
             #[cfg(return_trial)]
             let widths = [4096, 0, 257, 1048576, 1, 2, 3, 4, 16, 21].into_iter();
+            #[cfg(effect_trial)]
+            let widths = [
+                4096, 0, 257, 1048576, 1, 2, 3, 4, 15, 16, 17, 21, 31, 32, 33,
+            ]
+            .into_iter();
             for (case, width) in widths.enumerate() {
-                #[cfg(not(return_trial))]
+                #[cfg(effect_trial)]
+                if name == "empty" && width != 0 {
+                    continue;
+                }
+                #[cfg(not(any(return_trial, effect_trial)))]
                 if case >= 3 && name != "half" {
                     continue;
                 }
@@ -28,7 +39,13 @@ fn time(rounds: usize, placement: usize) {
                 };
                 let stride = if width == 0 { 22 } else { width };
                 let offset = 1 + rep % 4;
-                let base = if cfg!(return_trial) { 7000 } else { 0 };
+                let base = if cfg!(effect_trial) {
+                    16000
+                } else if cfg!(return_trial) {
+                    7000
+                } else {
+                    0
+                };
                 let mut z = base + (if rounds == 12 { 3000 } else { 30 }) + rep as u32;
                 let mut lens = (0..batch)
                     .map(|j| {
@@ -54,9 +71,9 @@ fn time(rounds: usize, placement: usize) {
                             "sparse" => random(&mut z) >> 28 == 0,
                             "half" => random(&mut z) >> 31 == 0,
                             "cluster" => i % 128 < 64,
-                            #[cfg(return_trial)]
+                            #[cfg(any(return_trial, effect_trial))]
                             _ => random(&mut z) >> 31 == 0,
-                            #[cfg(not(return_trial))]
+                            #[cfg(not(any(return_trial, effect_trial)))]
                             _ => true,
                         };
                         if change {

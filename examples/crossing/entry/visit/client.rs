@@ -43,7 +43,10 @@ include!("../groups/arms.rs");
 #[cfg(return_trial)]
 include!("../returns/arms.rs");
 
-#[cfg(all(frame_trial, not(return_trial)))]
+#[cfg(effect_trial)]
+include!("../effects/arms.rs");
+
+#[cfg(all(frame_trial, not(any(return_trial, effect_trial))))]
 include!("../frames/arms.rs");
 
 #[cfg(join_trial)]
@@ -99,7 +102,7 @@ fn invoke(f: Method, x: &mut [u32], y: &mut [u32], s: u32, m: u32) -> u32 {
 fn pilot(name: &str, modules: &[IrModule], x: &mut [u32], y: &mut [u32], s: u32, m: u32) -> u32 {
     let val = |a: &[u32]| Val::Slice(a.iter().map(|v| Val::Int((*v).into())).collect());
     let mut args = vec![val(x), val(y), Val::Int(s.into())];
-    if matches!(name, "repair" | "ribbon" | "echo") {
+    if matches!(name, "repair" | "ribbon" | "echo" | "mark") {
         args.push(Val::Int(m.into()));
     }
     let mut state = PilotState::new_program(&modules[0], modules, 2_000_000);
@@ -122,6 +125,17 @@ fn pilot(name: &str, modules: &[IrModule], x: &mut [u32], y: &mut [u32], s: u32,
 fn oracle(repair: bool, name: &str, x: &mut [u32], y: &mut [u32], s: u32, m: u32) -> u32 {
     if x.len() > y.len() {
         return s;
+    }
+    #[cfg(effect_trial)]
+    if name == "mark" {
+        let mut count = s as u64;
+        for (tag, age) in x.iter().zip(y) {
+            if *tag & m != 0 {
+                *age = (*age as u64 + 1) as u32;
+                count += 1;
+            }
+        }
+        return count as u32;
     }
     #[cfg(return_trial)]
     if name == "undo" {
@@ -228,7 +242,11 @@ fn check(name: &str, path: &str) {
             if case == 5 && a == b {
                 y.clone_from(&x);
             }
-            let (s, m) = if case == 1 {
+            let (s, m) = if name == "mark" && case == 1 {
+                (u32::MAX, u32::MAX)
+            } else if name == "mark" && case == 5 {
+                (1, 0)
+            } else if case == 1 {
                 (u32::MAX, 0)
             } else {
                 (random(&mut z), random(&mut z))
@@ -407,6 +425,9 @@ fn main() {
     let args: Vec<_> = std::env::args().collect();
     if args[1] == "time" {
         time(args[2].parse().unwrap(), args[3].parse().unwrap())
+    } else if cfg!(effect_trial) {
+        check("delta", &args[1]);
+        check("mark", &args[2]);
     } else if cfg!(return_trial) {
         check("lift", &args[1]);
         check("delta", &args[2]);

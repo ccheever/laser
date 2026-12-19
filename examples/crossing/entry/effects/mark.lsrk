@@ -1,0 +1,14 @@
+@export_abi
+pub fn mark(tags:Slice[u32],edit ages:Slice[u32],seed:u32,mask:u32)->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if tags.len>ages.len: return seed
+	var touched=seed
+	for i in 0..<tags.len:
+		let word=tags[i]
+		let hit=word&mask
+		if hit!=0:
+			let prior=ages[i]
+			ages[i]=prior+%1
+			touched=touched+%1
+	return touched

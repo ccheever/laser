@@ -6,6 +6,10 @@ The same host requirements apply, including initialized disjoint
 views, exclusive edits and a separate output. The examples opt into
 final values on both the source and command lines.
 
+[Instruction effects](../effects/README.md) adds flag-setting word
+arithmetic, conditional increment, zero branches and grouped loads
+and stores that update a cursor.
+
 ## Schedule a comparison
 
 A compare takes a snapshot. Use the snapshot on either path after

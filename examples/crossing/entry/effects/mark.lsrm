@@ -1,0 +1,134 @@
+machine arm64 mark abi align 64:
+	clobber x0,x1,x2,x3,x4,x7,x8,x9,x10,x11,x12,x13,x14,x15,nzcv
+	observe values
+	group start 1 remaining w1 carry touched=w4,mask=w5
+	group wide 16 remaining w1 in 16.. carry touched=w4,mask=w5
+	group tail 4 remaining w1 carry touched=w4,mask=w5
+	group four 4 remaining w1 in 4.. carry touched=w4,mask=w5
+	group last 1 remaining w1 carry touched=w4,mask=w5
+	group one 1 remaining w1 in 1.. carry touched=w4,mask=w5
+	entry:
+		cmp w3,w1
+		b.lo done
+	start:
+		cmp w1,#16
+		b.lo tail
+	wide:
+		ldp w7,w8,[x0,#8]
+		ldp w9,w10,[x2,#8]
+		ldp w11,w12,[x0,#16]
+		ldp w13,w14,[x2,#16]
+		ands w7,w7,w5
+		cinc w9,w9,ne
+		cset w3,ne
+		ands w8,w8,w5
+		cinc w10,w10,ne
+		cinc w3,w3,ne
+		ldp w7,w8,[x0,#24]
+		stp w9,w10,[x2,#8]
+		ldp w9,w10,[x2,#24]
+		ands w11,w11,w5
+		cinc w13,w13,ne
+		cset w15,ne
+		ands w12,w12,w5
+		cinc w14,w14,ne
+		cinc w15,w15,ne
+		ldp w11,w12,[x0,#32]
+		stp w13,w14,[x2,#16]
+		ldp w13,w14,[x2,#32]
+		ands w7,w7,w5
+		cinc w9,w9,ne
+		cinc w3,w3,ne
+		ands w8,w8,w5
+		cinc w10,w10,ne
+		cinc w3,w3,ne
+		ldp w7,w8,[x0,#40]
+		stp w9,w10,[x2,#24]
+		ldp w9,w10,[x2,#40]
+		ands w11,w11,w5
+		cinc w13,w13,ne
+		cinc w15,w15,ne
+		ands w12,w12,w5
+		cinc w14,w14,ne
+		cinc w15,w15,ne
+		ldp w11,w12,[x0,#48]
+		stp w13,w14,[x2,#32]
+		ldp w13,w14,[x2,#48]
+		ands w7,w7,w5
+		cinc w9,w9,ne
+		cinc w4,w4,ne
+		ands w8,w8,w5
+		cinc w10,w10,ne
+		cinc w4,w4,ne
+		ldp w7,w8,[x0,#56]
+		stp w9,w10,[x2,#40]
+		ldp w9,w10,[x2,#56]
+		ands w11,w11,w5
+		cinc w13,w13,ne
+		cinc w3,w3,ne
+		ands w12,w12,w5
+		cinc w14,w14,ne
+		cinc w3,w3,ne
+		ldp w11,w12,[x0],#64
+		stp w13,w14,[x2,#48]
+		ldp w13,w14,[x2]
+		ands w7,w7,w5
+		cinc w9,w9,ne
+		cinc w15,w15,ne
+		ands w8,w8,w5
+		cinc w10,w10,ne
+		cinc w15,w15,ne
+		stp w9,w10,[x2,#56]
+		add w3,w3,w15
+		ands w11,w11,w5
+		cinc w13,w13,ne
+		cinc w4,w4,ne
+		ands w12,w12,w5
+		cinc w14,w14,ne
+		cinc w4,w4,ne
+		stp w13,w14,[x2],#64
+		sub w1,w1,#16
+		add w4,w4,w3
+		cmp w1,#16
+		b.hs wide
+	tail:
+		cmp w1,#4
+		b.lo last
+	four:
+		ldp w7,w8,[x0,#8]
+		ldp w9,w10,[x2,#8]
+		ldp w11,w12,[x0],#16
+		ldp w13,w14,[x2]
+		ands w7,w7,w5
+		cinc w9,w9,ne
+		cset w3,ne
+		ands w8,w8,w5
+		cinc w10,w10,ne
+		cinc w3,w3,ne
+		stp w9,w10,[x2,#8]
+		ands w11,w11,w5
+		cinc w13,w13,ne
+		cinc w4,w4,ne
+		ands w12,w12,w5
+		cinc w14,w14,ne
+		cinc w4,w4,ne
+		stp w13,w14,[x2],#16
+		sub w1,w1,#4
+		add w4,w4,w3
+		cmp w1,#4
+		b.hs four
+	last:
+		cbz w1,done
+	one:
+		ldr w7,[x0],#4
+		ldr w8,[x2]
+		ands w7,w7,w5
+		cinc w8,w8,ne
+		cinc w4,w4,ne
+		str w8,[x2],#4
+		subs w1,w1,#1
+		b.ne one
+	done:
+		str w4,[x6]
+		mov w0,#0
+		ret

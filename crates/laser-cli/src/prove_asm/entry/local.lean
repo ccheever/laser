@@ -3,6 +3,8 @@ namespace Local
 
 inductive Op where
   | arm (ins : Code)
+  | pred (p : PredicateOp)
+  | onZero (eq : Bool) (dst : Nat)
   | push | frame | pop
   | call (to : Nat)
   deriving DecidableEq
@@ -12,7 +14,28 @@ def decodeOp (pc w : Nat) : Option Op := do
   if w == 0x910003fd then return .frame
   if w == 0xa8c17bfd then return .pop
   if w / 2^26 == 37 then return .call (← relative pc 26 (w % 2^26))
-  return .arm (← decodeWord pc w)
+  if let some value := decodeWord pc w then return .arm value
+  let off := w/32%524288
+  if w = 0x54000000 + 32*off ∨ w = 0x54000001 + 32*off then
+    return .onZero (w%2 == 0) (← relative pc 19 off)
+  return .pred (← PredicateOp.decode w)
+
+-- @ref LLP 0049.017.013.010#predicate-effects
+def Op.predicate : Op → Option PredicateOp
+  | .pred p => some p
+  | .arm (.basic (.decision (.compare a true k))) => some (.compare a k)
+  | .arm (.basic (.decision (.select d a b eq))) => some (.select d a b eq)
+  | _ => none
+
+def predicateStep (p : PredicateOp) (writes : List Nat) (r : Env) (old : Option Snapshot)
+    (pc : Nat) : Option (Env × Snapshot) := do
+  if p.keeps && old.isNone then
+    dbg_trace "conditional operation at pc {pc} requires a live zero comparison"
+    none
+  else if !p.keeps && !writes.contains 64 then
+    dbg_trace "writer at pc {pc} needs nzcv authority"
+    none
+  else p.apply writes r old
 
 def decodeProgram (ws : List Nat) := ws.zipIdx.mapM fun (w,i) => decodeOp i w
 
@@ -102,7 +125,9 @@ abbrev Check := StateT Work Option
 def fetch (g : Context) (pc : Nat) : Check Op := do
   guard ((g.leaves.isEmpty || 2 ≤ pc) && pc < g.limit)
   let w ← get
-  guard (w.spent < 1024)
+  if w.spent ≥ 1024 then
+    dbg_trace "paired entry exceeds 1024 path steps"
+    failure
   set {w with spent := w.spent+1, seen := w.seen ||| 2^pc}
   g.code pc
 
@@ -119,6 +144,8 @@ def liveAt (env : Env) : Nat × Value → Bool
 -- of each lowering. The decoder admits non-S arithmetic here. Scalar
 -- comparisons replace the snapshot. A procedure contract drops it.
 def Op.keeps : Op → Bool
+  | .pred p => p.keeps
+  | .onZero .. => true
   | .arm (.basic (.decision (.compare ..))) | .call .. | .arm (.basic .ret)
   | .push | .frame | .pop => false
   | .arm (.basic (.decision (.select ..))) | .arm (.basic (.test ..))
@@ -138,7 +165,7 @@ theorem snapshot {α : Type} {old : Option α} {x : α} {keeps : Bool}
     (h : transport keeps old = some x) : keeps = true ∧ old = some x := by
   cases keeps <;> simp_all [transport]
 
-def walkMode (g : Context) (values : Bool) : Nat → Nat → Env → Nat → Option E → Check Tree
+def walkMode (g : Context) (values : Bool) : Nat → Nat → Env → Nat → Option Snapshot → Check Tree
   | 0, _, _, _, _ => failure
   | fuel+1, pc, regs, n, test => do
     if pc == g.cut.pc && fuel+1 != 256 then
@@ -148,6 +175,10 @@ def walkMode (g : Context) (values : Bool) : Nat → Nat → Env → Nat → Opt
     let op ← fetch g pc
     let resume := walkMode g values fuel
     let go := fun j s k => resume j s k none
+    if let some p := op.predicate then
+      guard values
+      let (env,s) ← predicateStep p g.writes regs test pc
+      return ← resume (pc+1) env n (some s)
     let held := transport op.keeps test
     let next := fun env => resume (pc+1) env n held
     match op with
@@ -169,20 +200,14 @@ def walkMode (g : Context) (values : Bool) : Nat → Nat → Env → Nat → Opt
       let yes ← resume dest regs n held
       let no ← next regs
       return if zero then .test v yes no else .test v no yes
-    | .arm (.basic (.decision (.compare a true 0))) =>
-      guard (values && g.writes.contains 64)
-      let v ← datum regs a
-      resume (pc+1) regs n (some v)
-    | .arm (.basic (.decision (.select d a b eq))) =>
-      guard (values && g.writes.contains d)
-      let some v := test | do
-        dbg_trace "paired select at pc {pc} requires a live zero comparison"
+    | .onZero eq dst =>
+      guard values
+      let some s := test | do
+        dbg_trace "conditional branch at pc {pc} requires a live zero comparison"
         failure
-      let x ← selectSource regs a
-      let y ← selectSource regs b
-      let z := if eq then E.choose v x y else E.choose v y x
-      guard (Group.small z)
-      resume (pc+1) (assignReg regs d (.data z)) n held
+      let yes ← resume dst regs n held
+      let no ← next regs
+      return if eq then .test s.zero yes no else .test s.zero no yes
     | .arm (.basic (.decision (.compare a false b))) =>
       guard (g.writes.contains 64 && pc+1 != g.cut.pc)
       let .arm (.bound lower dest) ← fetch g (pc+1) | failure

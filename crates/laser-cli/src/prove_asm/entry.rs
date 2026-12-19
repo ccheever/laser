@@ -305,6 +305,7 @@ pub(super) fn build(
     let ranges = if procedures.is_some() {
         concat!(
             include_str!("entry/visit.lean"),
+            include_str!("entry/predicate.lean"),
             include_str!("entry/local.lean"),
             include_str!("entry/leaf.lean")
         )
@@ -324,6 +325,7 @@ pub(super) fn build(
             include_str!("entry/phase.lean"),
             include_str!("entry/fork.lean"),
             include_str!("entry/network.lean"),
+            include_str!("entry/access.lean"),
             include_str!("entry/cursors.lean"),
             include_str!("entry/groupbudget.lean"),
             include_str!("entry/groupwalk.lean")

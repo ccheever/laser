@@ -37,7 +37,9 @@ of the caller and tests the linked executable separately.
 For [calls within a selected loop](visit/README.md), declare the physical
 word convention of each private procedure with `proc`. This path checks
 the public body and its local callees in one selected interval. Two
-views remain live across each call.
+views remain live across each call. For a loop with two conditional
+updates from one predicate and pointer movement on the load or
+store, see [Mark](effects/README.md).
 
 ## Writing a procedure
 

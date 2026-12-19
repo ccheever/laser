@@ -1,0 +1,70 @@
+machine arm64 delta abi align 64:
+	clobber x0,x1,x2,x4,x6,x7,x8,x9,x10,v0,v1,v2,v3,v4,v6,v16,v17,v18,v19,nzcv
+	observe values
+	group start 1 remaining w1 carry count=w4
+	group wide 16 remaining w1 in 16.. carry count=w4+%v4 keep v6=1
+	group one 1 remaining w1 in 1.. carry count=w4 keep w9=1
+	entry:
+		cmp w3,w1
+		b.lo done
+	start:
+		cbz w1,done
+		cmp w1,#32
+		mov w9,#1
+		b.hs vector
+	one:
+		ldr w6,[x0]
+		ldr w7,[x2]
+		str w7,[x0],#4
+		sub w8,w7,w6
+		cmp w8,#0
+		str w8,[x2],#4
+		csel w10,wzr,w9,eq
+		sub w1,w1,#1
+		add w4,w4,w10
+		cbnz w1,one
+	done:
+		str w4,[x5]
+		mov w0,#0
+		ret
+	vector:
+		movi v6.4s,#1
+		movi v4.4s,#0
+	wide:
+		ldp q0,q1,[x0]
+		ldp q2,q3,[x2]
+		add x7,x0,#32
+		add x8,x2,#32
+		ldp q16,q17,[x7]
+		ldp q18,q19,[x8]
+		sub v0.4s,v2.4s,v0.4s
+		sub v1.4s,v3.4s,v1.4s
+		stp q2,q3,[x0]
+		sub v16.4s,v18.4s,v16.4s
+		sub v17.4s,v19.4s,v17.4s
+		stp q18,q19,[x7]
+		cmeq v2.4s,v0.4s,#0
+		cmeq v3.4s,v1.4s,#0
+		stp q0,q1,[x2]
+		cmeq v18.4s,v16.4s,#0
+		cmeq v19.4s,v17.4s,#0
+		stp q16,q17,[x8]
+		bic v2.16b,v6.16b,v2.16b
+		bic v3.16b,v6.16b,v3.16b
+		add x0,x0,#64
+		bic v18.16b,v6.16b,v18.16b
+		bic v19.16b,v6.16b,v19.16b
+		add x2,x2,#64
+		add v2.4s,v2.4s,v3.4s
+		sub w1,w1,#16
+		add v18.4s,v18.4s,v19.4s
+		add v4.4s,v4.4s,v2.4s
+		cmp w1,#16
+		add v4.4s,v4.4s,v18.4s
+		b.hs wide
+		addv s4,v4.4s
+		umov w7,v4.s[0]
+		add w4,w4,w7
+		mov w9,#1
+		cbnz w1,one
+		b done
