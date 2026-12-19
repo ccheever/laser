@@ -64,6 +64,8 @@ mod resources;
 mod direct;
 #[path = "outcomes/record_control.rs"]
 mod record_control;
+#[path = "outcomes/closed_import.rs"]
+mod closed_import;
 #[path = "outcomes/inline_import.rs"]
 mod inline_import;
 #[cfg(all(target_arch="aarch64",any(target_os="macos",target_os="linux")))]
