@@ -237,6 +237,10 @@ int main(int argc,char **argv) {
     readers(0);
 #endif
     assert(argc==1);
+#ifdef CHECK_SPLITS
+    extern void splits(void);
+    splits();
+#endif
 #else
 int main(void) {
 #endif
@@ -270,7 +274,11 @@ int main(void) {
 #ifdef CHECK_OUTER
     printf("%u visits each, scalar and tuned inlined Rust\n",visits);
 #ifdef COMPARE_BATCH
+#ifdef COMPARE_STEP
+    printf("%u visits each, isolated and integrated Rust consuming the third pop\n",visits);
+#else
     printf("%u visits each, isolated and integrated matched two-input Rust\n",visits);
+#endif
 #ifdef COMPARE_WIDE
     printf("%u visits each, isolated and integrated four-input Rust and Gale with both cancellation writes\n",visits);
 #endif

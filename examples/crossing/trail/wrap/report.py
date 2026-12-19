@@ -30,8 +30,9 @@ def parse(src):
         if data.fieldnames and "previous" in data.fieldnames:
             arms = (*DEFAULT[:2], "previous", *DEFAULT[3:])
         # @ref LLP 0049.017.011#replacing-the-writer
-        if data.fieldnames and "matched" in data.fieldnames:
-            arms = (*DEFAULT[:2], "previous", "gold", "matched", "tuned")
+        if data.fieldnames and ("matched" in data.fieldnames or "step" in data.fieldnames):
+            match = "step" if "step" in data.fieldnames else "matched"
+            arms = (*DEFAULT[:2], "previous", "gold", match, "tuned")
             if "four" in data.fieldnames:
                 arms = (*arms, "four", "retained")
         if data.fieldnames != ["round", "size", "family", "reps", *arms]:

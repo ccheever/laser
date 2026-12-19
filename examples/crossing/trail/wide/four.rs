@@ -6,7 +6,7 @@ use core::slice;
 include!(env!("TRAIL_RETAINED"));
 
 #[inline(always)]
-fn feed(edges: &[u32], trail: &mut [u32], mut n: usize) -> (usize, usize) {
+fn feed<const STEP: bool>(edges: &[u32], trail: &mut [u32], mut n: usize) -> (usize, usize) {
     let limit = edges.len().min(trail.len() - n);
     let mut i = 0;
     let mut top = if n == 0 { 0 } else { trail[n - 1] };
@@ -39,7 +39,12 @@ fn feed(edges: &[u32], trail: &mut [u32], mut n: usize) -> (usize, usize) {
                 n += 2;
                 i += 2;
                 top = y;
-                if y != z && z != r {
+                // @ref LLP 0049.017.011#forwarding-facts-through-edits
+                if STEP && y == z {
+                    i += 1;
+                    n -= 1;
+                    top = x;
+                } else if y != z && z != r {
                     p.add(n).write(z);
                     p.add(n + 1).write(r);
                     n += 2;
@@ -66,7 +71,7 @@ fn feed(edges: &[u32], trail: &mut [u32], mut n: usize) -> (usize, usize) {
 // SAFETY: identical C ABI to the other Rust controls, with disjoint
 // initialized storage. Construct no slices from a null pointer.
 #[inline(always)]
-unsafe fn run<const FULL: bool, const RETAINED: bool>(
+unsafe fn run<const FULL: bool, const RETAINED: bool, const STEP: bool>(
     r: Read,
     t: Edit,
     used: u32,
@@ -89,7 +94,7 @@ unsafe fn run<const FULL: bool, const RETAINED: bool>(
             let packet = feed_inner(edges, buf, used as usize);
             ((packet >> 32) as usize, packet as u32 as usize)
         } else {
-            feed(edges, buf, used as usize)
+            feed::<STEP>(edges, buf, used as usize)
         };
         let hi = if FULL { fare(buf, n as u32) } else { i as u32 };
         (u64::from(hi) << 32) | n as u64
@@ -99,10 +104,10 @@ unsafe fn run<const FULL: bool, const RETAINED: bool>(
 }
 
 macro_rules! export {
-    ($writer:ident, $client:ident, $retained:literal) => {
+    ($writer:ident, $client:ident, $retained:literal, $step:literal) => {
         #[no_mangle]
         pub unsafe extern "C" fn $writer(r: Read, t: Edit, used: u32, out: *mut u64) -> u32 {
-            run::<false, $retained>(r, t, used, out)
+            run::<false, $retained, $step>(r, t, used, out)
         }
 
         #[no_mangle]
@@ -113,9 +118,11 @@ macro_rules! export {
             _: u32,
             out: *mut u64,
         ) -> u32 {
-            run::<true, $retained>(r, t, used, out)
+            run::<true, $retained, $step>(r, t, used, out)
         }
     };
 }
-export!(four_feed, four_settle, false);
-export!(retained_feed, retained_settle, true);
+export!(four_feed, four_settle, false, false);
+export!(retained_feed, retained_settle, true, false);
+#[cfg(compare_step)]
+export!(matched_feed, matched_settle, false, true);

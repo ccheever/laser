@@ -16,21 +16,6 @@ theorem cold : running a e s n batch := .inl rfl
 
 variable {top z r : Nat}
 
--- Push/pop preserves the old live top, including when an earlier
--- cancelled pair wrote the same vacant cell.
-theorem cancelKeeps (h : cached a e n top) (x : Nat) :
-    cached a (Edit.replay e [(a.ptr+4*n,x)]) n top := by
-  intro pos
-  obtain ⟨v,read,val⟩ := h pos
-  have ne : 4*(n-1) ≠ 4*n := by omega
-  exact ⟨v,by simp [Edit.replay,applyWrites,update,ne,read],val⟩
-
-theorem lastPair (a : Views) (e : Env) (n x y : Nat) :
-    cached a (Edit.replay e (Edit.pairW (a.ptr+4*n) x y)) (n+2) (W y) := by
-  intro _
-  have addr : a.ptr+4*(n+1) = a.ptr+4*n+4 := by omega
-  exact ⟨W y,by simp [Edit.replay,Edit.pairW,applyWrites,update,addr],word32 y⟩
-
 theorem missing (h : cached a e n top) (test : n = 0 ∨ top ≠ W x) :
     misses e.read a n x := by
   by_cases empty : n = 0
@@ -38,16 +23,6 @@ theorem missing (h : cached a e n top) (test : n = 0 ∨ top ≠ W x) :
   have pos : 0 < n := by omega
   obtain ⟨v,read,val⟩ := h pos
   exact .inr ⟨pos,v,read,by rw [show word v = top from val]; exact test.resolve_left empty⟩
-
--- Reuse two independently checked pairs. The second pair must still
--- read its input in the memory produced by the first.
-theorem secondRead (bound : Areas a) (positive : 0 < a.cap) (j : Nat) (hj : j < a.len)
-    (edge : e.read (a.src+4*j) = some x) (inside : Wide.inside a.ptr a.cap w = true) :
-    (Edit.replay e w).read (a.src+4*j) = some x := by
-  change applyWrites e.read w _ = _
-  have := bound.apart
-  rw [confinement inside _ 0 (by omega)]
-  exact edge
 
 def Inputs (a : Views) (e : Env) (i x y z r : Nat) :=
   e.read (a.src+4*i) = some x ∧ e.read (a.src+4*(i+1)) = some y ∧
@@ -60,15 +35,12 @@ theorem appendFour (bound : Areas a) (more : i+4 ≤ a.len) (room : n+4 ≤ a.ca
     Prefix a e u i n (i+4) (n+4)
       (Edit.pairW (a.ptr+4*n) x y ++ Edit.pairW (a.ptr+4*(n+2)) z r) := by
   obtain ⟨_,_,left,right⟩ := inputs
-  obtain ⟨al,_⟩ := bound.buf (by omega)
-  have inside : Wide.inside a.ptr a.cap (Edit.pairW (a.ptr+4*n) x y) = true := by
-    simp [Wide.inside,Edit.pairW]; omega
+  have apart := bound.apart
   apply first.extend
   intro t ok mem
-  have next := two bound mem ok more room
-    (secondRead bound (by omega) _ (by omega) left inside)
-    (secondRead bound (by omega) _ (by omega) right inside)
-    (missing (lastPair a e n x y) (.inr different))
+  have next := two bound mem ok more room (x:=z) (y:=r)
+    (by forward_read; exact left) (by forward_read; exact right)
+    (.inr ⟨by omega,W y,by forward_read,show W (W y) ≠ W z by rwa [word32]⟩)
   rwa [ite_eq_right last] at next
 
 theorem cancelFour (bound : Areas a) (more : i+4 ≤ a.len) (room : n+4 ≤ a.cap)
@@ -77,15 +49,12 @@ theorem cancelFour (bound : Areas a) (more : i+4 ≤ a.len) (room : n+4 ≤ a.ca
     (h : cached a e n top) (test : n = 0 ∨ top ≠ W z) (last : W z = W r) :
     Prefix a e u i n (i+4) n [(a.ptr+4*n,W x),(a.ptr+4*n,W z)] := by
   obtain ⟨_,_,left,right⟩ := inputs
-  obtain ⟨al,_⟩ := bound.buf (by omega)
-  have inside : Wide.inside a.ptr a.cap [(a.ptr+4*n,W x)] = true := by
-    simp [Wide.inside]; omega
+  have apart := bound.apart
   refine first.extend (v:=[(a.ptr+4*n,W z)]) ?_
   intro t ok mem
-  have next := two bound mem ok more (by omega)
-    (secondRead bound (by omega) _ (by omega) left inside)
-    (secondRead bound (by omega) _ (by omega) right inside)
-    (missing (cancelKeeps h (W x)) test)
+  have next := two bound mem ok more (by omega) (x:=z) (y:=r)
+    (by forward_read; exact left) (by forward_read; exact right)
+    (missing (top:=top) (by intro pos; forward_read; exact h pos) test)
   rwa [ite_eq_left last] at next
 
 -- Only a pop invalidates the cache. The reload path also handles an
@@ -218,6 +187,22 @@ def sent (a : Views) (e : Env) (u : Locals) (i n limit : Nat) : Post
   | .ret _,_,_ => False
   | .cut k,t,w => NextGroup running a e u i n limit k t w
 
+-- @ref LLP 0049.017.011#forwarding-facts-through-edits
+-- The history determines the next input and live count. Prove the
+-- registers and the destination's cache fact from the actual exit.
+macro "resume_hot " history:term : tactic => `(tactic| (
+  simp only [sent,NextGroup]
+  refine .inr ⟨?_,_,_,?_,⟨?_,?_,?_⟩,?_,$history,.inr ⟨?_,?_⟩⟩
+  · simp [*]
+  · omega
+  · omega
+  · assumption
+  · omega
+  · simp [regs,args,Edit.replay, *] <;> (congr 1 <;> omega)
+  · symm; assumption
+  · intro pos
+    forward_read <;> exact (by assumption : cached _ _ _ _) pos))
+
 theorem stores (bound : Areas a) (mem : accessible a e.read n)
     (here : ready a u i n) (span : window a i n limit)
     (pkt : loaded a e i n limit s) :
@@ -230,6 +215,8 @@ theorem stores (bound : Areas a) (mem : accessible a e.read n)
   have more : i+4 ≤ a.len := by omega
   have room : n+4 ≤ a.cap := by omega
   obtain ⟨al,sz⟩ := bound.buf (by omega)
+  have inc3 : W (i+3) = i+3 := Nat.mod_eq_of_lt (by omega)
+  have grow1 : W (n+1) = n+1 := Nat.mod_eq_of_lt (by omega)
   have inc2 : W (i+2) = i+2 := Nat.mod_eq_of_lt (by omega)
   have inc4 : W (i+4) = i+4 := Nat.mod_eq_of_lt (by omega)
   have grow2 : W (n+2) = n+2 := Nat.mod_eq_of_lt (by omega)
@@ -251,12 +238,10 @@ theorem stores (bound : Areas a) (mem : accessible a e.read n)
   conv in pairPC => cbv
   by_cases same : W x = W y
   · rw [ite_eq_left same] at first
-    have kept := cancelKeeps cache (W x)
     by_cases both : W z = W r ∧ (n = 0 ∨ W (s.r 15) ≠ W z)
     · obtain ⟨equal,test⟩ := both
       have history := cancelFour bound more room inputs first cache test equal
-      have still := cancelKeeps kept (W z)
-      rw [same,equal] at history still
+      rw [same,equal] at history
       by_cases zero : n = 0
       case' pos =>
         have eqZero := eq_true zero
@@ -266,13 +251,8 @@ theorem stores (bound : Areas a) (mem : accessible a e.read n)
         have miss' := test.resolve_left zero
         rw [equal] at miss'
         run_path
-      all_goals
-        simp only [sent,NextGroup]
-        refine .inr ⟨?_,i+4,n,by omega,⟨go,high,by omega⟩,?_,history,.inr ⟨atHot.symm,?_⟩⟩
-        · simp [upto]
-        · simp [regs,args,Edit.replay, *]
-        · exact still
-    · rw [same] at first kept
+      all_goals resume_hot history
+    · rw [same] at first
       by_cases equal : W z = W r
       case' pos =>
         have nonempty : n ≠ 0 := fun h => both ⟨equal,.inl h⟩
@@ -280,39 +260,26 @@ theorem stores (bound : Areas a) (mem : accessible a e.read n)
           rw [← equal]; exact Classical.byContradiction fun h => both ⟨equal,.inr h⟩
         run_path
       case' neg => run_path
-      all_goals
-        simp only [sent,NextGroup]
-        refine .inr ⟨?_,i+2,n,by omega,⟨by omega,high,by omega⟩,?_,first,.inr ⟨atHot.symm,?_⟩⟩
-        · simp [upto]
-        · simp [regs,args,Edit.replay, *]
-        · exact kept
+      all_goals resume_hot first
   · rw [ite_eq_right same] at first
     by_cases all : W y ≠ W z ∧ W z ≠ W r
     · obtain ⟨different,last⟩ := all
       have history := appendFour bound more room inputs first different last
-      have still := lastPair a (Edit.replay e (Edit.pairW (a.ptr+4*n) x y)) (n+2) z r
       run_path
-      simp only [sent,NextGroup]
-      refine .inr ⟨?_,i+4,n+4,by omega,⟨go,high,by omega⟩,?_,history,.inr ⟨atHot.symm,?_⟩⟩
-      · simp [upto]
-      · simp [regs,args,Edit.replay, *]
-      · simp; exact still
-    · have still := lastPair a e n x y
-      by_cases equal : W y = W z
-      case' pos =>
-        unfold Edit.pairW at first still
-        rw [equal] at first still same
+      resume_hot history
+    · by_cases equal : W y = W z
+      · have apart := bound.apart
+        have third := first.consume bound (x:=z) (y:=W y) (by omega) (by omega)
+          (by forward_read; exact inputs.2.2.1) (by forward_read)
+          (show W (W y) = W z by rwa [word32])
+        unfold Edit.pairW at first third
+        rw [equal] at first third same
         run_path
-      case' neg =>
-        have last : W z = W r := Classical.byContradiction fun h => all ⟨equal,h⟩
+        first | resume_hot first | resume_hot third
+      · have last : W z = W r := Classical.byContradiction fun h => all ⟨equal,h⟩
         rw [last] at equal
         run_path
-      all_goals
-        simp only [sent,NextGroup]
-        refine .inr ⟨?_,i+2,n+2,by omega,⟨by omega,high,by omega⟩,?_,first,.inr ⟨atHot.symm,?_⟩⟩
-        · simp [upto]
-        · simp [regs,args,Edit.replay, *]
-        · simp; exact still
+        resume_hot first
 
 theorem resumeGroup (bound : Areas a) (ok : regs a e s i n)
     (mem : accessible a e.read n) (here : ready a u i n)

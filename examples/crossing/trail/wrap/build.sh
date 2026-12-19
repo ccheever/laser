@@ -15,7 +15,7 @@ feed=elm/feed.lsrm
 reader=elm/fare.lsrm
 first=charge/reg.lsrm
 outer=wrap/settle.lsrm
-if [[ ${2:-} == vector || ${2:-} == batch || ${2:-} == wide ]]; then
+if [[ ${2:-} == vector || ${2:-} == batch || ${2:-} == wide || ${2:-} == step ]]; then
     # The only edits to the callers are their transitive scratch lists.
     reader=vector/fare.lsrm
     python3 -B vector/scratch.py "$dir" "$reader" "$first" "$second" "$outer"
@@ -24,7 +24,7 @@ if [[ ${2:-} == vector || ${2:-} == batch || ${2:-} == wide ]]; then
     outer="$dir/settle.lsrm"
     previous="$objects/outer/$route"
     # @ref LLP 0049.017.011#replacing-the-writer
-    if [[ $2 == batch || $2 == wide ]]; then
+    if [[ $2 == batch || $2 == wide || $2 == step ]]; then
         previous="$objects/vector/$placement/$route"
         python3 -B batch/scratch.py batch "$previous" "$first" "$second" "$outer"
         feed="$2/feed.lsrm"
@@ -35,9 +35,14 @@ if [[ ${2:-} == vector || ${2:-} == batch || ${2:-} == wide ]]; then
             writer="$dir/refill.lsrm"
         fi
         # @ref LLP 0049.017.011#carrying-state-through-blocks
-        if [[ $2 == wide ]]; then
+        if [[ $2 == wide || $2 == step ]]; then
             previous="$objects/batch/$placement/$route"
             python3 -B batch/scratch.py wide "$previous" "$first" "$second" "$outer"
+            # @ref LLP 0049.017.011#forwarding-facts-through-edits
+            if [[ $2 == step ]]; then
+                previous="$objects/wide/$placement/$route"
+                for f in "$first" "$second" "$outer";do cmp "$f" "$previous/${f##*/}";done
+            fi
         fi
     fi
 fi
@@ -50,7 +55,7 @@ graph "$outer" > "$dir/plan.json"
 scripts="$PWD/wrap"
 (cd "$dir"; python3 -B "$scripts/listing.py")
 program=("$dir/program.S")
-if [[ ${2:-} == vector || ${2:-} == batch || ${2:-} == wide ]]; then
+if [[ ${2:-} == vector || ${2:-} == batch || ${2:-} == wide || ${2:-} == step ]]; then
     # Pad only after returns, never inside an inspected entry.
     python3 -B vector/positions.py "$2" "$previous" "$dir"
     if [[ $placement == front ]]; then
@@ -64,9 +69,10 @@ inputs=(-std=c11 -Wall -Wextra -Werror -I. -I"$base/abi" charge/compare.c -DSWIT
         -I"$dir/.." wrap/paired.c "$objects"/{rain,gold}.o "$dir/../libpaired.a" "$base/abi/libk.a")
 if [[ ${2:-} == vector ]]; then
     inputs+=(-DCOMPARE_VECTOR vector/time.c upper.S)
-elif [[ ${2:-} == batch || ${2:-} == wide ]]; then
+elif [[ ${2:-} == batch || ${2:-} == wide || ${2:-} == step ]]; then
     inputs+=(-DCOMPARE_BATCH)
-    if [[ $2 == wide ]]; then inputs+=(-DCOMPARE_WIDE); fi
+    if [[ $2 == wide || $2 == step ]]; then inputs+=(-DCOMPARE_WIDE); fi
+    if [[ $2 == step ]]; then inputs+=(-DCOMPARE_STEP); fi
 fi
 clang -O3 "${inputs[@]}" -o "$dir/joint"
 graph "$outer" --require-linked-entries "$dir/joint" > "$dir/linked.json"
@@ -123,9 +129,22 @@ done < "$dir/cases"
     cat Negative.log
 )
 "$dir/joint"
+if [[ ${2:-} == step ]]; then inputs+=(-DCHECK_SPLITS); fi
 clang -O1 -fsanitize=address,undefined -fno-sanitize-recover=all "${inputs[@]}" -o "$dir/san"
+if [[ ${2:-} == step ]]; then
+    graph "$outer" --require-linked-entries "$dir/san" > "$dir/san.json"
+    python3 -B - "$dir/linked.json" "$dir/san.json" <<'PY'
+import json, sys
+from pathlib import Path
+def words(path):
+    return {p["symbol"]:p["words"] for p in json.loads(Path(path).read_bytes())["procedures"]}
+timed, instrumented = map(words, sys.argv[1:])
+if len(timed) != 6 or timed != instrumented:
+    raise ValueError("different K words in the split trial")
+PY
+fi
 "$dir/san"
-if [[ ${2:-} == batch || ${2:-} == wide ]]; then
+if [[ ${2:-} == batch || ${2:-} == wide || ${2:-} == step ]]; then
     for mode in writer paired; do
         "$dir/san" "$mode" > "$dir/$mode.san.csv"
         test "$(wc -l < "$dir/$mode.san.csv")" -eq 289

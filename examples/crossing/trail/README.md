@@ -475,3 +475,33 @@ directly measured Rust and assembly symbols must have identical
 addresses and disassembly words across all four links. The
 [assessment](../../../llp/0049.017.011-composition-by-contract.rfc.md#carrying-state-through-blocks)
 records the comparison limits.
+
+### Consume a pop after two appends
+
+Keep the preceding builds and leave `$t/step` free. From this
+directory run
+
+```sh
+PATH="$t/venv/bin:$PATH" bash vector/replay.sh "$current" "$t" step
+python3 -B vector/paired.py step data/step.jsonl.gz
+gzip -dc data/step.txt.gz
+```
+
+[Feed](step/feed.lsrm) and [refill](step/refill.lsrm) can resume
+after three inputs. [The proof](wide/Four.lean) also covers their
+predecessors. It uses [the read rule](../entry/ForwardReads.lean)
+and [a shared pop after a prefix](batch/Pairs.lean). See
+[the controls](step/Pop.lean) for equal final memory with different
+edits and a stale top that changes the answer.
+
+Here `previous` is four-input K, `step` is Rust with the new branch
+and `four` is Rust without it. Use `ratio_same` for the comparison
+with previous K at the same address. The separate instrumented
+driver also runs every split of eight inputs over three values
+from four initial states. Those cases have no timing claim.
+
+For the [Ibex3 transfer](../../../llp/0049.017.011-composition-by-contract.rfc.md#transfer-to-ibex3)
+use the [decoder replay](../resume/modules/README.md#native-comparison).
+To recompute its field results, decompress `data/step-fields.csv.gz`
+and pass the CSV path to `python3 -B ../resume/modules/measure.py field-results`
+with `LASER` set to the compiler path.

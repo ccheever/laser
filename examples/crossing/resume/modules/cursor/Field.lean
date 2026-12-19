@@ -1,6 +1,7 @@
 -- @ref LLP 0050.001.008#review-of-the-placement-rule
 import WalkSource
 import ByteAccess
+import ForwardReads
 open ArmBlock Laser.Edit Laser.Edit.K.Product
 namespace PCs.Machine
 set_option maxHeartbeats 800000
@@ -154,12 +155,15 @@ theorem cell {e h n p} (m : f.models d e h) (inside : n < d.len) (small : p < li
       (write h (d.base+n) (Laser.Edit.word p)) := by
   intro i
   have eq : f.addr d n = 4*f.place d (d.base+n) := by rw [f.lane _ _ inside]; rfl
+  -- @ref LLP 0049.017.011#forwarding-facts-through-edits
+  rw [eq]
   by_cases hit : i = d.base+n
-  · simp [ArmBlock.Edit.replay,Laser.Portable.applyWrites,Laser.Portable.update,write,
-      eq,hit,BitVec.toNat_ofNat,Nat.mod_eq_of_lt (show p < 2^32 from small)]
+  · subst i
+    forward_read
+    exact (Nat.mod_eq_of_lt (show p < 2^32 from small)).symm
   · have ne := mt (f.inject d (i := i) (j := d.base+n)) hit
-    simp [ArmBlock.Edit.replay,Laser.Portable.applyWrites,Laser.Portable.update,write,
-      eq,show 4*f.place d i ≠ 4*f.place d (d.base+n) by omega,hit,m i]
+    forward_read
+    simp [write,hit,m i]
 
 end Field
 end PCs.Machine

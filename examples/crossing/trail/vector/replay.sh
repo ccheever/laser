@@ -9,7 +9,7 @@ export LASER_LEAN_CHECK="$kit/laser-lean-check" ELAN_TOOLCHAIN=leanprover/lean4:
 cd "$(dirname "$0")/.."
 # @ref LLP 0049.017.011#replacing-the-writer
 case "${3:-vector}" in
-    vector|batch|wide) experiment=${3:-vector} ;;
+    vector|batch|wide|step) experiment=${3:-vector} ;;
     *) exit 2 ;;
 esac
 folder="$objects/$experiment"
@@ -17,8 +17,9 @@ mkdir "$folder"
 comparison="$objects/outer/libpaired.a"
 if [[ $experiment != vector ]];then
     flags=(--cfg compare_batch)
-    if [[ $experiment == wide ]]; then
+    if [[ $experiment == wide || $experiment == step ]]; then
         flags+=(--cfg compare_wide)
+        if [[ $experiment == step ]]; then flags+=(--cfg compare_step); fi
         export TRAIL_RETAINED="$folder/retained.rs"
         python3 -B wide/retain.py > "$TRAIL_RETAINED"
     fi
@@ -65,10 +66,15 @@ build_position() {
         feed=elm/feed.lsrm
         if [[ $experiment != vector ]];then
             previous="$objects/vector/$placement/$route"
-            if [[ $experiment == wide ]];then
+            if [[ $experiment == wide || $experiment == step ]];then
                 previous="$objects/batch/$placement/$route"
                 feed=batch/feed.lsrm
                 writer=batch/refill.lsrm
+                if [[ $experiment == step ]];then
+                    previous="$objects/wide/$placement/$route"
+                    feed=wide/feed.lsrm
+                    writer=wide/refill.lsrm
+                fi
                 if [[ $route == x7 ]];then writer="$previous/refill.lsrm"; fi
             fi
             reader=vector/fare.lsrm

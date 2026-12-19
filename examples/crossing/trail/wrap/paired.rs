@@ -9,7 +9,7 @@ use core::slice;
 mod gale;
 
 // @ref LLP 0049.017.011#replacing-the-writer
-#[cfg(compare_batch)]
+#[cfg(all(compare_batch, not(compare_step)))]
 #[path = "../batch/matched.rs"]
 mod matched;
 

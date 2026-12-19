@@ -82,11 +82,11 @@ def check(root, route):
 
 experiment = sys.argv.pop(1)
 changed = {"vector": ("fare",), "batch": ("feed", "refill"),
-           "wide": ("feed", "refill")}[experiment]
+           "wide": ("feed", "refill"), "step": ("feed", "refill")}[experiment]
 if len(sys.argv) == 3:
     place(Path(sys.argv[1]), Path(sys.argv[2]))
 else:
-    if experiment == "wide":
+    if experiment in ("wide", "step"):
         folders = [Path(sys.argv[1])/p/r for p in ("front", "back") for r in ("x6", "x7")]
         fixed = controls(folders[0])
         for folder in folders[1:]:

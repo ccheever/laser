@@ -14,6 +14,21 @@ theorem Prefix.extend (first : Prefix a e u i n j m w) {k b v}
     rw [List.append_assoc]
     exact accept last s _ (accept' last s edits h)⟩
 
+-- @ref LLP 0049.017.011#forwarding-facts-through-edits
+-- A pop consumes one input after any prefix, including one that has
+-- already vacated a cell. Its operands must come from the edited view.
+theorem Prefix.consume (first : Prefix a e u i n j m w) (bound : Areas a)
+    (more : j < a.len) (pos : 0 < m)
+    (edge : (Edit.replay e w).read (a.src+4*j) = some x)
+    (top : (Edit.replay e w).read (a.ptr+4*(m-1)) = some y)
+    (same : W y = W x) :
+    Prefix a e u i n (j+1) (m-1) w := by
+  have next := first.extend (k:=j+1) (b:=m-1) (v:=[]) (by
+    intro t ok mem
+    have step := pop ok more pos bound.len mem.2.2.1 edge top same
+    exact one bound mem more (w:=[]) step (.inl rfl))
+  simpa using next
+
 -- A pair is either two adjacent writes or one write and a pop. The
 -- second source read still sees y, even after the first write.
 theorem two (bound : Areas a) (mem : accessible a e.read n) (here : ready a u i n)
@@ -37,11 +52,8 @@ theorem two (bound : Areas a) (mem : accessible a e.read n) (here : ready a u i 
   have second : i+1 < a.len := more
   split
   · rename_i same
-    refine first.extend (v:=[]) ?_
-    intro t ok m'
-    have back := pop ok second (by omega) bound.len (by omega) edge top
+    exact first.consume bound second (by omega) edge top
       (show W (W x) = W y by rw [word32,same])
-    exact one bound m' second (w:=[]) back (.inl rfl)
   · rename_i diff
     have addr : a.ptr+4*n+4 = a.ptr+4*(n+1) := by omega
     unfold Edit.pairW

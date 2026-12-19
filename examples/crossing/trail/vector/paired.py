@@ -21,6 +21,7 @@ POSITIONS = ("front", "back")
 # @ref LLP 0049.017.011#replacing-the-writer
 MODES = ("reader", "paired")
 WIDE = False
+STEP = False
 
 
 def schedule():
@@ -102,7 +103,7 @@ def load_data(src):
             run = report.parse(io.StringIO(csv))
             if (mode == "reader") != (run[1] == report.READERS) or "previous" not in run[1]:
                 raise ValueError("missing comparison")
-            if ("writer" in MODES) != ("matched" in run[1]):
+            if ("writer" in MODES) != (("step" if STEP else "matched") in run[1]):
                 raise ValueError("wrong Rust control")
             if WIDE != ("retained" in run[1]):
                 raise ValueError("wrong writer width")
@@ -150,10 +151,11 @@ def summarize(src):
 
 
 if __name__ == "__main__":
-    if sys.argv[1] in ("vector", "batch", "wide"):
+    if sys.argv[1] in ("vector", "batch", "wide", "step"):
         experiment = sys.argv.pop(1)
-        WIDE = experiment == "wide"
-        if experiment in ("batch", "wide"):
+        WIDE = experiment in ("wide", "step")
+        STEP = experiment == "step"
+        if experiment in ("batch", "wide", "step"):
             MODES = ("writer", "paired")
     if len(sys.argv) == 3:
         collect(Path(sys.argv[1]), Path(sys.argv[2]))

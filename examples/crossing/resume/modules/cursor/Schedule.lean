@@ -125,8 +125,10 @@ theorem saveCell (mem : MemoryAt f c d t e h b) (free : n < d.len) (small : p < 
     have len := Nat.le_mul_of_pos_left d.len f.positive
     have base : (f.region d).base = d.base := rfl
     have pos : 0 < (f.region d).len := Nat.lt_of_lt_of_le (by omega) len
-    have diff : 4*((v.base+i)/4) ≠ f.addr d n := by unfold separate at apart; omega
-    simp [atByte, ArmBlock.Edit.replay, applyWrites, update, diff]
+    -- @ref LLP 0049.017.011#forwarding-facts-through-edits
+    unfold separate at apart
+    unfold atByte
+    forward_read
   refine ⟨⟨mem.code, mem.sizes, mem.slot, mem.endSlot, mem.outside, mem.text, mem.constants⟩,
     ⟨mem.storage.fits,mem.storage.bytes,mem.storage.widths,mem.storage.answer⟩,
     f.cell d mem.mem free small,fun i hi => (unchanged c mem.storage.bytes i hi).trans (mem.src i hi),

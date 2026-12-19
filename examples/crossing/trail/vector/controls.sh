@@ -10,9 +10,14 @@ proof=ElmFare
 if [[ $experiment != vector ]];then
     facts="history historyAgain"
     proof="ElmFeed FirFeed"
-    if [[ $experiment == wide ]];then facts+=" cache cacheAgain overlap overlapAgain"; fi
+    if [[ $experiment == wide || $experiment == step ]];then facts+=" cache cacheAgain overlap overlapAgain"; fi
 fi
-cp "$experiment/Controls.lean" "$dir"
+if [[ $experiment == step ]]; then
+    cp wide/Controls.lean "$dir"
+    cp step/Pop.lean "$dir"
+else
+    cp "$experiment/Controls.lean" "$dir"
+fi
 writer=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
 cd "$dir"
 export LEAN_PATH=.:../core
@@ -28,3 +33,13 @@ for fact in $facts;do
 done
 python3 -B "$src/../compose/imports.py" Alternatives ../core/ArmBlock
 python3 -B "$src/../compose/imports.py" Controls $proof Alternatives
+# @ref LLP 0049.017.011#forwarding-facts-through-edits
+if [[ $experiment == step ]]; then
+    lean -j2 -M2400 -DwarningAsError=true -o Pop.olean Pop.lean > Pop.log 2>&1 ||
+        { cat Pop.log;exit 1; }
+    cat Pop.log
+    for fact in survivor survivorAgain both bothAgain lastZero alias; do
+        grep -Fxq "'Difference.$fact' depends on axioms: [propext]" Pop.log
+    done
+    python3 -B "$src/../compose/imports.py" Pop Controls
+fi

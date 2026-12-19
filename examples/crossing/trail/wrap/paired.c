@@ -52,7 +52,11 @@ enum { COUNT=6 };
 #ifdef COMPARE_BATCH
 extern Settle matched_settle;
 #define OTHER_RUST matched_settle
+#ifdef COMPARE_STEP
+#define OTHER_NAME "step"
+#else
 #define OTHER_NAME "matched"
+#endif
 #else
 #define OTHER_RUST scalar_settle
 #define OTHER_NAME "scalar"
@@ -221,4 +225,47 @@ static W isolated(U arm,const Task *t,U reps) {
 }
 
 void writers(void) { trials(isolated); }
+#endif
+
+// @ref LLP 0049.017.011#forwarding-facts-through-edits
+#ifdef CHECK_SPLITS
+// Exercise the actual second call with the cells left by the first.
+// Includes empty chunks, even splits, tight space and repeated zeroes.
+void splits(void) {
+    static const U states[][2]={{8,0},{10,2},{6,2},{5,5}};
+    U cases=0;
+    for(U code=0;code<6561;code++) {
+        U input[8],digits=code;
+        for(U i=0;i<8;i++,digits/=3) input[i]=digits%3;
+        for(U split=0;split<=8;split++) for(U k=0;k<4;k++) {
+            U cap=states[k][0],used=states[k][1];
+            U cells[12],buffer[COUNT][12],raw[COUNT][12];
+            for(U i=0;i<12;i++) cells[i]=i>0 && i<=used ? i%3 : 0xabcdef00+i;
+            for(U j=0;j<COUNT;j++) memcpy(buffer[j],cells,sizeof cells);
+            memcpy(raw,buffer,sizeof raw);
+            // Submit the second chunk at the specified split even if
+            // the first visit stopped early for lack of space.
+            for(U second=0;second<2;second++) {
+                Read r={input+(second?split:0),second?8-split:split};
+                Receipt expected=oracle(r,(Edit){cells+1,cap},used);
+                W result=((W)expected.price<<32)|(U)expected.packet;
+                for(U j=0;j<COUNT;j++) {
+                    W packet=~expected.packet;
+                    Edit storage={raw[j]+1,cap};
+                    assert(!calls[second][j](r,storage,used,&packet));
+                    assert(packet==expected.packet && !memcmp(raw[j],cells,sizeof cells));
+                    LaserSliceU32 src={r.ptr,r.len};
+                    LaserMutSliceU32 dst={buffer[j]+1,cap};
+                    W out=~result;
+                    assert(!impl[j](src,dst,used,second,&out));
+                    assert(out==result && !memcmp(buffer[j],cells,sizeof cells));
+                }
+                used=(U)expected.packet;
+            }
+            cases++;
+        }
+    }
+    assert(cases==236196);
+    printf("%u two-visit split cases per arm in each mode, %u arms\n",cases,COUNT);
+}
 #endif

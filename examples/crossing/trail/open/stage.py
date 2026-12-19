@@ -164,12 +164,12 @@ def leaf(folder, tag, name, machine, channel, experiment=None):
             _, end = old.split("\nend ScalarEntry\n")
             text = start + "\n" + (trail / "vector/Blocks.lean").read_text() + end
         # @ref LLP 0049.017.011#replacing-the-writer
-        if m == "FeedMachine" and experiment in ("batch", "wide"):
+        if m == "FeedMachine" and experiment in ("batch", "wide", "step"):
             start, old = text.split("\nsection SingleWriter\n")
             _, end = old.split("\nend SingleWriter\n")
             loop = (trail / "batch/Pairs.lean").read_text()
             # @ref LLP 0049.017.011#carrying-state-through-blocks
-            if experiment == "wide":
+            if experiment in ("wide", "step"):
                 common, old = loop.split("\nsection Paired\n")
                 _, runner = old.split("\nend Paired\n")
                 loop = common + "\n" + (trail / "wide/Four.lean").read_text() + runner
@@ -178,6 +178,9 @@ def leaf(folder, tag, name, machine, channel, experiment=None):
             text = text.replace('def writer := linked "feed"', f'def writer := linked "{name}"')
         headers, body = text.split("\nnamespace ", 1)
         imports = ["import "+tag+"Image"]
+        # @ref LLP 0049.017.011#forwarding-facts-through-edits
+        if m == "FeedMachine" and experiment in ("wide", "step"):
+            imports.append("import ForwardReads")
         if m in ("FareSource", "Fare"):
             # Use the one definition of the portable fare and its interface.
             imports.append("import Public")
@@ -190,6 +193,9 @@ def leaf(folder, tag, name, machine, channel, experiment=None):
         (folder / (tag+m+".lean")).write_text(
             "\n".join(imports)+"\n"+prefix+"namespace "+body+suffix)
     mods = " ".join(tag+m for m in ["Image", *parts])
+    if tag == "Elm" and experiment in ("wide", "step"):
+        (folder / "ForwardReads.lean").write_bytes((entry / "ForwardReads.lean").read_bytes())
+        mods = "ForwardReads " + mods
     adapter(folder, tag, channel)
     (folder / tag).write_text(mods+" "+tag+"Accept\n")
 
@@ -200,15 +206,15 @@ if __name__ == "__main__":
         core(root)
         client(root)
     elif sys.argv[2] == "Elm":
-        if sys.argv[3:] not in ([], ["vector"], ["batch"], ["wide"]):
+        if sys.argv[3:] not in ([], ["vector"], ["batch"], ["wide"], ["step"]):
             raise ValueError("unknown reader")
         leaf(root, "Elm", "feed", proof / "FeedMachine.lean", "reg", next(iter(sys.argv[3:]), None))
     elif sys.argv[2] == "Fir":
         route = {"x6": "reg", "x7": "next"}[sys.argv[3]]
-        if sys.argv[4:] not in ([], ["vector"], ["batch"], ["wide"]):
+        if sys.argv[4:] not in ([], ["vector"], ["batch"], ["wide"], ["step"]):
             raise ValueError("unknown provider")
         mode = next(iter(sys.argv[4:]), None)
-        machine = proof / "FeedMachine.lean" if mode in ("batch", "wide") else trail / "switch/Cached.lean"
+        machine = proof / "FeedMachine.lean" if mode in ("batch", "wide", "step") else trail / "switch/Cached.lean"
         leaf(root, "Fir", "refill", machine, route, mode)
     else:
         raise ValueError("unknown binding")

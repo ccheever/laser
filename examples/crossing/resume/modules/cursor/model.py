@@ -36,6 +36,9 @@ def prepare(w):
     generic(w)
     for name in ("ArmBlock", "Frame", "ArmEdit"):
         compile_lean(w, name)
+    # @ref LLP 0049.017.011#forwarding-facts-through-edits
+    shutil.copy(ENTRY/"ForwardReads.lean", w)
+    compile_lean(w, "ForwardReads")
     for name in ("Route", "FlagsLink", "MatchOps", "Routes", "RouteTests", "Move"):
         shutil.copy(ENTRY/(name+".lean"), w)
         compile_lean(w, name, "ArmBlock.Route.returned" if name=="Move" else None)

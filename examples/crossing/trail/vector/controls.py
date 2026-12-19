@@ -25,7 +25,7 @@ def words(data, target):
 
 # @ref LLP 0049.017.011#replacing-the-writer
 mode = sys.argv[1]
-batch = mode in ('batch', 'wide')
+batch = mode in ('batch', 'wide', 'step')
 kit, root, writer = map(Path, sys.argv[2:])
 site = Path.cwd()
 trail = Path(__file__).resolve().parent.parent
@@ -46,7 +46,7 @@ variants = [
     ("skippedAgain", "_elm_refill", "str w7,[x9],#0", "add x9,x9,#0"),
 ] if batch else [(name, "_elm_fare", old, new) for name, old, new in readers]
 # @ref LLP 0049.017.011#carrying-state-through-blocks
-if mode == "wide":
+if mode in ("wide", "step"):
     variants = [
         (name, target, old.replace("w7", "first"), new)
         for name, target, old, new in variants
@@ -56,6 +56,14 @@ if mode == "wide":
         ("unchecked", "_elm_feed", "cmp top,third", "cmp top,first"),
         ("uncheckedAgain", "_elm_refill", "cmp top,third", "cmp top,first"),
     ]
+# @ref LLP 0049.017.011#forwarding-facts-through-edits
+if mode == "step":
+    for target, suffix in (("_elm_feed", ""), ("_elm_refill", "Again")):
+        variants += [
+            ("wrongTop"+suffix, target, "mov top,first", "mov top,second"),
+            ("lost"+suffix, target, "stp first,second,[x9]\n\t\tadd x9,x9,#4",
+             "str first,[x9],#0\n\t\tadd x9,x9,#4"),
+        ]
 for name, target, old, new in variants:
     text = originals[target].read_text()
     original = words((site / "linked.json").read_text(), target)
