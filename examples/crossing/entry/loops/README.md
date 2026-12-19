@@ -185,6 +185,34 @@ An unused high lane still needs a defined value.
   for parameters. Run `cargo test -p laser-cli --test outcomes --
   quad_tests` for the standalone linked transfer and refusal cases.
 
+## Give each label its own register layout
+
+In [dispatch.lsrm](dispatch.lsrm) both labels implement the
+same [score](score.lsrk) loop. Each names only the words it needs.
+
+```
+	iterate visit index w4 remaining w1 in 8.. carry total=w2+%v0+%v5 keep v1=index+[0,1,2,3] v2=4 v7=8
+	iterate tail index w4 remaining w1 in 0..<8 carry total=w2
+```
+
+Place declarations together after `clobber`. Use `in lo..<hi`
+for a half-open interval, `in lo..` through the last u32, or
+omit the interval for all u32 counts. Every path into a label,
+including fallthrough, must establish the interval, carried values
+and `keep` facts from actual registers. Use the same local names
+at every label. Their order and physical registers may change.
+Only the original view, output pointer and declared words survive.
+Flags, computed pointers and previous samples do not.
+
+Within one visit consume one or more full source iterations,
+return at zero, or go to a later declaration. A consuming edge
+may go to any declaration. The textual order of instructions is
+free. [Alternate](alternate.lsrm) changes registers around a
+two-label cycle. Both schedules use one proof of the counted
+source loop. Each implementation is still selected separately.
+These are checked cuts inside one entry, with the same 256-word
+and 1,024-path-step limits as before.
+
 ## Repeat the development trial
 
 Use Python 3 with `blake3` for the standalone experiment.
@@ -204,9 +232,21 @@ python3 "$q/ratios.py" --recorded "$q/simd.csv" --arm ramp
 python3 "$q/ratios.py" --recorded "$q/edges.csv" --arm peeled
 ```
 
-Each trial builds 25 archives and requires the exact entries in
+Set `LASER_ENTRY_BLOCKS=1` on each of the three trials to
+measure independently checked labels. To isolate timing from
+compilation, run each resulting client again with that setting
+and redirect stdout to a separate file. Then run
+
+```sh
+python3 "$q/ratios.py" --arm dispatch --save /tmp/labels.csv run{0,5,11}.csv
+python3 "$q/ratios.py" --arm stair --recorded "$q/labels.csv"
+```
+
+Each trial builds 29 archives and requires the exact entries in
 the linked image. The driver replays the [closed two-call theorem](handoff.lean.in)
-for each of four writers with fifteen Score schedules plus Signal.
+for each of five writers with seventeen Score schedules plus Signal.
+[Tones](tones.lsrm) is a separate graphics transfer, with its
+own portable [source](tones.lsrk) and independent Rust results.
 The reader-specific controls use different inputs to distinguish
 all four incorrect connections. The driver tests those miswirings,
 word mutations and native cases and writes `measurements.csv`.
@@ -214,7 +254,7 @@ To summarize the three raw runs give `ratios.py` their measurement
 paths with `--arm ramp --save /tmp/new-pairs.csv`. Use a fresh path.
 With no `--save`, raw runs create `paired.csv` in the working directory.
 
-The six reports cover successive experiments.
+The reports cover successive experiments.
 
 * `paired.csv` records the two original branch runs.
 * `decisions.csv` has two runs each with the first client, expanded
@@ -236,6 +276,17 @@ The six reports cover successive experiments.
   the additional size checks, run a built client with
   `LASER_ENTRY_EDGES=1` and redirect stdout to a fresh CSV. Use
   `ratios.py` with `--save` for the table in `edges.csv`.
+
+* `labels.csv` records direct calls from [the timing loop](blocks.rs).
+  Zero in the length column denotes shuffled lengths from zero
+  through sixteen. `dispatch` and [`stair`](stair.lsrm) use
+  Stride for the writer. `alternate` uses Alternate with Dispatch.
+  `same`, `intrinsic` and `intrinsic16` use Stride with Rust
+  readers. `inline8` and `inline16` let the compiler inline the
+  reader. The latter has an eight-word remainder before its
+  scalar tail. `rust` allows both passes to inline. `fused`
+  and `fused4` remove the second pass, changing the memory
+  events. `fused4` uses two four-lane prefix sums per tile. See the [label comparison](../../../../llp/0049.017.012.000-ranked-entries.rfc.md#label-results).
 
 Lower ratios favor the numerator. Use `--arm four` for the reader
 with the original rotated writer, `--arm stride` for Stride with

@@ -44,6 +44,10 @@ entries = {
     "duo": ("score", "duo", "duo_"),
     "ramp": ("score", "ramp", "ramp_"),
     "peeled": ("score", "peeled", "peeled_"),
+    "dispatch": ("score", "dispatch", "dispatch_"),
+    "alternate": ("integrate", "alternate", "alternate_"),
+    "tones": ("tones", "tones", "laser_"),
+    "stair": ("score", "stair", "stair_"),
 }
 image = out / "client"
 
@@ -55,7 +59,7 @@ def digest(path):
 def select(name, linked=False, wrong=False):
     source, machine, prefix = entries[name]
     if wrong:
-        machine = {"choose": "total", "four": "split", "turn": "stride",
+        machine = {"dispatch": "duo", "alternate": "stride", "choose": "total", "four": "split", "turn": "stride",
                    "batch": "four", "eight": "duo", "rotated": "integrate"}[name]
     dest = out / (("wrong-" if wrong else "linked-" if linked else "") + name)
     k = here / (source + ".lsrk")
@@ -160,13 +164,16 @@ select("turn", True, True)
 select("four", True, True)
 select("batch", True, True)
 select("eight", True, True)
+select("dispatch", True, True)
+select("alternate", True, True)
 for selected in ["choose", "total", "weight", "two", "pairs", "split", "four", "batch", "lanes",
-                 "vector", "eight", "duo", "ramp", "peeled", "signal"]:
-    for writer in ["direct", "rotated", "stride", "turn"]:
+                 "vector", "eight", "duo", "ramp", "peeled", "dispatch", "stair", "signal"]:
+    for writer in ["direct", "rotated", "stride", "turn", "alternate"]:
         replay(writer + "-" + selected, pair(writer, selected))
 replay("direct-chain", pair("direct"))
 replay("stride-chain", pair("stride"))
 replay("turn-chain", pair("turn"))
+replay("alternate-chain", pair("alternate"))
 text = pair("rotated")
 replay("composed", text)
 for reader, expected_result in [("choose", 6), ("signal", 2**32-11)]:

@@ -6,7 +6,7 @@ namespace Group
 def small (x : E) := (charge 256 x).isSome
 
 def bounded : Trip → Bool
-  | .again i l vs => small i && small l && vs.all small
+  | .again i l vs _ => small i && small l && vs.all small
   | .span i _ t => small i && bounded t
   | .done st x => small st && small x
   | .test v y z | .less v _ y z => small v && bounded y && bounded z
@@ -44,9 +44,9 @@ theorem picked {v : E} {ys zs xs : List E} (h : picks v ys zs = some xs) (a s : 
 -- Writes leave the sample environment unchanged. Every corresponding
 -- store must agree on its index, even when another store follows it.
 def join (v : E) : Trip → Trip → Option Trip
-  | .again i l ys, .again j r zs => do
-    guard (i = j ∧ l = r)
-    return .again i l (← picks v ys zs)
+  | .again i l ys d, .again j r zs e => do
+    guard (i = j ∧ l = r ∧ d = e)
+    return .again i l (← picks v ys zs) d
   | .write i y ys, .write j z zs => do
     guard (i = j)
     let x := E.pick v y z
@@ -58,14 +58,14 @@ theorem joined {v : E} {y z t : Trip} (h : join v y z = some t)
     (a : Inputs) (len : Nat) (k : Next) (m : Cells) (s : Inputs) (n : Nat) :
     t.run (wordsAt a) len k m s n = (Trip.test v y z).run (wordsAt a) len k m s n := by
   induction y generalizing z t m with
-  | again i l ys =>
+  | again i l ys d =>
     cases z <;> try contradiction
     simp only [join, bind, Option.bind, guard] at h
     split at h <;> try contradiction
     rename_i eq
     split at eq <;> try contradiction
     rename_i both
-    obtain ⟨rfl,rfl⟩ := both
+    obtain ⟨rfl,rfl,rfl⟩ := both
     split at h <;> try contradiction
     rename_i p
     injection h with e

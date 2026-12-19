@@ -63,7 +63,7 @@ structure Answer where
 def Answer.before (e : Event) (a : Answer) : Answer := {a with events := e :: a.events}
 
 inductive Trip where
-  | again (i left : E) (values : List E)
+  | again (i left : E) (values : List E) (destination : Nat := 0)
   | span (i : E) (count : Nat) (rest : Trip)
   | done (status result : E)
   | read (index : E) (rest : Trip)
@@ -72,7 +72,7 @@ inductive Trip where
   | less (v : E) (k : Nat) (yes no : Trip)
   deriving DecidableEq
 
-abbrev Next := Word → Word → List Word → Cells → Option Answer
+abbrev Next := Nat → Word → Word → List Word → Cells → Option Answer
 abbrev Eval := E → Inputs → Word
 def wordsAt (args : Inputs) : Eval := fun v s => v.eval args s
 def machineAt (regs : Wide) : Eval := fun v s => (v.wide regs s).setWidth 32
@@ -82,7 +82,7 @@ def emptyInputs : Inputs := fun _ => 0
 -- the corresponding executed read, even after an earlier store.
 def Trip.run (value : Eval) (len : Nat) (k : Next) (m : Cells) (s : Inputs)
     (n : Nat) : Trip → Option Answer
-  | .again i left vs => k (value i s) (value left s) (vs.map (value · s)) m
+  | .again i left vs dest => k dest (value i s) (value left s) (vs.map (value · s)) m
   | .span i count rest =>
     if SpanOK (value i s).toNat count len then rest.run value len k m s n else none
   | .done status result => some ⟨value status s, value result s, m, []⟩
@@ -106,7 +106,7 @@ def Trip.run (value : Eval) (len : Nat) (k : Next) (m : Cells) (s : Inputs)
 def norm (e : E) := e.erase.arrange E.order
 
 def Trip.normed : Trip → Trip
-  | .again i left vs => .again (norm i) (norm left) (vs.map norm)
+  | .again i left vs dest => .again (norm i) (norm left) (vs.map norm) dest
   | .span i count t => .span (norm i) count t.normed
   | .done st v => .done (norm st) (norm v)
   | .test v y z => .test (norm v) y.normed z.normed

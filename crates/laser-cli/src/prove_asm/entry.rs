@@ -133,7 +133,7 @@ pub(super) fn build(
     // @ref LLP 0049.017.012.000#width-and-reachability — the two
     // replays share the width and ordering laws. Acyclic procedures
     // continue using the original control-splitting decision rule.
-    let (model, kind, common, check) = if entry.iteration.is_some() {
+    let (model, kind, common, check) = if !entry.iterations.is_empty() {
         ("counted-u32-trace", "Code", concat!(
             include_str!("entry/order.lean"), "\n",
             include_str!("entry/trip.lean"),
@@ -145,14 +145,18 @@ pub(super) fn build(
             include_str!("entry/quad.lean"),
             include_str!("entry/iterate.lean"),
             include_str!("entry/group.lean")
-        ), include_str!("entry/loopcheck.lean.in"))
+        ), if entry.uses_blocks() {
+            concat!(include_str!("entry/blocks.lean"), include_str!("entry/blockcheck.lean.in"))
+        } else {
+            include_str!("entry/loopcheck.lean.in")
+        })
     } else {
         ("ordered-u32-trace", "Instr", "", concat!(
             include_str!("entry/order.lean"), "\n",
             include_str!("entry/check.lean.in")
         ))
     };
-    let prelude = if entry.iteration.is_some() {
+    let prelude = if !entry.iterations.is_empty() {
         "import Lean.Elab.Tactic.Basic\n"
     } else {
         ""

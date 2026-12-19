@@ -1,0 +1,27 @@
+machine arm64 integrate abi align 64:
+	clobber x0,x1,x3,x4,x5,x6,x7
+	iterate even index w3 remaining w1 carry speed=w4,pos=w5
+	iterate odd index w3 remaining w1 carry pos=w5,speed=w7
+	inline fn advance(stores src:x,edit i:w,edit left:w,v:w,out next:w,edit p:w,out delta:w):
+		ldr delta,[src,i,uxtw #2]
+		add next,v,delta
+		add p,p,next
+		str p,[src,i,uxtw #2]
+		add i,i,#1
+		sub left,left,#1
+	entry:
+		mov w3,#0
+		mov w4,#0
+		mov w5,#0
+		b even
+	odd:
+		cbz w1,done
+		advance(stores src: x0,edit i: w3,edit left: w1,v: w7,out next: w4,edit p: w5,out delta: w6)
+	even:
+		cbz w1,done
+		advance(stores src: x0,edit i: w3,edit left: w1,v: w4,out next: w7,edit p: w5,out delta: w6)
+		b odd
+	done:
+		str w5,[x2]
+		mov w0,#0
+		ret

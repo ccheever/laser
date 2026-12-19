@@ -8,6 +8,7 @@ pub struct Iteration {
     pub pc: usize,
     pub index: usize,
     pub remaining: usize,
+    pub interval: Option<(u32, u32)>,
     pub carries: Vec<(String, Vec<usize>)>,
     pub keep: Vec<(usize, bool, u32)>,
 }
@@ -61,6 +62,30 @@ fn offsets(src: &str, count: usize) -> Result<(bool, Vec<u32>)> {
     Ok((relative, words))
 }
 
+// @ref LLP 0049.017.012.000#independently-checked-labels
+// Convert a half-open count interval once, without wrapping the upper endpoint.
+fn interval(text: &str) -> Result<(u32, u32)> {
+    let invalid = "expected nonempty remaining interval in LO..<HI or LO..";
+    let number = |s: &str| -> Result<u64> {
+        let n = s.parse::<u64>().map_err(|_| invalid)?;
+        if n.to_string() != s {
+            return Err(invalid.into());
+        }
+        Ok(n)
+    };
+    let (lo, hi) = text.split_once("..").ok_or(invalid)?;
+    let lo = number(lo)?;
+    let hi = if hi.is_empty() {
+        1u64 << 32
+    } else {
+        number(hi.strip_prefix('<').ok_or(invalid)?)?
+    };
+    if lo >= hi || hi > 1u64 << 32 {
+        return Err(invalid.into());
+    }
+    Ok((lo as u32, (hi - 1) as u32))
+}
+
 impl Iteration {
     pub(super) fn parse(text: &str, labels: &Labels) -> Result<Self> {
         let tokens = text.split_whitespace().collect::<Vec<_>>();
@@ -76,6 +101,10 @@ impl Iteration {
         if index == remaining {
             return Err("iterate words overlap".into());
         }
+        let (interval, rest) = match rest {
+            ["in", text, tail @ ..] => (Some(interval(text)?), tail),
+            _ => (None, rest),
+        };
         let mut keep = Vec::new();
         let rest = if let Some(j) = rest.iter().position(|&x| x == "keep") {
             if j + 1 == rest.len() {
@@ -117,6 +146,7 @@ impl Iteration {
             pc,
             index,
             remaining,
+            interval,
             carries,
             keep,
         })
@@ -167,4 +197,64 @@ pub(super) fn indexed(row: &str) -> Result<Option<Indexed>> {
         writes: if load { 1 << d } else { 0 },
         store: (!load).then_some(a),
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{super::Entry, interval};
+
+    #[test]
+    fn endpoints() {
+        assert_eq!(interval("4294967295..").unwrap(), (u32::MAX, u32::MAX));
+        assert_eq!(interval("0..<4294967296").unwrap(), (0, u32::MAX));
+        assert_eq!(interval("0..<1").unwrap(), (0, 0));
+        for invalid in [
+            "0..<0",
+            "1..<0",
+            "0..1",
+            "2..<-1",
+            "4294967296..",
+            "1..<4294967297",
+            "+0..",
+            "01..",
+        ] {
+            assert!(interval(invalid).is_err(), "{invalid}");
+        }
+    }
+
+    // Count every expanded edge even when the two successors have
+    // identical PCs. The entry and both roots share the same budget.
+    const HEAD: &str = "machine arm64 test abi align 64:\n\tclobber x0,x1,x3\n\titerate one index w3 remaining w1\n\titerate two index w3 remaining w1\n\tentry:\n";
+    #[test]
+    fn charges_both_headers() {
+        let diamond = |label: &str| {
+            (0..8)
+                .map(|i| format!("\t\tcbz w1,{label}{i}\n\t{label}{i}:\n"))
+                .collect::<String>()
+        };
+        let exact = format!(
+            "{HEAD}\t\tmov w3,#0\n\t\tb one\n\tone:\n{}\t\tb two\n\ttwo:\n{}\t\tret\n",
+            diamond("a"),
+            diamond("b")
+        );
+        // 2 + 511 + 511 steps.
+        Entry::parse(&exact).unwrap();
+        let over = exact.replace("entry:\n", "entry:\n\t\tmov w3,#0\n");
+        assert!(
+            Entry::parse(&over)
+                .err()
+                .unwrap()
+                .contains("1024 path steps")
+        );
+
+        let code = |n| {
+            format!(
+                "{HEAD}\t\tb one\n\tone:\n{}\ttwo:\n{}\t\tret\n",
+                "\t\tmov w3,#0\n".repeat(127),
+                "\t\tmov w3,#0\n".repeat(n)
+            )
+        };
+        assert_eq!(Entry::parse(&code(127)).unwrap().words.len(), 256);
+        assert!(Entry::parse(&code(128)).is_err());
+    }
 }

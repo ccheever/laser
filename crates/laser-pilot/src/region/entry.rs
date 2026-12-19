@@ -9,7 +9,7 @@ mod quad;
 pub use iterate::Iteration;
 
 pub struct Entry {
-    pub iteration: Option<Iteration>,
+    pub iterations: Vec<Iteration>,
     pub split_fits: bool,
     pub name: String,
     pub align: u32,
@@ -144,7 +144,7 @@ pub use place::Placement;
 pub mod inspect;
 
 struct Body<'a> {
-    iteration: Option<Iteration>,
+    iterations: Vec<Iteration>,
     name: &'a str,
     align: u32,
     declared: &'a str,
@@ -193,11 +193,15 @@ impl<'a> Body<'a> {
             .and_then(|(_, s)| s.trim_start().strip_prefix("clobber "))
             .ok_or("expected clobber xN, ...")?;
         let mut lines = lines.peekable();
-        let iteration = if inspect {
-            None
-        } else {
-            lines.next_if(|(_, s)| s.trim_start().starts_with("iterate "))
-        };
+        let mut declarations = Vec::new();
+        if !inspect {
+            while let Some(row) = lines.next_if(|(_, s)| s.trim_start().starts_with("iterate ")) {
+                if declarations.len() == 256 {
+                    return Err("too many iteration headers".into());
+                }
+                declarations.push(row);
+            }
+        }
         let mut placements = Vec::new();
         while let Some((line, text)) = lines.next_if(|(_, s)| s.trim_start().starts_with("place "))
         {
@@ -297,13 +301,14 @@ impl<'a> Body<'a> {
                 .checked_sub(row.text.len() + 1)
                 .ok_or("resolved entry exceeds 256 KiB")?;
         }
-        let iteration = iteration
+        let iterations = declarations
+            .into_iter()
             .map(|(line, s)| {
                 Iteration::parse(s, &labels).map_err(|e| format!("machine line {line}: {e}"))
             })
-            .transpose()?;
+            .collect::<Result<Vec<_>>>()?;
         Ok(Self {
-            iteration,
+            iterations,
             name,
             align,
             declared,
@@ -334,59 +339,70 @@ impl Step {
 
 // Mirror the Lean walk. A completed suffix costs its full length on
 // every revisit. Only a return to the active path constitutes a cycle.
-fn check_paths(rows: &[expand::Line], graph: &[Step], cut: Option<usize>) -> Result<bool> {
+fn check_paths(rows: &[expand::Line], graph: &[Step], cuts: &[Iteration]) -> Result<bool> {
     let mut seen = vec![false; graph.len()];
     let mut active = vec![false; graph.len()];
     // @ref LLP 0049.017.012.000#width-and-reachability
-    // Walk the prefix first. The header is a second root only if the
-    // prefix actually reaches it. Keep all edges for result analysis.
-    let mut pending = Vec::new();
-    if let Some(pc) = cut {
-        if pc >= graph.len() {
-            return Err("iteration label past last instruction".into());
+    // @ref LLP 0049.017.012.000#independently-checked-labels
+    // Discover each root through a reachable edge. Never seed a disconnected
+    // cycle. Repeated paths within a block still pay their full cost.
+    let mut header = vec![false; graph.len()];
+    for cut in cuts {
+        let slot = header
+            .get_mut(cut.pc)
+            .ok_or("iteration label past last instruction")?;
+        if *slot {
+            return Err(rows[cut.pc].error("duplicate iteration header"));
         }
-        pending.push((pc, false, decision::State::Missing, 1usize));
+        *slot = true;
     }
-    pending.push((0, false, decision::State::Missing, 1usize));
+    let mut roots = vec![0];
+    let mut pending = Vec::new();
     let mut budget = 1024usize;
     // @ref LLP 0049.017.012.000#pure-conditional-values
     // Both arms of a select have the same physical successors and flag
     // lifetime. Accumulate their old cost without cloning the walk.
     let mut split = Some(budget);
-    while let Some((pc, leaving, flags, weight)) = pending.pop() {
-        if leaving {
-            active[pc] = false;
-            continue;
-        }
-        if cut == Some(pc) && !seen[pc] {
-            return Err(rows[pc].error("unreachable iteration header"));
-        }
-        if active[pc] {
-            return Err(rows[pc].error("cycle in public entry"));
-        }
-        budget = budget
-            .checked_sub(1)
-            .ok_or("entry exceeds 1024 path steps")?;
-        split = split.and_then(|left| left.checked_sub(weight));
-        if cut.is_none() && split.is_none() {
-            return Err("entry exceeds 1024 path steps".into());
-        }
-        seen[pc] = true;
-        active[pc] = true;
-        pending.push((pc, true, flags, weight));
-        let step = &graph[pc];
-        let (flags, copies) = flags.enter(&rows[pc], step.flags)?;
-        for (ordinal, &to) in step.successors().iter().enumerate().rev() {
-            let next = flags.leave(&rows[pc], ordinal == 0)?;
-            if to >= graph.len() {
-                return Err(rows[pc].error("entry falls through or branches outside"));
+    while let Some(root) = roots.pop() {
+        pending.push((root, false, decision::State::Missing, 1usize));
+        while let Some((pc, leaving, flags, weight)) = pending.pop() {
+            if leaving {
+                active[pc] = false;
+                continue;
             }
-            if cut == Some(to) {
-                seen[to] = true;
-            } else {
-                pending.push((to, false, next, weight.saturating_mul(copies)));
+            if active[pc] {
+                return Err(rows[pc].error("cycle in public entry"));
+            }
+            budget = budget
+                .checked_sub(1)
+                .ok_or("entry exceeds 1024 path steps")?;
+            split = split.and_then(|left| left.checked_sub(weight));
+            if cuts.is_empty() && split.is_none() {
+                return Err("entry exceeds 1024 path steps".into());
+            }
+            seen[pc] = true;
+            active[pc] = true;
+            pending.push((pc, true, flags, weight));
+            let step = &graph[pc];
+            let (flags, copies) = flags.enter(&rows[pc], step.flags)?;
+            for (ordinal, &to) in step.successors().iter().enumerate().rev() {
+                let next = flags.leave(&rows[pc], ordinal == 0)?;
+                if to >= graph.len() {
+                    return Err(rows[pc].error("entry falls through or branches outside"));
+                }
+                if header[to] {
+                    if !seen[to] {
+                        seen[to] = true;
+                        roots.push(to);
+                    }
+                } else {
+                    pending.push((to, false, next, weight.saturating_mul(copies)));
+                }
             }
         }
+    }
+    if let Some(cut) = cuts.iter().find(|cut| !seen[cut.pc]) {
+        return Err(rows[cut.pc].error("unreachable iteration header"));
     }
     if let Some(pc) = seen.iter().position(|&s| !s) {
         return Err(rows[pc].error("unreachable instruction"));
@@ -395,6 +411,10 @@ fn check_paths(rows: &[expand::Line], graph: &[Step], cut: Option<usize>) -> Res
 }
 
 impl Entry {
+    pub fn uses_blocks(&self) -> bool {
+        matches!(self.iterations.as_slice(), [cut] if cut.interval.is_some())
+            || self.iterations.len() > 1
+    }
     pub fn parse(src: &str) -> Result<Self> {
         Self::parse_in(src, None)
     }
@@ -426,7 +446,7 @@ impl Entry {
                 clobber.push(decision::NZCV);
                 continue;
             }
-            if body.iteration.is_some() && r.trim().starts_with('v') {
+            if !body.iterations.is_empty() && r.trim().starts_with('v') {
                 let v = 32 + quad::vector(r.trim())?;
                 if clobber.contains(&v) {
                     return Err("duplicate vector clobber".into());
@@ -454,12 +474,12 @@ impl Entry {
                     "inline flags require entry inspection or explicit nzcv clobber".into(),
                 ));
             }
-            let vector = if body.iteration.is_some() {
+            let vector = if !body.iterations.is_empty() {
                 quad::parse(row).map_err(err)?
             } else {
                 None
             };
-            let indexed = if body.iteration.is_some() && vector.is_none() {
+            let indexed = if !body.iterations.is_empty() && vector.is_none() {
                 iterate::indexed(row).map_err(err)?
             } else {
                 None
@@ -495,7 +515,7 @@ impl Entry {
                     _ => return Err(err("unexpected nzcv effects".into())),
                 };
                 let mut operands = choice.operands;
-                if body.iteration.is_some() {
+                if !body.iterations.is_empty() {
                     operands = format!(".basic ({operands})")
                 }
                 (
@@ -511,12 +531,12 @@ impl Entry {
                 let limit = matches!(op, Some(Op::Branch(Test::Bit(isa::C, _), _)));
                 if limit {
                     flags = decision::Action::Guard;
-                    if body.iteration.is_none() || !clobber.contains(&decision::NZCV) {
+                    if body.iterations.is_empty() || !clobber.contains(&decision::NZCV) {
                         return Err(err(
                             "unsigned guard requires iterate and explicit nzcv".into()
                         ));
                     }
-                } else if body.iteration.is_some() {
+                } else if !body.iterations.is_empty() {
                     operands = format!(".basic ({operands})");
                 }
                 let (reads, writes) = match op {
@@ -594,10 +614,10 @@ impl Entry {
             });
         }
         helpers.finish()?;
-        let split_fits = check_paths(rows, &graph, body.iteration.as_ref().map(|it| it.pc))?;
+        let split_fits = check_paths(rows, &graph, &body.iterations)?;
         expand::check_results(rows, graph.iter().map(|s| (s.writes, s.successors())))?;
         Ok(Self {
-            iteration: body.iteration.clone(),
+            iterations: body.iterations.clone(),
             split_fits,
             name: name.to_string(),
             align: *align,

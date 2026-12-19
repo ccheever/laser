@@ -4,7 +4,7 @@ namespace Laser.Entry
 -- Reconstruct one more indexed load, XOR, CMP/SEL and W add.
 def costs : Trip → Option (Nat × Nat)
   | .less _ _ _ t | .read _ t => costs t
-  | .again i l [x,y] => do
+  | .again i l [x,y] _ => do
     let [q] := Group.sums 2 cut.carried | none
     let size := fun v => Group.charge 512 (Group.plug ⟨i,l,[v,y]⟩ 0 q)
     let j := E.clip (.calc .plus (.arg 0) (.lit 16))

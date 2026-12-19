@@ -1075,5 +1075,7 @@ end Laser.Entry
 #[path = "loops/group_tests.rs"]
 mod group_tests;
 
+#[path = "loops/block_tests.rs"]
+mod block_tests;
 #[path = "loops/quad_tests.rs"]
 mod quad_tests;

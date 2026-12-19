@@ -19,6 +19,7 @@ decisions = ["choose", "total", "weight", "scalar"]
 groups = ["two", "pairs", "split", "four", "stride", "both", "narrow", "grouped"]
 choices = ["batch", "lanes", "early"]
 simd = ['vector', 'eight', 'duo', 'ramp', 'peeled', 'intrinsic', 'intrinsic16', 'same']
+blocks = ["dispatch", "stair", "intrinsic16", "duo", "ramp", "peeled", "intrinsic", "same", "inline8", "inline16", "rust", "alternate", "fused", "fused4"]
 columns = legacy[:2] + decisions + groups + ["turn"] + choices + simd + legacy[2:]
 data = {}
 for run, file in enumerate(args.measurements):
@@ -34,7 +35,7 @@ if not args.measurements:
         for r in csv.DictReader(f):
             key = int(r["run"]), r["mode"], int(r["n"]), int(r["pct"]), int(r["round"])
             assert key not in data
-            data[key] = {c: int(r[c]) for c in columns if r.get(c)}
+            data[key] = {c: int(r[c]) for c in columns + blocks if r.get(c)}
 
 if not any("duo" in row for row in data.values()):
     columns = [c for c in columns if c not in simd]
@@ -46,11 +47,16 @@ if not any("four" in row for row in data.values()):
     columns = legacy[:2] + decisions + legacy[2:]
 if not any("weight" in row for row in data.values()):
     columns = legacy
+if any("dispatch" in row for row in data.values()):
+    columns = blocks
 if not data or args.arm not in columns:
     parser.error("empty input or missing arm")
 
 
 def expected(mode):
+    if columns == blocks:
+        assert mode in ("reader", "chain")
+        return set(columns[:-3] if mode == "reader" else columns)
     if mode == "writer":
         return set(columns) & {"top", "bottom", "stride", "turn", "iterator", "indexed", "ordered"}
     if mode == "reader" and columns != legacy:

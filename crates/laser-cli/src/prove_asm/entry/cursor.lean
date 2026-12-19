@@ -123,8 +123,8 @@ def Frame.next (f : Frame) (b : Nat) (vs : List E) : Frame :=
   ⟨Sums.simplify (.calc .plus f.index (.lit 1)), .calc .minus f.left (.lit 1), vs.map (plug f b)⟩
 
 def one (f : Frame) (b : Nat) (go : Check) : Trip → Nat → Trip → Bool
-  | .again i l vs, j, t =>
-    decide (i = advance ∧ l = consume) && go (f.next b vs) (b+j) t
+  | .again i l vs dst, j, t =>
+    decide (i = advance ∧ l = consume ∧ dst = 0) && go (f.next b vs) (b+j) t
   | .read i p, j, .read ix q =>
     decide (i = .arg 0) && same f.index ix && one f b go p (j+1) q
   | .write i x p, j, .write ix v q =>
@@ -151,7 +151,7 @@ theorem one_ok (f : Frame) (b : Nat) (go : Check)
     (ready : f.ready b) (a start : Inputs) (len : Nat) (k next : Next)
     (ih : ∀ vs j t m s, go (f.next b vs) (b+j) t → Fresh s (b+j) →
       f.args a s = start →
-      Together len (k (f.index.eval a s + 1) (f.left.eval a s - 1)
+      Together len (k 0 (f.index.eval a s + 1) (f.left.eval a s - 1)
         (vs.map fun e => e.eval (f.args a s) (shift b s)) m)
         (t.run (wordsAt a) len next m s (b+j)))
     (p : Trip) (j : Nat) (t : Trip) (m : Cells) (s : Inputs)
@@ -160,9 +160,9 @@ theorem one_ok (f : Frame) (b : Nat) (go : Check)
     Together len (p.run (wordsAt (f.args a s)) len k m (shift b s) j)
       (t.run (wordsAt a) len next m s (b+j)) := by
   induction p generalizing j t m s with
-  | again i l vs =>
+  | again i l vs dst =>
     simp only [one, Bool.and_eq_true, decide_eq_true_eq] at ok
-    rw [Trip.run, ok.1.1, ok.1.2]
+    rw [Trip.run, ok.1.1, ok.1.2.1, ok.1.2.2]
     exact ih vs j t m s ok.2 fresh fixed
   | done | less | span => cases t <;> exact nomatch ok
   | test x p r ph rh =>

@@ -4,6 +4,10 @@
 use laser_pilot::{ExecOutcome, PilotState, Val};
 use std::{hint::black_box, time::Instant};
 
+mod blocks;
+mod tones {
+    include!(concat!(env!("OUT_DIR"), "/tones/tones.rs"));
+}
 mod grouped;
 mod intrinsic;
 mod levels {
@@ -90,6 +94,9 @@ unsafe extern "C" {
     fn eight_score(x: View, bias: u32, out: *mut u32) -> u32;
     fn duo_score(x: View, bias: u32, out: *mut u32) -> u32;
     fn ramp_score(x: View, bias: u32, out: *mut u32) -> u32;
+    fn alternate_integrate(x: Edit, out: *mut u32) -> u32;
+    fn stair_score(x: View, bias: u32, out: *mut u32) -> u32;
+    fn dispatch_score(x: View, bias: u32, out: *mut u32) -> u32;
     fn peeled_score(x: View, bias: u32, out: *mut u32) -> u32;
     fn dirty_duo(x: View, bias: u32, out: *mut u32) -> u32;
     fn two_score(x: View, bias: u32, out: *mut u32) -> u32;
@@ -295,6 +302,8 @@ fn check() {
             assert_eq!(observed, expected);
         }
     }
+    let tone = load("tones");
+    let pixels = tone.modules.iter().find(|m| m.name == "tones").unwrap();
     let signal = load("signal");
     let levels = signal.modules.iter().find(|m| m.name == "signal").unwrap();
     let filter = load("filters");
@@ -350,6 +359,17 @@ fn check() {
         samples.extend(&src);
         samples.push(89);
         assert_eq!(levels::signal(&samples[1..=n], seed), Ok(total));
+        assert_eq!(&samples[1..=n], &src);
+        assert_eq!((samples[0], samples[n + 1]), (71, 89));
+
+        let keyed = src.iter().fold(0u32, |s, &v| s.wrapping_add(v ^ seed));
+        let plain = src.iter().fold(0u32, |s, &v| s.wrapping_add(v));
+        let mut args = [val(&src), Val::Int(seed.into())];
+        assert_eq!(
+            PilotState::new_program(pixels, &tone.modules, 2_000_000).eval_fn("tones", &mut args),
+            ExecOutcome::Return(Val::Int((keyed | plain).into()))
+        );
+        assert_eq!(tones::tones(&samples[1..=n], seed), Ok(keyed | plain));
         assert_eq!(&samples[1..=n], &src);
         assert_eq!((samples[0], samples[n + 1]), (71, 89));
 
@@ -423,6 +443,7 @@ fn check() {
             w::laser_integrate,
             stride_integrate,
             turn_integrate,
+            alternate_integrate,
         ];
         let readers = [
             r::laser_score as Read,
@@ -440,6 +461,8 @@ fn check() {
             duo_score,
             ramp_score,
             peeled_score,
+            dispatch_score,
+            stair_score,
         ];
         let combinations = writers
             .into_iter()
@@ -547,6 +570,9 @@ fn shuffle<T>(items: &mut [T], seed: &mut u32) {
 
 fn main() {
     check();
+    if std::env::var_os("LASER_ENTRY_BLOCKS").is_some() {
+        return blocks::trial();
+    }
     println!("n,pct,mode,round,arm,ns");
     let edges = std::env::var_os("LASER_ENTRY_EDGES").is_some();
     let sizes: &[usize] = if edges {

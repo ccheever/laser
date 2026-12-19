@@ -1,0 +1,11 @@
+@export_abi
+pub fn tones(cells:Slice[u32],mask:u32)->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	var keyed:u32=0
+	var plain:u32=0
+	for i in 0..<cells.len:
+		let pixel=cells[i]
+		keyed=keyed+%(pixel^mask)
+		plain=plain+%pixel
+	return keyed|plain

@@ -18,7 +18,7 @@ def values (f : Frame) (a s : Inputs) := f.values.map (fun x => x.eval a s)
 -- Every physical carry is read at the cut, never reconstructed
 -- from the portable state. At reentry the future register split is free.
 def fits (fs : Facts) (q : MapWords) (f : Frame) : Trip → Bool
-  | .again i l vs => establish fs ⟨i,l,vs⟩ &&
+  | .again i l vs _ => establish fs ⟨i,l,vs⟩ &&
     (same f.index i && same f.left l && sameList f.values (q.map (plug ⟨i,l,vs⟩ 0)))
   | _ => false
 
@@ -63,19 +63,25 @@ def partition (f : Frame) (lo hi : Nat) (visit : Continue) : Trip → Bool
 -- Each descent discharges a guard or consumes an entire source body.
 -- The latter can have no events at all. The depth budget also covers
 -- this case. Only the latter opens the option of a backedge.
-def check (fs : Facts) (p : Counted) (q : MapWords) : Nat → Bool → Nat → Nat → Check
+-- @ref LLP 0049.017.012.000#independently-checked-labels
+abbrev Edge := Bool → Nat → Nat → Frame → Trip → Bool
+
+def repeatEdge (fs : Facts) (q : MapWords) : Edge := fun used _ _ f t =>
+  used && fits fs q f t
+
+def check (accept : Edge) (p : Counted) : Nat → Bool → Nat → Nat → Check
   | 0, _, _, _, _, _, _ => false
   | d+1, used, lo, hi, f, b, t =>
-    f.ready b && ((used && fits fs q f t) || exit p hi f t ||
-      partition f lo hi (fun l h r => check fs p q d used l h f b r) t ||
-      (decide (0 < lo) && one f b (check fs p q d true (lo-1) (hi-1)) p.body 0 t))
+    f.ready b && (accept used lo hi f t || exit p hi f t ||
+      partition f lo hi (fun l h r => check accept p d used l h f b r) t ||
+      (decide (0 < lo) && one f b (check accept p d true (lo-1) (hi-1)) p.body 0 t))
 
 def header (q : MapWords) : Frame := ⟨.arg 0, .arg 1, q⟩
 
 def validates (fs : Facts) (p : Counted) (c : Cycle) (l : Nat) (q : MapWords) : Bool :=
   c.enter.zeros && c.header.zeros && q.all (earlier 0) &&
     fits fs q ⟨.lit 0, .arg l, p.initial⟩ c.enter &&
-    check fs p q 256 false 0 (2^32-1) (header q) 0 (specialize fs c.header)
+    check (repeatEdge fs q) p 256 false 0 (2^32-1) (header q) 0 (specialize fs c.header)
 
 end Group
 
@@ -112,14 +118,18 @@ theorem partition_ok {f : Frame} {n lo hi : Nat} {t : Trip} {visit : Continue}
     · exact go _ _ _ ok.1.2 min (by omega)
     · exact go _ _ _ ok.2 (by omega) max
 
-theorem checked_run (fs : Facts) (p : Counted) (q : MapWords) (len total : Nat)
-    (a : Inputs) (next : Next)
-    (small : len < 2^32) (valid : q.all (earlier 0))
-    (back : ∀ i n xs m, i+n = len → n < total →
-      Holds fs (slots (.ofNat 32 i) (.ofNat 32 n) xs) → Together len (p.fold len n i (projected q (slots (.ofNat 32 i) (.ofNat 32 n) xs)) m)
-        (next (.ofNat 32 i) (.ofNat 32 n) xs m))
+def EdgeOK (accept : Edge) (p : Counted) (len total : Nat)
+    (a : Inputs) (next : Next) : Prop :=
+  ∀ used lo hi f b t, accept used lo hi f t →
+    ∀ i n, i+n = len → lo ≤ n → n ≤ hi → n ≤ total → (used → n < total) →
+    ∀ s m, f.index.eval a s = BitVec.ofNat 32 i → f.left.eval a s = BitVec.ofNat 32 n →
+    Together len (p.fold len n i (values f a s) m) (t.run (wordsAt a) len next m s b)
+
+theorem checked_run (accept : Edge) (p : Counted) (len total : Nat)
+    (a : Inputs) (next : Next) (small : len < 2^32)
+    (back : EdgeOK accept p len total a next)
     (d : Nat) (used : Bool) (lo hi : Nat) (f : Frame) (b : Nat) (t : Trip)
-    (ok : check fs p q d used lo hi f b t)
+    (ok : check accept p d used lo hi f b t)
     (i n : Nat) (balance : i+n = len) (min : lo ≤ n) (max : n ≤ hi)
     (rank : n ≤ total) (spent : used → n < total)
     (s : Inputs) (fresh : Fresh s b) (m : Cells)
@@ -133,14 +143,7 @@ theorem checked_run (fs : Facts) (p : Counted) (q : MapWords) (len total : Nat)
       rw [rem, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
     simp only [check, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at ok
     obtain ⟨ready, ((edge | finish) | branch) | step⟩ := ok
-    · obtain ⟨did, matchesCut⟩ := edge
-      cases t <;> simp only [fits, Bool.false_eq_true] at matchesCut
-      obtain ⟨holds, ex, el, es⟩ := fits_ok valid matchesCut a s
-      rw [← ex, ← el, ix, rem] at es holds
-      rw [Trip.run, es]
-      unfold wordsAt
-      rw [← ex, ← el, ix, rem]
-      exact back i n _ _ balance (spent did) holds
+    · exact back used lo hi f b t edge i n balance min max rank spent s m ix rem
     · cases t <;> simp only [exit, Bool.and_eq_true, beq_iff_eq, Bool.false_eq_true] at finish
       have z : n = 0 := by omega
       clear count
@@ -178,7 +181,7 @@ theorem checked_run (fs : Facts) (p : Counted) (q : MapWords) (len total : Nat)
         rw [Counted.fold]
         rw [arg]
         have cont : ∀ vs j r mem samples,
-            check fs p q d true (lo-1) (hi-1) (f.next b vs) (b+j) r → Fresh samples (b+j) →
+            check accept p d true (lo-1) (hi-1) (f.next b vs) (b+j) r → Fresh samples (b+j) →
             f.args a samples = f.args a s →
             Together len
               (p.fold len n (i+1) (vs.map fun e => e.eval (f.args a samples) (shift b samples)) mem)
@@ -202,7 +205,7 @@ theorem checked_run (fs : Facts) (p : Counted) (q : MapWords) (len total : Nat)
           simp only [values, Frame.next, List.map_map, Function.comp_def, plugged] at o
           exact o
         have oneStep := one_ok f b _ ready a (f.args a s) len
-          (fun _ _ => p.fold len n (i+1)) next cont p.body 0 t m s body fresh live rfl
+          (fun _ _ _ => p.fold len n (i+1)) next cont p.body 0 t m s body fresh live rfl
         rw [sh] at oneStep
         exact oneStep
 
@@ -214,12 +217,12 @@ namespace Group
 
 theorem walk_ok (fs : Facts) (p : Counted) (c : Cycle) (q : MapWords) (len : Nat)
     (small : len < 2^32) (valid : q.all (earlier 0))
-    (ok : check fs p q 256 false 0 (2^32-1) (header q) 0 (specialize fs c.header))
+    (ok : check (repeatEdge fs q) p 256 false 0 (2^32-1) (header q) 0 (specialize fs c.header))
     (high : Nat → Inputs) (fuel i n : Nat) (xs : List Word) (m : Cells)
     (bound : n < fuel) (balance : i+n = len)
     (facts : Holds fs (slots (.ofNat 32 i) (.ofNat 32 n) xs)) :
     Together len (p.fold len n i (projected q (slots (.ofNat 32 i) (.ofNat 32 n) xs)) m)
-      (c.walk len high fuel (.ofNat 32 i) (.ofNat 32 n) xs m) := by
+      (c.walk len high fuel 0 (.ofNat 32 i) (.ofNat 32 n) xs m) := by
   induction fuel generalizing i n xs m with
   | zero => omega
   | succ fuel ih =>
@@ -227,10 +230,19 @@ theorem walk_ok (fs : Facts) (p : Counted) (c : Cycle) (q : MapWords) (len : Nat
     dsimp only
     rw [Trip.transport _ _ _ (machineValue _), low_widen,
       ← Trip.transport _ _ _ (wordValue _), ← specialize_run facts]
-    exact checked_run fs p q len n _ _ small valid
-      (fun ix left vs cells h lt => ih ix left vs cells (by omega) h)
-      _ _ _ _ _ _ _ ok i n balance (Nat.zero_le _) (by omega) (Nat.le_refl _)
-      (by simp) emptyInputs (fun _ _ => rfl) m rfl rfl
+    refine checked_run _ p len n _ _ small ?_ _ _ _ _ _ _ _ ok i n balance
+      (Nat.zero_le _) (by omega) (Nat.le_refl _) (by simp) emptyInputs (fun _ _ => rfl) m rfl rfl
+    intro used lo hi f b t edge j r eq _ _ _ spent s mem ix rem
+    obtain ⟨did, fit⟩ := Bool.and_eq_true_iff.mp edge
+    cases t <;> simp only [fits, Bool.false_eq_true] at fit
+    obtain ⟨holds, ex, el, es⟩ := fits_ok valid fit _ s
+    rw [← ex, ← el, ix, rem] at es holds
+    rw [Trip.run, es]
+    unfold wordsAt
+    rw [← ex, ← el, ix, rem]
+    have lt := spent did
+    have retry := ih j r _ mem (by omega) eq holds
+    cases fuel <;> exact retry
 
 theorem allLengths (fs : Facts) (p : Counted) (c : Cycle) (l : Nat) (q : MapWords)
     (ok : validates fs p c l q) (r : Wide) (high : Nat → Inputs) (m : Cells) :
@@ -242,7 +254,7 @@ theorem allLengths (fs : Facts) (p : Counted) (c : Cycle) (l : Nat) (q : MapWord
   rw [Cycle.run, Trip.transport _ _ _ (machineValue _),
     ← Trip.transport _ _ _ (wordValue _), Counted.run]
   cases he : c.enter <;> simp only [he, fits, Bool.false_eq_true] at init
-  rename_i x y phys
+  rename_i x y phys dest
   obtain ⟨holds,ex,el,es⟩ := fits_ok (f := ⟨.lit 0,.arg l,p.initial⟩) (i := x) (l := y) (vs := phys) valid init (low r) emptyInputs
   rw [Trip.run]
   unfold wordsAt

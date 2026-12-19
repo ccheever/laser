@@ -22,7 +22,7 @@ def Counted.fold (p : Counted) (len : Nat) : Nat → Nat → List Word → Cells
     some ⟨0, p.result.eval (slots (.ofNat 32 i) 0 xs) emptyInputs, m, []⟩
   | n+1, i, xs, m =>
     let a := slots (.ofNat 32 i) (.ofNat 32 (n+1)) xs
-    p.body.run (wordsAt a) len (fun _ _ => p.fold len n (i+1)) m emptyInputs 0
+    p.body.run (wordsAt a) len (fun _ _ _ => p.fold len n (i+1)) m emptyInputs 0
 
 def Counted.run (p : Counted) (lenReg : Nat) (a : Inputs) (m : Cells) :=
   let len := (a lenReg).toNat
@@ -35,8 +35,8 @@ structure Cycle where
 -- Machine progress is obtained from the operands on each back edge.
 -- Exhaustion returns none. Success on *every* input is proved below.
 def Cycle.walk (c : Cycle) (len : Nat) (high : Nat → Inputs) : Nat → Next
-  | 0 => fun _ _ _ _ => none
-  | fuel+1 => fun i left xs m =>
+  | 0 => fun _ _ _ _ _ => none
+  | fuel+1 => fun _ i left xs m =>
     let r := widen (slots i left xs) (high fuel)
     c.header.run (machineAt r) len (c.walk len high fuel) m emptyInputs 0
 
@@ -48,7 +48,7 @@ def advance := E.calc .plus (.arg 0) (.lit 1)
 def consume := E.calc .minus (.arg 1) (.lit 1)
 
 def Trip.progress : Trip → Bool
-  | .again i left _ => decide (i = advance ∧ left = consume)
+  | .again i left _ d => decide (i = advance ∧ left = consume ∧ d = 0)
   | .done .. | .less .. | .span .. => false
   | .test _ y z => y.progress && z.progress
   | .read i r | .write i _ r => decide (i = .arg 0) && r.progress
@@ -83,14 +83,14 @@ theorem Together.before {len x y} (e : Event) (bound : e.atIndex < len)
 
 theorem Trip.step (t : Trip) (ok : t.progress) (a : Inputs) (len : Nat)
     (live : (a 0).toNat < len) (f g : Next)
-    (go : ∀ xs m, Together len (f (a 0+1) (a 1-1) xs m) (g (a 0+1) (a 1-1) xs m))
+    (go : ∀ xs m, Together len (f 0 (a 0+1) (a 1-1) xs m) (g 0 (a 0+1) (a 1-1) xs m))
     (m : Cells) (s : Inputs) (n : Nat) :
     Together len (t.run (wordsAt a) len f m s n) (t.run (wordsAt a) len g m s n) := by
   induction t generalizing m s n with
   | done | less | span => simp [progress] at ok
-  | again i left vs =>
+  | again i left vs d =>
     simp only [progress, decide_eq_true_eq] at ok
-    rw [run, run, ok.1, ok.2]
+    rw [run, run, ok.1, ok.2.1, ok.2.2]
     exact go _ _
   | test v y z ih jh =>
     simp only [progress, Bool.and_eq_true] at ok
@@ -115,7 +115,7 @@ theorem inductionStep (p : Counted) (c : Cycle) (len : Nat) (high : Nat → Inpu
     (body : p.body.normed.progress) (ht : c.header.normed = p.test.normed)
     (small : len < 2^32) (n i : Nat) (balance : i+n = len) (xs : List Word) (m : Cells) :
     Together len (p.fold len n i xs m)
-      (c.walk len high (n+1) (.ofNat 32 i) (.ofNat 32 n) xs m) := by
+      (c.walk len high (n+1) 0 (.ofNat 32 i) (.ofNat 32 n) xs m) := by
   induction n generalizing i xs m with
   | zero =>
     rw [Cycle.walk]

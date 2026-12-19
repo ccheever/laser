@@ -140,7 +140,7 @@ fn expanded(body: &[IrStmt], mut suffix: usize) -> Result<usize> {
 // names never become physical bindings through the proof interface.
 fn range(
     f: &laser_ir::IrFunction,
-    cut: &laser_pilot::region::entry::Iteration,
+    entry: &Entry,
     args: &[String],
     roots: &[usize],
     output: usize,
@@ -166,15 +166,6 @@ fn range(
     if first(start).is_err() || !invariants.is_empty() || roots.len() != 1 {
         return Err("iterate requires a single view from zero, without extra invariants".into());
     }
-    for r in [cut.index, cut.remaining]
-        .into_iter()
-        .chain(cut.carries.iter().flat_map(|c| c.1.iter().copied()))
-        .chain(cut.keep.iter().map(|x| x.0))
-    {
-        if roots.contains(&r) || r == output {
-            return Err(format!("iterate w{r} overlaps a live view or output"));
-        }
-    }
     expanded(setup, expanded(body, 1)?)?;
     let mut visible = f.params.clone();
     for statement in setup {
@@ -184,33 +175,69 @@ fn range(
             _ => return Err("iterate requires a scalar preheader".into()),
         }
     }
-    let mut map = Vec::new();
-    for (name, reg) in &cut.carries {
-        let ids = visible
-            .iter()
-            .filter(|id| {
-                let l = &f.locals[id.0 as usize];
-                !l.is_temp && l.name == *name && l.ty == U32
-            })
-            .collect::<Vec<_>>();
-        let [id] = ids.as_slice() else {
-            return Err(format!("iterate needs one visible u32 named {name}"));
-        };
-        map.push((id.0, reg));
+    let primary = entry.iterations.first().ok_or("missing iteration header")?;
+    let mut points = Vec::new();
+    let mut first_cut = String::new();
+    for (j, cut) in entry.iterations.iter().enumerate() {
+        for r in [cut.index, cut.remaining]
+            .into_iter()
+            .chain(cut.carries.iter().flat_map(|c| c.1.iter().copied()))
+            .chain(cut.keep.iter().map(|x| x.0))
+        {
+            if roots.contains(&r) || r == output {
+                return Err(format!("iterate w{r} overlaps a live view or output"));
+            }
+        }
+        if cut.carries.len() != primary.carries.len() {
+            return Err("iterate labels must carry the same locals".into());
+        }
+        let mut map = Vec::new();
+        for (name, _) in &primary.carries {
+            let (_, reg) = cut
+                .carries
+                .iter()
+                .find(|(n, _)| n == name)
+                .ok_or("iterate labels must carry the same locals")?;
+            let ids = visible
+                .iter()
+                .filter(|id| {
+                    let l = &f.locals[id.0 as usize];
+                    !l.is_temp && l.name == *name && l.ty == U32
+                })
+                .collect::<Vec<_>>();
+            let [id] = ids.as_slice() else {
+                return Err(format!("iterate needs one visible u32 named {name}"));
+            };
+            map.push((id.0, reg));
+        }
+        let mut term = format!(
+            "⟨{}, {}, {}, {map:?}, {:?}⟩",
+            cut.pc, cut.index, cut.remaining, cut.keep
+        );
+        if j == 0 {
+            first_cut = term;
+            term = "cut".into();
+        }
+        let (lo, hi) = cut.interval.unwrap_or((0, u32::MAX));
+        points.push(format!("({term},{lo},{hi})"));
     }
+    let table = if entry.uses_blocks() {
+        format!(
+            "def points : List (Cut × Nat × Nat) := [{}]\n",
+            points.join(", ")
+        )
+    } else {
+        String::new()
+    };
     let mut left = 254;
     Ok(format!(
-        "def params : List Param := [{}]\ndef program : RangeCode := ⟨{}, {}, {}, {}, {}⟩\ndef cut : Cut := ⟨{}, {}, {}, {map:?}, {:?}⟩\n",
+        "def params : List Param := [{}]\ndef program : RangeCode := ⟨{}, {}, {}, {}, {}⟩\ndef cut : Cut := {first_cut}\n{table}",
         args.join(", "),
         stmts(setup, &mut left, None)?,
         iv.0,
         slice.0,
         stmts(body, &mut left, Some(iv.0))?,
         term(result)?,
-        cut.pc,
-        cut.index,
-        cut.remaining,
-        cut.keep
     ))
 }
 
@@ -293,8 +320,8 @@ pub(super) fn program(v: &BoundModule<'_>, entry: &Entry) -> Result<String> {
     if slots > 8 {
         return Err("entry ABI exceeds x0..x7 with output".into());
     }
-    if let Some(cut) = &entry.iteration {
-        let range = range(f, cut, &args, &roots, slots - 1)?;
+    if !entry.iterations.is_empty() {
+        let range = range(f, entry, &args, &roots, slots - 1)?;
         return Ok(format!("{range}def allowSplit := {}\n", entry.split_fits));
     }
     let body = stmts(&f.body, &mut 256, None)?;

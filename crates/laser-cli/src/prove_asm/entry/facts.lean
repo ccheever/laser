@@ -55,7 +55,7 @@ theorem replace_eval {fs : Facts} {a : Inputs} (ok : Holds fs a) (s : Inputs) (x
   | _ => simp_all only [replace, E.eval]
 
 def rewriteTrip (fs : Facts) : Trip → Trip
-  | .again i l vs => .again (replace fs i) (replace fs l) (vs.map (replace fs))
+  | .again i l vs d => .again (replace fs i) (replace fs l) (vs.map (replace fs)) d
   | .done st x => .done (replace fs st) (replace fs x)
   | .test v y z => .test (replace fs v) (rewriteTrip fs y) (rewriteTrip fs z)
   | .less v k y z => .less (replace fs v) k (rewriteTrip fs y) (rewriteTrip fs z)

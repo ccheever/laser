@@ -1,0 +1,133 @@
+def source := counted params program cut
+def lengthSlot := (viewFor params program.root).map (fun v => v.base+1)
+
+def actualFor (values : Bool) :=
+  (decodeAll words).bind (Blocks.assemble values params program.root cut points clobbers)
+
+def preflight (p : Counted) (g : Blocks.Network) :=
+  p.initial.all Group.small && Group.small p.result && Group.bounded p.body &&
+    Group.bounded g.enter && g.nodes.all fun n =>
+      Group.bounded n.body && (n.facts.isEmpty || Group.bounded (Group.specialize n.facts n.body))
+
+def checkFor (values : Bool) : Option Bool := do
+  let p ← source
+  let g ← actualFor values
+  let l ← lengthSlot
+  return preflight p g && g.validates (if values then Group.compact p else p) l
+
+def hasSelect := authored.any fun
+  | .basic (.decision (.select ..)) | .quad (.zero ..) | .quad (.clear ..) => true
+  | _ => false
+
+def plan := selectReplay allowSplit hasSelect checkFor
+def byValue := plan.1
+def validate := plan.2
+def actual := actualFor byValue
+
+-- An unsuccessful comparison can try several alignments before consuming
+-- a source step. Explain only a relaxation that changes the whole block's
+-- verdict. This pass runs after failure and has no role in acceptance.
+namespace Diagnose
+open Group
+
+inductive Miss where
+  | interval | keep | index | count | value | progress
+  deriving BEq
+
+-- Keep every other conjunct, even when a tentative alignment has
+-- several mismatches. Otherwise the first mismatch can hide a later
+-- alignment with a single, different error.
+def exceptFor (miss : Miss) (node : Blocks.Node) (phase : Nat) (used : Bool) (lo hi : Nat)
+    (f : Frame) (i l : E) (vs : List E) : Bool :=
+  let frame : Frame := ⟨i,l,vs⟩
+  (miss == .progress || used || decide (node.phase < phase)) &&
+    (miss == .interval || decide (node.lo ≤ lo ∧ hi ≤ node.hi)) &&
+    (miss == .keep || establish node.facts frame) &&
+    (miss == .index || same f.index i) &&
+    (miss == .count || same f.left l) &&
+    (miss == .value || sameList f.values (node.projection.map (plug frame 0)))
+
+def detail (g : Blocks.Network) (pc phase : Nat) (test : Edge → Bool) : String := Id.run do
+  let actual := g.accept phase
+  let passes := fun (dst : Option Nat) (miss : Option Miss) => test fun used lo hi f t =>
+    match t with
+    | .again i l vs target =>
+      if actual used lo hi f t then true else
+      if dst.any (· != target) then false else
+      match g.lookup target with
+      | none => false
+      | some node => decide (node.phase < g.period) &&
+          miss.all (fun k => exceptFor k node phase used lo hi f i l vs)
+    | _ => false
+  if !(passes none none) then return s!"effects, guard or result at pc {pc}"
+  for node in g.nodes do
+    if passes (some node.pc) none then
+      let where_ := s!"block pc {pc} to pc {node.pc}"
+      for (kind,why) in [(Miss.interval,s!"remaining outside [{node.lo},{node.hi}]"),
+          (.keep,"keep fact"), (.index,"index"), (.count,"remaining word"),
+          (.value,"carried value"), (.progress,"no progress in declaration order")] do
+        if passes (some node.pc) (some kind) then return s!"{where_} failed {why}"
+      return s!"{where_} failed multiple obligations"
+  return s!"multiple transfers at pc {pc}"
+
+end Diagnose
+
+def explain (mode : Bool) : String := Id.run do
+  let some p := source | return "source bindings"
+  let some g := actualFor mode | return "undefined operands, view, output or guard"
+  let some l := lengthSlot | return "missing length"
+  if !preflight p g then return "expression budget exceeded"
+  let p := if mode then Group.compact p else p
+  if !g.enter.zeros then return "entry status"
+  let entryTest := fun edge =>
+    Group.check edge p 256 false 0 (2^32-1) ⟨.lit 0,.arg l,p.initial⟩ 0 g.enter
+  if !entryTest (g.accept g.period) then return Diagnose.detail g 0 g.period entryTest
+  for node in g.nodes do
+    if !node.body.zeros then return s!"status at pc {node.pc}"
+    let body := Group.specialize node.facts node.body
+    let test := fun edge => Group.check edge p 256 false node.lo node.hi
+      (Group.header node.projection) 0 body
+    if !test (g.accept node.phase) then return Diagnose.detail g node.pc node.phase test
+  return "invalid declaration"
+
+theorem checked : decodeAll words = some authored ∧ validate = some true := by
+  constructor
+  · decide +kernel
+  · run_tac do
+      let (mode, verdict) := plan
+      if verdict != some true then
+        let detail := explain mode
+        if !allowSplit then throwError "block comparison refused {detail}. Split exceeds 1024 path steps"
+        if hasSelect && !mode then throwError "block comparison refused {explain true} by value and {detail} by split"
+        throwError "block comparison refused {detail}"
+    decide +kernel
+
+def sourceRun (r : Wide) (m : Cells) : Option Answer := do
+  (← source).run (← lengthSlot) (low r) m
+def machineRun (r : Wide) (high : Nat → Inputs) (m : Cells) : Option Answer := do
+  (← actual).run (← lengthSlot) r high m
+
+theorem equivalent (r : Wide) (high : Nat → Inputs) (m : Cells) :
+    decodeAll words = some authored ∧
+    (∃ g, actual = some g ∧ g.enter.fullStatus ∧ ∀ node ∈ g.nodes, node.body.fullStatus) ∧
+    Together (low r (lengthSlot.getD 0)).toNat (sourceRun r m) (machineRun r high m) := by
+  obtain ⟨decoded, valid⟩ := checked
+  have selected : validate = checkFor byValue := selectedReplay allowSplit hasSelect checkFor
+  rw [selected] at valid
+  unfold checkFor at valid
+  simp only [Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq,
+    Bool.and_eq_true] at valid
+  obtain ⟨p,hp,g,hg,l,hl,_,ok⟩ := valid
+  change actual = some g at hg
+  obtain ⟨enter, headers, runs⟩ := g.allLengths _ l ok r high m
+  refine ⟨decoded, ⟨g,hg,enter,headers⟩, ?_⟩
+  unfold sourceRun machineRun
+  rw [hp, hg, hl]
+  split at runs
+  · simp only [Counted.run, Group.compact_fold] at runs
+    exact runs
+  exact runs
+
+#print axioms projection
+#print axioms equivalent
+end Laser.Entry
