@@ -99,7 +99,7 @@ No altered executable is produced.
 
 | Trial | Linked layouts | Caller sites | Axiom audits | Guards |
 | --- | ---: | ---: | ---: | ---: |
-| Packet update | 2 | — | 16 | 13 |
+| Packet update | 2 | — | 38 | 23 |
 | Original O5 scanner | 2 | 4 | 33 | 66 |
 | Five K schedules | 10 | 20 | 113 + 12 edit checks | 330 |
 
@@ -117,7 +117,10 @@ blocker. We added the converse in `routes`, two more storage witnesses,
 small and empty-bin exits and a kernel proof of linking at a declined
 exit. A caller with the wrong call destination exercises refusal.
 
-[observed] All three live extractions passed on 20 December. In table
+[observed] All three live extractions passed on 20 December. The
+following costs predate the [loop extension](cycles.md). Packet
+replay initially checked 16 axiom reports and 13 guards. The table
+above includes the new loop checks. In table
 order the fresh processes took 20.89, 125.90 and 197.10 seconds.
 `/usr/bin/time -l` reported maximum resident sizes of 503,562,240,
 694,730,752 and 647,872,512 bytes. These are single concurrent
@@ -128,7 +131,7 @@ that mixed run. Fresh fixture replays passed in 20.64, 102.17 and
 170.45 seconds against the same interface as the live extractions.
 
 [inferred] **Keep** the common continuation rule. Both clients used
-the same 110-line library with different state, memory and result
+the original 110-line library with different state, memory and result
 types. **Revise** its use on cycles. Test whether a local progress
 argument and an invariant suffice for a back edge on an unchanged
 image. The proof currently splits over all interpreter operations.

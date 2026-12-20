@@ -12,6 +12,8 @@ No unfinished O tree is a build input.
 [Following a first update](../internal.md) replays both linked K
 placements from word 1 through the first write, preserving incoming
 flags until overwritten and appending to an existing transaction log.
+[Testing back edges](../cycles.md) uses the same linked inputs to
+compare the K remainder loop and O2’s full add_counts procedure.
 
 ## Before measurement
 
