@@ -1,0 +1,13 @@
+// @ref LLP 0049.017.014#common-frozen-challenges
+// The high bit describes only the bytes preceding the first stop.
+// The host routes lengths above 0x7fffffff to its original implementation.
+@export_abi
+pub fn scan(data:Slice[u8])->u32:
+	facets no_gc, fuel
+	certify no_alloc, bounds_eliminated, no_trap
+	var flag:u32=0x80000000
+	for i in 0..<data.len:
+		let b=data[i]
+		if b<32 or b==34 or b==92: return i|flag
+		if b>=128: flag=0
+	return data.len|flag

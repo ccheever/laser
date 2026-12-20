@@ -1,0 +1,98 @@
+{
+  "k_a": {
+    "distance": 752,
+    "prologue": [
+      "0xa9ba6ffc",
+      "0xa90167fa",
+      "0xa9025ff8",
+      "0xa90357f6",
+      "0xa9044ff4",
+      "0xa9057bfd",
+      "0x910143fd",
+      "0xd10a83ff"
+    ],
+    "start": "0x100121a80"
+  },
+  "k_b": {
+    "distance": 752,
+    "prologue": [
+      "0xa9ba6ffc",
+      "0xa90167fa",
+      "0xa9025ff8",
+      "0xa90357f6",
+      "0xa9044ff4",
+      "0xa9057bfd",
+      "0x910143fd",
+      "0xd10a83ff"
+    ],
+    "start": "0x100121a80"
+  },
+  "matched_a": {
+    "distance": 752,
+    "prologue": [
+      "0xa9ba6ffc",
+      "0xa90167fa",
+      "0xa9025ff8",
+      "0xa90357f6",
+      "0xa9044ff4",
+      "0xa9057bfd",
+      "0x910143fd",
+      "0xd10a83ff"
+    ],
+    "start": "0x100121a80"
+  },
+  "matched_b": {
+    "distance": 752,
+    "prologue": [
+      "0xa9ba6ffc",
+      "0xa90167fa",
+      "0xa9025ff8",
+      "0xa90357f6",
+      "0xa9044ff4",
+      "0xa9057bfd",
+      "0x910143fd",
+      "0xd10a83ff"
+    ],
+    "start": "0x100121a80"
+  },
+  "tuned_a": [
+    {
+      "literal": "0000220000000000000000005c00001f",
+      "load": "0x3dc37903",
+      "slot": "0x100254de0",
+      "word": 14
+    },
+    {
+      "literal": "0000220000000000000000005c00001f",
+      "load": "0x3dc37965",
+      "slot": "0x100254de0",
+      "word": 54
+    },
+    {
+      "literal": "0000220000000000000000005c00001f",
+      "load": "0x3dc37964",
+      "slot": "0x100254de0",
+      "word": 104
+    }
+  ],
+  "tuned_b": [
+    {
+      "literal": "0000220000000000000000005c00001f",
+      "load": "0x3dc37903",
+      "slot": "0x100254de0",
+      "word": 14
+    },
+    {
+      "literal": "0000220000000000000000005c00001f",
+      "load": "0x3dc37965",
+      "slot": "0x100254de0",
+      "word": 54
+    },
+    {
+      "literal": "0000220000000000000000005c00001f",
+      "load": "0x3dc37964",
+      "slot": "0x100254de0",
+      "word": 104
+    }
+  ]
+}

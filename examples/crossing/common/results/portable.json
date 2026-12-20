@@ -1,0 +1,35 @@
+{
+  "ok": true,
+  "module": "scan",
+  "opt": "-O3",
+  "verification_mode": "lean4",
+  "cache_hit": false,
+  "elapsed_ms": 167.296,
+  "lsri_hash": "50765b7bdb6f17110f86d590eafc4e94cfb2f6564316508143e5dfd5bf157329",
+  "ir_hash": "b97565b482a7f6bbd06a0643f7d73fac724e0ac585203622add481e70bb9d44c",
+  "obj_hash": "f99ee590abc74763913995e6a87412b92ac57f6f08e0aaf28609fdb8eda40073",
+  "checks_elided": 1,
+  "checks_emitted": 0,
+  "cache_bytes": 3740,
+  "lean_approved": 1,
+  "lean_total": 1,
+  "portable_k": {
+    "output_writes": "completed",
+    "sites": "1/1 CheckIr sites approved by Lean",
+    "residual_sites": 0,
+    "certify": "compiler checks passed",
+    "functions": [
+      {
+        "fn": "scan",
+        "export_abi": true,
+        "certify_requests": [
+          "no_alloc",
+          "no_trap",
+          "bounds_eliminated"
+        ],
+        "lean_ensures": []
+      }
+    ],
+    "scope": "Portable K under entry assumptions. Entry guards are separate. Trust includes K lowering, CheckIr serialization, compiler effects under declared imports, ABI loans, native emission, toolchain and host. No proof of termination or native behavior."
+  }
+}

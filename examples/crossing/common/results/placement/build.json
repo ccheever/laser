@@ -1,0 +1,40 @@
+{
+  "inline_a": {
+    "copied": false,
+    "parser": "0x100121dc0",
+    "seconds": 32.460140333000005,
+    "sha256": "52b82984663dfe99a40b7faa72b943466aca7511f661b190781bc35aebeb5c76"
+  },
+  "inline_b": {
+    "copied": false,
+    "parser": "0x100000900",
+    "seconds": 12.609576915999995,
+    "sha256": "460e2412f38ca2d96b8a005bce3c2fe9029dc885bb1dc26011877975bf4e6eda"
+  },
+  "register_a": {
+    "copied": false,
+    "entry": "0x10021e5e4",
+    "parser": "0x100121dc0",
+    "seconds": 24.165611792,
+    "sha256": "564a30e817985302417ded272d8be82a717f0c52de6a86fc3f4076dd574d83b7"
+  },
+  "register_b": {
+    "copied": false,
+    "entry": "0x10021e664",
+    "parser": "0x100000900",
+    "seconds": 11.204654792,
+    "sha256": "d8a607218dcbf995c0074a9a64f88c163d7a70038ddf4c8636fda6a31e104cf9"
+  },
+  "shipping_a": {
+    "copied": true,
+    "parser": "0x100121a80",
+    "seconds": null,
+    "sha256": "81b70b82abdfdb547b1ee99e6b08dd40ea6a73436fd9df4233a0b3c9e5fe18bf"
+  },
+  "shipping_b": {
+    "copied": false,
+    "parser": "0x100000900",
+    "seconds": 43.14,
+    "sha256": "08ff0dc4784d53bacef9ac759aa08995def9150b364dc65a03d3aab40a0b2769"
+  }
+}
