@@ -61,7 +61,7 @@ def painted (k : Mode) (b : Bank) :=
 
 def Read (k : Mode) (p : Text) := ∀ m s b n,
   run p k m (head k) (n+1) s b =
-    (if b.permits (pointer k s) then some (s,fetchQ m b 0 (pointer k s)) else none).bind
+    (if b.permits (pointer k s) 16 then some (s,fetchQ m b 0 (pointer k s)) else none).bind
       fun u => run p k m (head k+1) n u.1 u.2
 
 def Prepare (k : Mode) (p : Text) := ∀ m s b n,

@@ -257,3 +257,8 @@ output bytes and the next decision. The packed answer comes from
 16-byte paths of O4 and O5. Run `python3 -B chunks.py` from this
 directory for replay or supply the frozen build directory to check
 the linked images and compare mask arithmetic with Arm64 hardware.
+
+[Whole O5 scan](schedules.md) follows the full body and the caller
+through its sign test. Run `python3 -B schedules.py` here with Lean
+4.36.0. Add the frozen build directory to extract the linked words.
+The proof ends before the Rust suffix search.

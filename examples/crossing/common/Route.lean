@@ -47,6 +47,7 @@ inductive Op where
   | andMask (d a value : Nat)
   | orMask (d a value : Nat)
   | lo (target : Int)
+  | lt (target : Int)
   | selectLoW (d a b : Nat)
   | selectHiW (d a b : Nat)
   | subtractW (d a b : Nat)
@@ -383,6 +384,14 @@ def execute {σ α : Type} (code : Code) (p : Policy σ α) :
         match s.flags with
         | some (a,b) => if a < b then next (pc+4) s else next dest s
         | none => none
+      -- @ref LLP 0049.017.014#chunk-contracts — signed branch.
+      -- Only policies opting in decode LT. Reject missing flag pairs.
+      | .lt dest =>
+        match s.flags with
+        | none => none
+        | some (a,b) =>
+          let test := if s.wordFlags then (a.setWidth 32).slt (b.setWidth 32) else a.slt b
+          if test then next dest s else next (pc+4) s
       | .lo dest =>
         match s.flags with
         | some (a,b) => if a < b then next dest s else next (pc+4) s

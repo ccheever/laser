@@ -20,6 +20,15 @@ SITES = [(0x100121c60,0x100121c70,0x100121c7c,0x100121dc4,0x100124b5c,24),
          (0x100123d14,0x100123d24,0x100123d30,0x100123d40,0x100124b70,23)]
 
 
+# ASCII fallthrough and high-byte successor of each TBNZ.
+EXITS = [(0x100121ddc,0x100122290), (0x100123d58,0x1001240c8)]
+
+PINS = {
+    "delegate_a": "6434760c4d57c0821389fa4b6742a4a2bd096f5b56de61bb84b71e4dd8abcfb2",
+    "delegate_b": "448aacf9f76c22720a9dc80ef51648a532bb75ccb544abfefb2675eb110e7a63",
+}
+
+
 def extract(root,meta):
     windows = {}
     for name in ("delegate_a","delegate_b"):
@@ -34,12 +43,12 @@ def extract(root,meta):
         assert size0 and 0<=start0<=size-len(size0)
         assert data[off+start0:off+start0+len(size0)]==size0
         chunks = []
-        for start,_,full,short,bad,_ in SITES:
-            assert addr<=start<full<short<short+12<=bad<addr+size
-            pc = [*range(start,full,4),*range(short,short+12,4)]
+        for (start,_,full,short,bad,_),(ascii_pc,high) in zip(SITES,EXITS):
+            assert addr<=start<full<short<short+24==ascii_pc<high<bad<addr+size
+            pc = [*range(start,full,4),*range(short,short+24,4)]
             words = [struct.unpack_from("<I",data,off+p-addr)[0] for p in pc]
             chunks.append([hex(w) for w in words])
-        info = dict(version=1, image=meta[name]["sha256"], text=[addr,size,off],
+        info = dict(version=2, exits=EXITS, image=meta[name]["sha256"], text=[addr,size,off],
                     sites=SITES, windows=chunks)
         windows[name] = dict(info=info, checksum=checksum(info))
     return windows
@@ -54,7 +63,10 @@ def validate(meta,records):
     assert set(records)=={"delegate_a","delegate_b"}
     for name,item in records.items():
         info = item["info"]
-        assert checksum(info)==item["checksum"] and info["version"]==1
+        assert checksum(info)==item["checksum"]==PINS[name] and info["version"]==2
+        assert list(map(tuple,info["exits"]))==EXITS
+        assert len(info["windows"])==len(SITES)==len(EXITS)==2
+        assert all(len(window)==13 for window in info["windows"])
         assert info["image"]==meta[name]["sha256"]
         assert list(map(tuple,info["sites"]))==SITES
         addr,size,off = info["text"]
@@ -68,8 +80,19 @@ def validate(meta,records):
 def controls(meta,records):
     stale = dict(meta,delegate_a=meta["delegate_b"])
     drift = json.loads(json.dumps(records))
-    drift["delegate_b"]["info"]["windows"][0][-1]="0x38e86aff"
-    for m,r in [(stale,records),(meta,drift)]:
+    drift["delegate_b"]["info"]["windows"][0][9]="0x38e86aff"
+    tail = json.loads(json.dumps(records))
+    tail["delegate_a"]["info"]["windows"][0][10]="0xaa1503e0"
+    repinned = json.loads(json.dumps(tail))
+    repinned["delegate_a"]["checksum"] = checksum(repinned["delegate_a"]["info"])
+    edge = json.loads(json.dumps(records))
+    edge["delegate_b"]["info"]["exits"][1][1] += 4
+    edge["delegate_b"]["checksum"] = checksum(edge["delegate_b"]["info"])
+    bit = json.loads(json.dumps(records))
+    info = bit["delegate_a"]["info"]
+    info["windows"][0][12] = hex(int(info["windows"][0][12],16)^0xc00000)
+    bit["delegate_a"]["checksum"] = checksum(info)
+    for m,r in [(stale,records),(meta,drift),(meta,tail),(meta,repinned),(meta,edge),(meta,bit)]:
         try:
             validate(m,r)
         except AssertionError:
@@ -90,7 +113,8 @@ def proofs(meta,windows):
             tag = f"{name}_{num}"
             assert hex(bl)==leaf["bl"][num]
             pc = [*range(start,full,4),*range(short,short+12,4)]
-            words = [int(w,16) for w in windows[name][num]]
+            # The original observation stops just before LDRSB executes.
+            words = [int(w,16) for w in windows[name][num][:10]]
             assert len(pc)==len(words)==10
             code = list(zip(pc,words))
             lines.extend([

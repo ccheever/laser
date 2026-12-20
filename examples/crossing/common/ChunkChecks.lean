@@ -61,12 +61,12 @@ example : Wide.decode 0 0x910003e0 = none := by decide +kernel
 example : Wide.decode 0 0x4f00e41f = some (.plugin 0x4f00e41f) := by decide +kernel
 example : shrink (fill 255) 8 = 0 := by decide +kernel
 example : moveD (shrink (fill 255)) = 0xffffffffffffffff := by decide +kernel
-example : (Wide.apply (fun _ => 0) {r := fun _ => 0} ⟨fun _ => fill 0,[],fun _ => false⟩
+example : (Wide.apply (fun _ => 0) {r := fun _ => 0} ⟨fun _ => fill 0,[],fun _ _ => false⟩
     (.pair .greater 30 29 28)).map (fun r => r.2.q 30 15) = some 0 := by decide +kernel
-example : within 4097 16 4096 = false := by decide +kernel
-example : within 4097 16 4097 = true := by decide +kernel
-example : within 4097 16 4098 = false := by decide +kernel
-example : within 0xfffffffffffffff8 16 0xfffffffffffffff8 = false := by decide +kernel
+example : within 4097 16 4096 16 = false := by decide +kernel
+example : within 4097 16 4097 16 = true := by decide +kernel
+example : within 4097 16 4098 16 = false := by decide +kernel
+example : within 0xfffffffffffffff8 16 0xfffffffffffffff8 16 = false := by decide +kernel
 
 -- Exercise real address/value traces, simultaneous triggers, the
 -- 79/80 handoff, each alignment, one tick too few and a short grant.
@@ -138,7 +138,7 @@ def shortSecond (k : Mode) (p : Text) : Bool :=
   | none => false
   | some y =>
     y.pc == pc && y.b.log == visits 4097 (List.replicate 16 65) [] &&
-      pointer k y.s == 4113 && !y.b.permits 4113 &&
+      pointer k y.s == 4113 && !y.b.permits 4113 16 &&
       (run p k m (head k) 40 y.s y.b).isNone && (run p k m 0 80 {r := r} b).isNone
 
 def pattern (i byte : Nat) : Q := fun j =>

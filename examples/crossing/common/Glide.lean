@@ -60,7 +60,7 @@ theorem enter {k : Mode} {s : State} {xs : List UInt8} {q : Nat → Q}
 
 theorem permitted {k a pre rest s b} (inv : Inv k a pre rest s b)
     (range : a.toNat + (pre.length+rest.length) < 2^64) (full : 16 ≤ rest.length) :
-    b.permits (pointer k s) = true := by
+    b.permits (pointer k s) 16 = true := by
   rw [inv.grant,points inv]
   have eq : (a + idx pre.length).toNat = a.toNat+pre.length := by
     rw [BitVec.toNat_add,small (by omega),Nat.mod_eq_of_lt (by omega)]

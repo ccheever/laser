@@ -2,7 +2,9 @@
 
 [LLP 0049.017.014](../../../llp/0049.017.014-machine-control-across-languages.research.md#chunk-contracts)
 development experiment on the frozen Ibex JSON workload. No production
-code or independent entry changed.
+code or independent entry changed. The [next trial](schedules.md)
+extends O5 through the wider loop, return and caller sign test.
+The narrower claims here describe the earlier experiment.
 
 [observed] A scanner returning zero at a leading quote can have read
 one byte, sixteen, or more. The previous [scalar theorem](RunScan.lean)

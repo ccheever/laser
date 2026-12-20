@@ -65,7 +65,7 @@ def parse (w : Nat) : Option Inst := do
 structure Bank where
   q : Nat → Q
   log : Log
-  permits : Word → Bool
+  permits : Word → Nat → Bool
 
 def Bank.put (b : Bank) (d : Nat) (v : Q) : Bank :=
   {b with q := fun i => if i == d then v else b.q i}
@@ -74,14 +74,14 @@ def fetchQ (m : Journal.Memory) (b : Bank) (d : Nat) (a : Word) :=
   let v := load m a
   {b.put d v with log := visits a (List.ofFn v) b.log}
 
-def within (a : Word) (n : Nat) (p : Word) : Bool :=
-  a.toNat ≤ p.toNat && p.toNat+16 ≤ a.toNat+n && a.toNat+n < 2^64
+def within (a : Word) (n : Nat) (p : Word) (width : Nat) : Bool :=
+  a.toNat ≤ p.toNat && p.toNat+width ≤ a.toNat+n && a.toNat+n < 2^64
 
 def apply (m : Journal.Memory) (s : State) (b : Bank) : Inst → Option (State × Bank)
   | .fill d k => some (s,b.put d (fun _ => UInt8.ofNat k))
   | .read d a i =>
     let p := match i with | none => s.r a | some n => s.r a + s.r n
-    if b.permits p then some (s,fetchQ m b d p) else none
+    if b.permits p 16 then some (s,fetchQ m b d p) else none
   | .pair op d a c => some (s,b.put d (zip op (b.q a) (b.q c)))
   | .narrow d a => some (s,b.put d (shrink (b.q a)))
   | .move d a => some (s.set d (moveD (b.q a)),b)

@@ -57,7 +57,7 @@ theorem advance {p k} (code : Linked k p) (m : Journal.Memory) {a xs pre rest}
         .inr ⟨moved16,first,inv.reads,.inr ⟨rfl,rfl,Nat.le_of_not_lt (mt (smallBatch inv total).mpr h)⟩⟩⟩
 
 theorem granted {p k} (code : Linked k p) (m : Journal.Memory) (s : State) (b : Bank)
-    (n : Nat) (ok : b.permits (pointer k s) = true) :
+    (n : Nat) (ok : b.permits (pointer k s) 16 = true) :
     run p k m (head k) (n+8) s b =
       run p k m (head k+8) n (moved k s (body k m s b)) (body k m s b) := by
   have read (t : Nat) : run p k m (head k) (t+1) s b =
@@ -175,7 +175,7 @@ theorem verify {p k} (code : Linked k p) : Verified k p := by
     exact runEq
 
 theorem denied {p k} (code : Linked k p) (m : Journal.Memory) (s : State) (b : Bank)
-    (n : Nat) (no : b.permits (pointer k s) = false) :
+    (n : Nat) (no : b.permits (pointer k s) 16 = false) :
     run p k m (head k) (n+1) s b = none := by
   rw [code.read,ite_eq_right (by simp [no])]
   rfl
