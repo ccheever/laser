@@ -73,10 +73,8 @@ def Takes (r : Regs) :=
     low (r 5) ≠ low (r 4) ∧ (low (r 4) < low (r 5) → 3 < low (r 5-r 4))
   else low (r 3) ≠ 0
 
-theorem merge {a} {s : State} {l} (arrived : Arrive a) (h : Takes s.r) :
-    ∃ t, (mark a 1 s l).run (block a) (before (policy a) (stops a)) (9+1) =
-        some (mark a 30 t l) ∧ init t.r = init s.r := by
-  rw [arrived]
+theorem expected {a} {s : State} {l} (h : Takes s.r) :
+    ∃ t, expect a s l = some (mark a 30 t l) ∧ init t.r = init s.r := by
   obtain ⟨large,which⟩ := h
   unfold expect
   dsimp only
@@ -104,13 +102,17 @@ theorem merge {a} {s : State} {l} (arrived : Arrive a) (h : Takes s.r) :
   rw [ite_eq_right (by simp;exact which)]
   exact ⟨_,rfl,rfl⟩
 
-theorem routes {a : Image} (arrive : Arrive a) (s : State) (l : Log) :
-    ((mark a 1 s l).run (block a) (before (policy a) (stops a)) (9+1)).map Point.pc =
-        some (a.pc 30) ↔ Takes s.r := by
+theorem merge {a} {s : State} {l} (arrived : Arrive a) (h : Takes s.r) :
+    ∃ t, (mark a 1 s l).run (block a) (before (policy a) (stops a)) (9+1) =
+        some (mark a 30 t l) ∧ init t.r = init s.r := by
+  rw [arrived]
+  exact expected h
+
+theorem expectedRoute {a : Image} (s : State) (l : Log) :
+    (expect a s l).map Point.pc = some (a.pc 30) ↔ Takes s.r := by
   constructor
   · intro hit
     have gap : low (Choice.compare s.r 8) = low (s.r 5-s.r 4) := Calls.low_low _
-    rw [arrive] at hit
     simp only [expect,flag,gap,bne_iff_ne,ne_eq,Bool.not_eq_false,beq_iff_eq] at hit
     unfold Takes
     by_cases short : low (s.r 1) < 64
@@ -130,8 +132,13 @@ theorem routes {a : Image} (arrive : Arrive a) (s : State) (l : Log) :
     rw [ite_eq_right valid] at hit ⊢
     split at hit <;> first | assumption | simp [mark,Image.pc] at hit
   · intro h
-    obtain ⟨_,eq,_⟩ := merge (l:=l) (s:=s) arrive h
+    obtain ⟨_,eq,_⟩ := expected (a:=a) (s:=s) (l:=l) h
     rw [eq];rfl
+
+theorem routes {a : Image} (arrive : Arrive a) (s : State) (l : Log) :
+    ((mark a 1 s l).run (block a) (before (policy a) (stops a)) (9+1)).map Point.pc =
+        some (a.pc 30) ↔ Takes s.r := by
+  rw [arrive];exact expectedRoute s l
 
 theorem combined {a : Image} (arrive : Arrive a) (prepare : Prepare a) (go : Continue a)
     {s : State} (h : Takes s.r) (l : Log) :

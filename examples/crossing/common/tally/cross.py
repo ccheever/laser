@@ -13,7 +13,8 @@ from cuts import audit, audit_probe
 def proof(layout, body, peer):
     pc, words = body
     entry, other = peer
-    assert len(words) == 242 and len(other) == 11
+    if len(words) != 242 or len(other) != 11:
+        raise ValueError(f"{layout}: unexpected update length")
     return f"""
 namespace Build{layout}
 def img : Rows.Image := ⟨{pc},{[int(w, 16) for w in words]}⟩
@@ -85,8 +86,89 @@ theorem wrongSelect : ¬ Kernel {{img with words := img.words.set 92 0x6b0a015f}
 #guard Checks.ordered img
 #guard Checks.early img peer
 #guard Checks.invalid img peer
+
+open Bulk
+theorem blocks : Blocks img := by
+  constructor
+  · intro s l; simp only [At,probe,Pause.Point.run,mark];rfl
+  · intro s l; simp only [At,probe,Pause.Point.run,mark];rfl
+  · intro s l; simp only [At,probe,Pause.Point.run,mark];rfl
+  · simp only [Fin.forall_fin_succ,Fin.forall_fin_zero, and_true,Fin.val_succ,Fin.val_zero]
+    repeat' apply And.intro
+    all_goals intro s l; simp only [At,probe,Pause.Point.run,mark];rfl
+#print axioms blocks
+theorem dispatch : Entry img := by
+  intro s l; simp only [Pause.Point.run,mark];rfl
+#guard Samples.grid img peer
+#guard Samples.early img
+#guard Samples.wrongKey img
+
+theorem wrongBranch : ¬ Blocks {{img with words := img.words.set 86 0x54fff960}} := by
+  intro v
+  let s := {{Samples.source 16 77 with r := Lap.change (Samples.source 16 77).r 8 2}}
+  have bad := congrArg (fun p => p.1.map Pause.Point.pc) (v.exit s Samples.data)
+  simp only [s,probe,Pause.Point.run,mark] at bad
+  change some (img.pc 87) = some (img.pc 33) at bad
+  exact absurd bad (by decide +kernel)
+
+theorem wrongLoad : ¬ Blocks {{img with words := img.words.set 35 0xb85f412b}} := by
+  intro v
+  let s := {{Cross.Checks.start 8 with r := Lap.change (Cross.Checks.start 8).r 9 116}}
+  have bad := congrArg (fun p => p.1.map (fun x => x.data.events.head?))
+    (v.cells 0 s Cross.Checks.prior)
+  simp only [s,probe,Pause.Point.run,mark] at bad
+  change some (some (Lap.Event.write 528 1)) =
+    some (some (Lap.Event.write 516 0)) at bad
+  exact absurd bad (by decide +kernel)
+#print axioms wrongBranch
+#print axioms wrongLoad
+
+theorem wrongEntry : ¬ Entry {{img with words := img.words.set 2 0x540001a2}} := by
+  intro e
+  let s := {{Cross.Checks.start 64 with r := Lap.change (Cross.Checks.start 64).r 4 4}}
+  have bad := congrArg (Option.map Pause.Point.pc) (e s Cross.Checks.prior)
+  simp only [s,Pause.Point.run,mark] at bad
+  change some (img.pc 30) = some (img.pc 7) at bad
+  exact absurd bad (by decide +kernel)
+#print axioms wrongEntry
+#guard Samples.edges img
+#guard Samples.exchanged img
+
+theorem wrongOrder : ¬ Blocks {{img with words := (img.words.set 35 0xb85f812b).set 47 0xb85f012b}} := by
+  intro v
+  let s := {{Samples.source 8 77 with r := Lap.change (Samples.source 8 77).r 9 116}}
+  have bad := congrArg (fun p => p.1.map (fun x => x.data.events[2]?))
+    (v.cells 0 s Samples.data)
+  simp only [s,probe,Pause.Point.run,mark] at bad
+  change some (some (Lap.Event.read 108)) = some (some (Lap.Event.read 100)) at bad
+  exact absurd bad (by decide +kernel)
+#print axioms wrongOrder
+#guard Samples.high img peer
+
+theorem updates : Matches img peer := matchUpdates dispatch blocks kernel other
+#print axioms dispatch
+#print axioms updates
 end Build{layout}
 """
+
+
+def live_image(exe, build, info, previous):
+    if json.loads(json.dumps(capture(exe, build))) != info:
+        raise ValueError(f"{exe}: producer record mismatch")
+    if capture_prior(exe) != previous:
+        raise ValueError(f"{exe}: call record mismatch")
+
+
+def placements(rows):
+    if [name for name, _, _ in rows] != ["A", "B"]:
+        raise ValueError("expected placements A and B")
+    for field, values in (
+        ("image", {info["image"] for _, info, _ in rows}),
+        ("body", {info["body"][0] for _, info, _ in rows}),
+        ("add_counts", {prev["packet"]["add_counts"][0] for _, _, prev in rows}),
+    ):
+        if len(values) != 2:
+            raise ValueError(f"expected distinct {field} placements")
 
 
 def check(binaries):
@@ -94,6 +176,7 @@ def check(binaries):
     builds = json.loads((root / "build.json").read_text())
     src = """import Cross
 import Walking
+import Bulk
 set_option maxRecDepth 11000
 set_option maxHeartbeats 2400000
 #print axioms Pause.sound
@@ -108,6 +191,19 @@ set_option maxHeartbeats 2400000
 #print axioms Walking.Checks.noZero
 #print axioms Walking.Checks.adjacent
 #print axioms Walking.Checks.inflated
+#print axioms Cycle.resume
+#print axioms Cycle.span
+#print axioms Scatter.Arguments.preserve
+#print axioms Walking.sameUpdates
+#print axioms Bulk.classified
+#print axioms Bulk.complete
+#print axioms Bulk.grouped
+#print axioms Bulk.below
+#print axioms Bulk.through
+#print axioms Bulk.matchUpdates
+#print axioms Bulk.Samples.witness
+#print axioms Bulk.Samples.special
+#print axioms Bulk.Samples.addressWidth
 #print axioms Cross.routes
 #print axioms Cross.Checks.extras
 #print axioms Cross.Checks.declined
@@ -116,13 +212,15 @@ set_option maxHeartbeats 2400000
 #print axioms Cross.Checks.witnesses
 #guard Cross.Checks.respects
 """
-    for layout, info, previous in records(root, False):
+    rows = list(records(root, False))
+    placements(rows)
+    for layout, info, previous in rows:
         if binaries is not None:
-            actual = capture(binaries / layout, builds[layout])
-            assert json.loads(json.dumps(actual)) == info
-            assert capture_prior(binaries / layout) == previous
+            live_image(binaries / layout, builds[layout], info, previous)
         src += proof(layout, info["body"], previous["packet"]["add_counts"])
-    assert src.count("#guard ") == 23
+    audits, guards = src.count("#print axioms "), src.count("#guard ")
+    if (audits, guards) != (65, 35):
+        raise ValueError(f"unexpected check inventory: {audits} theorems, {guards} guards")
     with TemporaryDirectory() as path:
         out = Path(path)
 
@@ -146,13 +244,12 @@ set_option maxHeartbeats 2400000
                     compile_module(line.split()[1])
             lean("-R", source.parent, "-o", dest, source)
 
-        compile_module("Cross")
-        compile_module("Walking")
+        compile_module("Bulk")
         tmp = out / "Joins.lean"
         audit_probe(lean, tmp)
         tmp.write_text(src)
-        audit(lean(tmp), 38)
-        print("Two", "live" if binaries else "recorded", "images, 38 axiom audits, 23 guards")
+        audit(lean(tmp), audits)
+        print("Two", "live" if binaries else "recorded", f"images, {audits} axiom audits, {guards} guards")
 
 
 if __name__ == "__main__":

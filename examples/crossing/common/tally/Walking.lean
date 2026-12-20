@@ -390,15 +390,20 @@ def capture (out : Option Outcome) : Option (Word × Log) :=
   | some (.done _ pc log) => some (pc,log)
   | _ => none
 
--- Only the spans, length and bin count must agree. Neither scratch
--- registers nor flags nor return addresses cross this interface.
-theorem sameWalk {t : Regs} (args : Segment.Live r t) (n : Nat) (l : Log) :
+-- The span addresses must agree at full width. For the length and
+-- bin count the callee consumes only the low 32 bits.
+theorem sameUpdates {t : Regs} (args : Arguments r t) (n : Nat) (l : Log) :
     walk t n l = walk r n l := by
   induction n generalizing l with
   | zero => rfl
   | succ n ih =>
     rw [walk,walk,ih]
-    simp only [len,push,Segment.event,args 0 (by decide),args 1 (by decide),args 2 (by decide)]
+    simp only [len,push,Segment.event,args.base,args.size,args.dest]
+
+theorem sameWalk {t : Regs} (args : Segment.Live r t) (n : Nat) (l : Log) :
+    walk t n l = walk r n l :=
+  sameUpdates ⟨args 0 (by decide),congrArg low (args 1 (by decide)),
+    args 2 (by decide),congrArg low (args 3 (by decide))⟩ n l
 
 def Agrees (a b : Image) :=
   ∀ (s t : State) (l : Log), Segment.Live s.r t.r → Rights s.r l.mem →

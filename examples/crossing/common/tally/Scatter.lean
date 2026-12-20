@@ -147,14 +147,17 @@ structure Arguments (k o : Regs) : Prop where
 
 def cursor (k o : Regs) := change o 10 (k 1 &&& 0xfffffff8)
 
-theorem right {k o m} (args : Arguments k o) (ok : Rights k m) :
-    Rights (cursor k o) m := by
-  apply stable _ _ _ (by decide)
+theorem Arguments.preserve {k o m} (args : Arguments k o) (ok : Rights k m) :
+    Rights o m := by
   constructor
   · rw [args.base,args.size]; exact ok.keys
   · rw [args.dest,args.limit]; exact ok.bins
   · rw [args.base,args.size,args.dest]; exact ok.split
   · rw [args.base,args.size,args.limit]; exact ok.valid
+
+theorem right {k o m} (args : Arguments k o) (ok : Rights k m) :
+    Rights (cursor k o) m :=
+  stable (args.preserve ok) 10 _ (by decide)
 
 def AtExit (pc : Nat) (setup step : Step) (k : Regs) (m finish : Memory) :=
   let n := (low (k 1)).toNat

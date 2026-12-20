@@ -99,7 +99,7 @@ No altered executable is produced.
 
 | Trial | Linked layouts | Caller sites | Axiom audits | Guards |
 | --- | ---: | ---: | ---: | ---: |
-| Packet update | 2 | — | 38 | 23 |
+| [Ordinary packet update](bulk.md) | 2 | — | 65 | 35 |
 | Original O5 scanner | 2 | 4 | 33 | 66 |
 | Five K schedules | 10 | 20 | 113 + 12 edit checks | 330 |
 
@@ -120,7 +120,7 @@ exit. A caller with the wrong call destination exercises refusal.
 [observed] All three live extractions passed on 20 December. The
 following costs predate the [loop extension](cycles.md). Packet
 replay initially checked 16 axiom reports and 13 guards. The table
-above includes the new loop checks. In table
+above includes the later [ordinary update](bulk.md) checks. In table
 order the fresh processes took 20.89, 125.90 and 197.10 seconds.
 `/usr/bin/time -l` reported maximum resident sizes of 503,562,240,
 694,730,752 and 647,872,512 bytes. These are single concurrent

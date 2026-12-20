@@ -3,6 +3,7 @@
 [LLP 0049.017.014](../../../llp/0049.017.014-machine-control-across-languages.research.md#chunk-contracts).
 A development replay of [frozen packet images](tally/README.md).
 The authors of the earlier entries did not participate in this replay.
+The [ordinary update](bulk.md) extends the scalar result below.
 
 ## Where the executions agree
 
@@ -33,9 +34,10 @@ For zero through seven keys the regions do the same work. They return
 the same memory and event sequence and reach their respective exits.
 For eight keys K skips this loop entirely and O2 processes eight.
 The [earlier group proof](tally/Groups.lean) uses separate fragments.
-There is no theorem here connecting that bulk phase to this loop in
-one uninterrupted execution. Nor does this prove the caller establishes
-the entry conditions. Total memory maps an address to a whole word.
+The [subsequent proof](bulk.md) connects the bulk phase to this
+loop in one execution. It allows K to change X12 as well and only
+requires matching W1 and W3 for the scalar arguments. The caller
+still has to establish the entry conditions. Total memory maps an address to a whole word.
 Byte aliases, physical alignment, faults, CPU fidelity and speculative
 accesses are outside the result. Interpreter fuel gives no native speed
 comparison. Rust remains in production.
@@ -84,7 +86,8 @@ the earlier [first update](internal.md). It builds fresh proof
 dependencies in a temporary directory and checks named axiom lists.
 The negative axiom probe must fail. Guards are executable tests.
 
-[observed] Each replay passed 38 axiom audits and 23 guards over
+[observed] Before the [extension](bulk.md), each replay passed
+38 axiom audits and 23 guards over
 both layouts. Live extraction and checks took 19.90 seconds with
 520,962,048 peak resident bytes. Fixture replay took 26.98 seconds
 with 521,338,880. The existing Ibex3 callers also passed fresh
