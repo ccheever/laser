@@ -245,7 +245,8 @@ permits reordering a segment's destinations with multiplicity.
 
 Run the three `producer.py` commands above for this stage too.
 [Research and scope](../../../../llp/0049.017.014-machine-control-across-languages.research.md#grouped-updates).
-Each image has 38 axiom-audited statements and 74 examples.
+This stage contributed to a total of 38 axiom-audited statements
+and 74 examples per image. The next stage extends that run.
 A live replay re-extracts both archives' contributions from the final
 executable and checks the original image digest. Saved evidence
 retains the extraction assumption.
@@ -271,7 +272,8 @@ retains the extraction assumption.
   account for the private spill, status slot and public frame.
   [Regions](Regions.lean) joins the packet and stack at the report
   cut. Given `Layout`, the store and restoring loads use one memory.
-  Earlier cuts have separate views. These are existence proofs with
+  Earlier cuts in this stage have separate views. These are
+  existence proofs with
   observed register projections and explicit interpreter policies.
 * The [native test](probe.rs) links the outlined entry and five Rust
   variants, including separate calls and validated unchecked indexing.
@@ -289,3 +291,39 @@ restores it. It cannot carry arbitrary live Q registers through a
 D load. The O2 result covers the scalar updater from zero. No public
 O2 agreement, arbitrary ISA refinement, production selection or
 timing result follows.
+
+## Carrying a local step
+
+[Assessment](../../../../llp/0049.017.014-machine-control-across-languages.research.md#carrying-a-local-step).
+The same `producer.py` commands now check 42 named statements and
+93 examples per image. Use the live mode to bind both the K and O2
+words to the final executable. The saved replay needs neither compiler.
+
+[LocalStep](LocalStep.lean) takes any instruction graph, fuel, state,
+address predicate and replacement memory. The interpreter policy
+must satisfy `Traced`. A successful result with a log free of replaced
+cells replays with the identical outcome, registers and events, with
+the replacement memory still present. The premise covers the entire
+history and both members of a pair. It concerns four-byte cell starts.
+It says nothing about partially overlapping bytes. A byte request can
+terminate this interpreter without performing a memory load.
+`explicitHeader` checks that the actual peer agrees with an observer
+that rejects these requests, for both initialization and the loop.
+
+[Layers](Layers.lean) applies this rule to O2.
+[Carry](Carry.lean) proves it for sequences with a stable packet view
+and applies it to the repeated K groups. [Residual](Residual.lean)
+preserves the actual last registers of the tail. [WholePath](WholePath.lean)
+combines the covered K paths. [Shared](Shared.lean) establishes that
+the stack is outside both parts of the validated packet and that the
+spill and status stores affect only the stack.
+
+In the generated `shared` theorem, `Chain.Outcome` still covers
+incorrect splits and the original projected proof. For valid splits
+the added conclusion is rejection or a delivered call with either
+the explicit open path or a shared-memory execution of the updater.
+The latter includes the actual resumed registers and memory through
+the public store, reloads and return. The join still begins **after**
+validation. The scalar peer runs separately, starting with the same
+packet and saved frame and ending at the same memory before the K
+updater reports. The two procedures have different calling conventions.

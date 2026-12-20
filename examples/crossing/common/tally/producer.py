@@ -405,6 +405,35 @@ theorem frontier (r q : Regs) (m : Memory)
   Chain.boundary bound.run ok
 #print axioms frontier
 
+theorem shared (r : Regs) (m mem : Memory) (v : Nat → Values)
+    (layout : Regions.Layout r) :
+    let g := Mapped.program images
+    LocalStep.NoByteRequest (images.peer.code 0 11) ∧
+    Chain.Outcome g r m mem v ∧
+    (¬ low (r 1) < low (r 2) →
+        Chain.Rejected g r m mem v ∨ LocalStep.AtCall g r m mem v) := by
+  exact ⟨LocalStep.noByte (by decide +kernel),whole r m mem v layout.frame layout.data,
+         LocalStep.client bound r m mem v layout⟩
+#print axioms LocalStep.carry
+#print axioms LocalStep.client
+#print axioms shared
+
+-- Check both O2 cuts with a stricter observer. The actual step
+-- cannot use a byte request to impersonate the loop back edge.
+def strictPeer (first : Bool) : Policy Log Outcome :=
+  {tracing (images.peer.pc 1) first with
+    obs := fun t l act => match act with
+      | .exit _ => some (.next t.r l)
+      | .read _ _ => none}
+
+theorem explicitHeader (r : Regs) (m : Memory) :
+    execute loop_peer (strictPeer true) 2 images.peer.base {r := r} ⟨m,[]⟩ =
+      some (.next (change r 10 0) ⟨m,[]⟩) ∧
+    execute loop_peer (strictPeer false) 12 (images.peer.pc 1) {r := r} ⟨m,[]⟩ =
+      step_peer r m := by
+  exact ⟨rfl,rfl⟩
+#print axioms explicitHeader
+
 -- Reach the first word of the captured vector accumulator. No statement
 -- describes a step of the vector accumulator beyond this cut.
 theorem narrowStart (q : Regs) (m : Memory) (stop : Flow.Open image q m) :
@@ -561,6 +590,95 @@ def resumeAt (dest : Word) := do
   return last.stop
 example : resumeAt 696 = some (.back 0x1111222233334444) := by decide +kernel
 example : resumeAt 792 = some (.back 0x200000000) := by decide +kernel
+
+-- The frame may be sparse. A read of either half of a pair counts.
+def swapPair : Image := ⟨240,[0x29401444,0x29001045]⟩
+
+def pairIn : Memory := fun a => if a = 200 then 7 else if a = 204 then 9 else 0
+def layer (a b v : Word) : LocalStep.Layer := ⟨fun i => i == a || i == b,fun _ => v⟩
+
+def movedPair (s : LocalStep.Layer) :=
+  match swapPair.block 0 2 [2] inputs (s.apply pairIn) with
+  | some (.done r pc log) => some (pc,r 4,r 5,log.events,log.mem 196,log.mem 200,log.mem 204,log.mem 208)
+  | _ => none
+
+example : movedPair (layer 196 208 42) =
+    some (248,7,9,[.write 204 7,.write 200 9,.read 204,.read 200],42,9,7,42) := by rfl
+example : movedPair (layer 196 204 42) =
+    some (248,7,42,[.write 204 7,.write 200 42,.read 204,.read 200],42,42,7,0) := by rfl
+example : ¬ LocalStep.Free (layer 196 204 9) ⟨pairIn,[.read 204,.read 200]⟩ := by
+  intro h
+  have eq := h (.read 204) (by simp)
+  contradiction
+example : ¬ LocalStep.Free (layer 200 208 7) ⟨pairIn,[.write 200 7]⟩ := by
+  intro h
+  have eq := h (.write 200 7) (by simp)
+  contradiction
+example : LocalStep.Free (layer 196 208 42) ⟨pairIn,firstLog image⟩ := by
+  rw [show firstLog image = [.write 204 0,.read 204,.read 100] by decide +kernel]
+  intro e h
+  simp only [List.mem_cons,List.not_mem_nil,or_false] at h
+  rcases h with rfl|rfl|rfl <;> rfl
+example : ¬ LocalStep.Free (layer 196 204 42) ⟨pairIn,firstLog image⟩ := by
+  intro h
+  have eq := h (.read 204) (by decide +kernel)
+  contradiction
+example : ¬ LocalStep.Free (layer 100 208 42) ⟨pairIn,firstLog image⟩ := by
+  intro h
+  have eq := h (.read 100) (by decide +kernel)
+  contradiction
+example : ((image.block 0 1 [1] inputs pairIn).isNone) := by decide +kernel
+example : ((callerImage.block 13 1 [14] inputs pairIn).isNone) := by decide +kernel
+
+-- The legacy peer observer accepts a byte request as a header.
+-- A separate code check must fail for that replacement.
+def requested : Code := [(240,0x38e16800)]
+example : (execute requested (tracing 244 false) 2 240 {r := inputs} ⟨pairIn,[]⟩).isSome :=
+  by decide +kernel
+example : LocalStep.noRequest requested = false := by decide +kernel
+example : LocalStep.noRequest (loop_peer.set 7 (images.peer.pc 7,0x38e16800)) =
+    false := by decide +kernel
+example : ¬ LocalStep.Free (layer 204 208 9)
+    ⟨pairIn,[.write 204 9,.write 204 0,.read 200]⟩ := by
+  intro h
+  have eq := h (.write 204 0) (by simp)
+  contradiction
+example : ¬ LocalStep.Free (layer 220 224 9)
+    ⟨pairIn,[.read 200,.read 220]⟩ := by
+  intro h
+  have eq := h (.read 220) (by simp)
+  contradiction
+
+def pairHistory (s : LocalStep.Layer) :=
+  execute (swapPair.code 0 2) (Envelope.observe [248]) 3 240
+    {r := inputs} ⟨s.apply pairIn,[.read 220]⟩
+example : (pairHistory (layer 196 208 42)).map (fun y => (LocalStep.logOf y).events) =
+    some [.write 204 7,.write 200 9,.read 204,.read 200,.read 220] := by decide +kernel
+
+-- Distinct public x3, incoming x19 and updater w3. Both halves of
+-- the output start nonzero. A second stack cell also contains zero.
+def publicRound (a : Image) (pc : Nat) (dest : Word) := do
+  -- At the updater's return cut, with SP=784. The caller saved
+  -- x19 at SP+72, the link at SP+88 and initialized two zero slots.
+  let m : Memory := fun
+    | 128 => 77 | 856 => 91 | 872 => 7776 | 1000 => 0x87654321 | 1004 => 0x12345678
+    | _ => 0
+  let t : Regs := fun
+    | 3 => 5 | 6 => 808 | 19 => dest | 30 => BitVec.ofNat 64 (a.pc 32)
+    | 31 => 784 | _ => 0
+  let x ← Stack.visit image pc 4 [] t m
+  let y ← Stack.visit a 32 2 [15,34] x.r x.mem
+  let u ← Stack.visit a 34 2 [36] y.r y.mem
+  let z ← Stack.visit a 36 5 [] u.r u.mem
+  return (y.log,u.log,Slot.load64 z.mem 1000,z.mem 128,z.r 19,z.stop)
+example : publicRound callerImage 11 1000 =
+    some ([.read 808],[.write 1000 0],0,77,91,.back 7776) := by rfl
+example : publicRound callerImage 100 1000 =
+    some ([.read 808],[.write 1000 0],0,77,91,.back 7776) := by rfl
+example : publicRound callerImage 100 1008 =
+    some ([.read 808],[.write 1008 0],0x1234567887654321,77,91,.back 7776) := by rfl
+example : publicRound (variant callerImage 33 0xf9400be8) 11 1000 =
+    some ([.read 816],[.write 1000 0],0,77,91,.back 7776) := by rfl
 """
 
 
@@ -573,6 +691,7 @@ def problem(rec,previous):
         ("single",e[24:50],"⟨9,64,[10],0x1003f,[(10,.upper,span 64 4 ||| span 128 64)]⟩"))
     src = """import Mapped
 import Boundary
+import Shared
 open Lanes
 set_option maxRecDepth 14000
 set_option maxHeartbeats 5000000
@@ -797,7 +916,8 @@ def check(roots,live):
         shared=["Return","Route","Lanes","Vector"]
         local=["Calls","Lap","Frame","Scan","Tail","Envelope","Batch","Remainder",
                "Search","Short","Producer","Saved","Slot","Denial","Scatter","Join",
-               "Segment","Rows","Groups","Choice","Flow","Stack","Wrapper","Regions","Chain","Boundary","Mapped"]
+               "Segment","Rows","Groups","Choice","Flow","Stack","Wrapper","Regions","Chain","Boundary","Mapped",
+               "LocalStep","Layers","Carry","Residual","WholePath","Shared"]
         for name in shared+local:
             p=HERE.parent if name in shared else HERE
             lean("-R",p,"-o",Path(folder)/(name+".olean"),p/(name+".lean"))
@@ -806,10 +926,10 @@ def check(roots,live):
         for root in roots:
             for layout,record,previous in records(root,live):
                 src=problem(record,previous)
-                assert src.count("\nexample :")==74
+                assert src.count("\nexample :")==93
                 tmp.write_text(src)
-                audit(lean(tmp),38)
-                print(root.name,layout,record["image"][:12],"38 statements and 74 controls passed",flush=True)
+                audit(lean(tmp),42)
+                print(root.name,layout,record["image"][:12],"42 statements and 93 controls passed",flush=True)
 
 
 def calls_reach(pc, words, validator, updater):
