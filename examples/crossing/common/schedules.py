@@ -14,7 +14,7 @@ from cuts import HERE, audit, audit_probe
 if not __debug__:
     raise RuntimeError("Assertions are required")
 
-CORE = ("Reach.separate", "Locate.position", "Sweep.cost", "Sweep.advance", "Sweep.last",
+CORE = ("Pause.sound", "Pause.link", "Passage.across", "Reach.separate", "Locate.position", "Sweep.cost", "Sweep.advance", "Sweep.last",
         "RunWide.result", "Passage.connect", "Bridge.resume", "Bridge.complete", "Exercise.ordered")
 
 
@@ -90,7 +90,9 @@ def client(key, leaf, windows):
         lines += [
             f"def {site} : Passage.Site := ⟨{start},{cursor},{n},{a},{full},{index},{byte},{ascii_pc},{high},{bad},{code}⟩",
             f"theorem client_{tag} : Passage.Linked {site} scanner_{key} (Passage.run {site}) := by",
-            "  constructor", "  · intro m call s; rfl", "  · intro m call s l; rfl",
+            "  constructor", "  · apply Passage.across", "    constructor",
+            "    · intro m call s; rfl", "    · intro m call s l n; rfl",
+            "  · intro m call s n; rfl",
             "  · intro m call s l; rfl",
             "  · decide +kernel", "  · decide +kernel", "  · decide +kernel",
             f"#print axioms client_{tag}",
@@ -112,7 +114,7 @@ def tests(key, code):
         checks.extend([f"agree site_{key}_{j} {p}", f"refused site_{key}_{j} {p}",
                        f"destinations site_{key}_{j} {p}", f"huge site_{key}_{j} {p}",
                        f"unlicensed site_{key}_{j}", f"controlIndex site_{key}_{j}",
-                       f"signTest site_{key}_{j} {p}"])
+                       f"signTest site_{key}_{j} {p}", f"resumeFlags site_{key}_{j} {p}"])
     # Wrong successful executions and refused executions must be distinct.
     # In-memory changes to model input only. Never produce altered executables.
     # Each of FMOV W and CBNZ W alone discards the spurious high lanes.
@@ -161,7 +163,7 @@ def verify(source, count=2, extra=None):
             return sp.check_output(["lean", "-j2", "-M1500", "-DwarningAsError=true", *args],
                                    cwd=HERE, env=env, text=True, stderr=sp.STDOUT)
         try:
-            for name in ("Return Route Transport Journal Use Prefix ByteView ByteLeaf LoopBody ScanLaw "
+            for name in ("Return Route Pause Transport Journal Use Prefix ByteView ByteLeaf LoopBody ScanLaw "
                          "RunScan Wide Masks Chunks Window Glide Traverse Digits Limits ChunkChecks "
                          "Reach Locate Sweep Stream Segments Narrow Switch Quad FoldMask FourLoads Ordered "
                          "Stages LowMask ShortCode Eight Tiny RunWide Passage Bridge Exercise").split():
@@ -176,7 +178,7 @@ def verify(source, count=2, extra=None):
                 file = Path(tmp)/f"Part{i}.lean"
                 file.write_text(part)
                 n = count if len(sources) == 1 else 1
-                assert part.count("\n#guard ") == 31 * n
+                assert part.count("\n#guard ") == 33 * n
                 audit(lean(file), (len(CORE) if i == 0 else 0) + 10 * n)
 
             assert len(sources) in (1, count)
@@ -199,4 +201,4 @@ if __name__ == "__main__":
         mode = "extracted images"
     routes.controls(meta, records)
     verify(script(meta, routes.validate(meta, records)))
-    print(mode, "two whole scanners, four caller slices, 30 axiom audits and 62 guards")
+    print(mode, "two whole scanners, four caller slices, 33 axiom audits and 66 guards")

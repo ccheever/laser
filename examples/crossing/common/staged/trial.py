@@ -172,7 +172,7 @@ def verify(record):
     else:
         raise AssertionError("accepted bad padding")
     schedules.verify(sources, len(meta), lambda folder, lean: witness.exercise(meta, candidate, folder, lean))
-    print("10 scanners, 20 caller slices, 110 main + 12 edit axiom audits, 310 guards,",
+    print("10 scanners, 20 caller slices, 113 main + 12 edit axiom audits, 330 guards,",
           round(time.monotonic()-start, 2), "seconds", flush=True)
 
 

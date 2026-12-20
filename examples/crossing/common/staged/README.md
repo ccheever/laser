@@ -320,6 +320,9 @@ them, including addresses, words and caller slices. Passing the
 original or repeated private archive directory also re-extracts
 those inputs on Darwin. Fixture replay does not inspect a live VM.
 
+The [internal boundary trial](../internal.md) strengthened the caller
+proof between CMP and the branch. Current replay includes these checks.
+
 For timing replay use the pinned archives in the [common
 instructions](../README.md#reproduce). Run from this directory.
 

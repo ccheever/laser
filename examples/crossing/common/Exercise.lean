@@ -170,6 +170,24 @@ def destinations (c : Passage.Site) (p : Text) :=
     caller invert p xs good == some ⟨17,true⟩ &&
     caller c p xs good == some ⟨19,false⟩
 
+-- At the caller cut X0 names the first byte, and CMP established 0 < 8.
+-- Dropping flags must refuse. A stale Z can instead return a wrong
+-- successful answer and skip the read, even with the same registers.
+def resumeFlags (c : Passage.Site) (p : Text) :=
+  let base : State := { r := fun i => if i == c.ptr then 4097 else if i == c.len then 8 else 0 }
+  let s := Passage.compared c base
+  let old := [Event.read 4104 65,Event.read 4103 65]
+  let live := Event.read 4097 34 :: old
+  let m := ChunkChecks.sample 0 34
+  let tail := fun n t => Passage.run c m (fun _ _ _ _ => none) (c.start+24) n t (some old)
+  let input : State := {r := fun j => if j == 27 then 4097 else if j == 21 then 8 else 0}
+  let full := fun n => Passage.run c m (Passage.deliver p m poison) c.start n input none
+  let log := Event.read 4097 34 :: expected 4097 (34::pad 7) 0
+  tail 7 s == none && tail 8 base == none &&
+    tail 8 {s with zero := some true} == some (0,c.full,old) &&
+    tail 8 s == some (0,c.ascii,live) && tail 100 s == some (0,c.ascii,live) &&
+    (full 13).isNone && full 14 == some (0,c.ascii,log) && full 100 == full 14
+
 def border (p : Text) :=
   let m : Journal.Memory := fun _ => 0x41414141
   let top := 2^64-1

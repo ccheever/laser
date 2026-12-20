@@ -76,16 +76,17 @@ The proof requires no per-input unrolling. The interpreter budget
 [observed] The initial proof required 34 local equations in
 [Segments](Segments.lean), [Quad](Quad.lean) and [ShortCode](ShortCode.lean).
 Lean reduces fetched words against those equations in both layouts.
-The client rule abstracts over an execution function with three
-equations. This avoided expanding the entire concrete caller in every
-proof, which had exceeded Lean’s memory limit. Saved locals can use
+The original client rule abstracted over an execution function
+with three equations. This avoided expanding the entire concrete caller
+in every proof, which had exceeded Lean’s memory limit. Saved locals can use
 distinct registers in X19–X28 if the caller equations still hold.
 Neither K nor O needed an optimizer change. This took 1,696 new Lean
 lines before [executable checks](Exercise.lean), including instruction
 semantics, schedule proofs and caller composition. A new schedule
 still had substantial proof and instruction-index bookkeeping.
 The [K writer trial](staged/README.md) replaced the fixed dispatch
-with an observable return law. Replay now uses that law as well.
+with an observable return law. Replay now uses that law and the
+[internal boundary rule](internal.md) after the caller comparison.
 
 ## Replay
 
@@ -101,8 +102,8 @@ python3 -B schedules.py "$work"
 and extract the body and caller words. Both use [routes.py](routes.py)
 to check the versioned records against independently stored pins.
 The proof inputs carry no assumed scanner answer or saved register set.
-The script checks 30 axiom reports against `propext`, `Quot.sound` and
-`Classical.choice`. The 62 generated `#guard` expressions are tests.
+The script checks 33 axiom reports against `propext`, `Quot.sound` and
+`Classical.choice`. The 66 generated `#guard` expressions are tests.
 No changed executable is generated or run.
 
 [observed] The tests include exact raw caller traces, all alignments
@@ -142,8 +143,8 @@ They exclude extraction and executable tests.
 511,492,096 to 518,963,200. Other replays were active. These
 measurements characterize the development setup only.
 
-[observed] Both final commands passed with fresh dependencies, running
-concurrently. Live extraction took 77.13 seconds with 540,360,704
+[observed] Before the internal boundary change both commands passed
+with fresh dependencies, running concurrently. Live extraction took 77.13 seconds with 540,360,704
 peak resident bytes. Fixture replay took 76.81 seconds with 539,869,184.
 Each checked 30 axiom reports and 62 guards. The earlier block and
 caller checks passed with both kinds of input, including 67,584

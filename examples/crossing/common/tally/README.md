@@ -9,6 +9,10 @@ public. O2 and O-Astra are sealed earlier experiments, not new blind
 authors. The benchmark adapts their public interfaces privately.
 No unfinished O tree is a build input.
 
+[Following a first update](../internal.md) replays both linked K
+placements from word 1 through the first write, preserving incoming
+flags until overwritten and appending to an existing transaction log.
+
 ## Before measurement
 
 Use K compiler SHA-256

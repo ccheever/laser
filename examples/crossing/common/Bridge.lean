@@ -55,11 +55,12 @@ def Correct (c : Passage.Site) (p : ByteLeaf.Text) (runner : Passage.Client) : P
     s.r c.cursor ≤ s.r 21 → (s.r 27).toNat + (s.r 21).toNat < 2^64 →
     (s.r 21).toNat - (s.r c.cursor).toNat = xs.length →
     ByteLeaf.View (ByteView.read m) (s.r 27+s.r c.cursor) xs →
-    consume c xs suffix (runner m (Passage.deliver p m q) c.start 14 s none) = some (scan xs)
+    ∀ spare, consume c xs suffix (runner m (Passage.deliver p m q) c.start (spare+14) s none) = some (scan xs)
 
 theorem complete {c p runner} (path : Passage.Meets c p runner) : Correct c p runner := by
   intro m q s xs suffix contract valid fit len view
   obtain ⟨different,l,room,eq,_⟩ := path m q s xs valid fit len view
+  intro spare
   rw [eq,←resume xs suffix contract]
   have k : seek xs ≤ xs.length := List.findIdx_le_length
   have ret : (idx (seek xs)).toNat = seek xs := small (by omega)

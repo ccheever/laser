@@ -1,5 +1,6 @@
 -- @ref LLP 0049.017.014#chunk-contracts
 import RunWide
+import Pause
 
 namespace Passage
 open Return Route ByteLeaf Wide Stream ScanLaw
@@ -80,12 +81,44 @@ def prediction (runner : Client) (c : Site) (m : Journal.Memory) (call : Hook)
         (fun out => runner m call (c.ascii-12) 4 out.1 out.2)
     else some (x,c.bounds,l)
 
+-- The temporary boundary is after CMP and before the first consumer of
+-- its flags. A successful handoff must retain both the frame and the log.
+def compared (c : Site) (s : State) : State :=
+  {s with flags := some (s.r 0,s.r c.len), wordFlags := false, zero := none}
+
+def point (c : Site) (s : State) (l : Option Log) : Pause.Point (Option Log) :=
+  ⟨c.start+24,compared c s,l⟩
+
+structure Cut (c : Site) (p : Text) : Prop where
+  arrive : ∀ m call s, execute c.code (Pause.before (policy c m call) [c.start+24]) 7 c.start s none =
+    (call p.pc (idx (c.start+20)) (setup c s) none).bind (fun out => some (point c out.1 out.2))
+  resume : ∀ m call s l n, run c m call (c.start+24) (n+8) (compared c s) (some l) =
+    prediction (run c) c m call s (s.r 0) (s.r c.len) (s.r c.ptr) l
+
+def Through (c : Site) (p : Text) (runClient : Client) :=
+  ∀ m (call : Hook) s t l, call (p.pc : Int) (idx (c.start+20)) (setup c s) none = some (t,some l) →
+    ∀ spare, runClient m call c.start (spare+14) s none =
+      prediction runClient c m call t (t.r 0) (t.r c.len) (t.r c.ptr) l
+
+theorem across {c p} (check : Cut c p) : Through c p (run c) := by
+  intro m call s t l received
+  let x : Pause.Point (Option Log) := ⟨c.start,s,none⟩
+  have hit : x.run c.code (Pause.before (policy c m call) [c.start+24]) 7 =
+      some (point c t (some l)) := by
+    unfold Pause.Point.run
+    dsimp only [x]
+    rw [check.arrive,received];rfl
+  exact Pause.link (fuel:=6) (rest:=8)
+    (post:=fun out => out = prediction (run c) c m call t (t.r 0) (t.r c.len) (t.r c.ptr) l)
+    hit (check.resume m call t l)
+
 structure Linked (c : Site) (p : Text) (runner : Client) : Prop where
-  start : ∀ m call s, runner m call c.start 14 s none =
+  through : Through c p runner
+  -- Retain the caller equation even for hooks which decline or return
+  -- no trace. No inference from failure to reach a pause is valid.
+  start : ∀ m call s n, runner m call c.start (n+14) s none =
     (call p.pc (idx (c.start+20)) (setup c s) none).bind
-      (fun out => runner m call (c.start+20) 9 out.1 out.2)
-  after : ∀ m call s l, runner m call (c.start+20) 9 s (some l) =
-    prediction runner c m call s (s.r 0) (s.r c.len) (s.r c.ptr) l
+      (fun out => runner m call (c.start+20) (n+9) out.1 out.2)
   finish : ∀ m call s l, runner m call (c.ascii-12) 4 s (some l) =
     if (s.r c.byte).toNat.testBit 31 == true then some (s.r c.index,c.high,l)
     else some (s.r c.index,c.ascii,l)
@@ -127,16 +160,6 @@ theorem action {p m q s c y}
   rw [deliver,ite_eq_left (by simp),body]
   simp [link]
 
-private theorem push {α β : Type} {x : Option α} {y : α} {z : Option β}
-    (f : α → Option β) (eq : x = some y) (out : f y = z) : x.bind f = z := by
-  rw [eq];exact out
-
-theorem continueAt {p s c l m} {call : Hook} {y : State} (h : Linked c p runner)
-    (sent : call p.pc (idx (c.start+20)) (setup c s) none = some (y,some l)) :
-    runner m call c.start 14 s none = prediction runner c m call y (y.r 0) (y.r c.len) (y.r c.ptr) l := by
-  exact (h.start m call s).trans (push
-    (fun out => runner m call (c.start+20) 9 out.1 out.2) sent (h.after m call y l))
-
 def observation (c : Site) (a : Word) (xs : List UInt8) (l : Log) : Answer :=
   let i := Locate.seek xs
   match xs[i]? with
@@ -150,7 +173,7 @@ def Meets (c : Site) (p : Text) (runner : Client) : Prop :=
     View (ByteView.read m) (s.r 27+s.r c.cursor) xs →
     c.ascii ≠ c.high ∧
     ∃ (l : Log) (range : (s.r 27+s.r c.cursor).toNat + xs.length < 2^64),
-      runner m (deliver p m q) c.start 14 s none = observation c (s.r 27+s.r c.cursor) xs l ∧
+      (∀ spare, runner m (deliver p m q) c.start (spare+14) s none = observation c (s.r 27+s.r c.cursor) xs l) ∧
       Sweep.Footprint ⟨s.r 27+s.r c.cursor,xs,Locate.bad,range⟩ 64 15 l ∧
       min xs.length (Locate.seek xs+1) ≤ l.length ∧ l.length ≤ xs.length+15 ∧ l.length ≤ Locate.seek xs+64
 
@@ -166,11 +189,12 @@ theorem connect {c p} (h : Linked c p runner) (v : RunWide.Verified p) : Meets c
     rw [BitVec.toNat_add,Nat.mod_eq_of_lt (by omega)];omega
   obtain ⟨y,body,link,regs,ret,log,cost⟩ :=
     RunWide.result v (s:=t) (m:=m) (xs:=xs) q view eq room
-  have sent := continueAt (m:=m) (call:=deliver p m q) h (action (c:=c) (s:=s) body link)
+  have sent := h.through m (deliver p m q) s _ _ (action (c:=c) (s:=s) body link)
   obtain ⟨n,a⟩ := savedArgs h regs
   obtain ⟨n',a'⟩ := args h s
   refine ⟨h.distinct,_,room,?_,log,cost⟩
-  apply sent.trans
+  intro spare
+  apply (sent spare).trans
   rw [ret,n,a,n',a',prediction]
   have size : xs.length < 2^64 := by omega
   have count : Locate.seek xs ≤ xs.length := List.findIdx_le_length
