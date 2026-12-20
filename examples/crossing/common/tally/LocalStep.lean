@@ -55,6 +55,7 @@ structure Traced (p : Policy Log Outcome) : Prop where
   calls : ∀ target pc r l, p.call target pc r l = none
   loads : ∀ a l, p.load a l = some (l.mem a,read l a)
   stores : ∀ a v l, p.store a v l = some (write l a v)
+  noByteLoad : ∀ a l, p.load8 a l = none
   noWideLoad : ∀ a l, p.load64 a l = none
   noWideStore : ∀ a v l, p.store64 a v l = none
 
@@ -111,11 +112,11 @@ theorem carry {p : Policy Log Outcome} (ok : Traced p) (code : Code)
     cases found with
     | none => exact impossible
     | some op =>
-      cases op <;> try dsimp only
+      cases op <;> try dsimp only [byZero]
       all_goals try exact ih _ _ _
       all_goals try exact (ok.observe _ _ _ _).carries
       all_goals try exact (ok.finish _ _ _ _).carries
-      all_goals try (simp only [ok.calls,ok.noWideLoad,ok.noWideStore,bind,Option.bind] <;> exact impossible)
+      all_goals try (simp only [ok.calls,ok.noByteLoad,ok.noWideLoad,ok.noWideStore,bind,Option.bind] <;> exact impossible)
       all_goals try
         (repeat' first | exact impossible | exact ih _ _ _ | split)
         done

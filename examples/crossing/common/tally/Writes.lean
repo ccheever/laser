@@ -45,7 +45,7 @@ theorem logged (code : Code) (n : Nat) (pc : Int) (r : State)
     cases found with
     | none => exact absent
     | some op =>
-      cases op <;> try dsimp only
+      cases op <;> try dsimp only [byZero]
       all_goals try exact ih _ _ _ old
       all_goals try exact absent
       all_goals try

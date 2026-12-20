@@ -16,6 +16,7 @@ structure Transport {σ τ α β : Type} (p : Policy σ α) (q : Policy τ β)
   finish : ∀ s l a, q.done s (f l) a = (p.done s l a).map g
   calls : ∀ target link s l, q.call target link s (f l) =
     (p.call target link s l).map (liftRight f)
+  read8 : ∀ a l, q.load8 a (f l) = (p.load8 a l).map (liftRight f)
   read : ∀ a l, q.load a (f l) = (p.load a l).map (liftRight f)
   readWide : ∀ a l, q.load64 a (f l) = (p.load64 a l).map (liftRight f)
   write : ∀ a v l, q.store a v (f l) = (p.store a v l).map f
@@ -40,7 +41,7 @@ theorem Transport.run {σ τ α β : Type} {p : Policy σ α} {q : Policy τ β}
     cases found with
     | none => rfl
     | some op =>
-      cases op <;> try dsimp only
+      cases op <;> try dsimp only [byZero]
       all_goals try exact ih _ _ _
       all_goals try exact h.observe _ _ _
       all_goals try exact h.finish _ _ _
@@ -50,6 +51,11 @@ theorem Transport.run {σ τ α β : Type} {p : Policy σ α} {q : Policy τ β}
       case call dest =>
         rw [h.calls]
         cases p.call dest (BitVec.ofNat 64 (pc+4).toNat) s l with
+        | none => rfl
+        | some out => cases out;exact ih _ _ _
+      case loadByte d a i =>
+        rw [h.read8]
+        cases p.load8 (s.r a + s.r i) l with
         | none => rfl
         | some out => cases out;exact ih _ _ _
       case load32 d a i =>

@@ -6,7 +6,7 @@ open Route Lap Rows Groups
 
 theorem tailTraced (pc : Nat) : Traced (tailPolicy pc) := by
   refine ⟨fun _ _ => rfl,?_,fun _ _ _ _ => refused,
-    fun _ _ _ _ => rfl,fun _ _ => rfl,fun _ _ _ => rfl,fun _ _ => rfl,fun _ _ _ => rfl⟩
+    fun _ _ _ _ => rfl,fun _ _ => rfl,fun _ _ _ => rfl,fun _ _ => rfl,fun _ _ => rfl,fun _ _ _ => rfl⟩
   intro s l r act
   cases act <;> first | exact completing | exact refused
 

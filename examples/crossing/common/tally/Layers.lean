@@ -23,11 +23,11 @@ theorem refused {s l other} : Terminal s l none other := by
 
 theorem counted (pc : Nat) (first : Bool) : Traced (tracing pc first) :=
   ⟨fun _ _ => rfl,fun _ _ _ _ => following,fun _ _ _ _ => completing,
-    fun _ _ _ _ => rfl,fun _ _ => rfl,fun _ _ _ => rfl,fun _ _ => rfl,fun _ _ _ => rfl⟩
+    fun _ _ _ _ => rfl,fun _ _ => rfl,fun _ _ _ => rfl,fun _ _ => rfl,fun _ _ => rfl,fun _ _ _ => rfl⟩
 
 theorem observed (stops : List Nat) : Traced (Envelope.observe stops) := by
   refine ⟨fun _ _ => rfl,?_,fun _ _ _ _ => refused,
-    fun _ _ _ _ => rfl,fun _ _ => rfl,fun _ _ _ => rfl,fun _ _ => rfl,fun _ _ _ => rfl⟩
+    fun _ _ _ _ => rfl,fun _ _ => rfl,fun _ _ _ => rfl,fun _ _ => rfl,fun _ _ => rfl,fun _ _ _ => rfl⟩
   intro s l r act
   cases act <;> first | exact completing | exact refused
 

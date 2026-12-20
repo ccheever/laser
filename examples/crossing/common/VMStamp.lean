@@ -36,7 +36,7 @@ def entry (i : Site) (r : Regs) :=
 -- output even on failure. The initialized zero covers an unchanged cell.
 def back (s : State) (other : Regs) (status : Word) : State :=
   {r := fun i => if i == 0 then status else
-    if (19 ≤ i && i ≤ 29) || i == 31 then s.r i else other i}
+    if (18 ≤ i && i ≤ 29) || i == 31 || (40 ≤ i && i ≤ 47) then s.r i else other i}
 
 def provider (pc : Nat) (other : Regs) (status value : Word) : Call :=
   fun dest s _ => if dest == (pc : Int) then
@@ -56,7 +56,7 @@ def arrived (i : Site) (r : Regs) (t : State) (w : Word) (l : History) : Answer 
     let b := ((a.set 21 (count w)).set 11 (low w >>> 31))
     let next := count w + r 23
     let c := ((b.set 1 (r 1)).set 0 (r 0)).set 24 next
-    ⟨{c with zero := none, flags := some (next,r 20)},.exit (if next < r 20 then i.taken else i.pass),log⟩
+    ⟨{c with wordFlags := false, zero := none, flags := some (next,r 20)},.exit (if next < r 20 then i.taken else i.pass),log⟩
   | .second =>
     let b := (a.set 1 (r 1)).set 0 (r 0)
     let c := ((b.set 37 0x2020202020202020).set 38 0x2222222222222222).set 39 0x5c5c5c5c5c5c5c5c
@@ -70,18 +70,36 @@ def response (i : Site) (pc : Nat) (r other : Regs) (status value w : Word) :=
 
 -- The raw reload still depends on the initial registers and the
 -- intervening status store. Require proof of separation below.
+-- The complete implementation can now be installed as a callback.
+-- Only its reply at the actual initialized input enters this proof.
+def initialized (i : Site) (r : Regs) : History := [.write ⟨unscaled i r,0,false⟩]
+
+def Reply (i : Site) (pc : Nat) (r other : Regs) (m : Memory) (status value : Word) (c : Call) :=
+  c pc (entry i r) (replay m (initialized i r)) =
+    some (back (entry i r) other status,[⟨slot i r,value,false⟩])
+
 def Checked (i : Site) (pc : Nat) (code : Code) :=
-  ∀ r other m status value,
-    trace (job i code) (provider pc other status value) {r := r} m =
+  ∀ r other m status value c, Reply i pc r other m status value c →
+    trace (job i code) c {r := r} m =
       some (response i pc r other status value (low (replay m (pending i pc r status value) (slot i r))))
 
 def part (i : Site) (code : Code) (c : Call) (m : Memory) (n : Nat) (pc : Int) :=
   execute code (record m c (job i code).stops) n pc
 
 def Prefix (i : Site) (pc : Nat) (code : Code) :=
-  ∀ r other m status value n,
-    let p := part i code (provider pc other status value) m
-    p (n+8) (i.atPC-24) {r := r} [] =
+  ∀ r m c n,
+    let p := part i code c m
+    p (n+7) (i.atPC-24) {r := r} [] =
+      (do
+        let (t,ws) ← c pc (entry i r) (replay m (initialized i r))
+        return (t,Event.call pc (entry i r) ws :: initialized i r)).bind
+          fun reply => p n (i.atPC+4) reply.1 reply.2
+
+def Spill (i : Site) (pc : Nat) (code : Code) :=
+  ∀ r other m status value c n,
+    let p := part i code c m
+    let l := Event.call pc (entry i r) [⟨slot i r,value,false⟩] :: initialized i r
+    p (n+1) (i.atPC+4) (back (entry i r) other status) l =
       p n (i.atPC+8) (back (entry i r) other status) (pending i pc r status value)
 
 def CheckedLoad (i : Site) (code : Code) :=
@@ -102,7 +120,7 @@ def Consumer (i : Site) (code : Code) :=
       let b := ((a.set 21 (count w)).set 11 (low w >>> 31))
       let next := count w + a.r 23
       let x := ((b.set 1 (a.r 25)).set 0 (a.r 24)).set 24 next
-      let d := {x with zero := none, flags := some (next,a.r 20)}
+      let d := {x with wordFlags := false, zero := none, flags := some (next,a.r 20)}
       if next < a.r 20 then some ⟨d,.exit i.taken,log⟩ else some ⟨d,.exit i.pass,log⟩
     | .second =>
       let b := (a.set 1 (a.r 25)).set 0 (a.r 24)
@@ -117,15 +135,23 @@ theorem offset (i : Site) (r : Regs) : unscaled i r = slot i r := by
 
 theorem narrow (v : Word) : low (low v) = low v := by simp [low]
 
-theorem quoted {i pc code} (start : Prefix i pc code)
-    (guarded : CheckedLoad i code) (consumer : Consumer i code) : Checked i pc code := by
-  intro r other m status value
-  change part i code (provider pc other status value) m (12+8) (i.atPC-24) {r := r} [] = _
-  have first := start r other m status value 12
+theorem early {i pc code} (start : Prefix i pc code) (store : Spill i pc code)
+    {r other m status value c} (reply : Reply i pc r other m status value c) (n : Nat) :
+    part i code c m (n+1+7) (i.atPC-24) {r := r} [] =
+      part i code c m n (i.atPC+8) (back (entry i r) other status) (pending i pc r status value) := by
+  have first := start r m c (n+1)
   dsimp only at first
-  rw [first]
-  have step := guarded (back (entry i r) other status) (pending i pc r status value)
-    (provider pc other status value) m
+  unfold Reply at reply
+  rw [first,reply]
+  simp only [bind,Option.bind,pure]
+  exact store r other m status value c n
+
+theorem quoted {i pc code} (start : Prefix i pc code) (store : Spill i pc code)
+    (guarded : CheckedLoad i code) (consumer : Consumer i code) : Checked i pc code := by
+  intro r other m status value c reply
+  change part i code c m (12+1+7) (i.atPC-24) {r := r} [] = _
+  rw [early start store reply 12]
+  have step := guarded (back (entry i r) other status) (pending i pc r status value) c m
   dsimp only at step
   rw [step]
   have input : unscaled i (back (entry i r) other status).r = slot i r := offset i r
@@ -215,8 +241,7 @@ theorem access {r : Regs} (h : Frame r) (i : Site) (pc : Nat) (other : Regs) (st
   · exact before
 
 def Delivered (i : Site) (pc : Nat) (code : Code) (r other : Regs) (m : Memory)
-    (status value : Word) :=
-  let call := provider pc other status value
+    (status value : Word) (call : Call) :=
   let y := response i pc r other status value (low value)
   let post := replay m (pending i pc r status value)
   Result (job i code) call {r := r} m y ∧
@@ -249,8 +274,9 @@ theorem replace {m : Memory} {y : Answer History} {post} (same : replay m y.data
   congrArg (fun n => some (Answer.mk y.state y.stop n)) same
 
 theorem delivery {i pc code} (proof : Checked i pc code) (r other : Regs) (m : Memory)
-    (status value : Word) (h : Frame r) : Delivered i pc code r other m status value := by
-  have first := proof r other m status value
+    (status value : Word) (h : Frame r) (c : Call) (ok : Reply i pc r other m status value c) :
+    Delivered i pc code r other m status value c := by
+  have first := proof r other m status value c ok
   obtain ⟨word,tag⟩ := fields h i pc status value m
   rw [word,narrow] at first
   have actual := result first
@@ -271,8 +297,8 @@ def Slice (i : Site) (r : Regs) :=
 def FitsCount (i : Site) (r : Regs) (value : Word) :=
   (count (low value)).toNat ≤ (r 20).toNat - (r i.cursor).toNat
 
-theorem Delivered.extent {i pc code r other m status value}
-    (h : Delivered i pc code r other m status value) (valid : Slice i r) :
+theorem Delivered.extent {i pc code r other m status value c}
+    (h : Delivered i pc code r other m status value c) (valid : Slice i r) :
     ((entry i r).r 0).toNat = (r 26).toNat + (r i.cursor).toNat ∧
     ((entry i r).r 1).toNat = (r 20).toNat - (r i.cursor).toNat ∧
     ((entry i r).r 1).toNat < 2^31 := by
@@ -282,10 +308,10 @@ theorem Delivered.extent {i pc code r other m status value}
     BitVec.toNat_add,Nat.mod_eq_of_lt (by omega)]
   exact ⟨rfl,rfl,c⟩
 
-theorem Delivered.advance {pc code r other m status value}
-    (h : Delivered .first pc code r other m status value)
+theorem Delivered.advance {pc code r other m status value c}
+    (h : Delivered .first pc code r other m status value c)
     (valid : Slice .first r) (ok : low status = 0) (fits : FitsCount .first r value) :
-    ∃ y, run (job .first code) (provider pc other status value) {r := r} m = some y ∧
+    ∃ y, run (job .first code) c {r := r} m = some y ∧
       (y.state.r 24).toNat = (r 23).toNat + (count (low value)).toNat ∧
       (y.state.r 24).toNat ≤ (r 20).toNat ∧
       y.stop = .exit (if (y.state.r 24).toNat < (r 20).toNat then Site.first.taken else Site.first.pass) := by
@@ -305,9 +331,9 @@ theorem Delivered.advance {pc code r other m status value}
 
 -- The second site has no cursor add before its cut. The flag selects
 -- whether x2 is the returned scratch register or the masked count.
-theorem Delivered.flag {pc code r other m status value}
-    (h : Delivered .second pc code r other m status value) (ok : low status = 0) :
-    ∃ y, run (job .second code) (provider pc other status value) {r := r} m = some y ∧
+theorem Delivered.flag {pc code r other m status value c}
+    (h : Delivered .second pc code r other m status value c) (ok : low status = 0) :
+    ∃ y, run (job .second code) c {r := r} m = some y ∧
       (y.stop,y.state.r 2) = if (low value).toNat.testBit 31 then
         (.exit Site.second.pass,count (low value)) else (.exit Site.second.taken,other 2) := by
   refine ⟨_,h.2.2.2.1,?_⟩

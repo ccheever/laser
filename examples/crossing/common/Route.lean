@@ -10,7 +10,18 @@ abbrev Word := BitVec 64
 abbrev Regs := Nat → Word
 abbrev Code := List (Nat × Nat)
 
+-- @ref LLP 0049.017.014#executing-the-provider
+-- Pure instructions have no policy hooks. A new register transform
+-- need not add cases to the memory and observation proofs.
+inductive RegisterOp where
+  | signedByte (d a : Nat)
+  | orW (d a b : Nat)
+  | selectW (d a b : Nat) (less : Bool)
+  deriving DecidableEq
+
 inductive Op where
+  | registers (op : RegisterOp)
+  | loadByte (d a i : Nat)
   | add (d a b : Nat)
   | sub (d a b : Nat)
   | copy (d a : Nat)
@@ -92,6 +103,7 @@ structure State where
   r : Regs
   flags : Option (Word × Word) := none
   zero : Option Bool := none
+  wordFlags : Bool := false
   input : Option (Word × Word) := none
 
 def State.set (s : State) (d : Nat) (v : Word) : State :=
@@ -116,6 +128,33 @@ def stop (s : State) (action : Action) : Answer :=
 -- The same graph interpreter drives the single-call VM observations
 -- and graphs with multiple private calls and an explicit return.
 def low (w : Word) : Word := (w.setWidth 32).setWidth 64
+
+def readW (s : State) (i : Nat) : Word := if i == 31 then 0 else low (s.r i)
+
+def signedByte (v : Word) : Word := ((v.setWidth 8).signExtend 32).setWidth 64
+
+-- LT compares the original signed operands at the width of the flag
+-- producer. TST exposes only Z, so a subsequent LT must refuse.
+def byZero {α : Type} (s : State) (choose : Bool → Option α) : Option α :=
+  match s.zero,s.flags with
+  | some z,_ => choose z
+  | none,some (a,b) => if a = b then choose true else choose false
+  | _,_ => none
+
+def condition (s : State) (less : Bool) : Option Bool :=
+  if less then
+    match s.flags with
+    | none => none
+    | some (a,b) => some (if s.wordFlags then (a.setWidth 32).slt (b.setWidth 32) else a.slt b)
+  else
+    byZero s (fun z => some (!z))
+
+def RegisterOp.eval (s : State) : RegisterOp → Option State
+  | .signedByte d a => some (s.set d (Route.signedByte (readW s a)))
+  | .orW d a b => some (s.set d (readW s a ||| readW s b))
+  | .selectW d a b lt => do
+    let pick ← condition s lt
+    return s.set d (if pick then readW s a else readW s b)
 
 -- Contiguous, non-wrapping, full-element logical immediates only.
 -- No replication. W operations use a 32-bit element, X use 64.
@@ -197,6 +236,20 @@ def extended (pc w : Nat) : Option Op := do
   if w &&& 0xffe0fc00 == 0x1a808000 then return .selectHiW (dst w) (base w) (src w)
   if w &&& 0xffe0fc00 == 0x1a803000 then return .selectLoW (dst w) (base w) (src w)
   if w &&& 0xffe0ffe0 == 0x2a0003e0 && src w != 31 then return .copyW (dst w) (src w)
+  -- @ref LLP 0049.017.014#executing-the-provider — scalar ALU and
+  -- LDRB Wd,[Xn,Xm] with a full register index and no writeback.
+  if w &&& 0xffe0fc00 == 0x38606800 && src w != 31 then
+    return .loadByte (dst w) (base w) (src w)
+  if w &&& 0xfffffc00 == 0x13001c00 then
+    return .registers (.signedByte (dst w) (base w))
+  if w &&& 0xffe0fc00 == 0x2a000000 then
+    return .registers (.orW (dst w) (base w) (src w))
+  if w &&& 0xffe0fc00 == 0x1a80b000 || w &&& 0xffe0fc00 == 0x1a801000 then
+    return .registers (.selectW (dst w) (base w) (src w) (w.testBit 15))
+  if w &&& 0xffe00000 == 0x52a00000 then
+    return .imm (dst w) (w / 32 % 65536 * 65536)
+  if w &&& 0xffc00000 == 0x12000000 && base w != 31 then
+    return .andMask (dst w) (base w) (← maskValue 32 w)
   if w &&& 0xffe00000 == 0x12800000 then
     return .imm (dst w) (0xffffffff - (w / 32 % 65536))
   if w &&& 0xff800000 == 0xf2800000 then
@@ -241,6 +294,7 @@ structure Policy (σ α : Type) where
   done : State → σ → Word → Option α := fun _ _ _ => none
   exits : List Nat := []
   canStop : σ → Bool := fun _ => true
+  load8 : Word → σ → Option (UInt8 × σ) := fun _ _ => none
   load : Word → σ → Option (Word × σ) := fun _ _ => none
   store : Word → Word → σ → Option σ := fun _ _ _ => none
   load64 : Word → σ → Option (Word × σ) := fun _ _ => none
@@ -257,6 +311,14 @@ def execute {σ α : Type} (code : Code) (p : Policy σ α) :
     | some op =>
       let next := fun addr t => execute code p n addr t log
       match op with
+      | .registers inst =>
+        match inst.eval s with
+        | none => none
+        | some t => next (pc+4) t
+      | .loadByte d a i =>
+        match p.load8 (s.r a + s.r i) log with
+        | none => none
+        | some (b,u) => execute code p n (pc+4) (s.set d (BitVec.ofNat 64 b.toNat)) u
       | .pairD d e a delta pop => do
         -- Slots 32..63 are the D registers, the low halves of Q.
         let ptr := s.r a
@@ -300,24 +362,17 @@ def execute {σ α : Type} (code : Code) (p : Policy σ α) :
       | .call dest =>
         (p.call dest (BitVec.ofNat 64 (pc+4).toNat) s log).bind fun reply =>
           execute code p n (pc+4) reply.1 reply.2
-      | .cmp a b => next (pc+4) {s with zero := none, flags := some (s.r a,s.r b)}
-      | .cmpW a b => next (pc+4) {s with zero := none, flags := some (low (s.r a), low (s.r b))}
+      | .cmp a b => next (pc+4) {s with wordFlags := false, zero := none, flags := some (s.r a,s.r b)}
+      | .cmpW a b => next (pc+4) {s with wordFlags := true, zero := none, flags := some (low (s.r a), low (s.r b))}
       | .andMask d a value =>
         next (pc+4) (s.set d (s.r a &&& BitVec.ofNat 64 value))
       | .orMask d a value =>
         next (pc+4) (s.set d (s.r a ||| BitVec.ofNat 64 value))
       | .testMask a value =>
         -- Expose Z only. No stale comparison may supply the carry.
-        next (pc+4) {s with flags := none, zero := some ((s.r a &&& BitVec.ofNat 64 value) == 0)}
-      | .eq dest =>
-        match s.zero, s.flags with
-        | some z, _ => if z then next dest s else next (pc+4) s
-        | none, some (a,b) => if a = b then next dest s else next (pc+4) s
-        | none, none => none
-      | .ne dest =>
-        match s.flags with
-        | some (a,b) => if a = b then next (pc+4) s else next dest s
-        | none => none
+        next (pc+4) {s with wordFlags := false, flags := none, zero := some ((s.r a &&& BitVec.ofNat 64 value) == 0)}
+      | .eq dest => byZero s fun z => if z then next dest s else next (pc+4) s
+      | .ne dest => byZero s fun z => if z then next (pc+4) s else next dest s
       | .hs dest =>
         match s.flags with
         | some (a,b) => if a < b then next (pc+4) s else next dest s
@@ -326,22 +381,22 @@ def execute {σ α : Type} (code : Code) (p : Policy σ α) :
         match s.flags with
         | some (a,b) => if a < b then next dest s else next (pc+4) s
         | none => none
-      | .cmpImm a k => next (pc+4) {s with zero := none, flags := some (s.r a,BitVec.ofNat 64 k)}
+      | .cmpImm a k => next (pc+4) {s with wordFlags := false, zero := none, flags := some (s.r a,BitVec.ofNat 64 k)}
       | .cmpImmW a k =>
-        next (pc+4) {s with zero := none, flags := some (low (s.r a),BitVec.ofNat 64 k)}
+        next (pc+4) {s with wordFlags := true, zero := none, flags := some (low (s.r a),BitVec.ofNat 64 k)}
       | .branchZero a wide nonzero target =>
         let w := if wide then s.r a else low (s.r a)
         if (w == 0) != nonzero then next target s else next (pc+4) s
       | .subtractW d a b =>
         let t := s.set d (low (s.r a - s.r b))
-        next (pc+4) {t with zero := none, flags := some (low (s.r a),low (s.r b))}
+        next (pc+4) {t with wordFlags := true, zero := none, flags := some (low (s.r a),low (s.r b))}
       | .plusW d a b => next (pc+4) (s.set d (low (s.r a + s.r b)))
       | .subFlagW d a k =>
         let t := s.set d (low (s.r a - BitVec.ofNat 64 k))
-        next (pc+4) {t with zero := none, flags := some (low (s.r a),BitVec.ofNat 64 k)}
+        next (pc+4) {t with wordFlags := true, zero := none, flags := some (low (s.r a),BitVec.ofNat 64 k)}
       | .subFlag d a k =>
         let t := s.set d (s.r a - BitVec.ofNat 64 k)
-        next (pc+4) {t with zero := none, flags := some (s.r a,BitVec.ofNat 64 k)}
+        next (pc+4) {t with wordFlags := false, zero := none, flags := some (s.r a,BitVec.ofNat 64 k)}
       | .subImm d a k => next (pc+4) (s.set d (s.r a - BitVec.ofNat 64 k))
       | .shiftAdd d a b k => next (pc+4) (s.set d (s.r a + s.r b * BitVec.ofNat 64 (2^k)))
       | .leftW d a k => next (pc+4) (s.set d (low (s.r a * BitVec.ofNat 64 (2^k))))

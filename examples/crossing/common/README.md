@@ -203,8 +203,8 @@ Run `python3 -B handoff.py` here to replay the
 or `python3 -B handoff.py "$work"` to extract them from the original
 macOS builds. Fresh extraction checks the images, scanner bytes,
 prologues and sites. Replay checks consistency against the existing
-records and fixed window digests. Both check 31 named statements,
-39 examples and [32 interpreter examples](EffectChecks.lean).
+records and fixed window and leaf digests. The initial version checked
+31 named statements, 39 examples and [32 interpreter examples](EffectChecks.lean).
 
 [VMStamp](VMStamp.lean) checks both K and matched Rust sites in
 placements A and B. The linked caller windows agree within each
@@ -218,3 +218,35 @@ site and the value left in x2. None establishes storage ownership, correct
 scanning, the actual callee's reads or the rest of the parser.
 [Transport](Transport.lean) and [Journal](Journal.lean) also serve
 the [packet client](tally/README.md#replaying-the-first-call).
+
+## Executing the provider
+
+[Assessment](../../../llp/0049.017.014-machine-control-across-languages.research.md#executing-the-provider).
+The same [handoff commands](#memory-through-calls) now check 77 named
+statements, 52 generated Lean examples and 23 `#guard` tests, plus
+the interpreter examples and [36 leaf examples](LeafChecks.lean).
+The tests run only on local proof inputs. They leave the binaries intact.
+
+For each placement and site, read the generated `through_*` theorem
+in [handoff.py](handoff.py) as an application of [Mount.install](Mount.lean).
+Start at a live caller window with `Loan`. Supply memory, registers
+and the remaining input bytes. The byte list must agree with the
+caller memory. The result gives the actual modeled body trace and
+return, unchanged input including the consumed prefix, the four
+output bytes and the next decision. The packed answer comes from
+[Prefix.scan](Prefix.lean). No caller-supplied answer is required.
+
+* [ByteLeaf](ByteLeaf.lean) logs ordered effects, newest first.
+  [ByteView](ByteView.lean) interprets each byte using the containing
+  aligned little-endian cell. Helper loads and stores share this
+  memory. One test reads a byte from a preceding word store.
+  [ReplayLeaf](ReplayLeaf.lean) equates the terminal memory with
+  applying the log's edits to the initial memory in execution order.
+* [LoopBody](LoopBody.lean) describes the concrete schedules.
+  [ScanLaw](ScanLaw.lean) connects operands to the byte predicate.
+  [RunScan](RunScan.lean) proves the loop for any permitted length.
+  An alternative body may establish `Verified` by another argument.
+* The claim covers the two scalar implementations only. Input validity,
+  ownership, the live frame, the ABI, extraction and the instruction model
+  remain assumptions. The scans have no stack spills and no read after
+  a write. The model makes no general claim about helpers that do.

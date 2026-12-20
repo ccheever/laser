@@ -1,4 +1,4 @@
-"""LLP 0049.017.014. Transfer a projected memory history to the two Ibex JSON calls."""
+"""LLP 0049.017.014. Bind the linked scalar bodies to both Ibex JSON callers."""
 import hashlib
 import json
 import os
@@ -27,9 +27,16 @@ PAIRS = {
 }
 
 
+BODIES = {
+    "k": "eb04c546878bdfb2e9650d790acbcd2b185de6ffa3202e1ac53f8d7c54d9ed1f",
+    "matched": "d15a7b3611fcbdbe37dfe6fdd8e9ba9706429c53a56db3852497e5baaf2a5c0f",
+}
+
+
 def leaf_bytes(key, leaf):
     data = bytes.fromhex(leaf["hex"])
     assert len(data) == (112 if key.startswith("k_") else 100)
+    assert hashlib.sha256(data).hexdigest() == BODIES[key.split("_")[0]]
     assert len(leaf["bl"]) == len(SITES)
     return data
 
@@ -92,7 +99,7 @@ def check_pins(meta, original, captures):
 
     for key in KEYS:
         leaf = meta[key]["leaf"]
-        for change in (dict(hex=""),dict(hex=leaf["hex"][:-8]),
+        for change in (dict(hex=""),dict(hex="00000000"+leaf["hex"][8:]),dict(hex=leaf["hex"][:-8]),
                        dict(bl=leaf["bl"][:1]),dict(bl=leaf["bl"]*2)):
             refuse(m={**meta,key:dict(meta[key],leaf={**leaf,**change})})
         for j in range(2):
@@ -112,27 +119,51 @@ def check_pins(meta, original, captures):
             refuse(c=bad)
 
 
+def image(name,leaf):
+    kind = "laser" if name.startswith("k_") else "matched"
+    pc = int(leaf["address"],16)
+    words = struct.iter_unpack("<I",leaf_bytes(name,leaf))
+    code = [(pc+4*j,w) for j,(w,) in enumerate(words)]
+    return f"""
+def leaf_{name} : ByteLeaf.Text := ⟨{pc},{code}⟩
+theorem enter_{name} : LoopBody.Launch .{kind} leaf_{name} := by
+  intro bytes s n
+  rfl
+theorem lap_{name} : LoopBody.Lap .{kind} leaf_{name} := by
+  intro bytes s l n
+  rfl
+theorem worker_{name} : RunScan.Verified leaf_{name} (RunScan.allowance .{kind}) :=
+  RunScan.supply enter_{name} lap_{name}
+#print axioms enter_{name}
+#print axioms lap_{name}
+#print axioms worker_{name}
+"""
+
+
 def proof(name, i, target, window):
     site,pc,n = SITES[i]
     words = struct.unpack(f"<{n}I",bytes.fromhex(window))
     code = [(pc-24+4*k,w) for k,w in enumerate(words)]
     tag = name+"_"+site
+    text = f"def code_{tag} : Code := {code}\n"
     if name.startswith("matched_"):
+        kind = "matched"
         peer = "k_"+name[-1]+"_"+site
-        return f"""
-def code_{tag} : Code := {code}
+        text += f"""
 theorem same_{tag} : code_{tag} = code_{peer} := by rfl
-theorem call_{tag} (r other : Regs) (m : Memory) (status value : Word) (layout : Frame r) :
-    Delivered .{site} {target} code_{tag} r other m status value := by
+theorem status_{tag} : Checked .{site} {target} code_{tag} := by
   rw [same_{tag}]
-  exact call_{peer} r other m status value layout
+  exact status_{peer}
 #print axioms same_{tag}
-#print axioms call_{tag}
 """
-    return f"""
-def code_{tag} : Code := {code}
-theorem start_{tag} : Prefix .{site} {target} code_{tag} := by
-  intro r other m status value n
+    else:
+        kind = "laser"
+        text += f"""
+theorem start_{tag} : VMStamp.Prefix .{site} {target} code_{tag} := by
+  intro r m c n
+  rfl
+theorem spill_{tag} : Spill .{site} {target} code_{tag} := by
+  intro r other m status value c n
   rfl
 theorem load_{tag} : CheckedLoad .{site} code_{tag} := by
   intro t l c m
@@ -140,13 +171,24 @@ theorem load_{tag} : CheckedLoad .{site} code_{tag} := by
 theorem use_{tag} : Consumer .{site} code_{tag} := by
   intro a log c m
   rfl
-theorem call_{tag} (r other : Regs) (m : Memory) (status value : Word) (layout : Frame r) :
-    Delivered .{site} {target} code_{tag} r other m status value :=
-  delivery (quoted start_{tag} load_{tag} use_{tag}) r other m status value layout
+theorem status_{tag} : Checked .{site} {target} code_{tag} :=
+  quoted start_{tag} spill_{tag} load_{tag} use_{tag}
 #print axioms start_{tag}
+#print axioms spill_{tag}
 #print axioms load_{tag}
 #print axioms use_{tag}
+"""
+    return text+f"""
+theorem call_{tag} (r other : Regs) (m : Memory) (status value : Word) (layout : Frame r) :
+    Delivered .{site} {target} code_{tag} r other m status value
+      (provider {target} other status value) :=
+  delivery status_{tag} r other m status value layout _ rfl
+theorem through_{tag} :
+    Mount.Through leaf_{name} (RunScan.allowance .{kind}) .{site} code_{tag} :=
+  Mount.install worker_{name} status_{tag}
+#print axioms status_{tag}
 #print axioms call_{tag}
+#print axioms through_{tag}
 """
 
 
@@ -274,22 +316,199 @@ def oldest (y : Answer History) : Word :=
   | _ => 0
 example : ¬ Checked .first 0x10021e680 initW0 := by
   intro claim
-  have bad := congrArg (Option.map oldest) (claim baseRegs scratch cells0 0 2)
+  have bad := congrArg (Option.map oldest) (claim baseRegs scratch cells0 0 2 (provider 0x10021e680 scratch 0 2) rfl)
   exact (by decide : (some (11 : Word)) ≠ some 0) bad
 
 #print axioms Delivered.flag
 #print axioms rejectOffset
 #print axioms Delivered.extent
 #print axioms Delivered.advance
+
+open LeafChecks
+
+-- These cases run the provider on words from the linked image.
+#guard logOf (probe leaf_k_a .laser 0 0 0) = some [.write 1664 0x80000000]
+#guard logOf (probe leaf_matched_b .matched 0 0 0) = some [.write 1664 0x80000000]
+#guard logOf (probe leaf_k_b .laser 2 34 128) =
+    some [.write 1664 0x80000000,.read 67 34]
+#guard logOf (probe leaf_matched_a .matched 2 34 128) =
+    some [.write 1664 0x80000000,.read 67 34]
+#guard logOf (probe leaf_k_a .laser 3 128 0xff22) =
+    some [.write 1664 1,.read 68 34,.read 67 128]
+#guard logOf (probe leaf_matched_b .matched 3 128 0xff22) =
+    some [.write 1664 1,.read 68 34,.read 67 128]
+#guard logOf (probe leaf_matched_b .matched 2 65 66) =
+    some [.write 1664 0x80000002,.read 68 66,.read 67 65]
+
+-- An added read sees the same value outside the loan. The output
+-- agrees. Duplicating the delimiter or going past it also leaves the
+-- exact answer for this input unchanged.
+def extra (w : Nat) := LeafChecks.change leaf_k_a 19 w
+#guard logOf (probe (extra 0x3868680c) .laser 3 128 0xff22) =
+    some [.write 1664 1,.read 68 34,.read 68 34,.read 67 128]
+#guard logOf (probe (extra 0x386d680c) .laser 3 128 0xff22) =
+    some [.write 1664 1,.read 78 34,.read 68 34,.read 67 128]
+#guard logOf (probe (LeafChecks.change leaf_k_b 20 0xb9000448) .laser 2 34 128) =
+    some [.write 1668 0x80000000,.read 67 34]
+#guard logOf (probe (LeafChecks.change leaf_k_b 10 0x71008d9f) .laser 2 34 128) =
+    some [.write 1664 2,.read 68 128,.read 67 34]
+
+theorem forbidden : ¬ RunScan.Verified (extra 0x386d680c) (RunScan.allowance .laser) := by
+  intro provides
+  obtain ⟨y,h,_,_,_,log⟩ := provides _ _ _ dirty
+  have wrong := congrArg logOf h
+  rw [show logOf (some y) = some y.log by rfl,log] at wrong
+  have impossible : some [ByteLeaf.Event.write 1664 1,.read 78 34,.read 68 34,.read 67 128] ≠
+      some [.write 1664 1,.read 68 34,.read 67 128] := by decide +kernel
+  exact impossible wrong
+
+-- MOVI D8 in place of MOV x8,x1. A full scan already has x8 = length.
+def clobber := LeafChecks.change leaf_matched_a 16 0x4f00e408
+#guard (probe clobber .matched 1 65 0).map (fun y => (y.r 40,y.log)) =
+    some (0,[.write 1664 0x80000001,.read 67 65])
+theorem lostD8 : ¬RunScan.Verified clobber (RunScan.allowance .matched) := by
+  intro provides
+  obtain ⟨y,h,_,keep,_⟩ := provides _ _ _ one
+  have wrong := congrArg (Option.map (fun t : ByteLeaf.ReturnState => t.r 40)) h
+  rw [Option.map_some,keep 40 (by decide)] at wrong
+  exact (by decide : some (0 : Word) ≠ some 11) wrong
+
+def wrongRet := LeafChecks.change leaf_k_b 22 0xd65f0220
+#guard (Mount.invoke wrongRet (RunScan.allowance .laser) wrongRet.pc
+    {r := args 2} (buffer 34 128)).isSome = false
+
+def sampleRegs (n : Word) : Regs := fun i => if i == 20 then 3+n else baseRegs i
+def integrated (p : ByteLeaf.Text) (k : LoopBody.Shape) (i : Site) (code : Code)
+    (n first tail : Word) :=
+  let r := sampleRegs n
+  (run (job i code) (Mount.invoke p (RunScan.allowance k))
+    {r := r} (buffer first tail)).map (fun y => (y.stop,y.data (slot i r),y.state.r 24,y.state.r 2))
+#guard integrated leaf_k_a .laser .first code_k_a_first 0 0 0 =
+    some (.exit Site.first.pass,0x80000000,3,1664)
+#guard integrated leaf_matched_b .matched .first code_matched_b_first 3 128 0xff22 =
+    some (.exit Site.first.taken,1,4,1664)
+#guard integrated leaf_k_b .laser .second code_k_b_second 2 65 66 =
+    some (.exit Site.second.pass,0x80000002,11,2)
+#guard integrated leaf_matched_a .matched .second code_matched_a_second 2 34 128 =
+    some (.exit Site.second.pass,0x80000000,11,0)
+#guard integrated leaf_k_a .laser .second code_k_a_second 3 128 0xff22 =
+    some (.exit Site.second.taken,1,11,1660)
+theorem borrowed : Mount.Loan .first (sampleRegs 3) (buffer 128 0xff22) [128,34,255] := by
+  constructor <;> first | exact ⟨rfl,rfl,rfl,trivial⟩ | unfold Frame; decide +kernel |
+    unfold Slice; decide +kernel | unfold ByteView.Apart; decide +kernel | decide +kernel
+
+-- These callers have valid frame geometry, readable suffixes and
+-- valid arithmetic but would destroy a live part of the input.
+def aliasRegs (a cursor total : Word) : Regs := fun
+  | 26 => a | 23 => cursor | 20 => total | i => baseRegs i
+def overlaps := aliasRegs 1661 3 4
+def consumed := aliasRegs 1664 112 113
+def near := aliasRegs 1100 3 4
+def letter : Memory := fun _ => 0x41414141
+example : ¬ Mount.Loan .first overlaps letter [65] := by
+  intro h
+  exact (by decide +kernel : ¬(4 = 0 ∨ 1661+4 ≤ 1664 ∨ 1664+4 ≤ 1661)) h.away.1
+example : ¬ Mount.Loan .first consumed letter [65] := by
+  intro h
+  exact (by decide +kernel : ¬(113 = 0 ∨ 1664+113 ≤ 1664 ∨ 1664+4 ≤ 1664)) h.away.1
+example : Mount.Loan .first near letter [65] := by
+  constructor <;> first | exact ⟨rfl,trivial⟩ | unfold Frame; decide +kernel |
+    unfold Slice; decide +kernel | unfold ByteView.Apart; decide +kernel | decide +kernel
+example : ¬ Mount.Loan .first (aliasRegs 0 0 0) letter [] := fun h => h.nonnull rfl
+example : ¬ Slice .first (aliasRegs 0 0 0x80000000) := by unfold Slice; decide +kernel
+
+theorem badLink : ¬ RunScan.Verified wrongRet (RunScan.allowance .laser) := by
+  intro provides
+  obtain ⟨y,h,link,_⟩ := provides _ _ _ dirty
+  have wrong := congrArg (Option.map ByteLeaf.ReturnState.link) h
+  rw [Option.map_some,link] at wrong
+  exact (by decide : some (11 : Word) ≠ some 400) wrong
+
+-- An additional load or store can survive integrated answer tests.
+-- The mandatory body history rejects both.
+#guard integrated (extra 0x386d680c) .laser .first code_k_a_first 3 128 0xff22 =
+    some (.exit Site.first.taken,1,4,1664)
+#guard integrated (extra 0xb9000449) .laser .first code_k_a_first 3 128 0xff22 =
+    some (.exit Site.first.taken,1,4,1664)
+theorem stray (op : Nat)
+    (bad : logOf ((extra op).run (Mount.input .first (sampleRegs 3) (buffer 128 0xff22))
+      0 (RunScan.allowance .laser 3) (entry .first (sampleRegs 3)) []) ≠
+      some [.write 1664 1,.read 68 34,.read 67 128]) :
+    ¬ Mount.Through (extra op) (RunScan.allowance .laser) .first code_k_a_first := by
+  intro executes
+  obtain ⟨y,⟨h,_,_,_,_,log⟩,_⟩ := executes _ _ _ borrowed
+  apply bad
+  exact (congrArg logOf h).trans (congrArg some log)
+
+theorem readPast : ¬ Mount.Through (extra 0x386d680c) (RunScan.allowance .laser)
+    .first code_k_a_first := by
+  apply stray
+  decide +kernel
+theorem writePast : ¬ Mount.Through (extra 0xb9000449) (RunScan.allowance .laser)
+    .first code_k_a_first := by
+  apply stray
+  decide +kernel
+
+-- D15 must survive, D16 may change. Both experiments substitute a
+-- scratch assignment after the last iteration, keeping the output.
+def clobberReg (op i : Nat) :=
+  (probe (LeafChecks.change leaf_matched_a 16 op) .matched 1 65 0).map (fun y => (y.r i,y.log))
+#guard clobberReg 0x4f00e40f 47 = some (0,[.write 1664 0x80000001,.read 67 65])
+#guard clobberReg 0x4f00e410 48 = some (0,[.write 1664 0x80000001,.read 67 65])
+#guard clobberReg 0xaa0103f3 19 = some (0x1234567800000001,[.write 1664 0x80000001,.read 67 65])
+example : ByteLeaf.Saved (args 1) (({r := args 1} : State).set 48 0).r := by
+  intro i hi
+  simp [State.set,show i ≠ 48 by omega]
+example : ¬ByteLeaf.Saved (args 1) (({r := args 1} : State).set 47 0).r := by
+  intro h
+  exact (by decide : (0 : Word) ≠ 11) (h 47 (by decide))
+example : ¬ByteLeaf.Saved (args 1) (({r := args 1} : State).set 19 0).r := by
+  intro h
+  exact (by decide : (0 : Word) ≠ 11) (h 19 (by decide))
+
+-- Both the output and status writes count. An empty interval can
+-- point inside either cell without sharing a byte.
+example : ¬ Mount.Loan .first (aliasRegs 1104 0 1) letter [65] := by
+  intro h
+  exact (by decide +kernel : ¬(1 = 0 ∨ 1104+1 ≤ 1104 ∨ 1104+4 ≤ 1104)) h.away.2
+example : ¬ Mount.Loan .first (aliasRegs 0 1 2) letter [65] := fun h => h.nonnull rfl
+example : Mount.Loan .first (aliasRegs 1665 0 0) letter [] := by
+  constructor <;> first | exact True.intro | unfold Frame; decide +kernel |
+    unfold Slice; decide +kernel | unfold ByteView.Apart; decide +kernel | decide +kernel
+example : Mount.Loan .second (sampleRegs 3) (buffer 128 0xff22) [128,34,255] := by
+  constructor <;> first | exact ⟨rfl,rfl,rfl,trivial⟩ | unfold Frame; decide +kernel |
+    unfold Slice; decide +kernel | unfold ByteView.Apart; decide +kernel | decide +kernel
+example : Slice .first (aliasRegs 1 0 0x7fffffff) := by unfold Slice; decide +kernel
+
+theorem readTwice : ¬ Mount.Through (extra 0x3868680c) (RunScan.allowance .laser)
+    .first code_k_a_first := by
+  apply stray
+  decide +kernel
+#print axioms readTwice
+
+#print axioms borrowed
+#print axioms readPast
+#print axioms writePast
+#print axioms badLink
+#print axioms forbidden
+#print axioms lostD8
+#print axioms ByteView.frame
+#print axioms ByteView.bytesAt
+#print axioms LeafChecks.live
+#print axioms LeafChecks.maximumCases
+#print axioms ByteLeaf.correspondence
+#print axioms Mount.install
+#print axioms RunScan.supply
 """
 
 
 def script(meta, captures):
-    lines = ["import VMStamp", "open Route Journal VMStamp",
+    lines = ["import LeafChecks", "open Route Journal VMStamp",
              "set_option maxHeartbeats 2200000", "set_option maxRecDepth 12000",
              "#print axioms Route.Transport.run", "#print axioms Journal.project",
              "#print axioms Journal.frame"]
     for key in KEYS:
+        lines.append(image(key,meta[key]["leaf"]))
         for j,window in enumerate(captures[key]["windows"]):
             lines.append(proof(key,j,meta[key]["leaf"]["address"],window))
     lines.append(CONTROLS)
@@ -304,13 +523,16 @@ def check(source):
                                    cwd=HERE,env=env,text=True,stderr=sp.STDOUT)
 
         try:
-            for name in ("Return","Route","Transport","Journal","VMStamp","EffectChecks"):
+            for name in ("Return","Route","Transport","Journal","VMStamp","EffectChecks",
+                         "Use","Prefix","ByteView","ByteLeaf","ReplayLeaf","LoopBody","ScanLaw","RunScan",
+                         "Mount","LeafChecks"):
                 lean("-o",Path(tmp)/(name+".olean"),name+".lean")
             path = Path(tmp)/"Cases.lean"
             audit_probe(lean,path)
-            assert source.count("\nexample :")==39
+            assert source.count("\nexample :")==52
+            assert source.count("\n#guard ")==23
             path.write_text(source)
-            audit(lean(path),7+6*len(PAIRS)*len(SITES))
+            audit(lean(path),21+3*len(KEYS)+11*len(PAIRS)*len(SITES))
         except sp.CalledProcessError as e:
             print(e.output[:1200])
             raise SystemExit(1)
@@ -330,4 +552,4 @@ if __name__ == "__main__":
     if len(sys.argv)==2:
         path.write_text(json.dumps(captures,sort_keys=True,indent=2)+"\n")
     mode = "extracted images" if len(sys.argv)==2 else "pinned fixture replay"
-    print(mode, "K and matched Rust, four distinct windows, eight conditional deliveries")
+    print(mode, "K and matched Rust, four distinct windows, eight calls through scalar bodies")

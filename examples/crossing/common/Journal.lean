@@ -90,7 +90,7 @@ def direct := policy id Event.apply
 
 theorem transfer (m : Memory) (c : Call) (stops : List Nat) :
     Transport (record m c stops) (direct c stops) (replay m) (Answer.map (replay m)) := by
-  refine ⟨rfl,rfl,fun _ => rfl,?_,fun _ _ _ => rfl,?_,fun _ _ => rfl,fun _ _ => rfl,
+  refine ⟨rfl,rfl,fun _ => rfl,?_,fun _ _ _ => rfl,?_,fun _ _ => rfl,fun _ _ => rfl,fun _ _ => rfl,
     fun _ _ _ => rfl,fun _ _ _ => rfl⟩
   · intro s l a;cases a <;> rfl
   intro dest link s l
