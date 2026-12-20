@@ -42,13 +42,9 @@ theorem combine (r : Regs) (m mem : Memory) :
   funext a
   simp [privateCells,Layer.apply,join,overlay]
 
-theorem fits {g r m q} (sp : Layout r) (valid : ¬low (r 1) < low (r 2))
-    (given : Slot.Transport (Chain.entry g r) m q) (mem : Memory) :
-    Away (privateCells r mem) q := by
-  have no (a : Word) (h : (packet r).has a) : (privateCells r mem).replace a = false :=
-    decide_eq_false (fun inside => exclude sp.localData inside h)
-  have count : low (q 1) = low (r 2) := given.split.size.trans (Calls.low_low _)
-  have key : q 0 = r 0 := given.split.ptr
+theorem inPacket {g r m q a} (sp : Layout r) (valid : ¬low (r 1) < low (r 2))
+    (given : Slot.Transport (Chain.entry g r) m q) (h : Within (q 2) (low (q 3)) a) :
+    (packet r).has a := by
   have base : q 2 = r 0 + low (r 2)*4 := by
     rw [given.split.suffix]
     change r 0 + low (low (r 2))*4 = _
@@ -66,6 +62,19 @@ theorem fits {g r m q} (sp : Layout r) (valid : ¬low (r 1) < low (r 2))
     have mul : (low (r 2)*4).toNat = (low (r 2)).toNat*4 :=
       BitVec.toNat_mul_of_lt (by change (low (r 2)).toNat*4 < 2^64;omega)
     rw [base,BitVec.toNat_add_of_lt (by rw [mul];omega),mul]
+  unfold Within at h
+  simp only [Range.has,packet]
+  omega
+
+theorem fits {g r m q} (sp : Layout r) (valid : ¬low (r 1) < low (r 2))
+    (given : Slot.Transport (Chain.entry g r) m q) (mem : Memory) :
+    Away (privateCells r mem) q := by
+  have no (a : Word) (h : (packet r).has a) : (privateCells r mem).replace a = false :=
+    decide_eq_false (fun inside => exclude sp.localData inside h)
+  have count : low (q 1) = low (r 2) := given.split.size.trans (Calls.low_low _)
+  have key : q 0 = r 0 := given.split.ptr
+  have limit := sp.data
+  rw [BitVec.lt_def] at valid
   constructor
   · intro a h
     apply no
@@ -73,11 +82,7 @@ theorem fits {g r m q} (sp : Layout r) (valid : ¬low (r 1) < low (r 2))
     unfold Within at h
     simp only [Range.has,packet]
     omega
-  · intro a h
-    apply no
-    unfold Within at h
-    simp only [Range.has,packet]
-    omega
+  · exact fun a h => no a (inPacket sp valid given h)
 
 theorem placed {step : Step} (again : Replay step)
     (rule : ∀ r m, step r m = some (law r m)) {q s m final}

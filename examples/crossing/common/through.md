@@ -5,6 +5,8 @@ development replay. This extends the [ordinary update](bulk.md).
 Both frozen placements of K and O2 and the [interpreter](Route.lean)
 are unchanged. The new code lives in the proof library.
 
+The [next experiment](caller.md) derives the interface from the public call.
+
 ## Result
 
 [observed] [Framed.compare](tally/Framed.lean) now compares a

@@ -1,4 +1,4 @@
-"""Replay internal joins and loops on linked K and O2 packet updates."""
+"""Replay public calls, internal joins and loops on linked K and O2 packet updates."""
 import json
 import os
 from pathlib import Path
@@ -6,8 +6,26 @@ import subprocess as sp
 import sys
 from tempfile import TemporaryDirectory
 
-from producer import HERE, capture, capture_prior, records
+from producer import HERE, batch, capture, capture_prior, records, transport
 from cuts import audit, audit_probe
+
+
+def validator_proof(info):
+    words = info["laser_validate"][1][81:163]
+    return f"""
+namespace Validator
+open Lanes
+set_option maxRecDepth 14000
+set_option maxHeartbeats 5000000
+def blockCode : List Nat := {[int(w, 16) for w in words]}
+def blockAsk : Demand :=
+  ⟨16,128,[16,17],0xf00ff,[(16,.upper,span 128 128),(17,.lower,span 128 128)]⟩
+theorem blockPass : accepts blockAsk blockCode := by decide +kernel
+#print axioms blockPass
+{batch(info)}
+{transport(info)}
+end Validator
+"""
 
 
 def proof(layout, info, peer):
@@ -19,6 +37,7 @@ def proof(layout, info, peer):
         raise ValueError(f"{layout}: unexpected update length")
     return f"""
 namespace Build{layout}
+{validator_proof(info)}
 def img : Rows.Image := ⟨{pc},{[int(w, 16) for w in words]}⟩
 
 theorem entry : Cross.Arrive img := by
@@ -213,6 +232,78 @@ theorem through65 :
   Example.witness65 (Mapped.program images) framed other
 #print axioms through65
 #guard Example.join65 img peer
+
+namespace Client
+open PublicCall Returned
+set_option maxHeartbeats 4000000
+theorem sites : Sites images := by
+  constructor
+  · decide
+  · exact ⟨by decide,rfl,rfl⟩
+  · exact ⟨by decide,rfl,rfl⟩
+  all_goals intros; simp only [PublicCall.probe,PublicCall.run,Pause.Point.run,Walking.mark];rfl
+#print axioms sites
+
+theorem steps : Returned.Blocks images.validator := by
+  constructor
+  · decide
+  all_goals intros; simp only [atWord,Pause.Point.run,Walking.mark]; rfl
+#print axioms steps
+
+theorem emission : Outputs images.validator := by
+  constructor <;> intros <;> rfl
+#print axioms emission
+
+theorem bundle : PublicCall.Verified images := by
+  refine ⟨sites,Validator.linked,Validator.bridge,framed,other,?_,Validator.tooFew⟩
+  have eq : Mapped.reject images.validator = Validator.failure := by
+    funext k
+    cases k <;> rfl
+  rw [eq]
+  exact Validator.reports
+#print axioms bundle
+
+theorem linkedCaller {{r : Route.Regs}} {{l : Lap.Log}}
+    (layout : Regions.Layout r)
+    (ordinary : ¬Route.low (r 1) < Route.low (r 2) → Producer.All r l.mem → Ordinary r l.mem)
+    (lanes : Nat → Lanes.Values) : ∃ out, Judgment images r l lanes out :=
+  PublicCall.check bundle layout ordinary lanes
+#print axioms linkedCaller
+
+theorem bothCalls {{r : Route.Regs}} {{l : Lap.Log}}
+    (layout : Regions.Layout r) (small : ¬Route.low (r 1) < Route.low (r 2) → ¬63 < Route.low (r 2)) :
+    Returned.Checked images r l :=
+  Returned.publicCall bundle steps emission layout small
+#print axioms bothCalls
+
+theorem everyNine (l : Lap.Log) : Returned.Checked images Example.publicArgs l :=
+  bothCalls Example.layout (by intro;decide)
+#print axioms everyNine
+
+theorem wrongTarget : ¬Sites {{images with caller := Returned.Test.replace images.caller 31 0x94000000}} := by
+  intro h
+  have bad := congrArg (fun e => match e with
+    | some (Route.Op.call dst) => dst
+    | _ => (0 : Int)) h.updater.fetch
+  change (↑(images.caller.pc 31) : Int) = ↑images.updater.base at bad
+  exact absurd bad (by decide +kernel)
+#print axioms wrongTarget
+
+theorem wrongReturn : ¬Returned.Blocks (Returned.Test.replace images.validator 19 0xd65f0260) := by
+  intro h
+  have bad := congrArg (fun z => (capture z).map Prod.fst)
+    (h.fine (Example.caller 77) ⟨Example.ram,[]⟩ 0)
+  simp only [atWord,Pause.Point.run,mark] at bad
+  change some 1024 = some (77 : Route.Word) at bad
+  exact absurd bad (by decide +kernel)
+#print axioms wrongReturn
+#guard Returned.Test.small images
+#guard Returned.Test.invalid images
+#guard Returned.Test.large images
+#guard Returned.Test.faults images
+#guard Returned.Test.threshold images
+#guard Returned.Test.readOrder images
+end Client
 end Build{layout}
 """
 
@@ -242,7 +333,15 @@ def check(binaries):
     src = """import Cross
 import Walking
 import Bulk
-import Framed
+import Returned
+#print axioms Direct.reply
+#print axioms Direct.invoke
+#print axioms PublicCall.check
+#print axioms PublicCall.declined
+#print axioms PublicCall.approved
+#print axioms Returned.lap
+#print axioms Returned.complete
+#print axioms Returned.publicCall
 set_option maxRecDepth 11000
 set_option maxHeartbeats 2400000
 #print axioms Pause.sound
@@ -300,7 +399,7 @@ set_option maxHeartbeats 2400000
             live_image(binaries / layout, builds[layout], info, previous)
         src += proof(layout, info, previous["packet"]["add_counts"])
     audits, guards = src.count("#print axioms "), src.count("#guard ")
-    if (audits, guards) != (96, 43):
+    if (audits, guards) != (148, 55):
         raise ValueError(f"unexpected check inventory: {audits} theorems, {guards} guards")
     with TemporaryDirectory() as path:
         out = Path(path)
@@ -325,7 +424,7 @@ set_option maxHeartbeats 2400000
                     compile_module(line.split()[1])
             lean("-R", source.parent, "-o", dest, source)
 
-        compile_module("Framed")
+        compile_module("Returned")
         tmp = out / "Joins.lean"
         audit_probe(lean, tmp)
         tmp.write_text(src)

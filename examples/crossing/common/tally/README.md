@@ -18,6 +18,8 @@ compare the K remainder loop and O2’s full add_counts procedure.
 all eight-key groups and the remainder through one execution.
 [Reusing it through return](../through.md) adds K’s saves, result
 store and restores with an explicit caller layout.
+[The caller proof](../caller.md) checks both linked calls for short
+packets and the rejection path for every invalid width.
 
 ## Before measurement
 

@@ -57,7 +57,8 @@ stack handling and return against O2. It includes contiguous packets
 of nine and 65 keys, with the interface conditions supplied at
 entry. The new rules were written after the freeze. They improve the
 reference proof and do not count as an independent attempt. The
-caller, specialized routes and byte-level obligations remain open.
+[caller follow-up](caller.md) covers short packets and width
+errors. Larger routes and byte-level obligations remain open.
 
 [inferred] **Machine work.** Close the K gap from an actual caller
 establishing rights through bulk, remainder and result delivery.
