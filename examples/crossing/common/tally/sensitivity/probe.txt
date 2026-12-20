@@ -1,4 +1,9 @@
+laser_outlined 41 identical words
 laser_validate 184 identical words
+body 242 identical words
 setup 4 identical words
 tail 9 identical words
-539992 validation records, 14163 successful split updates
+both direct call targets checked, six mismatches refused
+K and five Rust entries match the oracle, plus null empty inputs at cuts 0 and 1
+540174 public comparisons, successful inputs by expected path: 6 empty, 288 short, 3426 grouped, 3628 uniform, 6952 narrow
+540174 validation records, 14300 successful split updates

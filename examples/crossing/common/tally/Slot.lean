@@ -26,7 +26,7 @@ def writePolicy : Policy (Memory × Cells) Output where
   done s l link := some ⟨s.r,link,l.1,l.2⟩
 
 inductive Decision where
-  | stop (pc : Nat) (result : Word)
+  | stop (pc : Nat) (result dest sp : Word)
   | call (r : Regs)
 
 def nextCall (dest pc abort report : Nat) (m : Memory) :
@@ -39,7 +39,7 @@ def nextCall (dest pc abort report : Nat) (m : Memory) :
   obs s log action := do
     let .exit atPC := action | none
     match log.1 with
-    | none => return (.stop atPC (s.r 8),log.2)
+    | none => return (.stop atPC (s.r 8) (s.r 19) (s.r 31),log.2)
     | some r => return (.call r,log.2)
   load a l := some (m a,l.1,a::l.2)
   load64 a l := some (load64 m a,l.1,(a+4)::a::l.2)
@@ -86,18 +86,18 @@ structure Equations (p : Interface) : Prop where
   reload : ∀ r m, p.inspect r m =
     if low (r 0) = 0 then
       if load64 m (r 31+16) = 0 then
-        if low (r 22) < low (r 21) then some (.stop p.report 0x100000000,status (r 31))
+        if low (r 22) < low (r 21) then some (.stop p.report 0x100000000 (r 19) (r 31),status (r 31))
         else some (.call (args r m p.retPC),reads (r 31))
-      else some (.stop p.report (load64 m (r 31+16)),status (r 31))
-    else some (.stop p.abort (r 8),[])
+      else some (.stop p.report (load64 m (r 31+16)) (r 19) (r 31),status (r 31))
+    else some (.stop p.abort (r 8) (r 19) (r 31),[])
 
 theorem Equations.call {p} (h : Equations p) (r : Regs) (m : Memory) :
     p.proceed r m =
     if low (r 0) = 0 then
       if load64 m (r 31+16) = 0 then
-        if low (r 22) < low (r 21) then some (.stop p.report 0x100000000) else some (.call (args r m p.retPC))
-      else some (.stop p.report (load64 m (r 31+16)))
-    else some (.stop p.abort (r 8)) := by
+        if low (r 22) < low (r 21) then some (.stop p.report 0x100000000 (r 19) (r 31)) else some (.call (args r m p.retPC))
+      else some (.stop p.report (load64 m (r 31+16)) (r 19) (r 31))
+    else some (.stop p.abort (r 8) (r 19) (r 31)) := by
   rw [Interface.proceed,h.reload]
   split
   · split
@@ -143,7 +143,8 @@ theorem sub {x y a b : Word} (u : low x = low a) (v : low y = low b) :
 -- must never reach the updater.
 theorem no_call {p r m} (link : Equations p)
     (fail : low (r 0) ≠ 0 ∨ load64 m (r 31+16) ≠ 0 ∨ low (r 22) < low (r 21)) :
-    ∃ v, p.proceed r m = some (.stop p.abort v) ∨ p.proceed r m = some (.stop p.report v) := by
+    ∃ v, p.proceed r m = some (.stop p.abort v (r 19) (r 31)) ∨
+      p.proceed r m = some (.stop p.report v (r 19) (r 31)) := by
   rw [link.call]
   split
   · split
@@ -167,10 +168,15 @@ structure Transport (r : Regs) (m : Memory) (q : Regs) : Prop where
 
 -- This predicate concerns the result cut, independent of the particular
 -- helper used after it. The callee must return the original SP.
-def Pass (p : Interface) (r t q : Regs) (sp : Word) (stack : Memory) :=
-  ∃ out, (if 63 < low (r 2) then p.full t stack else p.short t stack) = some out ∧
+def Delivered (p : Interface) (r t q : Regs) (sp : Word) (stack : Memory) (out : Output) :=
+  (if 63 < low (r 2) then p.full t stack else p.short t stack) = some out ∧
     out.link = r 30 ∧ out.r 31 = sp ∧ out.writes = cells (sp+16) ∧
-    p.inspect out.r out.stack = some (.call q,reads sp)
+    p.inspect out.r out.stack = some (.call q,reads sp) ∧
+    q 31 = sp ∧ q 6 = sp+8 ∧ q 19 = r 19 ∧ q 30 = BitVec.ofNat 64 p.retPC ∧
+    ∃ a b, out.stack = record stack (sp+16) a b
+
+def Pass (p : Interface) (r t q : Regs) (sp : Word) (stack : Memory) :=
+  ∃ out, Delivered p r t q sp stack out
 
 theorem receive {p : Interface} {site r m live t sp} (link : Equations p)
     (proof : Producer.Checked site)
@@ -213,8 +219,11 @@ theorem receive {p : Interface} {site r m live t sp} (link : Equations p)
       rw [ptr,count,Calls.low_low]
     · change low (low (fresh 22-fresh 21)) = low (low (r 1-r 2))
       rw [sub len count]
-  refine ⟨q,⟨out,store,ret,stable,congrArg cells slot,invoke⟩,splitOK,
+  refine ⟨q,⟨out,store,ret,stable,congrArg cells slot,invoke,stable,
+      congrArg (·+8) stable,saved 19 (by unfold Saved.Keep;decide),rfl,a,b,?_⟩,splitOK,
     Scan.transfer fit (all (Producer.authorized ok)) splitOK,?_⟩
+  · change record stack (t 3) a b = _
+    rw [slot]
   intro big
   rcases ok with ⟨small,_⟩|⟨_,_,range,valid⟩
   · exact False.elim (Nat.not_lt_of_ge small big)

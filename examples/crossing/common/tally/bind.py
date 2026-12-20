@@ -42,10 +42,8 @@ def capture(exe):
     return info
 
 
-def theorem(tag,record):
-    base,words = record["packet"]
-    v,u = record["validate"][0],record["add_counts"][0]
-    code = [(base+4*i,int(w,16)) for i,w in enumerate(words)]
+def updater(tag,record):
+    u = record["add_counts"][0]
     counter = [(u+4*i,int(w,16)) for i,w in enumerate(record["add_counts"][1])]
     return f"""
 def loop_{tag} : Code := {counter}
@@ -79,6 +77,14 @@ theorem total_{tag} (r : Regs) (m : Lap.Memory) (ok : Lap.Rights r m) :
     ((low (r 1)).toNat - 0) final at run
   exact run
 #print axioms total_{tag}
+"""
+
+
+def theorem(tag,record):
+    base,words = record["packet"]
+    v,u = record["validate"][0],record["add_counts"][0]
+    code = [(base+4*i,int(w,16)) for i,w in enumerate(words)]
+    return updater(tag,record)+f"""
 def code_{tag} : Code := {code}
 theorem delivery_{tag} (r x y : Regs) (a b : Word) :
     execute code_{tag} (convention {v} {u} a b x y) 20 {base} {{ r := r }} [] =

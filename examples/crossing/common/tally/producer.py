@@ -12,7 +12,7 @@ from tempfile import TemporaryDirectory
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from cuts import section, audit, audit_probe
-from bind import k_tail, validate as check_prior
+from bind import k_tail, updater, validate as check_prior, capture as capture_prior
 
 if not __debug__:
     raise RuntimeError("Assertions required")
@@ -35,7 +35,8 @@ def capture(exe, build):
     start, = re.findall(r"^([0-9a-f]+) T _laser_update$",nm,re.M)
     result["update"] = int(start,16)
     pc=result["update"]
-    assert addr <= pc <= addr+size-0x190
+    assert addr <= pc <= addr+size-242*4
+    result['body']=[pc,list(map(hex,struct.unpack_from('<242I',raw,pc-addr+pos)))]
     for key,off,n in (("setup",0x15c,4),("tail",0x16c,9)):
         words=struct.unpack_from(f"<{n}I",raw,pc+off-addr+pos)
         result[key]=[pc+off,list(map(hex,words))]
@@ -185,18 +186,18 @@ theorem bridge : Slot.Equations boundary := by
   · intro r m
     have raw : boundary.inspect r m =
       if (low (r 0) == 0) != false then
-        if (Slot.load64 m (r 31+16) == 0) != true then some (.stop boundary.report (Slot.load64 m (r 31+16)),Slot.status (r 31))
-        else if low (r 22) < low (r 21) then some (.stop boundary.report 0x100000000,Slot.status (r 31))
+        if (Slot.load64 m (r 31+16) == 0) != true then some (.stop boundary.report (Slot.load64 m (r 31+16)) (r 19) (r 31),Slot.status (r 31))
+        else if low (r 22) < low (r 21) then some (.stop boundary.report 0x100000000 (r 19) (r 31),Slot.status (r 31))
         else some (.call (Slot.args r m boundary.retPC),Slot.reads (r 31))
-      else some (.stop boundary.abort (r 8),[]) := by rfl
+      else some (.stop boundary.abort (r 8) (r 19) (r 31),[]) := by rfl
     rw [raw]
     simp
 #print axioms bridge
 
 theorem stopBeforeUpdate (r : Regs) (stack : Memory)
     (failed : low (r 0) ≠ 0 ∨ Slot.load64 stack (r 31+16) ≠ 0 ∨ low (r 22) < low (r 21)) :
-    ∃ v, boundary.proceed r stack = some (.stop {caller+60} v) ∨
-      boundary.proceed r stack = some (.stop {caller+136} v) := Slot.no_call bridge failed
+    ∃ v, boundary.proceed r stack = some (.stop {caller+60} v (r 19) (r 31)) ∨
+      boundary.proceed r stack = some (.stop {caller+136} v (r 19) (r 31)) := Slot.no_call bridge failed
 #print axioms stopBeforeUpdate
 theorem invalidCut (r : Regs) (m : Memory) (bad : low (r 1) < low (r 2)) :
     entry.enter r m = exit {base+8} (Producer.split r) m := by
@@ -216,21 +217,21 @@ def widthError : Denial.Writer := {writer(2,6)}
 theorem reports : ∀ k, Denial.Writes (failure k) (Producer.code k) := by
   intro k
   cases k <;> apply Denial.pair <;> intro r m
-  · exact ⟨change r 0 0,rfl,rfl,rfl⟩
-  · exact ⟨change (change r 8 0x200000000) 0 0,rfl,rfl,rfl⟩
+  · exact ⟨change r 0 0,rfl,rfl,rfl,rfl⟩
+  · exact ⟨change (change r 8 0x200000000) 0 0,rfl,rfl,rfl,rfl⟩
   · let x : Word := ((1 : Word) &&& ~~~((0xffff : Word) <<< (32 : Nat))) ||| ((2 : Word) <<< (32 : Nat))
     have eq : x = Producer.code .one r := by unfold x; change _ = (0x200000001 : Word); decide +kernel
-    refine ⟨change (change (change r 8 1) 8 x) 0 0,?_,rfl,rfl⟩
+    refine ⟨change (change (change r 8 1) 8 x) 0 0,?_,rfl,rfl,rfl⟩
     rw [←eq]
     rfl
-  · exact ⟨change r 0 0,rfl,rfl,rfl⟩
-  · exact ⟨change (change r 8 (r 16-r 14)) 0 0,rfl,rfl,rfl⟩
+  · exact ⟨change r 0 0,rfl,rfl,rfl,rfl⟩
+  · exact ⟨change (change r 8 (r 16-r 14)) 0 0,rfl,rfl,rfl,rfl⟩
 #print axioms reports
 
 theorem tooFew : Denial.Writes widthError (fun _ => 0x100000000) := by
   apply Denial.pair
   intro r m
-  exact ⟨change (change r 8 0x100000000) 0 0,rfl,rfl,rfl⟩
+  exact ⟨change (change r 8 0x100000000) 0 0,rfl,rfl,rfl,rfl⟩
 #print axioms tooFew
 
 theorem frameBound (sp : Word) (room : Denial.Space sp) :
@@ -262,7 +263,7 @@ theorem badWidth (caller : Regs) (m stack : Memory) (room : Denial.Space (caller
     firstCall caller = some (r,writes) ∧ Denial.Footprint (caller 31) writes ∧
     entry.enter r m = exit {rec["laser_validate"][0]+8} (Producer.split r) m ∧
     Denial.Reaches boundary widthError r (Producer.split r) (caller 31) frame 0x100000000 := by
-  refine ⟨beginCall caller,frameBound _ room,invalidCut _ _ ?_,Denial.stop bridge tooFew _ _ _ _ rfl rfl rfl (by decide)⟩
+  refine ⟨beginCall caller,frameBound _ room,invalidCut _ _ ?_,Denial.stop bridge tooFew _ _ _ _ rfl rfl rfl rfl (by decide)⟩
   change low (low (caller 1)) < low (caller 2)
   rwa [low_low]
 #print axioms badWidth
@@ -302,14 +303,276 @@ theorem handoff (caller : Regs) (m stack : Memory) (v : Nat → Values)
 """
 
 
-def problem(rec):
+def body(rec,previous):
+    start,words=rec["body"]
+    pc,public=rec["laser_outlined"]
+    validator,check=rec["laser_validate"]
+    peer,loop=previous["packet"]["add_counts"]
+    prefix = f"""
+open Rows
+def image : Image := ⟨{start},{[int(w,16) for w in words]}⟩
+def callerImage : Image := ⟨{pc},{[int(w,16) for w in public]}⟩
+def images : Mapped.Images := ⟨callerImage,⟨{validator},{[int(w,16) for w in check]}⟩,
+    image,⟨{peer},{[int(w,16) for w in loop]}⟩⟩
+""" + updater("peer",previous["packet"])
+    return prefix + """
+theorem cellsOK : Rows.Checked image := by
+  unfold Rows.Checked
+  simp only [Fin.forall_fin_succ,Fin.forall_fin_zero,and_true]
+  repeat' first | constructor | intro r m; rfl
+#print axioms cellsOK
+
+theorem counted : Groups.Checked image := by
+  refine ⟨cellsOK,?_,?_,?_⟩ <;> intro r m <;> rfl
+#print axioms counted
+
+open Choice
+theorem dispatchOK : Choice.Checked image := by
+  constructor
+  · intro r m
+    let std := if (low (r 3) == 0) != false then Groups.jump image 100 r m
+      else if low (r 1) < 8 then Groups.jump image 87 r m else Groups.jump image 30 r m
+    let t := Choice.compare r
+    have edge : dispatch image r m =
+      if low (r 1) < 64 then std else
+        if low (r 5) < low (r 3) then
+          if low (r 5) = low (r 4) then Groups.jump image 7 t m
+          else if low (r 4) < low (r 5) then
+            if 3 < low (t 8) then Groups.jump image 30 t m else Groups.jump image 22 t m
+          else Groups.jump image 30 t m
+        else std := by rfl
+    rw [edge]
+    simp [std,t,decision,ordinary]
+  · intro r m
+    have edge : image.block 7 4 [11] r m =
+        Segment.endAt (image.pc 11) (Choice.done r m)
+          ⟨put m (address r) (low (Choice.sum r m)),
+           [.write (address r) (low (Choice.sum r m)),.read (address r)]⟩ := by rfl
+    rw [edge]
+    unfold effects output Choice.sum
+    simp only [Calls.low_low]
+#print axioms dispatchOK
+
+theorem stackOK : Stack.Checked image callerImage := by
+  constructor
+  · intro q m; rfl
+  · intro i h t m; rcases h with rfl | rfl <;> rfl
+  · intro t m
+    have raw : Stack.visit callerImage 32 2 [15,34] t m =
+      if (low (t 0) == 0) != true then
+        some ⟨t,.atPC (callerImage.pc 15),m,[]⟩
+      else some ⟨change t 8 (Slot.load64 m (t 31+8)),.atPC (callerImage.pc 34),m,[.read (t 31+8)]⟩ := by rfl
+    rw [raw]
+    simp [Stack.resume]
+    split <;> rfl
+#print axioms stackOK
+
+theorem publicOK : Wrapper.Checked callerImage := by
+  constructor <;> intro r m <;> rfl
+#print axioms publicOK
+
+def process : Chain.Program :=
+  ⟨callerImage,image,entry,boundary,failure,widthError,initTail,tail,step_peer⟩
+
+theorem aligned : process = Mapped.program images := by
+  -- The independently quoted cuts must match the image projection.
+  have e : failure = Mapped.reject images.validator := by
+    funext reason
+    cases reason <;> rfl
+  unfold process
+  rw [e]
+  rfl
+#print axioms aligned
+
+theorem active : Chain.Checked process := by
+  exact ⟨publicOK,stackOK,beginCall,rfl,rfl,linked,reports,tooFew,bridge,
+    ⟨counted,dispatchOK,loadBounds,tailStep⟩,lap_peer⟩
+#print axioms active
+
+theorem bound : Mapped.Bound images :=
+  ⟨⟨rfl,rfl,rfl,rfl⟩,rfl,init_peer,aligned ▸ active⟩
+#print axioms bound
+
+theorem whole (r : Regs) (m mem : Memory) (v : Nat → Values)
+    (frame : Wrapper.Room r) (room : Chain.Room r) : Chain.Outcome (Mapped.program images) r m mem v :=
+  Mapped.replay bound r m mem v frame room
+#print axioms whole
+
+theorem frontier (r q : Regs) (m : Memory)
+    (ok : Slot.Transport (Chain.entry (Mapped.program images) r) m q) :
+    (Chain.Narrow r m ↔ Flow.Open image (Stack.pushed q) m) ∧
+    (Chain.Narrow r m → ∀ mem, ¬ Chain.Complete (Mapped.program images) r q m mem) :=
+  Chain.boundary bound.run ok
+#print axioms frontier
+
+-- Reach the first word of the captured vector accumulator. No statement
+-- describes a step of the vector accumulator beyond this cut.
+theorem narrowStart (q : Regs) (m : Memory) (stop : Flow.Open image q m) :
+    let r := Choice.compare q
+    image.block 22 3 [25,104] r m =
+      Groups.jump image 104 (change r 8 (low (r 1))) m := by
+  let r := Choice.compare q
+  let s := change r 8 (low (r 1))
+  have step : image.block 22 3 [25,104] r m =
+      if s 8 < 4 then Groups.jump image 25 s m else Groups.jump image 104 s m := by rfl
+  have big : 64 ≤ (s 8).toNat := stop.1.1
+  have ge : ¬s 8 < 4 := by rw [BitVec.lt_def]; change ¬ _ < 4;omega
+  rw [ite_eq_right ge] at step
+  exact step
+#print axioms narrowStart
+
+theorem groupAgreement (k o : Regs) (m : Memory)
+    (args : Scatter.Arguments k o) (ok : Rights k m) (many : 8 ≤ (low (k 1)).toNat) :
+    ∃ out mid, Groups.Through image k m out mid ∧ Groups.Keep k out ∧
+      Scatter.Agrees (image.pc 91) initTail tail step_peer out o m mid :=
+  Groups.agrees counted loadBounds tailStep lap_peer args ok many
+#print axioms groupAgreement
+""" + update_controls()
+
+
+def update_controls():
+    # Change only the input to the model. Never run modified instructions.
+    return """
+def variant (a : Image) (index replacement : Nat) : Image :=
+  { a with words := a.words.set index replacement }
+
+def branches (a : Image) (n bins lo hi : Word) :=
+  let r : Regs := fun | 1 => n | 3 => bins | 4 => lo | 5 => hi | _ => 0
+  match dispatch a r (fun _ => 0) with
+  | some (.done _ target _) => some target.toNat
+  | _ => none
+
+example : branches image 0 0 0 0 = some (image.pc 100) := by decide +kernel
+example : branches image 7 4 0 0 = some (image.pc 87) := by decide +kernel
+example : branches image 8 4 0 0 = some (image.pc 30) := by decide +kernel
+example : branches image 63 4 0 0 = some (image.pc 30) := by decide +kernel
+example : branches image 64 4 3 3 = some (image.pc 7) := by decide +kernel
+example : branches image 64 4 0 3 = some (image.pc 22) := by decide +kernel
+example : branches image 0xffffffff 5 0 4 = some (image.pc 30) := by decide +kernel
+example : branches (variant image 21 0x54000122) 64 4 0 3 = some (image.pc 30) := by decide +kernel
+
+def inputs : Regs := fun
+  | 1 => 8 | 2 => 200 | 3 => 2 | 8 => 0xabcdef00000001 | 9 => 116 | 10 => 8
+  | _ => 0
+
+def boundaryPC (a : Image) (i n x y : Nat) :=
+  match a.block i n [x,y] inputs (fun _ => 0) with
+  | some (.done _ pc _) => some pc.toNat
+  | _ => none
+
+example : boundaryPC image 33 2 35 100 = some (image.pc 35) := by decide +kernel
+example : boundaryPC (variant image 34 0x54000842) 33 2 35 100 = some (image.pc 100) := by decide +kernel
+example : boundaryPC image 83 4 33 87 = some (image.pc 87) := by decide +kernel
+example : boundaryPC (variant image 85 0xf1000508) 83 4 33 87 = some (image.pc 33) := by decide +kernel
+
+def firstLog (a : Image) :=
+  let mem : Memory := fun i => if i = 100 then 1 else if i = 204 then 0xffffffff else 0
+  match a.block 35 6 [41] inputs mem with
+  | some (.done _ _ log) => log.events
+  | _ => []
+
+example : firstLog image = [.write 204 0,.read 204,.read 100] := by decide +kernel
+example : firstLog (variant image 35 0xb940112b) =
+    [.write 200 1,.read 200,.read 132] := by decide +kernel
+example : firstLog (variant image 37 0x1a9f816b) =
+    [.write 200 1,.read 200,.read 100] := by decide +kernel
+
+def hotValue (a : Image) :=
+  match a.block 7 4 [11] (change inputs 1 0x100000040) (fun _ => 0xfffffff0) with
+  | some (.done _ _ log) => some (log.mem 200)
+  | _ => none
+
+example : hotValue image = some 48 := by decide +kernel
+example : hotValue (variant image 9 0x0b080108) = some 0xffffffe0 := by decide +kernel
+
+def saves : Regs := fun
+  | 31 => 800 | 41 => 0xffff000000010009 | 40 => 0xaaaa000000010008
+  | 6 => 808 | 19 => 1000 | 8 => 0x200000000
+  | _ => 0
+
+def restored (a : Image) := do
+  let start ← Stack.visit a 0 1 [1] saves (fun _ => 0)
+  let finish ← Stack.visit a 100 4 [] start.r start.mem
+  return (finish.r 31,finish.r 41,finish.r 40,finish.log)
+
+example : restored image = some (800,saves 41,saves 40,
+    [.read 792,.read 784,.write 808 0]) := by decide +kernel
+example : (restored (variant image 0 0x6dbf23ea)).map (fun t => t.2.1) =
+    some 0 := by decide +kernel
+example : (restored (variant image 102 0x6cc227e8)).map (fun t => (t.1,t.2.1,t.2.2.1)) =
+    some (816,saves 40,saves 41) := by decide +kernel
+
+def stored (a : Image) :=
+  (Stack.visit a 34 2 [36] saves (fun _ => 0)).map Stack.End.log
+
+example : stored callerImage = some [.write 1000 0x200000000] := by decide +kernel
+example : stored (variant callerImage 35 0xf9000288) = some [.write 0 0x200000000] := by decide +kernel
+example : ¬ Wrapper.Room (change saves 31 80) := by unfold Wrapper.Room; decide +kernel
+example : ¬ Wrapper.Room (change saves 31 104) := by unfold Wrapper.Room; decide +kernel
+example : Wrapper.Room (change saves 31 96) := by unfold Wrapper.Room; decide +kernel
+
+def testLayout (n dest : Word) : Regs := fun
+  | 0 => 640 | 1 => n | 3 => dest | 31 => 800 | _ => 0
+
+-- A packet can abut the output, which can abut the 96-byte frame.
+example : Regions.Layout (testLayout 14 696) := by
+  constructor
+  all_goals try unfold Wrapper.Room
+  all_goals try unfold Regions.Range.away
+  all_goals decide +kernel
+example : ¬ Regions.Layout (testLayout 15 696) := by
+  intro h
+  exact (by unfold Regions.Range.away; decide +kernel : ¬ (Regions.output (testLayout 15 696)).away
+    (Regions.packet (testLayout 15 696))) h.outData
+example : ¬ Regions.Layout (testLayout 14 704) := by
+  intro h
+  exact (by unfold Regions.Range.away; decide +kernel : ¬ (Regions.output (testLayout 14 704)).away
+    (Regions.stack (testLayout 14 704))) h.localOut
+example : ¬ Regions.Layout (testLayout 17 632) := by
+  intro h
+  exact (by unfold Regions.Range.away; decide +kernel : ¬ (Regions.stack (testLayout 17 632)).away
+    (Regions.packet (testLayout 17 632))) h.localData
+
+def savedLink (a : Image) := do
+  let r := change saves 30 0x1234567887654321
+  let start ← Stack.visit a 0 5 [5] r (fun _ => 0)
+  let finish ← Stack.visit a 36 5 [] start.r start.mem
+  return finish.stop
+
+example : savedLink callerImage = some (.back 0x1234567887654321) := by decide +kernel
+example : savedLink (variant callerImage 36 0xa9437bfd) = some (.back 1000) := by decide +kernel
+example : savedLink (variant callerImage 3 0xa9037bfd) = some (.back 0) := by decide +kernel
+
+def headPC (a : Image) :=
+  match a.block 22 3 [25,104] (change inputs 1 64) (fun _ => 0) with
+  | some (.done _ pc _) => some pc.toNat
+  | _ => none
+example : headPC image = some (image.pc 104) := by decide +kernel
+example : headPC (variant image 24 0x54000a03) = some (image.pc 25) := by decide +kernel
+
+-- A concrete counterexample to dropping disjointness. Only the model
+-- runs this case. The saved link at SP-8 is overwritten by the report.
+def resumeAt (dest : Word) := do
+  let r := change (change saves 30 0x1111222233334444) 3 dest
+  let start ← Stack.visit callerImage 0 5 [5] r (fun _ => 0)
+  let t := change start.r 19 dest
+  let put ← Stack.visit callerImage 34 2 [36] t start.mem
+  let last ← Stack.visit callerImage 36 5 [] put.r put.mem
+  return last.stop
+example : resumeAt 696 = some (.back 0x1111222233334444) := by decide +kernel
+example : resumeAt 792 = some (.back 0x200000000) := by decide +kernel
+"""
+
+
+def problem(rec,previous):
     k = rec["laser_validate"][1]
     e = rec["expert"][1]
     arms = (
         ("block",k[81:163],"⟨16,128,[16,17],0xf00ff,[(16,.upper,span 128 128),(17,.lower,span 128 128)]⟩"),
         ("wide",e[61:103],"⟨9,64,[10],0x300ff,[(10,.upper,span 64 4 ||| span 128 64)]⟩"),
         ("single",e[24:50],"⟨9,64,[10],0x1003f,[(10,.upper,span 64 4 ||| span 128 64)]⟩"))
-    src = """import Denial
+    src = """import Mapped
+import Boundary
 open Lanes
 set_option maxRecDepth 14000
 set_option maxHeartbeats 5000000
@@ -322,7 +585,7 @@ def {tag}Ask : Demand := {demand}
 theorem {tag}Pass : accepts {tag}Ask {tag}Code := by decide +kernel
 #print axioms {tag}Pass
 """
-    return src+batch(rec)+transport(rec)+chain(rec)+assembly(rec)+probes(rec)
+    return src+batch(rec)+transport(rec)+chain(rec)+assembly(rec)+probes(rec)+body(rec,previous)
 
 def assembly(rec):
     base=rec["expert"][0]
@@ -393,7 +656,7 @@ def demand (code : Code) (fuel status error : Nat) : Option (Nat × Word × Word
   let m := Slot.put64 (Slot.record (fun _ => 0) 816 1 2) 816 (BitVec.ofNat 64 error)
   match execute code (Slot.nextCall {rec["update"]} {caller+128} {caller+60} {caller+136} m)
     fuel {caller+56} {{r := r}} (none,[]) with
-  | some (.stop pc _,_) => some (pc,0,0)
+  | some (.stop pc _ _ _,_) => some (pc,0,0)
   | some (.call t,_) => some (0,t 4,t 5)
   | none => none
 
@@ -476,8 +739,14 @@ def validate(info,build,prior):
     assert 0<=pos<=pos+size<=build["bytes"] and addr%4==0
     for key in ("update","setup","tail"):
         assert info[key]==prior[key]
-    occupied=[]
-    for name,n in (("laser_validate",184),("expert",105),("laser_outlined",41),("setup",4),("tail",9)):
+    pc,ws=info["body"]
+    assert pc==info["update"] and len(ws)==242
+    assert pc+4*242==info["laser_outlined"][0]
+    assert all(0<=int(w,16)<2**32 for w in ws)
+    assert ws[87:91]==info["setup"][1] and ws[91:100]==info["tail"][1]
+    occupied=[(p,p+4*len(words)) for key in ("packet","packet4")
+              for p,words in prior[key].values()]
+    for name,n in (("laser_validate",184),("expert",105),("laser_outlined",41),("body",242)):
         start,words=info[name]
         if name in build["entry"]:
             assert start==int(build["entry"][name],16)
@@ -505,10 +774,12 @@ def records(root,live):
             saved[letter]=dict(data=info,sha256=digest)
         assert saved[letter]["sha256"]==digest
         previous=prior[letter]['data']
+        if live:
+            assert previous == capture_prior(root.parent/letter)
         check_prior(previous,build)
         assert hashlib.sha256(json.dumps(previous,sort_keys=True).encode()).hexdigest()==prior[letter]['sha256']
         validate(info,build,previous)
-        yield letter,info
+        yield letter,info,previous
     if live:
         dest.write_text(json.dumps(saved,indent=2,sort_keys=True)+"\n")
 
@@ -525,28 +796,54 @@ def check(roots,live):
                 raise
         shared=["Return","Route","Lanes","Vector"]
         local=["Calls","Lap","Frame","Scan","Tail","Envelope","Batch","Remainder",
-               "Search","Short","Producer","Saved","Slot","Denial"]
+               "Search","Short","Producer","Saved","Slot","Denial","Scatter","Join",
+               "Segment","Rows","Groups","Choice","Flow","Stack","Wrapper","Regions","Chain","Boundary","Mapped"]
         for name in shared+local:
             p=HERE.parent if name in shared else HERE
             lean("-R",p,"-o",Path(folder)/(name+".olean"),p/(name+".lean"))
         tmp=Path(folder)/"Checks.lean"
         audit_probe(lean,tmp)
         for root in roots:
-            for layout,record in records(root,live):
-                tmp.write_text(problem(record))
-                audit(lean(tmp),23)
-                print(root.name,layout,record["image"][:12],"23 statements plus controls passed",flush=True)
+            for layout,record,previous in records(root,live):
+                src=problem(record,previous)
+                assert src.count("\nexample :")==74
+                tmp.write_text(src)
+                audit(lean(tmp),38)
+                print(root.name,layout,record["image"][:12],"38 statements and 74 controls passed",flush=True)
+
+
+def calls_reach(pc, words, validator, updater):
+    for i,expected in ((13,validator),(31,updater)):
+        w=words[i]
+        if w >> 26 != 0b100101:
+            return False
+        delta=(w & 0x3ffffff)
+        if delta >= 1 << 25:
+            delta -= 1 << 26
+        if pc+4*(i+delta) != expected:
+            return False
+    return True
 
 
 def probe(work):
     exe=work/"probe"
-    sp.run(["rustc","+1.99.1","--edition=2024","-O","-Clink-arg="+str(work/"calls.a"),
-            HERE/"probe.rs","-o",exe],check=True)
+    rust=["rustc","+1.99.1","--edition=2024","-O","-Ccodegen-units=1",
+          "-Ctarget-cpu=native","-Cpanic=abort"]
+    with TemporaryDirectory() as build:
+        args=[]
+        for name in ("controls","matched"):
+            obj=Path(build)/(name+".o")
+            sp.run([*rust,"--crate-type=lib","--emit=obj",HERE/(name+".rs"),"-o",obj],check=True)
+            args.append("-Clink-arg="+str(obj))
+        sp.run([*rust,*args,"-Clink-arg="+str(work/"outlined.a"),
+                HERE/"probe.rs","-o",exe],check=True)
     recorded=json.loads((work/"results/producer.json").read_text())
     nm=sp.check_output(["nm","-n",exe],text=True)
     addr,size,pos=section(sp.check_output(["otool","-l",exe],text=True),"__text")
     raw=exe.read_bytes()
-    for name,label,off in (("laser_validate","laser_validate",0),("laser_update","setup",0x15c),
+    observed={}
+    for name,label,off in (("laser_outlined","laser_outlined",0),("laser_validate","laser_validate",0),("laser_update","body",0),
+                           ("laser_update","setup",0x15c),
                            ("laser_update","tail",0x16c)):
         start,=re.findall(r"^([0-9a-f]+) T _"+name+"$",nm,re.M)
         pc=int(start,16)+off
@@ -555,7 +852,23 @@ def probe(work):
         assert addr<=pc<=addr+size-len(expected)*4
         actual=struct.unpack_from(f"<{len(expected)}I",raw,pos+pc-addr)
         assert list(map(hex,actual))==expected
+        observed[label]=(pc,actual)
         print(label,len(actual),"identical words",flush=True)
+    pc,words=observed["laser_outlined"]
+    left,right=observed["laser_validate"][0],observed["body"][0]
+    assert calls_reach(pc,words,left,right)
+    forward=[0]*32
+    forward[13],forward[31]=0x94000003,0x94000001
+    assert calls_reach(0x1000,forward,0x1040,0x1080)
+    for i in (13,31):
+        altered=list(words)
+        altered[i]+=1
+        assert not calls_reach(pc,altered,left,right)
+        altered[i]=words[i] ^ 0x80000000
+        assert not calls_reach(pc,altered,left,right)
+    assert not calls_reach(pc,words,left+4,right)
+    assert not calls_reach(pc,words,left,right+4)
+    print("both direct call targets checked, six mismatches refused",flush=True)
     sp.run([exe],check=True)
 
 

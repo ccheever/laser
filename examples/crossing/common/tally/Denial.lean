@@ -10,22 +10,26 @@ def emitted (r : Regs) (m : Memory) (word : Word) : Memory :=
   put64 (put64 m (r 3+0) word) (r 3+0+8) 0
 
 def Writes (f : Writer) (err : Regs → Word) :=
-  ∀ r m, ∃ t, f r m = some ⟨t,r 30,emitted r m (err r),cells (r 3)⟩ ∧ t 0 = 0 ∧ t 31 = r 31
+  ∀ r m, ∃ t, f r m = some ⟨t,r 30,emitted r m (err r),cells (r 3)⟩ ∧ t 0 = 0 ∧ t 31 = r 31 ∧ t 19 = r 19
 
 theorem pair {f err} (run : ∀ r m, ∃ t, f r m =
     some (Output.mk t (r 30) (emitted r m (err r))
-      [r 3+0+8+4,r 3+0+8,r 3+0+4,r 3+0]) ∧ t 0 = 0 ∧ t 31 = r 31) : Writes f err := by
+      [r 3+0+8+4,r 3+0+8,r 3+0+4,r 3+0]) ∧ t 0 = 0 ∧ t 31 = r 31 ∧ t 19 = r 19) : Writes f err := by
   intro r m
   obtain ⟨t,h,ok⟩ := run r m
   refine ⟨t,?_,ok⟩
   rw [h]
   simp [cells]
 
-def Reaches (p : Interface) (f : Writer) (r t : Regs) (sp : Word) (stack : Memory)
-    (word : Word) :=
-  ∃ out, f t stack = some out ∧ out.link = r 30 ∧ out.r 31 = sp ∧ out.writes = cells (sp+16) ∧
+def Delivered (p : Interface) (f : Writer) (r t : Regs) (sp : Word) (stack : Memory)
+    (word : Word) (out : Output) :=
+  f t stack = some out ∧ out.link = r 30 ∧ out.r 31 = sp ∧ out.writes = cells (sp+16) ∧
     load64 out.stack (sp+16) = word ∧
-    p.inspect out.r out.stack = some (Decision.stop p.report word,status sp)
+    p.inspect out.r out.stack = some (Decision.stop p.report word (r 19) sp,status sp) ∧
+    out.stack = put64 (put64 stack (sp+16+0) word) (sp+16+0+8) 0
+
+def Reaches (p : Interface) (f : Writer) (r t : Regs) (sp : Word) (stack : Memory) (word : Word) :=
+  ∃ out, Delivered p f r t sp stack word out
 
 theorem readBack (m : Memory) (sp word : Word) :
     load64 (put64 (put64 m (sp+16+0) word) (sp+16+0+8) 0) (sp+16) = word := by
@@ -39,17 +43,20 @@ theorem readBack (m : Memory) (sp word : Word) :
 
 theorem stop {p : Interface} {f err} (check : Equations p) (writer : Writes f err)
     (r t : Regs) (sp : Word) (stack : Memory)
-    (stable : t 31 = sp) (slot : t 3 = sp+16) (saved : t 30 = r 30) (bad : err t ≠ 0) :
+    (dest : t 19 = r 19) (stable : t 31 = sp) (slot : t 3 = sp+16) (saved : t 30 = r 30) (bad : err t ≠ 0) :
     Reaches p f r t sp stack (err t) := by
   obtain ⟨u,run,ok⟩ := writer t stack
   have stored : load64 (emitted t stack (err t)) (sp+16) = err t := by
     unfold emitted
     rw [slot]
     exact readBack _ _ _
-  have original : u 31 = sp := ok.2.trans stable
-  refine ⟨_,run,saved,original,congrArg cells slot,stored,?_⟩
-  change p.inspect u (emitted t stack (err t)) = _
-  rw [check.reload,original,ok.1,ite_eq_left (show low 0 = 0 from rfl),stored,ite_eq_right bad]
+  have original : u 31 = sp := ok.2.1.trans stable
+  refine ⟨_,run,saved,original,congrArg cells slot,stored,?_,?_⟩
+  · change p.inspect u (emitted t stack (err t)) = _
+    rw [check.reload,original,ok.1,ite_eq_left (show low 0 = 0 from rfl),stored,ite_eq_right bad,ok.2.2,dest]
+  change emitted t stack (err t) = _
+  unfold emitted
+  rw [slot]
 
 theorem nonzero {r m value} (bad : Bad r m value) : value ≠ 0 := by
   obtain ⟨i,lt,_,_,tag⟩ := bad
@@ -64,6 +71,7 @@ theorem rejected {p : Interface} {site r m live t sp kind} {f : Reason → Write
     (miss : Rejected site r m live t kind) (bad : Bad r m (code kind t)) :
     Reaches p (f kind) r t sp stack (code kind t) := by
   exact stop link (writer kind) _ _ _ _
+    (Saved.rejected proof miss (i:=19) (by unfold Saved.Keep;decide))
     ((Saved.rejected proof miss (i:=31) (by unfold Saved.Keep;decide)).trans frame.stack)
     ((Saved.rejected proof miss (i:=3) (by unfold Saved.Keep;decide)).trans frame.slot)
     (Saved.rejected proof miss (i:=30) (by unfold Saved.Keep;decide)) (nonzero bad)

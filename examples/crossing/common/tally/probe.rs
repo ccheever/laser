@@ -1,5 +1,6 @@
 //! @ref LLP 0049.017.014#carrying-a-vector-result
-//! Check the private validation result before allowing an update.
+//! @ref LLP 0049.017.014#grouped-updates
+//! Compare the public entry and the private split against Rust counts.
 #[repr(C)]
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 struct ResultSlot {
@@ -23,9 +24,27 @@ core::arch::global_asm!(
     "_extra_bits:",
     "movk x1, #0x4abc, lsl #48",
     "movk x2, #0xffff, lsl #32",
-    "b _laser_validate"
+    "b _laser_validate",
+    "_extra_public:",
+    "movk x1, #0x7aaa, lsl #32",
+    "movk x2, #0xcccc, lsl #48",
+    "b _laser_outlined",
+    "_extra_update:",
+    "movk x1, #0xfffe, lsl #32",
+    "movk x3, #0x1234, lsl #48",
+    "movk x4, #0x4000, lsl #32",
+    "movk x5, #0x8000, lsl #48",
+    "b _laser_update"
 );
 unsafe extern "C" {
+    fn required_calls(packet: Edit, k: u32, out: *mut u64) -> u32;
+    fn assumed(packet: Edit, k: u32, out: *mut u64) -> u32;
+    fn ordinary(packet: Edit, k: u32, out: *mut u64) -> u32;
+    fn matched(packet: Edit, k: u32, out: *mut u64) -> u32;
+    fn tuned(packet: Edit, k: u32, out: *mut u64) -> u32;
+    fn extra_public(packet: Edit, k: u32, out: *mut u64) -> u32;
+    fn extra_update(keys: Read, bins: Edit, lo: u32, hi: u32, out: *mut u64) -> u32;
+    fn laser_outlined(packet: Edit, k: u32, out: *mut u64) -> u32;
     fn extra_bits(data: Read, k: u32, out: *mut ResultSlot) -> u32;
     fn laser_update(keys: Read, bins: Edit, lo: u32, hi: u32, out: *mut u64) -> u32;
 }
@@ -57,7 +76,7 @@ fn oracle(input: &[u32], k: u32) -> ResultSlot {
     }
 }
 
-fn probe(buf: &mut [u32], offset: usize, k: u32, stats: &mut [usize; 2]) {
+fn probe(buf: &mut [u32], offset: usize, k: u32, stats: &mut [usize; 7]) {
     let n = buf.len() - offset - 1;
     let mut expected = buf.to_vec();
     let words = &mut buf[offset..offset + n];
@@ -77,8 +96,16 @@ fn probe(buf: &mut [u32], offset: usize, k: u32, stats: &mut [usize; 2]) {
     assert_eq!(buf, expected);
     stats[0] += 1;
     if out.error != 0 {
+        public(buf, offset, n, k, want.error, &expected);
         return;
     }
+    stats[match (k, want.hi - want.lo) {
+        (0, _) if n == 0 => 6,
+        (0..=7, _) => 2,
+        (64.., 0) => 4,
+        (64.., 1..=3) => 5,
+        _ => 3,
+    }] += 1;
     let (keys, bins) = buf[offset..offset + n].split_at_mut(k as usize);
     // Vary the suffix between validation and use. Reuse the same extrema,
     // recompute each bin independently and force unsigned wraparound.
@@ -87,6 +114,28 @@ fn probe(buf: &mut [u32], offset: usize, k: u32, stats: &mut [usize; 2]) {
         let hits = keys.iter().filter(|&&x| x as usize == j).count();
         expected[offset + k as usize + j] = bin.wrapping_add(hits as u32);
     }
+    let mut original = expected.clone();
+    original[offset + k as usize..offset + n].copy_from_slice(bins);
+    let mut extra = original.clone();
+    public(&mut original, offset, n, k, 0, &expected);
+    let (prefix, suffix) = extra[offset..offset + n].split_at_mut(k as usize);
+    let mut result = u64::MAX;
+    // Same split contents in a second live packet, with nonzero
+    // upper argument bits. All indices were validated on these keys.
+    let copied = Edit {
+        p: suffix.as_mut_ptr(),
+        n: suffix.len() as u32,
+    };
+    let input = Read {
+        p: prefix.as_ptr(),
+        n: k,
+    };
+    assert_eq!(
+        unsafe { extra_update(input, copied, out.lo, out.hi, &mut result) },
+        0
+    );
+    assert_eq!(result, 0);
+    assert_eq!(extra, expected);
     let left = Read {
         p: keys.as_ptr(),
         n: k,
@@ -106,8 +155,41 @@ fn probe(buf: &mut [u32], offset: usize, k: u32, stats: &mut [usize; 2]) {
     stats[1] += 1;
 }
 
+fn public(buf: &mut [u32], offset: usize, n: usize, k: u32, error: u64, expected: &[u32]) {
+    type Entry = unsafe extern "C" fn(Edit, u32, *mut u64) -> u32;
+    let entries: [(&str, Entry); 6] = [
+        ("ordinary", ordinary),
+        ("matched", matched),
+        ("assumed", assumed),
+        ("tuned", tuned),
+        ("required_calls", required_calls),
+        ("K upper bits", extra_public),
+    ];
+    for (name, run) in entries {
+        let mut other = buf.to_vec();
+        let mut result = u64::MAX;
+        let packet = Edit {
+            p: other[offset..offset + n].as_mut_ptr(),
+            n: n as u32,
+        };
+        // Same input, split and disjoint result contract as K below.
+        assert_eq!(unsafe { run(packet, k, &mut result) }, 0);
+        assert_eq!(result, error, "{name} k={k}, n={n}");
+        assert_eq!(other, expected, "{name} k={k}, n={n}");
+    }
+    let mut result = u64::MAX;
+    let packet = Edit {
+        p: buf[offset..offset + n].as_mut_ptr(),
+        n: n as u32,
+    };
+    // A live writable packet with separate initialized result storage.
+    assert_eq!(unsafe { laser_outlined(packet, k, &mut result) }, 0);
+    assert_eq!(result, error, "k={k}, n={n}");
+    assert_eq!(buf, expected, "k={k}, n={n}");
+}
+
 fn main() {
-    let mut stats = [0usize; 2];
+    let mut stats = [0usize; 7];
     for k in (0..=385usize).chain([511, 512, 513, 1023, 1024, 1025, 4096]) {
         for bins in [0, 1, 2, 3, 4, 5, 19] {
             let offset = 1 + (k + bins) % 4;
@@ -149,6 +231,66 @@ fn main() {
             probe(&mut buf, 1, k as u32, &mut stats);
         }
     }
+    // Reuse the same bin across every group boundary and into the
+    // residual, while keeping max-min high enough for the grouped path.
+    for k in [9, 15, 16, 17, 63, 64, 65, 127, 128, 129, 257, 4097] {
+        let mut buf = vec![2u32; k + 9 + 2];
+        buf[1] = 8;
+        probe(&mut buf, 1, k as u32, &mut stats);
+    }
+    // Interior key extrema with spare bins on both sides and an
+    // earlier error whose value exceeds the later error.
+    for k in [64, 65, 127, 128, 129, 255, 256, 257, 4096] {
+        for span in 0..=4 {
+            let mut buf = vec![7u32; k + 19 + 2];
+            buf[1 + k / 2] += span;
+            probe(&mut buf, 1, k as u32, &mut stats);
+            buf[1 + k / 2] = u32::MAX;
+            buf[k] = 19;
+            probe(&mut buf, 1, k as u32, &mut stats);
+        }
+    }
+    // Byte-table widths and chunk boundaries in tuned Rust. Interior
+    // extrema straddle the low-byte wrap for the wider spans.
+    for k in [239, 240, 241, 257, 479, 480, 481, 4096] {
+        for span in [1usize, 3, 8, 9, 10, 11, 12, 13, 14, 15] {
+            let n = if k == 4096 { 1024 } else { 300 };
+            let mut buf = vec![0xfeedfaceu32; k + n + 2];
+            for i in 0..k {
+                buf[i + 1] = (250 + (i % (span + 1))) as u32;
+            }
+            probe(&mut buf, 1, k as u32, &mut stats);
+        }
+    }
+    type Entry = unsafe extern "C" fn(Edit, u32, *mut u64) -> u32;
+    for run in [
+        laser_outlined as Entry,
+        extra_public,
+        ordinary,
+        matched,
+        assumed,
+        tuned,
+        required_calls,
+    ] {
+        for k in [0, 1] {
+            let mut out = u64::MAX;
+            // Zero length permits a null packet. No cell can be read.
+            let empty = Edit {
+                p: std::ptr::null_mut(),
+                n: 0,
+            };
+            assert_eq!(unsafe { run(empty, k, &mut out) }, 0);
+            assert_eq!(out, (k as u64) << 32);
+        }
+    }
+    println!("K and five Rust entries match the oracle, plus null empty inputs at cuts 0 and 1");
+    assert_eq!(stats, [540174, 14300, 288, 3426, 3628, 6952, 6]);
+    assert_eq!(stats[1], stats[2..].iter().sum());
+    assert!(stats[2..].iter().all(|&c| c > 0));
+    println!(
+        "{} public comparisons, successful inputs by expected path: {} empty, {} short, {} grouped, {} uniform, {} narrow",
+        stats[0], stats[6], stats[2], stats[3], stats[4], stats[5]
+    );
     println!(
         "{} validation records, {} successful split updates",
         stats[0], stats[1]

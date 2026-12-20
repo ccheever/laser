@@ -155,8 +155,8 @@ from the Rust test of an actual archive.
 Run from this directory with Python 3 and Lean 4.36.0. The first
 command uses the committed captures for both builds and both layouts.
 On Darwin Arm64, run the next two after `bind.py "$run"` in each
-build above. The last command uses Rust 1.99.1 and the same
-`calls.a`, in a fresh executable.
+build above. The last command uses Rust 1.99.1 and the renamed
+`outlined.a` from that build in a fresh executable.
 
 ```sh
 python3 -B producer.py
@@ -198,17 +198,16 @@ python3 -B producer.py --probe "$run"
   computation. It checks for unchanged input and canaries on return,
   changes bins before update on successful validation and checks
   all output. It varies the upper argument bits. It compares all
-  validator words and the updater setup and tail to the benchmark
+  validator, caller and updater words to the benchmark
   captures before execution. See the [primary](results/probe.txt)
   and [sensitivity](sensitivity/probe.txt) counts.
 
-These are constructed executions between named cuts. The caller
-starts after the prologue at offset 20. Coverage stops at the
-call to the updater or the report branch destination. Reaching
-the later tail through grouped updates remains open. Assumptions
+At this stage of the proof, the caller starts after the prologue
+at offset 20. Coverage stops at the call to the updater or the report
+branch destination. The next two sections extend these cuts. Assumptions
 include nonoverlapping live packet and stack, initialized storage,
 the entry convention and the extraction and instruction model described above.
-No proof here certifies the public return or enables machine selection.
+This first stage ends before the public return.
 
 ## Comparing the updates
 
@@ -237,7 +236,56 @@ permits reordering a segment's destinations with multiplicity.
   `reorderedOutput` allows a prefix schedule with the same multiset
   of destinations. `anyO2Trace` and `anyKTrace` establish the
   pointwise result for each completed trace in the respective models.
-* The grouped K prefix remains an obligation. No theorem asserts
-  that the K dispatcher chose this path. The reordering rule compares
+* This comparison assumes the grouped K prefix and leaves the
+  dispatcher to the next stage. The reordering rule compares
   final memory only. Intermediate observations, access permissions,
   execution cost and the public return are separate questions.
+
+## Grouped updates
+
+Run the three `producer.py` commands above for this stage too.
+[Research and scope](../../../../llp/0049.017.014-machine-control-across-languages.research.md#grouped-updates).
+Each image has 38 axiom-audited statements and 74 examples.
+A live replay re-extracts both archives' contributions from the final
+executable and checks the original image digest. Saved evidence
+retains the extraction assumption.
+
+* [Mapped](Mapped.lean) constructs the validation, caller, updater
+  and peer cuts from four lists of words. `aligned` checks that
+  the quoted steps used by the client equal this construction.
+  `bound` includes the lengths, call target, O2 initialization and
+  the step rules. `whole` runs the [chain](Chain.lean) on those cuts.
+* [Segment](Segment.lean) sequences transactions in the same memory.
+  [Rows](Rows.lean) binds eight indexed instances to six instructions
+  each, with negative and positive displacements. [Groups](Groups.lean)
+  proves entry, guard, back edge and exit to scalar setup for every
+  allowed length. [Choice](Choice.lean) covers dispatch and combines
+  identical destinations into a single addition. [Flow](Flow.lean)
+  connects each covered path to a real return sequence.
+* [Boundary](Boundary.lean) proves an exact exception on a validated
+  packet. For at least 64 keys and max minus min in 1 through 3 the
+  main proof reaches updater word 22. `frontier` excludes completion
+  via another path. `narrowStart` follows words 22–24 to the start
+  of word 104. The vector accumulator itself remains open.
+  [Stack](Stack.lean) and [Wrapper](Wrapper.lean)
+  account for the private spill, status slot and public frame.
+  [Regions](Regions.lean) joins the packet and stack at the report
+  cut. Given `Layout`, the store and restoring loads use one memory.
+  Earlier cuts have separate views. These are existence proofs with
+  observed register projections and explicit interpreter policies.
+* The [native test](probe.rs) links the outlined entry and five Rust
+  variants, including separate calls and validated unchecked indexing.
+  On rejection it requires the exact error and unchanged packet. On success the bin oracle counts all
+  keys for each bin and adds modulo 2^32. Counts by path classify
+  inputs by the specification. They are not hardware observations.
+  The 41 caller words, 184 validator words and all 242 updater words
+  must match both layouts. Both caller BL targets must also resolve
+  to the expected addresses. The accumulator from word 104 onward
+  has native output tests only.
+
+Assume live, initialized, aligned storage and the specified ABI.
+The decoder models the D projection only where the updater saves or
+restores it. It cannot carry arbitrary live Q registers through a
+D load. The O2 result covers the scalar updater from zero. No public
+O2 agreement, arbitrary ISA refinement, production selection or
+timing result follows.
