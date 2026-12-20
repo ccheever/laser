@@ -146,10 +146,10 @@ fn timed(calibration: bool, name: &str, width: usize) -> Vec<(&'static str, Meth
     let mut arms = methods(false, name);
     if !calibration {
         let choice = std::env::var(format!("REPEAT_{name}_{width}")).expect("missing calibration");
-        assert!(matches!(
-            choice.as_str(),
-            "safe" | "tuned" | "vector" | "other"
-        ));
+        assert!(
+            matches!(choice.as_str(), "safe" | "tuned" | "vector" | "other")
+                || (cfg!(any(broadcast_trial, tree_trial)) && choice == "matched")
+        );
         let selected = arms.iter().find(|(s, _)| *s == choice).unwrap().1;
         let last = arms.last_mut().unwrap();
         assert_eq!(last.0, "repeat");

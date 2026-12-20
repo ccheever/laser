@@ -147,6 +147,15 @@ impl Iteration {
                 // @ref LLP 0049.017.012.002#independent-edits-under-a-single-loan
                 let (base, values) = if rhs.starts_with('w') {
                     (Some(word(rhs)?), vec![0; regs.len()])
+                } else if rhs.starts_with('v') {
+                    if !cursor {
+                        return Err("keep lane sources require a cursor group".into());
+                    }
+                    // @ref LLP 0049.017.013.014#repeated-words
+                    // Like a W source this must resolve to a carried slot
+                    // when the primary local order is known.
+                    let (v, j) = super::quad::element(rhs)?;
+                    (Some(super::quad::lanes(v).start + j), vec![0; regs.len()])
                 } else {
                     let (relative, values) = offsets(rhs, regs.len())?;
                     (relative.then_some(index), values)

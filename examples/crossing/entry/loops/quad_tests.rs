@@ -33,6 +33,7 @@ fn vector_slots_and_helper_aliases() {
             ("v2=4", "v2=4 w3=0", "overlaps"),
             ("0,1,2,3", "0,1,2", "number of keep"),
             ("v2=4", "v2=4294967296", "keep offset"),
+            ("v2=4", "v2=v0.s[2]", "require a cursor group"),
             ("v0.s[0]", "v0.s[4]", "expected lane"),
             ("v1.s[2]", "v1.h[2]", "expected vN"),
             ("mask.4s,item", "mask.4s,mask", "before definition"),

@@ -7,6 +7,20 @@ unsafe extern "C" {
     fn tuned_flowline(a: View, b: View, s: u32, o: *mut u32) -> u32;
     fn vector_flowline(a: View, b: View, s: u32, o: *mut u32) -> u32;
     fn other_flowline(a: View, b: View, s: u32, o: *mut u32) -> u32;
+    #[cfg(broadcast_trial)]
+    fn laser_k_groups__prior_flowline(a: View, b: View, s: u32, o: *mut u32) -> u32;
+    #[cfg(broadcast_trial)]
+    fn laser_k_groups__bridge_flowline(a: View, b: View, s: u32, o: *mut u32) -> u32;
+    #[cfg(broadcast_trial)]
+    fn laser_k_groups__wide_flowline(a: View, b: View, s: u32, o: *mut u32) -> u32;
+    #[cfg(broadcast_trial)]
+    fn laser_k_groups__tree_flowline(a: View, b: View, s: u32, o: *mut u32) -> u32;
+    #[cfg(broadcast_trial)]
+    fn laser_k_groups__parallel_flowline(a: View, b: View, s: u32, o: *mut u32) -> u32;
+    #[cfg(any(broadcast_trial, tree_trial))]
+    fn matched_flowline(a: View, b: View, s: u32, o: *mut u32) -> u32;
+    #[cfg(broadcast_trial)]
+    fn scalar_flowline(a: View, b: View, s: u32, o: *mut u32) -> u32;
     fn expert_flowline(a: View, b: View, s: u32, o: *mut u32) -> u32;
 }
 
@@ -20,7 +34,22 @@ fn methods(_: bool, _: &str) -> Vec<(&'static str, Method)> {
         ("vector", Pair(vector_flowline)),
         ("other", Pair(other_flowline)),
         ("expert", Pair(expert_flowline)),
+        #[cfg(not(any(broadcast_trial, tree_trial)))]
         ("encore", Pair(expert_flowline)),
+        #[cfg(broadcast_trial)]
+        ("prior", Pair(laser_k_groups__prior_flowline)),
+        #[cfg(broadcast_trial)]
+        ("bridge", Pair(laser_k_groups__bridge_flowline)),
+        #[cfg(broadcast_trial)]
+        ("scalar", Pair(scalar_flowline)),
+        #[cfg(broadcast_trial)]
+        ("wide", Pair(laser_k_groups__wide_flowline)),
+        #[cfg(any(broadcast_trial, tree_trial))]
+        ("matched", Pair(matched_flowline)),
+        #[cfg(broadcast_trial)]
+        ("tree", Pair(laser_k_groups__tree_flowline)),
+        #[cfg(broadcast_trial)]
+        ("parallel", Pair(laser_k_groups__parallel_flowline)),
         ("repeat", Pair(safe_flowline)),
     ]
 }

@@ -22,8 +22,7 @@ costs.series["layout-times.csv"] = cases
 src = here/"flowline.lsrk"
 
 
-def select(image=None, refuse=None):
-    code = here/"flowline.lsrm"
+def select(image=None, refuse=None, code=here/"flowline.lsrm", prefix="flow_", dest_name="selected"):
     text = code.read_text()
     labels, ops = {}, []
     for line in expand(text.split("\tentry:\n")[1]).splitlines():
@@ -35,20 +34,16 @@ def select(image=None, refuse=None):
     widths = [int(w) if w!="cases" else w for _,w in groups]
     calls = {i: labels[op[3:]] for i,op in enumerate(ops) if op.startswith("bl ")}
     ret = [i for i,op in enumerate(ops) if op=="ret"]
-    dest = t.out/((image.name if image else "")+"selected")
-    row = t.build("flowline","flowline","flow_",calls,ret,src,code,dest,image,refuse,True,widths)
+    dest = t.out/((image.name if image else "")+dest_name)
+    row = t.build("flowline","flowline",prefix,calls,ret,src,code,dest,image,refuse,True,widths)
     if not refuse:
         t.require(len(row["words"])==len(ops) and row["alignment"]==64, "size or alignment")
         t.require([labels[k] for k,_ in groups]==[p["pc"] for p in row["group_points"]],"groups")
     return row
 
 
-def compare(image, selected, last):
-    row = select(image)
-    t.require(row["words"]==selected["words"], "changed selection")
-    assembly(image,"flowline",row["words"])
-    addresses = {"selected":int(row["linked"]["address"],16)}
-    for arm in ["safe","tuned","vector","other","expert","copy"]:
+def controls(image, addresses, arms):
+    for arm in arms:
         fn = arm+"_flowline"
         body = listing(image,fn)
         label = re.search(r"^([0-9a-f]+) <_"+fn+r">:",body,re.M)
@@ -59,6 +54,14 @@ def compare(image, selected, last):
         t.require(text,fn)
         print(fn,label[1],len(text),"panic" in body,flush=True)
         addresses[arm] = int(label[1],16)
+
+
+def compare(image, selected, last):
+    row = select(image)
+    t.require(row["words"]==selected["words"], "changed selection")
+    assembly(image,"flowline",row["words"])
+    addresses = {"selected":int(row["linked"]["address"],16)}
+    controls(image,addresses,["safe","tuned","vector","other","expert","copy"])
     t.require(len(set(addresses.values()))==len(addresses),"merged symbols")
     for key,pc in addresses.items():
         t.require(last.get(key)!=pc,"unmoved "+key)

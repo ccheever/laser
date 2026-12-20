@@ -1111,3 +1111,6 @@ mod window_tests;
 
 #[path = "intervals/tests.rs"]
 mod interval_tests;
+
+#[path = "broadcast/tests.rs"]
+mod broadcast_tests;

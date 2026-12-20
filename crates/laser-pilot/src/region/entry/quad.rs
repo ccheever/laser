@@ -162,6 +162,18 @@ pub(super) fn parse(row: &str) -> Result<Option<Instruction>> {
                 vbit(d),
             )
         }
+        // @ref LLP 0049.017.013.014#word-sources — one logical word,
+        // one physical vector read. Source and destination may alias.
+        ("dup", [dst, src]) if src.starts_with('v') => {
+            let d = arranged(dst, ".4s")?;
+            let (a, j) = element(src)?;
+            (
+                0x4e040400 | fields(d, a) | (j as u32) << 19,
+                format!("broadcast {d} {}", lanes(a).start + j),
+                vbit(a),
+                vbit(d),
+            )
+        }
         ("dup", [dst, src]) => {
             let d = arranged(dst, ".4s")?;
             let a = gp(src, Width::W)?;
@@ -264,6 +276,10 @@ fn four_word_encodings_match_llvm_mc() {
         ("movi v31.4s,#255", 0x4f0707ff),
         ("mov v2.s[3],w7", 0x4e1c1ce2),
         ("dup v3.4s,w7", 0x4e040ce3),
+        ("dup v3.4s,v7.s[0]", 0x4e0404e3),
+        ("dup v5.4s,v20.s[1]", 0x4e0c0685),
+        ("dup v21.4s,v21.s[2]", 0x4e1406b5),
+        ("dup v31.4s,v31.s[3]", 0x4e1c07ff),
         ("umov w6,v3.s[2]", 0x0e143c66),
         ("addv s6,v29.4s", 0x4eb1bba6),
         ("cmeq v3.4s,v4.4s,#0", 0x4ea09883),
@@ -275,5 +291,45 @@ fn four_word_encodings_match_llvm_mc() {
         ("sub v3.4s,v5.4s,v7.4s", 0x6ea784a3),
     ] {
         assert_eq!(parse(source).unwrap().unwrap().word, word, "{source}");
+    }
+}
+
+#[test]
+fn lane_broadcast_reads_one_slot_and_clobbers_one_vector() {
+    for a in 0usize..32 {
+        for d in 0usize..32 {
+            for j in 0..4 {
+                let source = format!("dup v{d}.4s,v{a}.s[{j}]");
+                let parsed = parse(&source);
+                if (8..16).contains(&a) || (8..16).contains(&d) {
+                    assert!(parsed.is_err(), "{source}");
+                    continue;
+                }
+                let op = parsed.unwrap().unwrap();
+                assert_eq!(
+                    op.word,
+                    (0x4e040400 | j << 19 | a << 5 | d) as u32,
+                    "{source}"
+                );
+                assert_eq!(op.reads, 1 << (32 + a));
+                assert_eq!(op.writes, 1 << (32 + d));
+                assert_eq!(
+                    op.operands,
+                    format!(".quad (.broadcast {d} {})", 128 + 4 * a + j)
+                );
+            }
+        }
+    }
+    for bad in [
+        "v8.4s,v1.s[0]",
+        "v0.4s,v15.s[0]",
+        "v0.4s,v32.s[0]",
+        "v0.4s,v0.s[4]",
+        "v0.2s,v0.s[0]",
+        "v0.4s,v0.s[01]",
+        "v0.4s,v0.4s",
+        "v0.4s,x4",
+    ] {
+        assert!(parse(&format!("dup {bad}")).is_err(), "{bad}");
     }
 }

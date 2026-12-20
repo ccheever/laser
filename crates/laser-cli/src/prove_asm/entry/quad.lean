@@ -53,6 +53,10 @@ def decode (w : Nat) : Option Quad := do
     if w = 0x4e040c00 + pair then return .broadcast d a
     if w = 0x4e041c00 + 524288*j + pair then return .insert d j a
   guard (allowed a)
+  -- @ref LLP 0049.017.013.014#word-sources
+  -- The single old lane is a word slot, distinct from all W registers.
+  -- Both engines read that slot before replacing the four destinations.
+  if w = 0x4e040400 + 524288*j + pair then return .broadcast d (slot a+j)
   if w = 0x4eb1b800 + pair then return .sum d a
   if w = 0x4ea09800 + pair then return .zero d a
   guard (allowed b)
