@@ -1,0 +1,13 @@
+@export_abi
+pub fn twist(edit first:Slice[u32],edit second:Slice[u32],seed:u32)->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if first.len>second.len: return seed
+	var sum=seed
+	for i in 0..<first.len:
+		let a=first[i]
+		let b=second[i]
+		first[i]=a+%b
+		second[i]=a-%b
+		sum=sum+%a
+	return sum

@@ -29,8 +29,13 @@ def Graph.invoke (g : Graph) (f : File) (to : Nat) : Local.Check File := do
   let regs := f.regs.filter (fun p => !sub.abi.writes.contains p.1)
   return {f with regs := assignReg regs sub.abi.output (.data v)}
 
+def File.window (f : File) (known : Option Nat) : Window :=
+  match known with
+  | none => f.cells
+  | some n => fun b i => Counts.reduce n (f.cells b i)
+
 -- @ref LLP 0049.017.013.007#one-rule-for-a-transition
-def Graph.send (g : Graph) (f : File) (c : Cut) (width : Nat) : Local.Check Flow := do
+def Graph.send (g : Graph) (f : File) (c : Cut) (width : Nat) (known : Option Nat) : Local.Check Flow := do
   let r := f.regs
   let k := if f.active then width else 0
   for (reg,val) in g.live do
@@ -40,12 +45,12 @@ def Graph.send (g : Graph) (f : File) (c : Cut) (width : Nat) : Local.Check Flow
     | _ => failure
   let count ← datum r c.remaining
   let want := if k == 0 then E.arg 1 else E.calc .minus (.arg 1) (.lit k)
-  guard (count == want)
+  guard (Counts.fold known count == Counts.fold known want)
   let args ← (c.physical.mapM (datum r) : Option (List E))
-  return .stop (.send c.pc k f.cells args)
+  return .stop (.send c.pc k (f.window known) (args.map (Counts.fold known)))
 
 -- @ref LLP 0049.017.013.009#one-final-transition
-def Graph.finish (g : Graph) (f : File) (pc width : Nat) (miss : Bool) : Local.Check Flow := do
+def Graph.finish (g : Graph) (f : File) (pc width : Nat) (miss : Bool) (known : Option Nat) : Local.Check Flow := do
   guard (!miss || (!f.active && f.stores.isEmpty && width == 0))
   let .plain (.arm (.basic (.mem false d a 0))) ← g.fetch pc | failure
   let .out ← f.regs.lookup a | failure
@@ -53,26 +58,26 @@ def Graph.finish (g : Graph) (f : File) (pc width : Nat) (miss : Bool) : Local.C
   if !g.leaves.isEmpty then
     let .plain .pop ← g.fetch (pc+2) | failure
   let .plain (.arm (.basic .ret)) ← g.fetch (pc+2+g.start/2) | failure
-  return .stop (.finish (if f.active then width else 0) f.cells (← datum f.regs d))
+  return .stop (.finish (if f.active then width else 0) (f.window known) (Counts.fold known (← datum f.regs d)))
 
 -- @ref LLP 0049.017.013.009#comparison-lifetime
 def Item.keeps : Item → Bool
   | .plain op => op.keeps
   | .access .. | .ext .. | .bif .. => true
 
-def Graph.path (g : Graph) (width : Nat) (miss : Bool) :
+def Graph.path (g : Graph) (width : Nat) (miss : Bool) (known : Option Nat) :
     Nat → Nat → File → Option Snapshot → Bool → Local.Check Flow
   | 0, _, _, _, _ => failure
   | fuel+1, pc, f, flag, first => do
     if let some p := g.points.find? (fun p => p.cut.pc == pc) then
       if miss then
         guard (p.width == 0)
-        return ← g.finish f pc width miss
-      if !first then return ← g.send f p.cut width
-      if p.width == 0 then return ← g.finish f pc width miss
+        return ← g.finish f pc width miss known
+      if !first then return ← g.send f p.cut width known
+      if p.width == 0 then return ← g.finish f pc width miss known
     if let some (.plain (.arm (.basic (.mem false _ a 0)))) := g.code pc then
-      if let some .out := f.regs.lookup a then return ← g.finish f pc width miss
-    let go := g.path width miss fuel
+      if let some .out := f.regs.lookup a then return ← g.finish f pc width miss known
+    let go := g.path width miss known fuel
     let item ← g.fetch pc
     if let .plain op := item then
       if let some p := op.predicate then
@@ -102,7 +107,7 @@ def Graph.path (g : Graph) (width : Nat) (miss : Bool) :
       let n ← go (pc+1) f held false
       return if zero then .branch x 1 y n else .branch x 1 n y
     | _ =>
-      let some next := f.issue width g.writes item | do
+      let some next := f.issue width known g.writes item | do
         if miss then dbg_trace "illegal operation on short-view exit at pc {pc} (no view access)"
         failure
       let rest ← go (pc+1) next held false
@@ -114,14 +119,22 @@ def Graph.explore (g : Graph) (env : Env) : Local.Check Network := do
   let (miss,hit) := if lo then (dst,g.start+2) else (g.start+2,dst)
   let s : File := {regs := env}
   -- Leave room to meet the next point after 256 distinct words.
-  let .stop (.finish 0 _ bad) ← g.path 0 true 257 miss s none false | failure
-  let init ← g.path 0 false 257 hit s none false
+  let .stop (.finish 0 _ bad) ← g.path 0 true none 257 miss s none false | failure
+  let init ← g.path 0 false none 257 hit s none false
   let nodes ← g.points.zipIdx.mapM fun (p,j) => do
     let c := p.cut
     let regs := c.remaining :: c.physical
     guard ((regs ++ g.live.map Prod.fst).Nodup && regs.all Quad.valid)
     let state : File := { regs := (regs.zipIdx.map fun (r,k) => (r,.data (.arg (1+k)))) ++ g.live }
-    let flow ← g.path p.width false 257 c.pc state none true
+    -- @ref LLP 0049.017.013.011#implementation
+    -- Keep one stateful ledger while replaying every size. No
+    -- specialization is visible to the next group or its callees.
+    let flow ← if p.byCount then do
+        let replay := fun n => g.path n false (some n) 257 c.pc state none true
+        let first ← replay p.lo
+        let more ← (List.range (p.hi-p.lo-1)).mapM fun i => replay (p.lo+1+i)
+        pure (Counts.join p.lo first more)
+      else g.path p.width false none 257 c.pc state none true
     return Node.mk c.pc p.lo p.hi (g.points.length-(j+1)) (boundary c) flow
   return ⟨bad,init,nodes⟩
 
@@ -142,8 +155,7 @@ def assemble (params : List Param) (code : List Item) (procs : List Convention)
   let stop := (procs.head?.map Convention.pc).getD code.length
   guard ((procs.map Convention.id).Nodup)
   for p in points do
-    guard (first+1 < p.cut.pc && p.cut.pc < stop && p.width ≤ 16 &&
-      p.lo < p.hi && p.hi ≤ 2^32 && (p.width != 0 || p.hi == 1))
+    guard (first+1 < p.cut.pc && p.cut.pc < stop && p.valid)
     guard (p.cut.carried.map Prod.fst == cut.carried.map Prod.fst)
   guard ((code.drop stop).all fun v => match v with | .plain _ => true | _ => false)
   let env := start false 0 params

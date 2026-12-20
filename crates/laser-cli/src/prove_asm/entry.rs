@@ -326,6 +326,7 @@ pub(super) fn build(
             include_str!("entry/fork.lean"),
             include_str!("entry/network.lean"),
             include_str!("entry/access.lean"),
+            include_str!("entry/counts.lean"),
             include_str!("entry/cursors.lean"),
             include_str!("entry/groupbudget.lean"),
             include_str!("entry/groupwalk.lean")
@@ -398,12 +399,17 @@ pub(super) fn build(
             16
         };
         let cursor = if let Some(widths) = &group {
+            use local::GroupWidth;
             let points = entry
                 .iterations
                 .iter()
                 .zip(widths)
                 .map(|(c, k)| {
                     let (lo, hi) = c.interval.unwrap_or((0, u32::MAX));
+                    let k = match k {
+                        GroupWidth::Fixed(n) => n.to_string(),
+                        GroupWidth::Cases => r#""cases""#.into(),
+                    };
                     format!(
                         r#"{{"pc":{},"width":{k},"lo":{lo},"hi_exclusive":{},"remaining":{}}}"#,
                         c.pc,
@@ -412,7 +418,7 @@ pub(super) fn build(
                     )
                 })
                 .collect::<Vec<_>>();
-            if let [first, last] = widths.as_slice() {
+            if let [GroupWidth::Fixed(first), GroupWidth::Fixed(last)] = widths.as_slice() {
                 stats = format!(r#""group_pairs":{first},"tail_pairs":{last},"#);
             }
             stats.push_str(&format!(r#""group_points":[{}],"#, points.join(",")));

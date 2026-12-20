@@ -18,9 +18,9 @@ cases.extend(("half",n) for n in range(1,22))
 costs.series["frame-times.csv"] = cases
 
 
-def trace(ops, labels, heads):
-    # Source-side count for these two programs. Visit every declared
-    # body once. Each path pays for its own suffix and every BL.
+def trace(ops, labels, heads, weights=None):
+    # Count each declared body once per checked size, charging
+    # both arms, shared suffixes on each path and every BL.
     coverage, reached, peak, count = set(), set(), 0, 0
     for start in [0,*heads]:
         pending, words = [(start,False)], set()
@@ -29,7 +29,7 @@ def trace(ops, labels, heads):
             op = ops[pc]
             words.add(pc)
             coverage.add(pc)
-            count += 1
+            count += (weights or {}).get(start, 1)
             t.require(count <= 1024, (start,pc))
             def add(dst, bad=False):
                 if dst in heads and not (miss or bad):
@@ -68,7 +68,9 @@ def select(key,image,name,widths,prefix,src,code):
     returns = [i for i,op in enumerate(ops) if op=="ret"]
     calls = {i: labels[op[3:]] for i,op in enumerate(ops) if op.startswith("bl ")}
     heads = [labels[h] for h in re.findall(r"^\tgroup (\w+) ",text,re.M)]
-    spent, peak = trace(ops,labels,heads)
+    extents = re.findall(r"^\tgroup (\w+) cases remaining w\d+ in (\d+)\.\.<(\d+) ",text,re.M)
+    weights = {labels[h]: int(hi)-int(lo) for h,lo,hi in extents}
+    spent, peak = trace(ops,labels,heads,weights)
     print(f"{key} visits {spent} peak {peak}",flush=True)
     if key == "supply":
         t.require((len(ops),spent,len(calls)) == (998,1024,12), key)

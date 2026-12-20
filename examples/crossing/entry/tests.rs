@@ -1105,3 +1105,6 @@ mod return_tests;
 
 #[path = "effects/tests.rs"]
 mod effect_tests;
+
+#[path = "windows/tests.rs"]
+mod window_tests;

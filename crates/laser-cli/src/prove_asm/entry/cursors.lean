@@ -128,7 +128,7 @@ def File.vector (f : File) (writes : List Nat) (load : Bool) (d b i : Nat) : Opt
     let v ← Quad.get f.regs d
     return (((f.store b i (v 0)).store b (i+1) (v 1)).store b (i+2) (v 2)).store b (i+3) (v 3)
 
-def File.math (f : File) (writes : List Nat) (op : Quad) : Option File := do
+def File.math (f : File) (writes : List Nat) (count : Option Nat) (op : Quad) : Option File := do
   let store := fun d v => do
     guard (writes.contains (32+d))
     f.four d v
@@ -137,10 +137,11 @@ def File.math (f : File) (writes : List Nat) (op : Quad) : Option File := do
   | .splat d k => store d fun _ => .lit k
   | .broadcast d a =>
     let v ← datum r a
-    store d fun _ => v
+    let word := Counts.fold count v
+    store d fun _ => word
   | .insert d j a =>
     guard (writes.contains (32+d))
-    return f.set (Quad.slot d+j) (.data (← datum r a))
+    return f.set (Quad.slot d+j) (.data (Counts.fold count (← datum r a)))
   | .extract d a j =>
     guard (writes.contains d)
     return f.set d (.data (← datum r (Quad.slot a+j)))
@@ -222,7 +223,7 @@ theorem File.authority {f g : File} {w : Nat} {ws : List Nat} {op : Access}
       · obtain ⟨_,_,_,_,rfl⟩ := ok
         rfl
 
-def File.issue (f : File) (width : Nat) (writes : List Nat) (op : Item) : Option File := do
+def File.issue (f : File) (width : Nat) (count : Option Nat) (writes : List Nat) (op : Item) : Option File := do
   let r := f.regs
   match op with
   | .ext d a b n =>
@@ -245,13 +246,21 @@ def File.issue (f : File) (width : Nat) (writes : List Nat) (op : Item) : Option
     let _ ← ptr r a
     return f.set d (← r.lookup a)
   | .plain (.arm (.basic ins)) => return {f with regs := ← dataStep writes r ins}
+  -- @ref LLP 0049.017.013.011#implementation
+  | .plain (.arm (.quad (.address d a i))) =>
+    guard (writes.contains d)
+    let (b,j,edit) ← ptr r a
+    let some k := Counts.index count (← datum r i) j width | do
+      dbg_trace "scaled cursor needs a known in-window index"
+      none
+    return {f.set d (.derived b (.lit k) edit) with active := f.active || j != k}
   | .plain (.arm (.quad q)) =>
     match q with
     | .load d a | .save d a =>
       f.transfer width writes ⟨q == .load d a,true,d,none,a,.offset,0⟩
     | .pair d e a | .savePair d e a =>
       f.transfer width writes ⟨q == .pair d e a,true,d,some e,a,.offset,0⟩
-    | _ => f.math writes q
+    | _ => f.math writes count q
   | _ => none
 
 end Batch

@@ -6,6 +6,13 @@ use super::{Body, Entry, Result, Width, decision, identifier, instruction, itera
 mod effects;
 mod group;
 
+// @ref LLP 0049.017.013.011#the-contract
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GroupWidth {
+    Fixed(usize),
+    Cases,
+}
+
 pub struct Procedure {
     pub name: String,
     pub pc: usize,
@@ -64,7 +71,7 @@ pub fn parse(src: &str) -> Result<(Entry, Vec<Procedure>)> {
 pub fn parse_selection(
     src: &str,
     values: bool,
-) -> Result<(Entry, Vec<Procedure>, Option<Vec<usize>>)> {
+) -> Result<(Entry, Vec<Procedure>, Option<Vec<GroupWidth>>)> {
     if src.len() > 262144 {
         return Err("entry source exceeds 256 KiB".into());
     }

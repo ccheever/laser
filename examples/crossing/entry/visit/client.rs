@@ -46,7 +46,10 @@ include!("../returns/arms.rs");
 #[cfg(effect_trial)]
 include!("../effects/arms.rs");
 
-#[cfg(all(frame_trial, not(any(return_trial, effect_trial))))]
+#[cfg(window_trial)]
+include!("../windows/arms.rs");
+
+#[cfg(all(frame_trial, not(any(return_trial, effect_trial, window_trial))))]
 include!("../frames/arms.rs");
 
 #[cfg(join_trial)]
@@ -147,6 +150,18 @@ fn oracle(repair: bool, name: &str, x: &mut [u32], y: &mut [u32], s: u32, m: u32
             total += prior as u64;
         }
         return total as u32;
+    }
+    #[cfg(window_trial)]
+    if name == "twist" {
+        let mut sum = s as u64;
+        for (a, b) in x.iter_mut().zip(y) {
+            let left = *a as i64;
+            let right = *b as i64;
+            sum += *a as u64;
+            *a = (left + right) as u32;
+            *b = (left - right) as u32;
+        }
+        return sum as u32;
     }
     if name == "delta" {
         let mut count = s as u64;
@@ -425,6 +440,9 @@ fn main() {
     let args: Vec<_> = std::env::args().collect();
     if args[1] == "time" {
         time(args[2].parse().unwrap(), args[3].parse().unwrap())
+    } else if cfg!(window_trial) {
+        check("delta", &args[1]);
+        check("twist", &args[2]);
     } else if cfg!(effect_trial) {
         check("delta", &args[1]);
         check("mark", &args[2]);

@@ -5,7 +5,7 @@ use super::{
     script, stmts, term,
 };
 use laser_ir::{IrFunction, ScalarTy};
-use laser_pilot::region::entry::local::Procedure;
+use laser_pilot::region::entry::local::{GroupWidth, Procedure};
 
 fn signature(f: &IrFunction) -> bool {
     f.ret_ty == U32
@@ -34,7 +34,7 @@ pub(in super::super) fn program(
     entry: &Entry,
     procs: &[Procedure],
     values: bool,
-    group: Option<&[usize]>,
+    group: Option<&[GroupWidth]>,
 ) -> Result<String> {
     let m = v.module();
     let mask = v.mask();
@@ -191,7 +191,10 @@ pub(in super::super) fn program(
             let nodes = widths
                 .iter()
                 .zip(points)
-                .map(|(w, p)| format!("Batch.point {w} {p}"))
+                .map(|(w, p)| match w {
+                    GroupWidth::Cases => format!("Batch.counted {p}"),
+                    GroupWidth::Fixed(k) => format!("Batch.point {k} {p}"),
+                })
                 .collect::<Vec<_>>();
             format!(
                 "def groupPoints : List Batch.Point := [{}]\n",

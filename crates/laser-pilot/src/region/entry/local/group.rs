@@ -1,7 +1,8 @@
 //! @ref LLP 0049.017.013.006#an-authored-group
 use super::super::{Body, Iteration, Result, quad};
+use super::GroupWidth;
 
-pub(super) fn headers(body: &mut Body<'_>, groups: &[&str]) -> Result<Option<Vec<usize>>> {
+pub(super) fn headers(body: &mut Body<'_>, groups: &[&str]) -> Result<Option<Vec<GroupWidth>>> {
     if groups.is_empty() {
         if body.iterations.len() != 1 {
             return Err("local calls need one iteration header".into());
@@ -18,13 +19,24 @@ pub(super) fn headers(body: &mut Body<'_>, groups: &[&str]) -> Result<Option<Vec
         let [label, width, "remaining", rest @ ..] = words.as_slice() else {
             return Err("expected group LABEL WIDTH remaining wN [carry ...]".into());
         };
-        let k = width.parse::<usize>().map_err(|_| "invalid group width")?;
-        if k.to_string() != *width || k > 16 {
-            return Err("expected group width 1–16 or 0 for a result store".into());
-        }
+        let k = match *width {
+            "cases" => GroupWidth::Cases,
+            _ => {
+                let n = width.parse::<usize>().map_err(|_| "invalid group width")?;
+                if n.to_string() != *width || n > 16 {
+                    return Err("expected group width 1–16 or 0 for a result store".into());
+                }
+                GroupWidth::Fixed(n)
+            }
+        };
         let text = format!("iterate {label} index cursor remaining {}", rest.join(" "));
         let cut = Iteration::cursor(&text, &body.labels)?;
-        if k == 0 && cut.interval != Some((0, 0)) {
+        if k == GroupWidth::Cases
+            && !matches!(cut.interval, Some((lo,hi)) if 1 <= lo && lo <= hi && hi <= 16)
+        {
+            return Err("cases needs a nonempty remaining interval within 1 through 16".into());
+        }
+        if k == GroupWidth::Fixed(0) && cut.interval != Some((0, 0)) {
             return Err("terminal group requires in 0..<1".into());
         }
         if cut.keep.iter().any(|(_, b, _)| *b == Some(cut.index)) {

@@ -23,8 +23,10 @@ fn scalar<const SELECT: bool>(x: &mut [u32], y: &mut [u32], mut total: u32) -> u
 
 // Compare the original words independently of computing the delta.
 // Each true equality contributes -1, hence the final correction by n.
+/// # Safety
+/// The two disjoint slices must have equal lengths. LANES is 1, 2 or 4.
 #[inline(always)]
-fn vectors<const LANES: usize>(x: &mut [u32], y: &mut [u32], s: u32) -> u32 {
+unsafe fn vectors<const LANES: usize>(x: &mut [u32], y: &mut [u32], s: u32) -> u32 {
     let batch = LANES * 4;
     let n = x.len() / batch * batch;
     // Both slices have the same extent and are exclusively borrowed.
@@ -53,8 +55,10 @@ fn vectors<const LANES: usize>(x: &mut [u32], y: &mut [u32], s: u32) -> u32 {
 
 // Same 16, 8, 4, 1 partition and pairwise reduction as the K author.
 // LLVM remains free to pick instructions, schedule and registers.
+/// # Safety
+/// The two disjoint slices must have equal lengths.
 #[inline(always)]
-fn matched(x: &mut [u32], y: &mut [u32], s: u32) -> u32 {
+unsafe fn matched(x: &mut [u32], y: &mut [u32], s: u32) -> u32 {
     let mut i = 0;
     let n = x.len();
     // A block only runs when both equal-length views have room.
@@ -93,6 +97,8 @@ fn matched(x: &mut [u32], y: &mut [u32], s: u32) -> u32 {
 
 // The identical raw ABI requires initialized, stable, disjoint views,
 // exclusive edits, representable endpoints and a separate live output.
+// The Rust adapter also needs non-null aligned pointers for empty
+// slices. The caller passes pointers obtained from valid Rust slices.
 macro_rules! adapter {
     ($name:ident,$worker:expr) => {
         #[unsafe(no_mangle)]
@@ -122,3 +128,6 @@ adapter!(matched_delta, matched);
 
 #[cfg(return_trial)]
 include!("../returns/undo.rs");
+
+#[cfg(window_trial)]
+include!("../windows/overlap.rs");
