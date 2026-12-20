@@ -6,7 +6,9 @@ fn time(rounds: usize, placement: usize) {
     let names = ["delta", "brief", "undo", "empty", "empty_undo", "flat"];
     #[cfg(effect_trial)]
     let names = ["delta", "empty"];
-    #[cfg(window_trial)]
+    #[cfg(interval_trial)]
+    let names = ["twist"];
+    #[cfg(all(window_trial, not(interval_trial)))]
     let names = ["delta", "empty", "twist"];
     for rep in 0..=rounds {
         for (kind, name) in names.into_iter().enumerate() {
@@ -19,13 +21,18 @@ fn time(rounds: usize, placement: usize) {
                 4096, 0, 257, 1048576, 1, 2, 3, 4, 15, 16, 17, 21, 31, 32, 33,
             ]
             .into_iter();
-            #[cfg(window_trial)]
+            #[cfg(interval_trial)]
+            let widths = [
+                4096, 0, 257, 1048576, 1, 2, 3, 4, 5, 7, 8, 15, 16, 17, 23, 24, 31, 32, 33,
+            ]
+            .into_iter();
+            #[cfg(all(window_trial, not(interval_trial)))]
             let widths = [
                 4096, 0, 257, 1048576, 1, 2, 3, 4, 5, 6, 7, 8, 9, 15, 16, 17, 20, 21, 31, 32, 33,
             ]
             .into_iter();
             for (case, width) in widths.enumerate() {
-                #[cfg(window_trial)]
+                #[cfg(all(window_trial, not(interval_trial)))]
                 if name == "twist" && !matches!(width, 0 | 2 | 3 | 4 | 5 | 257 | 4096 | 1048576) {
                     continue;
                 }
@@ -48,9 +55,12 @@ fn time(rounds: usize, placement: usize) {
                 } else {
                     (262144 / width).max(1)
                 };
-                let stride = if width == 0 { 22 } else { width };
+                let mix = if cfg!(interval_trial) { 34 } else { 22 };
+                let stride = if width == 0 { mix } else { width };
                 let offset = 1 + rep % 4;
-                let base = if cfg!(window_trial) {
+                let base = if cfg!(interval_trial) {
+                    30000
+                } else if cfg!(window_trial) {
                     23000
                 } else if cfg!(effect_trial) {
                     16000
@@ -65,7 +75,7 @@ fn time(rounds: usize, placement: usize) {
                         if name.starts_with("empty") {
                             0
                         } else if width == 0 {
-                            j % 22
+                            j % mix
                         } else {
                             width
                         }

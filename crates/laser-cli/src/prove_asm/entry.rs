@@ -169,7 +169,13 @@ pub(super) fn build(
         return Err("commute requires a counted edit".into());
     }
     let program = match &procedures {
-        Some(procs) => source::local::program(v, &entry, procs, values, group.as_deref())?,
+        Some(procs) => source::local::program(
+            v,
+            &entry,
+            procs,
+            values,
+            group.as_ref().map(|g| g.widths.as_slice()),
+        )?,
         None => source::program(v, &entry)?,
     };
     let name = &entry.name;
@@ -297,7 +303,9 @@ pub(super) fn build(
             ),
         )
     };
-    let prelude = if !entry.iterations.is_empty() {
+    let prelude = if group.is_some() {
+        "import Lean.Elab.Tactic.Basic\nimport Lean.Meta.Closure\nimport Lean.Meta.Tactic.Rewrite\nimport Lean.Meta.Tactic.Replace\n"
+    } else if !entry.iterations.is_empty() {
         "import Lean.Elab.Tactic.Basic\n"
     } else {
         ""
@@ -327,6 +335,7 @@ pub(super) fn build(
             include_str!("entry/network.lean"),
             include_str!("entry/access.lean"),
             include_str!("entry/counts.lean"),
+            include_str!("entry/bits.lean"),
             include_str!("entry/cursors.lean"),
             include_str!("entry/groupbudget.lean"),
             include_str!("entry/groupwalk.lean")
@@ -368,8 +377,17 @@ pub(super) fn build(
             entry.path_steps
         );
     }
+    let limits = group
+        .as_ref()
+        .map(|g| {
+            format!(
+                "def spanLimit : Nat := {}\ndef visitLimit : Nat := {}\n",
+                g.span, g.visits
+            )
+        })
+        .unwrap_or_default();
     let proof = format!(
-        "{prelude}{}\n{common}{ranges}{exchange}{}def words : List Nat := {:?}\ndef clobbers : List Nat := {:?}\ndef authored : List {kind} := [{}]\n{work}{check}",
+        "{prelude}{}\n{common}{ranges}{limits}{exchange}{}def words : List Nat := {:?}\ndef clobbers : List Nat := {:?}\ndef authored : List {kind} := [{}]\n{work}{check}",
         include_str!("entry/model.lean"),
         program,
         entry.words,
@@ -398,7 +416,14 @@ pub(super) fn build(
         } else {
             16
         };
-        let cursor = if let Some(widths) = &group {
+        let cursor = if let Some(g) = &group {
+            let widths = &g.widths;
+            if (g.span, g.visits) != (16, 1024) {
+                stats.push_str(&format!(
+                    r#""span_limit":{},"visit_limit":{},"#,
+                    g.span, g.visits
+                ));
+            }
             use local::GroupWidth;
             let points = entry
                 .iterations
@@ -419,7 +444,7 @@ pub(super) fn build(
                 })
                 .collect::<Vec<_>>();
             if let [GroupWidth::Fixed(first), GroupWidth::Fixed(last)] = widths.as_slice() {
-                stats = format!(r#""group_pairs":{first},"tail_pairs":{last},"#);
+                stats.push_str(&format!(r#""group_pairs":{first},"tail_pairs":{last},"#));
             }
             stats.push_str(&format!(r#""group_points":[{}],"#, points.join(",")));
             " Require representable one-past cursors, a disjoint aligned stack, exclusive edits, and a separate aligned writable u32 output even on a miss."

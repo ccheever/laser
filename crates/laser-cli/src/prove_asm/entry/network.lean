@@ -41,10 +41,10 @@ def edge (g : Network) (p : Plan) (row : List E) (u : Node) : Predicate := fun l
     | none => false
     | some v =>
       decide (k ≤ lo ∧ (0 < k ∨ v.rank < u.rank) ∧ v.lo ≤ lo-k ∧ hi-k ≤ v.hi) &&
-        (Phase.mk k u.head v.head cells args).test row
+        (Phase.mk k u.head v.head cells.read args).test row
   | .finish k cells val =>
     decide (k ≤ lo ∧ hi ≤ k+1) && earlier 0 p.result &&
-      covers u.head.fs row cells (resultAt u.head val p.result) k 0 (logical u.head)
+      covers u.head.fs row cells.read (resultAt u.head val p.result) k 0 (logical u.head)
 
 def valid (g : Network) (p : Plan) (row : List E) (u : Node) :=
   decide (u.rank < g.period) && u.head.q.all (earlier 0) &&
@@ -67,10 +67,10 @@ def walk (g : Network) (l r : Word) : Nat → Nat → Nat → Nat → State → 
     match ← u.body.pick a m n with
     | .finish k cells x =>
       guard (SpanOK i k l.toNat ∧ SpanOK i k r.toNat)
-      return (x.eval a m,applyWindow cells a m i k s.mem)
+      return (x.eval a m,applyWindow cells.read a m i k s.mem)
     | .send dst k cells args =>
       guard (SpanOK i k l.toNat ∧ SpanOK i k r.toNat)
-      let t : State := ⟨applyWindow cells a m i k s.mem,evaluateAll args a m,[]⟩
+      let t : State := ⟨applyWindow cells.read a m i k s.mem,evaluateAll args a m,[]⟩
       g.walk l r fuel dst (i+k) (down n k) t
 
 def run (g : Network) (r : Wide) (m : Memory) : Result := do

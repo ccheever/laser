@@ -7,8 +7,8 @@ inductive MathOp where
   | plus | minus | bxor | band | bor
   deriving DecidableEq
 
--- A data value denotes its low word. No instruction can observe a high
--- data bit, reinterpret data as a pointer, or branch on a pointer.
+-- An E denotes a low word. A whole machine value may separately
+-- supply high bits. Neither form can supply a pointer.
 inductive E where
   | arg (reg : Nat)
   | lit (n : Nat)
@@ -213,6 +213,10 @@ inductive Value where
   | derived (reg : Nat) (index : E) (edit : Bool)
   | out
   | data (v : E)
+  -- @ref LLP 0049.017.013.012#known-bits
+  -- A missing high half is unknown. Replacing the value also
+  -- retires any high-half fact in the old binding.
+  | whole (v : E) (high : Nat)
 
 abbrev Env := List (Nat × Value)
 -- @ref LLP 0049.017.013.003#revision-before-the-trial
@@ -225,8 +229,9 @@ theorem onlyBinding (regs : Env) (d : Nat) (v : Value) :
   simp [assignReg, List.filter_filter]
 
 def datum (env : Env) (n : Nat) : Option E := do
-  let .data v ← env.lookup n | none
-  return v
+  match ← env.lookup n with
+  | .data v | .whole v _ => return v
+  | _ => none
 
 -- Construct both environments from one ordered ABI. Source length
 -- expressions have their own constructor, distinct from a scalar use.
@@ -448,7 +453,7 @@ def machineWith (code : List Instr) (writes : List Nat) (fuel pc : Nat) (regs : 
     | .out =>
       guard (!load && i == 0)
       next regs n (some (← datum regs d))
-    | .data _ | .derived .. => none
+    | .data _ | .whole .. | .derived .. => none
 
 def machine (code : List Instr) (writes : List Nat) (fuel pc : Nat) (regs : Env)
     (n : Nat) (out : Option E) := machineWith code writes fuel pc regs n out .unset

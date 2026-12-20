@@ -46,8 +46,11 @@ include!("../returns/arms.rs");
 #[cfg(effect_trial)]
 include!("../effects/arms.rs");
 
-#[cfg(window_trial)]
+#[cfg(all(window_trial, not(interval_trial)))]
 include!("../windows/arms.rs");
+
+#[cfg(interval_trial)]
+include!("../intervals/arms.rs");
 
 #[cfg(all(frame_trial, not(any(return_trial, effect_trial, window_trial))))]
 include!("../frames/arms.rs");
@@ -440,6 +443,8 @@ fn main() {
     let args: Vec<_> = std::env::args().collect();
     if args[1] == "time" {
         time(args[2].parse().unwrap(), args[3].parse().unwrap())
+    } else if cfg!(interval_trial) {
+        check("twist", &args[1]);
     } else if cfg!(window_trial) {
         check("delta", &args[1]);
         check("twist", &args[2]);

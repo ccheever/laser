@@ -1,0 +1,83 @@
+machine arm64 twist abi align 64:
+	clobber x0,x1,x2,x4,x6,x7,x8,x9,x10,x11,x12,x13,x14,x15,v0,v1,v2,v3,v4,v5,v6,v7,v16,v17,v18,v19,v20,v21,v22,v23,v24,v25,v26,v27,v28,v29,v30,v31,nzcv
+	observe values
+	budget span 24 visits 1139
+	group start 1 remaining w1 carry sum=w4
+	group LTwiMedium cases remaining w1 in 8..<24 carry sum=w4
+	group one 1 remaining w1 in 1.. carry sum=w4
+	entry:
+		cmp w1,w3
+		b.hi LTwiDone
+	start:
+		cbz w1,LTwiDone
+		cmp w1,#8
+		b.lo one
+		cmp w1,#24
+		b.hs one
+	LTwiMedium:
+		ldp q0,q1,[x0]
+		ldp q2,q3,[x2]
+		sub w6,w1,#8
+		sbfx x7,x1,#4,#1
+		add x8,x0,x6,lsl #2
+		add x9,x2,x6,lsl #2
+		sub x10,x0,x7,lsl #5
+		sub x11,x2,x7,lsl #5
+		lsl w12,w1,#3
+		mov x13,#-1
+		ldp q16,q17,[x8]
+		ldp q18,q19,[x9]
+		lsr x13,x13,x12
+		fmov d6,x13
+		dup v7.4s,w7
+		ldp q20,q21,[x10]
+		ldp q22,q23,[x11]
+		sshll v6.8h,v6.8b,#0
+		add v4.4s,v0.4s,v2.4s
+		add v5.4s,v1.4s,v3.4s
+		add v24.4s,v0.4s,v1.4s
+		sub v0.4s,v0.4s,v2.4s
+		sub v1.4s,v1.4s,v3.4s
+		sshll2 v25.4s,v6.8h,#0
+		sshll v6.4s,v6.4h,#0
+		stp q4,q5,[x0]
+		stp q0,q1,[x2]
+		and v26.16b,v20.16b,v7.16b
+		and v27.16b,v21.16b,v7.16b
+		add v4.4s,v20.4s,v22.4s
+		add v5.4s,v21.4s,v23.4s
+		sub v20.4s,v20.4s,v22.4s
+		sub v21.4s,v21.4s,v23.4s
+		bic v2.16b,v16.16b,v6.16b
+		bic v3.16b,v17.16b,v25.16b
+		add v26.4s,v26.4s,v27.4s
+		add v2.4s,v2.4s,v3.4s
+		stp q4,q5,[x10]
+		stp q20,q21,[x11]
+		add v0.4s,v24.4s,v26.4s
+		add v4.4s,v16.4s,v18.4s
+		add v5.4s,v17.4s,v19.4s
+		sub v16.4s,v16.4s,v18.4s
+		sub v17.4s,v17.4s,v19.4s
+		add v0.4s,v0.4s,v2.4s
+		stp q4,q5,[x8]
+		stp q16,q17,[x9]
+	LTwiReduce:
+		addv s0,v0.4s
+		fmov w6,s0
+		add w4,w4,w6
+	LTwiDone:
+		str w4,[x5]
+		mov w0,#0
+		ret
+	one:
+		ldr w6,[x0]
+		ldr w7,[x2]
+		add w4,w4,w6
+		add w8,w6,w7
+		sub w6,w6,w7
+		str w8,[x0],#4
+		str w6,[x2],#4
+		subs w1,w1,#1
+		b.ne one
+		b LTwiDone

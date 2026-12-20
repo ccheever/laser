@@ -28,24 +28,37 @@ theorem selected (x y z : E) (a m : Inputs) :
 
 -- Argument 1 is the original remaining count at this point, never
 -- the current contents of a physical register. Keep every sample.
-def reduce (n : Nat) : E → E
-  | .arg 1 => .lit n
-  | .clip x => reduce n x
-  | .calc op x y => compute op (reduce n x) (reduce n y)
-  | .choose x y z => select (reduce n x) (reduce n y) (reduce n z)
+-- @ref LLP 0049.017.013.012#known-bits
+-- Closed arithmetic does not require a counted block. Substituting
+-- the original argument for itself still folds literal subtrees.
+def normalize (count : E) : E → E
+  | .arg 1 => count
+  | .clip x => normalize count x
+  | .calc op x y => compute op (normalize count x) (normalize count y)
+  | .choose x y z => select (normalize count x) (normalize count y) (normalize count z)
   | x => x
 
-theorem reduced {n : Nat} {a : Inputs} (m : Inputs) (h : a 1 = BitVec.ofNat 32 n) (x : E) :
-    (reduce n x).eval a m = x.eval a m := by
+theorem normalized {count : E} {a m : Inputs} (h : count.eval a m = a 1) (x : E) :
+    (normalize count x).eval a m = x.eval a m := by
   induction x with
   | arg i =>
     by_cases eq : i = 1
-    · subst i; exact h.symm
-    · simp [reduce,eq]
-  | «calc» op x y hx hy => rw [reduce,computed,hx,hy,E.eval]
-  | choose x y z hx hy hz => rw [reduce,selected,hx,hy,hz,E.eval]
+    · subst i; exact h
+    · simp [normalize,eq]
+  | «calc» op x y hx hy => rw [normalize,computed,hx,hy,E.eval]
+  | choose x y z hx hy hz => rw [normalize,selected,hx,hy,hz,E.eval]
   | clip x hx => exact hx
   | _ => rfl
+
+def reduce (n : Nat) := normalize (.lit n)
+
+theorem reduced {n : Nat} {a : Inputs} (m : Inputs) (h : a 1 = BitVec.ofNat 32 n) (x : E) :
+    (reduce n x).eval a m = x.eval a m :=
+  normalized (count := .lit n) h.symm x
+
+def constant (count : Option Nat) (x : E) : Option Nat := do
+  let .lit k := normalize (match count with | some n => .lit n | none => .arg 1) x | none
+  return k
 
 def fold (count : Option Nat) (x : E) := match count with
   | some n => reduce n x

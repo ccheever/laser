@@ -2,7 +2,11 @@
 use super::super::{Body, Iteration, Result, quad};
 use super::GroupWidth;
 
-pub(super) fn headers(body: &mut Body<'_>, groups: &[&str]) -> Result<Option<Vec<GroupWidth>>> {
+pub(super) fn headers(
+    body: &mut Body<'_>,
+    groups: &[&str],
+    span: usize,
+) -> Result<Option<Vec<GroupWidth>>> {
     if groups.is_empty() {
         if body.iterations.len() != 1 {
             return Err("local calls need one iteration header".into());
@@ -26,15 +30,18 @@ pub(super) fn headers(body: &mut Body<'_>, groups: &[&str]) -> Result<Option<Vec
                 if n.to_string() != *width || n > 16 {
                     return Err("expected group width 1–16 or 0 for a result store".into());
                 }
+                if n > span {
+                    return Err(format!("group width {n} exceeds span budget {span}"));
+                }
                 GroupWidth::Fixed(n)
             }
         };
         let text = format!("iterate {label} index cursor remaining {}", rest.join(" "));
         let cut = Iteration::cursor(&text, &body.labels)?;
         if k == GroupWidth::Cases
-            && !matches!(cut.interval, Some((lo,hi)) if 1 <= lo && lo <= hi && hi <= 16)
+            && !matches!(cut.interval, Some((lo,hi)) if 1 <= lo && lo <= hi && hi as usize <= span && hi-lo < 16)
         {
-            return Err("cases needs a nonempty remaining interval within 1 through 16".into());
+            return Err("cases needs 1–16 positive sizes within the span budget".into());
         }
         if k == GroupWidth::Fixed(0) && cut.interval != Some((0, 0)) {
             return Err("terminal group requires in 0..<1".into());

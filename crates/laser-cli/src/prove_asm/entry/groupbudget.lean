@@ -14,8 +14,8 @@ def point (k : Nat) (v : Cut × Nat × Nat) : Point := ⟨v.1,k,v.2.1,v.2.2+1,fa
 def counted (v : Cut × Nat × Nat) : Point := ⟨v.1,v.2.2,v.2.1,v.2.2+1,true⟩
 
 def Point.valid (p : Point) := decide (p.lo < p.hi ∧ p.hi ≤ 2^32) &&
-  if p.byCount then decide (1 ≤ p.lo ∧ p.hi ≤ 17 ∧ p.width+1 = p.hi)
-  else decide (p.width ≤ 16 ∧ (p.width ≠ 0 ∨ p.hi = 1))
+  if p.byCount then decide (1 ≤ p.lo ∧ p.hi ≤ spanLimit+1 ∧ p.hi-p.lo ≤ 16 ∧ p.width+1 = p.hi)
+  else decide (p.width ≤ 16 ∧ p.width ≤ spanLimit ∧ (p.width ≠ 0 ∨ p.hi = 1))
 
 namespace Budget
 
@@ -56,7 +56,7 @@ def walk (code : Nat → Option Item) (heads : List Nat) (costs : List (Nat × N
     let op ← code pc
     let bit := 2^pc
     let size := if (w.here &&& bit) == 0 then w.size+1 else w.size
-    guard (size ≤ 256 && w.spent+w.weight ≤ 1024)
+    guard (size ≤ 256 && w.spent+w.weight ≤ visitLimit)
     let v := {w with
       todo := more, size, spent := w.spent+w.weight
       seen := w.seen ||| bit, here := w.here ||| bit}
@@ -65,11 +65,11 @@ def walk (code : Nat → Option Item) (heads : List Nat) (costs : List (Nat × N
     let after := match op with
       | .plain (.arm (.basic .ret)) => v
       | .plain (.arm (.basic (.jump dst))) => send dst miss v
-      | .plain (.arm (.bound lo dst)) =>
+      | .above lo dst | .plain (.arm (.bound lo dst)) =>
         send dst (miss || (pc == guardPC && lo))
           (send (pc+1) (miss || (pc == guardPC && !lo)) v)
       | .plain (.arm (.basic (.test _ _ dst))) | .plain (.call dst)
-      | .plain (.onZero _ dst) => send dst miss next
+      | .bit _ _ _ dst | .plain (.onZero _ dst) => send dst miss next
       | _ => next
     walk code heads costs guardPC fuel after
 
@@ -81,9 +81,10 @@ theorem sameWalk (xs : List Item) (heads : List Nat) (costs : List (Nat × Nat))
 
 def fits (code : List Item) (points : List Point) (first : Nat) :=
   let heads := points.map fun p => p.cut.pc
-  !heads.isEmpty && heads.length ≤ 256 && code.length ≤ 1024 &&
+  (0 < spanLimit && spanLimit ≤ 32 && 0 < visitLimit && visitLimit ≤ 2048) &&
+    !heads.isEmpty && heads.length ≤ 256 && code.length ≤ 1024 &&
     decide heads.Nodup && points.all Point.valid &&
-    match walk (CodeIndex.read code) heads (weights points) (first+1) (1025+heads.length) {} with
+    match walk (CodeIndex.read code) heads (weights points) (first+1) (visitLimit+1+heads.length) {} with
     | none => false
     | some w => w.seen == 2^code.length-1 && w.roots.length == heads.length
 

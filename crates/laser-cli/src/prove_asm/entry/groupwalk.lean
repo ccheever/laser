@@ -14,7 +14,7 @@ structure Graph where
 def Graph.fetch (g : Graph) (pc : Nat) : Local.Check Item := do
   guard (g.start ≤ pc && pc < g.stop)
   let w ← get
-  guard (w.spent < 1024)
+  guard (w.spent < visitLimit)
   set {w with spent := w.spent+1, seen := w.seen ||| 2^pc}
   g.code pc
 
@@ -24,15 +24,17 @@ def Graph.invoke (g : Graph) (f : File) (to : Nat) : Local.Check File := do
   guard (valid sub.abi.inputs.length 0 sub.summary.result)
   let v := instantiate (actuals values) (fun _ => .lit 0) sub.summary.result
   let w ← get
-  guard (Group.small v && w.spent + sub.cost ≤ 1024)
+  guard (Group.small v && w.spent + sub.cost ≤ visitLimit)
   set {w with spent := w.spent+sub.cost, used := to::w.used}
-  let regs := f.regs.filter (fun p => !sub.abi.writes.contains p.1)
+  let regs := f.regs.filterMap fun (i,v) =>
+    if sub.abi.writes.contains i then none else
+    some (i, match v with | .whole x _ => .data x | val => val)
   return {f with regs := assignReg regs sub.abi.output (.data v)}
 
-def File.window (f : File) (known : Option Nat) : Window :=
+def File.window (f : File) (known : Option Nat) : Stored :=
   match known with
-  | none => f.cells
-  | some n => fun b i => Counts.reduce n (f.cells b i)
+  | none => ⟨f.stores⟩
+  | some n => ⟨f.stores.map fun (key,v) => (key,Counts.reduce n v)⟩
 
 -- @ref LLP 0049.017.013.007#one-rule-for-a-transition
 def Graph.send (g : Graph) (f : File) (c : Cut) (width : Nat) (known : Option Nat) : Local.Check Flow := do
@@ -63,7 +65,19 @@ def Graph.finish (g : Graph) (f : File) (pc width : Nat) (miss : Bool) (known : 
 -- @ref LLP 0049.017.013.009#comparison-lifetime
 def Item.keeps : Item → Bool
   | .plain op => op.keeps
-  | .access .. | .ext .. | .bif .. => true
+  | .access .. | .ext .. | .bif .. | .bit .. | .above .. | .extend .. | .unsigned .. => true
+
+-- The low-word identity holds even with wrap. Only threshold_ok
+-- may then narrow a branch, once the full subtraction is in range.
+def merged : E → E
+  | .calc .minus (.calc .minus x (.lit i)) (.lit j) => .calc .minus x (.lit (i+j))
+  | z => z
+
+theorem merged_ok (z : E) (a m : Inputs) : (merged z).eval a m = z.eval a m := by
+  unfold merged
+  split
+  · simp only [E.eval,operate,BitVec.ofNat_add,BitVec.sub_sub]
+  · rfl
 
 def Graph.path (g : Graph) (width : Nat) (miss : Bool) (known : Option Nat) :
     Nat → Nat → File → Option Snapshot → Bool → Local.Check Flow
@@ -82,9 +96,43 @@ def Graph.path (g : Graph) (width : Nat) (miss : Bool) (known : Option Nat) :
     if let .plain op := item then
       if let some p := op.predicate then
         let (env,s) ← predicateStep p g.writes f.regs flag pc
-        return ← go (pc+1) {f with regs := env} (some s) false
+        let after ← match p with
+          | .compare .. => some env
+          | _ => wordResult env
+        return ← go (pc+1) {f with regs := after} (some s) false
     let held := transport item.keeps flag
     match item with
+    | .bit nonzero a k dst =>
+      let some x := datum f.regs a | do
+        dbg_trace "bit branch at pc {pc} requires a defined word"
+        failure
+      let y ← go dst f held false
+      let n ← go (pc+1) f held false
+      return if nonzero then .bit pc x (2^k) n y else .bit pc x (2^k) y n
+    | .above hi dst =>
+      let some (x,k) := flag.bind Snapshot.borrow | do
+        dbg_trace "unsigned condition at pc {pc} requires a live unsigned comparison"
+        failure
+      let y ← go dst f held false
+      let n ← go (pc+1) f held false
+      return if hi then .branch x (k+1) n y else .branch x (k+1) y n
+    | .unsigned d a b c =>
+      let some (x,k) := flag.bind Snapshot.borrow | do
+        dbg_trace "unsigned condition at pc {pc} requires a live unsigned comparison"
+        failure
+      let some raw := Counts.constant known x | do
+        dbg_trace "unsigned select at pc {pc} needs known operands for the comparison"
+        failure
+      guard (g.writes.contains d)
+      let u ← selectSource f.regs a
+      let v ← selectSource f.regs b
+      let n := raw % 2^32
+      let take := match c with
+        | 2 => decide (k ≤ n)
+        | 3 => decide (n < k)
+        | 8 => decide (k < n)
+        | _ => decide (n ≤ k)
+      go (pc+1) (f.word d (if take then u else v)) held false
     | .plain (.arm (.basic (.jump to))) => go to f held false
     | .plain (.call to) => go (pc+1) (← g.invoke f to) none false
     | .plain (.onZero eq dst) =>
@@ -93,7 +141,8 @@ def Graph.path (g : Graph) (width : Nat) (miss : Bool) (known : Option Nat) :
         failure
       let y ← go dst f held false
       let n ← go (pc+1) f held false
-      return if eq then .branch s.zero 1 y n else .branch s.zero 1 n y
+      let z := merged s.zero
+      return if eq then .branch z 1 y n else .branch z 1 n y
     | .plain (.arm (.bound lo dst)) =>
       let some (x,k) := flag.bind Snapshot.borrow | do
         dbg_trace "group branch at pc {pc} requires a live unsigned comparison"
@@ -113,9 +162,38 @@ def Graph.path (g : Graph) (width : Nat) (miss : Bool) (known : Option Nat) :
       let rest ← go (pc+1) next held false
       return if !f.active && next.active then .requireSpan width rest else rest
 
-def Graph.explore (g : Graph) (env : Env) : Local.Check Network := do
-  let .plain (.arm (.basic (.decision (.compare 3 false 1)))) ← g.fetch g.start | failure
-  let .plain (.arm (.bound lo dst)) ← g.fetch (g.start+1) | failure
+-- @ref LLP 0049.017.013.012#work-and-evidence
+-- A chunk is a result, never a premise. The same graph supplies
+-- the operands, live roots and start file for every path.
+abbrev Chunk := (Nat × Nat) × Option (Flow × Work)
+
+def Graph.initial (g : Graph) (c : Cut) : File :=
+  let regs := c.remaining :: c.physical
+  { regs := (regs.zipIdx.map fun (r,k) => (r,.data (.arg (1+k)))) ++ g.live }
+
+def Graph.chunks (g : Graph) : List Chunk :=
+  g.points.flatMap fun p =>
+    if !p.byCount then
+      [((p.cut.pc,0),g.path p.width false none 257 p.cut.pc (g.initial p.cut) none true ⟨0,0,[]⟩)]
+    else
+    (List.range (p.hi-p.lo)).map fun i =>
+      let n := p.lo+i
+      ((p.cut.pc,n),g.path n false (some n) 257 p.cut.pc (g.initial p.cut) none true ⟨0,0,[]⟩)
+
+def charge (xs : List Chunk) (pc n : Nat) : Local.Check Flow := do
+  let some (body,cost) ← xs.lookup (pc,n) | failure
+  let w ← get
+  guard (w.spent+cost.spent ≤ visitLimit)
+  set (Work.mk (w.spent+cost.spent) (w.seen ||| cost.seen) (cost.used ++ w.used))
+  return body
+
+def Graph.explore (g : Graph) (env : Env) (xs : List Chunk) : Local.Check Network := do
+  let cmp ← g.fetch g.start
+  let br ← g.fetch (g.start+1)
+  let (lo,dst) ← match cmp,br with
+    | .plain (.arm (.basic (.decision (.compare 3 false 1)))), .plain (.arm (.bound lo dst)) => pure (lo,dst)
+    | .plain (.arm (.basic (.decision (.compare 1 false 3)))), .above hi dst => pure (hi,dst)
+    | _,_ => failure
   let (miss,hit) := if lo then (dst,g.start+2) else (g.start+2,dst)
   let s : File := {regs := env}
   -- Leave room to meet the next point after 256 distinct words.
@@ -125,27 +203,18 @@ def Graph.explore (g : Graph) (env : Env) : Local.Check Network := do
     let c := p.cut
     let regs := c.remaining :: c.physical
     guard ((regs ++ g.live.map Prod.fst).Nodup && regs.all Quad.valid)
-    let state : File := { regs := (regs.zipIdx.map fun (r,k) => (r,.data (.arg (1+k)))) ++ g.live }
-    -- @ref LLP 0049.017.013.011#implementation
-    -- Keep one stateful ledger while replaying every size. No
-    -- specialization is visible to the next group or its callees.
+    -- Charge each size to the same ledger, including calls and both arms.
     let flow ← if p.byCount then do
-        let replay := fun n => g.path n false (some n) 257 c.pc state none true
+        let replay := charge xs c.pc
         let first ← replay p.lo
         let more ← (List.range (p.hi-p.lo-1)).mapM fun i => replay (p.lo+1+i)
         pure (Counts.join p.lo first more)
-      else g.path p.width false none 257 c.pc state none true
+      else charge xs c.pc 0
     return Node.mk c.pc p.lo p.hi (g.points.length-(j+1)) (boundary c) flow
   return ⟨bad,init,nodes⟩
 
--- Includes the uncharged epilogue peek and every charged fetch.
-theorem Graph.sameExplore (g : Graph) (xs : List Item) (env : Env) (w : Local.Work) :
-    ({g with code := CodeIndex.read xs} : Graph).explore env w =
-      ({g with code := fun i => xs.toArray[i]?} : Graph).explore env w :=
-  CodeIndex.through xs (fun get => ({g with code := get} : Graph).explore env w)
-
-def assemble (params : List Param) (code : List Item) (procs : List Convention)
-    (writes : List Nat) (cut : Cut) (points : List Point) : Option Network := do
+def prepare (params : List Param) (code : List Item) (procs : List Convention)
+    (writes : List Nat) (cut : Cut) (points : List Point) : Option Graph := do
   let .view _ _::.view _ _::rest := params | none
   guard (rest.all fun p => match p with | .scalar _ => true | _ => false)
   guard (writes.contains 0 && writes.contains 64)
@@ -161,9 +230,23 @@ def assemble (params : List Param) (code : List Item) (procs : List Convention)
   let env := start false 0 params
   let live := env.filter (fun p => match p.2 with | .addr .. | .out => true | _ => false)
   let subs ← contracts (scalarParts code) writes procs
-  let g : Graph := ⟨CodeIndex.read code,first,stop,points,writes,subs,live⟩
-  let (route,work) ← g.explore env ⟨first,2^first-1,[]⟩
-  guard (work.seen == 2^stop-1 && procs.all (fun c => work.used.contains c.pc))
+  return ⟨CodeIndex.read code,first,stop,points,writes,subs,live⟩
+
+def Graph.assemble (g : Graph) (params : List Param) (procs : List Convention)
+    (xs : List Chunk) : Option Network := do
+  let (route,work) ← g.explore (Laser.Entry.start false 0 params) xs ⟨g.start,2^g.start-1,[]⟩
+  guard (work.seen == 2^g.stop-1 && procs.all (fun c => work.used.contains c.pc))
   return route
+
+-- This equality includes the entry, every replay, called summaries,
+-- epilogue peeks and the combined reachability and work checks.
+def Graph.route (g : Graph) (params : List Param) (procs : List Convention) :=
+  g.assemble params procs g.chunks
+
+theorem Graph.sameRoute (g : Graph) (xs : List Item) (params : List Param)
+    (procs : List Convention) :
+    ({g with code := CodeIndex.read xs} : Graph).route params procs =
+      ({g with code := fun i => xs.toArray[i]?} : Graph).route params procs :=
+  CodeIndex.through xs (fun get => ({g with code := get} : Graph).route params procs)
 
 end Batch

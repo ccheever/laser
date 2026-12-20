@@ -1,8 +1,9 @@
 -- @ref LLP 0049.017.013.006#the-reusable-check
 open Local.Final
 def spec := Local.reference params defs program cut
-def actual := (Batch.decodeItems words).bind fun code =>
-  Batch.assemble params code procs clobbers cut groupPoints
+def prepared := Batch.prepare params authored procs clobbers cut groupPoints
+def chunks := prepared.toList.flatMap Batch.Graph.chunks
+def actual := prepared.bind fun g => g.assemble params procs chunks
 
 def leaves := Local.contracts (Batch.scalarParts authored) clobbers procs
 def retained : Bool :=
@@ -16,6 +17,24 @@ def verdict : Option Bool := do
   let row ← transfer seed 0 p.body
   return ready cut.carried.length 0 p.body && q.test p row
 
+-- Diagnostic only. Repeat the interval split to locate the first
+-- failed bit test without changing the checker or branch decision.
+def bitProblem (lo hi : Nat) : Batch.Flow → Option String
+  | .stop _ => none
+  | .requireSpan k f =>
+    if k ≤ lo then bitProblem lo hi f
+    else some s!"group needs a span guard for {k} pairs, reached {lo}..<{hi}"
+  | .branch x k y z =>
+    match Batch.threshold lo k x with
+    | some v => bitProblem lo (min hi v) y <|> bitProblem (max lo v) hi z
+    | none => none
+  | .bit pc x k y z =>
+    match Batch.threshold lo (2*k) x, Batch.threshold lo k x with
+    | some u, some v =>
+      if hi ≤ u then bitProblem lo (min hi v) y <|> bitProblem (max lo v) hi z
+      else some s!"bit branch at pc {pc} needs count below {u}, reached {lo}..<{hi}"
+    | _,_ => some s!"bit branch at pc {pc} needs a nonwrapping count in {lo}..<{hi}"
+
 -- @ref LLP 0049.017.013.009#revision-for-implementation
 -- Entered only after a failed verdict. Report a failing obligation
 -- on the first bad group without trying to prove a relaxed graph.
@@ -27,6 +46,7 @@ def groupProblem : String := Id.run do
   for u in g.nodes do
     let test := fun pred => u.body.check pred u.lo u.hi
     if test (g.edge p row u) then continue
+    if let some why := bitProblem u.lo u.hi u.body then return why
     let atPC := s!"group at pc {u.pc}"
     unless test (fun _ _ _ => true) do
       return s!"{atPC} needs a span guard before access or cursor movement"
@@ -36,7 +56,7 @@ def groupProblem : String := Id.run do
       return s!"{atPC} needs remaining count equal to the width consumed at return"
     unless test (fun _ _ e => match e with
       | .finish k cells _ =>
-        Batch.covers u.head.fs row cells (fun _ => true) k 0 (Batch.logical u.head)
+        Batch.covers u.head.fs row cells.read (fun _ => true) k 0 (Batch.logical u.head)
       | .send .. => true) do
       return s!"{atPC} cannot establish final view cells within the expression budget"
     unless test (fun lo hi e => match e with
@@ -45,6 +65,40 @@ def groupProblem : String := Id.run do
       return s!"{atPC} cannot establish the result after the final edits"
     return s!"{atPC} cannot establish a transition to its next group"
   return generic
+
+-- @ref LLP 0049.017.013.012#work-and-evidence
+-- The interpreter proposes values. Each proposed value needs its
+-- own kernel equality to the original path, before the ordinary
+-- graph check can refer to it. An incomplete list also fails.
+deriving instance Lean.ToExpr for MathOp
+deriving instance Lean.ToExpr for E
+deriving instance Lean.ToExpr for Local.Work
+deriving instance Lean.ToExpr for Batch.Stored
+deriving instance Lean.ToExpr for Batch.Exit
+deriving instance Lean.ToExpr for Batch.Flow
+
+theorem consChunks {xs ys : List Batch.Chunk} {x : Batch.Chunk}
+    (h : xs.head? = some x) (t : xs.tail = ys) : xs = x::ys := by
+  cases xs <;> simp_all
+
+open Lean Meta in
+def chunkProof (lhs : Expr) : List Batch.Chunk → MetaM Expr
+  | [] => do
+    let rhs := toExpr ([] : List Batch.Chunk)
+    mkAuxTheorem (← mkEq lhs rhs) (← mkEqRefl rhs)
+  | x :: xs => do
+    let head ← mkAppM ``List.head? #[lhs]
+    let rhs := toExpr (some x)
+    let h ← mkAuxTheorem (← mkEq head rhs) (← mkEqRefl rhs)
+    let t ← chunkProof (← mkAppM ``List.tail #[lhs]) xs
+    mkAppM ``consChunks #[h,t]
+
+open Lean Elab Tactic in
+def useChunks : TacticM Unit := do
+  let proof ← chunkProof (mkConst ``chunks) chunks
+  let goal ← getMainGoal
+  let result ← goal.rewrite (← goal.getType) proof
+  replaceMainGoal [← goal.replaceTargetEq result.eNew result.eqProof]
 
 theorem checked : Batch.decodeItems words = some authored ∧ retained = true ∧
     verdict = some true := by
@@ -56,7 +110,13 @@ theorem checked : Batch.decodeItems words = some authored ∧ retained = true �
     if verdict.isNone then throwError "group could not expand portable visit"
     unless verdict == some true do
       throwError "{groupProblem}"
-  refine ⟨?_,?_,?_⟩ <;> decide +kernel
+  refine ⟨?_,?_,?_⟩
+  · decide +kernel
+  · decide +kernel
+  · unfold verdict actual
+    run_tac do
+      unless chunks.isEmpty do useChunks
+    decide +kernel
 
 theorem verifiedLeaves : ∃ subs, leaves = some subs ∧
     ∀ sub ∈ subs, Local.Realizes (Batch.scalarParts authored) sub := by

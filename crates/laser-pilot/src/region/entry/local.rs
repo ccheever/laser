@@ -3,6 +3,7 @@
 //! No assembler relocations. The separate decoder resolves each BL.
 use super::{Body, Entry, Result, Width, decision, identifier, instruction, iterate, register};
 
+mod bits;
 mod effects;
 mod group;
 
@@ -11,6 +12,20 @@ mod group;
 pub enum GroupWidth {
     Fixed(usize),
     Cases,
+}
+
+// @ref LLP 0049.017.013.012#work-and-evidence
+pub struct Groups {
+    pub widths: Vec<GroupWidth>,
+    pub span: usize,
+    pub visits: usize,
+}
+
+fn limit(s: &str, cap: usize) -> Result<usize> {
+    s.parse::<usize>()
+        .ok()
+        .filter(|n| (1..=cap).contains(n) && n.to_string() == s)
+        .ok_or_else(|| format!("expected budget in 1..={cap}"))
 }
 
 pub struct Procedure {
@@ -68,16 +83,14 @@ pub fn parse(src: &str) -> Result<(Entry, Vec<Procedure>)> {
 }
 
 // @ref LLP 0049.017.013.005#revision-for-selection
-pub fn parse_selection(
-    src: &str,
-    values: bool,
-) -> Result<(Entry, Vec<Procedure>, Option<Vec<GroupWidth>>)> {
+pub fn parse_selection(src: &str, values: bool) -> Result<(Entry, Vec<Procedure>, Option<Groups>)> {
     if src.len() > 262144 {
         return Err("entry source exceeds 256 KiB".into());
     }
     let mut procs = Vec::<Procedure>::new();
     let mut main = String::new();
     let mut groups = Vec::new();
+    let mut budget = None;
     let mut in_body = false;
     let mut observed = false;
     let mut saw_cut = false;
@@ -89,6 +102,22 @@ pub fn parse_selection(
                 return Err("observe values must appear once before iterate".into());
             }
             observed = true;
+        } else if let Some(binding) = text.strip_prefix("budget ") {
+            if !values
+                || !observed
+                || in_body
+                || saw_cut
+                || !procs.is_empty()
+                || !groups.is_empty()
+                || budget.is_some()
+            {
+                return Err("expected one budget after observe values before groups".into());
+            }
+            let words = binding.split_whitespace().collect::<Vec<_>>();
+            let ["span", span, "visits", visits] = words.as_slice() else {
+                return Err("expected budget span N visits M".into());
+            };
+            budget = Some((limit(span, 32)?, limit(visits, 2048)?));
         } else if let Some(binding) = text.strip_prefix("group ") {
             if !values
                 || !observed
@@ -118,7 +147,15 @@ pub fn parse_selection(
         return Err("observe values and --observe-values must agree".into());
     }
     let mut body = Body::parse_in(&main, false, None, 0, !groups.is_empty())?;
-    let size = group::headers(&mut body, &groups)?;
+    if budget.is_some() && groups.is_empty() {
+        return Err("budget requires groups".into());
+    }
+    let (span, visits) = budget.unwrap_or((16, 1024));
+    let size = group::headers(&mut body, &groups, span)?.map(|widths| Groups {
+        widths,
+        span,
+        visits,
+    });
     let cut = body
         .iterations
         .first()
@@ -172,6 +209,14 @@ pub fn parse_selection(
             return Err(line.error("inline frames unavailable inside local-call entries"));
         }
         let row = line.text.as_str();
+        if size.is_some()
+            && let Some((bits, op)) =
+                bits::read(row, pc, &body.labels).map_err(|e| line.error(&e))?
+        {
+            words.push(bits);
+            operands.push(op);
+            continue;
+        }
         if values
             && let Some((bits, op)) =
                 effects::predicate(row, pc, &body.labels).map_err(|e| line.error(&e))?

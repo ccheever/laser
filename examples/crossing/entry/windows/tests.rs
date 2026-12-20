@@ -60,7 +60,7 @@ def pathCharge (base : Nat) : Option Nat := do
   let env := start false 0 params
   let live := env.filter (fun p => match p.2 with | .addr .. | .out => true | _ => false)
   let g : Batch.Graph := ⟨CodeIndex.read authored,0,authored.length,groupPoints,clobbers,[],live⟩
-  let (_,work) ← g.explore env ⟨base,0,[]⟩
+  let (_,work) ← g.explore env g.chunks ⟨base,0,[]⟩
   return work.spent
 example : structureCharge 0 = some 182 ∧ structureCharge 842 = some 1024 ∧
     structureCharge 843 = none := by decide +kernel
@@ -209,7 +209,7 @@ def pathCharge (base : Nat) : Option Nat := do
   let live := env.filter (fun p => match p.2 with | .addr .. | .out => true | _ => false)
   let subs ← leaves
   let g : Batch.Graph := ⟨CodeIndex.read authored,2,76,groupPoints,clobbers,subs,live⟩
-  let (_,work) ← g.explore env ⟨base+2,3,[]⟩
+  let (_,work) ← g.explore env g.chunks ⟨base+2,3,[]⟩
   return work.spent
 example : structureCharge 0 = some 247 ∧ structureCharge 777 = some 1024 ∧
     structureCharge 778 = none := by decide +kernel

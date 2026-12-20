@@ -1108,3 +1108,6 @@ mod effect_tests;
 
 #[path = "windows/tests.rs"]
 mod window_tests;
+
+#[path = "intervals/tests.rs"]
+mod interval_tests;

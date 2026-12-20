@@ -131,3 +131,6 @@ include!("../returns/undo.rs");
 
 #[cfg(window_trial)]
 include!("../windows/overlap.rs");
+
+#[cfg(interval_trial)]
+include!("../intervals/matched.rs");

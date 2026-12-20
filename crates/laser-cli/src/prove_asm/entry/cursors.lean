@@ -62,6 +62,10 @@ inductive Item where
   | access (op : Access)
   | ext (d a b n : Nat)
   | bif (d a b : Nat)
+  | extend (op : Bits)
+  | above (hi : Bool) (dst : Nat)
+  | bit (nonzero : Bool) (a k dst : Nat)
+  | unsigned (d a b cond : Nat)
   deriving DecidableEq
 
 def decodeItem (pc w : Nat) : Option Item := do
@@ -74,7 +78,22 @@ def decodeItem (pc w : Nat) : Option Item := do
     guard (Quad.allowed d && Quad.allowed a && Quad.allowed b)
     return if w == 0x6ee01c00 + fields then .bif d a b else .ext d a b n
   if let some op := decodeOp pc w then return .plain op
-  return .access (← Access.decode w)
+  if let some m := Access.decode w then return .access m
+  let j := w/32%524288
+  if w = 0x54000008 + j*32 ∨ w = 0x54000009 + j*32 then
+    return .above (w%2 == 0) (← relative pc 19 j)
+  let k := w/2^19%32
+  let t := w/32%16384
+  let base := 0x36000000+k*2^19+t*32+d
+  if w = base ∨ w = base+2^24 then
+    guard (d < 16)
+    return .bit (w != base) d k (← relative pc 14 t)
+  let c := w/4096%16
+  if w == 0x1a800000+fields+c*4096 then
+    guard (d < 16 && (a < 16 || a == 31) && (b < 16 || b == 31) &&
+      [2,3,8,9].contains c)
+    return .unsigned d a b c
+  return .extend (← Bits.decode w)
 
 -- Old encodings deliberately overlap with Access.decode. The
 -- ordered decoder has one answer. A new access can only be selected
@@ -86,8 +105,16 @@ theorem accessOrigin {pc w : Nat} {op : Access}
   dsimp only at ok
   split at ok
   · split at ok <;> simp [guard, Option.bind_eq_some_iff] at ok
-  · cases ho : decodeOp pc w <;> simp [ho, Option.bind_eq_some_iff] at ok
-    exact ⟨rfl,ok⟩
+  · cases ho : decodeOp pc w <;> simp [ho] at ok
+    cases ha : Access.decode w with
+    | some m => simp [ha] at ok; exact ⟨rfl,by rw [ok]⟩
+    | none =>
+      simp [ha] at ok
+      split at ok
+      · simp [Option.bind_eq_some_iff] at ok
+      split at ok
+      · simp [guard,Option.bind_eq_some_iff] at ok
+      split at ok <;> simp [guard,Option.bind_eq_some_iff] at ok
 
 def decodeItems (ws : List Nat) := ws.zipIdx.mapM fun (w,i) => decodeItem i w
 
@@ -115,6 +142,15 @@ def File.store (f : File) (b i : Nat) (v : E) : File :=
 
 def File.set (f : File) (d : Nat) (v : Value) : File :=
   {f with regs := assignReg f.regs d v}
+
+-- A W destination retires both halves, even for flag setters
+-- and extracts. Compare has no destination and changes neither.
+def File.word (f : File) (d : Nat) (v : E) : File := f.set d (.whole v 0)
+
+def wordResult (env : Env) : Option Env :=
+  match env with
+  | (d,.data x)::tail => some ((d,.whole x 0)::tail)
+  | _ => none
 
 def File.four (f : File) (d : Nat) (v : Quad.Lanes) : Option File := do
   guard ((List.range 4).all fun j => small (v j))
@@ -144,7 +180,7 @@ def File.math (f : File) (writes : List Nat) (count : Option Nat) (op : Quad) : 
     return f.set (Quad.slot d+j) (.data (Counts.fold count (← datum r a)))
   | .extract d a j =>
     guard (writes.contains d)
-    return f.set d (.data (← datum r (Quad.slot a+j)))
+    return f.word d (← datum r (Quad.slot a+j))
   | .sum d a =>
     let v ← Quad.get r a
     let sum := E.calc .plus (.calc .plus (v 0) (v 1)) (.calc .plus (v 2) (v 3))
@@ -155,11 +191,13 @@ def File.math (f : File) (writes : List Nat) (count : Option Nat) (op : Quad) : 
   | .binary op d a b =>
     let x ← Quad.get r a
     let y ← Quad.get r b
-    store d fun j => .calc op (x j) (y j)
+    store d fun j => if op == .band then Bits.masked (x j) (y j) else .calc op (x j) (y j)
   | .clear d a b =>
     let x ← Quad.get r a
     let y ← Quad.get r b
-    store d fun j => Quad.clearBits (x j) (y j)
+    store d fun j => match y j with
+      | .lit k => Bits.masked (x j) (.lit (4294967295 - k%2^32))
+      | mask => Quad.clearBits (x j) mask
   | _ => none
 
 -- Snapshot all four lanes before updating the destination. In particular
@@ -191,7 +229,7 @@ def File.transfer (f : File) (width : Nat) (writes : List Nat) (op : Access) : O
     if op.vector then s.vector writes op.load d b k
     else if op.load then
       guard (writes.contains d)
-      return s.set d (.data (f.cells b k))
+      return s.word d (f.cells b k)
     else return s.store b k (← datum f.regs d)
   let low ← part f op.first i
   let both ← match op.second with
@@ -223,9 +261,63 @@ theorem File.authority {f g : File} {w : Nat} {ws : List Nat} {op : Access}
       · obtain ⟨_,_,_,_,rfl⟩ := ok
         rfl
 
+-- @ref LLP 0049.017.013.012#known-bits
+def File.extend (f : File) (width : Nat) (count : Option Nat) (writes : List Nat)
+    (op : Bits) : Option File := do
+  let get := Bits.lowBits f.regs count
+  let put := fun d (x : Nat) => do
+    guard (writes.contains d)
+    return f.set d (.whole (.lit (x%2^32)) (x/2^32%2^32))
+  let vec := fun d (x : Nat) => do
+    guard (writes.contains (32+d))
+    f.four d fun j => .lit (x / 2^(32*j) % 2^32)
+  let two := fun base => do
+    let lo ← get base 32
+    let hi ← get (base+1) 32
+    return lo+hi*2^32
+  match op with
+  | .invert wide d imm => put d (2^(if wide then 64 else 32)-1-imm)
+  | .field wide signed d a r s =>
+    let v ← get a (s+1)
+    put d (Bits.fieldValue signed (if wide then 64 else 32) r s v)
+  | .shift wide right d a b =>
+    let n := if wide then 64 else 32
+    let v ← get a n
+    let k ← get b (if wide then 6 else 5)
+    put d (if right then v / 2^k else v * 2^k % 2^n)
+  | .offset sub d a b k =>
+    guard (writes.contains d)
+    let (root,j,edit) ← ptr f.regs a
+    let bytes := Bits.delta sub (← get b (64-k)) k
+    let some pos := Bits.position j width bytes | do
+      dbg_trace "shifted cursor outside group"
+      none
+    return {f.set d (.derived root (.lit pos) edit) with active := f.active || pos != j}
+  | .accessX load vector d a b scaled =>
+    let (_,j,_) ← ptr f.regs a
+    let k := if scaled then (if vector then 4 else 2) else 0
+    let bytes := Bits.delta false (← get b (64-k)) k
+    let pos ← Bits.position j width bytes
+    f.transfer width writes ⟨load,vector,d,none,a,.offset,4*((pos : Int)-j)⟩
+  | .move wide into d a =>
+    if into then
+      guard (writes.contains (32+d))
+      if wide then vec d (← get a 64)
+      else
+        let v ← datum f.regs a
+        f.four d fun j => if j == 0 then v else .lit 0
+    else
+      guard (writes.contains d)
+      if wide then put d (← two (Quad.slot a))
+      else return f.word d (← datum f.regs (Quad.slot a))
+  | .widen upper unsigned d a n k =>
+    let v ← two (Quad.slot a + if upper then 2 else 0)
+    vec d (Bits.widened unsigned n k v)
+
 def File.issue (f : File) (width : Nat) (count : Option Nat) (writes : List Nat) (op : Item) : Option File := do
   let r := f.regs
   match op with
+  | .extend bits => f.extend width count writes bits
   | .ext d a b n =>
     f.mix writes d fun j =>
       datum r (if j+n < 4 then Quad.slot a+(j+n) else Quad.slot b+(j+n-4))
@@ -245,7 +337,12 @@ def File.issue (f : File) (width : Nat) (count : Option Nat) (writes : List Nat)
     guard (writes.contains d)
     let _ ← ptr r a
     return f.set d (← r.lookup a)
-  | .plain (.arm (.basic ins)) => return {f with regs := ← dataStep writes r ins}
+  | .plain (.arm (.basic (.binary false .plus d a b))) =>
+    f.extend width count writes (.offset false d a b 0)
+  | .plain (.arm (.basic (.binary false .minus d a b))) =>
+    f.extend width count writes (.offset true d a b 0)
+  | .plain (.arm (.basic ins)) =>
+    return {f with regs := (← wordResult (← dataStep writes r ins))}
   -- @ref LLP 0049.017.013.011#implementation
   | .plain (.arm (.quad (.address d a i))) =>
     guard (writes.contains d)
