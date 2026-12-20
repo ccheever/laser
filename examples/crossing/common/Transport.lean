@@ -21,6 +21,7 @@ structure Transport {σ τ α β : Type} (p : Policy σ α) (q : Policy τ β)
   readWide : ∀ a l, q.load64 a (f l) = (p.load64 a l).map (liftRight f)
   write : ∀ a v l, q.store a v (f l) = (p.store a v l).map f
   writeWide : ∀ a v l, q.store64 a v (f l) = (p.store64 a v l).map f
+  steps : ∀ w s l, q.step w s (f l) = (p.step w s l).map (liftRight f)
 
 -- A proof about the hooks suffices for arbitrary instruction graphs,
 -- including multiple calls, pairs, loops, rejection and fuel exhaustion.
@@ -48,6 +49,11 @@ theorem Transport.run {σ τ α β : Type} {p : Policy σ α} {q : Policy τ β}
       all_goals try
         (repeat' first | rfl | exact ih _ _ _ | split)
         done
+      case plugin w =>
+        rw [h.steps]
+        cases p.step w s l with
+        | none => rfl
+        | some out => cases out;exact ih _ _ _
       case call dest =>
         rw [h.calls]
         cases p.call dest (BitVec.ofNat 64 (pc+4).toNat) s l with

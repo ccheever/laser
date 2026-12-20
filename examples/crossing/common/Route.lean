@@ -20,6 +20,7 @@ inductive RegisterOp where
   deriving DecidableEq
 
 inductive Op where
+  | plugin (encoding : Nat)
   | registers (op : RegisterOp)
   | loadByte (d a i : Nat)
   | add (d a b : Nat)
@@ -289,6 +290,9 @@ def extended (pc w : Nat) : Option Op := do
 
 structure Policy (σ α : Type) where
   fetch : Nat → Nat → Option Op
+  -- @ref LLP 0049.017.014#chunk-contracts — one fallthrough operation.
+  -- Decoding must opt in. The graph still owns control and fuel.
+  step : Nat → State → σ → Option (State × σ) := fun _ _ _ => none
   call : Int → Word → State → σ → Option (State × σ)
   obs : State → σ → Action → Option α := fun _ _ _ => none
   done : State → σ → Word → Option α := fun _ _ _ => none
@@ -311,6 +315,8 @@ def execute {σ α : Type} (code : Code) (p : Policy σ α) :
     | some op =>
       let next := fun addr t => execute code p n addr t log
       match op with
+      | .plugin w =>
+        (p.step w s log).bind fun u => execute code p n (pc+4) u.1 u.2
       | .registers inst =>
         match inst.eval s with
         | none => none

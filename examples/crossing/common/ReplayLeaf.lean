@@ -38,7 +38,7 @@ def output (m : Memory) (y : ReturnState) := (y,applyEdits m y.log)
 theorem records (m : Memory) :
     Transport (replaying m) terminal (attach m) (output m) := by
   refine ⟨rfl,rfl,fun _ => rfl,fun _ _ _ => rfl,fun _ _ _ => rfl,fun _ _ _ _ => rfl,
-    fun _ _ => rfl,fun _ _ => rfl,fun _ _ => rfl,?_,fun _ _ _ => rfl⟩
+    fun _ _ => rfl,fun _ _ => rfl,fun _ _ => rfl,?_,fun _ _ _ => rfl,fun _ _ _ => rfl⟩
   intro a v l
   simp only [terminal,policy,replaying,attach,applyEdits,edits,List.foldl_append,
     List.foldl_cons,List.foldl_nil,Option.map_some,Journal.Write.apply]
@@ -46,7 +46,8 @@ theorem records (m : Memory) :
 
 theorem forget : Transport terminal policy id Prod.fst :=
   ⟨rfl,rfl,fun _ => rfl,fun _ _ _ => rfl,fun _ _ _ => rfl,fun _ _ _ _ => rfl,
-    fun _ _ => rfl,fun _ _ => rfl,fun _ _ => rfl,fun _ _ _ => rfl,fun _ _ _ => rfl⟩
+    fun _ _ => rfl,fun _ _ => rfl,fun _ _ => rfl,fun _ _ _ => rfl,fun _ _ _ => rfl,
+    fun _ _ _ => rfl⟩
 
 -- The input log is empty. Graph, PC, fuel, initial registers and
 -- initial memory are arbitrary. Repeated or interleaved edits work.

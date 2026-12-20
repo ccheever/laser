@@ -250,3 +250,10 @@ output bytes and the next decision. The packed answer comes from
   ownership, the live frame, the ABI, extraction and the instruction model
   remain assumptions. The scans have no stack spills and no read after
   a write. The model makes no general claim about helpers that do.
+
+## Different read schedules
+
+[Block reads](blocks.md) compares the scalar footprint with the
+16-byte paths of O4 and O5. Run `python3 -B chunks.py` from this
+directory for replay or supply the frozen build directory to check
+the linked images and compare mask arithmetic with Arm64 hardware.
