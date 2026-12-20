@@ -1,0 +1,34 @@
+theorem conformance : params.length = 3 ∧ spec.any desired.accepts = true := by
+  decide +kernel
+
+theorem rejectsStale : spec.any ({desired with carry := .arg 2} : Rule).accepts = false := by
+  decide +kernel
+
+def Owns (p : Page) :=
+  Batch.Premises p.regs p.mem params (if procs.isEmpty then 0 else 16) p.host
+
+theorem reuse (p : Page) (own : Owns p) : Refines actual p desired.act := by
+  refine applyRule (s := spec) (r := desired) conformance.2 ?_
+  intro a
+  have host := reseed (p := p) conformance.1 own a
+  obtain ⟨plan,q,hp,hq,correct,_⟩ := (equivalent (p.args a) p.mem p.host host).2.2.2.2.2
+  exact ⟨plan,q,hp,hq,correct⟩
+
+theorem pages (xs : List Page) (c : Word) (ready : ∀ p ∈ xs, Owns p) :
+    Agrees (xs.map fun p => (actual,p)) desired.act c :=
+  series xs c (fun p h => reuse p (ready p h))
+
+theorem splitPage (p : Page) (c : Word) (i : Nat)
+    (own : Owns p) (parts : Divisible p.host)
+    (valid : (low p.regs 1).toNat ≤ (low p.regs 3).toNat)
+    (le : i ≤ (low p.regs 1).toNat) :
+    withinBudget = true ∧ Batch.decodeItems words = some authored ∧ retained = true ∧
+    SameOutput actual p (p.slice 0 i) (p.slice i ((low p.regs 1).toNat-i)) c := by
+  refine ⟨fragmentBudget,checked.1,checked.2.1,?_⟩
+  refine splitRun valid (reuse p own) ?_ i le c
+  intro a n fits
+  exact reuse _ (divide (p := p) conformance.1 own parts fits)
+
+#print axioms pages
+#print axioms splitPage
+end Laser.Entry

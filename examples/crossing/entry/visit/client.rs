@@ -52,7 +52,10 @@ include!("../windows/arms.rs");
 #[cfg(interval_trial)]
 include!("../intervals/arms.rs");
 
-#[cfg(all(frame_trial, not(any(return_trial, effect_trial, window_trial))))]
+#[cfg(layout_trial)]
+include!("../layout/arms.rs");
+
+#[cfg(all(frame_trial, not(any(return_trial, effect_trial, window_trial, layout_trial))))]
 include!("../frames/arms.rs");
 
 #[cfg(join_trial)]
@@ -131,6 +134,18 @@ fn pilot(name: &str, modules: &[IrModule], x: &mut [u32], y: &mut [u32], s: u32,
 fn oracle(repair: bool, name: &str, x: &mut [u32], y: &mut [u32], s: u32, m: u32) -> u32 {
     if x.len() > y.len() {
         return s;
+    }
+    #[cfg(layout_trial)]
+    if name == "flowline" {
+        // Sum both original columns independently, projecting only at output.
+        let (mut old, mut edits) = (s as u128, 0u128);
+        for (a, b) in x.iter_mut().zip(y) {
+            old += *a as u128;
+            edits += *b as u128;
+            *a = (*a as u64 + *b as u64) as u32;
+            *b = (old + edits) as u32;
+        }
+        return (old + edits) as u32;
     }
     #[cfg(effect_trial)]
     if name == "mark" {
@@ -443,6 +458,10 @@ fn main() {
     let args: Vec<_> = std::env::args().collect();
     if args[1] == "time" {
         time(args[2].parse().unwrap(), args[3].parse().unwrap())
+    } else if cfg!(layout_trial) {
+        check("flowline", &args[1]);
+        #[cfg(layout_trial)]
+        pages(&args[1]);
     } else if cfg!(interval_trial) {
         check("twist", &args[1]);
     } else if cfg!(window_trial) {

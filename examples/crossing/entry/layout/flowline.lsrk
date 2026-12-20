@@ -1,0 +1,12 @@
+@export_abi
+pub fn flowline(edit widths:Slice[u32],edit changes:Slice[u32],origin:u32)->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if widths.len>changes.len: return origin
+	var position=origin
+	for i in 0..<widths.len:
+		let updated=widths[i]+%changes[i]
+		widths[i]=updated
+		position=position+%updated
+		changes[i]=position
+	return position

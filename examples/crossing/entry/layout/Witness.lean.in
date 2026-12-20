@@ -1,0 +1,61 @@
+-- @ref LLP 0049.017.013.013#one-allocation
+namespace Laser.Entry
+open Serial
+
+-- Disjoint, adjacent subviews of nonempty storage, with spare
+-- scratch. The scalar's unspecified high bits are deliberately set.
+def examplePage (short : Bool) : Page where
+  regs := fun
+    | 0 => if short then 128 else 64
+    | 1 => 2
+    | 2 => if short then 320 else 256
+    | 3 => if short then 1 else 3
+    | 4 => 0xABCDEF0100000000
+    | _ => 512
+  mem := fun _ _ => 1
+  host := ⟨fun _ => some 1, 2048, fun a n => a+n ≤ 2048,
+    fun a n => a+n ≤ 2048, True⟩
+
+theorem live (short : Bool) : Owns (examplePage short) := by
+  constructor
+  · intro b hb i lt
+    rcases hb with rfl|rfl <;> cases short <;>
+      simp [Local.Final.address,examplePage,low] at lt ⊢ <;> omega
+  · intro b hb
+    rcases hb with rfl|rfl <;> cases short <;>
+      simp [examplePage,Local.Final.address,low]
+  · trivial
+  · intro b hb
+    rcases hb with rfl|rfl <;> cases short <;>
+      simp [examplePage,Batch.extent,low]
+  · intro b hb _
+    rcases hb with rfl|rfl <;> cases short <;>
+      simp [examplePage,Batch.extent,low]
+  · intro _
+    cases short <;>
+      simp [examplePage,Batch.extent,Batch.separate,low]
+  · cases short <;>
+      simp [examplePage,Batch.outPtr,params]
+  · cases short <;>
+      simp [examplePage,procs]
+  · constructor
+    · cases short <;>
+      simp [examplePage,Batch.separate,Batch.outPtr,params,procs]
+    · intro b hb
+      rcases hb with rfl|rfl <;> cases short <;>
+        simp [examplePage,Batch.extent,Batch.separate,Batch.outPtr,params,procs,low]
+
+theorem inhabited :
+    (SameOutput actual (examplePage false) ((examplePage false).slice 0 1)
+      ((examplePage false).slice 1 1) 0xffffffff) ∧
+    Agrees [(actual,examplePage false),(actual,examplePage true)] desired.act 0xffffffff := by
+  have parts : Divisible (examplePage false).host := by
+    constructor <;> simp [Restricts,examplePage] <;> intros <;> omega
+  refine ⟨(splitPage _ 0xffffffff 1 (live false) parts (by decide) (by decide)).2.2.2,?_⟩
+  apply pages [examplePage false,examplePage true]
+  intro p h
+  simp at h
+  rcases h with rfl|rfl <;> exact live _
+
+#print axioms inhabited
+end Laser.Entry

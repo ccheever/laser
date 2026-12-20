@@ -1,0 +1,8 @@
+namespace Laser.Entry
+open Serial
+def width : E := .calc .plus (.sample 0) (.sample 2)
+def coordinate : E := .calc .plus (.arg 2) width
+def desired : Rule := ⟨width,coordinate,coordinate⟩
+
+theorem meaning : desired.act =
+    (fun c pair => (c+(pair.1+pair.2),pair.1+pair.2,c+(pair.1+pair.2))) := rfl
