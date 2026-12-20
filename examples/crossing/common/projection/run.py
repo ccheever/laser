@@ -125,6 +125,9 @@ def sources():
 set_option maxRecDepth 11000
 set_option maxHeartbeats 2400000
 #print axioms O2.rollback
+#print axioms Network.preserved
+#print axioms Network.refused
+#guard Paths.guards
 #print axioms Grant.linked
 #print axioms Grant.required
 #print axioms Grant.restored
@@ -158,6 +161,43 @@ theorem nine (l : Lap.Log) :
       (Submit.invoke a (Submit.lookup images (n+fuel)) 0 Submit.Example.caller l (extra+17)) :=
   installed (Submit.Example.ready a) (by intro;decide) l
 #print axioms nine
+
+theorem both {{r : Route.Regs}} {{o : Nat}} {{v : Transfer.View (Submit.args a r) o}}
+    (fit : Submit.Ready a r v) (l : Lap.Log)
+    (domain : Network.Supported (Submit.args a r) (Submit.saved r l).mem)
+    (lanes : Lanes.Values) :
+    let validate := Network.body images.validator lanes
+    ∃ fuel, ∀ n extra, ∃ trail,
+      Transfer.Validated images (Submit.args a r) (Submit.saved r l) (validate (n+fuel)) trail ∧
+      Submit.Observed a r v l trail
+        (Submit.invoke a (Submit.bindCall images (validate (n+fuel))) 0 r l (extra+17)) :=
+  Submit.accept adapter fit (Client.Lifted.throughCaller fit.layout domain lanes)
+#print axioms both
+
+theorem small (lanes : Lanes.Values) (l : Lap.Log) :
+    let validate := Network.body images.validator lanes
+    let r := Submit.Example.request 63
+    ∃ fuel, ∀ n extra, ∃ trail,
+      Transfer.Validated images (Submit.args a r) (Submit.saved r l) (validate (n+fuel)) trail ∧
+      Submit.Observed a r (Submit.Example.atSize (n:=63) a (by decide)) l trail
+        (Submit.invoke a (Submit.bindCall images (validate (n+fuel))) 0 r l (extra+17)) :=
+  both (Submit.Example.available (n:=63) a (by decide)) l
+    (Network.below (by change 63 < 64;decide) _) lanes
+#print axioms small
+#guard Submit.mixedControls a images
+
+theorem twoGroups (lanes : Lanes.Values) :
+    let validate := Network.body images.validator lanes
+    let r := Submit.Example.long
+    let l := Submit.Example.sample
+    ∃ fuel, ∀ n extra, ∃ trail,
+      Transfer.Validated images (Submit.args a r) (Submit.saved r l) (validate (n+fuel)) trail ∧
+      Submit.Observed a r (Submit.Example.large a) l trail
+        (Submit.invoke a (Submit.bindCall images (validate (n+fuel))) 0 r l (extra+17)) :=
+  both (Submit.Example.available (n:=257) a (by decide))
+    Submit.Example.sample (Submit.Example.spread a) lanes
+#print axioms twoGroups
+#guard [0,1,127,129,256,257,261,600].all (Submit.wideRun a images)
 
 #guard Submit.exampleRun a images == some (0,7)
 #guard Submit.exampleRun (Returned.Test.replace a 7 0xaa0803e0) images != some (0,7)
@@ -260,15 +300,24 @@ def oracle(data, k):
     return 0, result
 
 
+def covered(data, k, status):
+    # Network.Supported and Paths.separated. This classifies inputs,
+    # independently of whether the compiled call got the right answer.
+    if status or k < 64:
+        return True
+    keys = data[:k]
+    return max(keys) - min(keys) >= 4
+
+
 def compare():
     variants = list(entries())
     abi = ct.CDLL(str(Path("abi.dylib").resolve())).preserved
     abi.argtypes = [ct.c_void_p,ct.c_uint32,ct.POINTER(ct.c_uint32),ct.c_uint32]
     abi.restype = ct.c_uint64
-    short = 0
+    supported = 0
     for total, (data, k) in enumerate(cases(), 1):
-        short += k <= 63 or k > len(data)
         status, want = oracle(data, k)
+        supported += covered(data, k, status)
         pad = [0xabbacafe] * (1 + total % 4)
         end = [0xedeceedf, 0x9900ff11]
         expected = pad + want + end
@@ -280,7 +329,7 @@ def compare():
                 buf[:] = pad + data + end
             got = fn(p, len(data), k) if native else fn(k, p, len(data))
             need(got == status and list(buf) == expected, (name, total, k, got, status))
-    print(f"{total} cases x {len(variants)} entries, {short} in the proved size domain")
+    print(f"{total} cases x {len(variants)} entries, {supported} meet the mixed caller domain")
 
 def measure(repeats, path):
     u, q = ct.c_uint32, ct.c_uint64
@@ -302,6 +351,7 @@ def measure(repeats, path):
             n = len(data)
             src, dst = (u*n)(*data), (u*n)()
             status, expected = oracle(data, cut)
+            print(shape, "mixed caller domain", covered(data, cut, status))
             loops = max(200, 1600000//n)
             check = ((status + sum(expected))*loops) % (1 << 64)
             values = {}
@@ -357,12 +407,12 @@ def prove(p):
     tmp = Path("Delivery.lean")
     audit_probe(lean, tmp)
     query = sources()
-    need((query.count("#print axioms "), query.count("#guard ")) == (62, 37), "check inventory")
+    need((query.count("#print axioms "), query.count("#guard ")) == (70, 46), "check inventory")
     tmp.write_text(query)
     ready = time.perf_counter()
-    audit(lean(tmp), 62)
+    audit(lean(tmp), 70)
     print(f"modules {ready-start:.3f}s, linked checks {time.perf_counter()-ready:.3f}s",
-          "62 axiom audits and 37 guards")
+          "70 axiom audits and 46 guards")
 
 
 def identity(path):

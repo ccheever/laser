@@ -5,6 +5,10 @@ December 20 development replay. Both compilers and both original
 placements stay frozen. The [previous result](through.md) began
 at the update procedure with the validator’s facts supplied.
 
+The [mixed replay](projection/mixed.md) extends this scalar result to
+the full validator and carries eligible calls through a linked P entry.
+Numbers below refer to the initial replay.
+
 ## Where execution begins and ends
 
 [observed] [Returned.publicCall](tally/Returned.lean) begins at word

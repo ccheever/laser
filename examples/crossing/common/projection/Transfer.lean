@@ -242,12 +242,25 @@ theorem lift {out e z} (layout : Layout r) (v : View r o)
 
 -- Retain the validator's actual execution and read grant separately
 -- from the public law. Invalid widths admit no key reads.
-def Validation (p : Mapped.Images) (r : Regs) (l : Log) (fuel : Nat) (trail : List Event) :=
+def Validated (p : Mapped.Images) (r : Regs) (l : Log) (body : Direct.Body Log) (trail : List Event) :=
   ∃ out ws rs, List.map Prod.fst ws = Slot.Output.writes out ∧
     (∀ x ∈ rs, ¬low (r 1) < low (r 2) ∧ Within (r 0) (low (r 2)) x) ∧
     trail = Returned.history ws rs ++ (start r l).events ∧
-    Responds p (machine p.validator (fun _ => fuel)) r l out (Returned.history ws rs)
+    Responds p body r l out (Returned.history ws rs)
 
+def Validation (p : Mapped.Images) (r : Regs) (l : Log) (fuel : Nat) :=
+  Validated p r l (machine p.validator (fun _ => fuel))
+
+theorem project {body : Nat → Direct.Body Log} (layout : Layout r) (v : View r o)
+    (covered : Returned.Covered body p r l) :
+    ∃ ticks, ∀ extra, ∃ trail, Validated p r l (body (extra+ticks)) trail ∧
+      (∀ t pc u, executeAll p (body (extra+ticks)) r l 34 = some (.done t pc u) →
+        Grant.Published r l.events (Slot.load64 u.mem (r 3)) u.events) ∧
+      Delivers v l.mem trail (executeAll p (body (extra+ticks)) r l 34) := by
+  obtain ⟨ticks,out,ws,rs,addr,fields,sp,grant,proof⟩ := covered
+  exact ⟨ticks,fun extra => ⟨_,⟨out,ws,rs,addr,grant,rfl,(proof extra).1⟩,
+    Grant.linked layout sp (fun w => Grant.validation w (addr.trans fields) grant l) (proof extra).2,
+    lift layout v (proof extra).2⟩⟩
 
 theorem transfer (h : Verified p) (b : Returned.Blocks p.validator)
     (w : Returned.Outputs p.validator) (layout : Layout r) (v : View r o)
@@ -259,10 +272,7 @@ theorem transfer (h : Verified p) (b : Returned.Blocks p.validator)
   have small : ¬low (r 1) < low (r 2) → ¬63 < low (r 2) := by
     intro ok
     exact Nat.not_lt.mpr (size (Nat.le_of_not_lt ok))
-  obtain ⟨ticks,out,ws,rs,addr,fields,sp,grant,proof⟩ := Returned.publicCall (l:=l) h b w layout small
-  exact ⟨ticks,fun extra => ⟨_,⟨out,ws,rs,addr,grant,rfl,(proof extra).1⟩,
-    Grant.linked layout sp (fun w => Grant.validation w (addr.trans fields) grant l) (proof extra).2,
-    lift layout v (proof extra).2⟩⟩
+  exact project layout v (Returned.publicCall (l:=l) h b w layout small)
 
 -- A bad ABI mapping can pass every success, yet fail at the first
 -- invalid key and even accept a width error.

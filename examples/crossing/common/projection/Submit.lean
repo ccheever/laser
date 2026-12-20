@@ -1,5 +1,6 @@
 -- @ref LLP 0049.017.014#chunk-contracts
 import Transfer
+import Paths
 
 namespace Submit
 open Route Lap Pause Walking Rows Transfer Regions
@@ -109,12 +110,15 @@ theorem debit (w : Word) : ((w >>> (32 : Nat)) + (low w <<< (0 : Nat))).toNat = 
   have h := w.isLt
   exact Nat.mod_eq_of_lt (by omega)
 
-def provider (p : Mapped.Images) (fuel : Nat) : Direct.Body Log := fun s l => do
-  let .done t link m ← Returned.live p s.r l fuel | none
+def call (p : Mapped.Images) (body : Direct.Body Log) : Direct.Body Log := fun s l => do
+  let .done t link m ← PublicCall.executeAll p body s.r l 34 | none
   return ({r:=t},link,m)
 
-def lookup (p : Mapped.Images) (fuel : Nat) : Direct.Table Log :=
-  fun pc => if pc = ↑p.caller.base then some (provider p fuel) else none
+def bindCall (p : Mapped.Images) (body : Direct.Body Log) : Direct.Table Log :=
+  fun pc => if pc = ↑p.caller.base then some (call p body) else none
+
+def lookup (p : Mapped.Images) (fuel : Nat) :=
+  bindCall p (PublicCall.machine p.validator (fun _ => fuel))
 
 def resumeAccess (r : Regs) : Event → Prop
   | .read x => x ∈ slots r ∨ x = sp r+8 ∨ x = sp r+8+4
@@ -195,6 +199,26 @@ theorem consume {dest : Nat} {v : View (args a r) o} {f : Direct.Table Log} {bod
   rw [debit,show w = Slot.load64 last.mem (sp r+8) by unfold w;rw [ptr]]
   exact packet
 
+-- This proof is shared by both scalar and mixed instruction policies.
+theorem accept {v : View (args a r) o} {body : Nat → Direct.Body Log}
+    (sites : Sites a p.caller.base) (fit : Ready a r v)
+    (covered : Returned.Covered body p (args a r) (saved r l)) :
+    ∃ fuel, ∀ n extra, ∃ trail, Validated p (args a r) (saved r l) (body (n+fuel)) trail ∧
+      Observed a r v l trail (invoke a (bindCall p (body (n+fuel))) 0 r l (extra+17)) := by
+  obtain ⟨fuel,ok⟩ := project fit.layout v covered
+  refine ⟨fuel,?_⟩
+  intro extra
+  obtain ⟨trail,access,allowed,t,last,ran,zero,ptr,history,kept,tag,frame,law⟩ := ok extra
+  intro spare
+  refine ⟨trail,access,?_⟩
+  have found : bindCall p (body (extra+fuel)) p.caller.base = some (call p (body (extra+fuel))) := by
+    simp [bindCall]
+  refine consume (t:=t) (last:=last) sites fit found ?_ zero ptr history (allowed _ _ _ ran) kept tag frame law spare
+  unfold call
+  change PublicCall.executeAll p (body (extra+fuel)) ((beforeCall r).set 30 (Direct.link (a.pc 9))).r (saved r l)
+    34 = _ at ran
+  rw [ran];rfl
+
 theorem installed {v : View (args a r) o}
     (sites : Sites a p.caller.base) (checked : PublicCall.Verified p)
     (blocks : Returned.Blocks p.validator) (outputs : Returned.Outputs p.validator)
@@ -204,79 +228,111 @@ theorem installed {v : View (args a r) o}
       Observed a r v l trail (invoke a (lookup p (n+fuel)) 0 r l (extra+17)) := by
   have max : k (args a r) ≤ n (args a r) → k (args a r) ≤ 63 := by
     simp only [n,k,show args a r 1 = low (r 2) from rfl,Calls.low_low];exact size
-  obtain ⟨fuel,ok⟩ := transfer checked blocks outputs fit.layout v max (saved r l)
-  refine ⟨fuel,?_⟩
-  intro extra
-  obtain ⟨trail,access,allowed,t,last,ran,zero,ptr,history,kept,tag,frame,law⟩ := ok extra
-  intro spare
-  refine ⟨trail,access,?_⟩
-  have found : lookup p (extra+fuel) p.caller.base = some (provider p (extra+fuel)) := by
-    simp [lookup]
-  refine consume (t:=t) (last:=last) sites fit found ?_ zero ptr history (allowed _ _ _ ran) kept tag frame law spare
-  unfold provider
-  change Returned.live p ((beforeCall r).set 30 (Direct.link (a.pc 9))).r (saved r l)
-    (extra+fuel) = _ at ran
-  rw [ran];rfl
+  have small : ¬low (args a r 1) < low (args a r 2) → ¬63 < low (args a r 2) :=
+    fun ok => Nat.not_lt.mpr (max (Nat.le_of_not_lt ok))
+  exact accept sites fit (Returned.publicCall (l:=saved r l) checked blocks outputs fit.layout small)
 
 namespace Example
 
--- The cut, pointer and length differ. The P loan starts seven cells
--- into a larger store. Map other cells to a separate sentinel.
-def caller : Regs := fun i => match i with
-  | 0 => 9
-  | 1 => 100
-  | 2 => 14
-  | 29 => 0x1234567800000007
-  | 30 => 0xbadc0de000000099
-  | 31 => 4096
-  | _ => 0
+-- Place a loan seven cells into a store with a sentinel. The length
+-- varies across both sides of the SIMD threshold and the vector loop.
+def request (n : Nat) : Regs := fun i =>
+  if i == 0 then BitVec.ofNat 64 n else if i == 1 then 100
+  else if i == 2 then BitVec.ofNat 64 (n+5)
+  else if i == 29 then 0x1234567800000007
+  else if i == 30 then 0xbadc0de000000099
+  else if i == 31 then 4096 else 0
 
-theorem ptr (a : Image) : args a caller 0 = 100 := rfl
-theorem size (a : Image) : args a caller 1 = 14 := rfl
-theorem out (a : Image) : args a caller 3 = 4072 := rfl
-theorem stackPtr (a : Image) : args a caller 31 = 4064 := rfl
+theorem start (n : Nat) : sp (request n) = 4064 := by
+  unfold sp
+  rw [show request n 31 = 4096 from rfl];decide
 
-def view (a : Image) : View (args a caller) 7 where
-  pos j := if 7 ≤ j ∧ j < 21 then Envelope.addr 100 (j-7) else 92
+theorem cells (n : Nat) : slots (request n) = [4080,4084,4088,4092] := by
+  rw [slots,start];decide
+
+theorem ptr (a : Image) (n) : args a (request n) 0 = 100 := rfl
+theorem out (a : Image) (n) : args a (request n) 3 = 4072 := by
+  change sp (request n)+8 = _;rw [start];decide
+theorem stackPtr (a : Image) (n) : args a (request n) 31 = 4064 := start n
+
+variable {n : Nat}
+
+theorem size (a : Image) (h : n ≤ 960) :
+    (low (args a (request n) 1)).toNat = n+5 := by
+  change (low (low (BitVec.ofNat 64 (n+5)))).toNat = _
+  rw [Calls.low_low,Batch.low_nat,BitVec.toNat_ofNat]
+  omega
+
+def atSize (a : Image) (h : n ≤ 960) : View (args a (request n)) 7 where
+  pos j := if 7 ≤ j ∧ j < 7+(n+5) then Envelope.addr 100 (j-7) else 92
   aligned j := by
     split
     · next bound =>
-      have h : j-7 < 14 := by omega
       unfold Envelope.addr
       rw [BitVec.toNat_add,BitVec.toNat_mul,BitVec.toNat_ofNat]
       change ((100+((j-7)%2^64 *4)%2^64)%2^64)%4 = 0
       omega
     · decide
   inside i hi := by
-    change i < 14 at hi
+    rw [Transfer.n,size a h] at hi
     rw [ite_eq_left (by omega),Nat.add_sub_cancel_left];rfl
   outside j no := by
-    change j < 7 ∨ 7+14 ≤ j at no
+    rw [Transfer.n,size a h] at no
     rw [ite_eq_right (by omega)]
-    simp only [Range.has,stack,output,packet,ptr,size,out,stackPtr]
-    decide
+    simp only [Range.has,stack,output,packet,ptr,size a h,out,stackPtr]
+    exact ⟨by decide,by decide,fun h => (by decide : ¬ (100 : Word).toNat ≤ (92 : Word).toNat) h.1⟩
 
-theorem ready (a : Image) : Ready a caller (view a) := by
+theorem available (a : Image) (h : n ≤ 960) : Ready a (request n) (atSize a h) := by
   constructor
   · constructor
-    all_goals simp only [Wrapper.Room,Range.away,stack,output,packet,ptr,size,out,stackPtr] <;> decide
-  · decide
+    · rw [Wrapper.Room,stackPtr];decide
+    · rw [ptr,size a h];change 100+(n+5)*4 < 2^64;omega
+    · rw [ptr,out];decide
+    · rw [out];decide
+    · right;right;right
+      simp only [stack,stackPtr,packet,ptr,size a h]
+      change 100+(n+5)*4 ≤ 4064-96;omega
+    · simp only [Range.away,stack,stackPtr,output,out];decide
+    · right;right;right
+      simp only [output,out,packet,ptr,size a h]
+      change 100+(n+5)*4 ≤ 4072;omega
+  · change 4096%16 = 0 ∧ 128 ≤ (4096 : Nat);decide
   · intro j
-    dsimp only [view]
+    rw [cells]
+    dsimp only [atSize]
     split
     · next bound =>
-      have lo : j-7 < 14 := by omega
-      have small : (Envelope.addr 100 (j-7)).toNat < 156 := by
-        have h := (Envelope.natural (base:=100) (n:=14) (i:=j-7) (by unfold Fits;decide) lo).2
-        change _ + 4 ≤ 100+14*4 at h;omega
+      have small : (Envelope.addr 100 (j-7)).toNat < 3960 := by
+        have span := (Envelope.natural (base:=100) (n:=965) (i:=j-7) (by unfold Fits;decide)
+          (by change j-7 < 965;omega)).2
+        change _ + 4 ≤ 100+965*4 at span;omega
       change Envelope.addr 100 (j-7) ∉ [4080,4084,4088,4092]
       simp only [List.mem_cons,List.not_mem_nil,or_false,←BitVec.toNat_inj]
       change ¬(_ = 4080 ∨ _ = 4084 ∨ _ = 4088 ∨ _ = 4092)
       omega
-    · unfold slots;decide
+    · change (92 : Word) ∉ [4080,4084,4088,4092];decide
   intro x hx
-  simp only [slots,List.mem_cons,List.not_mem_nil,or_false] at hx
-  rcases hx with rfl|rfl|rfl|rfl <;> simp only [Range.has,stack,output,packet,ptr,size,out,stackPtr] <;> decide
+  rw [cells] at hx
+  have lo : 4080 ≤ x.toNat := by
+    simp only [List.mem_cons,List.not_mem_nil,or_false] at hx
+    rcases hx with rfl|rfl|rfl|rfl <;> decide
+  simp only [Range.has,stack,output,packet,ptr,size a h,out,stackPtr]
+  change ¬(4064-96 ≤ x.toNat ∧ x.toNat+4 ≤ 4064-96+96) ∧
+    ¬(4072 ≤ x.toNat ∧ x.toNat+4 ≤ 4072+8) ∧ ¬(100 ≤ x.toNat ∧ x.toNat+4 ≤ 100+(n+5)*4)
+  omega
+
+def caller := request 9
+def view (a : Image) := atSize (n:=9) a (by decide)
+theorem ready (a : Image) : Ready a caller (view a) := available a (by decide)
+
+def long := request 257
+def large (a : Image) := atSize (n:=257) a (by decide)
+def sample : Log := ⟨Paths.input 600 false,[.read 104]⟩
+theorem spread (a : Image) : Network.Supported (args a long) (saved long sample).mem := by
+  apply Paths.separated (i:=0) (j:=1)
+  · change 0 < 257;decide
+  · change 1 < 257;decide
+  change 0+4 ≤ 4;decide
 
 end Example
 
@@ -294,6 +350,36 @@ def respects (a : Image) (p : Mapped.Images) :=
   match invoke a (lookup p 64) 0 Example.caller ⟨Framed.Example.ram,[]⟩ 17 with
   | some (.done t _ _) => [19,20,21,22].all (fun i => t i == Example.caller i)
   | _ => false
+
+-- Force two SIMD groups, then a scalar suffix. The P ABI reorders
+-- cut, pointer and extent. Check the returned values independently.
+def wideRun (a : Image) (p : Mapped.Images) (bad : Nat) :=
+  let r := Example.long
+  let f := bindCall p (Network.body p.validator (Paths.lanes 99999) 1900)
+  let m := Paths.input (if bad < 257 then bad else 600) false
+  let edits := if bad < 257 then [1,1,1,1,1] else [2,256,1,1,2]
+  match invoke a f 0 r ⟨m,[.read 104]⟩ 17 with
+  | some (.done u dst l) =>
+    dst == r 30 && u 29 == r 29 && u 31 == 4096 &&
+    u 0 == (if bad < 257 then BitVec.ofNat 64 (bad+2) else 0) &&
+    (List.range 5).map (fun i => l.mem (Paths.ptr (257+i))) == edits &&
+    (List.range 257).all (fun i => l.mem (Paths.ptr i) == m (Paths.ptr i))
+  | _ => false
+
+-- Also drive the mixed provider below the cutoff, and with a cut
+-- exceeding the loan. A wrong status conversion must be observable.
+def mixedControls (a : Image) (p : Mapped.Images) :=
+  let f := bindCall p (Network.body p.validator (Paths.lanes 17) 1900)
+  let r := Example.request 63
+  let m := Paths.input 600 true
+  let run := fun b u => invoke b f 0 u ⟨m,[]⟩ 17
+  let bad := change r 0 69
+  match run a r, run a bad, run (Returned.Test.replace a 13 0x2a0803e0) bad with
+  | some (.done x d l), some (.done y e t), some (.done z _ _) =>
+    d == r 30 && e == r 30 && x 0 == 0 && y 0 == 1 && z 0 == 0 &&
+    (List.range 68).all (fun i => t.mem (Paths.ptr i) == 2 &&
+      l.mem (Paths.ptr i) == (if i == 65 then 65 else 2))
+  | _,_,_ => false
 
 def exampleRun (a : Image) (p : Mapped.Images) := inspect a p Framed.Example.ram
 def badKey (a : Image) (p : Mapped.Images) := inspect a p (put Framed.Example.ram 116 5)

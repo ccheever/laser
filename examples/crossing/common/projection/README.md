@@ -8,6 +8,11 @@ detached checkout of P `f70f744f`. No compiler or P source changed.
 This is a development replay on a familiar synthetic example. Neither
 a blind author trial nor an integrated Ibex3 measurement follows from it.
 
+[observed] The [mixed replay](mixed.md) extends this initial result
+to all rejections and more successes. The coverage and checking costs
+below describe the original scalar experiment at `77b8531ca`.
+The commands now also check the mixed path.
+
 ## What crossed the boundary
 
 P’s `p/packet/entry.lsrp` takes a count and an exclusive mutable view.
@@ -119,7 +124,7 @@ consumption of the entire packet. Ranges below are minima and maxima
 of the four within-run median time ratios. Lower favors P+K. They
 describe dispersion across launches, without inferential claims.
 
-| Keys, bins | P+K / P+matched Rust | P+K / ordered Rust | Linked proof domain |
+| Keys, bins | P+K / P+matched Rust | P+K / ordered Rust | Initial scalar domain |
 | --- | --- | --- | --- |
 | 9, 5 | 1.122–1.177 | 1.510–1.626 | yes |
 | 63, 17 | 1.035–1.156 | 1.598–1.770 | yes |

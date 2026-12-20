@@ -262,13 +262,42 @@ def Answer (p : Mapped.Images) (r : Regs) (l : Log) (out : Slot.Output)
     PacketView.Same r l.mem (Slot.put64 out.stack (r 3) word) ∧
     Final r word out.stack (Framed.read a (out.r 31+16)).events z)
 
-def Checked (p : Mapped.Images) (r : Regs) (l : Log) :=
+def Covered (body : Nat → Direct.Body Log) (p : Mapped.Images) (r : Regs) (l : Log) :=
   ∃ k out writes reads, List.map Prod.fst writes = Slot.Output.writes out ∧
     out.writes = Slot.cells (Wrapper.base r+16) ∧ out.r 31 = Wrapper.base r ∧
     (∀ x ∈ reads, ¬low (r 1) < low (r 2) ∧ Within (r 0) (low (r 2)) x) ∧ ∀ n,
-      let v := machine p.validator (fun _ => n+k)
+      let v := body (n+k)
       Responds p v r l out (history writes reads) ∧
-      Answer p r l out (history writes reads) (live p r l (n+k))
+      Answer p r l out (history writes reads) (executeAll p v r l 34)
+
+def Checked (p : Mapped.Images) (r : Regs) (l : Log) :=
+  Covered (fun n => machine p.validator (fun _ => n)) p r l
+
+-- The provider chooses how to derive its execution. The same body
+-- must establish the history and run in the caller's actual table.
+theorem supply {body : Nat → Direct.Body Log} {k : Nat} {ws : List (Word × Word)} {rs : List Word}
+    (j : Judgment p r l lanes out)
+    (fields : out.writes = Slot.cells (Wrapper.base r+16))
+    (sp : out.r 31 = Wrapper.base r) (addr : ws.map Prod.fst = out.writes)
+    (safe : ∀ x ∈ rs, Within (r 0) (if low (r 1) < low (r 2) then 0 else low (r 2)) x)
+    (responds : ∀ n, Responds p (body (n+k)) r l out (history ws rs)) : Covered body p r l := by
+  refine ⟨k,out,ws,rs,addr,fields,sp,?_,?_⟩
+  · intro x hx
+    have range := safe x hx
+    split at range
+    · change (r 0).toNat ≤ x.toNat ∧ x.toNat+4 ≤ (r 0).toNat+0*4 at range
+      omega
+    · exact ⟨by assumption,range⟩
+  intro n
+  let v := body (n+k)
+  have reply := responds n
+  refine ⟨reply,?_⟩
+  cases j with
+  | success t valid hit sent all good => exact .inl ⟨valid,all,good v _ reply 0⟩
+  | width bad sent no =>
+    exact .inr ⟨_,.inl ⟨bad,rfl⟩,no.1,no.2.1,no.2.2 v _ reply (table p v) (by simp [table]) 3⟩
+  | error t kind valid miss sent bad no =>
+    exact .inr ⟨_,.inr ⟨valid,bad⟩,no.1,no.2.1,no.2.2 v _ reply (table p v) (by simp [table]) 3⟩
 
 theorem publicCall (h : Verified p) (b : Blocks p.validator) (w : Outputs p.validator)
     (layout : Regions.Layout r) (small : ¬low (r 1) < low (r 2) → ¬63 < low (r 2)) :
@@ -281,32 +310,17 @@ theorem publicCall (h : Verified p) (b : Blocks p.validator) (w : Outputs p.vali
     omega
   obtain ⟨out,j,fields,sp⟩ := prepared h layout proof (fun _ _ => 0)
   obtain ⟨k,ws,rs,addr,safe,done⟩ := complete b w h.checker small j
-  refine ⟨k,out,ws,rs,addr,fields,sp,?_,?_⟩
-  · intro x hx
-    have range := safe x hx
-    split at range
-    · change (r 0).toNat ≤ x.toNat ∧ x.toNat+4 ≤ (r 0).toNat+0*4 at range
-      omega
-    · exact ⟨by assumption,range⟩
+  apply supply (k:=k) j fields sp addr safe
   intro n
-  let v := machine p.validator (fun _ => n+k)
-  have reply : Responds p v r l out (history ws rs) := by
-    have ok := done {r:=r} (start r l).events n
-    let s : State := {r:=Chain.entry (Mapped.program p) r}
-    have run : atWord p.validator 0 s (start r l) (n+k) =
-        some (.done out.r out.link ⟨out.stack,history ws rs ++ (start r l).events⟩) := ok
-    change machine p.validator (fun _ => n+k) s (start r l) = _
-    unfold machine
-    unfold atWord at run
-    rw [run]
-    rfl
-  refine ⟨reply,?_⟩
-  cases j with
-  | success t valid hit sent all good => exact .inl ⟨valid,all,good v _ reply 0⟩
-  | width bad sent no =>
-    exact .inr ⟨_,.inl ⟨bad,rfl⟩,no.1,no.2.1,no.2.2 v _ reply (table p v) (by simp [table]) 3⟩
-  | error t kind valid miss sent bad no =>
-    exact .inr ⟨_,.inr ⟨valid,bad⟩,no.1,no.2.1,no.2.2 v _ reply (table p v) (by simp [table]) 3⟩
+  have ok := done {r:=r} (start r l).events n
+  let s : State := {r:=Chain.entry (Mapped.program p) r}
+  have run : atWord p.validator 0 s (start r l) (n+k) =
+      some (.done out.r out.link ⟨out.stack,history ws rs ++ (start r l).events⟩) := ok
+  change machine p.validator (fun _ => n+k) s (start r l) = _
+  unfold machine
+  unfold atWord at run
+  rw [run]
+  rfl
 
 namespace Test
 open Framed.Example

@@ -1,7 +1,7 @@
 # Could P carry K’s machine procedures?
 
 December 20, 2026. Draft update to [LLP 0049.017.014](../../../../llp/0049.017.014-machine-control-across-languages.research.md#decision-to-test).
-[Experiment and replay](README.md) · [Earlier O survey](../directions.md)
+[Initial replay](README.md) · [SIMD follow-up](mixed.md) · [Earlier O survey](../directions.md)
 
 [confirmed] Charlie Cheever asked on December 20 to evaluate a shift
 toward 45% machine control, 30% executable verification and 25% transfer.
@@ -18,7 +18,7 @@ required write. We reproduced each distinction in the packet model.
 For the next cycle use **35% control, 40% verification, 25% transfer**.
 This is a judgment about the next obstacle. No experiment measured
 an optimal allocation. K already expressed the fast counting algorithm.
-The caller proof still stops before the first large validation loop.
+The initial caller proof stopped before the first large validation loop.
 Even the short path required 814 lines of additional Lean across three
 files, counting tests and comments. Matched Rust runs the algorithm
 behind the same P entry. Spending more on finding another fast loop
@@ -27,7 +27,7 @@ would leave this question unanswered.
 | Effort | What to produce | What would change the choice |
 | --- | --- | --- |
 | 35% | Keep K’s register, layout, instruction and call control. Let an author supply block preconditions, effects, a back-edge invariant and rank, return continuations and alternative schedules. Check edge implications over the linked graph. | Move toward 45% if an independent author can replace a loop and extract a helper under two register assignments using the same caller proof, and the remaining blocker is expressing a schedule or representation. |
-| 40% | Check an uninterrupted run across arbitrary back edges and calls. Start with the still missing wide validator and narrow-spread update paths. Account for branch facts, preserved state, initialized ranges, grants, completion and cost separately. Refuse missing evidence. | Stop expanding K-specific coverage if another checker can consume these procedures and preserve the client guarantees more cheaply. |
+| 40% | Check an uninterrupted run across arbitrary back edges and calls. The mixed replay covers wide validation. Extend the update contract to uniform and narrow-spread successes. Account for branch facts, preserved state, initialized ranges, grants, completion and cost separately. Refuse missing evidence. | Stop expanding K-specific coverage if another checker can consume these procedures and preserve the client guarantees more cheaply. |
 | 25% | Translate the same observations to a second, stateful client. Let P’s discovery and O2 schedules propose witnesses. Try Ultra’s independent answer checker and Astra’s linked checker wherever they cover the claim. | Move the procedure checker to the architecture that survives this transfer with fewer proof edits and comparable costs. Keep K as a frozen comparison. |
 
 [inferred] Stop treating syntactic conveniences, new optimization
@@ -64,6 +64,44 @@ or supplied to another team.
 | 0057.000, P–Bun catalog, and laser-p `761d198d`, `p/once/inline-notes.md` | A delimiter scan won against a TS loop yet took 4.53/5.08× the built-in at 8 KiB. The Rust transactional control inlined a generated decision and kept publication after success in its inspected builds. Neither gives a proof of a new native caller. |
 | laser-p `c8c3f88e`, `p/once/PLAN.md` and `summary.csv` | On revision A, P won the mixed batch against Rust with the shared helper in both placements, yet lost both to inlined Rust. On revision B P took 1.22–1.24× inlined Rust on mixed and lost the retry to both Rust versions. Keep both baselines. |
 | laser-p `4c163b78`, `p/once/replay.txt` and `shape-notes.md` | The edge checks refused early publication, stale budget and wrong advancement. The separate source matcher still depends on a specific Python idiom. Keep the transition witnesses independent of that matcher. |
+
+## What changed during the mixed replay
+
+[observed] The strongest linked application evidence in this comparison
+now comes from **O Ultra**. At `ae612494`,
+`ultra/ibex/wire/observe/loop/README.md` reports a proof from the
+nonempty Ibex3 graph builder through conditional solver calls to
+the caller's success check. It relates both arrays to the independently
+accepted bytes. The replay covers 551 words and 132 blocks. Rescheduling
+11 blocks in the model reused the other 121 transfer proofs and the
+semantic proof. Native and modeled answers agreed on 444,224 bytes.
+The revised instructions ran only in the model. Fixed cut addresses,
+layout and host entry premises remain. The effort reports 7,208 lines
+of Lean before generated proofs.
+
+[observed] Three more sibling reports constrain the comparison.
+
+* O2 `ea9d34b7`, `o2/evidence/consensus/README.md`. A check spanning
+  749 linked instructions coexists with a short-call loss against all
+  three optimized rivals and five open primary comparisons. The source
+  law and instruction check still trust the projection between them.
+* Astra `029f3982`, `examples/o-astra/rattle/WHOLE.md`. Two x86-64
+  implementations share a specification. Rechecking loaded bytes on
+  three folds gave whole-process ratios of 0.781–0.920 to Rattle.
+  Startup contributes to these results.
+* O3 `9a6b3a4c`, `o3/reader/live/README.md`. Median warm opens took
+  1.11 ms through an imported client and 32.13 ms through a fresh CLI
+  on an exact hit. A different document took 216.40 ms. Measure actual
+  edits separately from exact hits and include resident memory.
+
+[inferred] **Try Ultra's block transfer rule before investing in a
+new K proof generator.** Keep P's customer relation outside that rule.
+On an unchanged client, change a temporary inside one block, then a
+live register across a cut, then the storage layout. Record which
+proofs actually survive. The [mixed K replay](mixed.md) adds a
+second workload with a scalar-to-SIMD handoff. Prefer the checker
+that admits both workloads with less repeated proof work. None of
+these sibling measurements was rerun as part of the packet replay.
 
 ## What a common interface would have to say
 

@@ -7,6 +7,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 from producer import HERE, batch, capture, capture_prior, records, transport
+from network import lifted
 from cuts import audit, audit_probe
 
 
@@ -303,6 +304,7 @@ theorem wrongReturn : ¬Returned.Blocks (Returned.Test.replace images.validator 
 #guard Returned.Test.faults images
 #guard Returned.Test.threshold images
 #guard Returned.Test.readOrder images
+{lifted()}
 end Client
 end Build{layout}
 """
@@ -333,7 +335,19 @@ def check(binaries):
     src = """import Cross
 import Walking
 import Bulk
-import Returned
+import Paths
+#print axioms Mixed.stream
+#print axioms Mixed.region
+#print axioms Splice.prepend
+#print axioms Network.visit
+#print axioms Network.groups
+#print axioms Network.complete
+#print axioms Network.allWidths
+#print axioms Network.call
+#print axioms Network.preserved
+#print axioms Paths.separated
+#print axioms Paths.needed
+#guard Paths.guards
 #print axioms Direct.reply
 #print axioms Direct.invoke
 #print axioms PublicCall.check
@@ -399,7 +413,7 @@ set_option maxHeartbeats 2400000
             live_image(binaries / layout, builds[layout], info, previous)
         src += proof(layout, info, previous["packet"]["add_counts"])
     audits, guards = src.count("#print axioms "), src.count("#guard ")
-    if (audits, guards) != (148, 55):
+    if (audits, guards) != (165, 68):
         raise ValueError(f"unexpected check inventory: {audits} theorems, {guards} guards")
     with TemporaryDirectory() as path:
         out = Path(path)
@@ -424,7 +438,7 @@ set_option maxHeartbeats 2400000
                     compile_module(line.split()[1])
             lean("-R", source.parent, "-o", dest, source)
 
-        compile_module("Returned")
+        compile_module("Paths")
         tmp = out / "Joins.lean"
         audit_probe(lean, tmp)
         tmp.write_text(src)
