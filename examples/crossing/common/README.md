@@ -194,3 +194,27 @@ at `LDRSB` before reading a value. It checks neither the return
 mechanism nor executable memory ownership. Lean checks the generated
 statements by kernel reduction, so a computationally different
 formulation may need an additional proof.
+
+## Memory through calls
+
+[Assessment](../../../llp/0049.017.014-machine-control-across-languages.research.md#replaying-effects).
+Run `python3 -B handoff.py` here to replay the
+[recorded windows](results/handoff.json) with Lean 4.36.0 and Python,
+or `python3 -B handoff.py "$work"` to extract them from the original
+macOS builds. Fresh extraction checks the images, scanner bytes,
+prologues and sites. Replay checks consistency against the existing
+records and fixed window digests. Both check 31 named statements,
+39 examples and [32 interpreter examples](EffectChecks.lean).
+
+[VMStamp](VMStamp.lean) checks both K and matched Rust sites in
+placements A and B. The linked caller windows agree within each
+placement. A normal call supplies the status, final packed word,
+preserved registers and declared edit. The continuation includes
+the failure branch or the reload and first count or flag decision.
+The stack relation remains an assumption at each site. The separate
+`Delivered.extent` and `Delivered.advance` results require valid
+numeric ranges. `Delivered.flag` checks both branches of the second
+site and the value left in x2. None establishes storage ownership, correct
+scanning, the actual callee's reads or the rest of the parser.
+[Transport](Transport.lean) and [Journal](Journal.lean) also serve
+the [packet client](tally/README.md#replaying-the-first-call).

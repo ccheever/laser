@@ -332,7 +332,7 @@ updater reports. The two procedures have different calling conventions.
 
 [Assessment](../../../../llp/0049.017.014-machine-control-across-languages.research.md#one-memory-at-validation).
 Repeat the same [three commands](#carrying-a-vector-result). The
-cumulative check now covers 51 named statements and 113 examples
+cumulative check at that stage covered 51 named statements and 113 examples
 per linked image. The saved captures and native probe are unchanged.
 
 The generated `unified` theorem requires one initial memory, an
@@ -368,3 +368,24 @@ disjointness. The vector accumulator for valid inputs with at
 least 64 keys and a span of 1–3 remains open. The tests exercise
 that arm natively. Capture, decoding and the correspondence to
 hardware remain outside the Lean guarantee.
+
+## Replaying the first call
+
+[Assessment](../../../../llp/0049.017.014-machine-control-across-languages.research.md#replaying-effects).
+Use the [same commands](#carrying-a-vector-result). The cumulative
+check now covers 58 named statements and 114 examples per image.
+The `skipped` theorem changes one initializer, with SP at 96. A
+callback reading address 24 distinguishes zero from the old seven
+even though both sequences target the reserved frame.
+
+[Stamp](Stamp.lean) checks the 14 linked caller instructions up
+to the first status test, with a normal call abstracted by its
+return registers and declared writes. Every outcome carries
+`Installed` on the same validator output that feeds the continuation.
+The saved registers, initialization and declared edits fit the frame.
+[Journal](../Journal.lean) projects that history to the direct memory
+result. The listed edits summarize the final record. A validator
+implementation may have additional internal reads and stores. The
+existence of a compatible callback for one input does not establish
+a single implementation on all inputs. Validation under the previous
+policies and the open narrow arm retain their limits.

@@ -79,14 +79,15 @@ def Accepted (p : Mapped.Images) (r : Regs) (m : Memory) (v : Nat → Lanes.Valu
   ∃ t q out,
     Producer.Accepted g.site (Chain.entry g r) start v t ∧ Producer.All r m ∧
     Slot.Delivered g.port (Chain.entry g r) t q (Wrapper.base r) start out ∧
-    Writes.Outside (stack r).has m out.stack ∧
+    Stamp.Installed p r m out ∧ Writes.Outside (stack r).has m out.stack ∧
     Slot.Transport (Chain.entry g r) start q ∧
     (Pending g r q m out.stack ∨ (¬Chain.Narrow r m ∧ Done p r q m out.stack))
 
-def Rejected (g : Chain.Program) (r : Regs) (m : Memory) (v : Nat → Lanes.Values) :=
+def Rejected (p : Mapped.Images) (r : Regs) (m : Memory) (v : Nat → Lanes.Values) :=
+  let g := Mapped.program p
   ∃ t k, Producer.Rejected g.site (Chain.entry g r) (Chain.stack r m) v t k ∧
     Producer.Bad r m (Producer.code k t) ∧
-    Report.Failure g r m t (g.failure k) (Producer.code k t)
+    Report.Failure p r m t (g.failure k) (Producer.code k t)
 
 def Outcome (p : Mapped.Images) (r : Regs) (m : Memory) (v : Nat → Lanes.Values) :=
   let g := Mapped.program p
@@ -98,11 +99,12 @@ def Outcome (p : Mapped.Images) (r : Regs) (m : Memory) (v : Nat → Lanes.Value
   if low (r 1) < low (r 2) then
     g.site.enter (Chain.entry g r) (Chain.stack r m) =
       Batch.exit g.site.splitPC (Producer.split (Chain.entry g r)) (Chain.stack r m) ∧
-    Report.Failure g r m (Producer.split (Chain.entry g r)) g.width 0x100000000
-  else Rejected g r m v ∨ Accepted p r m v
+    Report.Failure p r m (Producer.split (Chain.entry g r)) g.width 0x100000000
+  else Rejected p r m v ∨ Accepted p r m v
 
 theorem replay {p : Mapped.Images} (bound : Mapped.Bound p) (check : Report.Checked p.caller)
-    (strict : Peer.Checked p) (r : Regs) (m : Memory) (v : Nat → Lanes.Values) (layout : Layout r) :
+    (strict : Peer.Checked p) (stamp : Stamp.Checked p)
+    (r : Regs) (m : Memory) (v : Nat → Lanes.Values) (layout : Layout r) :
     Outcome p r m v := by
   let start := Chain.stack r m
   have before := Stores.setup layout.frame m
@@ -112,17 +114,17 @@ theorem replay {p : Mapped.Images} (bound : Mapped.Bound p) (check : Report.Chec
   split
   next bad =>
     rw [ite_eq_left bad] at outcome
-    exact ⟨outcome.1,Report.failed bound.run check layout (Stores.writer p.validator 2 4)
+    exact ⟨outcome.1,Report.failed stamp bound.run check layout (Stores.writer p.validator 2 4)
       (by decide) outcome.2⟩
   next valid =>
     have same := callerKeys layout valid m
     rcases LocalStep.client bound r start m v layout valid with
       ⟨t,k,miss,bad,error⟩|⟨t,q,out,hit,sent,ok,rest⟩
-    · exact .inl ⟨t,k,miss,invalid same bad,Report.failed bound.run check layout
+    · exact .inl ⟨t,k,miss,invalid same bad,Report.failed stamp bound.run check layout
         (Stores.reject p k) (Denial.nonzero bad) error⟩
     have safe := Stores.accepted (p:=p) layout.frame sent
     refine .inr ⟨t,q,out,hit,authorized same (Producer.authorized hit),
-      sent,before.trans safe,ok,?_⟩
+      sent,Stamp.success stamp layout.frame sent,before.trans safe,ok,?_⟩
     have sp := sent.2.2.2.2.2.1
     rcases rest with ⟨narrow,path⟩|complete
     · exact .inl (pending bound layout valid sp safe narrow path)
@@ -150,7 +152,7 @@ theorem Outcome.rejects {p r m v word} (checked : Outcome p r m v)
     (valid : ¬low (r 1) < low (r 2)) (bad : Producer.Bad r m word) :
     let g := Mapped.program p
     ∃ t k, Producer.Rejected g.site (Chain.entry g r) (Chain.stack r m) v t k ∧
-      Report.Failure g r m t (g.failure k) word := by
+      Report.Failure p r m t (g.failure k) word := by
   have result := checked.2.2.2.2.2
   rw [ite_eq_right valid] at result
   rcases result with ⟨t,k,path,index,report⟩|⟨_,_,_,_,ok,_⟩
@@ -163,13 +165,13 @@ theorem Outcome.runs {p r m v} (checked : Outcome p r m v)
     let g := Mapped.program p
     ∃ t q out, Producer.Accepted g.site (Chain.entry g r) (Chain.stack r m) v t ∧
       Slot.Delivered g.port (Chain.entry g r) t q (Wrapper.base r) (Chain.stack r m) out ∧
-      Done p r q m out.stack := by
+      Stamp.Installed p r m out ∧ Done p r q m out.stack := by
   have result := checked.2.2.2.2.2
   rw [ite_eq_right valid] at result
-  rcases result with ⟨_,_,_,bad,_⟩|⟨t,q,out,hit,_,sent,_,_,rest⟩
+  rcases result with ⟨_,_,_,bad,_⟩|⟨t,q,out,hit,_,sent,stamp,_,_,rest⟩
   · exact False.elim (impossible ok bad)
   rcases rest with stop|finish
   · exact False.elim (covered stop.1)
-  exact ⟨t,q,out,hit,sent,finish.2⟩
+  exact ⟨t,q,out,hit,sent,stamp,finish.2⟩
 
 end Unified

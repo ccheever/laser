@@ -1,5 +1,6 @@
 -- @ref LLP 0049.017.014#one-memory-at-validation
 import PacketView
+import Stamp
 
 namespace Report
 open Route Lap Rows Regions
@@ -26,21 +27,22 @@ def Send (p : Image) (r : Regs) (y : Stack.End) (word : Word) (post : Memory →
     Stack.visit p 36 5 [] u.r u.mem = some z ∧ Final r word z ∧
     z.mem = Slot.put64 y.mem (r 3) word ∧ post z.mem
 
-def Failure (g : Chain.Program) (r : Regs) (m : Memory)
+def Failure (p : Mapped.Images) (r : Regs) (m : Memory)
     (t : Regs) (f : Denial.Writer) (word : Word) :=
+  let g := Mapped.program p
   let start := Chain.stack r m
   ∃ out y,
     Denial.Delivered g.port f (Chain.entry g r) t (Wrapper.base r) start word out ∧
-    Writes.Outside (stack r).has m out.stack ∧
+    Stamp.Installed p r m out ∧ Writes.Outside (stack r).has m out.stack ∧
     reload g.caller out.r out.stack = some y ∧ y.stop = .atPC (g.caller.pc 34) ∧
     y.log = [.read (Wrapper.base r+16)] ∧ y.mem = out.stack ∧
     Send g.caller r y word (PacketView.Same r m)
 
-theorem failed {g r m t f word}
-    (rules : Chain.Checked g) (check : Checked g.caller)
+theorem failed {p r m t f word} (stamp : Stamp.Checked p)
+    (rules : Chain.Checked (Mapped.program p)) (check : Checked p.caller)
     (layout : Layout r) (writes : Stores.Logged f) (nonzero : word ≠ 0)
-    (prior : Chain.Error g r (Chain.stack r m) m t f word) :
-    Failure g r m t f word := by
+    (prior : Chain.Error (Mapped.program p) r (Chain.stack r m) m t f word) :
+    Failure p r m t f word := by
   obtain ⟨out,sent,returned⟩ := prior
   have trace := sent
   obtain ⟨run,_,sp,log,stored,inspect,_⟩ := trace
@@ -60,12 +62,12 @@ theorem failed {g r m t f word}
   have resumed := check out.r out.stack status bad
   rw [err,sp] at resumed
   let y : Stack.End :=
-    ⟨change out.r 8 word,.atPC (g.caller.pc 34),out.stack,[.read (Wrapper.base r+16)]⟩
+    ⟨change out.r 8 word,.atPC (p.caller.pc 34),out.stack,[.read (Wrapper.base r+16)]⟩
   have bridge : join r (Chain.stack r m) out.stack = out.stack := safe.install
   obtain ⟨u,z,store,pc,access,restore,h,a,b,c,d,e,i,j,k,state,result,packet⟩ :=
     returned layout y.r rfl dest sp
   rw [bridge] at store state
-  exact ⟨out,y,sent,before.trans safe,resumed,rfl,rfl,rfl,u,z,
+  exact ⟨out,y,sent,Stamp.rejection stamp layout.frame sent,before.trans safe,resumed,rfl,rfl,rfl,u,z,
     store,pc,access,restore,⟨h,a,b,c,d,e,i,j,k,result⟩,state,
     fun addr inside => (packet addr inside).trans (before.separate layout.localData inside)⟩
 

@@ -56,7 +56,7 @@ theorem logged (code : Code) (n : Nat) (pc : Int) (r : State)
         change some (Output.mk r.r (r.r a) l.1 l.2) = some out at h
         cases h
         exact old
-      case store32 d a i => exact ih _ _ _ (one old _ _)
+      case store32 d a i | storeOffset d a i => exact ih _ _ _ (one old _ _)
       case storePair wide =>
         cases wide
         · exact ih _ _ _ (one (one old _ _) _ _)

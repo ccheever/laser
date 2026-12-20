@@ -128,7 +128,7 @@ theorem carry {p : Policy Log Outcome} (ok : Traced p) (code : Code)
           exact writeStep _ _ _ _ (execute code p n (pc+4) r) (ih _ _)
         · exact impossible
       all_goals simp only [ok.loads,ok.stores,bind,Option.bind]
-      case store32 d a i => exact writeStep _ _ _ _ (execute code p n (pc+4) r) (ih _ _)
+      case store32 d a i | storeOffset d a i => exact writeStep _ _ _ _ (execute code p n (pc+4) r) (ih _ _)
       case load32 d a i | loadX32 d a i =>
         exact readStep _ _ _ (fun w => execute code p n (pc+4) (r.set d (low w))) (fun _ => ih _ _)
       case loadOffset d a k post =>

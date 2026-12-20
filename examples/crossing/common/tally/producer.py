@@ -439,9 +439,19 @@ theorem errorReload : Report.Checked callerImage := by
   exact fun eq => (bad eq).elim
 #print axioms errorReload
 
+#print axioms Route.Transport.run
+#print axioms Journal.project
+#print axioms Stamp.success
+#print axioms Stamp.rejection
+
+theorem entered : Stamp.Checked images := by
+  intro r m c
+  rfl
+#print axioms entered
+#print axioms Stamp.instanceAt
 theorem unified (r : Regs) (m : Memory) (v : Nat → Values) (layout : Regions.Layout r) :
     Unified.Outcome images r m v :=
-  Unified.replay bound errorReload explicitHeader r m v layout
+  Unified.replay bound errorReload explicitHeader entered r m v layout
 #print axioms unified
 #print axioms Unified.Outcome.rejects
 #print axioms Unified.Outcome.runs
@@ -772,7 +782,7 @@ def twoBad : Memory := fun x =>
 
 example : let g := Mapped.program images
     ∃ t k, Producer.Rejected g.site (Chain.entry g manyKeys) (Chain.stack manyKeys twoBad)
-      (fun _ _ => 0) t k ∧ Report.Failure g manyKeys twoBad t (g.failure k) 0x200000081 := by
+      (fun _ _ => 0) t k ∧ Report.Failure images manyKeys twoBad t (g.failure k) 0x200000081 := by
   have layout : Regions.Layout manyKeys := by
     constructor
     all_goals try unfold Wrapper.Room
@@ -805,7 +815,8 @@ theorem adjacent : let g := Mapped.program images
     ∃ t q out, Producer.Accepted g.site (Chain.entry g abutting)
       (Chain.stack abutting liveBin) (fun _ _ => 0) t ∧
       Slot.Delivered g.port (Chain.entry g abutting) t q (Wrapper.base abutting)
-        (Chain.stack abutting liveBin) out ∧ Unified.Done images abutting q liveBin out.stack := by
+        (Chain.stack abutting liveBin) out ∧ Stamp.Installed images abutting liveBin out ∧
+        Unified.Done images abutting q liveBin out.stack := by
   have layout : Regions.Layout abutting := by
     constructor
     all_goals try unfold Wrapper.Room
@@ -836,13 +847,28 @@ example : firstWrites callerImage = some (Wrapper.writes 0) := by rfl
 example : firstWrites (variant callerImage 10 0xf9000bff) =
     some [(16,0),(24,0),(16,0)] := by rfl
 
+-- A duplicate initializer stays inside the frame but skips SP+8.
+-- A callback inspecting that cell sees a different incoming memory.
+def skip : Mapped.Images := {images with caller := variant callerImage 10 0xf9000bff}
+def observes : Journal.Call := fun _ s m =>
+  if m 24 == 0 then some (s,[]) else none
+
+def roomy : Regs := fun i => if i == 31 then 96 else 0
+example : Wrapper.Room roomy := by unfold Wrapper.Room; decide +kernel
+theorem skipped : ¬Stamp.Checked skip := by
+  intro claim
+  have h := claim roomy (fun _ => 7) observes
+  have bad := congrArg Option.isSome h
+  exact (by decide : false ≠ true) bad
+#print axioms skipped
+
 -- Keep the observations attached to the same caller and updater.
 def Receipt (r : Regs) (m : Memory) (post : Stack.End → Stack.End → Regs → Prop) :=
   let g := Mapped.program images
   ∃ v q out t body pc x y u z,
     Producer.Accepted g.site (Chain.entry g r) (Chain.stack r m) (fun _ _ => 0) v ∧
     Slot.Delivered g.port (Chain.entry g r) v q (Wrapper.base r) (Chain.stack r m) out ∧
-    Unified.Start g q out.stack ∧
+    Stamp.Installed images r m out ∧ Unified.Start g q out.stack ∧
     Flow.Path g.update g.setup g.tail (Stack.pushed q) (Stack.spill q out.stack) t body pc ∧
     Peer.Compared images.peer q (Stack.spill q out.stack) body ∧
     Stack.visit g.update pc 4 [] t body = some x ∧
@@ -855,13 +881,13 @@ def Receipt (r : Regs) (m : Memory) (post : Stack.End → Stack.End → Regs →
 theorem observeReturns {r m} {post : Stack.End → Stack.End → Regs → Prop} (execution : let g := Mapped.program images
     ∃ v q out, Producer.Accepted g.site (Chain.entry g r) (Chain.stack r m) (fun _ _ => 0) v ∧
       Slot.Delivered g.port (Chain.entry g r) v q (Wrapper.base r) (Chain.stack r m) out ∧
-      Unified.Done images r q m out.stack)
+      Stamp.Installed images r m out ∧ Unified.Done images r q m out.stack)
     (read : ∀ x z q, Unified.Restored q x → Report.Final r 0 z →
         PacketView.Updated r m z.mem → post x z q) :
     Receipt r m post := by
-  obtain ⟨v,q,out,hit,sent,t,body,pc,x,y,start,path,peer,pop,link,saved,
+  obtain ⟨v,q,out,hit,sent,stamp,t,body,pc,x,y,start,path,peer,pop,link,saved,
     resume,report,u,z,send,arrive,log,restore,last,_,updated,_⟩ := execution
-  exact ⟨v,q,out,t,body,pc,x,y,u,z,hit,sent,start,path,peer,pop,link,saved,
+  exact ⟨v,q,out,t,body,pc,x,y,u,z,hit,sent,stamp,start,path,peer,pop,link,saved,
     resume,report,send,arrive,log,restore,last,read x z q saved last updated⟩
 #print axioms observeReturns
 
@@ -892,6 +918,7 @@ theorem around (n hi : Word) (len : n = 63 ∨ n = 64 ∨ n = 65)
     let g := Mapped.program images
     ∃ t q out, Producer.Accepted g.site (Chain.entry g r) (Chain.stack r m) (fun _ _ => 0) t ∧
       Slot.Delivered g.port (Chain.entry g r) t q (Wrapper.base r) (Chain.stack r m) out ∧
+      Stamp.Installed images r m out ∧
       if 64 ≤ n.toNat then
         let s := Choice.compare (Stack.pushed q)
         let mem := Stack.spill q out.stack
@@ -923,9 +950,9 @@ theorem around (n hi : Word) (len : n = 63 ∨ n = 64 ∨ n = 65)
     fun i h => Nat.lt_of_le_of_lt (part.between i h).2 bound
   have result := (unified _ (ends hi) (fun _ _ => 0) layout).2.2.2.2.2
   rw [ite_eq_right valid] at result
-  rcases result with ⟨_,_,_,bad,_⟩|⟨t,q,out,hit,_,sent,_,_,rest⟩
+  rcases result with ⟨_,_,_,bad,_⟩|⟨t,q,out,hit,_,sent,stamp,_,_,rest⟩
   · exact False.elim (Unified.impossible ok bad)
-  refine ⟨t,q,out,hit,sent,?_⟩
+  refine ⟨t,q,out,hit,sent,stamp,?_⟩
   split
   next large =>
     rcases rest with openCase|⟨closed,_⟩
@@ -998,6 +1025,7 @@ def problem(rec,previous):
 import Boundary
 import Shared
 import Unified
+import Stamp
 open Lanes
 set_option maxRecDepth 14000
 set_option maxHeartbeats 5000000
@@ -1219,12 +1247,12 @@ def check(roots,live):
             except sp.CalledProcessError as err:
                 print(err.output[:1300])
                 raise
-        shared=["Return","Route","Lanes","Vector"]
+        shared=["Return","Route","Transport","Journal","Lanes","Vector"]
         local=["Calls","Lap","Frame","Scan","Tail","Envelope","Batch","Remainder",
                "Search","Short","Producer","Saved","Slot","Denial","Scatter","Join",
                "Segment","Rows","Groups","Choice","Flow","Stack","Wrapper","Regions","Chain","Boundary","Mapped",
                "LocalStep","Layers","Carry","Residual","WholePath","Shared",
-               "Writes","Stores","PacketView","Report","Peer","Unified"]
+               "Writes","Stores","PacketView","Stamp","Report","Peer","Unified"]
         for name in shared+local:
             p=HERE.parent if name in shared else HERE
             lean("-R",p,"-o",Path(folder)/(name+".olean"),p/(name+".lean"))
@@ -1233,10 +1261,10 @@ def check(roots,live):
         for root in roots:
             for layout,record,previous in records(root,live):
                 src=problem(record,previous)
-                assert src.count("\nexample :")==113
+                assert src.count("\nexample :")==114
                 tmp.write_text(src)
-                audit(lean(tmp),51)
-                print(root.name,layout,record["image"][:12],"51 statements and 113 controls passed",flush=True)
+                audit(lean(tmp),58)
+                print(root.name,layout,record["image"][:12],"58 statements and 114 controls passed",flush=True)
 
 
 def calls_reach(pc, words, validator, updater):

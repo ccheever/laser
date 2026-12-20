@@ -51,6 +51,8 @@ inductive Op where
   | subImm (d a imm : Nat)
   | loadX32 (d a i : Nat)
   | load32 (d a i : Nat)
+  | storeOffset (d a delta : Nat)
+  | branchBit (a bit : Nat) (nonzero : Bool) (target : Int)
   | store32 (d a i : Nat)
   | add32 (d a imm : Nat)
   | loadPairW (d e a k : Nat)
@@ -146,6 +148,21 @@ def extended (pc w : Nat) : Option Op := do
     return .storePair (dst w) other (base w) (pairOff*4) false
   if w &&& 0xffe00000 == 0xa9000000 then
     return .storePair (dst w) other (base w) (pairOff*8) true
+  -- @ref LLP 0049.017.014#replaying-effects — W stores, register bit
+  -- tests and MOVI (the modeled D half of a replicated byte).
+  if w &&& 0xffc00000 == 0xb9000000 then
+    return .storeOffset (dst w) (base w) (w / 1024 % 4096 * 4)
+  if w &&& 0xffe00c00 == 0xb8000000 then
+    let bytes := w / 4096 % 256 + if w.testBit 20 then 2^64-256 else 0
+    return .storeOffset (dst w) (base w) bytes
+  if w &&& 0x7e000000 == 0x36000000 && dst w != 31 then
+    let off := w / 32 % 16384
+    let target := (pc : Int) + 4 * ((off : Int) - if off ≥ 8192 then 16384 else 0)
+    let bit := w / 524288 % 32 + if w.testBit 31 then 32 else 0
+    return .branchBit (dst w) bit (w.testBit 24) target
+  if w &&& 0xfff8fc00 == 0x4f00e400 then
+    let byte := w / 32 % 32 + (w / 65536 % 8)*32
+    return .imm (32+dst w) (byte*0x0101010101010101)
   if w &&& 0xffc00000 == 0xf9000000 then
     return .slot (dst w) (base w) (w / 1024 % 4096 * 8) false
   if w &&& 0xffc00000 == 0xf9400000 && dst w != 31 then
@@ -281,9 +298,8 @@ def execute {σ α : Type} (code : Code) (p : Policy σ α) :
       | .sub d a b => next (pc+4) (s.set d (s.r a - s.r b))
       | .copy d a => next (pc+4) (s.set d (s.r a))
       | .call dest =>
-        match p.call dest (BitVec.ofNat 64 (pc+4).toNat) s log with
-        | some (t,u) => execute code p n (pc+4) t u
-        | none => none
+        (p.call dest (BitVec.ofNat 64 (pc+4).toNat) s log).bind fun reply =>
+          execute code p n (pc+4) reply.1 reply.2
       | .cmp a b => next (pc+4) {s with zero := none, flags := some (s.r a,s.r b)}
       | .cmpW a b => next (pc+4) {s with zero := none, flags := some (low (s.r a), low (s.r b))}
       | .andMask d a value =>
@@ -377,6 +393,13 @@ def execute {σ α : Type} (code : Code) (p : Policy σ α) :
         match p.load (s.r a + low (s.r i) * 4) log with
         | none => none
         | some (w,u) => execute code p n (pc+4) (s.set d (low w)) u
+      | .branchBit a bit nonzero target =>
+        if (s.r a).toNat.testBit bit == nonzero then next target s else next (pc+4) s
+      | .storeOffset d a k =>
+        let value := if d == 31 then 0 else low (s.r d)
+        match p.store (s.r a + BitVec.ofNat 64 k) value log with
+        | none => none
+        | some u => execute code p n (pc+4) s u
       | .store32 d a i =>
         match p.store (s.r a + low (s.r i) * 4) (low (s.r d)) log with
         | none => none
