@@ -1,0 +1,15 @@
+{
+  "checker": "431d2ba27a0c69c9085947fa20b3d35c971327feeed2f5f3271779e2fc844159",
+  "compiler": "334569303ae682d242d7f0a6c4483445731ac8f0d8e24cc53a3129ef5d0f1e47",
+  "files": {
+    "../results/build.json": "a5c41bdb9c94f247968f1404a0ee89718a3225c619cf9a9e5c47b37be86f825e",
+    "../results/placement/build.json": "75ff695b8e9b17102ab1685cea2e8e283295d07cc5641eae68b5caa9b7d8db19",
+    "cases.c": "dcbbe67bddbd500bb190479dbcfc8e0059385dd1f0134f2f9f2bb546deee28cc",
+    "cases.txt": "5fcf565f1901652e3a63602d350ac444bae8c12bf1aa3f7b11a89aa4987beb84",
+    "emit.c": "b42962f05bc70d318e79613492e304cb670ce4c0c5cc82147721d9d4aaaeedd7",
+    "results/answers.json": "eed1da0f056216437abe77ce3e9355c6c16af09776b8b67784e45583f0b80279",
+    "results/build.json": "a0098e103e8d1518ffd348b2f5be8f1dc180433447e3c6e31cc6159e34dc9df9",
+    "results/timings.csv": "1d365cd523d576c0fc0634a59e5ea441e97238ca037a18062de5793f840cceeb",
+    "scanner.lsrk": "fb073d7afcdb957f4edae290393d21dc4e94b48cd2b8a6cfd6e3c4f5593f8166"
+  }
+}

@@ -1,0 +1,458 @@
+// @ref LLP 0049.017.014#chunk-contracts
+// A static writer for this experiment. It has no executable-memory API.
+// Instruction offsets count words. Label zero means no relocation.
+record X:
+	n: u32
+record V:
+	n: u32
+record Label:
+	id: u32
+record Op:
+	bits: u32
+	target: u32
+
+record Writer:
+	code: FixedArray[u32,128]
+	refs: FixedArray[u32,128]
+	labels: FixedArray[u32,32]
+	count: u32
+	failed: u32
+
+fn fresh() -> Writer:
+	facets no_gc
+	return Writer(code:fixed_new(),refs:fixed_new(),labels:fixed_new(),count:0,failed:0)
+
+fn needs_label(bits:u32) -> bool:
+	facets no_gc
+	let family=bits&0x7e000000
+	return (bits&0xfc000000)==0x14000000 or (bits&0xff000000)==0x54000000 or family==0x34000000 or family==0x36000000
+
+fn put(edit w:Writer,op:Op) -> unit:
+	facets no_gc
+	let i=w.count
+	if needs_label(bits:op.bits)!=(op.target!=0):
+		w.failed=1
+		return
+	if i>=128 or op.bits==0 or op.target>=32:
+		w.failed=1
+		return
+	w.code[i]=op.bits
+	w.refs[i]=op.target
+	w.count=i+%1
+	return
+
+fn bind(edit w:Writer,l:Label) -> unit:
+	facets no_gc
+	let slot=l.id
+	if slot==0 or slot>=32:
+		w.failed=1
+		return
+	if w.labels[slot]!=0:
+		w.failed=1
+		return
+	w.labels[slot]=w.count+%1
+	return
+
+fn relative19(op:u32) -> bool:
+	facets no_gc
+	// No pre-filled displacement. Reject unknown relocation shapes.
+	let kind=op&0xffffffe0
+	if kind==0x54000000: return (op&31)<=13
+	if (op&31)==31: return false
+	return kind==0xb4000000 or kind==0xb5000000 or kind==0x35000000
+
+// Only B, B.cond and CB[N]Z refer to labels. Inside 128 words
+// every displacement fits. Reject unresolved and one-past labels.
+fn finish(edit w:Writer,edit words:Slice[u32]) -> u32:
+	facets no_gc,fuel
+	let n=w.count
+	if w.failed!=0 or n>128 or n>words.len: return 0
+	for i in 0..<n:
+		let slot=w.refs[i]
+		if slot!=0:
+			if slot>=32: return 0
+			let pos=w.labels[slot]
+			if pos==0 or pos>n: return 0
+			let delta=(pos-%1)-%i
+			let op=w.code[i]
+			if op==0x14000000:
+				w.code[i]=op|(delta&0x3ffffff)
+			else:
+				if not relative19(op:): return 0
+				w.code[i]=op|((delta&0x7ffff)<<5)
+	for i in 0..<n:
+		words[i]=w.code[i]
+	return n
+
+fn ins(bits:u32) -> Op:
+	facets no_gc
+	return Op(bits:,target:0)
+
+fn edge(bits:u32,to:Label) -> Op:
+	facets no_gc
+	if to.id==0: return ins(bits:0)
+	return Op(bits:,target:to.id)
+
+fn fields(base,d,a,b:u32) -> Op:
+	facets no_gc
+	if d>=32 or a>=32 or b>=32: return ins(bits:0)
+	return ins(bits:base|d|(a<<5)|(b<<16))
+
+fn mov(d,a:X) -> Op:
+	facets no_gc
+	if d.n>=31 or a.n>=31: return ins(bits:0)
+	return fields(base:0xaa0003e0,d:d.n,a:0,b:a.n)
+
+fn cmp(a:X,k:u32) -> Op:
+	facets no_gc
+	if a.n>=31 or k>=4096: return ins(bits:0)
+	return fields(base:0xf100001f|(k<<10),d:0,a:a.n,b:0)
+
+fn cmp_w(a:X,k:u32) -> Op:
+	facets no_gc
+	if a.n>=31 or k>=4096: return ins(bits:0)
+	return fields(base:0x7100001f|(k<<10),d:0,a:a.n,b:0)
+
+fn cbnz(a:X,to:Label) -> Op:
+	facets no_gc
+	if a.n>=31: return ins(bits:0)
+	return edge(bits:0xb5000000|a.n,to:)
+
+fn cbz(a:X,to:Label) -> Op:
+	facets no_gc
+	if a.n>=31: return ins(bits:0)
+	return edge(bits:0xb4000000|a.n,to:)
+
+fn cbnz_w(a:X,to:Label) -> Op:
+	facets no_gc
+	if a.n>=31: return ins(bits:0)
+	return edge(bits:0x35000000|a.n,to:)
+
+fn jump(to:Label) -> Op:
+	facets no_gc
+	return edge(bits:0x14000000,to:)
+
+fn branch(cond:u32,to:Label) -> Op:
+	facets no_gc
+	if cond>13: return ins(bits:0)
+	return edge(bits:0x54000000|cond,to:)
+
+fn shrn(d,a:V) -> Op:
+	facets no_gc
+	return fields(base:0x0f0c8400,d:d.n,a:a.n,b:0)
+
+fn fmov(d:X,a:V) -> Op:
+	facets no_gc
+	if d.n>=31: return ins(bits:0)
+	return fields(base:0x9e660000,d:d.n,a:a.n,b:0)
+
+fn imm(d:X,k:u32) -> Op:
+	facets no_gc
+	if d.n>=31 or k>=65536: return ins(bits:0)
+	return ins(bits:0xd2800000|(k<<5)|d.n)
+
+fn fill(d:V,k:u32) -> Op:
+	facets no_gc
+	if k>255: return ins(bits:0)
+	return fields(base:0x4f00e400,d:d.n,a:k&31,b:k>>5)
+
+fn add(d,a,b:X) -> Op:
+	facets no_gc
+	if d.n>=31 or a.n>=31 or b.n>=31: return ins(bits:0)
+	return fields(base:0x8b000000,d:d.n,a:a.n,b:b.n)
+
+fn sub(d,a,b:X) -> Op:
+	facets no_gc
+	if d.n>=31 or a.n>=31 or b.n>=31: return ins(bits:0)
+	return fields(base:0xcb000000,d:d.n,a:a.n,b:b.n)
+
+fn shifted(d,a,b:X,k:u32) -> Op:
+	facets no_gc
+	if d.n>=31 or a.n>=31 or b.n>=31 or k>=64: return ins(bits:0)
+	return fields(base:0x8b400000|(k<<10),d:d.n,a:a.n,b:b.n)
+
+fn plus(d,a:X,k:u32) -> Op:
+	facets no_gc
+	if d.n>=31 or a.n>=31 or k>=4096: return ins(bits:0)
+	return fields(base:0x91000000|(k<<10),d:d.n,a:a.n,b:0)
+
+fn minus(d,a:X,k:u32) -> Op:
+	facets no_gc
+	if d.n>=31 or a.n>=31 or k>=4096: return ins(bits:0)
+	return fields(base:0xd1000000|(k<<10),d:d.n,a:a.n,b:0)
+
+fn subs(d,a:X,k:u32) -> Op:
+	facets no_gc
+	if d.n>=31 or a.n>=31 or k>=4096: return ins(bits:0)
+	return fields(base:0xf1000000|(k<<10),d:d.n,a:a.n,b:0)
+
+fn reverse(d,a:X) -> Op:
+	facets no_gc
+	if d.n>=31 or a.n>=31: return ins(bits:0)
+	return fields(base:0xdac00000,d:d.n,a:a.n,b:0)
+
+fn clz(d,a:X) -> Op:
+	facets no_gc
+	if d.n>=31 or a.n>=31: return ins(bits:0)
+	return fields(base:0xdac01000,d:d.n,a:a.n,b:0)
+
+fn read_signed(d,a:X) -> Op:
+	facets no_gc
+	if d.n>=31 or a.n>=31: return ins(bits:0)
+	return fields(base:0x39c00000,d:d.n,a:a.n,b:0)
+
+fn read_q(d:V,a:X) -> Op:
+	facets no_gc
+	if a.n>=31: return ins(bits:0)
+	return fields(base:0x3dc00000,d:d.n,a:a.n,b:0)
+
+fn read_d(d:V,a:X) -> Op:
+	facets no_gc
+	if a.n>=31: return ins(bits:0)
+	return fields(base:0xfd400000,d:d.n,a:a.n,b:0)
+
+fn pair(d,e:V,a:X,offset:u32) -> Op:
+	facets no_gc
+	if a.n>=31 or e.n>=32 or d.n==e.n or offset>=1024 or (offset&15)!=0: return ins(bits:0)
+	return fields(base:0xad400000|(e.n<<10)|(offset<<11),d:d.n,a:a.n,b:0)
+
+fn gt(d,a,b:V) -> Op:
+	facets no_gc
+	return fields(base:0x4e203400,d:d.n,a:a.n,b:b.n)
+
+fn eq(d,a,b:V) -> Op:
+	facets no_gc
+	return fields(base:0x6e208c00,d:d.n,a:a.n,b:b.n)
+
+fn merge(d,a,b:V) -> Op:
+	facets no_gc
+	return fields(base:0x4ea01c00,d:d.n,a:a.n,b:b.n)
+
+fn fmov_w(d:X,a:V) -> Op:
+	facets no_gc
+	if d.n>=31: return ins(bits:0)
+	return fields(base:0x1e260000,d:d.n,a:a.n,b:0)
+
+fn ret() -> Op:
+	facets no_gc
+	return ins(bits:0xd65f03c0)
+
+// Recreate the published O5 search and vary the four-way hit path.
+// All edges target labels. No inter-block offsets or lane masks in the client.
+const EQUAL:u32=0
+const NE:u32=1
+const HS:u32=2
+const LO:u32=3
+const LT:u32=11
+
+fn classify(edit w:Writer) -> unit:
+	facets no_gc
+	let bytes=V(n:0)
+	let mask=V(n:1)
+	let quotes=V(n:2)
+	put(edit w:,op:gt(d:mask,a:V(n:16),b:bytes))
+	put(edit w:,op:eq(d:quotes,a:bytes,b:V(n:17)))
+	put(edit w:,op:eq(d:bytes,a:bytes,b:V(n:18)))
+	put(edit w:,op:merge(d:mask,a:mask,b:quotes))
+	put(edit w:,op:merge(d:bytes,a:bytes,b:mask))
+	put(edit w:,op:shrn(d:mask,a:bytes))
+	return
+
+fn quad(edit w:Writer,ptr:X,mask:X) -> unit:
+	facets no_gc,fuel
+	put(edit w:,op:pair(d:V(n:0),e:V(n:1),a:ptr,offset:0))
+	put(edit w:,op:pair(d:V(n:2),e:V(n:3),a:ptr,offset:32))
+	for i in 0..<4:
+		put(edit w:,op:gt(d:V(n:4+%i),a:V(n:16),b:V(n:i)))
+	for i in 0..<4:
+		put(edit w:,op:eq(d:V(n:19+%i),a:V(n:i),b:V(n:17)))
+	for i in 0..<4:
+		put(edit w:,op:eq(d:V(n:i),a:V(n:i),b:V(n:18)))
+	for i in 0..<4:
+		put(edit w:,op:merge(d:V(n:4+%i),a:V(n:4+%i),b:V(n:19+%i)))
+	for i in 0..<4:
+		put(edit w:,op:merge(d:V(n:i),a:V(n:i),b:V(n:4+%i)))
+	put(edit w:,op:merge(d:V(n:4),a:V(n:0),b:V(n:1)))
+	put(edit w:,op:merge(d:V(n:5),a:V(n:2),b:V(n:3)))
+	put(edit w:,op:merge(d:V(n:6),a:V(n:4),b:V(n:5)))
+	put(edit w:,op:shrn(d:V(n:7),a:V(n:6)))
+	put(edit w:,op:fmov(d:mask,a:V(n:7)))
+	return
+
+fn choose(edit w:Writer,mode:u32,first:Label) -> unit:
+	facets no_gc,fuel
+	// 0 moves every mask up front. 1 defers the scalar transfers.
+	// 2 also delays narrowing, reusing one scratch vector.
+	// 3 changes only the scratch registers in 0.
+	if mode!=2:
+		for i in 0..<4:
+			put(edit w:,op:shrn(d:V(n:4+%i),a:V(n:i)))
+	if mode==0 or mode==3:
+		for i in 0..<4:
+			var reg=X(n:3+%i)
+			if mode==3 and i!=0: reg=X(n:9+%i)
+			put(edit w:,op:fmov(d:reg,a:V(n:4+%i)))
+	for i in 0..<4:
+		let dst=Label(id:first.id+%i)
+		var reg=X(n:3+%i)
+		if mode!=0 and i!=0: reg=X(n:9+%i)
+		if mode==1:
+			put(edit w:,op:fmov(d:reg,a:V(n:4+%i)))
+		if mode==2:
+			put(edit w:,op:shrn(d:V(n:7),a:V(n:i)))
+			put(edit w:,op:fmov(d:reg,a:V(n:7)))
+		if i<3:
+			put(edit w:,op:cbnz(a:reg,to:dst))
+		else:
+			put(edit w:,op:jump(to:dst))
+	return
+
+// A fourth policy inverts the tests, uses x3 for all masks and
+// puts the cold half beyond the short scanner. No fall-through there.
+fn probe(edit w:Writer,i:u32,mask:X) -> unit:
+	facets no_gc
+	put(edit w:,op:shrn(d:V(n:7),a:V(n:i)))
+	put(edit w:,op:fmov(d:mask,a:V(n:7)))
+	return
+
+fn early(edit w:Writer,left,mask:X,found,cold:Label) -> unit:
+	facets no_gc
+	let second=Label(id:14)
+	probe(edit w:,i:0,mask:)
+	put(edit w:,op:cbz(a:mask,to:second))
+	put(edit w:,op:jump(to:found))
+	bind(edit w:,l:second)
+	probe(edit w:,i:1,mask:)
+	put(edit w:,op:cbz(a:mask,to:cold))
+	put(edit w:,op:minus(d:left,a:left,k:16))
+	put(edit w:,op:jump(to:found))
+	return
+
+fn last(edit w:Writer,left,mask:X,found:Label) -> unit:
+	facets no_gc
+	let fourth=Label(id:15)
+	probe(edit w:,i:2,mask:)
+	put(edit w:,op:cbz(a:mask,to:fourth))
+	put(edit w:,op:minus(d:left,a:left,k:32))
+	put(edit w:,op:jump(to:found))
+	bind(edit w:,l:fourth)
+	probe(edit w:,i:3,mask:)
+	put(edit w:,op:minus(d:left,a:left,k:48))
+	put(edit w:,op:jump(to:found))
+	return
+
+@export_abi
+pub fn render(edit words:Slice[u32],mode:u32) -> u32:
+	facets no_gc,fuel
+	certify no_alloc
+	if mode>4: return 0
+	var w=fresh()
+	let ptr=X(n:0)
+	let left=X(n:1)
+	let size=X(n:2)
+	let mask=X(n:3)
+	let vector=Label(id:1)
+	let residue=Label(id:2)
+	let wide=Label(id:3)
+	let small=Label(id:4)
+	let single=Label(id:5)
+	let done=Label(id:6)
+	let half=Label(id:7)
+	let end8=Label(id:8)
+	let dispatch=Label(id:9)
+	let found=Label(id:10)
+	let cold=Label(id:16)
+	put(edit w:,op:mov(d:size,a:left))
+	put(edit w:,op:cmp(a:left,k:8))
+	put(edit w:,op:branch(cond:LO,to:small))
+	put(edit w:,op:fill(d:V(n:16),k:32))
+	put(edit w:,op:fill(d:V(n:17),k:34))
+	put(edit w:,op:fill(d:V(n:18),k:92))
+	put(edit w:,op:cmp(a:left,k:16))
+	put(edit w:,op:branch(cond:LO,to:half))
+
+	bind(edit w:,l:vector)
+	put(edit w:,op:read_q(d:V(n:0),a:ptr))
+	classify(edit w:)
+	put(edit w:,op:fmov(d:mask,a:V(n:1)))
+	put(edit w:,op:cbnz(a:mask,to:found))
+	put(edit w:,op:plus(d:ptr,a:ptr,k:16))
+	put(edit w:,op:minus(d:left,a:left,k:16))
+	put(edit w:,op:cmp(a:left,k:64))
+	put(edit w:,op:branch(cond:HS,to:wide))
+
+	bind(edit w:,l:residue)
+	put(edit w:,op:cmp(a:left,k:16))
+	put(edit w:,op:branch(cond:HS,to:vector))
+	put(edit w:,op:cbz(a:left,to:done))
+	put(edit w:,op:add(d:ptr,a:ptr,b:left))
+	put(edit w:,op:minus(d:ptr,a:ptr,k:16))
+	put(edit w:,op:imm(d:left,k:16))
+	put(edit w:,op:jump(to:vector))
+
+	bind(edit w:,l:wide)
+	quad(edit w:,ptr:,mask:)
+	put(edit w:,op:cbnz(a:mask,to:dispatch))
+	put(edit w:,op:plus(d:ptr,a:ptr,k:64))
+	put(edit w:,op:minus(d:left,a:left,k:64))
+	put(edit w:,op:cmp(a:left,k:64))
+	put(edit w:,op:branch(cond:HS,to:wide))
+	put(edit w:,op:jump(to:residue))
+
+	bind(edit w:,l:small)
+	put(edit w:,op:cbz(a:left,to:done))
+	bind(edit w:,l:single)
+	put(edit w:,op:read_signed(d:mask,a:ptr))
+	put(edit w:,op:cmp_w(a:mask,k:32))
+	put(edit w:,op:branch(cond:LT,to:done))
+	put(edit w:,op:cmp_w(a:mask,k:34))
+	put(edit w:,op:branch(cond:EQUAL,to:done))
+	put(edit w:,op:cmp_w(a:mask,k:92))
+	put(edit w:,op:branch(cond:EQUAL,to:done))
+	put(edit w:,op:plus(d:ptr,a:ptr,k:1))
+	put(edit w:,op:subs(d:left,a:left,k:1))
+	put(edit w:,op:branch(cond:NE,to:single))
+
+	bind(edit w:,l:done)
+	put(edit w:,op:sub(d:ptr,a:size,b:left))
+	put(edit w:,op:ret())
+	bind(edit w:,l:found)
+	put(edit w:,op:reverse(d:mask,a:mask))
+	put(edit w:,op:clz(d:mask,a:mask))
+	put(edit w:,op:sub(d:ptr,a:size,b:left))
+	put(edit w:,op:shifted(d:ptr,a:ptr,b:mask,k:2))
+	put(edit w:,op:ret())
+	if mode==4:
+		bind(edit w:,l:dispatch)
+		early(edit w:,left:,mask:,found:,cold:)
+	else:
+		for i in 1..<4:
+			bind(edit w:,l:Label(id:found.id+%i))
+			var reg=X(n:3+%i)
+			if mode!=0: reg=X(n:9+%i)
+			put(edit w:,op:mov(d:mask,a:reg))
+			put(edit w:,op:minus(d:left,a:left,k:16*%i))
+			put(edit w:,op:jump(to:found))
+
+	bind(edit w:,l:half)
+	put(edit w:,op:read_d(d:V(n:0),a:ptr))
+	classify(edit w:)
+	put(edit w:,op:fmov_w(d:mask,a:V(n:1)))
+	put(edit w:,op:cbnz_w(a:mask,to:found))
+	put(edit w:,op:cmp(a:left,k:8))
+	put(edit w:,op:branch(cond:EQUAL,to:end8))
+	put(edit w:,op:add(d:ptr,a:ptr,b:left))
+	put(edit w:,op:minus(d:ptr,a:ptr,k:8))
+	put(edit w:,op:imm(d:left,k:8))
+	put(edit w:,op:jump(to:half))
+	bind(edit w:,l:end8)
+	put(edit w:,op:mov(d:ptr,a:size))
+	put(edit w:,op:ret())
+
+	if mode==4:
+		bind(edit w:,l:cold)
+		last(edit w:,left:,mask:,found:)
+	else:
+		bind(edit w:,l:dispatch)
+		choose(edit w:,mode:,first:found)
+	return finish(edit w:,edit words:)

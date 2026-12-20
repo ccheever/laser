@@ -29,9 +29,9 @@ PINS = {
 }
 
 
-def extract(root,meta):
+def extract(root,meta,names=("delegate_a","delegate_b")):
     windows = {}
-    for name in ("delegate_a","delegate_b"):
+    for name in names:
         exe = root/"vm"/name
         data = exe.read_bytes()
         assert hashlib.sha256(data).hexdigest()==meta[name]["sha256"]

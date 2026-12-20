@@ -24,7 +24,8 @@ def check():
     print(len(meta),"VMs matched",len(expected),"values, errors and cursors",flush=True)
 
 
-def summarize(folder, dest):
+def summarize(folder, dest, controls=(("repeat", "shipping"),)):
+    assert controls and set(controls) <= set(CONTRASTS)
     values,rss,charges = {},{},{}
     with (folder/"timings.csv").open() as stream:
         rows = csv.DictReader(stream)
@@ -49,16 +50,19 @@ def summarize(folder, dest):
         out.writerow("placement case arm reference ns paired lo hi noise".split())
         for p in "ab":
             for case in run.CASES:
+                rows_for_case = []
+                noise = .02
                 for a,b in CONTRASTS:
                     va = [values[(p,a,i),case] for i in range(run.PAIRS)]
                     vb = [values[(p,b,i),case] for i in range(run.PAIRS)]
                     ratios = [x/y for x,y in zip(va,vb)]
                     draws = sorted(stat.median(rng.choices(ratios,k=run.PAIRS)) for _ in range(10000))
                     lo,hi = draws[249],draws[9749]
-                    if a=="repeat":
-                        noise = max(.02,abs(1-lo),abs(hi-1))
-                    out.writerow([p,case,a,b,*[f"{x:.6f}" for x in
-                                 (stat.median(va),stat.median(ratios),lo,hi,noise)]])
+                    if (a, b) in controls:
+                        noise = max(noise,abs(1-lo),abs(hi-1))
+                    rows_for_case.append((a,b,stat.median(va),stat.median(ratios),lo,hi))
+                for a,b,*metrics in rows_for_case:
+                    out.writerow([p,case,a,b,*[f"{x:.6f}" for x in (*metrics,noise)]])
     for arm in ARMS:
         print(arm,"median RSS bytes",stat.median(v for k,v in rss.items() if k[1]==arm))
 

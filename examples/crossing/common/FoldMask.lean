@@ -4,8 +4,6 @@ import Quad
 namespace FoldMask
 open Wide Masks
 
-def word (a : Q) := moveD (shrink a)
-
 theorem binary (v : Q) : BooleanLanes (colors .delegate v) := by
   intro i
   exact (byte .delegate (v i)).1

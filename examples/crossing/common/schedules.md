@@ -73,7 +73,7 @@ uses that result after selecting the earliest of four blocks.
 The proof requires no per-input unrolling. The interpreter budget
 `100*(n+1)+8` is a sufficient bound, independent of hardware cost.
 
-[observed] The scanner requires 34 local equations in
+[observed] The initial proof required 34 local equations in
 [Segments](Segments.lean), [Quad](Quad.lean) and [ShortCode](ShortCode.lean).
 Lean reduces fetched words against those equations in both layouts.
 The client rule abstracts over an execution function with three
@@ -83,7 +83,9 @@ distinct registers in X19–X28 if the caller equations still hold.
 Neither K nor O needed an optimizer change. This took 1,696 new Lean
 lines before [executable checks](Exercise.lean), including instruction
 semantics, schedule proofs and caller composition. A new schedule
-still has substantial proof and instruction-index bookkeeping.
+still had substantial proof and instruction-index bookkeeping.
+The [K writer trial](staged/README.md) replaced the fixed dispatch
+with an observable return law. Replay now uses that law as well.
 
 ## Replay
 

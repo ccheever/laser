@@ -124,7 +124,7 @@ theorem both {p} (g : Segments.Linked p) (q : Quad.Linked p) (j : Job) (i : Nat)
       obtain ⟨sm,lg⟩ := ih (j.data.count-(start+w)) (by omega) (start+w) rfl
       exact choose g q inv seen le big point sm lg (by omega)
     exact ⟨block (Narrow.block g j) (.inl rfl) (by decide),
-      block (Ordered.block g.found q j) (.inr rfl) (by decide)⟩
+      block (Ordered.block q j) (.inr rfl) (by decide)⟩
 
 def Verified (p : Text) :=
   ∀ j : Job, 16 ≤ j.data.count →

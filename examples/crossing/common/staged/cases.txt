@@ -1,0 +1,50 @@
+// Concatenated with scanner.lsrk for the writer regression test only.
+@export_abi
+pub fn sample(edit words:Slice[u32],kind:u32) -> u32:
+	facets no_gc,fuel
+	certify no_alloc
+	var w=fresh()
+	let mark=Label(id:1)
+	if kind==0:
+		put(edit w:,op:jump(to:mark))
+	else if kind==1:
+		bind(edit w:,l:mark)
+		bind(edit w:,l:mark)
+	else if kind==2:
+		put(edit w:,op:jump(to:mark))
+		bind(edit w:,l:mark)
+		return finish(edit w:,edit words:)
+	else if kind==3:
+		put(edit w:,op:jump(to:Label(id:0)))
+	else if kind==4:
+		put(edit w:,op:jump(to:Label(id:32)))
+	else if kind==5:
+		put(edit w:,op:edge(bits:0xd65f03c0,to:mark))
+	else if kind==6:
+		bind(edit w:,l:mark)
+		put(edit w:,op:edge(bits:0xb5000021,to:mark))
+	else if kind==7:
+		bind(edit w:,l:mark)
+		put(edit w:,op:edge(bits:0x36000001,to:mark))
+	else if kind==8:
+		put(edit w:,op:ins(bits:0xb5000001))
+	else if kind==9:
+		put(edit w:,op:cbnz(a:X(n:31),to:mark))
+	else if kind==10:
+		put(edit w:,op:shrn(d:V(n:32),a:V(n:1)))
+	else if kind==11:
+		put(edit w:,op:pair(d:V(n:1),e:V(n:1),a:X(n:0),offset:16))
+	else if kind==12:
+		put(edit w:,op:pair(d:V(n:1),e:V(n:2),a:X(n:0),offset:8))
+	else if kind==13:
+		for i in 0..<128: put(edit w:,op:ret())
+	else if kind==14:
+		let far=Label(id:31)
+		bind(edit w:,l:mark)
+		put(edit w:,op:jump(to:far))
+		for i in 0..<126: put(edit w:,op:ret())
+		bind(edit w:,l:far)
+		put(edit w:,op:cbnz(a:X(n:1),to:mark))
+		return finish(edit w:,edit words:)
+	put(edit w:,op:ret())
+	return finish(edit w:,edit words:)
