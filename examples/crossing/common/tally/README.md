@@ -209,3 +209,35 @@ the later tail through grouped updates remains open. Assumptions
 include nonoverlapping live packet and stack, initialized storage,
 the entry convention and the extraction and instruction model described above.
 No proof here certifies the public return or enables machine selection.
+
+## Comparing the updates
+
+[Write counts](../../../../llp/0049.017.014-machine-control-across-languages.research.md#counting-writes-across-two-schedules)
+use the `bind.py` commands above, including `--sensitivity`. Each
+image now has 29 named statements and 37 controls. The new imports
+are ordinary Lean libraries. The captured words, decoder, step laws
+and trusted dependencies stay fixed.
+
+[Scatter](Scatter.lean) counts how many times the original keys
+target each address. Every untouched cell retains its entire value.
+Every other cell receives the original value plus its count modulo
+2^32. The two loop proofs project different cursors into this
+postcondition. [Join](Join.lean) combines adjacent segments and
+permits reordering a segment's destinations with multiplicity.
+
+* `sameRemaining` and `sameRemaining4` start the O2 loop bodies
+  with the cursor K would compute at tail setup. Both O2 bodies have
+  identical words at different addresses. Neither O2 entry exposes
+  such a cursor to its caller. The starting memory is arbitrary under
+  `Rights`, which requires valid keys and keys before bins.
+* `sameOutput` compares the O2 update loop from zero to the K
+  setup and residual given the exact earlier prefix result. The
+  latter includes unchanged non-targets. This supplies stability of
+  every key. `smallOutput` needs no prefix premise below eight keys.
+  `reorderedOutput` allows a prefix schedule with the same multiset
+  of destinations. `anyO2Trace` and `anyKTrace` establish the
+  pointwise result for each completed trace in the respective models.
+* The grouped K prefix remains an obligation. No theorem asserts
+  that the K dispatcher chose this path. The reordering rule compares
+  final memory only. Intermediate observations, access permissions,
+  execution cost and the public return are separate questions.

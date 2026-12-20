@@ -403,10 +403,128 @@ example : test_{name} code_{name} 2 = Calls.law {v} {u} params 2 := by decide +k
     return answer
 
 
+def compare(info):
+    pc=info["tail"][0]
+    addr,words=info["setup"]
+    setup=[(addr+i*4,int(w,16)) for i,w in enumerate(words)]
+    return f"""
+theorem sameRemaining (k o : Regs) (m : Memory)
+    (args : Scatter.Arguments k o) (ok : Rights k m) :
+    Scatter.Both (Scatter.projectTargets k m) {pc} initTail tail step_packet k o m :=
+  Scatter.together loadBounds tailStep lap_packet args ok (fun _ _ => rfl)
+#print axioms sameRemaining
+
+theorem sameRemaining4 (k o : Regs) (m : Memory)
+    (args : Scatter.Arguments k o) (ok : Rights k m) :
+    Scatter.Both (Scatter.projectTargets k m) {pc} initTail tail step_packet4 k o m :=
+  Scatter.together loadBounds tailStep lap_packet4 args ok (fun _ _ => rfl)
+#print axioms sameRemaining4
+
+theorem reorderedOutput (k o : Regs) (m mid : Memory) (order : Scatter.Targets)
+    (args : Scatter.Arguments k o) (ok : Rights k m)
+    (same : (Scatter.window order 0 ((low (k 1)).toNat/8*8)).Perm
+       (Scatter.window (Scatter.projectTargets k m) 0 ((low (k 1)).toNat/8*8)))
+    (part : Scatter.Result order 0 ((low (k 1)).toNat/8*8) m mid) :
+    Scatter.Agrees {pc} initTail tail step_packet k o m mid :=
+  Scatter.through loadBounds tailStep lap_packet args ok (Scatter.reorder same part)
+#print axioms reorderedOutput
+
+theorem sameOutput (k o : Regs) (m mid : Memory)
+    (args : Scatter.Arguments k o) (ok : Rights k m)
+    (part : Scatter.Result (Scatter.projectTargets k m) 0 ((low (k 1)).toNat/8*8) m mid) :
+    Scatter.Agrees {pc} initTail tail step_packet k o m mid :=
+  Scatter.through loadBounds tailStep lap_packet args ok part
+#print axioms sameOutput
+
+theorem smallOutput (k o : Regs) (m : Memory)
+    (args : Scatter.Arguments k o) (ok : Rights k m) (small : (low (k 1)).toNat < 8) :
+    Scatter.Agrees {pc} initTail tail step_packet k o m m :=
+  Scatter.ungrouped loadBounds tailStep lap_packet args ok small
+#print axioms smallOutput
+
+theorem anyO2Trace (r : Regs) (m final : Memory) (n : Nat)
+    (path : Completed step_packet r m n final) (ok : Rights r m) :
+    Scatter.Result (Scatter.projectTargets r m) (low (r 10)).toNat n m final :=
+  Scatter.scalar lap_packet path ok (fun _ _ => rfl)
+#print axioms anyO2Trace
+
+theorem anyKTrace (r : Regs) (m final : Memory) (n : Nat)
+    (path : Tail.Run {pc} tail r m n final) :
+    Scatter.Result (Scatter.projectTargets r m) (r 9).toNat n m final :=
+  Scatter.residual tailStep path (fun _ _ => rfl)
+#print axioms anyKTrace
+
+-- Observe actual setup branches with nonzero argument high halves.
+def setupWords : Code := {setup}
+def setupProbe (code : Code) (n : Nat) : Option (Word × Word) :=
+  let r : Regs := fun i => match i with
+    | 1 => 0xdecafbad00000000 + BitVec.ofNat 64 n
+    | 3 => 0xa000000000000003
+    | _ => 127
+  match execute code {{tailPolicy {pc} with canStop := fun _ => true}} 5 {addr}
+      {{r := r}} ⟨memory,[]⟩ with
+  | some (.done t dest _) => some (dest,t 9)
+  | _ => none
+example : [0,1,7,8,9,15,16].map (setupProbe setupWords) =
+    [some ({pc+36},127),some ({pc},0),some ({pc},0),some ({pc+36},127),
+     some ({pc},8),some ({pc},8),some ({pc+36},127)] := by decide +kernel
+example : setupProbe setupWords 12 = some ({pc},8) := by decide +kernel
+example : setupProbe (patch setupWords 0 0x7200043f) 12 = some ({pc+36},127) := by decide +kernel
+example : setupProbe (patch setupWords 3 0x927e7429) 12 = some ({pc},12) := by decide +kernel
+
+-- Matching answers are insufficient if both loops charge the same
+-- wrong amount. The known single-key result distinguishes them.
+def twoO := increment (patch loop_packet 5 0x11000929)
+def twoK := observe (tailProbe (patch tailCode 4 0x1100096b) 2 0)
+example : twoO = twoK ∧ twoO = some [.write 112 2,.read 112,.read 100] ∧
+    twoK ≠ expected := by decide +kernel
+
+-- Nine identical keys, starting two below wrap. An omitted prefix
+-- can leave the keys untouched while losing eight charges.
+def sameBin : Scatter.Targets := fun _ => 136
+def prior : Memory := fun a => if a == 136 then 0xfffffffe else 0
+def partialCounts := put prior 136 6
+example : Scatter.Result sameBin 0 8 prior partialCounts := by
+  intro a
+  by_cases hit : a = 136
+  · subst a
+    decide +kernel
+  · have none (n i) : Scatter.hits sameBin a i n = 0 := by
+      induction n generalizing i with
+      | zero => rfl
+      | succ n ih => rw [Scatter.hits,ite_eq_right (show sameBin i ≠ a from Ne.symm hit),ih]
+    rw [none,partialCounts,Lap.frame _ _ _ _ hit]
+    rfl
+example : ¬ Scatter.Result sameBin 0 8 prior prior := by
+  intro h
+  exact (by decide +kernel : prior 136 ≠ Scatter.add (prior 136) (Scatter.hits sameBin 136 0 8)) (h 136)
+example : ¬ Scatter.Result sameBin 0 8 prior (put partialCounts 100 1) := by
+  intro h
+  exact (by decide +kernel : put partialCounts 100 1 100 ≠
+    Scatter.add (prior 100) (Scatter.hits sameBin 100 0 8)) (h 100)
+example : Scatter.add (prior 136) (Scatter.hits sameBin 136 0 9) = 7 := by decide +kernel
+
+-- Change the last unread key to a different in-range key.
+example : ¬ Scatter.Result sameBin 0 8 prior (put partialCounts 132 1) := by
+  intro h
+  exact (by decide +kernel : put partialCounts 132 1 132 ≠
+    Scatter.add (prior 132) (Scatter.hits sameBin 132 0 8)) (h 132)
+
+def mixed : Scatter.Targets := fun i => if i == 1 then 140 else 136
+def swapped : Scatter.Targets := fun i => if i == 0 then 140 else 136
+example : (Scatter.window swapped 0 8).Perm (Scatter.window mixed 0 8) :=
+  List.Perm.swap 136 140 [136,136,136,136,136,136]
+example : Scatter.hits mixed 136 0 9 = 8 ∧ Scatter.hits mixed 140 0 9 = 1 ∧
+    Scatter.hits mixed 144 0 9 = 0 := by decide +kernel
+example : Scatter.hits mixed 136 7 2 = 2 ∧ Scatter.hits mixed 136 8 1 = 1 ∧
+    Scatter.hits mixed 136 9 0 = 0 := by decide +kernel
+"""
+
+
 def problem(info):
-    return ("import Tail\nopen Route Calls\nset_option maxRecDepth 16000\n"
+    return ("import Join\nopen Route Calls\nset_option maxRecDepth 16000\n"
             "set_option maxHeartbeats 4000000\n"+
-            "".join(theorem(key,info[key]) for key in ("packet","packet4"))+k_tail(info)+validator(info)+probes(info))
+            "".join(theorem(key,info[key]) for key in ("packet","packet4"))+k_tail(info)+validator(info)+probes(info)+compare(info))
 
 
 def validate(info,build):
@@ -441,13 +559,13 @@ def check(info):
             return sp.check_output(["lean","-DwarningAsError=true","-j2",*args],
                                    env=env,cwd=HERE,stderr=sp.STDOUT,text=True)
         try:
-            for name in ("Return","Route","Calls","Lap","Frame","Scan","Tail"):
-                p=HERE if name in ("Calls","Lap","Frame","Scan","Tail") else HERE.parent
+            for name in ("Return","Route","Calls","Lap","Frame","Scan","Tail","Scatter","Join"):
+                p=HERE.parent if name in ("Return","Route") else HERE
                 lean("-R",p,"-o",Path(folder)/(name+".olean"),p/(name+".lean"))
             tmp=Path(folder)/"Linked.lean"
             audit_probe(lean,tmp)
             tmp.write_text(source)
-            audit(lean(tmp),22)
+            audit(lean(tmp),29)
         except sp.CalledProcessError as e:
             print(e.output[:1300])
             raise
@@ -471,6 +589,6 @@ if __name__=="__main__":
         validate(info,builds[p])
         assert hashlib.sha256(json.dumps(info,sort_keys=True).encode()).hexdigest()==entry["sha256"]
         check(info)
-        print(p,"22 linked statements and refusal controls passed")
+        print(p,"29 linked statements and refusal controls passed")
     if live:
         file.write_text(json.dumps(records,indent=2,sort_keys=True)+"\n")
