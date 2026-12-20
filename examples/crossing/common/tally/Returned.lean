@@ -264,6 +264,7 @@ def Answer (p : Mapped.Images) (r : Regs) (l : Log) (out : Slot.Output)
 
 def Checked (p : Mapped.Images) (r : Regs) (l : Log) :=
   ∃ k out writes reads, List.map Prod.fst writes = Slot.Output.writes out ∧
+    out.writes = Slot.cells (Wrapper.base r+16) ∧ out.r 31 = Wrapper.base r ∧
     (∀ x ∈ reads, ¬low (r 1) < low (r 2) ∧ Within (r 0) (low (r 2)) x) ∧ ∀ n,
       let v := machine p.validator (fun _ => n+k)
       Responds p v r l out (history writes reads) ∧
@@ -272,16 +273,15 @@ def Checked (p : Mapped.Images) (r : Regs) (l : Log) :=
 theorem publicCall (h : Verified p) (b : Blocks p.validator) (w : Outputs p.validator)
     (layout : Regions.Layout r) (small : ¬low (r 1) < low (r 2) → ¬63 < low (r 2)) :
     Checked p r l := by
-  have proof : ∃ out, Judgment p r l (fun _ _ => 0) out := by
-    apply check h layout
+  have proof : ∀ _ : ¬low (r 1) < low (r 2), Producer.All r l.mem → Ordinary r l.mem := by
     intro bad _ large
     have bound := small bad
     rw [BitVec.lt_def] at bound
     change ¬63 < (low (r 2)).toNat at bound
     omega
-  obtain ⟨out,j⟩ := proof
+  obtain ⟨out,j,fields,sp⟩ := prepared h layout proof (fun _ _ => 0)
   obtain ⟨k,ws,rs,addr,safe,done⟩ := complete b w h.checker small j
-  refine ⟨k,out,ws,rs,addr,?_,?_⟩
+  refine ⟨k,out,ws,rs,addr,fields,sp,?_,?_⟩
   · intro x hx
     have range := safe x hx
     split at range

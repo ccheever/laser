@@ -349,7 +349,10 @@ def Success (p : Mapped.Images) (r : Regs) (m : Memory) (x : State)
       ⟨hist.mem,hist.events ++ (Framed.saved x.r input).events⟩).events ∧
     Final r 0 body.mem (Framed.read body (x.r 31+8)).events z ∧
     Updated r m (Slot.put64 body.mem (r 3) 0) ∧ Keys r m (Slot.put64 body.mem (r 3) 0) ∧
-    Same r hist.mem (Slot.put64 body.mem (r 3) 0) ∧ Exterior r m (Slot.put64 body.mem (r 3) 0)
+    Same r hist.mem (Slot.put64 body.mem (r 3) 0) ∧
+    Slot.Transport (Chain.entry (Mapped.program p) r) input.mem x.r ∧
+    x.r 31 = Wrapper.base r ∧ x.r 6 = x.r 31+8 ∧
+    Exterior r m (Slot.put64 body.mem (r 3) 0)
 
 theorem invoke {a : Regs} (h : Verified p) (layout : Layout r)
     (valid : ¬low (r 1) < low (r 2)) (ordinary : Ordinary r m)
@@ -376,7 +379,7 @@ theorem invoke {a : Regs} (h : Verified p) (layout : Layout r)
   have final := resume h.caller layout zero (kept.trans dest) (stack.trans sp) stored
     saved mem (table p f) n
   rw [stack] at final
-  refine ⟨body,hist,?_,ref,counts,mem,events,final,?_,?_,?_,?_⟩
+  refine ⟨body,hist,?_,ref,counts,mem,events,final,?_,?_,?_,given,sp,slot,?_⟩
   · intro y args
     obtain ⟨_,_,_,_,peer,eq,_⟩ := agree y args
     rw [Nat.zero_add,eq,←ref] at peer
@@ -497,15 +500,17 @@ inductive Judgment (p : Mapped.Images) (r : Regs) (l : Log)
         else (Mapped.port p).short t (Chain.stack r l.mem)) = some out)
       (all : Producer.All r l.mem) (final : Approved p r l out)
 
-theorem check (h : Verified p) (layout : Layout r)
+theorem prepared (h : Verified p) (layout : Layout r)
     (ordinary : ¬low (r 1) < low (r 2) → Producer.All r l.mem → Ordinary r l.mem)
-    (live : Nat → Lanes.Values) : ∃ out, Judgment p r l live out := by
+    (live : Nat → Lanes.Values) :
+    ∃ out, Judgment p r l live out ∧ out.writes = Slot.cells (Wrapper.base r+16) ∧
+      out.r 31 = Wrapper.base r := by
   let x := Chain.entry (Mapped.program p) r
   let m := Chain.stack r l.mem
   by_cases valid : low (r 1) < low (r 2)
   · obtain ⟨out,sent⟩ := Denial.stop h.bridge h.width x (Producer.split x)
       (Wrapper.base r) m rfl rfl rfl rfl (by decide)
-    exact ⟨out,.width valid sent.1 (declined h layout (Stores.writer _ _ _) (by decide) sent)⟩
+    exact ⟨out,.width valid sent.1 (declined h layout (Stores.writer _ _ _) (by decide) sent),sent.2.2.2.1,sent.2.2.1⟩
   have count : low (x 1) = low (r 1) := Calls.low_low _
   have legal : ¬low (x 1) < low (x 2) := by rw [count];exact valid
   have room : Chain.Room x := by unfold Chain.Room; rw [count];exact layout.data
@@ -519,10 +524,16 @@ theorem check (h : Verified p) (layout : Layout r)
   rcases Producer.verify h.checker x m fits legal live with ⟨t,hit|⟨k,miss,bad⟩⟩
   · obtain ⟨q,⟨out,sent⟩,ok⟩ := Slot.receive h.bridge h.checker hit ctx legal full m
     have all := authorized (g:=Mapped.program p) same (Producer.authorized hit)
-    exact ⟨out,.success t valid hit sent.1 all (approved h layout valid (ordinary valid all) sent ok)⟩
+    exact ⟨out,.success t valid hit sent.1 all (approved h layout valid (ordinary valid all) sent ok),sent.2.2.2.1,sent.2.2.1⟩
   · obtain ⟨out,sent⟩ := Denial.rejected (f:=Mapped.reject p.validator)
       h.bridge h.checker h.errors ctx m miss bad
     exact ⟨out,.error t k valid miss sent.1 (invalid (g:=Mapped.program p) same bad)
-      (declined h layout (Stores.reject p k) (Denial.nonzero bad) sent)⟩
+      (declined h layout (Stores.reject p k) (Denial.nonzero bad) sent),sent.2.2.2.1,sent.2.2.1⟩
+
+theorem check (h : Verified p) (layout : Layout r)
+    (ordinary : ¬low (r 1) < low (r 2) → Producer.All r l.mem → Ordinary r l.mem)
+    (live : Nat → Lanes.Values) : ∃ out, Judgment p r l live out := by
+  obtain ⟨out,j,_⟩ := prepared h layout ordinary live
+  exact ⟨out,j⟩
 
 end PublicCall

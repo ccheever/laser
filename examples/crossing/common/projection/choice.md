@@ -1,0 +1,109 @@
+# Could P carry K’s machine procedures?
+
+December 20, 2026. Draft update to [LLP 0049.017.014](../../../../llp/0049.017.014-machine-control-across-languages.research.md#decision-to-test).
+[Experiment and replay](README.md) · [Earlier O survey](../directions.md)
+
+[confirmed] Charlie Cheever asked on December 20 to evaluate a shift
+toward 45% machine control, 30% executable verification and 25% transfer.
+K, O and P can all supply parts of the eventual language. Keep Rust
+in production.
+
+[inferred] **Try P as the place to state what a client needs. Keep the
+machine semantics independent.** P can accept a replacement that manages
+its own addresses, registers and instructions. A final answer alone
+loses information a caller needs. The supplier can return the right
+number, corrupt a live register, touch a forbidden location or omit a
+required write. We reproduced each distinction in the packet model.
+
+For the next cycle use **35% control, 40% verification, 25% transfer**.
+This is a judgment about the next obstacle. No experiment measured
+an optimal allocation. K already expressed the fast counting algorithm.
+The caller proof still stops before the first large validation loop.
+Even the short path required 814 lines of additional Lean across three
+files, counting tests and comments. Matched Rust runs the algorithm
+behind the same P entry. Spending more on finding another fast loop
+would leave this question unanswered.
+
+| Effort | What to produce | What would change the choice |
+| --- | --- | --- |
+| 35% | Keep K’s register, layout, instruction and call control. Let an author supply block preconditions, effects, a back-edge invariant and rank, return continuations and alternative schedules. Check edge implications over the linked graph. | Move toward 45% if an independent author can replace a loop and extract a helper under two register assignments using the same caller proof, and the remaining blocker is expressing a schedule or representation. |
+| 40% | Check an uninterrupted run across arbitrary back edges and calls. Start with the still missing wide validator and narrow-spread update paths. Account for branch facts, preserved state, initialized ranges, grants, completion and cost separately. Refuse missing evidence. | Stop expanding K-specific coverage if another checker can consume these procedures and preserve the client guarantees more cheaply. |
+| 25% | Translate the same observations to a second, stateful client. Let P’s discovery and O2 schedules propose witnesses. Try Ultra’s independent answer checker and Astra’s linked checker wherever they cover the claim. | Move the procedure checker to the architecture that survives this transfer with fewer proof edits and comparable costs. Keep K as a frozen comparison. |
+
+[inferred] Stop treating syntactic conveniences, new optimization
+patterns, standalone tooling and wins over a weaker algorithm as
+evidence about the foundation. Retain K correctness fixes, executable
+counterexamples, author-controlled machine code and the ability to
+check a supplier from another language. A source search, layout choice
+or compiler cache can propose an implementation. Independent evidence
+must justify its use.
+
+## Evidence that changes the decision
+
+[observed] Read the coordinating LLP 0057.000 working report through
+its 02:41 Pacific update (Git blob `32b812b532b111a094203317d0a12f2320c25152`),
+and P’s LLP 0062 at `f2c61cb9` (blob
+`62caeb4d0dd66e8c39e08941c92d0b840777401f`). Use `git show REV:PATH`
+in the named sibling for commits. For working reports, `git hash-object PATH`
+identifies the observed contents and does not promise they are archived.
+The table reports sibling results. Only the [private replay](README.md)
+was rerun here. No unfinished author submission was used as a template
+or supplied to another team.
+
+| Source | What survived a stronger comparison |
+| --- | --- |
+| 0062, “What has survived” and the checkpoint regressions | A P liveness supplier got every incoming bit right but 5,214 live-across bits wrong across 113 functions. Ultra refused both Ibex3 modules. Fresh checks took 9.25 and 7.04 ms versus 7.79 and 5.75 µs for exact reuse. This validates those answers, with no universal theorem about that worker. |
+| laser-o-ultra `dfc10070`, `ultra/ibex/wire/observe/README.md` | Its linked graph builder reaches all rows, four output words and whole memory on the nonempty path. Retain the separation between that execution proof, host preparation and the solver. |
+| laser-o-astra `e646fb44`, `examples/o-astra/LOCATIONS.md` | Linked UTF-16 evidence is useful even where timing reverses. Lookup took 0.743/0.736× shipping Rust but 1.122/1.132× inlined Rust. No suite compile win followed. |
+| laser-o2 `eaeb1689`, `o2/evidence/relax-small/README.md` and `identities.txt` | Eight objects reused one proof identity. Post-export selection took 11.44 ms, strict replay with rebuild 643 ms and proof storage 61.7 MB. Against expert Rust one large skewed case won, short calls lost and four cases remained open. Their follow-up `12d7aa12` withdrew the combined schedule. Kernel allocation was zero but the integrated caller needed 2 MiB extra. |
+| laser-o3 working blob `1d56cd6c080274869516b33f1bd215115cc972ca`, `o3/pair/lastuse/results.md` | Estimated frame accesses fell 19–22%. All nine comparisons with the previous allocator remained open. All six isolated sections lost to matched Rust. |
+| laser-o-fable `llp/0056.000-laser-o-fable-implementation.research.md` blob `5bc545a7d51197872fb7996657feaa73057a366c` and laser-o-neon `75e546be` | Fable’s updated census reports 72 of 209 release functions versus 158 pinned, including 73 with loops and 20 with calls. The local proofs check stack and register return. Composition across stretches and calls remains a paper argument. Try connecting these local obligations with K’s call rule. Neon removed a vacuous interprocedural proof. Count reachable verified calls in the selected executable. |
+| laser-o4 `b9289d3b`, laser-o5 `70242642`, `llp/0061.001-residual-evidence.rfc.md` and 0062 | A naive scanner mapping disagreed on 44,800 of 65,536 two-byte strings. Equality from reset misses a live handoff. P’s inferred one-register conversion passed 83 histories and 2,425 other cuts at each link. No general state translator follows. |
+| 0057.000, “What must survive a replacement?” and 0062 | A checked moved prefix can become quadratic. On 128 one-byte arrivals followed by LF the guard compared 8,256 byte pairs and copied 8,256 bytes. Authority to rely on unchanged data can matter more than the loop schedule. |
+| 0057.000, stateful author pilot and Rattle, plus 0062 writer and decision trials | Three paired stateful tasks took median 73.99 s in P and 45.31 s in safe Rust with different guarantees. With the decision checker corrected the apparent lead became 20.09 versus 19.98 s. Derivation took 26.3 versus 44.8 s for two existing writer rules. Proof obligations and prior setup differ. Keep Rust with Rattle checks on supported targets as an alternative. |
+| 0057.000, P–Bun catalog, and laser-p `761d198d`, `p/once/inline-notes.md` | A delimiter scan won against a TS loop yet took 4.53/5.08× the built-in at 8 KiB. The Rust transactional control inlined a generated decision and kept publication after success in its inspected builds. Neither gives a proof of a new native caller. |
+| laser-p `c8c3f88e`, `p/once/PLAN.md` and `summary.csv` | On revision A, P won the mixed batch against Rust with the shared helper in both placements, yet lost both to inlined Rust. On revision B P took 1.22–1.24× inlined Rust on mixed and lost the retry to both Rust versions. Keep both baselines. |
+| laser-p `4c163b78`, `p/once/replay.txt` and `shape-notes.md` | The edge checks refused early publication, stale budget and wrong advancement. The separate source matcher still depends on a specific Python idiom. Keep the transition witnesses independent of that matcher. |
+
+## What a common interface would have to say
+
+[inferred] Try a relation between the client’s old view, a permitted
+event history, a return or refusal, and the next view. Project a
+particular register file and physical memory onto it only at the
+boundary. Keep separate predicates for resource prices and who can
+replace or publish a result. For a moved buffer, transport a fact
+only with an explicit correspondence for the observed bytes and a
+live permission. A checksum of final contents cannot justify an access
+or a continuation that already ran.
+
+P’s current split between its prefix and ordinary verifiers makes this
+expensive. Its observation idea does not prescribe an ISA or forbid
+loops, custom conventions or a different algorithm. We found no
+fundamental incompatibility in this example. We also have no evidence
+that P can infer this relation generally or lower the whole program
+with one shared meaning. An observation vocabulary confined to final
+values would be fundamentally insufficient. Making every client
+import the instruction proof would lose the benefit of P.
+
+## Discriminating next trial
+
+[inferred] Freeze the interface and toolchains before assigning fresh
+authors. Use an already public Ibex3 caller with a retained, relocated
+partial line, late failure, retry and a client that consumes the result.
+Add a storage change and a loop-to-helper edit. Reserve new hidden
+inputs and edits with the coordinator. Share only the interface with
+unfamiliar authors. Compare K under a P observation, an independent O
+checker or implementation, matched and tuned Rust and shipping Rust.
+Include Rust with the same proposal generator. Record a refusal as a
+refusal, never a slow timing. Separate discovery, installation, first
+request, steady state and invalidation. Report edited files, author
+time, proof repairs, trusted code, peak bytes, persistent storage,
+paired uncertainty and a duplicate control.
+
+Hold publication until the real linked return, preserved state, legal
+accesses and failure effects have been checked. Reject old facts across
+a changed prefix or loan. Keep P in front if both suppliers and the
+layout edit leave the client proof alone and the total integration cost
+is competitive. Favor the O or Rust host if it does this more simply.
+If a new algorithm still needs compiler edits, revisit the interface
+before another comparison. This trial remains open.
