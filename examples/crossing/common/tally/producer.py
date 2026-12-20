@@ -420,19 +420,31 @@ theorem shared (r : Regs) (m mem : Memory) (v : Nat → Values)
 
 -- Check both O2 cuts with a stricter observer. The actual step
 -- cannot use a byte request to impersonate the loop back edge.
-def strictPeer (first : Bool) : Policy Log Outcome :=
-  {tracing (images.peer.pc 1) first with
-    obs := fun t l act => match act with
-      | .exit _ => some (.next t.r l)
-      | .read _ _ => none}
-
-theorem explicitHeader (r : Regs) (m : Memory) :
-    execute loop_peer (strictPeer true) 2 images.peer.base {r := r} ⟨m,[]⟩ =
-      some (.next (change r 10 0) ⟨m,[]⟩) ∧
-    execute loop_peer (strictPeer false) 12 (images.peer.pc 1) {r := r} ⟨m,[]⟩ =
-      step_peer r m := by
+theorem explicitHeader : Peer.Checked images := by
+  intro r m
   exact ⟨rfl,rfl⟩
 #print axioms explicitHeader
+#print axioms Writes.logged
+
+theorem errorReload : Report.Checked callerImage := by
+  intro r m ok bad
+  have step : Report.reload callerImage r m =
+      if (low (r 0) == 0) != false then
+        if (Slot.load64 m (r 31+16) == 0) != true then
+          some ⟨change r 8 (Slot.load64 m (r 31+16)),.atPC (callerImage.pc 34),m,[.read (r 31+16)]⟩
+        else some ⟨change r 8 (Slot.load64 m (r 31+16)),.atPC (callerImage.pc 22),m,[.read (r 31+16)]⟩
+      else some ⟨r,.atPC (callerImage.pc 15),m,[]⟩ := by rfl
+  rw [step]
+  simp [ok]
+  exact fun eq => (bad eq).elim
+#print axioms errorReload
+
+theorem unified (r : Regs) (m : Memory) (v : Nat → Values) (layout : Regions.Layout r) :
+    Unified.Outcome images r m v :=
+  Unified.replay bound errorReload explicitHeader r m v layout
+#print axioms unified
+#print axioms Unified.Outcome.rejects
+#print axioms Unified.Outcome.runs
 
 -- Reach the first word of the captured vector accumulator. No statement
 -- describes a step of the vector accumulator beyond this cut.
@@ -638,6 +650,8 @@ example : (execute requested (tracing 244 false) 2 240 {r := inputs} ⟨pairIn,[
 example : LocalStep.noRequest requested = false := by decide +kernel
 example : LocalStep.noRequest (loop_peer.set 7 (images.peer.pc 7,0x38e16800)) =
     false := by decide +kernel
+example : Peer.start (variant images.peer 0 0x38e16800) inputs pairIn = none := by rfl
+example : Peer.step (variant images.peer 1 0x38e16800) inputs pairIn = none := by rfl
 example : ¬ LocalStep.Free (layer 204 208 9)
     ⟨pairIn,[.write 204 9,.write 204 0,.read 200]⟩ := by
   intro h
@@ -679,6 +693,297 @@ example : publicRound callerImage 100 1008 =
     some ([.read 808],[.write 1008 0],0x1234567887654321,77,91,.back 7776) := by rfl
 example : publicRound (variant callerImage 33 0xf9400be8) 11 1000 =
     some ([.read 816],[.write 1000 0],0,77,91,.back 7776) := by rfl
+
+-- A real return on a width error. Load and branch must both observe
+-- the high half. Address 128 and the result at 1000 start nonzero.
+def errorRound (a : Image) := do
+  let m : Memory := fun
+    | 128 => 77 | 856 => 91 | 872 => 7776 | 1000 => 0x87654321 | 1004 => 0x12345678
+    | _ => 0
+  let t : Regs := fun
+    | 3 => 816 | 19 => 1000 | 30 => BitVec.ofNat 64 (a.pc 14) | 31 => 800 | _ => 0
+  let out ← Mapped.writer images.validator 2 4 t m
+  let y ← Report.reload a out.r out.stack
+  if y.stop ≠ Stack.Stop.atPC (a.pc 34) then none else
+    let u ← Stack.visit a 34 2 [36] y.r y.mem
+    let z ← Stack.visit a 36 5 [] u.r u.mem
+    return (out.writes,y.log,u.log,Slot.load64 z.mem 1000,z.mem 128,z.r 19,z.stop)
+
+example : errorRound callerImage = some ([828,824,820,816],[.read 816],[.write 1000 0x100000000],
+    0x100000000,77,91,.back 7776) := by rfl
+example : errorRound (variant callerImage 20 0xb94013e8) = none := by rfl
+example : errorRound (variant callerImage 21 0x350001a8) = none := by rfl
+example : errorRound (variant callerImage 20 0xf9400fe8) = none := by rfl
+
+-- Zeroing the wrong two fields can give the same loaded status.
+-- The shifted store overwrites the low half of a caller save at 832.
+def fieldRound (a : Image) := do
+  let m : Memory := fun i => if i == 832 then 77 else 0
+  let out ← Mapped.writer a 17 3 (fun i => if i == 3 then 816 else 0) m
+  return (Slot.load64 out.stack 816,out.stack 832,out.writes)
+example : fieldRound images.validator = some (0,77,[828,824,820,816]) := by rfl
+example : fieldRound (variant images.validator 17 0xa900fc7f) =
+    some (0,0,[836,832,828,824]) := by rfl
+
+-- A nonzero procedure status bypasses even an initialized error slot.
+example : (Report.reload callerImage (change saves 0 1) (fun _ => 1)).map
+    (fun z => (z.stop,z.log)) = some (.atPC (callerImage.pc 15),[]) := by rfl
+
+-- The first cell beyond the whole public frame is live. Shift the
+-- same writer out of the frame and check the semantic violation.
+def priorCell : Memory := fun i => if i = 880 then 77 else 0
+def misplaced : Memory :=
+  match Mapped.writer (variant images.validator 17 0xa9047c7f) 17 3
+      (fun i => if i == 3 then 816 else 0) priorCell with
+  | some out => out.stack
+  | none => priorCell
+
+example : ¬ Writes.Outside (Regions.stack (change saves 31 880)).has priorCell misplaced := by
+  intro same
+  have h := same 880 (by unfold Regions.Range.has; decide +kernel)
+  exact (by decide +kernel : (0 : Word) ≠ 77) h
+
+example : branches image 64 5 0 4 = some (image.pc 30) := by decide +kernel
+example : image.block 22 3 [25,104] (change inputs 1 3) (fun _ => 0) =
+    Groups.jump image 25 (change (change inputs 1 3) 8 3) (fun _ => 0) := by rfl
+
+-- A one-key packet increments the next cell from u32::MAX to zero.
+def wrapping := change (testLayout 2 648) 2 1
+def beforeWrap : Memory := fun a => if a = 644 then 0xffffffff else 0
+
+example : PacketView.Updated wrapping beforeWrap (fun _ => 0) := by
+  intro a _
+  by_cases hit : a = 644
+  · subst a
+    rfl
+  have start : PacketView.target wrapping beforeWrap 0 = 644 := by rfl
+  change 0 = Scatter.add (beforeWrap a)
+    (Scatter.hits (PacketView.target wrapping beforeWrap) a 0 1)
+  rw [Scatter.hits,start,ite_eq_right (Ne.symm hit),beforeWrap,ite_eq_right hit]
+  rfl
+
+-- Apply the whole theorem. The two keys at indices 129 and 257
+-- are invalid. The second never determines the reported index.
+def manyKeys : Regs := fun
+  | 0 => 128 | 1 => 260 | 2 => 258 | 3 => 1168 | 31 => 1280 | _ => 0
+
+def twoBad : Memory := fun x =>
+  if x = 644 then 2 else if x = 1156 then 0xffffffff else 0
+
+example : let g := Mapped.program images
+    ∃ t k, Producer.Rejected g.site (Chain.entry g manyKeys) (Chain.stack manyKeys twoBad)
+      (fun _ _ => 0) t k ∧ Report.Failure g manyKeys twoBad t (g.failure k) 0x200000081 := by
+  have layout : Regions.Layout manyKeys := by
+    constructor
+    all_goals try unfold Wrapper.Room
+    all_goals try unfold Regions.Range.away
+    all_goals decide +kernel
+  apply (unified _ _ _ layout).rejects (by decide +kernel)
+  refine ⟨129,by decide +kernel,?_,by decide +kernel,rfl⟩
+  intro j h
+  rw [Nat.zero_add]
+  have small : (Envelope.addr (manyKeys 0) j).toNat < 644 := by
+    change ((128 : Word) + BitVec.ofNat 64 j * 4).toNat < _
+    rw [BitVec.toNat_add,BitVec.toNat_mul,BitVec.toNat_ofNat]
+    change (128 + (j % 2^64 * 4 % 2^64)) % 2^64 < _
+    omega
+  have miss : Envelope.addr (manyKeys 0) j ≠ 644 := fun eq =>
+    (show ¬ (644 : Word).toNat < 644 by decide) (eq ▸ small)
+  have last : Envelope.addr (manyKeys 0) j ≠ 1156 := fun eq =>
+    (show ¬ (1156 : Word).toNat < 644 by decide) (eq ▸ small)
+  rw [Envelope.data,twoBad,ite_eq_right miss,ite_eq_right last]
+  decide +kernel
+
+-- Adjacent packet, destination and stack. The saved D registers
+-- and link are nonzero. The only key wraps its bin to zero.
+def abutting : Regs := fun
+  | 0 => 688 | 1 => 2 | 2 => 1 | 3 => 696 | 31 => 800 | 30 => 7776
+  | 40 => 0x1111222233334444 | 41 => 0xaaaabbbbccccdddd | _ => 0
+def liveBin : Memory := fun x => if x = 692 then 0xffffffff else 0
+
+theorem adjacent : let g := Mapped.program images
+    ∃ t q out, Producer.Accepted g.site (Chain.entry g abutting)
+      (Chain.stack abutting liveBin) (fun _ _ => 0) t ∧
+      Slot.Delivered g.port (Chain.entry g abutting) t q (Wrapper.base abutting)
+        (Chain.stack abutting liveBin) out ∧ Unified.Done images abutting q liveBin out.stack := by
+  have layout : Regions.Layout abutting := by
+    constructor
+    all_goals try unfold Wrapper.Room
+    all_goals try unfold Regions.Range.away
+    all_goals decide +kernel
+  apply (unified _ _ _ layout).runs (by decide +kernel)
+  · intro j h
+    change j < 1 at h
+    have hj : j = 0 := by omega
+    subst j
+    decide +kernel
+  · exact fun openCase => (by decide +kernel : ¬ 64 ≤ (low (abutting 2)).toNat) openCase.1
+#print axioms adjacent
+
+-- Check both bad positions even though only the first determines the error.
+example : Envelope.data twoBad 128 129 = 2 ∧ Envelope.data twoBad 128 257 = 0xffffffff :=
+  by decide +kernel
+
+-- A request after the loop's first load must also be refused.
+example : Peer.step (variant images.peer 4 0x38e16800) (change inputs 10 0) pairIn = none :=
+  by rfl
+
+-- The first call still reaches its destination if the initializer
+-- duplicates the error field at SP+16 instead of writing SP+8.
+def firstWrites (p : Image) :=
+  (Chain.invoke (Mapped.program {images with caller := p}) (fun _ => 0)).map Prod.snd
+example : firstWrites callerImage = some (Wrapper.writes 0) := by rfl
+example : firstWrites (variant callerImage 10 0xf9000bff) =
+    some [(16,0),(24,0),(16,0)] := by rfl
+
+-- Keep the observations attached to the same caller and updater.
+def Receipt (r : Regs) (m : Memory) (post : Stack.End → Stack.End → Regs → Prop) :=
+  let g := Mapped.program images
+  ∃ v q out t body pc x y u z,
+    Producer.Accepted g.site (Chain.entry g r) (Chain.stack r m) (fun _ _ => 0) v ∧
+    Slot.Delivered g.port (Chain.entry g r) v q (Wrapper.base r) (Chain.stack r m) out ∧
+    Unified.Start g q out.stack ∧
+    Flow.Path g.update g.setup g.tail (Stack.pushed q) (Stack.spill q out.stack) t body pc ∧
+    Peer.Compared images.peer q (Stack.spill q out.stack) body ∧
+    Stack.visit g.update pc 4 [] t body = some x ∧
+    x.stop = .back (BitVec.ofNat 64 (g.caller.pc 32)) ∧ Unified.Restored q x ∧
+    Stack.visit g.caller 32 2 [15,34] x.r x.mem = some y ∧ y.stop = .atPC (g.caller.pc 34) ∧
+    Stack.visit g.caller 34 2 [36] y.r y.mem = some u ∧ u.stop = .atPC (g.caller.pc 36) ∧
+    u.log = [.write (r 3) 0] ∧ Stack.visit g.caller 36 5 [] u.r u.mem = some z ∧
+    Report.Final r 0 z ∧ post x z q
+
+theorem observeReturns {r m} {post : Stack.End → Stack.End → Regs → Prop} (execution : let g := Mapped.program images
+    ∃ v q out, Producer.Accepted g.site (Chain.entry g r) (Chain.stack r m) (fun _ _ => 0) v ∧
+      Slot.Delivered g.port (Chain.entry g r) v q (Wrapper.base r) (Chain.stack r m) out ∧
+      Unified.Done images r q m out.stack)
+    (read : ∀ x z q, Unified.Restored q x → Report.Final r 0 z →
+        PacketView.Updated r m z.mem → post x z q) :
+    Receipt r m post := by
+  obtain ⟨v,q,out,hit,sent,t,body,pc,x,y,start,path,peer,pop,link,saved,
+    resume,report,u,z,send,arrive,log,restore,last,_,updated,_⟩ := execution
+  exact ⟨v,q,out,t,body,pc,x,y,u,z,hit,sent,start,path,peer,pop,link,saved,
+    resume,report,send,arrive,log,restore,last,read x z q saved last updated⟩
+#print axioms observeReturns
+
+example : Receipt abutting liveBin (fun x z q =>
+    x.r 41 = q 41 ∧ x.r 40 = q 40 ∧ z.mem 688 = 0 ∧ z.mem 692 = 0 ∧
+    Slot.load64 z.mem 696 = 0 ∧ z.stop = .back 7776) := by
+  apply observeReturns adjacent
+  intro x z q saved last updated
+  obtain ⟨back,_,_,_,_,_,_,_,_,zero⟩ := last
+  have key := updated 688 (by unfold Regions.Range.has;decide +kernel)
+  have bin := updated 692 (by unfold Regions.Range.has;decide +kernel)
+  exact ⟨saved.2.2.1,saved.2.2.2.1,key,bin,zero,back⟩
+
+-- A wrong first branch sends an abort through the reload path.
+example : (Report.reload (variant callerImage 14 0x350000c0) (change saves 0 1) (fun _ => 1)).map
+    (fun z => (z.stop,z.log)) = some (.atPC (callerImage.pc 34),[.read (saves 31+16)]) := by rfl
+
+-- All three spans at and on both sides of the dispatch threshold.
+def border (n : Word) : Regs := fun
+  | 0 => 128 | 1 => 69 | 2 => n | 3 => 408 | 31 => 800 | _ => 0
+
+def ends (hi : Word) : Memory := fun a => if a = 128 then hi else 0
+
+theorem around (n hi : Word) (len : n = 63 ∨ n = 64 ∨ n = 65)
+    (span : hi = 1 ∨ hi = 2 ∨ hi = 3) :
+    let r := border n
+    let m := ends hi
+    let g := Mapped.program images
+    ∃ t q out, Producer.Accepted g.site (Chain.entry g r) (Chain.stack r m) (fun _ _ => 0) t ∧
+      Slot.Delivered g.port (Chain.entry g r) t q (Wrapper.base r) (Chain.stack r m) out ∧
+      if 64 ≤ n.toNat then
+        let s := Choice.compare (Stack.pushed q)
+        let mem := Stack.spill q out.stack
+        Unified.Pending g r q m out.stack ∧
+        image.block 22 3 [25,104] s mem = Groups.jump image 104 (change s 8 (low (s 1))) mem
+      else Unified.Done images r q m out.stack := by
+  have layout : Regions.Layout (border n) := by
+    constructor
+    all_goals try unfold Wrapper.Room
+    all_goals try unfold Regions.Range.away
+    all_goals rcases len with rfl|rfl|rfl <;> decide +kernel
+  have valid : ¬low (border n 1) < low (border n 2) := by
+    rcases len with rfl|rfl|rfl <;> decide +kernel
+  have bound : hi < low (border n 1-border n 2) := by
+    rcases len with rfl|rfl|rfl <;> rcases span with rfl|rfl|rfl <;> decide +kernel
+  have high : low hi = hi := by rcases span with rfl|rfl|rfl <;> rfl
+  have size : low (border n 2) = n := by rcases len with rfl|rfl|rfl <;> rfl
+  have part : Envelope.Part (Envelope.data (ends hi) (border n 0)) 0
+      (low (border n 2)).toNat 0 hi := by
+    have many : 1 < (low (border n 2)).toNat := by
+      rcases len with rfl|rfl|rfl <;> decide +kernel
+    refine ⟨?_,⟨1,many,?_⟩,⟨0,Nat.lt_trans (by decide) many,?_⟩⟩
+    · intro j _
+      simp only [Envelope.data,ends]
+      split <;> rcases span with rfl|rfl|rfl <;> decide +kernel
+    · rfl
+    · exact high.symm
+  have ok : Producer.All (border n) (ends hi) :=
+    fun i h => Nat.lt_of_le_of_lt (part.between i h).2 bound
+  have result := (unified _ (ends hi) (fun _ _ => 0) layout).2.2.2.2.2
+  rw [ite_eq_right valid] at result
+  rcases result with ⟨_,_,_,bad,_⟩|⟨t,q,out,hit,_,sent,_,_,rest⟩
+  · exact False.elim (Unified.impossible ok bad)
+  refine ⟨t,q,out,hit,sent,?_⟩
+  split
+  next large =>
+    rcases rest with openCase|⟨closed,_⟩
+    · exact ⟨openCase,narrowStart _ _ openCase.2.2⟩
+    apply False.elim
+    apply closed
+    refine ⟨by rw [size];exact large,0,hi,part,?_,?_⟩
+    all_goals rcases span with rfl|rfl|rfl <;> decide +kernel
+  next small =>
+    rcases rest with openCase|⟨_,done⟩
+    · exact False.elim (small (size ▸ openCase.1.1))
+    exact done
+#print axioms around
+
+-- Alternating keys hit the endpoint bins. A uniform variant hits
+-- only the first. Cells without hits must retain the whole word.
+def sparse (hi : Word) : Memory := fun a =>
+  if a.toNat < 384 then (if a.toNat % 8 = 0 then 0 else hi)
+  else if a = 384 ∨ a = 400 then 0xffffffe0 else 0xabcdef0198765432
+
+theorem endpoints (hi : Word) (choice : hi = 0 ∨ hi = 4) :
+    Receipt (border 64) (sparse hi) (fun _ z _ =>
+      z.mem 384 = (if hi = 0 then 32 else 0) ∧ z.mem 388 = 0xabcdef0198765432 ∧
+      z.mem 392 = 0xabcdef0198765432 ∧ z.mem 396 = 0xabcdef0198765432 ∧
+      z.mem 400 = (if hi = 0 then 0xffffffe0 else 0)) := by
+  have layout : Regions.Layout (border 64) := by
+    constructor
+    all_goals try unfold Wrapper.Room
+    all_goals try unfold Regions.Range.away
+    all_goals decide +kernel
+  have part : Envelope.Part (Envelope.data (sparse hi) (border 64 0)) 0 64 0 hi := by
+    refine ⟨?_,⟨0,by decide,rfl⟩,⟨1,by decide,?_⟩⟩
+    · intro j h
+      have before : (Envelope.addr (border 64 0) (0+j)).toNat < 384 := by
+        rw [Nat.zero_add]
+        change ((128 : Word) + BitVec.ofNat 64 j * 4).toNat < _
+        rw [BitVec.toNat_add,BitVec.toNat_mul,BitVec.toNat_ofNat]
+        change (128 + (j % 2^64 * 4 % 2^64)) % 2^64 < _
+        omega
+      rw [Envelope.data,sparse,ite_eq_left before]
+      split <;> rcases choice with rfl|rfl <;> decide +kernel
+    · rcases choice with rfl|rfl <;> rfl
+  have ok : Producer.All (border 64) (sparse hi) :=
+    fun i h => Nat.lt_of_le_of_lt (part.between i h).2
+      (by rcases choice with rfl|rfl <;> decide +kernel)
+  have covered : ¬Chain.Narrow (border 64) (sparse hi) := by
+    rintro ⟨_,lo,high,other,lt,small⟩
+    obtain ⟨rfl,rfl⟩ := part.unique other
+    rcases choice with rfl|rfl
+    · exact (by decide : ¬(0 : Word) < 0) lt
+    · exact (by decide +kernel : ¬low (4-0) ≤ 3) small
+  apply observeReturns ((unified _ _ _ layout).runs (by decide +kernel) ok covered)
+  intro x z q _ _ updated
+  refine ⟨?_,?_,?_,?_,?_⟩
+  all_goals
+    rw [updated _ (by unfold Regions.Range.has; decide +kernel)]
+    rcases choice with rfl|rfl <;> decide +kernel
+#print axioms endpoints
 """
 
 
@@ -692,6 +997,7 @@ def problem(rec,previous):
     src = """import Mapped
 import Boundary
 import Shared
+import Unified
 open Lanes
 set_option maxRecDepth 14000
 set_option maxHeartbeats 5000000
@@ -917,7 +1223,8 @@ def check(roots,live):
         local=["Calls","Lap","Frame","Scan","Tail","Envelope","Batch","Remainder",
                "Search","Short","Producer","Saved","Slot","Denial","Scatter","Join",
                "Segment","Rows","Groups","Choice","Flow","Stack","Wrapper","Regions","Chain","Boundary","Mapped",
-               "LocalStep","Layers","Carry","Residual","WholePath","Shared"]
+               "LocalStep","Layers","Carry","Residual","WholePath","Shared",
+               "Writes","Stores","PacketView","Report","Peer","Unified"]
         for name in shared+local:
             p=HERE.parent if name in shared else HERE
             lean("-R",p,"-o",Path(folder)/(name+".olean"),p/(name+".lean"))
@@ -926,10 +1233,10 @@ def check(roots,live):
         for root in roots:
             for layout,record,previous in records(root,live):
                 src=problem(record,previous)
-                assert src.count("\nexample :")==93
+                assert src.count("\nexample :")==113
                 tmp.write_text(src)
-                audit(lean(tmp),42)
-                print(root.name,layout,record["image"][:12],"42 statements and 93 controls passed",flush=True)
+                audit(lean(tmp),51)
+                print(root.name,layout,record["image"][:12],"51 statements and 113 controls passed",flush=True)
 
 
 def calls_reach(pc, words, validator, updater):

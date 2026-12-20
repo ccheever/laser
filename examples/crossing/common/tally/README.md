@@ -295,8 +295,8 @@ timing result follows.
 ## Carrying a local step
 
 [Assessment](../../../../llp/0049.017.014-machine-control-across-languages.research.md#carrying-a-local-step).
-The same `producer.py` commands now check 42 named statements and
-93 examples per image. Use the live mode to bind both the K and O2
+At this stage the same `producer.py` commands checked 42 named
+statements and 93 examples per image. Use the live mode to bind both the K and O2
 words to the final executable. The saved replay needs neither compiler.
 
 [LocalStep](LocalStep.lean) takes any instruction graph, fuel, state,
@@ -327,3 +327,44 @@ the public store, reloads and return. The join still begins **after**
 validation. The scalar peer runs separately, starting with the same
 packet and saved frame and ending at the same memory before the K
 updater reports. The two procedures have different calling conventions.
+
+## One memory at validation
+
+[Assessment](../../../../llp/0049.017.014-machine-control-across-languages.research.md#one-memory-at-validation).
+Repeat the same [three commands](#carrying-a-vector-result). The
+cumulative check now covers 51 named statements and 113 examples
+per linked image. The saved captures and native probe are unchanged.
+
+The generated `unified` theorem requires one initial memory, an
+arbitrary register file, vector inputs and `Regions.Layout`. The
+caller logs initialization, then applies those stores to the actual
+prologue memory. The validator, record writer and subsequent calls
+use that memory and its successors. [Writes](Writes.lean) checks
+the footprint of successful runs under the write-only policy.
+[Stores](Stores.lean) places every recorded field in the frame.
+[Report](Report.lean) follows the public error reload, result store,
+register restoration and return.
+
+[Unified](Unified.lean) exposes two useful ways to apply the result
+for a valid split. Both start with the original input.
+
+* `Outcome.rejects` takes the first bad index as `Producer.Bad`.
+  The error is 2 × 2³² plus that index. The packet is unchanged.
+  A split past the end has its own branch with error 2³².
+* `Outcome.runs` takes `Producer.All` and excludes `Chain.Narrow`.
+  The public result is zero. [PacketView](PacketView.lean) gives
+  preserved u32 keys and a per-cell count from the input snapshot
+  with u32 wrap. The updater returns with the same SP and D8/D9 as
+  on entry to that procedure. [Peer](Peer.lean) also supplies a concrete O2
+  comparison for any return link. Both O2 cuts must distinguish a
+  byte request from a real arrival at the loop. Only the scalar
+  update is compared, before K writes its private status.
+
+These statements compose named interpreter executions. Separate
+policies still govern calls, returns, scalar observations and
+vector operations. Memory is indexed by four-byte cell starts.
+The theorem assumes the ABI, initialized storage, alignment and
+disjointness. The vector accumulator for valid inputs with at
+least 64 keys and a span of 1–3 remains open. The tests exercise
+that arm natively. Capture, decoding and the correspondence to
+hardware remain outside the Lean guarantee.
