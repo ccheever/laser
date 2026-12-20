@@ -143,6 +143,52 @@ with one shared meaning. An observation vocabulary confined to final
 values would be fundamentally insufficient. Making every client
 import the instruction proof would lose the benefit of P.
 
+## What survived a second caller
+
+[observed] The [private signature replay](hand/README.md) uses P
+`5045b8e5` after the initial author trials. The K call theorem reached
+the next batch instruction in all four linked layouts. Ultra confirmed
+the inputs to the decision. K’s two-credit example restores the original
+price after using a wrong one. Ultra’s comparison stops before that
+restoration. The two memory models disagree on overlapping writes. This is a concrete
+reason to state where machine observations are valid.
+
+[observed] Rechecked LLP 0057.000 (working blob
+`9e86f2a547a3b143480cc20073a7b467353a29e6`), LLP 0062 through
+`abd978b1` and Ultra `d5279335`, `ultra/ibex/wire/observe/reuse/README.md`.
+Ultra reports both pinned Ibex3 answers passed on 18 of 20 Arm64
+images. The linked worker theorem covered the original plus eleven
+rebuilds. Its proof can relate changed live register roles and ignore
+dead ones. P’s `61f198f2` found that acquiring a checked pair twice
+could still mix generations. The follow-up shows that identical final
+files can hide which of two clients won. Those are sibling results,
+separate from our replay.
+
+[observed] Ultra’s follow-up `3fd90684` in the same directory links
+both final arrays and a pass count to a publication decision on twelve
+images. The process exit is a separate input. An abstract slot changes
+both arrays together. Atomic replacement and reader lifetime in the
+host remain assumptions. P’s LLP 0062 at `7e8188a2` records a caller
+whose extra live read prevented close in 15 of 15 trials. Ending that
+read before submission worked when the writer rechecked eligibility.
+
+[inferred] On Ibex3 I would now use Ultra’s linked worker and publication
+law as the reference. Try transferring K’s local access proofs into it.
+Use P to specify which observations require a retained generation and
+which can end before the next call. An adapter must still connect real
+host storage and lifetime to the abstract slot.
+
+[inferred] Keep the 35/40/25 allocation for the next pass. P is a
+credible place to define observations and propose proofs. Its lead as
+a language foundation is unproven. K’s proof still needs a handwritten
+bridge, and P’s independent load-order test already tolerates more
+schedules. Reuse Ultra’s live-state mapping strategy before designing
+a K-only calling convention language. Treat private access rights,
+the consumer’s live inputs and the identity of the published result as
+distinct obligations. Check the first two at the call and the third
+where the application actually consumes the result. Keep the smallest
+host that supports all three at competitive cost, including Rust.
+
 ## Discriminating next trial
 
 [inferred] Freeze the interface and toolchains before assigning fresh

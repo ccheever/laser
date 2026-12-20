@@ -1,0 +1,102 @@
+namespace T$tag
+def a : Image := ⟨0,$words⟩
+def b : Sites := ⟨288,$call,$entry,$leaf,$before,$after⟩
+theorem gates : Gates a b := by
+  constructor
+  · exact ⟨by decide,rfl,rfl⟩
+  · intros; rfl
+  · intros; rfl
+
+def l : Layout := ⟨$offset,$count⟩
+theorem sent : Hands a b l := by
+  apply forward
+  · intro s v n; rfl
+  · $reader
+  intro s v
+  refine ⟨rfl,rfl,rfl,?_,?_,?_⟩
+  · apply eight
+    all_goals simp [entry,prep,b,l,point,stack,pickup,State.set,writeArgs,savePair,save,put,
+      loc,pos,BitVec.add_assoc,Calls.low_low]
+  · intro i lo hi
+    simp [entry,prep,b,l,point,stack,pickup,State.set,show i ≠ 30 by omega,
+      show i ≠ 31 by omega,show i ≠ 9 by omega,show i ≠ 0 by omega,
+      show i ≠ 1 by omega,show i ≠ 2 by omega,show i ≠ 3 by omega,
+      show i ≠ 4 by omega,show i ≠ 5 by omega,show i ≠ 6 by omega,show i ≠ 7 by omega]
+  · simp [entry,b,l,${inlineTerms}passed,issued,touched,Handoff.read,writeArgs,save,savePair,pos,loc,put,Calls.low_low,BitVec.add_assoc]
+
+theorem ready : Decides a b := by
+  intro s v n
+  have actual : execute (code a) Handoff.policy (n+24) b.leaf s v = path s v := by rfl
+  rw [actual]
+  exact answers s v
+
+theorem caller : Correct a b l := by
+  refine verified ⟨gates,sent,ready,?_,?_⟩
+  · intro s v n k; rfl
+  intro r v
+  refine ⟨?_,?_⟩
+  · simp [passed,issued,l,writeArgs,pos,save,savePair,put,Calls.low_low,BitVec.add_assoc]
+  have h := Stack.back v.mem (bottom r+40) (r 30)
+  simp [Slot.load64,Slot.put64,Binding.finish,passed,issued,l,writeArgs,pos,save,savePair,Handoff.read,
+    put,BitVec.add_assoc] at h ⊢
+  exact h
+
+theorem fromBatch : Client a b l 136 :=
+  client caller ⟨by decide,rfl,rfl⟩
+
+theorem replay : Parcel.Replay a b l := by
+  constructor <;> intros <;> rfl
+
+theorem shared : Parcel.Both a b l :=
+  Parcel.together caller sent replay ⟨by decide,by decide,by decide⟩
+
+theorem wrong : ¬ Hands (Controls.altered a) b l :=
+  Controls.refused l rfl
+
+#guard Controls.hidden a b
+#print axioms fromBatch
+#print axioms shared
+#print axioms wrong
+
+theorem grant : Access.discipline l := by
+  intro r v
+  let sp := bottom r
+  let m := passed r l ⟨v.mem,[]⟩
+  refine ⟨(readPair (Binding.finish l sp m) (sp+40)).events,rfl,?_⟩
+  simp [m,sp,l,readPair,Binding.finish,passed,issued,Handoff.read,writeArgs,save,
+    savePair,pos,put,Calls.low_low,BitVec.add_assoc,Access.permits,Access.localCell,
+    Access.difference,Access.latest]
+
+theorem checked : Access.Checked a b 136 :=
+  Access.use fromBatch grant
+
+#print axioms checked
+
+theorem wrongSource : ¬ Hands (Controls.wrongRead a b l) b l :=
+  Controls.refused l rfl
+
+theorem unexpectedRead : ¬ Hands (Controls.pad a l) (Controls.shifted b) l :=
+  Controls.unexpected l (by decide +kernel)
+
+theorem wrongResult : ¬ Correct (Controls.corrupt a b) b l :=
+  Controls.clobber l rfl
+
+theorem wrongTarget : ¬ Proof (Controls.redirect a b) b l :=
+  Controls.missed l (by $redirect)
+
+theorem rights :
+    ¬ Controls.observed (Controls.pad a l) (Controls.shifted b) ∧
+    Controls.observed (Controls.reread a l) (Controls.shifted b) ∧
+    ¬ Hands (Controls.reread a l) (Controls.shifted b) l :=
+  Controls.differentiate rfl rfl (by decide +kernel)
+
+#guard Controls.overlap a b l
+#guard Controls.atCall a b
+#print axioms rights
+#print axioms wrongTarget
+#guard Controls.edgeCases a b l
+#print axioms wrongSource
+#print axioms unexpectedRead
+#print axioms wrongResult
+
+end T$tag

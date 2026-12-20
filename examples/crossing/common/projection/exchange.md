@@ -107,3 +107,6 @@ above after review. A separate scratch check replacing the installed
 theorem by an assumption failed the axiom audit as intended. The driver
 checks dependencies of the exported claims. It does not audit unused
 declarations.
+
+[observed] A [second caller](hand/README.md) compares the two heaps at
+newly written argument cells and exposes a limit on mixed-width accesses.
