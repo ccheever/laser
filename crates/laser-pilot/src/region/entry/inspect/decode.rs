@@ -45,6 +45,16 @@ pub(super) enum Op {
     Clz(usize, usize),
     And(usize, usize, usize),
     Data(usize, usize, Option<usize>),
+    // @ref LLP 0049.017.013.015#physical-control
+    Lanes(usize, [Option<usize>; 3]),
+    Mask {
+        dst: Option<usize>,
+        src: usize,
+        bits: u64,
+        wide: bool,
+    },
+    Field(usize, usize, u32, u32),
+    Difference(usize, usize, usize),
     Mem(Mem),
 }
 
@@ -107,6 +117,37 @@ pub(super) fn decode(pc: usize, w: u32) -> Result<Op> {
     if w & 0xffe0fc00 == 0x0a000000 {
         return Ok(And(d, a, b));
     }
+    // EOR Wd,Wa,Wb or NEG Wd,Wb, without a shift.
+    if w & 0xffe0fc00 == 0x4a000000 || w & 0xffe0ffe0 == 0x4b0003e0 {
+        return Ok(Difference(d, a, b));
+    }
+    // W UBFM, including UBFX and fixed shifts.
+    if w & 0xffe08000 == 0x53000000 {
+        return Ok(Field(d, a, (w >> 16) & 31, (w >> 10) & 31));
+    }
+    // Single-element logical immediate. Smaller repeated elements
+    // are excluded. A discarded ANDS result is TST, never an SP write.
+    if w & 0x7f800000 == 0x12000000 || w & 0x7f80001f == 0x7200001f {
+        let r = (w >> 16) & 63;
+        let n = ((w >> 10) & 63) + 1;
+        let flags = w & (1 << 29) != 0;
+        let width = if wide { 64 } else { 32 };
+        if (w >> 22 & 1 != 0) != wide || r >= width || n >= width || (d == 31 && !flags) {
+            return Err(bad());
+        }
+        let run = (1u64 << n) - 1;
+        let bits = if wide {
+            run.rotate_right(r)
+        } else {
+            (run as u32).rotate_right(r) as u64
+        };
+        return Ok(Mask {
+            dst: (!flags).then_some(d),
+            src: a,
+            bits,
+            wide,
+        });
+    }
     if w & 0x1f000000 == 0x0a000000 && w & (3 << 29) != 3 << 29 {
         return Ok(Data(d, a, Some(b)));
     }
@@ -155,7 +196,10 @@ pub(super) fn decode(pc: usize, w: u32) -> Result<Op> {
     let mem = |bytes: u32, vector: bool, pair: bool, offset: i32, index, writeback| {
         let start = if vector { V } else { 0 };
         let other = pair.then_some(slot + start);
-        if a == 31 || (pair && load && slot == d) || (writeback && !vector && d == a) {
+        if a == 31
+            || (pair && load && slot == d)
+            || (writeback && !vector && (d == a || (pair && slot == a)))
+        {
             return Err(bad());
         }
         Ok(Mem(self::Mem {
@@ -186,14 +230,14 @@ pub(super) fn decode(pc: usize, w: u32) -> Result<Op> {
         (8, 0xa9000000, 0xf9000000, 0xf8000000, false),
         (16, 0xad000000, 0x3d800000, 0x3c800000, true),
     ] {
-        if w & 0xff800000 == pair {
+        if w & 0xff800000 == pair || w & 0xff800000 == pair - 0x00800000 {
             return mem(
                 size,
                 vector,
                 true,
                 sign(w >> 15, 7) * size as i32,
                 None,
-                false,
+                w & 0x00800000 != 0,
             );
         }
         if w & 0xff800000 == plain {
@@ -213,11 +257,27 @@ pub(super) fn decode(pc: usize, w: u32) -> Result<Op> {
             return mem(size, vector, false, 0, Some(b), false);
         }
     }
+    // Indexed MLA reads all three old registers. H:L choose a
+    // 32-bit lane, leaving all five bits of Rm available.
+    if w & 0xffc0f400 == 0x6f800000 {
+        return Ok(Lanes(V + d, [Some(V + d), Some(V + a), Some(V + b)]));
+    }
+    if matches!(w & 0xfff8fc00, 0x4f000400 | 0x4f00e400) {
+        return Ok(Lanes(V + d, [None; 3]));
+    }
+    if w & 0xffe08400 == 0x6e000000 {
+        return Ok(Data(V + d, V + a, Some(V + b)));
+    }
+    if w & 0xffe7fc00 == 0x0e043c00 {
+        return Ok(Data(d, V + a, None));
+    }
     // S,D,Q and lane aliases overlap the same vector. Partial writes
     // consume the previous value. A scalar FMOV reads only its source.
     match w & 0xffe0fc00 {
-        0x4ea08400 | 0x4ee08400 | 0x4e802800 | 0x4e806800 | 0x4e000000 | 0x6ea03400
-        | 0x6ea03c00 => return Ok(Data(V + d, V + a, Some(V + b))),
+        0x4ea0bc00 | 0x4e201c00 | 0x4ea01c00 | 0x6ea08400 | 0x4ea08400 | 0x4ee08400
+        | 0x4e802800 | 0x4e806800 | 0x4e000000 | 0x6ea03400 | 0x6ea03c00 => {
+            return Ok(Data(V + d, V + a, Some(V + b)));
+        }
         _ => (),
     }
     match w & 0xfffffc00 {
@@ -227,6 +287,8 @@ pub(super) fn decode(pc: usize, w: u32) -> Result<Op> {
         0x4e081c00 | 0x4e181c00 | 0x4e041c00 | 0x4e0c1c00 | 0x4e141c00 | 0x4e1c1c00 => {
             Ok(Data(V + d, V + d, Some(a)))
         }
+        0x0f08a400 | 0x4f08a400 | 0x0f10a400 | 0x4f10a400 => Ok(Data(V + d, V + a, None)),
+        0x9e670000 => Ok(Data(V + d, a, None)),
         0x1e260000 | 0x9e660000 => Ok(Data(d, V + a, None)),
         _ => Err(bad()),
     }
@@ -249,4 +311,34 @@ fn validate_extended_register_fields() {
     ));
     assert!(decode(0, add | (1 << 22)).is_err());
     assert!(decode(0, add | (1 << 12)).is_err());
+}
+
+#[test]
+fn inspect_word_fields_and_writeback() {
+    // @ref LLP 0049.017.013.015#physical-control
+    for w in [0x53200000, 0x53008000, 0x6f804000, 0x6f400000, 0x12007c00] {
+        assert!(decode(0, w).is_err(), "{w:08x}");
+    }
+    for w in [0x53000000, 0x531f7c00, 0x531d7029, 0x53020cc6] {
+        assert!(matches!(decode(0, w), Ok(Op::Field(..))));
+    }
+    assert!(matches!(
+        decode(0, 0x6fbf0862),
+        Ok(Op::Lanes(34, [Some(34), Some(35), Some(63)]))
+    ));
+    for (w, writeback, offset) in [
+        (0xad400c42, false, 0),  // ldp q2,q3,[x2]
+        (0xad010400, false, 32), // stp q0,q1,[x0,#32]
+        (0xac810400, true, 32),  // stp q0,q1,[x0],#32
+        (0xacbf0400, true, -32), // stp q0,q1,[x0],#-32
+    ] {
+        let Op::Mem(m) = decode(0, w).unwrap() else {
+            panic!()
+        };
+        assert_eq!((m.writeback, m.offset), (writeback, offset));
+    }
+    // The second GPR in the pair aliases its writeback base.
+    assert!(decode(0, 0x28810420).is_err());
+    assert!(decode(0, 0x28810400).is_err());
+    assert!(decode(0, 0x28810440).is_ok());
 }

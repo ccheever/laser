@@ -57,6 +57,7 @@ pub struct Access {
     pub uxtw: bool,
     pub offset: i32,
     pub post: bool,
+    pub alignment_slack: u32,
 }
 
 const V: usize = 32;
@@ -160,7 +161,8 @@ fn row(text: &str, line: usize, pc: usize, labels: &Labels) -> Result<Row> {
             "add" | "sub" | "adds" | "subs" | "cmp" | "ccmp" | "csel" | "csneg" | "cset" | "cinc"
             | "mov" | "movz" | "movk" | "movn" | "and" | "orr" | "eor" | "bic" | "lsr" | "lsl"
             | "clz" | "ldp" | "stp" | "ldr" | "ldrb" | "str" | "ldur" | "stur" | "dup" | "ins"
-            | "fmov" | "addp" | "addv" | "trn1" | "trn2" | "tbl" | "uaddlp" | "cmhi" | "cmhs",
+            | "movi" | "mla" | "ext" | "sxtl" | "sxtl2" | "umov" | "tst" | "neg" | "ubfx" | "fmov"
+            | "addp" | "addv" | "trn1" | "trn2" | "tbl" | "uaddlp" | "cmhi" | "cmhs",
             _,
         ) => {
             // Single closed operation. No assembly expressions, names,
@@ -218,7 +220,10 @@ fn row(text: &str, line: usize, pc: usize, labels: &Labels) -> Result<Row> {
                     if !matches!(c, b'x' | b'w' | b's' | b'd' | b'q' | b'v')
                         || base.len() < 2
                         || !base.as_bytes()[1..].iter().all(u8::is_ascii_digit)
-                        || !matches!(shape, "" | "4s" | "2d" | "16b" | "s" | "d")
+                        || !matches!(
+                            shape,
+                            "" | "4s" | "2d" | "16b" | "8b" | "4h" | "8h" | "s" | "d"
+                        )
                         || token.ends_with('.')
                     {
                         return Err(format!("unexpected machine operand {token}"));

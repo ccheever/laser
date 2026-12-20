@@ -1,0 +1,8 @@
+@export_abi
+pub fn gain(edit dst:Slice[u32],src:Slice[u32],amount:u32)->u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if dst.len>src.len: return amount
+	for i in 0..<dst.len:
+		dst[i]=dst[i]+%src[i]*%amount
+	return amount

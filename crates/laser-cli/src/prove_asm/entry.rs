@@ -435,11 +435,20 @@ pub(super) fn build(
                         GroupWidth::Fixed(n) => n.to_string(),
                         GroupWidth::Cases => r#""cases""#.into(),
                     };
+                    // A register with displacement is not a direct count.
+                    // Old readers must not interpret it as one.
+                    let count = if c.bias == 0 {
+                        format!(r#""remaining":{}"#, c.remaining)
+                    } else {
+                        format!(
+                            r#""remaining_register":{},"remaining_add":{}"#,
+                            c.remaining, c.bias
+                        )
+                    };
                     format!(
-                        r#"{{"pc":{},"width":{k},"lo":{lo},"hi_exclusive":{},"remaining":{}}}"#,
+                        r#"{{"pc":{},"width":{k},"lo":{lo},"hi_exclusive":{},{count}}}"#,
                         c.pc,
-                        u64::from(hi) + 1,
-                        c.remaining
+                        u64::from(hi) + 1
                     )
                 })
                 .collect::<Vec<_>>();

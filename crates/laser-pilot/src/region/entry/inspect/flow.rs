@@ -26,6 +26,12 @@ enum Val {
     Range(u32, u32),
     Clz(usize, usize),
     View(usize, Root),
+    // Unprojected address bits are neither scalars nor view roots.
+    AlignmentBits,
+    // A projected low field may steer iteration counts, but it
+    // cannot be published as data or become an address.
+    Residue,
+    Rounded(usize, Root, u32),
     Out(u32),
     Bounded(Index),
     Code(usize),
@@ -47,6 +53,8 @@ impl Val {
     fn join(self, other: Self) -> Self {
         if self == other {
             self
+        } else if (self == Residue && other.scalar()) || (other == Residue && self.scalar()) {
+            Residue
         } else if self.scalar() && other.scalar() {
             let (a, b) = self.bounds();
             let (c, d) = other.bounds();
@@ -268,7 +276,7 @@ impl Step<'_> {
             self.data(i)?;
         }
         let root = match base {
-            View(root, kind) => {
+            View(root, kind) | Rounded(root, kind, _) => {
                 if kind == Root::Bytes && self.state.stored {
                     return Err("byte read after result publication".into());
                 }
@@ -305,6 +313,11 @@ impl Step<'_> {
             uxtw: m.uxtw,
             offset: m.offset,
             post: m.writeback,
+            alignment_slack: if let Rounded(_, _, slack) = base {
+                slack
+            } else {
+                0
+            },
             store: !m.load,
             bytes: m.bytes * (1 + u32::from(m.b.is_some())),
         });
@@ -357,6 +370,7 @@ impl Step<'_> {
             (Code(_), _, _) => return Err("unsupported dispatch arithmetic".into()),
             (View(a, _), View(b, _), Arg::Reg(_, 0)) if wide && sub && a == b => Data,
             (View(..), v, _) if wide && v.scalar() => left,
+            (Residue, v, _) | (v, Residue, _) if !wide && (v.scalar() || v == Residue) => Residue,
             (v, u, _) if v.scalar() && u.scalar() => Data,
             _ => return Err("incompatible address arithmetic".into()),
         };
@@ -390,6 +404,8 @@ impl Step<'_> {
             Op::Copy(_, _, false)
             | Op::Select(_, _, _, false, _)
             | Op::And(..)
+            | Op::Field(..)
+            | Op::Difference(..)
             | Op::Clz(..)
             | Op::Ccmp(..)
             | Op::Arith { wide: false, .. } => false,
@@ -424,8 +440,12 @@ impl Step<'_> {
                 self.state.dirty |= written;
                 false
             }
+            Op::Mask { wide, bits, .. } => wide && bits > u32::MAX as u64,
             Op::Data(d, _, _) if d >= V => {
-                matches!(word & 0xfffffc00, 0x4e080c00 | 0x4e081c00 | 0x4e181c00)
+                matches!(
+                    word & 0xfffffc00,
+                    0x4e080c00 | 0x4e081c00 | 0x4e181c00 | 0x9e670000
+                )
             }
             Op::Data(..) if word >> 31 == 0 => false,
             Op::Data(..) if word & 0x7f800000 == 0x72800000 || word & 0x1fc00000 == 0x0a000000 => {
@@ -492,6 +512,52 @@ impl Step<'_> {
                 }
                 self.write(d, result)?
             }
+            // @ref LLP 0049.017.013.015#physical-control
+            Op::Lanes(d, inputs) => {
+                for r in inputs.into_iter().flatten() {
+                    self.data(r)?;
+                }
+                self.write(d, Data)?
+            }
+            Op::Difference(d, a, b) => {
+                let v = match (self.read(a)?, self.read(b)?) {
+                    (Zero | View(..), View(..)) | (View(..), Zero) => AlignmentBits,
+                    (l, r) if l.scalar() && r.scalar() => Data,
+                    _ => return Err("invalid operands for word difference".into()),
+                };
+                self.write(d, v)?
+            }
+            Op::Field(d, a, start, end) => {
+                let v = match self.read(a)? {
+                    AlignmentBits | View(..) if start <= end && end < 12 => Residue,
+                    v if v.scalar() => Data,
+                    _ => return Err("expected word or low address field".into()),
+                };
+                self.write(d, v)?
+            }
+            Op::Mask {
+                dst,
+                src,
+                bits,
+                wide,
+            } => {
+                let v = match self.read(src)? {
+                    AlignmentBits | View(..) if bits < 4096 => Residue,
+                    // A full-width mask clearing only low bits preserves
+                    // the originating view. Bounds remain unproved.
+                    View(root, kind)
+                        if wide
+                            && dst.is_some()
+                            && !bits < 4096
+                            && (!bits + 1).is_power_of_two() =>
+                    {
+                        Rounded(root, kind, !bits as u32)
+                    }
+                    v if v.scalar() => Data,
+                    _ => return Err("expected scalar, alignment test or alignment down".into()),
+                };
+                self.write(dst.unwrap_or(FLAGS), v)?
+            }
             Op::Data(d, a, b) => {
                 self.data(a)?;
                 if let Some(b) = b {
@@ -553,7 +619,10 @@ impl Step<'_> {
                 self.write(d, v)?
             }
             Op::Either(to, reg, _) => {
-                self.data(reg.unwrap_or(FLAGS))?;
+                let value = self.read(reg.unwrap_or(FLAGS))?;
+                if !value.scalar() && value != Residue {
+                    return Err("branch needs scalar data or a count".into());
+                }
                 self.effects.edges.push(to)
             }
             Op::Jump(to) => {
@@ -648,6 +717,10 @@ pub(super) fn analyze(
                 | Op::Clz(..)
                 | Op::And(..)
                 | Op::Data(..)
+                | Op::Mask { .. }
+                | Op::Field(..)
+                | Op::Difference(..)
+                | Op::Lanes(..)
                 | Op::Mem(..) => (),
                 Op::Ret | Op::Jump(..) | Op::Either(..) | Op::Dispatch(..) | Op::Adr(..) => {
                     return Err(error("expected ordinary instruction in layout arm".into()));

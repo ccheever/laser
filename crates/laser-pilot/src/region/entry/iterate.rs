@@ -9,6 +9,7 @@ pub struct Iteration {
     pub range: Option<usize>,
     pub index: usize,
     pub remaining: usize,
+    pub bias: u32,
     pub interval: Option<(u32, u32)>,
     pub carries: Vec<(String, Vec<usize>)>,
     pub keep: Vec<(usize, Option<usize>, u32)>,
@@ -125,7 +126,21 @@ impl Iteration {
             .get(*label)
             .filter(|&&pc| pc != 0)
             .ok_or("iterate needs a label after entry")?;
-        let (index, remaining) = (if cursor { 16 } else { word(i)? }, word(n)?);
+        // @ref LLP 0049.017.013.015#counter-representation
+        // The annotated sum is the logical count. No add is emitted.
+        let (reg, bias) = match n.split_once('+') {
+            Some((reg, k)) if cursor => {
+                let k = k
+                    .parse::<u32>()
+                    .ok()
+                    .filter(|v| *v != 0 && v.to_string() == k)
+                    .ok_or("expected positive remaining bias")?;
+                (reg, k)
+            }
+            Some(_) => return Err("a remaining bias requires a cursor group".into()),
+            None => (*n, 0),
+        };
+        let (index, remaining) = (if cursor { 16 } else { word(i)? }, word(reg)?);
         let mut slots = vec![index, remaining];
         if index == remaining {
             return Err("iterate words overlap".into());
@@ -134,6 +149,9 @@ impl Iteration {
             ["in", text, tail @ ..] => (Some(interval(text)?), tail),
             _ => (None, rest),
         };
+        if bias > interval.map_or(0, |(lo, _)| lo) {
+            return Err("remaining bias exceeds the lower bound".into());
+        }
         let mut keep = Vec::new();
         let rest = if let Some(j) = rest.iter().position(|&x| x == "keep") {
             if j + 1 == rest.len() {
@@ -191,6 +209,7 @@ impl Iteration {
             range,
             index,
             remaining,
+            bias,
             interval,
             carries,
             keep,
@@ -284,6 +303,13 @@ mod tests {
         );
         // 2 + 511 + 511 steps.
         Entry::parse(&exact).unwrap();
+        let noncursor = exact.replacen("remaining w1", "remaining w1+1", 1);
+        assert!(
+            Entry::parse(&noncursor)
+                .err()
+                .unwrap()
+                .contains("requires a cursor group")
+        );
         let over = exact.replace("entry:\n", "entry:\n\t\tmov w3,#0\n");
         assert!(
             Entry::parse(&over)

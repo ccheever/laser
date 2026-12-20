@@ -27,6 +27,7 @@ fn term(e: &PureExpr) -> Result<String> {
                 BinOp::BitAnd => "band",
                 BinOp::WrapAdd => "plus",
                 BinOp::WrapSub => "minus",
+                BinOp::WrapMul => "times",
                 _ => {
                     return Err(format!(
                         "entry needs wrapping or bitwise operations, got {op:?}"

@@ -13,6 +13,7 @@ inductive Quad where
   | extract (d a j : Nat)
   | sum (d a : Nat)
   | zero (d a : Nat)
+  | accumulate (d a scalar : Nat)
   | binary (op : MathOp) (d a b : Nat)
   | clear (d a b : Nat)
   deriving DecidableEq
@@ -60,6 +61,10 @@ def decode (w : Nat) : Option Quad := do
   if w = 0x4eb1b800 + pair then return .sum d a
   if w = 0x4ea09800 + pair then return .zero d a
   guard (allowed b)
+  -- @ref LLP 0049.017.013.015#checked-arithmetic
+  let lane := 2*(w/2048%2) + w/2097152%2
+  if w = 0x6f800000 + 2048*(lane/2) + 2097152*(lane%2) + triple then
+    return .accumulate d a (slot b+lane)
   if w = 0x4ea08400 + triple then return .binary .plus d a b
   if w = 0x6ea08400 + triple then return .binary .minus d a b
   if w = 0x6e201c00 + triple then return .binary .bxor d a b
@@ -77,6 +82,13 @@ def get (regs : Env) (r : Nat) : Option Lanes := do
   let z ← datum regs (i+2)
   let w ← datum regs (i+3)
   return fun j => match j with | 0 => x | 1 => y | 2 => z | _ => w
+
+-- Take all inputs from one snapshot, even when d = a = Rm.
+def accumulateLanes (r : Env) (d a scalar : Nat) : Option Lanes := do
+  let acc ← get r d
+  let xs ← get r a
+  let y ← datum r scalar
+  return fun j => .calc .plus (acc j) ((xs j).product y)
 
 def set (regs : Env) (r : Nat) (v : Lanes) : Env :=
   let i := slot r
@@ -271,6 +283,9 @@ def apply (writes : List Nat) (root : Nat) (permit : Bool) (regs : Env) (n : Nat
   | .zero d a =>
     let x ← get regs a
     store d fun j => mask (x j)
+  | .accumulate d a scalar =>
+    let v ← accumulateLanes regs d a scalar
+    store d fun j => .clip (v j)
   | .binary op d a b =>
     let x ← get regs a
     let y ← get regs b

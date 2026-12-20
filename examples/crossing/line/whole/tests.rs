@@ -75,12 +75,27 @@ fn compare_both_intervals_without_selection() {
             "--static-lib",
             "out/lib.a",
         ];
+        // The public path checks module cardinality before parsing the
+        // body. Exercise the original body refusal on its own export too.
+        let early = t.run(LASER, &args, false);
+        assert!(early.contains("expected one K function"), "{early}");
+        assert!(!t.0.join("out").exists());
+        let (fit, hit) = SPEC.split_once("\n// Find the first end").unwrap();
+        t.write(
+            "line.lsrk",
+            if body == FIT {
+                fit
+            } else {
+                hit.split_once('\n').unwrap().1
+            },
+        );
         let why = if body == FIT {
             "internal alignment requires entry inspection"
         } else {
             "unsupported register v0 in private leaf convention"
         };
         let refusal = t.run(LASER, &args, false);
+        t.write("line.lsrk", SPEC);
         assert!(refusal.contains(why), "{refusal}");
         assert!(!t.0.join("out").exists());
     }

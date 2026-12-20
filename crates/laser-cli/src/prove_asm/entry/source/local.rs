@@ -191,9 +191,17 @@ pub(in super::super) fn program(
             let nodes = widths
                 .iter()
                 .zip(points)
-                .map(|(w, p)| match w {
-                    GroupWidth::Cases => format!("Batch.counted {p}"),
-                    GroupWidth::Fixed(k) => format!("Batch.point {k} {p}"),
+                .zip(&cuts)
+                .map(|((w, p), c)| {
+                    let point = match w {
+                        GroupWidth::Cases => format!("Batch.counted {p}"),
+                        GroupWidth::Fixed(k) => format!("Batch.point {k} {p}"),
+                    };
+                    if c.bias == 0 {
+                        point
+                    } else {
+                        format!("Batch.biased {} ({point})", c.bias)
+                    }
                 })
                 .collect::<Vec<_>>();
             format!(

@@ -32,12 +32,13 @@ impl Direct<'_> {
 // stand in for an authored source. New forms must opt into these rules.
 fn outputs(op: &str) -> Result<usize> {
     match op {
-        "br" | "cbz" | "cbnz" | "cmp" | "ccmp" | "stp" | "str" | "stur" => Ok(0),
+        "br" | "cbz" | "cbnz" | "cmp" | "ccmp" | "tst" | "stp" | "str" | "stur" => Ok(0),
         "ldp" => Ok(2),
         "adr" | "add" | "sub" | "adds" | "subs" | "csel" | "csneg" | "cset" | "cinc" | "mov"
         | "movz" | "movk" | "movn" | "and" | "orr" | "eor" | "bic" | "lsr" | "lsl" | "clz"
         | "ldr" | "ldrb" | "ldur" | "dup" | "ins" | "fmov" | "addp" | "addv" | "trn1" | "trn2"
-        | "tbl" | "uaddlp" | "cmhi" | "cmhs" => Ok(1),
+        | "movi" | "mla" | "ext" | "sxtl" | "sxtl2" | "umov" | "neg" | "ubfx" | "tbl"
+        | "uaddlp" | "cmhi" | "cmhs" => Ok(1),
         _ => Err(format!("no instruction result roles for {op}")),
     }
 }

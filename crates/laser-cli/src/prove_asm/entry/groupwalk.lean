@@ -36,8 +36,73 @@ def File.window (f : File) (known : Option Nat) : Stored :=
   | none => ⟨f.stores⟩
   | some n => ⟨f.stores.map fun (key,v) => (key,Counts.reduce n v)⟩
 
+-- @ref LLP 0049.017.013.015#counter-representation
+-- An edge entering p must reproduce the encoded count. The logical
+-- count still governs every span, path, rank and proof of termination.
+def Point.encode (p : Point) (n : E) : E :=
+  if p.bias == 0 then n else .calc .minus n (.lit p.bias)
+
+theorem Point.recover (p : Point) (n : E) (a m : Inputs) :
+    (p.encode n).eval a m + BitVec.ofNat 32 p.bias = n.eval a m := by
+  unfold Point.encode
+  split
+  · rename_i h
+    simp [show p.bias = 0 from eq_of_beq h]
+  · exact BitVec.sub_add_cancel _ _
+
+-- Track only word differences from the original remaining count.
+-- In particular, (R - bias) - width and (R - width) - bias
+-- encode the same word. No unsigned ordering follows from this.
+def displacement : E → Option Word
+  | .arg 1 => some 0
+  | .calc .minus x (.lit n) => (displacement x).map (· + BitVec.ofNat 32 n)
+  | .calc .plus x (.lit n) => (displacement x).map (· - BitVec.ofNat 32 n)
+  | _ => none
+
+theorem displacement_ok {x : E} {d : Word} (a m : Inputs)
+    (h : displacement x = some d) : x.eval a m = a 1 - d := by
+  induction x generalizing d with
+  | arg i =>
+    unfold displacement at h
+    split at h <;> simp_all [E.eval]
+    rw [← h,BitVec.sub_zero]
+  | «calc» op x y ih _ =>
+    cases op <;> cases y <;> simp only [displacement,Option.map_eq_some_iff] at h <;> try contradiction
+    · obtain ⟨j,hj,rfl⟩ := h
+      rw [E.eval,operate,ih hj,E.eval,BitVec.sub_eq_add_neg,BitVec.sub_eq_add_neg,
+          BitVec.sub_eq_add_neg,BitVec.neg_add,BitVec.sub_eq_add_neg,BitVec.neg_neg,BitVec.add_assoc]
+    · obtain ⟨j,hj,rfl⟩ := h
+      rw [E.eval,operate,ih hj,E.eval,BitVec.sub_sub]
+  | _ => contradiction
+
+-- Keep the original zero-flag rewrite for differences of other values.
+def merged : E → E
+  | .calc .minus (.calc .minus x (.lit i)) (.lit j) => .calc .minus x (.lit (i+j))
+  | z => z
+
+theorem merged_ok (z : E) (a m : Inputs) : (merged z).eval a m = z.eval a m := by
+  unfold merged
+  split
+  · simp only [E.eval,operate,BitVec.ofNat_add,BitVec.sub_sub]
+  · rfl
+
+def counter (x : E) : E :=
+  match displacement x with
+  | none => x
+  | some d => if d = 0 then .arg 1 else .calc .minus (.arg 1) (.lit d.toNat)
+
+theorem counter_ok (x : E) (a m : Inputs) :
+    (counter x).eval a m = x.eval a m := by
+  unfold counter
+  split
+  · rfl
+  · rename_i d eq
+    rw [displacement_ok a m eq]
+    split <;> simp_all [E.eval,operate]
+
 -- @ref LLP 0049.017.013.007#one-rule-for-a-transition
-def Graph.send (g : Graph) (f : File) (c : Cut) (width : Nat) (known : Option Nat) : Local.Check Flow := do
+def Graph.send (g : Graph) (f : File) (p : Point) (width : Nat) (known : Option Nat) : Local.Check Flow := do
+  let c := p.cut
   let r := f.regs
   let k := if f.active then width else 0
   for (reg,val) in g.live do
@@ -47,7 +112,7 @@ def Graph.send (g : Graph) (f : File) (c : Cut) (width : Nat) (known : Option Na
     | _ => failure
   let count ← datum r c.remaining
   let want := if k == 0 then E.arg 1 else E.calc .minus (.arg 1) (.lit k)
-  guard (Counts.fold known count == Counts.fold known want)
+  guard (Counts.fold known (counter count) == Counts.fold known (counter (p.encode want)))
   let args ← (c.physical.mapM (datum r) : Option (List E))
   return .stop (.send c.pc k (f.window known) (args.map (Counts.fold known)))
 
@@ -67,18 +132,6 @@ def Item.keeps : Item → Bool
   | .plain op => op.keeps
   | .access .. | .ext .. | .bif .. | .bit .. | .above .. | .extend .. | .unsigned .. => true
 
--- The low-word identity holds even with wrap. Only threshold_ok
--- may then narrow a branch, once the full subtraction is in range.
-def merged : E → E
-  | .calc .minus (.calc .minus x (.lit i)) (.lit j) => .calc .minus x (.lit (i+j))
-  | z => z
-
-theorem merged_ok (z : E) (a m : Inputs) : (merged z).eval a m = z.eval a m := by
-  unfold merged
-  split
-  · simp only [E.eval,operate,BitVec.ofNat_add,BitVec.sub_sub]
-  · rfl
-
 def Graph.path (g : Graph) (width : Nat) (miss : Bool) (known : Option Nat) :
     Nat → Nat → File → Option Snapshot → Bool → Local.Check Flow
   | 0, _, _, _, _ => failure
@@ -87,7 +140,7 @@ def Graph.path (g : Graph) (width : Nat) (miss : Bool) (known : Option Nat) :
       if miss then
         guard (p.width == 0)
         return ← g.finish f pc width miss known
-      if !first then return ← g.send f p.cut width known
+      if !first then return ← g.send f p width known
       if p.width == 0 then return ← g.finish f pc width miss known
     if let some (.plain (.arm (.basic (.mem false _ a 0)))) := g.code pc then
       if let some .out := f.regs.lookup a then return ← g.finish f pc width miss known
@@ -115,7 +168,7 @@ def Graph.path (g : Graph) (width : Nat) (miss : Bool) (known : Option Nat) :
         failure
       let y ← go dst f held false
       let n ← go (pc+1) f held false
-      return if hi then .branch x (k+1) n y else .branch x (k+1) y n
+      return if hi then .branch (counter x) (k+1) n y else .branch (counter x) (k+1) y n
     | .unsigned d a b c =>
       let some (x,k) := flag.bind Snapshot.borrow | do
         dbg_trace "unsigned condition at pc {pc} requires a live unsigned comparison"
@@ -141,7 +194,7 @@ def Graph.path (g : Graph) (width : Nat) (miss : Bool) (known : Option Nat) :
         failure
       let y ← go dst f held false
       let n ← go (pc+1) f held false
-      let z := merged s.zero
+      let z := counter (merged s.zero)
       return if eq then .branch z 1 y n else .branch z 1 n y
     | .plain (.arm (.bound lo dst)) =>
       let some (x,k) := flag.bind Snapshot.borrow | do
@@ -149,12 +202,12 @@ def Graph.path (g : Graph) (width : Nat) (miss : Bool) (known : Option Nat) :
         failure
       let y ← go dst f held false
       let n ← go (pc+1) f held false
-      return if lo then .branch x k y n else .branch x k n y
+      return if lo then .branch (counter x) k y n else .branch (counter x) k n y
     | .plain (.arm (.basic (.test a zero dst))) =>
       let x ← datum f.regs a
       let y ← go dst f held false
       let n ← go (pc+1) f held false
-      return if zero then .branch x 1 y n else .branch x 1 n y
+      return if zero then .branch (counter x) 1 y n else .branch (counter x) 1 n y
     | _ =>
       let some next := f.issue width known g.writes item | do
         if miss then dbg_trace "illegal operation on short-view exit at pc {pc} (no view access)"
@@ -167,18 +220,19 @@ def Graph.path (g : Graph) (width : Nat) (miss : Bool) (known : Option Nat) :
 -- the operands, live roots and start file for every path.
 abbrev Chunk := (Nat × Nat) × Option (Flow × Work)
 
-def Graph.initial (g : Graph) (c : Cut) : File :=
-  let regs := c.remaining :: c.physical
-  { regs := (regs.zipIdx.map fun (r,k) => (r,.data (.arg (1+k)))) ++ g.live }
+def Graph.initial (g : Graph) (p : Point) : File :=
+  let c := p.cut
+  let count := (c.remaining, Value.data (p.encode (.arg 1)))
+  { regs := count :: (c.physical.zipIdx.map fun (r,k) => (r,.data (.arg (2+k)))) ++ g.live }
 
 def Graph.chunks (g : Graph) : List Chunk :=
   g.points.flatMap fun p =>
     if !p.byCount then
-      [((p.cut.pc,0),g.path p.width false none 257 p.cut.pc (g.initial p.cut) none true ⟨0,0,[]⟩)]
+      [((p.cut.pc,0),g.path p.width false none 257 p.cut.pc (g.initial p) none true ⟨0,0,[]⟩)]
     else
     (List.range (p.hi-p.lo)).map fun i =>
       let n := p.lo+i
-      ((p.cut.pc,n),g.path n false (some n) 257 p.cut.pc (g.initial p.cut) none true ⟨0,0,[]⟩)
+      ((p.cut.pc,n),g.path n false (some n) 257 p.cut.pc (g.initial p) none true ⟨0,0,[]⟩)
 
 def charge (xs : List Chunk) (pc n : Nat) : Local.Check Flow := do
   let some (body,cost) ← xs.lookup (pc,n) | failure

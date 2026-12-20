@@ -633,9 +633,12 @@ fn report(args: &[String], json: bool) -> Result<String> {
         let access = e.access.map_or_else(
             || "null".into(),
             |a| {
+                let extra = if a.alignment_slack == 0 {String::new()} else {
+                    format!(r#","unproved_alignment_slack_bytes":{}"#,a.alignment_slack)
+                };
                 format!(
-                    r#"{{"root":{},"store":{},"bytes":{},"base":{},"index":{},"scale":{},"uxtw":{},"offset":{},"post":{}}}"#,
-                    a.root, a.store, a.bytes,a.base,a.index.map_or_else(||"null".into(),|v|v.to_string()),a.scale,a.uxtw,a.offset,a.post
+                    r#"{{"root":{},"store":{},"bytes":{},"base":{},"index":{},"scale":{},"uxtw":{},"offset":{},"post":{},"access_offset":{},"writeback_bytes":{}{extra}}}"#,
+                    a.root, a.store, a.bytes,a.base,a.index.map_or_else(||"null".into(),|v|v.to_string()),a.scale,a.uxtw,a.offset,a.post,if a.post {0}else{a.offset},if a.post {a.offset}else{0}
                 )
             },
         );

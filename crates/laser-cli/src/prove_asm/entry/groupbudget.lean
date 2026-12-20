@@ -7,13 +7,17 @@ structure Point where
   lo : Nat
   hi : Nat
   byCount : Bool := false
+  bias : Nat := 0
 
-def point (k : Nat) (v : Cut × Nat × Nat) : Point := ⟨v.1,k,v.2.1,v.2.2+1,false⟩
+def point (k : Nat) (v : Cut × Nat × Nat) : Point := ⟨v.1,k,v.2.1,v.2.2+1,false,0⟩
 
 -- @ref LLP 0049.017.013.011#the-contract
-def counted (v : Cut × Nat × Nat) : Point := ⟨v.1,v.2.2,v.2.1,v.2.2+1,true⟩
+def counted (v : Cut × Nat × Nat) : Point := ⟨v.1,v.2.2,v.2.1,v.2.2+1,true,0⟩
 
-def Point.valid (p : Point) := decide (p.lo < p.hi ∧ p.hi ≤ 2^32) &&
+-- @ref LLP 0049.017.013.015#counter-representation
+def biased (n : Nat) (p : Point) := {p with bias := n}
+
+def Point.valid (p : Point) := decide (p.bias ≤ p.lo ∧ p.lo < p.hi ∧ p.hi ≤ 2^32) &&
   if p.byCount then decide (1 ≤ p.lo ∧ p.hi ≤ spanLimit+1 ∧ p.hi-p.lo ≤ 16 ∧ p.width+1 = p.hi)
   else decide (p.width ≤ 16 ∧ p.width ≤ spanLimit ∧ (p.width ≠ 0 ∨ p.hi = 1))
 

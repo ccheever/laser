@@ -69,6 +69,7 @@ pub(super) fn parse(row: &str) -> Result<Option<Instruction>> {
         op,
         "add"
             | "sub"
+            | "mla"
             | "movi"
             | "dup"
             | "ldr"
@@ -204,6 +205,19 @@ pub(super) fn parse(row: &str) -> Result<Option<Instruction>> {
                 1 << d,
             )
         }
+        // @ref LLP 0049.017.013.015#checked-arithmetic
+        ("mla", [dst, lhs, rhs]) => {
+            let d = arranged(dst, ".4s")?;
+            let a = arranged(lhs, ".4s")?;
+            let (b, j) = element(rhs)?;
+            let lane = ((j as u32 & 1) << 21) | ((j as u32 >> 1) << 11);
+            (
+                0x6f800000 | fields(d, a) | (b as u32) << 16 | lane,
+                format!("accumulate {d} {a} {}", lanes(b).start + j),
+                vbit(d) | vbit(a) | vbit(b),
+                vbit(d),
+            )
+        }
         ("addv", [dst, src]) => {
             let d = indexed(dst, 's')?;
             let a = arranged(src, ".4s")?;
@@ -331,5 +345,34 @@ fn lane_broadcast_reads_one_slot_and_clobbers_one_vector() {
         "v0.4s,x4",
     ] {
         assert!(parse(&format!("dup {bad}")).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn multiply_add_keeps_the_accumulator_live() {
+    for (line, w) in [
+        ("mla v0.4s,v1.4s,v2.s[0]", 0x6f820020),
+        ("mla v0.4s,v1.4s,v2.s[1]", 0x6fa20020),
+        ("mla v0.4s,v1.4s,v2.s[2]", 0x6f820820),
+        ("mla v0.4s,v1.4s,v2.s[3]", 0x6fa20820),
+        ("mla v2.4s,v3.4s,v31.s[3]", 0x6fbf0862),
+        ("mla v31.4s,v31.4s,v31.s[3]", 0x6fbf0bff),
+    ] {
+        let v = parse(line).unwrap().unwrap();
+        assert_eq!(v.word, w, "{line}");
+        let d = (w & 31) as usize;
+        let a = (w >> 5 & 31) as usize;
+        let b = (w >> 16 & 31) as usize;
+        assert_eq!(v.reads, vbit(d) | vbit(a) | vbit(b));
+        assert_eq!(v.writes, vbit(d));
+    }
+    for row in [
+        "v0.4s,v1.4s,v2.s[4]",
+        "v8.4s,v0.4s,v1.s[2]",
+        "v0.4s,v15.4s,v1.s[0]",
+        "v1.4s,v0.4s,v10.s[1]",
+        "v0.4h,v1.4h,v20.h[2]",
+    ] {
+        assert!(parse(&format!("mla {row}")).is_err(), "{row}");
     }
 }

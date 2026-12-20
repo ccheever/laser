@@ -1114,3 +1114,6 @@ mod interval_tests;
 
 #[path = "broadcast/tests.rs"]
 mod broadcast_tests;
+
+#[path = "schedule/tests.rs"]
+mod schedule_tests;

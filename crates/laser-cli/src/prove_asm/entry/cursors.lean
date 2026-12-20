@@ -188,6 +188,7 @@ def File.math (f : File) (writes : List Nat) (count : Option Nat) (op : Quad) : 
   | .zero d a =>
     let x ← Quad.get r a
     store d fun j => Quad.mask (x j)
+  | .accumulate d a scalar => store d (← Quad.accumulateLanes r d a scalar)
   | .binary op d a b =>
     let x ← Quad.get r a
     let y ← Quad.get r b

@@ -4,7 +4,7 @@ set_option maxHeartbeats 4000000
 namespace Laser.Entry
 
 inductive MathOp where
-  | plus | minus | bxor | band | bor
+  | plus | minus | bxor | band | bor | times
   deriving DecidableEq
 
 -- An E denotes a low word. A whole machine value may separately
@@ -36,13 +36,14 @@ def operate {width : Nat} (op : MathOp) (a b : BitVec width) : BitVec width :=
   | .bxor => a ^^^ b
   | .band => a &&& b
   | .bor => a ||| b
+  | .times => a * b
 
 -- A dirty upper half of a register cannot change the modeled word.
 theorem projection (op : MathOp) (a b : BitVec 64) :
     (operate op a b).setWidth 32 = operate op (a.setWidth 32) (b.setWidth 32) := by
   have h : 32 ≤ 64 := by decide
   cases op <;> simp only [operate, BitVec.setWidth_xor, BitVec.setWidth_or,
-    BitVec.setWidth_and, BitVec.sub_eq_add_neg, BitVec.neg_eq_not_add,
+    BitVec.setWidth_mul _ _ h, BitVec.setWidth_and, BitVec.sub_eq_add_neg, BitVec.neg_eq_not_add,
     BitVec.setWidth_add _ _ h, BitVec.setWidth_not h]
   rfl
 

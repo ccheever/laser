@@ -156,7 +156,7 @@ def Op.keeps : Op → Bool
     match q with
     | .address .. | .load .. | .pair .. | .save .. | .savePair .. | .splat ..
     | .broadcast .. | .insert .. | .extract .. | .sum .. | .zero .. | .binary ..
-    | .clear .. => true
+    | .clear .. | .accumulate .. => true
 
 def transport {α : Type} (keeps : Bool) (old : Option α) : Option α :=
   if keeps then old else none

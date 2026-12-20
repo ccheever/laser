@@ -139,7 +139,12 @@ fn writes(op: Op, len: usize) -> Result<u128> {
         Op::Jump(..) | Op::Either(..) | Op::Dispatch(..) => {
             return Err("expected local direct edge".into());
         }
-        Op::Mov(d, ..)
+        Op::Mask { dst: None, .. } => 1 << FLAGS,
+        Op::Mask { dst: Some(d), .. }
+        | Op::Lanes(d, ..)
+        | Op::Field(d, ..)
+        | Op::Difference(d, ..)
+        | Op::Mov(d, ..)
         | Op::Copy(d, ..)
         | Op::Adr(d, ..)
         | Op::Select(d, ..)

@@ -2,7 +2,7 @@
 -- The order chooses representatives only. Soundness below quantifies
 -- over all such choices. Neither program nor its execution is rewritten.
 def MathOp.commutative : MathOp → Bool
-  | .plus | .bxor | .band | .bor => true
+  | .plus | .bxor | .band | .bor | .times => true
   | .minus => false
 
 def E.order : E → E → Ordering
@@ -29,12 +29,31 @@ abbrev Cmp := E → E → Ordering
 -- only proven identities. In particular 0 - x and x & 0 are not x.
 def MathOp.rightZeroIdentity : MathOp → Bool
   | .plus | .minus | .bxor | .bor => true
-  | .band => false
+  | .band | .times => false
+
+-- @ref LLP 0049.017.013.015#checked-arithmetic
+-- Apply the same identities on the specification and machine side.
+def E.product (x y : E) : E :=
+  if x = .lit 0 then x else if y = .lit 0 then y else
+  if x = .lit 1 then y else if y = .lit 1 then x else .calc .times x y
+
+theorem E.product_eval (x y : E) (a m : Inputs) :
+    (x.product y).eval a m = x.eval a m * y.eval a m := by
+  unfold product
+  split
+  · subst x; exact BitVec.zero_mul.symm
+  split
+  · subst y; exact BitVec.mul_zero.symm
+  split
+  · subst x; exact (BitVec.one_mul _).symm
+  split
+  · subst y; exact (BitVec.mul_one _).symm
+  rfl
 
 def E.combine (op : MathOp) (a b : E) : E :=
   if b = .lit 0 ∧ op.rightZeroIdentity then a
   else if a = .lit 0 ∧ op.rightZeroIdentity ∧ op.commutative then b
-  else .calc op a b
+  else if op = .times then a.product b else .calc op a b
 
 theorem E.combine_eval (op : MathOp) (a b : E) (args samples : Inputs) :
     (combine op a b).eval args samples =
@@ -48,7 +67,9 @@ theorem E.combine_eval (op : MathOp) (a b : E) (args samples : Inputs) :
     · rename_i h
       rw [h.1, eval]
       cases op <;> simp_all [operate, MathOp.rightZeroIdentity, MathOp.commutative]
-    · rfl
+    · split
+      · subst op; exact product_eval ..
+      · rfl
 
 -- @ref LLP 0049.017.012.000#pure-conditional-values
 -- Factor a common word before substituting a previous iteration. This
@@ -135,6 +156,7 @@ theorem E.arrange_eval (cmp : Cmp) (e : E) (args samples : Inputs) :
       | bxor => exact BitVec.xor_comm _ _
       | band => exact BitVec.and_comm _ _
       | bor => exact BitVec.or_comm _ _
+      | times => exact BitVec.mul_comm _ _
     · rw [combine_eval, ih, jh, eval]
 
 def Trace.arrange (cmp : Cmp) : Trace → Trace
