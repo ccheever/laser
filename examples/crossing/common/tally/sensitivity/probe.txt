@@ -1,0 +1,4 @@
+laser_validate 184 identical words
+setup 4 identical words
+tail 9 identical words
+539992 validation records, 14163 successful split updates

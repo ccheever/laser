@@ -26,17 +26,33 @@ inductive Op where
   | addIndex (d a b : Nat)
   | addImm (d a imm : Nat)
   | imm (d value : Nat)
+  | insertHalf (d value shift : Nat)
   | ret (a : Nat)
   | jump (target : Int)
   | eq (target : Int)
   | testMask (a value : Nat)
   | andMask (d a value : Nat)
+  | orMask (d a value : Nat)
   | lo (target : Int)
   | selectLoW (d a b : Nat)
+  | selectHiW (d a b : Nat)
+  | subtractW (d a b : Nat)
+  | subFlag (d a imm : Nat)
+  | cmpImm (a imm : Nat)
+  | cmpImmW (a imm : Nat)
+  | branchZero (a : Nat) (wide nonzero : Bool) (target : Int)
+  | loadOffset (d a delta post : Nat)
+  | shiftAdd (d a b shift : Nat)
+  | leftW (d a amount : Nat)
+  | rightW (d a amount : Nat)
+  | subImm (d a imm : Nat)
   | loadX32 (d a i : Nat)
   | load32 (d a i : Nat)
   | store32 (d a i : Nat)
   | add32 (d a imm : Nat)
+  | loadPairW (d e a k : Nat)
+  | storePair (d e a k : Nat) (wide : Bool)
+  | slot (d a k : Nat) (read : Bool)
   deriving DecidableEq
 
 def condTarget (pc w : Nat) : Int :=
@@ -105,11 +121,39 @@ def maskValue (width w : Nat) : Option Nat := do
 def extended (pc w : Nat) : Option Op := do
   if let some op := decode pc w then return op
   guard (w < 2^32 && pc % 4 == 0)
+  -- @ref LLP 0049.017.014#carrying-a-vector-result
+  -- Register 31 denotes SP in these address forms and XZR for
+  -- stored values. Only nonnegative offsets and no writeback.
+  let other := w / 1024 % 32
+  let pairOff := w / 32768 % 64
+  if w &&& 0xffe00000 == 0x29400000 && dst w != 31 && other != 31 && dst w != other then
+    return .loadPairW (dst w) other (base w) (pairOff*4)
+  if w &&& 0xffe00000 == 0x29000000 then
+    return .storePair (dst w) other (base w) (pairOff*4) false
+  if w &&& 0xffe00000 == 0xa9000000 then
+    return .storePair (dst w) other (base w) (pairOff*8) true
+  if w &&& 0xffc00000 == 0xf9000000 then
+    return .slot (dst w) (base w) (w / 1024 % 4096 * 8) false
+  if w &&& 0xffc00000 == 0xf9400000 && dst w != 31 then
+    return .slot (dst w) (base w) (w / 1024 % 4096 * 8) true
+  if w &&& 0xffc00000 == 0x91000000 && dst w != 31 then
+    return .addImm (dst w) (base w) (w / 1024 % 4096)
+  if w &&& 0x7e000000 == 0x34000000 && dst w != 31 then
+    return .branchZero (dst w) (w.testBit 31) (w.testBit 24) (condTarget pc w)
+  if w &&& 0xffc0001f == 0xf100001f && base w != 31 then
+    return .cmpImm (base w) (w / 1024 % 4096)
+  if w &&& 0xffc0001f == 0x7100001f && base w != 31 then
+    return .cmpImmW (base w) (w / 1024 % 4096)
   if w &&& 0xff00001f == 0x54000000 then return .eq (condTarget pc w)
   if w &&& 0xffc0001f == 0x7200001f && base w != 31 then
     return .testMask (base w) (← maskValue 32 w)
   if w &&& 0xffc00000 == 0x92400000 && base w != 31 && dst w != 31 then
     return .andMask (dst w) (base w) (← maskValue 64 w)
+  if w &&& 0xffc003e0 == 0xb24003e0 && dst w != 31 then
+    -- ORR Xd, XZR, #mask. This form also admits an unrotated run.
+    return .imm (dst w) (← maskValue 64 w)
+  if w &&& 0xffc00000 == 0xb2400000 && base w != 31 && dst w != 31 then
+    return .orMask (dst w) (base w) (← maskValue 64 w)
   if w / 0x4000000 == 0x05 then return .jump (branch pc w)
   if w &&& 0xff00001f == 0x54000003 then return .lo (condTarget pc w)
   if w &&& 0xff00001f == 0x54000008 then return .hi (condTarget pc w)
@@ -117,14 +161,34 @@ def extended (pc w : Nat) : Option Op := do
   if w &&& 0xffe0fc1f == 0x6b00001f && base w != 31 && src w != 31 then
     return .cmpW (base w) (src w)
   guard (dst w != 31)
+  if w &&& 0xffe0fc00 == 0x1a808000 then return .selectHiW (dst w) (base w) (src w)
   if w &&& 0xffe0fc00 == 0x1a803000 then return .selectLoW (dst w) (base w) (src w)
   if w &&& 0xffe0ffe0 == 0x2a0003e0 && src w != 31 then return .copyW (dst w) (src w)
-  if w &&& 0xffe00000 == 0x52800000 || w &&& 0xffe00000 == 0xd2800000 then
+  if w &&& 0xffe00000 == 0x12800000 then
+    return .imm (dst w) (0xffffffff - (w / 32 % 65536))
+  if w &&& 0xff800000 == 0xf2800000 then
+    return .insertHalf (dst w) (w / 32 % 65536) (16*(w / 2097152 % 4))
+  if w &&& 0xff800000 == 0xd2800000 then
+    return .imm (dst w) (w / 32 % 65536 * 2^(16*(w / 2097152 % 4)))
+  if w &&& 0xffe00000 == 0x52800000 then
     return .imm (dst w) (w / 32 % 65536)
   guard (base w != 31)
-  if w &&& 0xffc00000 == 0x91000000 then return .addImm (dst w) (base w) (w / 1024 % 4096)
+  if w &&& 0xffc00000 == 0xb9400000 then
+    return .loadOffset (dst w) (base w) (w / 1024 % 4096 * 4) 0
+  if w &&& 0xfff00c00 == 0xb8400400 && dst w != base w then
+    return .loadOffset (dst w) (base w) 0 (w / 4096 % 256)
+  if w &&& 0xffc00000 == 0xf1000000 then return .subFlag (dst w) (base w) (w / 1024 % 4096)
+  if w &&& 0xffc00000 == 0xd1000000 then return .subImm (dst w) (base w) (w / 1024 % 4096)
+  if w &&& 0xffe08000 == 0x53000000 then
+    let r := w / 65536 % 32
+    let s := w / 1024 % 32
+    if s == 31 then return .rightW (dst w) (base w) r
+    if s + 1 == r then return .leftW (dst w) (base w) (32-r)
   if w &&& 0xffc00000 == 0x11000000 then return .add32 (dst w) (base w) (w / 1024 % 4096)
   guard (src w != 31)
+  if w &&& 0xffe0fc00 == 0x6b000000 then return .subtractW (dst w) (base w) (src w)
+  if w &&& 0xffe00000 == 0x8b000000 then
+    return .shiftAdd (dst w) (base w) (src w) (w / 1024 % 64)
   if w &&& 0xffe0fc00 == 0xb8607800 then return .loadX32 (dst w) (base w) (src w)
   if w &&& 0xffe0fc00 == 0xb8605800 then return .load32 (dst w) (base w) (src w)
   if w &&& 0xffe0fc00 == 0xb8205800 then return .store32 (dst w) (base w) (src w)
@@ -141,6 +205,8 @@ structure Policy (σ α : Type) where
   canStop : σ → Bool := fun _ => true
   load : Word → σ → Option (Word × σ) := fun _ _ => none
   store : Word → Word → σ → Option σ := fun _ _ _ => none
+  load64 : Word → σ → Option (Word × σ) := fun _ _ => none
+  store64 : Word → Word → σ → Option σ := fun _ _ _ => none
 
 def execute {σ α : Type} (code : Code) (p : Policy σ α) :
     Nat → Int → State → σ → Option α
@@ -153,6 +219,26 @@ def execute {σ α : Type} (code : Code) (p : Policy σ α) :
     | some op =>
       let next := fun addr t => execute code p n addr t log
       match op with
+      | .loadPairW d e a k => do
+        let addr := s.r a + BitVec.ofNat 64 k
+        let (x,u) ← p.load addr log
+        let (y,v) ← p.load (addr+4) u
+        execute code p n (pc+4) ((s.set d (low x)).set e (low y)) v
+      | .storePair d e a k wide => do
+        let value := fun i => if i == 31 then 0 else if wide then s.r i else low (s.r i)
+        let store := if wide then p.store64 else p.store
+        let addr := s.r a + BitVec.ofNat 64 k
+        let u ← store addr (value d) log
+        let v ← store (addr + if wide then 8 else 4) (value e) u
+        execute code p n (pc+4) s v
+      | .slot d a k read => do
+        let addr := s.r a + BitVec.ofNat 64 k
+        if read then
+          let (x,u) ← p.load64 addr log
+          execute code p n (pc+4) (s.set d x) u
+        else
+          let u ← p.store64 addr (if d == 31 then 0 else s.r d) log
+          execute code p n (pc+4) s u
       | .add d a b => next (pc+4) (s.set d (s.r a + s.r b))
       | .sub d a b => next (pc+4) (s.set d (s.r a - s.r b))
       | .copy d a => next (pc+4) (s.set d (s.r a))
@@ -164,6 +250,8 @@ def execute {σ α : Type} (code : Code) (p : Policy σ α) :
       | .cmpW a b => next (pc+4) {s with zero := none, flags := some (low (s.r a), low (s.r b))}
       | .andMask d a value =>
         next (pc+4) (s.set d (s.r a &&& BitVec.ofNat 64 value))
+      | .orMask d a value =>
+        next (pc+4) (s.set d (s.r a ||| BitVec.ofNat 64 value))
       | .testMask a value =>
         -- Expose Z only. No stale comparison may supply the carry.
         next (pc+4) {s with flags := none, zero := some ((s.r a &&& BitVec.ofNat 64 value) == 0)}
@@ -184,6 +272,35 @@ def execute {σ α : Type} (code : Code) (p : Policy σ α) :
         match s.flags with
         | some (a,b) => if a < b then next dest s else next (pc+4) s
         | none => none
+      | .cmpImm a k => next (pc+4) {s with zero := none, flags := some (s.r a,BitVec.ofNat 64 k)}
+      | .cmpImmW a k =>
+        next (pc+4) {s with zero := none, flags := some (low (s.r a),BitVec.ofNat 64 k)}
+      | .branchZero a wide nonzero target =>
+        let w := if wide then s.r a else low (s.r a)
+        if (w == 0) != nonzero then next target s else next (pc+4) s
+      | .subtractW d a b =>
+        let t := s.set d (low (s.r a - s.r b))
+        next (pc+4) {t with zero := none, flags := some (low (s.r a),low (s.r b))}
+      | .subFlag d a k =>
+        let t := s.set d (s.r a - BitVec.ofNat 64 k)
+        next (pc+4) {t with zero := none, flags := some (s.r a,BitVec.ofNat 64 k)}
+      | .subImm d a k => next (pc+4) (s.set d (s.r a - BitVec.ofNat 64 k))
+      | .shiftAdd d a b k => next (pc+4) (s.set d (s.r a + s.r b * BitVec.ofNat 64 (2^k)))
+      | .leftW d a k => next (pc+4) (s.set d (low (s.r a * BitVec.ofNat 64 (2^k))))
+      | .rightW d a k => next (pc+4) (s.set d (low (s.r a) >>> k))
+      | .loadOffset d a k post =>
+        match p.load (s.r a + BitVec.ofNat 64 k) log with
+        | none => none
+        | some (w,u) =>
+          let t := s.set d (low w)
+          let t := if post == 0 then t else t.set a (s.r a + BitVec.ofNat 64 post)
+          execute code p n (pc+4) t u
+      | .selectHiW d i j =>
+        match s.flags with
+        | some (a,b) =>
+          let read := fun k => if k == 31 then 0 else low (s.r k)
+          next (pc+4) (s.set d (if b < a then read i else read j))
+        | none => none
       | .selectLoW d i j =>
         match s.flags with
         | some (a,b) =>
@@ -199,6 +316,9 @@ def execute {σ α : Type} (code : Code) (p : Policy σ α) :
       | .subW d a b => next (pc+4) (s.set d (low (s.r a - s.r b)))
       | .addIndex d a b => next (pc+4) (s.set d (s.r a + low (s.r b) * 4))
       | .addImm d a k => next (pc+4) (s.set d (s.r a + BitVec.ofNat 64 k))
+      | .insertHalf d k offset =>
+        let mask : Word := 0xffff <<< offset
+        next (pc+4) (s.set d ((s.r d &&& ~~~mask) ||| (BitVec.ofNat 64 k <<< offset)))
       | .imm d k => next (pc+4) (s.set d (BitVec.ofNat 64 k))
       | .ret a => p.done s log (s.r a)
       | .jump dest => next dest s

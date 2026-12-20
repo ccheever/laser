@@ -142,3 +142,70 @@ as byte offsets. It cannot detect unaligned partial overlap.
   observations use the private O2 answer. The host conversion, K vector
   loops, K validator and ABI result delivery remain outside these proofs.
   Mutations run in Lean only.
+
+## Carrying a vector result
+
+[Follow-up and limits](../../../../llp/0049.017.014-machine-control-across-languages.research.md#carrying-a-vector-result).
+The K **outlined** entry has two real calls. This replay extends the
+earlier proof across the first call and into the second. It checks
+the exact first invalid position, including the ordered retry after
+a vector rejection. Separate the kernel proofs on captured words
+from the Rust test of an actual archive.
+
+Run from this directory with Python 3 and Lean 4.36.0. The first
+command uses the committed captures for both builds and both layouts.
+On Darwin Arm64, run the next two after `bind.py "$run"` in each
+build above. The last command uses Rust 1.99.1 and the same
+`calls.a`, in a fresh executable.
+
+```sh
+python3 -B producer.py
+python3 -B producer.py "$run"
+python3 -B producer.py --probe "$run"
+```
+
+* [Capture and proof client](producer.py) checks addresses, image and
+  record digests, disjoint fragments and prior setup and tail words.
+  Live capture reads the files. Offline replay trusts the saved
+  [primary](results/producer.json) and [sensitivity](sensitivity/producer.json)
+  records. Named boundaries and the association of consecutive
+  fragments are inputs supplied by this client.
+* [Lane expressions](../Lanes.lean) identify every input contributing
+  to a pure unsigned minimum or maximum, require an attained result
+  and account for read order and register writes. [Vector execution](../Vector.lean)
+  replays the same words on four-lane registers and the scalar file.
+  Replay uses the shared decoder and operation definitions. The model
+  uses low 32 bits for input lanes. The agreement theorem starts from
+  a realized register file.
+* [Envelope](Envelope.lean) combines exact extrema.
+  [Batch](Batch.lean), [Remainder](Remainder.lean),
+  [Short](Short.lean) and [Search](Search.lean) establish traces
+  for the four loops. [Producer](Producer.lean) ties the cases to
+  the length branch, the two early probes and a first error or a
+  checked prefix. The result includes bounds on the addresses read.
+* [Register preservation](Saved.lean), [slot](Slot.lean) and
+  [rejection](Denial.lean) connect the outcome to actual return
+  writers and reloads. `badWidth` covers an invalid split.
+  `handoff` covers a valid split, including failing keys. `frameBound`
+  checks every cell, including both halves of the initial stores,
+  given space for the aligned private frame. Both outcomes retain
+  the frame bound, access lists and SP. A report carries the exact
+  error in `x8`.
+  Success delivers the split and valid indices to the updater,
+  plus extrema from 64 keys onward. The proved scalar tail can use
+  those indices in a later state with the same split and keys.
+* [Rust probe](probe.rs) compares every result field to a separate
+  computation. It checks for unchanged input and canaries on return,
+  changes bins before update on successful validation and checks
+  all output. It varies the upper argument bits. It compares all
+  validator words and the updater setup and tail to the benchmark
+  captures before execution. See the [primary](results/probe.txt)
+  and [sensitivity](sensitivity/probe.txt) counts.
+
+These are constructed executions between named cuts. The caller
+starts after the prologue at offset 20. Coverage stops at the
+call to the updater or the report branch destination. Reaching
+the later tail through grouped updates remains open. Assumptions
+include nonoverlapping live packet and stack, initialized storage,
+the entry convention and the extraction and instruction model described above.
+No proof here certifies the public return or enables machine selection.
