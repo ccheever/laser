@@ -23,6 +23,12 @@ def contract(key, index):
     return ".reg 0", demand, [4,7][index]
 
 
+def section(headers, name):
+    s = headers.split("sectname "+name+"\n",1)[1].split("flags",1)[0]
+    assert "segname __TEXT\n" in s
+    return [int(re.search(r"\b"+k+r"\s+(\w+)",s)[1],0) for k in ("addr","size","offset")]
+
+
 def extract(root, reports):
     cuts = {}
     for key, info in reports.items():
@@ -31,10 +37,7 @@ def extract(root, reports):
         exe = root/"vm"/key
         raw = exe.read_bytes()
         assert hashlib.sha256(raw).hexdigest() == info["sha256"]
-        section = sp.check_output(["otool","-l",exe],text=True).split(
-            "sectname __text\n",1)[1].split("flags",1)[0]
-        base,size,offset = [int(re.search(r"\b"+name+r"\s+(\w+)",section)[1],0)
-                            for name in ("addr","size","offset")]
+        base,size,offset = section(sp.check_output(["otool","-l",exe],text=True),"__text")
         text = raw[offset:offset+size]
         leaf = info["leaf"]
         address = int(leaf["address"],16)-base
@@ -109,6 +112,16 @@ def audit(record, expected):
         assert set(group.split(", ")) <= {"propext","Quot.sound","Classical.choice"},group
 
 
+def audit_probe(lean,test):
+    test.write_text("axiom unproved : False\n#print axioms unproved\n")
+    try:
+        audit(lean(test),1)
+    except AssertionError as exc:
+        assert str(exc)=="unproved"
+    else:
+        raise AssertionError("unexpected axiom accepted")
+
+
 def verify(source, count):
     with TemporaryDirectory() as directory:
         folder = Path(directory)
@@ -121,13 +134,7 @@ def verify(source, count):
                 lean("-o",folder/(name+".olean"),name+".lean")
             audit(lean("Prefix.lean"),3)
             test = folder/"Checks.lean"
-            test.write_text("axiom unproved : False\n#print axioms unproved\n")
-            try:
-                audit(lean(test),1)
-            except AssertionError as exc:
-                assert str(exc)=="unproved"
-            else:
-                raise AssertionError("unexpected axiom accepted")
+            audit_probe(lean,test)
             test.write_text(source)
             audit(lean(test),count)
         except sp.CalledProcessError as e:

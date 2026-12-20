@@ -175,3 +175,22 @@ The separate packet oracle can be exercised with
 and `"$scratch/packet"`. It tests two counting orders and a late
 failure with a premature write. It supplies no candidate solution
 in K or O and confers no independent trial credit.
+
+## Linked branch replay
+
+[Observed scope](../../../llp/0049.017.014-machine-control-across-languages.research.md#through-the-next-branch).
+Run `python3 -B routes.py` for the saved evidence or
+`python3 -B routes.py "$work"` to extract from both delegated images
+after `--build`. Named entry points and demanded destinations in
+`SITES` come from inspection of this build. A new layout needs new
+evidence. An image hash binds the capture to the build report. Replay
+checks consistency only. Re-extract to check the actual binary.
+
+The client theorem is parametric in all initial registers, the
+returned length and all unconstrained registers after the call.
+The bounded interpreter models a normal returning call. It assumes
+a preserved register convention and observes the requested address
+at `LDRSB` before reading a value. It checks neither the return
+mechanism nor executable memory ownership. Lean checks the generated
+statements by kernel reduction, so a computationally different
+formulation may need an additional proof.

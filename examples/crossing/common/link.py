@@ -3,12 +3,7 @@ import json
 import re
 import struct
 from compare import O4, OUT, WORK, build, command, save
-
-
-def section(headers, name):
-    s = headers.split("sectname "+name+"\n",1)[1].split("flags",1)[0]
-    assert "segname __TEXT\n" in s
-    return [int(re.search(r"\b"+k+r"\s+(\w+)",s)[1],0) for k in ("addr","size","offset")]
+from cuts import section
 
 
 def frame(words):
