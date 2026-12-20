@@ -1,0 +1,74 @@
+{
+  "A": {
+    "sha256": "df95aa228f0e4cfce2da78cf73bd3b684d090ec6a14692684f27eb99fc5a460d",
+    "bytes": 509552,
+    "counts": {
+      "o2": 151403,
+      "o2two": 151403,
+      "o2four": 151403,
+      "astra": 151403,
+      "grouped": 151403,
+      "tuned": 151403,
+      "ordinary": 151403,
+      "required_calls": 151403,
+      "expert": 151403,
+      "expert_calls": 151403,
+      "laser_tally": 151403,
+      "laser_outlined": 151403,
+      "matched": 151403,
+      "assumed": 151403
+    },
+    "entry": {
+      "tuned": "0x100034ed8",
+      "ordinary": "0x100034d7c",
+      "required_calls": "0x100034e24",
+      "expert": "0x100035900",
+      "expert_calls": "0x100035fc0",
+      "laser_tally": "0x100037338",
+      "laser_outlined": "0x100038054",
+      "matched": "0x100036cdc",
+      "assumed": "0x1000366c8",
+      "o2_tally": "0x100033ef4",
+      "packet": "0x100033ff8",
+      "packet4": "0x1000340f8",
+      "astra_two_pass": "0x100034148",
+      "astra_grouped_pass": "0x1000341f8"
+    }
+  },
+  "B": {
+    "sha256": "8ae271e887d6a14130e869101141223dc638d9f25e164242d1ffbb633ed27453",
+    "bytes": 509584,
+    "counts": {
+      "o2": 151403,
+      "o2two": 151403,
+      "o2four": 151403,
+      "astra": 151403,
+      "grouped": 151403,
+      "tuned": 151403,
+      "ordinary": 151403,
+      "required_calls": 151403,
+      "expert": 151403,
+      "expert_calls": 151403,
+      "laser_tally": 151403,
+      "laser_outlined": 151403,
+      "matched": 151403,
+      "assumed": 151403
+    },
+    "entry": {
+      "tuned": "0x100035f38",
+      "ordinary": "0x100035ddc",
+      "required_calls": "0x100035e84",
+      "expert": "0x100000d00",
+      "expert_calls": "0x1000013c0",
+      "laser_tally": "0x1000375bc",
+      "laser_outlined": "0x1000382d8",
+      "matched": "0x100036f60",
+      "assumed": "0x10003694c",
+      "o2_tally": "0x1000350f4",
+      "packet": "0x100000bac",
+      "packet4": "0x100000cac",
+      "astra_two_pass": "0x1000351a8",
+      "astra_grouped_pass": "0x100035258"
+    }
+  }
+}

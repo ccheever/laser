@@ -1,0 +1,35 @@
+machine arm64 tally abi align 16:
+	clobber x0, x4, x5, x6, x7, x8, nzcv
+entry:
+	movz x4, #1, lsl #32
+	subs w5, w1, w2
+	b.lo finish
+	cbz w2, success
+	mov w6, #0
+check:
+	ldr w7, [x0, w6, uxtw #2]
+	cmp w7, w5
+	b.hs bad_key
+	add w6, w6, #1
+	cmp w6, w2
+	b.lo check
+	mov w6, #0
+count:
+	ldr w7, [x0, w6, uxtw #2]
+	add w7, w7, w2
+	ldr w8, [x0, w7, uxtw #2]
+	add w8, w8, #1
+	str w8, [x0, w7, uxtw #2]
+	add w6, w6, #1
+	cmp w6, w2
+	b.lo count
+success:
+	mov x4, #0
+finish:
+	str x4, [x3]
+	mov w0, #0
+	ret
+bad_key:
+	movz x4, #2, lsl #32
+	orr x4, x4, x6
+	b finish

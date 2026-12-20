@@ -1,0 +1,11 @@
+from "passes.lsrk" import Range, validate, update
+
+@export_abi
+pub fn tally(edit packet: Slice[u32], k: u32) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	// Enter the mutating helper only after the whole prefix is known good.
+	let bounds=validate(packet:, k:)
+	if bounds.error!=0: return bounds.error
+	if k>packet.len: return 4294967296
+	return update(keys: packet.take(k), edit bins: packet.tail_mut(k), lo: bounds.lo, hi: bounds.hi)

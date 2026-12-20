@@ -1,0 +1,52 @@
+{
+  "ok": true,
+  "module": "tally",
+  "opt": "-O3",
+  "verification_mode": "lean4",
+  "cache_hit": false,
+  "elapsed_ms": 245.471,
+  "lsri_hash": "7e3f1021383558c08a2a49c1b91149538dc2b2462e5f28d88289dee083e274cf",
+  "ir_hash": "744288cf7a6155bb4030478fc5cf48ffbcbeb3f62cf7112a99ff246d4fe651a7",
+  "obj_hash": "9c08588da64bf336d27aba2fea8ed6c70bae47483b6c4f2cb9f2081306d3f78f",
+  "checks_elided": 26,
+  "checks_emitted": 0,
+  "cache_bytes": 60831,
+  "lean_approved": 28,
+  "lean_total": 28,
+  "portable_k": {
+    "output_writes": "completed",
+    "sites": "28/28 CheckIr sites approved by Lean",
+    "residual_sites": 0,
+    "certify": "compiler checks passed",
+    "functions": [
+      {
+        "fn": "validate",
+        "export_abi": false,
+        "certify_requests": [
+          "no_alloc",
+          "no_trap"
+        ],
+        "lean_ensures": []
+      },
+      {
+        "fn": "update",
+        "export_abi": false,
+        "certify_requests": [
+          "no_alloc",
+          "no_trap"
+        ],
+        "lean_ensures": []
+      },
+      {
+        "fn": "tally",
+        "export_abi": true,
+        "certify_requests": [
+          "no_alloc",
+          "no_trap"
+        ],
+        "lean_ensures": []
+      }
+    ],
+    "scope": "Portable K under entry assumptions. Entry guards are separate. Trust includes K lowering, CheckIr serialization, compiler effects under declared imports, ABI loans, native emission, toolchain and host. No proof of termination or native behavior."
+  }
+}

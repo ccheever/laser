@@ -1,0 +1,28 @@
+fn validate(packet: Slice[u32], k: u32) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	if k>packet.len: return 4294967296
+	let bins=packet.len-k
+	for i in 0..<k:
+		if packet[i]>=bins: return 8589934592|as_u64(i)
+	return 0
+
+fn update(edit packet: Slice[u32], k: u32) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	if k>packet.len: return 4294967296
+	let bins=packet.len-k
+	for i in 0..<k:
+		let key=packet[i]
+		if key<bins:
+			let j=k+key
+			packet[j]=packet[j]+%1
+	return 0
+
+@export_abi
+pub fn tally(edit packet: Slice[u32], k: u32) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	let err=validate(packet:, k:)
+	if err!=0: return err
+	return update(edit packet:, k:)

@@ -1,0 +1,2 @@
+Lean certify gate failed on `tally` (2 residual site(s)): tally.update (function 1), declared on K line 10: failed certify no_trap (includes callees)
+tally.tally (function 2), declared on K line 23: failed certify no_trap (includes callees)

@@ -1,0 +1,97 @@
+// A nonzero error is already the complete ABI answer. Only large, valid
+// packets use lo and hi. Those bounds are inclusive.
+pub record Range size 16 align 8:
+	error: u64 at 0
+	lo: u32 at 8
+	hi: u32 at 12
+
+pub fn validate(packet: Slice[u32], k: u32) -> Range:
+	facets no_gc
+	certify no_alloc, no_trap
+	if k>packet.len: return Range(error: 4294967296, lo: 0, hi: 0)
+	let bins=packet.len-k
+	// Short packets can stop at the first miss without tracking extrema.
+	if k<64:
+		for i in 0..<k:
+			if packet[i]>=bins: return Range(error: 8589934592|as_u64(i), lo: 0, hi: 0)
+		return Range(error: 0, lo: 0, hi: 0)
+	// Check 128 keys at a time. Reduce each block independently so the
+	// backend can use SIMD. Only replay the first failing block in order.
+	let groups=k>>7
+	var lo: u32=4294967295
+	var hi: u32=0
+	if packet[0]>=bins: return Range(error: 8589934592, lo: 0, hi: 0)
+	if packet[1]>=bins: return Range(error: 8589934593, lo: 0, hi: 0)
+	for g in 0..<groups:
+		let start=g<<7
+		let end=start+%128
+		// The shift quotient ensures end <= k. State it for the checker.
+		if end>k: return Range(error: 4294967296, lo: 0, hi: 0)
+		var bottom: u32=4294967295
+		var top: u32=0
+		for i in start..<end:
+			let key=packet[i]
+			if key>top: top=key
+			if key<bottom: bottom=key
+		if top>hi: hi=top
+		if bottom<lo: lo=bottom
+		if hi>=bins:
+			for i in start..<end:
+				if packet[i]>=bins: return Range(error: 8589934592|as_u64(i), lo: 0, hi: 0)
+	for i in (groups<<7)..<k:
+		let key=packet[i]
+		if key>=bins: return Range(error: 8589934592|as_u64(i), lo: 0, hi: 0)
+		if key>hi: hi=key
+		if key<lo: lo=key
+	return Range(error: 0, lo:, hi:)
+
+// The caller has validated every key against this exact suffix. The two
+// slices are disjoint. No store here can invalidate the validated keys.
+pub fn update(keys: Slice[u32], edit bins: Slice[u32], lo, hi: u32) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	if keys.len>=64 and hi<bins.len:
+		if lo==hi:
+			bins[hi]=bins[hi]+%keys.len
+			return 0
+		// For two to four contiguous bin positions the key minus lo has
+		// two bits x and y. Sum x, y and x&y independently, then compute
+		// counts for 00, 01, 10, 11 by inclusion and exclusion.
+		if hi-%lo<=3 and lo<hi:
+			var low_bit: u32=0
+			var high_bit: u32=0
+			var both: u32=0
+			for i in 0..<keys.len:
+				let key=keys[i]-%lo
+				let x=key&1
+				let y=key>>1
+				low_bit=low_bit+%x
+				high_bit=high_bit+%y
+				both=both+%(x&y)
+			bins[lo]=bins[lo]+%(keys.len-%low_bit-%high_bit+%both)
+			let n=lo+%1
+			if n<=hi: bins[n]=bins[n]+%(low_bit-%both)
+			let m=lo+%2
+			if m<=hi: bins[m]=bins[m]+%(high_bit-%both)
+			let p=lo+%3
+			if p==hi: bins[p]=bins[p]+%both
+			return 0
+	// Otherwise update in key order. Eight-word groups expose independent
+	// address calculations. Each store observes prior hits to the same bin.
+	// A validated key never needs the local clamp. It lets the checker
+	// prove the access without trusting the caller or a user assertion.
+	if bins.len==0: return 0
+	let groups=keys.len>>3
+	for g in 0..<groups:
+		let start=g<<3
+		let end=start+%8
+		if end>keys.len: return 0
+		for i in start..<end:
+			var key=keys[i]
+			if key>=bins.len: key=0
+			bins[key]=bins[key]+%1
+	for i in (groups<<3)..<keys.len:
+		var key=keys[i]
+		if key>=bins.len: key=0
+		bins[key]=bins[key]+%1
+	return 0

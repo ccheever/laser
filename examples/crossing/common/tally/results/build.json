@@ -1,0 +1,66 @@
+{
+  "A": {
+    "sha256": "589a6a1ceb5891a2e868046c2f72023b1fe64145f94e476a2b6b67f87c09633c",
+    "bytes": 509456,
+    "counts": {
+      "o2": 151403,
+      "o2two": 151403,
+      "o2four": 151403,
+      "astra": 151403,
+      "grouped": 151403,
+      "tuned": 151403,
+      "ordinary": 151403,
+      "required_calls": 151403,
+      "expert": 151403,
+      "expert_calls": 151403,
+      "laser_tally": 151403,
+      "laser_outlined": 151403
+    },
+    "entry": {
+      "tuned": "0x100034e58",
+      "ordinary": "0x100034cfc",
+      "required_calls": "0x100034da4",
+      "expert": "0x100035880",
+      "expert_calls": "0x100035f40",
+      "laser_tally": "0x100036648",
+      "laser_outlined": "0x100037364",
+      "o2_tally": "0x100033e74",
+      "packet": "0x100033f78",
+      "packet4": "0x100034078",
+      "astra_two_pass": "0x1000340c8",
+      "astra_grouped_pass": "0x100034178"
+    }
+  },
+  "B": {
+    "sha256": "e08d85d1462dde30e5c4de42ef519d5043f1a615c849e244b0b7cc7c1c2ae544",
+    "bytes": 509504,
+    "counts": {
+      "o2": 151403,
+      "o2two": 151403,
+      "o2four": 151403,
+      "astra": 151403,
+      "grouped": 151403,
+      "tuned": 151403,
+      "ordinary": 151403,
+      "required_calls": 151403,
+      "expert": 151403,
+      "expert_calls": 151403,
+      "laser_tally": 151403,
+      "laser_outlined": 151403
+    },
+    "entry": {
+      "tuned": "0x100035eb8",
+      "ordinary": "0x100035d5c",
+      "required_calls": "0x100035e04",
+      "expert": "0x100000d00",
+      "expert_calls": "0x1000013c0",
+      "laser_tally": "0x1000368cc",
+      "laser_outlined": "0x1000375e8",
+      "o2_tally": "0x100035074",
+      "packet": "0x100000bac",
+      "packet4": "0x100000cac",
+      "astra_two_pass": "0x100035128",
+      "astra_grouped_pass": "0x1000351d8"
+    }
+  }
+}

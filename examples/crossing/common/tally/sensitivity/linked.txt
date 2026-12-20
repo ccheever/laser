@@ -1,0 +1,82 @@
+o2,151403
+o2two,151403
+o2four,151403
+astra,151403
+grouped,151403
+tuned,151403
+ordinary,151403
+required_calls,151403
+expert,151403
+expert_calls,151403
+laser_tally,151403
+laser_outlined,151403
+matched,151403
+assumed,151403
+add_counts <- count: 11 words, 1 cuts, 3 paths, 0 calls, 0 embeds, grants {}, linked
+packet <- tally: 20 words, 0 cuts, 3 paths, 2 calls, 0 embeds, grants {}, linked
+validate <- indices: 9 words, 1 cuts, 4 paths, 0 calls, 0 embeds, grants {}, linked
+parse_us=6349 check_us=4630 search_us=0 replay_us=444 total_us=33717 goals=82 trivial=76 shared=1 searched=0 replayed=5
+add_counts4 <- count: 11 words, 1 cuts, 3 paths, 0 calls, 0 embeds, grants {}, linked
+packet4 <- tally: 20 words, 0 cuts, 3 paths, 2 calls, 0 embeds, grants {"indices=ahead:4"}, linked
+validate4 <- indices: 33 words, 1 cuts, 9 paths, 0 calls, 0 embeds, grants {"indices=ahead:4"}, linked
+parse_us=378 check_us=4483 search_us=0 replay_us=627 total_us=39251 goals=123 trivial=111 shared=1 searched=0 replayed=11
+'LaserO.Packet.addresses' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaserO.Packet.linked' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaserO.Packet.refine_source' depends on axioms: [propext, Quot.sound]
+'LaserO.Checked_two_pass.provider' depends on axioms: [propext, Quot.sound]
+'LaserO.Checked_two_pass.loop_refines' does not depend on any axioms
+'LaserO.Checked_two_pass.histogram' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaserO.Checked_two_pass.delivered' depends on axioms: [propext, Classical.choice, Quot.sound]
+Verified linked two_pass in the Arm64 trace model. Source translation, image mapping and the execution environment remain trusted.
+'LaserO.Packet.addresses' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaserO.Packet.linked' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaserO.Packet.refine_source' depends on axioms: [propext, Quot.sound]
+'LaserO.Packet.Wide.linked' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaserO.Checked_grouped_pass.provider' depends on axioms: [propext, Quot.sound]
+'LaserO.Checked_grouped_pass.loop_refines' does not depend on any axioms
+'LaserO.Checked_grouped_pass.first_lane' depends on axioms: [propext, Quot.sound]
+'LaserO.Checked_grouped_pass.group_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaserO.Checked_grouped_pass.histogram' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaserO.Checked_grouped_pass.delivered' depends on axioms: [propext, Classical.choice, Quot.sound]
+Verified linked grouped_pass in the Arm64 trace model. Source translation, image mapping and the execution environment remain trusted.
+o2,151403
+o2two,151403
+o2four,151403
+astra,151403
+grouped,151403
+tuned,151403
+ordinary,151403
+required_calls,151403
+expert,151403
+expert_calls,151403
+laser_tally,151403
+laser_outlined,151403
+matched,151403
+assumed,151403
+add_counts <- count: 11 words, 1 cuts, 3 paths, 0 calls, 0 embeds, grants {}, linked
+packet <- tally: 20 words, 0 cuts, 3 paths, 2 calls, 0 embeds, grants {}, linked
+validate <- indices: 9 words, 1 cuts, 4 paths, 0 calls, 0 embeds, grants {}, linked
+parse_us=213 check_us=1853 search_us=0 replay_us=190 total_us=18514 goals=82 trivial=76 shared=1 searched=0 replayed=5
+add_counts4 <- count: 11 words, 1 cuts, 3 paths, 0 calls, 0 embeds, grants {}, linked
+packet4 <- tally: 20 words, 0 cuts, 3 paths, 2 calls, 0 embeds, grants {"indices=ahead:4"}, linked
+validate4 <- indices: 33 words, 1 cuts, 9 paths, 0 calls, 0 embeds, grants {"indices=ahead:4"}, linked
+parse_us=293 check_us=2472 search_us=0 replay_us=556 total_us=27618 goals=123 trivial=111 shared=1 searched=0 replayed=11
+'LaserO.Packet.addresses' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaserO.Packet.linked' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaserO.Packet.refine_source' depends on axioms: [propext, Quot.sound]
+'LaserO.Checked_two_pass.provider' depends on axioms: [propext, Quot.sound]
+'LaserO.Checked_two_pass.loop_refines' does not depend on any axioms
+'LaserO.Checked_two_pass.histogram' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaserO.Checked_two_pass.delivered' depends on axioms: [propext, Classical.choice, Quot.sound]
+Verified linked two_pass in the Arm64 trace model. Source translation, image mapping and the execution environment remain trusted.
+'LaserO.Packet.addresses' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaserO.Packet.linked' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaserO.Packet.refine_source' depends on axioms: [propext, Quot.sound]
+'LaserO.Packet.Wide.linked' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaserO.Checked_grouped_pass.provider' depends on axioms: [propext, Quot.sound]
+'LaserO.Checked_grouped_pass.loop_refines' does not depend on any axioms
+'LaserO.Checked_grouped_pass.first_lane' depends on axioms: [propext, Quot.sound]
+'LaserO.Checked_grouped_pass.group_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaserO.Checked_grouped_pass.histogram' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaserO.Checked_grouped_pass.delivered' depends on axioms: [propext, Classical.choice, Quot.sound]
+Verified linked grouped_pass in the Arm64 trace model. Source translation, image mapping and the execution environment remain trusted.

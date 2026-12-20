@@ -1,0 +1,551 @@
+{
+  "mode": "entry_inspection",
+  "target": "arm64-apple-darwin",
+  "proved": false,
+  "selectable": false,
+  "runtime_binding_verified": false,
+  "trusted": [
+    "llvm-mc",
+    "register_flow",
+    "input_ranges",
+    "label_layout"
+  ],
+  "pending": [
+    "access_bounds",
+    "termination",
+    "equivalence"
+  ],
+  "dispatch_conditional_blake3": null,
+  "scalar_model_refinement": null,
+  "symbol": "_laser_tally",
+  "alignment": 16,
+  "source_blake3": "1c4b6570980a67f5a90c963617bd7d95b296fc012c61b58ec8499d1d91473551",
+  "machine_blake3": "9dbf6d86fd41d1f6d94c5079445352f3480eb9186834bf9abe39931098ac1868",
+  "clobbers": [
+    "x0",
+    "x4",
+    "x5",
+    "x6",
+    "x7",
+    "x8",
+    "nzcv"
+  ],
+  "written": [
+    "x0",
+    "x4",
+    "x5",
+    "x6",
+    "x7",
+    "x8",
+    "nzcv"
+  ],
+  "words": [
+    3535798308,
+    1795293221,
+    1409286755,
+    872415778,
+    1384120326,
+    3093714951,
+    1795490047,
+    1409286690,
+    285213894,
+    1795293407,
+    1426063203,
+    1384120326,
+    3093714951,
+    184680679,
+    3093780488,
+    285213960,
+    3089586184,
+    285213894,
+    1795293407,
+    1426063139,
+    3531603972,
+    4177526884,
+    1384120320,
+    3596551104,
+    3535798340,
+    2852520068,
+    402653179
+  ],
+  "linked": null,
+  "rows": [
+    {
+      "line": 4,
+      "iteration": null,
+      "instruction": "movz x4, #1, lsl #32",
+      "reads": [],
+      "writes": [
+        "x4"
+      ],
+      "memory": null,
+      "edges": [
+        1
+      ],
+      "dispatch": null
+    },
+    {
+      "line": 5,
+      "iteration": null,
+      "instruction": "subs w5, w1, w2",
+      "reads": [
+        "x1",
+        "x2"
+      ],
+      "writes": [
+        "x5",
+        "nzcv"
+      ],
+      "memory": null,
+      "edges": [
+        2
+      ],
+      "dispatch": null
+    },
+    {
+      "line": 6,
+      "iteration": null,
+      "instruction": "b.lo #76",
+      "reads": [
+        "nzcv"
+      ],
+      "writes": [],
+      "memory": null,
+      "edges": [
+        21,
+        3
+      ],
+      "dispatch": null
+    },
+    {
+      "line": 7,
+      "iteration": null,
+      "instruction": "cbz w2, #68",
+      "reads": [
+        "x2"
+      ],
+      "writes": [],
+      "memory": null,
+      "edges": [
+        20,
+        4
+      ],
+      "dispatch": null
+    },
+    {
+      "line": 8,
+      "iteration": null,
+      "instruction": "mov w6, #0",
+      "reads": [],
+      "writes": [
+        "x6"
+      ],
+      "memory": null,
+      "edges": [
+        5
+      ],
+      "dispatch": null
+    },
+    {
+      "line": 10,
+      "iteration": null,
+      "instruction": "ldr w7, [x0, w6, uxtw #2]",
+      "reads": [
+        "x0",
+        "x6"
+      ],
+      "writes": [
+        "x7"
+      ],
+      "memory": {
+        "root": 0,
+        "store": false,
+        "bytes": 4,
+        "base": 0,
+        "index": 6,
+        "scale": 4,
+        "uxtw": true,
+        "offset": 0,
+        "post": false,
+        "access_offset": 0,
+        "writeback_bytes": 0
+      },
+      "edges": [
+        6
+      ],
+      "dispatch": null
+    },
+    {
+      "line": 11,
+      "iteration": null,
+      "instruction": "cmp w7, w5",
+      "reads": [
+        "x5",
+        "x7"
+      ],
+      "writes": [
+        "nzcv"
+      ],
+      "memory": null,
+      "edges": [
+        7
+      ],
+      "dispatch": null
+    },
+    {
+      "line": 12,
+      "iteration": null,
+      "instruction": "b.hs #68",
+      "reads": [
+        "nzcv"
+      ],
+      "writes": [],
+      "memory": null,
+      "edges": [
+        24,
+        8
+      ],
+      "dispatch": null
+    },
+    {
+      "line": 13,
+      "iteration": null,
+      "instruction": "add w6, w6, #1",
+      "reads": [
+        "x6"
+      ],
+      "writes": [
+        "x6"
+      ],
+      "memory": null,
+      "edges": [
+        9
+      ],
+      "dispatch": null
+    },
+    {
+      "line": 14,
+      "iteration": null,
+      "instruction": "cmp w6, w2",
+      "reads": [
+        "x2",
+        "x6"
+      ],
+      "writes": [
+        "nzcv"
+      ],
+      "memory": null,
+      "edges": [
+        10
+      ],
+      "dispatch": null
+    },
+    {
+      "line": 15,
+      "iteration": null,
+      "instruction": "b.lo #-20",
+      "reads": [
+        "nzcv"
+      ],
+      "writes": [],
+      "memory": null,
+      "edges": [
+        5,
+        11
+      ],
+      "dispatch": null
+    },
+    {
+      "line": 16,
+      "iteration": null,
+      "instruction": "mov w6, #0",
+      "reads": [],
+      "writes": [
+        "x6"
+      ],
+      "memory": null,
+      "edges": [
+        12
+      ],
+      "dispatch": null
+    },
+    {
+      "line": 18,
+      "iteration": null,
+      "instruction": "ldr w7, [x0, w6, uxtw #2]",
+      "reads": [
+        "x0",
+        "x6"
+      ],
+      "writes": [
+        "x7"
+      ],
+      "memory": {
+        "root": 0,
+        "store": false,
+        "bytes": 4,
+        "base": 0,
+        "index": 6,
+        "scale": 4,
+        "uxtw": true,
+        "offset": 0,
+        "post": false,
+        "access_offset": 0,
+        "writeback_bytes": 0
+      },
+      "edges": [
+        13
+      ],
+      "dispatch": null
+    },
+    {
+      "line": 19,
+      "iteration": null,
+      "instruction": "add w7, w7, w2",
+      "reads": [
+        "x2",
+        "x7"
+      ],
+      "writes": [
+        "x7"
+      ],
+      "memory": null,
+      "edges": [
+        14
+      ],
+      "dispatch": null
+    },
+    {
+      "line": 20,
+      "iteration": null,
+      "instruction": "ldr w8, [x0, w7, uxtw #2]",
+      "reads": [
+        "x0",
+        "x7"
+      ],
+      "writes": [
+        "x8"
+      ],
+      "memory": {
+        "root": 0,
+        "store": false,
+        "bytes": 4,
+        "base": 0,
+        "index": 7,
+        "scale": 4,
+        "uxtw": true,
+        "offset": 0,
+        "post": false,
+        "access_offset": 0,
+        "writeback_bytes": 0
+      },
+      "edges": [
+        15
+      ],
+      "dispatch": null
+    },
+    {
+      "line": 21,
+      "iteration": null,
+      "instruction": "add w8, w8, #1",
+      "reads": [
+        "x8"
+      ],
+      "writes": [
+        "x8"
+      ],
+      "memory": null,
+      "edges": [
+        16
+      ],
+      "dispatch": null
+    },
+    {
+      "line": 22,
+      "iteration": null,
+      "instruction": "str w8, [x0, w7, uxtw #2]",
+      "reads": [
+        "x0",
+        "x7",
+        "x8"
+      ],
+      "writes": [],
+      "memory": {
+        "root": 0,
+        "store": true,
+        "bytes": 4,
+        "base": 0,
+        "index": 7,
+        "scale": 4,
+        "uxtw": true,
+        "offset": 0,
+        "post": false,
+        "access_offset": 0,
+        "writeback_bytes": 0
+      },
+      "edges": [
+        17
+      ],
+      "dispatch": null
+    },
+    {
+      "line": 23,
+      "iteration": null,
+      "instruction": "add w6, w6, #1",
+      "reads": [
+        "x6"
+      ],
+      "writes": [
+        "x6"
+      ],
+      "memory": null,
+      "edges": [
+        18
+      ],
+      "dispatch": null
+    },
+    {
+      "line": 24,
+      "iteration": null,
+      "instruction": "cmp w6, w2",
+      "reads": [
+        "x2",
+        "x6"
+      ],
+      "writes": [
+        "nzcv"
+      ],
+      "memory": null,
+      "edges": [
+        19
+      ],
+      "dispatch": null
+    },
+    {
+      "line": 25,
+      "iteration": null,
+      "instruction": "b.lo #-28",
+      "reads": [
+        "nzcv"
+      ],
+      "writes": [],
+      "memory": null,
+      "edges": [
+        12,
+        20
+      ],
+      "dispatch": null
+    },
+    {
+      "line": 27,
+      "iteration": null,
+      "instruction": "mov x4, #0",
+      "reads": [],
+      "writes": [
+        "x4"
+      ],
+      "memory": null,
+      "edges": [
+        21
+      ],
+      "dispatch": null
+    },
+    {
+      "line": 29,
+      "iteration": null,
+      "instruction": "str x4, [x3]",
+      "reads": [
+        "x3",
+        "x4"
+      ],
+      "writes": [],
+      "memory": {
+        "root": 3,
+        "store": true,
+        "bytes": 8,
+        "base": 3,
+        "index": null,
+        "scale": 1,
+        "uxtw": false,
+        "offset": 0,
+        "post": false,
+        "access_offset": 0,
+        "writeback_bytes": 0
+      },
+      "edges": [
+        22
+      ],
+      "dispatch": null
+    },
+    {
+      "line": 30,
+      "iteration": null,
+      "instruction": "mov w0, #0",
+      "reads": [],
+      "writes": [
+        "x0"
+      ],
+      "memory": null,
+      "edges": [
+        23
+      ],
+      "dispatch": null
+    },
+    {
+      "line": 31,
+      "iteration": null,
+      "instruction": "ret",
+      "reads": [
+        "x0",
+        "x30"
+      ],
+      "writes": [],
+      "memory": null,
+      "edges": [],
+      "dispatch": null
+    },
+    {
+      "line": 33,
+      "iteration": null,
+      "instruction": "movz x4, #2, lsl #32",
+      "reads": [],
+      "writes": [
+        "x4"
+      ],
+      "memory": null,
+      "edges": [
+        25
+      ],
+      "dispatch": null
+    },
+    {
+      "line": 34,
+      "iteration": null,
+      "instruction": "orr x4, x4, x6",
+      "reads": [
+        "x4",
+        "x6"
+      ],
+      "writes": [
+        "x4"
+      ],
+      "memory": null,
+      "edges": [
+        26
+      ],
+      "dispatch": null
+    },
+    {
+      "line": 35,
+      "iteration": null,
+      "instruction": "b #-20",
+      "reads": [],
+      "writes": [],
+      "memory": null,
+      "edges": [
+        21
+      ],
+      "dispatch": null
+    }
+  ]
+}

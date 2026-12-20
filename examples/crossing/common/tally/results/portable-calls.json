@@ -1,0 +1,18 @@
+{
+  "ok": true,
+  "language": "k",
+  "roots": [
+    "tally.lsrk"
+  ],
+  "omitted": [],
+  "modules": 2,
+  "cache_hits": 0,
+  "opt": "-O3",
+  "verification_mode": "lean4",
+  "elapsed_ms": 176.42,
+  "checks_elided": 26,
+  "checks_emitted": 0,
+  "cache_bytes": 122468,
+  "lean_approved": 26,
+  "lean_total": 26
+}

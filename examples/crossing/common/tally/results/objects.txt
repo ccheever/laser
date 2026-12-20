@@ -1,0 +1,9 @@
+parse_us=262 check_us=8070 search_us=6224 replay_us=315 total_us=33755 goals=40 trivial=36 shared=1 searched=3 replayed=0
+add_counts <- count: 11 words, 1 cuts, 3 paths, 0 calls, 0 embeds, grants {}, object
+packet <- tally: 20 words, 0 cuts, 3 paths, 2 calls, 0 embeds, grants {}, object
+validate <- indices: 9 words, 1 cuts, 4 paths, 0 calls, 0 embeds, grants {}, object
+parse_us=232 check_us=6202 search_us=5810 replay_us=189 total_us=21409 goals=82 trivial=76 shared=1 searched=5 replayed=0
+add_counts4 <- count: 11 words, 1 cuts, 3 paths, 0 calls, 0 embeds, grants {}, object
+packet4 <- tally: 20 words, 0 cuts, 3 paths, 2 calls, 0 embeds, grants {"indices=ahead:4"}, object
+validate4 <- indices: 33 words, 1 cuts, 9 paths, 0 calls, 0 embeds, grants {"indices=ahead:4"}, object
+parse_us=176 check_us=6199 search_us=15615 replay_us=497 total_us=45812 goals=123 trivial=111 shared=1 searched=11 replayed=0
