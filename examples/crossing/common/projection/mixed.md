@@ -2,7 +2,7 @@
 
 December 20, 2026. Development replay for
 [LLP 0049.017.014](../../../../llp/0049.017.014-machine-control-across-languages.research.md#chunk-contracts).
-[Recommendation](choice.md) · [Initial experiment and commands](README.md)
+[Recommendation](choice.md) · [Ultra replay](exchange.md) · [Initial experiment and commands](README.md)
 
 [observed] **The validator now runs from its first linked instruction
 through return for every width permitted by the layout.** The previous

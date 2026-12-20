@@ -1,5 +1,6 @@
 """Run P's unchanged submit with a K supplier and replay its packet law."""
 from pathlib import Path
+import argparse
 import hashlib
 import os
 import re
@@ -370,7 +371,7 @@ def measure(repeats, path):
                 print(shape, name, round(statistics.median(ns)/loops, 2),
                       round(statistics.median(ratio), 3))
 
-def prove(p):
+def prove(p, ultra):
     from cuts import audit, audit_probe
     t = p / "p/packet"
     rev = "0d48858c3c92169ee37b38c37bc6d2b3133b0da4"
@@ -410,16 +411,33 @@ def prove(p):
     need((query.count("#print axioms "), query.count("#guard ")) == (70, 46), "check inventory")
     tmp.write_text(query)
     ready = time.perf_counter()
-    audit(lean(tmp), 70)
+    output = ("-o", "Delivery.olean") if ultra else ()
+    audit(lean(*output, tmp), 70)
     print(f"modules {ready-start:.3f}s, linked checks {time.perf_counter()-ready:.3f}s",
           "70 axiom audits and 46 guards")
+
+    if ultra:
+        # Read only the published ISA at a fixed revision. Generated Delivery
+        # supplies the very same image as the already audited P theorem.
+        started = time.perf_counter()
+        path = "ultra/ibex/wire/observe/loop/Isa.lean"
+        commit = "ae6124943888394a1a94c450483e6fc707277e0f"
+        isa = sp.check_output(["git", "show", commit + ":" + path], cwd=ultra)
+        Path("Isa.lean").write_bytes(isa)
+        # Isa imports toolchain Std. Lean resolves this dependency itself.
+        lean("-o", "Isa.olean", "Isa.lean")
+        compile_lean("Exchange")
+        test = HERE / "UltraTrial.lean"
+        need(test.read_text().count("#guard ") == 8, "Ultra control inventory")
+        audit(lean("-R", HERE, test), 3)
+        print(f"Ultra transfer {time.perf_counter()-started:.3f}s, 3 axiom audits and 8 guards")
 
 
 def identity(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def main(p, k, timing):
+def main(p, k, timing, ultra=None):
     need(identity(k / "calls.a") ==
          "6d8c68359e51236c6a1026a15a8124100923df4e43834b0d95e91d6882347a94",
          "expected frozen K archive")
@@ -438,7 +456,7 @@ def main(p, k, timing):
     images = {f: identity(f) for f in Path.cwd().glob("*.dylib")}
     for path, digest in sorted(images.items()):
         print(path.name, path.stat().st_size, digest)
-    prove(p)
+    prove(p, ultra)
     need(all(identity(f) == h for f,h in images.items()), "library changed during proof")
     compare()
     if timing:
@@ -446,10 +464,15 @@ def main(p, k, timing):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) not in (3, 4):
-        raise SystemExit("usage: run.py PINNED_P_CHECKOUT K_TALLY_BUILD [FRESH_TIMINGS.csv]")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("p", type=Path, metavar="PINNED_P_CHECKOUT")
+    parser.add_argument("k", type=Path, metavar="K_TALLY_BUILD")
+    parser.add_argument("csv", type=Path, nargs="?", metavar="FRESH_TIMINGS.csv")
+    parser.add_argument("--ultra", type=Path, help="O Ultra repository for optional linked replay")
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory() as work:
-        p, k = (Path(arg).resolve() for arg in sys.argv[1:3])
-        csv_path = Path(sys.argv[3]).resolve() if len(sys.argv) == 4 else None
+        p, k = args.p.resolve(), args.k.resolve()
+        csv_path = args.csv.resolve() if args.csv else None
+        ultra = args.ultra.resolve() if args.ultra else None
         os.chdir(work)
-        main(p, k, csv_path)
+        main(p, k, csv_path, ultra)

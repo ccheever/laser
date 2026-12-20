@@ -94,14 +94,34 @@ of Lean before generated proofs.
   on an exact hit. A different document took 216.40 ms. Measure actual
   edits separately from exact hits and include resident memory.
 
-[inferred] **Try Ultra's block transfer rule before investing in a
-new K proof generator.** Keep P's customer relation outside that rule.
+[inferred] **Keep testing Ultra's block transfer rule before investing in a
+new K proof generator.** The [first shared replay](exchange.md) checks a
+reschedule of the K loop edge and stops at the address calculation.
+Keep P's customer relation outside that rule.
 On an unchanged client, change a temporary inside one block, then a
 live register across a cut, then the storage layout. Record which
 proofs actually survive. The [mixed K replay](mixed.md) adds a
 second workload with a scalar-to-SIMD handoff. Prefer the checker
 that admits both workloads with less repeated proof work. None of
 these sibling measurements was rerun as part of the packet replay.
+
+[observed] P's subsequent `5045b8e5`, LLP 0062 and `p/blocks/README.md`,
+strengthens that recommendation. A wrong price changed approval with
+five credits. With two credits, final bytes and integer registers
+matched but the wrong price still reached the decision. Checking the
+input at its use caught both, including after inlining. Changing just
+one incoming guard repeated one of 23 path proofs. This uses a new
+trusted checker and a manual connection to the transaction. Its
+0.273 ms median resident signature change starts with a structured
+edit and a fixed outer contract. Full replay took 285.47 ms.
+
+[inferred] For the first shared memory check, use that same distinction.
+Preserve a load's address, initialized range, permission and the value
+it supplies at the point of use. Test by changing a producer store and
+restoring it after consumption, with the final answer held fixed.
+P has already built the edit experiment. K should supply a checked
+link between the actual producer and consumer, including the proof of
+their common observation, before adding more edit machinery.
 
 ## What a common interface would have to say
 

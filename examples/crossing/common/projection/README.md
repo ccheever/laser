@@ -11,7 +11,8 @@ a blind author trial nor an integrated Ibex3 measurement follows from it.
 [observed] The [mixed replay](mixed.md) extends this initial result
 to all rejections and more successes. The coverage and checking costs
 below describe the original scalar experiment at `77b8531ca`.
-The commands now also check the mixed path.
+The commands now also check the mixed path. An [optional Ultra replay](exchange.md)
+checks two blocks against a second machine model.
 
 ## What crossed the boundary
 
