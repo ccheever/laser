@@ -3,7 +3,8 @@
 Development replay for [LLP 0049.017.014](../../../llp/0049.017.014-machine-control-across-languages.research.md#chunk-contracts)
 and the [frozen challenge](tally/README.md). This extends the
 [scalar comparison](cycles.md) without changing the interpreter,
-compiler, entries or production selection.
+compiler, entries or production selection. The [next replay](through.md)
+extends this result from the first K instruction through return.
 
 ## What changes at eight keys
 
@@ -88,7 +89,8 @@ two observed counts and event length but reads keys out of order.
 Lean rejects each altered block certificate and a changed dispatch.
 The unchanged binaries were only read for extraction.
 
-[observed] Both live and fixture runs passed 65 named axiom audits
+[observed] Before the [return extension](through.md), both live
+and fixture runs passed 65 named axiom audits
 and 35 guards each on 20 December. The live run took 24.72 seconds
 and peaked at 565,755,904 resident bytes. Fixture replay took 26.30
 seconds and peaked at 558,940,160 bytes. These are individual

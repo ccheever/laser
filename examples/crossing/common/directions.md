@@ -51,6 +51,14 @@ partial aliasing and faults. Neither the 84 lines of generic rules
 nor the 530 lines of client code with tests locate the cost of
 authoring. The 1.255 s warm median includes only twelve proof replays.
 
+[observed] A later [development replay](through.md) on the same
+images checks K’s ordinary dispatch, grouped loop, scalar remainder,
+stack handling and return against O2. It includes contiguous packets
+of nine and 65 keys, with the interface conditions supplied at
+entry. The new rules were written after the freeze. They improve the
+reference proof and do not count as an independent attempt. The
+caller, specialized routes and byte-level obligations remain open.
+
 [inferred] **Machine work.** Close the K gap from an actual caller
 establishing rights through bulk, remainder and result delivery.
 Handle early failure with no writes. Account for every repeated

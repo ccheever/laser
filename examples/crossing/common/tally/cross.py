@@ -10,8 +10,10 @@ from producer import HERE, capture, capture_prior, records
 from cuts import audit, audit_probe
 
 
-def proof(layout, body, peer):
-    pc, words = body
+def proof(layout, info, peer):
+    pc, words = info["body"]
+    caller, wrapper = info["laser_outlined"]
+    validator, checks = info["laser_validate"]
     entry, other = peer
     if len(words) != 242 or len(other) != 11:
         raise ValueError(f"{layout}: unexpected update length")
@@ -148,6 +150,69 @@ theorem wrongOrder : ¬ Blocks {{img with words := (img.words.set 35 0xb85f812b)
 theorem updates : Matches img peer := matchUpdates dispatch blocks kernel other
 #print axioms dispatch
 #print axioms updates
+
+open Framed
+theorem ends : Ends img := by
+  constructor <;> intros <;> simp only [Pause.Point.run,mark] <;> rfl
+#print axioms ends
+#guard Example.check img
+
+theorem switched : ¬ Ends {{img with words := img.words.set 102 0x6cc127e8}} := by
+  intro v
+  let s := {{Example.caller 77 with r := Stack.pushed (Example.caller 77).r}}
+  let l := saved (Example.caller 77).r ⟨Example.ram,Example.prior⟩
+  let project : Option Lap.Outcome → Option Route.Word
+    | some (.done r _ _) => some (r 40)
+    | _ => none
+  have bad := congrArg project (v.pop s l 0)
+  simp only [s,l,Pause.Point.run,mark] at bad
+  change some 0x7654321000000042 = some (0x13579bdf00000041 : Route.Word) at bad
+  exact absurd bad (by decide +kernel)
+
+theorem wrongSlot : ¬ Ends {{img with words := img.words.set 100 0xf90000c1}} := by
+  intro v
+  have bad := congrArg (fun z => (capture z).map (fun x => x.2.mem 4024))
+    (v.pop (Example.caller 77) ⟨Example.ram,Example.prior⟩ 0)
+  simp only [Pause.Point.run,mark] at bad
+  change some 9 = some (0 : Route.Word) at bad
+  exact absurd bad (by decide +kernel)
+#print axioms switched
+#print axioms wrongSlot
+
+theorem wrongSave : ¬ Ends {{img with words := img.words.set 0 0x6dbf27e8}} := by
+  intro v
+  have bad := congrArg (fun z => z.map (fun y => y.data.mem 4000))
+    (v.push (Example.caller 77) ⟨Example.ram,Example.prior⟩)
+  simp only [Pause.Point.run,mark] at bad
+  change some 0x41 = some (0x42 : Route.Word) at bad
+  exact absurd bad (by decide +kernel)
+#print axioms wrongSave
+
+theorem wrongLink : ¬ Ends {{img with words := img.words.set 103 0xd65f0260}} := by
+  intro v
+  have bad := congrArg (fun z => (capture z).map Prod.fst)
+    (v.pop (Example.caller 77) ⟨Example.ram,Example.prior⟩ 0)
+  simp only [Pause.Point.run,mark] at bad
+  change some 1024 = some (77 : Route.Word) at bad
+  exact absurd bad (by decide +kernel)
+#print axioms wrongLink
+#guard Example.ordered img peer
+#guard Example.large img
+def images : Mapped.Images :=
+  ⟨⟨{caller},{[int(w, 16) for w in wrapper]}⟩,⟨{validator},{[int(w, 16) for w in checks]}⟩,img,peer⟩
+theorem framed : Framed.Checked img := ⟨ends,dispatch,blocks,kernel⟩
+theorem throughReturn :
+    Comparison img peer Example.publicArgs Example.ram Example.ram
+      (Example.caller 77) (Example.caller 99) Example.prior :=
+  Example.witness (Mapped.program images) framed other
+#print axioms framed
+#print axioms throughReturn
+theorem through65 :
+    Comparison img peer Example.args65 Example.original65 Example.ram65
+      (Example.wide 77) (Example.wide 99) Example.prior :=
+  Example.witness65 (Mapped.program images) framed other
+#print axioms through65
+#guard Example.join65 img peer
 end Build{layout}
 """
 
@@ -177,6 +242,7 @@ def check(binaries):
     src = """import Cross
 import Walking
 import Bulk
+import Framed
 set_option maxRecDepth 11000
 set_option maxHeartbeats 2400000
 #print axioms Pause.sound
@@ -191,6 +257,21 @@ set_option maxHeartbeats 2400000
 #print axioms Walking.Checks.noZero
 #print axioms Walking.Checks.adjacent
 #print axioms Walking.Checks.inflated
+#print axioms Route.Extension.run
+#print axioms Framed.widen
+#print axioms Framed.core
+#print axioms Framed.carry
+#print axioms Framed.fromCall
+#print axioms Framed.region
+#print axioms Framed.returns
+#print axioms Framed.compare
+#print axioms Framed.Example.witness
+#print axioms Framed.Example.rejected
+#print axioms Framed.Example.decoding
+#print axioms Framed.Example.missingEvent
+#print axioms Framed.Example.truncated
+#print axioms Framed.Example.witness65
+#print axioms Framed.Example.separate65
 #print axioms Cycle.resume
 #print axioms Cycle.span
 #print axioms Scatter.Arguments.preserve
@@ -217,9 +298,9 @@ set_option maxHeartbeats 2400000
     for layout, info, previous in rows:
         if binaries is not None:
             live_image(binaries / layout, builds[layout], info, previous)
-        src += proof(layout, info["body"], previous["packet"]["add_counts"])
+        src += proof(layout, info, previous["packet"]["add_counts"])
     audits, guards = src.count("#print axioms "), src.count("#guard ")
-    if (audits, guards) != (65, 35):
+    if (audits, guards) != (96, 43):
         raise ValueError(f"unexpected check inventory: {audits} theorems, {guards} guards")
     with TemporaryDirectory() as path:
         out = Path(path)
@@ -230,7 +311,7 @@ set_option maxHeartbeats 2400000
                     ["lean", "-j2", "-M1400", "-DwarningAsError=true", *args],
                     env=dict(os.environ, LEAN_PATH=path), cwd=HERE, text=True, stderr=sp.STDOUT)
             except sp.CalledProcessError as err:
-                print(err.output[:1400])
+                print(err.output[-2200:])
                 raise
 
         def compile_module(name):
@@ -244,7 +325,7 @@ set_option maxHeartbeats 2400000
                     compile_module(line.split()[1])
             lean("-R", source.parent, "-o", dest, source)
 
-        compile_module("Bulk")
+        compile_module("Framed")
         tmp = out / "Joins.lean"
         audit_probe(lean, tmp)
         tmp.write_text(src)
