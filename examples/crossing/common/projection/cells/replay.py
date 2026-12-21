@@ -147,7 +147,7 @@ theorem row{tag} : OneRow.Example {left}.image {right}.image := OneRow.actual pa
     return result
 
 
-def prove(tmp, rows):
+def prove(tmp, rows, independent=None):
     sys.path.insert(0, str(COMMON))
     from cuts import audit, audit_probe
 
@@ -177,12 +177,14 @@ def prove(tmp, rows):
     audit_probe(lean, checks)
     text = proofs(rows)
     checks.write_text(text)
-    record = lean(checks)
+    record = lean("-o", tmp/"Witness.olean", checks)
     audit(record, 23)
     for tag in ("WW", "WS", "SW", "SS"):
         assert f"'row{tag}'" in record and f"'pair{tag}'" in record
     assert text.count("#guard ") == 6
     print("4 link compositions, 4 closed instances, 23 axiom audits, 6 interpreter guards")
+    if independent:
+        independent(tmp, lean)
 
 
 def worker(tmp, build, p, ultra):
@@ -244,7 +246,7 @@ def differential(tmp, bundle, images):
     assert exe.read_bytes() == worker_bytes and staging.read_bytes() == k_bytes
 
 
-def main(tmp, laser, p, ultra, bundle):
+def main(tmp, laser, p, ultra, bundle, independent=None):
     assert sha256(laser.read_bytes()).hexdigest() == LASER
     assert sha256(Path(os.environ["LASER_LEAN_CHECK"]).read_bytes()).hexdigest() == CHECKER
     os.environ.pop("LEAN_PATH", None)
@@ -256,7 +258,7 @@ def main(tmp, laser, p, ultra, bundle):
     ready = time.perf_counter()
     binary = tmp/"probe"
     raw, rows = link(laser, binary)
-    prove(build, rows)
+    prove(build, rows, independent)
     checked = time.perf_counter()
     differential(tmp, bundle, (image, (binary, raw)))
     print(f"worker and receipts {ready-start:.3f}s, K link and proofs {checked-ready:.3f}s")

@@ -1,7 +1,7 @@
 # Could P carry K’s machine procedures?
 
 December 20, 2026. Draft update to [LLP 0049.017.014](../../../../llp/0049.017.014-machine-control-across-languages.research.md#decision-to-test).
-[Initial replay](README.md) · [SIMD follow-up](mixed.md) · [Earlier O survey](../directions.md) · [Independent CPU model](installed/README.md)
+[Initial replay](README.md) · [SIMD follow-up](mixed.md) · [Earlier O survey](../directions.md) · [Independent CPU model](installed/README.md) · [Linked loops](induction/README.md)
 
 [confirmed] Charlie Cheever asked on December 20 to evaluate a shift
 toward 45% machine control, 30% executable verification and 25% transfer.
@@ -346,6 +346,57 @@ that demands one load must be able to rule out the extra one.
 This makes the 40% verification share particularly valuable. It leaves
 P's candidacy open. The cost of constructing proofs by hand is still
 too high for the result to settle the language choice.
+
+## Can the same rule check K's two loops?
+
+[observed] [Yes](induction/README.md). O2's unchanged induction rule
+at `843bf3dd` covers both linked K transfer loops, through the actual
+back edges, stores and returns. The second call consumes the first call's
+memory. Both access widths support the same value guarantee under a
+valid loan. A supplier can substitute a different algorithm if it
+justifies the same pre-judgment outcome and its separate access and
+ownership obligations. We tested two copying implementations. Direct
+construction remains an open test of that separation.
+
+[observed] Review exposed a useful distinction. Agreement on a final
+slot could mask two different errors. A requested row count could
+admit private tail bytes, or a supplied capacity could truncate the
+answer. The final rule makes neither capacity an input to publication.
+The supplier must justify both active lengths and access to exactly
+those prefixes. P can judge any resulting proposal. The caller still
+has to prove the right to keep or replace the storage.
+
+[observed] The coordinating LLP 0057.000 working report
+(`900e3876aa9bf742a0d8bcf2f1494e4bc6607b53`) asks whether O2's
+separation survives a change of implementation. LLP 0062's working
+report remains at `e0c2970420cab49ccddcfec06ff48e546d094e51`. Three
+additional public experiments sharpen the question.
+
+* O2 at `9510a316`, `o2/evidence/isa/README.md`, relates three
+  installed decoders of 344, 340 and 324 bytes. The last requires
+  no stack loan. Layout-specific proof generation remains substantial.
+  At `1117cc54`, LLP 0058.002 describes a separate direct-call effort
+  with stack arguments and saved registers. Its timing plan is
+  prospective. Neither extends this K replay's proof to native callers.
+* O Astra at `5061753b`, `examples/o-astra/RECORDS.md`, invalidates
+  callers when an imported layout predicate changes. The source
+  examples have Lean evidence and native differential tests.
+  Both are useful for tracking a grant through a change of layout.
+* O5 at `70242642`, LLP 0061.001, gives P two suspended observations
+  with identical old control and offsets. The new states need different
+  parity. Matching completed runs from reset leaves the live transfer
+  unanswered. A migration can need a previously private value.
+
+[inferred] **Keep P as a candidate for expressing observations.
+Put O2's rule underneath them.** A minimal result sufficient for
+settlement can be insufficient for transfer or cancellation. Require
+the caller to specify which continuations it supports. Ask discovery
+to infer the evidence each needs, including private state on suspension.
+Use K to test a new implementation or convention on a fixed checker.
+Keep the 35/40/25 split for now. Writing over a thousand lines of
+proof and controls for two closely related loops still leaves too much
+work with the verifier's author. These results give us a reason to
+share execution semantics now. They do not select a source language.
 
 ## Discriminating next trial
 

@@ -19,11 +19,11 @@ def committed(root, revision, name):
     return sp.check_output(["git", "cat-file", "blob", f"{revision}:{name}"], cwd=root)
 
 
-def dependencies(lib, lean, o2, model):
+def dependencies(lib, lean, o2, model, *, revision=O2):
     # Import O2's dependency finder without running its checkout builder.
     tmp = lib.parent/"independent"
     tmp.mkdir()
-    (tmp/"armkit.py").write_bytes(committed(o2, O2, "o2/lean/armkit.py"))
+    (tmp/"armkit.py").write_bytes(committed(o2, revision, "o2/lean/armkit.py"))
     sys.path.insert(0, str(tmp))
     import armkit
     assert armkit.MODEL == MODEL
@@ -52,7 +52,7 @@ def dependencies(lib, lean, o2, model):
     # The reader proofs do not use any Ibex decoder theorem.
     for name in ("Path", "Edges", "Image", "Effects", "Cells", "Save"):
         path = lib/"O2"/(name+".lean")
-        path.write_bytes(committed(o2, O2, "o2/lean/isa/"+path.name))
+        path.write_bytes(committed(o2, revision, "o2/lean/isa/"+path.name))
         lean("-o", path.with_suffix(".olean"), path)
     print(f"{len(seen)} Arm64 modules {built-start:.3f}s, O2 {perf_counter()-built:.3f}s")
 
