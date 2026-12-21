@@ -12,10 +12,30 @@ use laser_syntax::ParamMode;
 use std::collections::VecDeque;
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
-enum Root {
-    Bytes,
-    Words,
-    Edit,
+struct Root {
+    bytes: u32,
+    writable: bool,
+}
+
+impl Root {
+    fn quoted(self) -> bool {
+        self.bytes == 4
+    }
+
+    // The original u32 ABI permits interleaved result and view
+    // accesses. Extending quotation need not extend this policy.
+    fn after_publication(self) -> bool {
+        self.bytes == 4
+    }
+
+    fn permits(self, lane: u32) -> bool {
+        match self.bytes {
+            1 => lane == 1,
+            4 => matches!(lane, 4 | 8 | 16),
+            8 => matches!(lane, 8 | 16),
+            _ => false,
+        }
+    }
 }
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
@@ -72,6 +92,7 @@ impl Val {
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 enum Test {
     Other,
+    Alignment,
     Compare(usize, u32),
     Upper(usize, u32),
 }
@@ -88,7 +109,11 @@ struct State {
 pub fn check_source_abi(m: &IrModule, name: &str) -> Result<()> {
     let state = State::initial(m, name)?;
     // The portable entry quotation still has word-addressed views.
-    if state.g.iter().any(|v| matches!(v, View(_, Root::Bytes))) {
+    if state
+        .g
+        .iter()
+        .any(|v| matches!(v, View(_, root) if !root.quoted()))
+    {
         return Err("unsupported portable parameter".into());
     }
     Ok(())
@@ -131,18 +156,21 @@ impl State {
                 }
                 // @ref LLP 0049.017.010.001#byte-inputs-and-register-schedules
                 (Ty::Slice { elem, writable }, mode) => {
-                    let kind = match (elem, writable, mode) {
-                        (ScalarTy::U8, false, ParamMode::In) => Root::Bytes,
-                        (ScalarTy::U32, false, ParamMode::In) => Root::Words,
-                        (ScalarTy::U32, true, ParamMode::InOut) => Root::Edit,
-                        _ => return Err("expected byte inputs or u32 views".into()),
+                    let bytes = match (elem, writable, mode) {
+                        (ScalarTy::U8, false, ParamMode::In) => 1,
+                        (ScalarTy::U32, false, ParamMode::In)
+                        | (ScalarTy::U32, true, ParamMode::InOut) => 4,
+                        (ScalarTy::U64, false, ParamMode::In) => 8,
+                        _ => return Err("expected read-only u8/u64 or u32 views".into()),
                     };
-                    g[i] = View(i, kind);
+                    g[i] = View(i, Root { bytes, writable });
                     i += 1;
                     g[i] = Data;
                     dirty |= 1 << i;
                 }
-                _ => return Err("expected u32, u64 or u32 views, or immutable u8 inputs".into()),
+                _ => {
+                    return Err("expected u32, u64 or u32 views, or immutable u8/u64 inputs".into());
+                }
             }
             i += 1;
             if i >= 8 {
@@ -178,6 +206,9 @@ impl State {
         self.dirty |= other.dirty;
         if self.flags != other.flags {
             self.flags = match (self.flags, other.flags) {
+                (Some(Test::Alignment), Some(_)) | (Some(_), Some(Test::Alignment)) => {
+                    Some(Test::Alignment)
+                }
                 (Some(_), Some(_)) => Some(Test::Other),
                 _ => None,
             }
@@ -225,6 +256,7 @@ impl Step<'_> {
         self.effects.reads |= 1 << n;
         let v = match n {
             0..=17 => self.state.g[n],
+            FLAGS if self.state.flags == Some(Test::Alignment) => Residue,
             FLAGS if self.state.flags.is_some() => Data,
             V..=63 if self.state.vector & (1 << (n - V)) != 0 => Data,
             _ => Unset,
@@ -250,6 +282,7 @@ impl Step<'_> {
         }
         self.effects.writes |= 1 << n;
         match n {
+            FLAGS if v == Residue => self.state.flags = Some(Test::Alignment),
             FLAGS => self.state.flags = Some(Test::Other),
             V.. => self.state.vector |= 1 << (n - V),
             _ => {
@@ -277,13 +310,15 @@ impl Step<'_> {
         }
         let root = match base {
             View(root, kind) | Rounded(root, kind, _) => {
-                if kind == Root::Bytes && self.state.stored {
-                    return Err("byte read after result publication".into());
+                if self.state.stored && !kind.after_publication() {
+                    return Err(format!("{}-byte read after result publication", kind.bytes));
                 }
-                if (kind == Root::Bytes) != (m.bytes == 1) {
+                // @ref LLP 0049.017.014#chunk-contracts — compare lane
+                // widths before a pair doubles the reported access size.
+                if !kind.permits(m.bytes) {
                     return Err(format!("access width disagrees with view at x{root}"));
                 }
-                if !m.load && kind != Root::Edit {
+                if !m.load && !kind.writable {
                     return Err(format!(
                         "store via x{} through read-only root x{root}",
                         m.base
@@ -351,6 +386,11 @@ impl Step<'_> {
             Arg::Imm(_) => Data,
             Arg::Reg(n, _) | Arg::Extended(n) | Arg::Other(n) => self.read(n)?,
         };
+        // Even when discarding the destination, flags could expose an
+        // absolute address via a later select or conditional branch.
+        if flags && (matches!(left, View(..)) || matches!(right, View(..))) {
+            return Err("flags from view arithmetic".into());
+        }
         let val = match (left, right, rhs) {
             (Symbolic, v, Arg::Reg(..)) if wide && !sub && !flags && v.scalar() => Symbolic,
             (Code(id), v, Arg::Reg(_, shift)) if wide && !sub && !flags => {
@@ -375,8 +415,9 @@ impl Step<'_> {
             _ => return Err("incompatible address arithmetic".into()),
         };
         if flags {
-            self.write(FLAGS, Data)?;
-            if dst == 31
+            self.write(FLAGS, val)?;
+            if val != Residue
+                && dst == 31
                 && !wide
                 && sub
                 && let Arg::Imm(k) = rhs

@@ -1,0 +1,9 @@
+// @ref LLP 0049.017.014#chunk-contracts
+@export_abi
+pub fn locate(ids:Slice[u64],incarnation:u64,owner:u64,id:u64)->u64:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if incarnation==0 or incarnation!=owner or id==0: return 0
+	for i in 0..<ids.len:
+		if ids[i]==id: return as_u64(i)+1
+	return 0

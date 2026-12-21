@@ -1,7 +1,7 @@
 # Could P carry K’s machine procedures?
 
 December 20, 2026. Draft update to [LLP 0049.017.014](../../../../llp/0049.017.014-machine-control-across-languages.research.md#decision-to-test).
-[Initial replay](README.md) · [SIMD follow-up](mixed.md) · [Earlier O survey](../directions.md) · [Independent CPU model](installed/README.md) · [Linked loops](induction/README.md) · [Direct reader](inplace/README.md) · [Producer to reader](handoff/README.md)
+[Initial replay](README.md) · [SIMD follow-up](mixed.md) · [Earlier O survey](../directions.md) · [Independent CPU model](installed/README.md) · [Linked loops](induction/README.md) · [Direct reader](inplace/README.md) · [Producer to reader](handoff/README.md) · [Acquisition to pin](banks/README.md)
 
 [confirmed] Charlie Cheever asked on December 20 to evaluate a shift
 toward 45% machine control, 30% executable verification and 25% transfer.
@@ -678,6 +678,85 @@ checker. Spend the extra verification time on the actual construction
 of the gate arguments and the grant. Retire the bespoke location
 rewrite once a common checker accepts symbolic sites. Keep K frozen
 for the reference comparisons and Rust in production.
+
+## What if the customer gives K a lease instead of a region?
+
+[observed] The [bank replay](banks/README.md) tested the four-byte
+case proposed above. We rebuilt the published P store in isolation,
+kept its lock and installed two K procedures in the reader. P found
+four of its 70 source obligations by search. Those checks did not
+establish which bank the linked procedures would return. Using P's
+acquisition law, K's register choices and O2's induction over the
+independent Arm64 semantics, we proved that the linked scan and read return the physical pin.
+The relation from each occupied row to the abstract lease is an
+assumption. P's history law then identifies the original bytes. This is
+conditional on the physical table, call interface and host protocol.
+The proof reaches the pin. Native comparisons continue through the
+customer's destination and refusal effects on all 113 functions.
+
+[observed] Ordinary K could read the IDs. A frozen K machine query
+could not describe an immutable 64-bit view. We fixed this general
+restriction. A machine author still wrote 625 lines of Lean across
+three files, including tests and comments. The discovery mechanism
+did not supply the representation invariant or the calling convention.
+This is a development run.
+
+[observed] The follow-up to LLP 0062 (working blob `418be0fa`)
+gives a stronger reason to try transferring P's handling of private
+storage. In “Optimizing a working subsystem”, the three original P
+authors had to split validation and private writes. P took 58.56
+seconds median through a hidden change versus 35.89 for Rust and
+about twice Rust's runtime on the two large successes. Tracking
+allocation origins later admitted all three original drafts and
+refused five caller-write variants. That follow-up needs fresh
+authors. In “Resident helper edits” the paired recheck had a
+1.495 ms median to first answers under reuse but a 27.751 ms p95
+through release. “Deriving store implementations” reports that
+a private cache costs 311,300 bytes per thread and that the tuned
+retry still costs 1.174 times tuned Rust. “Compact value pages”
+reports open timing comparisons and retains host obligations for
+I/O and cancellation. These are P's reports. We independently
+rebuilt the retained reader with the changed checker. The executable
+was byte-identical and all checks repeated. This does not test
+the new private-origin algorithm on an unfamiliar program.
+
+[inferred] **Stay at 35% machine control, 40% executable
+verification, 25% transfer for now.** I proposed moving five points
+back toward control after the failure to express a 64-bit view.
+[Astra](../../../../llp/reviews/0049-host278.astra.md),
+[Fable](../../../../llp/reviews/0049-host278.fable.md) and
+[Neon](../../../../llp/reviews/0049-host278.neon.md) independently
+challenged that move. The general restriction is already fixed.
+The independent author and two-convention test above is still open.
+The integration used P's acquisition model and a private host
+including P's store implementation. We have no evidence that P's
+checker can derive the writer relation or certify these calls.
+
+[inferred] **Try one procedure with three hosts.** Freeze a client
+observation covering the requested bytes, all permitted reads and
+writes, retained rights and refusal without publication. Freeze a
+fused procedure including length, offset and payload. Offer that
+same procedure to P, O2 with Lean and Rust with an independent
+checker where supported. Vary only the host first. Require a
+derivation of the writer invariant through acquire, publish, release
+and reuse. Bind the actual incarnation at the call. Include the
+lock, return to the caller and final write. Refuse a plausible
+constant bank, a post-read substitution, a duplicated stale row, a
+reply touching caller storage and early unlock. The native test
+caught all 113 post-read substitutions by byte comparison. Each
+substitution returned success. Byte comparison cannot detect an
+unauthorized read that happens to return the expected bytes.
+
+[inferred] Then interleave IDs and pins and replace first match
+with any match under the live-name invariant. Count proof edits,
+trusted additions, source changes, latency and independent author
+effort. Compare the cost of a register return and one scoped
+lookup per lease with equivalently inlined Rust using a guarded
+slice and with shipping Rust where available. Measure misses,
+sparse tables, contention, memory and paired uncertainty. Keep
+the host that needs the least special machinery to preserve those
+observations. Transfer K's instruction and register controls to
+that host if it wins. Keep Rust in production.
 
 ## Discriminating next trial
 

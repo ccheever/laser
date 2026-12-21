@@ -1,0 +1,22 @@
+machine arm64 locate abi align 16:
+	clobber x0,x8,x9,nzcv
+	bind ids=x0,count=w1,incarnation=x2,owner=x3,needle=x4,reply=x5,i=w8,tag=x9
+	entry:
+		mov i,#0
+		cbz incarnation,done
+		cmp incarnation,owner
+		b.ne done
+		cbz needle,done
+		cbz count,done
+	next:
+		ldr tag,[ids,i,uxtw #3]
+		add i,i,#1
+		cmp tag,needle
+		b.eq done
+		cmp i,count
+		b.lo next
+		mov i,#0
+	done:
+		str x8,[reply]
+		mov w0,#0
+		ret

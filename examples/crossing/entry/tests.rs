@@ -1117,3 +1117,6 @@ mod broadcast_tests;
 
 #[path = "schedule/tests.rs"]
 mod schedule_tests;
+
+#[path = "../common/projection/banks/tests.rs"]
+mod doubleword_tests;
