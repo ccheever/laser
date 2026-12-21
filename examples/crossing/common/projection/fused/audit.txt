@@ -1,0 +1,56 @@
+checked image 4d47ac6a5cb8e44c31080233e012347df706054d50f4a01ab19385b6a07d882d
+locked bridge 0x100004f40 direct call 0x100004fb0 delta 44 34 reader words
+refused changed operand or condition locate[6]
+refused changed operand or condition peek[5]
+refused changed operand or condition locate[11]
+refused changed refusal sentinel
+refused changed pin decrement
+refused changed address addend
+refused changed unsigned slab bound
+refused changed payload base
+refused changed saved return address
+refused changed position width
+refused changed incarnation offset
+refused changed capacity shift
+refused changed width offset
+refused changed stride shift
+refused changed call target
+refused changed sentinel test
+refused changed destination
+refused changed failure status
+'Fused.exactIndex' depends on axioms: [propext, Quot.sound]
+'Fused.fused' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fused.call' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fused.completes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fused.selected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fused.projectTable' depends on axioms: [propext, Quot.sound]
+'Fused.projectViews' depends on axioms: [propext, Quot.sound]
+'Fused.readLocked' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fused.acquiredCopy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fused.rejectWrongPin' depends on axioms: [propext, Quot.sound]
+'Fused.rejectAlias' depends on axioms: [propext, Quot.sound]
+'Fused.refuseOverlap' depends on axioms: [propext, Quot.sound]
+'Fused.Witness.realRefusal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fused.Witness.realCall' depends on axioms: [propext, Classical.choice, Quot.sound]
+Through final store 11.566s
+66 functions 243712 bytes 61918 requests 61588 specialized 660 refused 66 wrong banks detected
+47 functions 200512 bytes 50833 requests 50598 specialized 470 refused 47 wrong banks detected
+checked image 5e57a835391285b90e4bf81e7559a325de10b57b3cf03a854998d8201649dd74
+locked bridge 0x100004f40 direct call 0x100004ff0 delta 108 34 reader words
+'Fused.exactIndex' depends on axioms: [propext, Quot.sound]
+'Fused.fused' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fused.call' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fused.completes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fused.selected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fused.projectTable' depends on axioms: [propext, Quot.sound]
+'Fused.projectViews' depends on axioms: [propext, Quot.sound]
+'Fused.readLocked' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fused.acquiredCopy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fused.rejectWrongPin' depends on axioms: [propext, Quot.sound]
+'Fused.rejectAlias' depends on axioms: [propext, Quot.sound]
+'Fused.refuseOverlap' depends on axioms: [propext, Quot.sound]
+'Fused.Witness.realRefusal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fused.Witness.realCall' depends on axioms: [propext, Classical.choice, Quot.sound]
+Through final store 12.494s
+66 functions 243712 bytes 61918 requests 61588 specialized 660 refused 66 wrong banks detected
+47 functions 200512 bytes 50833 requests 50598 specialized 470 refused 47 wrong banks detected

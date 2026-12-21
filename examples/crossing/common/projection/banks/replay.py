@@ -49,7 +49,7 @@ def entry(laser, name, image=None):
     return row
 
 
-def build(tmp, laser):
+def build(tmp, laser, extra=()):
     abi = tmp/"spec"
     result = json.loads(sp.check_output([laser, "build", HERE/"locate.lsrk", "--release",
         "--lean", "--emit-abi", abi, "--static-lib", abi/"locate.a",
@@ -68,7 +68,7 @@ def build(tmp, laser):
             "--emit=obj", "-Cpanic=abort", HERE/"matched.rs", "-o", "matched.o"], check=True, cwd=tmp)
     sp.run(["clang", "-O3", "-std=c11", "-pthread", "-I", tmp.parent/"pinned/p/retain",
             "-I", tmp.parent, "-I", abi, HERE/"host.c", tmp.parent/"snapshots.c",
-            "machine.s", "matched.o", abi/"locate.a", "-o", "trial"], check=True, cwd=tmp)
+            "machine.s", "matched.o", *extra, abi/"locate.a", "-o", "trial"], check=True, cwd=tmp)
 
 
 def inspect(tmp, laser):
@@ -163,6 +163,7 @@ def verify(root, o2, model):
             print("refused changed operand or condition", site)
         else:
             raise AssertionError("changed input register accepted")
+    return lean
 
 
 if __name__ == "__main__":

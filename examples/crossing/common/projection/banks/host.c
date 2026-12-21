@@ -45,7 +45,7 @@ static bool aligned_read(p_store *s, p_lease h, uint32_t off, uint8_t *dst,
     if (start == s->bytes || s->width > s->bytes-start) return false;
     // Only the assembly procedure reads the aligned octets as a word.
     // The host never dereferences a cast pointer. The view excludes the
-    // uninitialized suffix and any partial last word.
+    // unpublished suffix and any partial last word.
     const void *base = s->slab + start;
     if (!word(base, n/4, off/4, h, h.id, &value)) return false;
     memcpy(dst, &value, 4);
@@ -97,6 +97,14 @@ static void unchanged(const p_store *s, const struct snapshot *snap) {
     assert(!memcmp(s->slab, snap->bytes, s->bytes));
 }
 
+#ifdef FUSED_READER
+#include "../fused/compare.h"
+#else
+static bool fixture_read(p_store *s, p_lease h, uint32_t off, uint8_t *dst, uint32_t len) {
+    return hybrid(s, h, off, dst, len, checked_locate, false);
+}
+#endif
+
 static void compare(p_store *s, p_lease h, uint32_t off, uint32_t len,
                     const uint8_t *expect) {
     assert(len <= 8);
@@ -117,6 +125,9 @@ static void compare(p_store *s, p_lease h, uint32_t off, uint32_t len,
         assert(got == ok && !memcmp(trial, answer, sizeof answer));
         unchanged(s, &snap);
     }
+#ifdef FUSED_READER
+    compare_readers(s, h, off, len, answer, ok, &snap);
+#endif
     free(snap.bytes);
 }
 
@@ -146,12 +157,15 @@ static void fixture(uint64_t owner, uint8_t *data, uint32_t n) {
     assert(hybrid(s, fresh, 0, bad, 4, checked_locate, true));
     assert(memcmp(bad, next, 4));
     ++wrong;
+#ifdef FUSED_READER
+    wrong_grant(s, fresh, next, data);
+#endif
     assert(!p_close(s) && !p_acquire(s).id);
     for (uint32_t i = 0; i < n; i += 4) compare(s, old, i, 4, data+i);
     compare(s, old, n-4, 5, NULL);
     compare(s, old, n, 4, NULL);
     compare(s, old, n, 0, data+n);
-    assert(!hybrid(s, old, 0, NULL, 4, checked_locate, false));
+    assert(!fixture_read(s, old, 0, NULL, 4));
     assert(p_release(s, old));
     compare(s, old, 0, 4, NULL);
     compare(s, fresh, 0, 4, next);
@@ -175,16 +189,19 @@ static void identity(void) {
     assert(a == o2_heldBank(43, s->ids, 2, s->pins, 2, 2, 43, first.id));
     assert(b == o2_heldBank(43, s->ids, 2, s->pins, 2, 2, 43, second.id));
     leave(s);
+    uint8_t identical[4];
+    assert(fixture_read(s, first, 0, identical, 4) && !memcmp(identical, same, 4));
+    assert(fixture_read(s, second, 0, identical, 4) && !memcmp(identical, same, 4));
     assert(p_release(s, first) && p_release(s, second));
     // Inject the state just before exhaustion instead of iterating 2^64 times.
     s->state[1] = UINT64_MAX-1;
     p_lease last = p_acquire(s);
     assert(last.id == UINT64_MAX && !p_acquire(s).id);
     uint8_t bytes[4];
-    assert(hybrid(s, last, 0, bytes, 4, checked_locate, false));
+    assert(fixture_read(s, last, 0, bytes, 4));
     assert(!memcmp(bytes, same, 4));
     assert(p_release(s, last) && !p_acquire(s).id);
-    assert(!hybrid(s, last, 0, bytes, 4, checked_locate, false));
+    assert(!fixture_read(s, last, 0, bytes, 4));
     assert(p_close(s) && p_destroy(s));
 }
 
@@ -198,22 +215,22 @@ static void other_owner(void) {
     p_lease one = p_acquire(a), two = p_acquire(b);
     assert(one.id && one.id == two.id && one.owner != two.owner);
     uint8_t out[4] = {0};
-    assert(hybrid(a, one, 0, out, 4, checked_locate, false) && !memcmp(out, same, 4));
-    assert(hybrid(b, two, 0, out, 4, checked_locate, false) && !memcmp(out, same, 4));
+    assert(fixture_read(a, one, 0, out, 4) && !memcmp(out, same, 4));
+    assert(fixture_read(b, two, 0, out, 4) && !memcmp(out, same, 4));
     const uint8_t guard[4] = {0xa5, 0x5a, 0, 0xff};
     memcpy(out, guard, 4);
-    assert(!hybrid(a, two, 0, out, 4, checked_locate, false) && !memcmp(out, guard, 4));
-    assert(!hybrid(b, one, 0, out, 4, checked_locate, false) && !memcmp(out, guard, 4));
+    assert(!fixture_read(a, two, 0, out, 4) && !memcmp(out, guard, 4));
+    assert(!fixture_read(b, one, 0, out, 4) && !memcmp(out, guard, 4));
     p_lease copy = one;
     assert(p_release(a, copy) && !p_release(a, one));
     for (int k = 0; k < 4; k++) {
         p_lease next = p_acquire(a);
         assert(next.id && next.id != one.id);
-        assert(!hybrid(a, one, 0, out, 4, checked_locate, false) && !memcmp(out, guard, 4));
+        assert(!fixture_read(a, one, 0, out, 4) && !memcmp(out, guard, 4));
         assert(p_release(a, next));
     }
     assert(p_close(a) && p_destroy(a));
-    assert(!hybrid(b, one, 0, out, 4, checked_locate, false) && !memcmp(out, guard, 4));
+    assert(!fixture_read(b, one, 0, out, 4) && !memcmp(out, guard, 4));
     assert(p_release(b, two) && p_close(b) && p_destroy(b));
 }
 
@@ -223,12 +240,12 @@ static void other_owner(void) {
 static bool threaded_read(p_store *s, p_lease h, uint32_t off, uint8_t *dst, uint32_t len) {
     if (len == 2) {
         uint8_t all[4];
-        assert(off <= 2 && hybrid(s, h, 0, all, 4, checked_locate, false));
+        assert(off <= 2 && fixture_read(s, h, 0, all, 4));
         assert(p_copy(s, h, off, dst, len) && !memcmp(dst, all+off, len));
         return true;
     }
     assert(len == 4);
-    return hybrid(s, h, off, dst, len, checked_locate, false);
+    return fixture_read(s, h, off, dst, len);
 }
 
 #define p_copy threaded_read
@@ -255,6 +272,11 @@ static void sparse(void) {
             assert(held(s, names[i], scans[k]) == expected);
     }
     leave(s);
+    for (int i = 0; i < 7; i++) {
+        uint8_t out[] = {9, 9, 9, 9}, untouched[] = {9, 9, 9, 9};
+        bool got = fixture_read(s, names[i], 0, out, 4);
+        assert(got == !(i & 1) && !memcmp(out, got ? first : untouched, 4));
+    }
     for (int i = 0; i < 7; i += 2) assert(p_release(s, names[i]));
     assert(p_close(s) && p_destroy(s));
 }
@@ -273,6 +295,10 @@ static uint32_t forgotten(LaserSliceU64 ids, uint64_t store, uint64_t owner,
 
 int main(void) {
     assert(!thread_cases());
+#ifdef FUSED_READER
+    reader_edges();
+    odd_stride();
+#endif
     sparse();
     identity();
     other_owner();

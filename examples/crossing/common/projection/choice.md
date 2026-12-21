@@ -758,6 +758,68 @@ the host that needs the least special machinery to preserve those
 observations. Transfer K's instruction and register controls to
 that host if it wins. Keep Rust in production.
 
+## What changes when K owns the call through the last store?
+
+[observed] The [new reader](fused/README.md) removes the intermediate
+host choice of bank. The checker follows the caller, the K loop and
+the final store or refusal in the linked image. The frozen compiler
+could express neither this register convention nor the widening
+multiply-add. Both gaps required changes. A later alteration of the
+**input table** still fooled the reader in all 113 native trials.
+The proof requires that this table represent the grant accurately.
+We derived the register assumptions from the physical fields and
+checked a concrete successful call to rule out a vacuous interface.
+We have no derivation that P’s running writer establishes the fields.
+
+[observed] The coordinating LLP 0057.000 advanced from `8b99ee1c` to
+`65d463d6` during this run. LLP 0062 remained at `418be0fa`. The
+coordinator reports 98,952 serialized histories and a controlled
+thread schedule over P’s staged API. The new P handoff model
+(`43d1eced`) keeps the first array private when the second could
+fail. Those results reinforce the need to prove caller-visible
+publication and preserve a distinct name per lease. Four newer
+published O results change the comparison. These are
+reports from the respective repositories.
+
+| Experiment | Relevant result | My reading [inferred] |
+| --- | --- | --- |
+| O Ultra `879b480cb`, `ultra/ibex/wire/observe/reuse/owned/linked/README.md` | Connects sizing, ranks, scratch calls and builder arguments for the Ibex3 worker. Assumes successful allocation. Real storage, allocator bodies, cleanup and host decoding remain open. | Try Ultra’s call composition on the same reader. The writer and reclamation obligations belong in the comparison. |
+| O Astra `52f2ef298`, `examples/o-astra/rattle/QUERY.md` | The process owns a packet and exposes one selected byte. Source and observation imply one another. This allows computing the byte without copying a complete mutable packet. | Keep the distinction between a private observation and updating someone else’s storage. The latter must retain the actual write and its frame. |
+| O2 `37d9a8083`, LLP 0058.002, “Closing under pure equalities” | Proved word identities rewrite compound terms in one mode. The independent Boolean checker sees the rewritten premises. Substitution and congruence are trusted. | Useful for finding word-address equalities. Require a checked derivation before using the new expression to change a permitted address. |
+| O Neon `a87e7b006`, `llp/0057.000-laser-o-neon-audit-and-benchmarks.research.md` | Across 16 layouts the verified path approached matched Rust on four small kernels but took 1.16–3.94 times Rust on LZ4. A log compression comparison for the optimized path changed from 0.84 times matched Rust to 1.04 times idiomatic Rust. | Keep the independent tuned baseline and distinguish the code actually verified from the fastest build. |
+
+[inferred] **Retain the revised 35/40/25 allocation for one more
+cycle.** The register experiment justifies continued investment in
+control. It took 1,074 lines of new Lean including controls and a
+witness to connect 59 instructions to a conditional observation, even
+with the induction and history libraries already available. The
+checker still needed a human to name the writer invariant. Generalizing
+that connection has higher value now than expanding instruction coverage
+one operation at a time. No syntax or ecosystem expansion is implied.
+
+[inferred] **P remains a candidate for the client-facing language.**
+The caller can retain the same question about acquired bytes under
+different table layouts. The compiler cannot infer the answer from a
+bound on the returned index. We found no fundamental incompatibility.
+We did find a requirement for a common interface between discovery,
+ownership and instruction checking. Carry the identity of the store,
+the operations allowed on it, the observation and the evidence for
+each separately. Let P or another host propose the facts. Check them
+against the implementation actually called. If Ultra or O2 can keep
+this observation through a writer and layout replacement with less
+author work or trusted machinery, move the register and linked-code
+controls there. Preserve K as the comparison until that test.
+
+[inferred] Freeze the reader now. First vary the supplier of the
+physical table facts. Require the same receipt after a row is reused,
+after a publication that leaves a reader live and after a failed copy.
+Test an in-bounds wrong pin with both equal and unequal data, early
+unlock, a missing release and a foreign incarnation. Then change the
+layout and calling convention separately. Keep the text of the client
+observation and its proof fixed. Count new physical facts, trusted
+rules, author time, recheck latency and application memory and runtime.
+This comparison remains open. Keep Rust in production.
+
 ## Discriminating next trial
 
 [inferred] Freeze the interface and toolchains before assigning fresh

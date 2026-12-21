@@ -13,16 +13,17 @@ structure Body (w : List I) : Prop where
   limit : CorrectAt w 10 (.addSubShift .W32 .SUBS .xzr (.gpr 8) (.gpr 1) .LSL 0)
   back : CorrectAt w 11 (.bCond .CC (-20))
   clear : CorrectAt w 12 (.moveWide .W32 .MOVZ (.gpr 8) 0 0)
-  tail : ReaderISA.Reply w 13
 
 def size (s : K) := (s.w 1).toNat
 def slot (s : K) (i : Nat) := s.x 0 + uv (8*i)
 def tag (s : K) (i : Nat) := s.mem.read64 (slot s i)
 def matchId (s : K) (i : Nat) := tag s i == s.x 4
 
+def Readable (s : K) := valid s → ∀ i, i < size s → s.mem.canRead (slot s i) 8
+
 structure Access (s : K) : Prop where
   reply : s.mem.canWrite (s.x 5) 8
-  read : valid s → ∀ i, i < size s → s.mem.canRead (slot s i) 8
+  read : Readable s
 
 -- Only x8, x9 and flags may differ at each cut.
 def carry (s : K) (i : Nat) (x : U) (f : PState) :=
@@ -31,9 +32,9 @@ def carry (s : K) (i : Nat) (x : U) (f : PState) :=
 def Done (s : K) (v : Nat) (t : K) :=
   ∃ x f, t = ReaderISA.exitState (carry s v x f)
 
-def loop (w : List I) (s : K) : Loop Nat Nat :=
+def loop (w : List I) (s : K) (post : Nat → K → Prop) : Loop Nat Nat :=
   ⟨w, seek (size s) (matchId s),fun i => size s-i,fun _ => 6,
-   fun i t => i < size s ∧ ∃ x f, t = carry s i x f,fun _ => Done s⟩
+   fun i t => i < size s ∧ ∃ x f, t = carry s i x f,fun _ => post⟩
 
 theorem atIndex (i : Nat) (small : i < 2^32) :
     narrow (uv i) = uv i ∧ (low (uv i)).toNat = i := by
@@ -56,7 +57,7 @@ theorem increment (i : Nat) (small : i+1 < 2^32) :
 
 variable {w : List I} {s : K}
 
-theorem fetch (g : Body w) (acc : Access s) (ok : valid s)
+theorem fetch (g : Body w) (acc : Readable s) (ok : valid s)
     (i : Nat) (inside : i < size s) (x : U) (f : PState) :
     Leg w 6 (carry s i x f) (some 8) (carry s (i+1) (tag s i) f) := by
   have small : i+1 < 2^32 := Nat.lt_of_le_of_lt inside (s.w 1).isLt
@@ -69,7 +70,7 @@ theorem fetch (g : Body w) (acc : Access s) (ok : valid s)
     change (if !s.mem.canRead addr 8 then _
       else (a.set 9 (s.mem.read64 addr)).place q (pc+4)) = _
     have eq : addr = slot s i := by unfold addr slot; rw [indexShift i (by omega)]
-    rw [eq,acc.read ok i inside]
+    rw [eq,acc ok i inside]
     rfl
   have plus : Leg w 7 b (some 8) (b.set 8 (uv (i+1))) := by
     apply along g.inc
@@ -137,17 +138,24 @@ theorem cleared (g : Body w) (i : Nat) (x : U) (f : PState) :
   rw [←eq]
   exact along g.clear (fun _ _ => rfl)
 
-theorem checks (g : Body w) (acc : Access s) (ok : valid s) : (loop w s).Checks := by
+-- @ref LLP 0049.017.014#register-returns — expose the live cursor
+-- to any checked continuation. The loop itself needs no output cell.
+def Continues (w : List I) (s : K) (post : Nat → K → Prop) :=
+  ∀ v, v ≤ size s → ∀ x f, ∃ t, Leg w 13 (carry s v x f) none t ∧ post v t
+
+theorem checks (g : Body w) (acc : Readable s) (ok : valid s)
+    (post : Nat → K → Prop) (tail : Continues w s post) : (loop w s post).Checks := by
   intro i t h
   obtain ⟨inside,x,f,rfl⟩ := h
   have small : i+1 < 2^32 := Nat.lt_of_le_of_lt inside (s.w 1).isLt
   have load := fetch g acc ok i inside x f
   obtain ⟨h,firstBranch⟩ := compareTag (s:=s) g i f
-  change (loop w s).atStep i _ (seek (size s) (matchId s) i)
+  change (loop w s post).atStep i _ (seek (size s) (matchId s) i)
   rw [seek]
   by_cases hit : matchId s i
   · rw [ite_eq_left hit] at firstBranch ⊢
-    exact ⟨_,load.next (firstBranch.next (ReaderISA.reply g.tail _ acc.reply)),tag s i,h,rfl⟩
+    obtain ⟨t,exit,claim⟩ := tail (i+1) inside (tag s i) h
+    exact ⟨t,load.next (firstBranch.next exit),claim⟩
   rw [ite_eq_right hit] at firstBranch ⊢
   have before := load.next firstBranch
   obtain ⟨l,lastBranch⟩ := compareCount (s:=s) g (i+1) small (tag s i) h
@@ -157,8 +165,8 @@ theorem checks (g : Body w) (acc : Access s) (ok : valid s) : (loop w s).Checks 
       before.next lastBranch,Stable.refl _,more,tag s i,l,rfl⟩
   rw [ite_eq_right more] at lastBranch ⊢
   have no := cleared (s:=s) g (i+1) (tag s i) l
-  exact ⟨_,before.next (lastBranch.next (no.next (ReaderISA.reply g.tail _ acc.reply))),
-    tag s i,l,rfl⟩
+  obtain ⟨t,exit,claim⟩ := tail 0 (Nat.zero_le _) (tag s i) l
+  exact ⟨t,before.next (lastBranch.next (no.next exit)),claim⟩
 
 def Result (s : K) (v : Nat) :=
   if valid s then First (size s) (matchId s) 0 v else v = 0
@@ -166,8 +174,9 @@ def Result (s : K) (v : Nat) :=
 def Scans (w : List I) :=
   ∀ s, Access s → ∃ v t, Leg w 0 s none t ∧ Done s v t ∧ Result s v
 
-theorem scans (a : Entry w) (g : Body w) : Scans w := by
-  intro s acc
+theorem scanInto (a : Entry w) (g : Body w) (acc : Readable s)
+    (post : Nat → K → Prop) (tail : Continues w s post) :
+    ∃ v t, Leg w 0 s none t ∧ post v t ∧ Result s v := by
   obtain ⟨f,start⟩ := entry a s
   have eq : {s.set 8 0 with flags := f} = carry s 0 (s.x 9) f := by
     simp only [carry,K.x,K.set,RegFile.write,RegFile.read,K.mk.injEq,RegFile.mk.injEq,and_true]
@@ -181,12 +190,18 @@ theorem scans (a : Entry w) (g : Body w) : Scans w := by
     have pos : 0 < size s := by
       have nz := ok.2.2.2
       exact Nat.pos_of_ne_zero (fun h => nz (BitVec.eq_of_toNat_eq h))
-    obtain ⟨t,tail,post⟩ := (loop w s).run (checks g acc ok) 0 _ ⟨pos,s.x 9,f,rfl⟩
+    obtain ⟨t,rest,claim⟩ := (loop w s post).run (checks g acc ok post tail) 0 _ ⟨pos,s.x 9,f,rfl⟩
       0 (size s) (Nat.le_refl _)
-    exact ⟨_,t,start.next tail,post,by rw [Result,ite_eq_left ok]; exact first _ _ _ pos (by omega) _⟩
+    exact ⟨_,t,start.next rest,claim,by rw [Result,ite_eq_left ok]; exact first _ _ _ pos (by omega) _⟩
   rw [ite_eq_right ok] at start
-  exact ⟨0,_,start.next (ReaderISA.reply g.tail _ acc.reply),⟨s.x 9,f,rfl⟩,
-    by rw [Result,ite_eq_right ok]⟩
+  obtain ⟨t,exit,claim⟩ := tail 0 (Nat.zero_le _) (s.x 9) f
+  exact ⟨0,t,start.next exit,claim,by rw [Result,ite_eq_right ok]⟩
+
+theorem scans (a : Entry w) (g : Body w) (tail : ReaderISA.Reply w 13) : Scans w := by
+  intro s acc
+  apply scanInto a g acc.read (Done s)
+  intro v _ x f
+  exact ⟨_,ReaderISA.reply tail _ acc.reply,x,f,rfl⟩
 
 #print axioms scans
 end FindRow

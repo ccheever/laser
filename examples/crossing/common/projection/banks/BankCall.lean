@@ -15,7 +15,7 @@ local macro "word" : tactic =>
 theorem located : Scans locate := by
   apply scans
   · constructor <;> word
-  constructor <;> first | word | constructor <;> word
+  all_goals constructor <;> word
 
 theorem indexed : ReaderISA.Executes peek false := by
   open ReaderISA in
@@ -64,11 +64,13 @@ theorem Frame.thenKeep {p : U} {m t u : O2.ISA.Mem} (first : Frame s p m t)
 
 -- Representation invariant owed by the store implementation. An
 -- occupied row has the right pin. Each live id has a physical row.
-structure Table (a : Store n) (s : K) (p : U) : Prop where
+structure Rows (a : Store n) (s : K) (p : U) : Prop where
   sound : ∀ i, i < size s → tag s i ≠ 0 →
     ∃ b, a.lease (tag s i).toNat = some b ∧ (s.mem.read32 (pin p i)).toNat = b.val+1
   complete : ∀ id b, a.lease id = some b →
     ∃ i, i < size s ∧ (tag s i).toNat = id
+
+structure Table (a : Store n) (s : K) (p : U) : Prop extends Rows a s p where
   scratch : Separate s p (s.x 5)
   readable : ∀ i, i < size s → s.mem.canRead (pin p i) 4
 
@@ -76,7 +78,7 @@ def ValidName (s : K) := s.x 2 ≠ 0 ∧ s.x 2 = s.x 3 ∧ s.x 4 ≠ 0
 
 variable {p : U} {v : Nat} {t : K}
 
-theorem present (table : Table owner s p) (name : ValidName s)
+theorem present (table : Rows owner s p) (name : ValidName s)
     (lease : owner.lease (s.x 4).toNat = some b) (result : Result s v) :
     ∃ i, i < size s ∧ v = i+1 ∧ tag s i = s.x 4 ∧
       (s.mem.read32 (pin p i)).toNat = b.val+1 := by
@@ -96,7 +98,7 @@ theorem present (table : Table owner s p) (name : ValidName s)
   have eq := Option.some.inj auth
   exact ⟨i,hi,code,same,eq.symm ▸ value⟩
 
-theorem absent (table : Table owner s p)
+theorem absent (table : Rows owner s p)
     (dead : ¬ValidName s ∨ owner.lease (s.x 4).toNat = none)
     (result : Result s v) : v = 0 := by
   unfold Result at result
@@ -148,7 +150,7 @@ theorem project (table : Table owner s p) (acc : Access s) (name : ValidName s)
     (0 < (t.mem.read64 (s.x 5)).toNat ∧ (t.mem.read64 (s.x 5)).toNat ≤ size s) ∧
     ∀ a, Call s t p a → ReaderISA.Allowed a ∧ ReaderISA.pass a ∧
       (ReaderISA.value a).toNat = b.val+1 := by
-  obtain ⟨i,hi,rfl,same,value⟩ := present table name lease result
+  obtain ⟨i,hi,rfl,same,value⟩ := present table.toRows name lease result
   have small : i+1 < 2^32 := Nat.lt_of_le_of_lt hi (s.w 1).isLt
   have code := answer done small
   refine ⟨by rw [code]; exact ⟨Nat.succ_pos i,hi⟩,?_⟩
@@ -195,7 +197,7 @@ theorem prepare (table : Table owner s p) (name : ValidName s)
     (host : K) (memory : Frame s p t.mem host.mem)
     (scratch : U) (away : Separate s p scratch) (wr : host.mem.canWrite scratch 8) :
     ∃ a, Call s t p a ∧ a.sp = host.sp ∧ a.x 30 = host.x 30 ∧ a.mem = host.mem := by
-  obtain ⟨i,hi,rfl,_,_⟩ := present table name lease result
+  obtain ⟨i,hi,rfl,_,_⟩ := present table.toRows name lease result
   have small : i+1 < 2^32 := Nat.lt_of_le_of_lt hi (s.w 1).isLt
   have code := answer done small
   let row := (t.mem.read64 (s.x 5)).toNat - 1
@@ -245,7 +247,7 @@ theorem refuse (table : Table owner s p) (acc : Access s)
     ∃ t, Ran locatePC s t ∧ t.x 0 = 0 ∧ t.mem = s.mem.write64 (s.x 5) 0 := by
   obtain ⟨v,t,leg,done,res⟩ := located _ acc
   obtain ⟨mem,status,_,link⟩ := write done
-  rw [absent table invalid res] at mem
+  rw [absent table.toRows invalid res] at mem
   refine ⟨t,?_,status,mem⟩
   intro q prog
   rw [←link]
@@ -297,7 +299,7 @@ theorem refuseOverlap (i : Nat) (hi : i < size s) (scratch : U)
 
 -- The same active id cannot select two different banks even if
 -- their byte strings happen to agree.
-theorem uniquePin (table : Table owner s p) (i j : Nat) (hi : i < size s) (hj : j < size s)
+theorem uniquePin (table : Rows owner s p) (i j : Nat) (hi : i < size s) (hj : j < size s)
     (live : tag s i ≠ 0) (same : tag s i = tag s j) :
     s.mem.read32 (pin p i) = s.mem.read32 (pin p j) := by
   obtain ⟨x,l,vx⟩ := table.sound i hi live
