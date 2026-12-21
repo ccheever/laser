@@ -64,11 +64,32 @@ impl<T> Pin<'_, T> {
 // Keep the producer's original payload through publication and both reads.
 fn publish<'a, const O: bool>(slot: &Slot<'a, Key<'a, true>, true>, key: &'a Key<'a, true>) -> *const u64 {
     let mut address = std::ptr::null();
-    let ack = slot.issue(key, key.frame().budget()).unwrap()
+    let ticket = slot.issue(key, key.frame().budget()).unwrap();
+    let ack = ticket
         .prepare(|k, out| {
             address = out.as_ptr();
             k.write::<O, false, false>(out)
         }).unwrap().publish().unwrap();
+    #[cfg(handoff)]
+    let ack = {
+        // Lose the first reply. Observe the retained owner independently,
+        // then retry the same ticket, count and payload in fresh storage.
+        drop(ack);
+        let held = slot.acquire().unwrap();
+        let current = held.get();
+        assert_eq!(address, current.words().as_ptr());
+        assert_eq!(current.words(), key.expected);
+        let generation = current.generation;
+        let id = current.ticket;
+        let retry = ticket.prepare(|_, out| {
+            assert_ne!(out.as_ptr(), address);
+            out.copy_from_slice(current.words());
+            Status { exit: 0, passes: current.passes }
+        }).unwrap().publish().unwrap();
+        assert!(held.same(&retry) && retry.same(&slot.acquire().unwrap()));
+        assert_eq!((retry.get().ticket, retry.get().generation), (id, generation));
+        retry
+    };
     assert!(std::ptr::eq(ack.get().key, key));
     assert_eq!(address, ack.get().words().as_ptr());
     assert_eq!(ack.get().words(), key.expected);
@@ -98,7 +119,8 @@ fn exercise<const O: bool>(issuer: &mut Issuer, keys: &[Key<'_, true>]) {
         let n = key.expected.len();
         assert!(n > 0 && n % 2 == 0);
         assert_eq!(other.handle.get().words().as_ptr(), original);
-        read_range(&other, key.expected, 0..n);
+        let end = if cfg!(handoff) { 2*n } else { n };
+        read_range(&other, key.expected, 0..end);
         let next = &keys[(index + 1) % keys.len()];
         let replacement = std::thread::scope(|scope| {
             let worker = scope.spawn(|| publish::<O>(&root, next) as usize);
@@ -118,10 +140,56 @@ fn exercise<const O: bool>(issuer: &mut Issuer, keys: &[Key<'_, true>]) {
             assert_eq!(other.read(other.number, u32::MAX, read), REFUSED);
         }
         assert_eq!(other.handle.get().words().as_ptr(), original);
-        read_range(&other, key.expected, n..2*n);
+        let start = if cfg!(handoff) { 0 } else { n };
+        read_range(&other, key.expected, start..2*n);
         bytes += 8*n;
     }
+    #[cfg(handoff)]
+    println!("Lost acknowledgement, identical retry and complete reread after close passed");
     println!("Ultra producer {O}, {} pairs, {bytes} distinct result bytes", keys.len());
+}
+
+// Independently exercise the gate with a known-good answer. Vary
+// one part of the offer at a time, then replay after a newer commit.
+#[cfg(handoff)]
+fn conflicts(key: &Key<'_, true>) {
+    use slot::Failure;
+    let root = Slot::<_, true>::new();
+    let budget = key.frame().budget();
+    assert!(budget >= 2);
+    let original = root.issue(key, budget).unwrap();
+    let stage = |passes, change| {
+        original.prepare(|_, dst| {
+            dst.copy_from_slice(key.expected);
+            if change {
+                dst[0] ^= 1;
+            }
+            Status { exit: 0, passes }
+        }).unwrap()
+    };
+    let first = stage(1, false).publish().unwrap();
+    let unchanged = |held: &slot::Handle<'_, Key<'_, true>>, generation| {
+        let now = root.acquire().unwrap();
+        assert!(held.same(&now));
+        assert_eq!(now.get().words().as_ptr(), held.get().words().as_ptr());
+        assert_eq!(now.get().words(), key.expected);
+        assert_eq!(now.get().passes, 1);
+        assert_eq!(now.get().generation, generation);
+    };
+    for (passes, change) in [(2, false), (1, true)] {
+        assert!(matches!(stage(passes, change).publish(), Err(Failure::Refused)));
+        unchanged(&first, 1);
+    }
+    let next = root.issue(key, budget).unwrap().prepare(|_, dst| {
+        dst.copy_from_slice(key.expected);
+        Status { exit: 0, passes: 1 }
+    }).unwrap().publish().unwrap();
+    assert_ne!(next.get().words().as_ptr(), first.get().words().as_ptr());
+    assert!(!first.same(&next));
+    for (passes, change) in [(1, false), (2, false), (1, true)] {
+        assert!(matches!(stage(passes, change).publish(), Err(Failure::Refused)));
+        unchanged(&next, 2);
+    }
 }
 
 fn main() {
@@ -159,6 +227,13 @@ fn main() {
         let sample = Sample::load(Path::new(&arg), app, true);
         assert!(!sample.request.0.is_empty());
         let keys = sample.keys::<true>();
+        #[cfg(handoff)]
+        {
+            for key in &keys {
+                conflicts(key);
+            }
+            println!("Divergent count, changed payload and stale retries refused on {} functions", keys.len());
+        }
         exercise::<true>(&mut issuer, &keys);
         exercise::<false>(&mut issuer, &keys);
         #[cfg(split)]

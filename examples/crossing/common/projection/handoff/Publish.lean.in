@@ -1,0 +1,33 @@
+-- @ref LLP 0049.017.014#chunk-contracts
+import Native
+import Decision
+
+namespace Arm.Native
+open OwnerGate LaserP.Settlement
+
+-- One publication site in the K host. Its first branch tests commit.
+def branch (code : Nat) : Nat :=
+  if code = 1 then 0x692c else if code ≠ 2 then 0x6958 else 0x6900
+
+def Routes (reg : Leaf.Regs) (code : Nat) : Prop :=
+  ∀ (s : S), (∀ i, i < 4 → u32 (s.r i) = arg reg i) →
+  ∃ t, Reaches program 0x68ec s (branch code) t ∧ u32 (t.r 0) = code ∧ t.m = s.m
+
+private def result (s : S) := u32 ((b_3e114 s).2.r 0)
+
+private theorem paths (s : S) :
+    ∃ t, Reaches program 0x68ec s (branch (result s)) t ∧
+      u32 (t.r 0) = result s ∧ t.m = s.m := by
+  let t := (b_3e114 (b_68ec s).2).2
+  have h : Reaches program 0x68ec s 0x68f0 t :=
+    (step_68ec s).trans (step_3e114 _)
+  have k : Reaches program 0x68f0 t (if result s = 1 then 0x692c else 0x68f8) t :=
+    step_68f0 t
+  refine ⟨t,?_,rfl,rfl⟩
+  by_cases e : result s = 1
+  · rw [branch,ite_eq_left e]
+    rw [ite_eq_left e] at k
+    exact h.trans k
+  rw [branch,ite_eq_right e]
+  rw [ite_eq_right e] at k
+  exact (h.trans k).trans (step_68f8 t)

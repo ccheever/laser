@@ -1,7 +1,7 @@
 # Could P carry K’s machine procedures?
 
 December 20, 2026. Draft update to [LLP 0049.017.014](../../../../llp/0049.017.014-machine-control-across-languages.research.md#decision-to-test).
-[Initial replay](README.md) · [SIMD follow-up](mixed.md) · [Earlier O survey](../directions.md) · [Independent CPU model](installed/README.md) · [Linked loops](induction/README.md) · [Direct reader](inplace/README.md)
+[Initial replay](README.md) · [SIMD follow-up](mixed.md) · [Earlier O survey](../directions.md) · [Independent CPU model](installed/README.md) · [Linked loops](induction/README.md) · [Direct reader](inplace/README.md) · [Producer to reader](handoff/README.md)
 
 [confirmed] Charlie Cheever asked on December 20 to evaluate a shift
 toward 45% machine control, 30% executable verification and 25% transfer.
@@ -569,6 +569,115 @@ small library against decoded instructions. Drop K-specific integration
 work if an O or P client reuses the same grants and procedures more
 cheaply at equal coverage. Avoid a second producer proof or a new
 instruction pattern just to improve a single timing.
+
+## Does a first owner survive the real producer's return?
+
+[observed] [The next build](handoff/README.md) rechecked Ultra
+`8b24fe5db` at the actual locations in the executable with K readers.
+Adding a dropped acknowledgement and an identical retry moved both
+caller sites and all three producer regions. We regenerated the
+proofs at each layout. The worker supplies a pass count and both
+byte ranges for one function in an accepted module. Under the host
+conditions a surviving reader can read, refuse a released name and
+read again. Both producers passed the full native reread after
+replacement and close on all 113 functions.
+
+[observed] This closes the rebinding question above. The instruction
+proof reaches a Rust move and a settlement branch. The K proof
+follows two tail transfers. What connects those regions is a
+conditional preservation proof and an executable test. We do not
+derive the pointer grant, predicates and continuation from the
+intervening machine instructions. The source checks and the byte
+view still assume different machine models. We did not run P's
+discovery on these obligations.
+
+[observed] I rechecked the working reports for LLP 0057.000
+(`e1911b9c`) and LLP 0062 (`ab448f3d`). These are Git blob IDs.
+P's “What survives a moved helper?” reports that moving a classifier
+required new target checks. The local machine proofs survived.
+Using `x9` or 16 bytes of stack invalidated both caller checks while
+preserving all three source definitions. All 45 triples agreed with
+fresh files and first answers. The local checks trust instruction
+templates. A leaf check alone missed bad caller arithmetic. In
+“Blind authoring repeat” P and Rust had similar completion times in
+two groups of three pairs. Optimized P took 1.44–1.45 times Rust's
+median native time on three long inputs. That small trial gives
+no reason to prefer P for productivity or speed today.
+
+[observed] The revised LLP 0057.000 (`8b99ee1c`, “Provisional
+architecture for Laser” and “What connects a lease to its bytes?”)
+asks for a caller contract that distinguishes permission, observed
+results, future rights and cost. P's bank restriction caught one
+wrong reader. A constant bank still passed checking and returned
+the wrong result. Our proof constrains a host-supplied map. A
+host choosing the wrong bank can still violate its premise. A
+successful retry in this test also says nothing about recovery
+after a process restart.
+
+[observed] Two new O results are useful alternatives. O2
+`4e554be5a`, LLP 0058.001 “More than one impossible exit”, reports
+checks for 13 linked routines across three images. It rechecks
+one 19-word routine under a second symbol with the same evidence.
+The O2 step model there lacks an independent ISA theorem. O Astra
+`75b67e48a`, `examples/o-astra/rattle/WORDS.md`, checks an entire
+static Linux image and modeled process through exit. The path
+requires a pure one-to-four-slot entry and excludes loops, buffers
+and spills. These are reports from the other experiments. I did
+not rerun them or use unpublished implementations.
+
+[observed] P's published reader interface gives a concrete obstacle.
+`laser-p/p/retain/retain.h` (`70324a0a`) and its README (`ceae50af`)
+require a store incarnation and acquisition ID. A failed copy leaves
+the destination untouched. Empty publications and a zero-byte copy
+at the end are valid. [K's relay](inplace/InPlaceRelay.lean) takes
+the already selected regions and a live name. Its stale path stores
+a distinguished 64-bit value. The [linked exit](inplace/SplitTail.lean)
+sets the procedure status to zero even in that case.
+
+[inferred] A direct substitution would change an observable write.
+Start with a four-byte request at an aligned offset and pass K a
+private reply cell. Require a valid store incarnation and acquisition
+under the same borrow as bank selection. On refusal leave the
+caller's destination unchanged. On success copy only the low four
+bytes. Seed the destination with a different value, release a copied
+lease and repeat the request against a fresh owner reusing the numeric
+ID. Test explicit zero-length and unaligned handling separately.
+Keep the borrowing code inside the store. P's public wrapper currently
+exports no pointer to a bank. A system that proves this projection
+without a special case in the compiler would have an advantage here.
+
+[inferred] Prefer O2's reusable binding evidence over extending
+K's location script. Try Astra's complete-image check on a small
+caller where the model fits. For the stateful case, first prove
+selection from a live P acquisition to the address passed to K.
+Replace a bank with equal bytes under another owner. Test reading
+the old allocation, recovering an old answer and repeating an
+effect independently. A refcount is useful for release. Only a
+live acquisition authorizes this reader. A durable receipt is a
+separate promise.
+
+[inferred] **Keep P as a candidate for specifying the client.
+Keep the machine proof portable.** Splitting source proof, procedure
+contract and current branch binding looks useful across all three
+systems. Try P's discovery on preserved ranges and live register
+demands. Give it a moved helper, a changed scratch register and a
+new storage owner with equal bytes. Require the checker to reject a
+scratch write to a live register and a new allocation presented
+under the old acquisition. Compare hand-written obligations and an
+O implementation on the same edits. Keep the simpler host if P adds more proof and
+rebuild work without removing an assumption. A real limitation would
+be an inability to express temporal ownership and failure effects
+without putting each algorithm in the checker. This trial has shown
+an integration cost. It has yet to establish that limitation.
+
+[inferred] Continue **35% machine control, 40% executable
+verification and 25% transfer** for this phase. The next useful
+control feature is a programmable calling boundary whose memory,
+scratch registers and continuation are visible to an independent
+checker. Spend the extra verification time on the actual construction
+of the gate arguments and the grant. Retire the bespoke location
+rewrite once a common checker accepts symbolic sites. Keep K frozen
+for the reference comparisons and Rust in production.
 
 ## Discriminating next trial
 

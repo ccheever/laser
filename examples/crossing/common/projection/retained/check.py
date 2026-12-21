@@ -85,10 +85,10 @@ def object_words(archive, expected=None):
     return words
 
 
-def link(tmp, laser, bundle, owned, ou, checker, adapter):
+def link(tmp, laser, bundle, owned, ou, checker, adapter, worker=None):
     sys.path.insert(0, str(owned))
     import build
-    import proof
+    import transport  # Register Ultra’s exercise dependencies before binding the new image.
     from exercise import pinned
     pinned(bundle)
     stage(tmp, laser, adapter)
@@ -113,8 +113,11 @@ def link(tmp, laser, bundle, owned, ou, checker, adapter):
     exe = tmp/"read"
     sp.run(["rustc", build.TOOLCHAIN, "--edition=2021", "-Ctarget-cpu=native", "-O",
             "-Ccodegen-units=1", "-Clto=fat", "-Dwarnings", *(["--cfg", "split"] if adapter else []),
-            owned/"k_driver.rs", "-o", exe,
+            *(["--cfg", "handoff"] if worker else []), owned/"k_driver.rs", "-o", exe,
             *("-Clink-arg="+name for name in objects)], check=True, cwd=tmp)
+    if worker:
+        worker.bind(owned/"linked", exe)
+    import proof
     from machine.check import text_section
     raw, start, offset, text = text_section(exe)
     nm = sp.check_output(["nm", "-n", exe], text=True).splitlines()
@@ -204,14 +207,15 @@ def certify(tmp, images):
     return lean
 
 
-def run(tmp, laser, p, ultra, bundle, *, independent=None, adapter=None):
+def run(tmp, laser, p, ultra, bundle, *, independent=None, adapter=None, worker=None):
     assert sha256(laser.read_bytes()).hexdigest() == LASER
     checker = Path(os.environ["LASER_LEAN_CHECK"])
     assert sha256(checker.read_bytes()).hexdigest() == CHECKER
     os.environ["LASER_CACHE_DIR"] = str(tmp/"cache")
     os.environ.pop("LEAN_PATH", None)
+    revision = worker.ULTRA if worker else ULTRA
     with (tmp/"archive.tar").open("wb") as f:
-        sp.run(["git", "archive", ULTRA, "ultra", "examples/rattle", "examples/ibex3/bytecode",
+        sp.run(["git", "archive", revision, "ultra", "examples/rattle", "examples/ibex3/bytecode",
                 "examples/direct"], cwd=ultra, stdout=f, check=True)
     sp.run(["tar", "-xf", "archive.tar"], cwd=tmp, check=True)
     root = tmp/"ultra"
@@ -224,12 +228,15 @@ def run(tmp, laser, p, ultra, bundle, *, independent=None, adapter=None):
     owned = src/"reuse/owned"
     out = tmp/"bin"
     out.mkdir()
-    exe, image, readers, proof = link(out, laser, bundle, owned, ou, client/"delta", adapter)
+    exe, image, readers, proof = link(out, laser, bundle, owned, ou, client/"delta", adapter, worker)
     lib = tmp/"lean"
     lib.mkdir()
     start = time.perf_counter()
-    proof.base(lib, ou, p)
-    proof.check(lib, ou, exe)
+    reference = proof.base(lib, ou, p)
+    if worker:
+        proof.check(lib, ou, exe, reference, 0)
+    else:
+        proof.check(lib, ou, exe)
     bound = time.perf_counter()
     lean = certify(lib, readers)
     print(f"Ultra {bound-start:.3f}s, K integration {time.perf_counter()-bound:.3f}s")
