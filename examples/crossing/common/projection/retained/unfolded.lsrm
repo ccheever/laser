@@ -1,0 +1,19 @@
+machine arm64 peek abi align 16:
+	clobber x0,x8,x9,nzcv
+	bind base=x0,live=x2,wanted=x3,index=w4
+	entry:
+		cbz live,miss
+		cmp live,wanted
+		b.ne miss
+		cmp index,w1
+		b.hs miss
+		add x9,base,index,uxtw #2
+		ldr w8,[x9]
+		str x8,[x5]
+		mov w0,#0
+		ret
+	miss:
+		movz x8,#1,lsl #32
+		str x8,[x5]
+		mov w0,#0
+		ret

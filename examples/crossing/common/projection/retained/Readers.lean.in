@@ -1,0 +1,147 @@
+-- @ref LLP 0049.017.014#chunk-contracts
+import Across
+
+namespace IndexRead
+open Route Octets
+set_option maxRecDepth 16000
+set_option maxHeartbeats 2200000
+
+def indexed : IndexRead.Code := ⟨$ibase,$iwords,false,fun _ => 10⟩
+def unfolded : IndexRead.Code := ⟨$ubase,$uwords,true,fun _ => 10⟩
+
+theorem direct : Blocks indexed := by constructor <;> intros <;> rfl
+
+-- The address now lives across an instruction boundary. Relate this
+-- cut independently of the client, allocator and control-flow prefix.
+theorem added (s v) : atPC unfolded 5 5 s v =
+    atPC unfolded 6 4 (s.set 9 (address s)) v := by rfl
+theorem loaded (s v) : atPC unfolded 6 4 s v =
+    finish s ⟨v.mem,.read (s.r 9+0).toNat :: v.cells⟩ (readAt v.mem (s.r 9+0).toNat) := by rfl
+theorem expanded : Blocks unfolded := by
+  refine ⟨by intros; rfl,?_,by intros; rfl⟩
+  intro s v; rw [added,loaded]; rfl
+
+theorem heldDirect : AccessAt.Through indexed := AccessAt.through (summary (run direct))
+theorem heldExpanded : AccessAt.Through unfolded := AccessAt.through (summary (run expanded))
+
+-- Portable K was lowered independently through C. Its linked body
+-- preloads the refusal and shares one return sequence on all edges.
+def portable : IndexRead.Code := ⟨$pbase,$pwords,false,fun _ => 10⟩
+
+theorem preload (s : State) (v : View) : fetched false (s.set 8 missed) v = fetched false s v := by
+  have eq : address (s.set 8 missed) = address s := rfl
+  have same (w : Word) : (s.set 8 missed).set 8 w = s.set 8 w := by
+    simp only [State.set]
+    congr 1
+    funext i
+    by_cases h : i = 8 <;> simp [h]
+  simp only [fetched,Bool.false_eq_true,ite_false,eq,finish,same]
+  rfl
+
+theorem compiled : Runs portable := by
+  intro s v
+  have raw : executeAt portable s v =
+    if ((s.r 2 == 0) != false) then finish s v missed
+    else if s.r 2 = s.r 3 then
+      if low (s.r 4) < low (s.r 1) then fetched false ((compareIndex s).set 8 missed) v
+      else finish (compareIndex s) v missed
+    else finish (compareId s) v missed := by rfl
+  rw [raw,preload]
+  rfl
+
+theorem heldPortable : AccessAt.Through portable := AccessAt.through (summary compiled)
+#print axioms heldPortable
+
+-- Equal data at adjacent addresses. The edited image must actually
+-- succeed, leave the same result and reveal the changed read.
+def sample (live wanted atWord : Nat) : State :=
+  {r := fun i => BitVec.ofNat 64 (match i with
+    | 0 => 4096 | 1 => 2^47 + 8 | 2 => live | 3 => wanted | 4 => 2^38 + atWord
+    | 5 => 8192 | 30 => 88 | _ => 91)}
+
+def exercise (a : IndexRead.Code) (live wanted atWord : Nat) (expected : Option Nat)
+    (x19 : Word := 91) (status : Word := 0) (reply : Option Word := none)
+    (target : Word := 88) : Bool := Id.run do
+  let s := sample live wanted atWord
+  let some (t,pc,w) := executeAt a s ⟨fun _ => 255,[]⟩ | return false
+  let reads := expected.toList.map Cell.read
+  let value := if expected.isSome then (4294967295 : Word) else missed
+  return t.r 19 == x19 && t.r 0 == status && pc == target &&
+    get8 w.mem 8192 == reply.getD value &&
+    w.cells == (.write8 8192 :: reads) && (a.scratch || t.r 9 == 91)
+
+def controls (a : IndexRead.Code) :=
+  exercise a 9 9 7 (some 4124) && exercise a 0 0 7 none && exercise a 9 9 8 none &&
+  exercise a 9 9 (2^32-1) none && exercise a (2^32+9) 9 1 none && exercise a 9 9 1 (some 4100)
+
+#guard controls portable
+#guard controls indexed
+#guard controls unfolded
+#guard exercise ⟨$ibase,$short,false,fun _ => 10⟩ (2^32+9) 9 1 (some 4100)
+#guard exercise ⟨$ubase,$shifted,true,fun _ => 10⟩ 9 9 1 (some 4104)
+#guard exercise ⟨$ibase,$late,false,fun _ => 10⟩ 9 9 8 (some 4128)
+#guard exercise ⟨$ibase,$zero,false,fun _ => 10⟩ 0 0 1 (some 4100)
+#guard exercise ⟨$ubase,$saved,true,fun _ => 10⟩ 9 9 1 (some 4100) 4100
+
+#guard exercise ⟨$ibase,$wrong,false,fun _ => 10⟩ 9 9 1 (some 4100) 91 0 (some 9)
+#guard exercise ⟨$ibase,$sentinel,false,fun _ => 10⟩ 0 0 1 none 91 0 (some 0)
+#guard exercise ⟨$ibase,$exitcode,false,fun _ => 10⟩ 9 9 1 (some 4100) 91 1
+#guard exercise ⟨$ibase,$lr,false,fun _ => 10⟩ 9 9 1 (some 4100) 91 0 none 91
+
+-- Prove that each changed implementation violates the caller's
+-- contract. Merely failing to replay the old proof would be weaker.
+def traceOK (a : IndexRead.Code) (s : State) : Bool :=
+  match executeAt a s ⟨fun _ => 255,[]⟩ with
+  | none => false
+  | some (t,pc,w) =>
+    let m : Mem := fun _ => 255
+    let answer := if hit s then readAt m (address s).toNat else missed
+    t.r 19 == s.r 19 && t.r 0 == 0 && pc == s.r 30 &&
+      get8 w.mem (s.r 5) == get8 (put8 m (s.r 5) answer) (s.r 5) &&
+      w.cells == (.write8 (s.r 5).toNat ::
+        (if hit s then [.read (address s).toNat] else []))
+
+theorem accepted {a} (h : Implements a) (s) : traceOK a s = true := by
+  have law := h s ⟨fun _ => 255,[]⟩
+  unfold traceOK
+  split at law <;> rename_i edge <;> obtain ⟨t,e,status,keep⟩ := law <;>
+    rw [e] <;> simp [keep 19 (by decide) (by decide) (Or.inl (by decide)),status,edge,write,before]
+
+theorem refused (a : IndexRead.Code) (s : State) (bad : traceOK a s = false) :
+    ¬Implements a := fun law => Bool.noConfusion ((accepted law s).symm.trans bad)
+
+theorem edits :
+    ¬Implements ⟨$ibase,$short,false,fun _ => 10⟩ ∧
+    ¬Implements ⟨$ubase,$shifted,true,fun _ => 10⟩ ∧
+    ¬Implements ⟨$ibase,$late,false,fun _ => 10⟩ ∧
+    ¬Implements ⟨$ibase,$zero,false,fun _ => 10⟩ ∧
+    ¬Implements ⟨$ibase,$wrong,false,fun _ => 10⟩ ∧
+    ¬Implements ⟨$ibase,$sentinel,false,fun _ => 10⟩ ∧
+    ¬Implements ⟨$ibase,$exitcode,false,fun _ => 10⟩ ∧
+    ¬Implements ⟨$ibase,$lr,false,fun _ => 10⟩ ∧
+    ¬Implements ⟨$ubase,$saved,true,fun _ => 10⟩ := by
+  exact ⟨refused _ (sample (2^32+9) 9 1) rfl,refused _ (sample 9 9 1) rfl,
+    refused _ (sample 9 9 8) rfl,refused _ (sample 0 0 1) rfl,
+    refused _ (sample 9 9 1) rfl,refused _ (sample 0 0 1) rfl,
+    refused _ (sample 9 9 1) rfl,refused _ (sample 9 9 1) rfl,
+    refused _ (sample 9 9 1) rfl⟩
+
+#print axioms edits
+#print axioms Across.across
+#print axioms Across.continuity
+#print axioms Pins.simple
+#print axioms Pins.simpleStart
+#print axioms Pins.exactDrop
+#print axioms direct
+#print axioms expanded
+#print axioms heldDirect
+#print axioms heldExpanded
+#print axioms AccessAt.stale
+#print axioms AccessAt.project
+#print axioms Pins.oldGone
+#print axioms Pins.safe
+#print axioms Pins.unique
+#print axioms Pins.uniqueStart
+#print axioms Owned.reader
+#print axioms OwnerGate.machine
+end IndexRead

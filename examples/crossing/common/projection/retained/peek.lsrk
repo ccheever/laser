@@ -1,0 +1,8 @@
+// @ref LLP 0049.017.014#chunk-contracts
+// Only the holder supplies the live number and its immutable view.
+@export_abi
+pub fn peek(data:Slice[u32],live:u64,wanted:u64,index:u32)->u64:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if live==0 or live!=wanted or index>=data.len: return 4294967296
+	return as_u64(data[index])

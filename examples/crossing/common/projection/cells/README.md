@@ -1,7 +1,7 @@
 # Who can publish two live sets?
 
 December 20, 2026. Draft evidence for [LLP 0049.017.014](../../../../../llp/0049.017.014-machine-control-across-languages.research.md#chunk-contracts).
-[Direction](../choice.md) · [Earlier private call](../hand/README.md)
+[Direction](../choice.md) · [Earlier private call](../hand/README.md) · [Retained reader](../retained/README.md)
 
 [inferred] **Keep the proof of the handoff. Drop the requirement to copy.**
 An Ibex3 reader needs the right two live sets, from the same function and

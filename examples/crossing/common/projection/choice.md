@@ -256,6 +256,48 @@ data visible. Try O2’s independent instruction model before expanding
 K's decoder to cover this. These findings strengthen the case for
 P as the client-facing layer and leave its claim to the core open.
 
+## Can a client keep an acquisition across a replacement?
+
+[observed] The [retained reader experiment](retained/README.md)
+kept the frozen K compiler and P's settlement semantics. It used
+Ultra `e31e75f6` to publish the storage the producer filled. Three K
+implementations, including ordinary K lowered via Clang, discharged
+one caller contract from their actual linked instructions. The reader
+preserved a specific acquisition through arbitrary modeled operations
+that did not retire it. On both Ibex3 workloads the same address
+supplied both halves across replacement and shutdown. Another reader's
+retired number failed even though the payload was still live.
+
+[observed] Ultra's own measurements at that commit
+(`ultra/ibex/wire/observe/reuse/owned/README.md`, 32 paired batches)
+put direct publication at 0.903 and 0.864 times the cost of an extra
+allocation and copy. Its direct path removed 66 and 47 allocation
+requests and 243,712 and 200,512 copied bytes per warm module. Both
+intervals against matched Rust still crossed one. These measurements
+exclude the new K readers. They support allowing direct placement.
+They cannot establish a K speedup.
+
+[observed] O2 `ef7747f7` has since written `Request.installed`
+(`o2/lean/isa/Call.lean`). Given a valid request and loaded decoder,
+it states both a path and `StepReaches` through return, with the
+decoded result and frame. O Neon's `0e134f6f`
+(`lean/LaserOCheck/LaserOCheck/Arm64VerifyE2EInterproc.lean`)
+addresses faults under interprocedural stack and register premises.
+These are distinct claims. I inspected both sources and did not
+replay their proofs in this run.
+
+[inferred] **Prefer P for expressing observations provisionally.
+Leave the foundation open.** The acquisition relation, procedure
+contract and storage discipline transferred. The connection between
+host construction, register arguments and accessible storage still
+requires trust. Even this small experiment took 839 lines of Lean
+including controls and the template. Try O2's existing independent
+Arm64 semantics on a K reader before adding any instruction semantics.
+Require the same permission and reply theorem. Let P propose which
+acquisition and offset survive an edit. Count the proof edits and
+compare with supplying those witnesses explicitly in the Rust host.
+Keep the near-term 35/40/25 split while that bridge remains manual.
+
 ## Discriminating next trial
 
 [inferred] Freeze the interface and toolchains before assigning fresh
