@@ -1,0 +1,7 @@
+// @ref LLP 0049.017.014#chunk-contracts
+@export_abi
+pub fn fetch(first:Slice[u32],second:Slice[u32],live:u64,wanted:u64,index:u32)->u64:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if index<first.len: return peek(data:first,live:,wanted:,index:)
+	return peek(data:second,live:,wanted:,index:index-first.len)

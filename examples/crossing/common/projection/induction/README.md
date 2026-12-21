@@ -1,7 +1,7 @@
 # Can O2 check a K loop all the way to a P proposal?
 
 December 20, 2026. Draft evidence for [LLP 0049.017.014](../../../../../llp/0049.017.014-machine-control-across-languages.research.md#chunk-contracts).
-[Recommendation](../choice.md) · [K byte and access model](../cells/README.md) · [Earlier reader trial](../installed/README.md)
+[Recommendation](../choice.md) · [K byte and access model](../cells/README.md) · [Earlier reader trial](../installed/README.md) · [Direct supplier](../inplace/README.md)
 
 [observed] **One unchanged induction rule covered both installed K
 loops.** We used O2's rule to derive a finite execution through every

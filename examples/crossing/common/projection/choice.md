@@ -1,7 +1,7 @@
 # Could P carry K’s machine procedures?
 
 December 20, 2026. Draft update to [LLP 0049.017.014](../../../../llp/0049.017.014-machine-control-across-languages.research.md#decision-to-test).
-[Initial replay](README.md) · [SIMD follow-up](mixed.md) · [Earlier O survey](../directions.md) · [Independent CPU model](installed/README.md) · [Linked loops](induction/README.md)
+[Initial replay](README.md) · [SIMD follow-up](mixed.md) · [Earlier O survey](../directions.md) · [Independent CPU model](installed/README.md) · [Linked loops](induction/README.md) · [Direct reader](inplace/README.md)
 
 [confirmed] Charlie Cheever asked on December 20 to evaluate a shift
 toward 45% machine control, 30% executable verification and 25% transfer.
@@ -397,6 +397,75 @@ Keep the 35/40/25 split for now. Writing over a thousand lines of
 proof and controls for two closely related loops still leaves too much
 work with the verifier's author. These results give us a reason to
 share execution semantics now. They do not select a source language.
+
+## Can the caller change storage without changing settlement?
+
+[observed] [Yes for the retained Ibex3 reader](inplace/README.md).
+One source of proposals executes two K copy loops. Another exposes
+the worker's initialized regions directly. Both satisfy `Provides`
+without changing P's decision. A K caller assigns two slices and an
+index to registers and branches to either of two existing K readers.
+We used the same helper proofs, two real relocations and an unchanged
+compiler. The linked check now distinguishes a missing branch from a
+valid tail transfer even where falling through gives the right result.
+
+[observed] This is a small implementation and an expensive proof.
+The caller has eight instructions. The new evidence takes 910 lines
+of Lean including controls, memory layout, the connection to ownership
+history and the worker example. The earlier proofs and checkers are
+additional dependencies. A complete formal instance covers one row.
+Native tests cover 113 functions. The host still has to identify each
+allocation and make the correspondence to the worker's memory true.
+
+[observed] Three results changed the transfer priorities during this run.
+
+* The working LLP 0057.000 at `2c537a5c8fd1e179c18549e0bb209923689d4472`,
+  “Can a replacement keep the state and lose the receipt?”, records a
+  journal edit that swapped request ID bytes. Readers agreed on job
+  states while giving a receipt to different jobs. They violated a file
+  compatibility assumption. A live handoff needs a rule about how the
+  next implementation interprets old bytes.
+* The working LLP 0062 at `6e4fcca74ba333ca9bae3fa6caa7836ca8be72b6`,
+  “Rechecking source edits”, reports 1.238 seconds across 256 edits
+  against 8.084 for fresh evaluation, excluding startup. One selected
+  change gained on shuffled inputs, lost on valid events and left full
+  inspection unresolved. The path lemma assumes a faithful translation.
+  P's earlier bounded reader still copies on publication and projection.
+  The direct reader here tests an alternative physical interface.
+* O2 at `f14be3aa`, `o2/evidence/units/README.md`, reused six machine
+  judgments across 660 edited builds, rechecking all bindings. Three
+  p95 times through native answers were 4.884–7.167 ms. Some individual
+  edits exceeded 30 ms. These are different units of work from P's
+  edits and our cold proof replay. At `8caad1e2`, LLP 0058.003 and
+  `o2/GUIDE.md` report an implementation of opening a source helper
+  along one path while retaining a call on another. Two checked laws
+  supplied 25 steps in an eleven-instruction sum. The compiler still
+  checks instantiation and composition. The guide limits open calls
+  to 16 levels and 64 inner advances per path. These are small
+  examples. Our replay keeps its earlier O2 pin.
+
+[inferred] **Share the representation of a checked call first.** Let P
+search for a reusable source path. Carry the logical owner, generation,
+initialized ranges and interpretation of retained bytes into a machine
+obligation. Import a procedure proof only after checking its input
+registers, effects, every target and the caller's continuation on the
+new installation. A source path can suggest a witness for those checks.
+A new layout can invalidate them even when the returned lists agree.
+
+[inferred] We found one fundamental limit on the choice of observation.
+If a client can later distinguish two owners, a proof that identifies
+them by their current contents cannot justify that continuation. A
+richer P observation can distinguish them. Nothing here requires a
+particular source language. The cost of finding that observation,
+transporting it to installed code and rechecking only what changed
+remains an open engineering question.
+
+[inferred] Keep the provisional 35/40/25 allocation. Give the next
+author the same specification with a new split point and a relocated
+helper. Count the new proof work and rebindings. Favor P as the front
+end if its own checker can find the needed facts at competitive cost.
+Favor O2 or a shared core if they carry the same choices with less
+translation. Keep K's procedures and controls available to either.
 
 ## Discriminating next trial
 

@@ -1,5 +1,8 @@
 // @ref LLP 0049.017.014#chunk-contracts
 // Appended to the frozen Sample/Key definitions in a private build.
+#[cfg(split)]
+mod split;
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 struct Words {
@@ -75,6 +78,8 @@ fn publish<'a, const O: bool>(slot: &Slot<'a, Key<'a, true>, true>, key: &'a Key
 fn read_range<T>(pin: &Pin<'_, T>, source: &[u64], range: std::ops::Range<usize>) {
     for i in range {
         let expected = (source[i / 2] >> ((i % 2) * 32)) & 0xffff_ffff;
+        #[cfg(split)]
+        split::read(pin, i, expected);
         for read in READERS {
             assert_eq!(pin.read(pin.number, u32::try_from(i).unwrap(), read), expected);
         }
@@ -103,6 +108,8 @@ fn exercise<const O: bool>(issuer: &mut Issuer, keys: &[Key<'_, true>]) {
         assert_ne!(replacement, original as usize);
         drop(first);
         drop(root);
+        #[cfg(split)]
+        split::reject(&other, stale);
         for read in READERS {
             assert_eq!(other.read(stale, 0, read), REFUSED);
             assert_eq!(other.read(0, 0, read), REFUSED);
@@ -114,10 +121,12 @@ fn exercise<const O: bool>(issuer: &mut Issuer, keys: &[Key<'_, true>]) {
         read_range(&other, key.expected, n..2*n);
         bytes += 8*n;
     }
-    println!("Ultra producer {O}, {} pairs, {bytes} bytes per reader", keys.len());
+    println!("Ultra producer {O}, {} pairs, {bytes} distinct result bytes", keys.len());
 }
 
 fn main() {
+    #[cfg(split)]
+    split::edges();
     let mut edge = Issuer(u64::MAX-1);
     assert_eq!(edge.issue(), Some(u64::MAX));
     assert_eq!(edge.issue(), None);
@@ -152,5 +161,10 @@ fn main() {
         let keys = sample.keys::<true>();
         exercise::<true>(&mut issuer, &keys);
         exercise::<false>(&mut issuer, &keys);
+        #[cfg(split)]
+        {
+            split::separate::<true>(&mut issuer, &keys);
+            split::separate::<false>(&mut issuer, &keys);
+        }
     }
 }

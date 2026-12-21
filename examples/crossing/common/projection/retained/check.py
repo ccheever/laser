@@ -47,7 +47,7 @@ def controls(start, offset, text, at, pc, words):
         raise AssertionError("inconsistent image witness passed")
 
 
-def stage(tmp, laser):
+def stage(tmp, laser, adapter):
     abi = tmp/"abi"
     info = json.loads(sp.check_output([
         laser, "build", HERE/"peek.lsrk", "--release", "--lean", "--symbol-prefix", "portable_",
@@ -58,17 +58,21 @@ def stage(tmp, laser):
         print(".text", file=f)
         for name in NAMES:
             row = k_entry(laser, name)
+            if adapter:
+                adapter.emit(tmp, laser, name, f, before=True)
             print(f".p2align 4\n.globl _{name}_peek\n_{name}_peek:", file=f)
             for word in row["words"]:
                 print(f".long {word}", file=f)
+            if adapter:
+                adapter.emit(tmp, laser, name, f, before=False)
     sp.run(["clang", "-c", "reader.s"], check=True, cwd=tmp)
 
 
-def object_words(archive):
+def object_words(archive, expected=None):
     # This library must contain a single text section, starting at peek.
     # Compare its entire contents. Do not guess where the first RET ends.
     syms = sp.check_output(["nm", "-n", archive], text=True).splitlines()
-    assert [s for s in syms if " T " in s] == ["0000000000000000 T _portable_peek"]
+    assert [s for s in syms if " T " in s] == (expected or ["0000000000000000 T _portable_peek"])
     obj = sp.check_output(["xcrun", "otool", "-s", "__TEXT", "__text", archive], text=True)
     label = "(__TEXT,__text) section"
     assert obj.count(label) == 1
@@ -81,13 +85,13 @@ def object_words(archive):
     return words
 
 
-def link(tmp, laser, bundle, owned, ou, checker):
+def link(tmp, laser, bundle, owned, ou, checker, adapter):
     sys.path.insert(0, str(owned))
     import build
     import proof
     from exercise import pinned
     pinned(bundle)
-    stage(tmp, laser)
+    stage(tmp, laser, adapter)
     build.emit(ou, tmp)
     shutil.copyfile(checker, tmp/"delta")
     (tmp/"delta").chmod(0o755)
@@ -104,9 +108,12 @@ def link(tmp, laser, bundle, owned, ou, checker):
     assert sep
     (owned/"k_driver.rs").write_text(sample + (HERE/"host.rs").read_text())
     objects = ("size.o", "fused.o", "settle.o", "reader.o", "abi/peek.a")
+    if adapter:
+        objects += adapter.extra(tmp, laser, owned)
     exe = tmp/"read"
     sp.run(["rustc", build.TOOLCHAIN, "--edition=2021", "-Ctarget-cpu=native", "-O",
-            "-Ccodegen-units=1", "-Clto=fat", "-Dwarnings", owned/"k_driver.rs", "-o", exe,
+            "-Ccodegen-units=1", "-Clto=fat", "-Dwarnings", *(["--cfg", "split"] if adapter else []),
+            owned/"k_driver.rs", "-o", exe,
             *("-Clink-arg="+name for name in objects)], check=True, cwd=tmp)
     from machine.check import text_section
     raw, start, offset, text = text_section(exe)
@@ -132,6 +139,8 @@ def link(tmp, laser, bundle, owned, ou, checker):
     images["portable"] = (address, words)
     print("portable", hex(address), len(words), "words")
     controls(start, offset, text, offset+4*i, address, words)
+    if adapter:
+        adapter.inspect(tmp, laser, exe, images, nm, start, offset, text)
     print("shared image", sha256(raw).hexdigest())
     return exe, raw, images, proof
 
@@ -195,7 +204,7 @@ def certify(tmp, images):
     return lean
 
 
-def run(tmp, laser, p, ultra, bundle, *, independent=None):
+def run(tmp, laser, p, ultra, bundle, *, independent=None, adapter=None):
     assert sha256(laser.read_bytes()).hexdigest() == LASER
     checker = Path(os.environ["LASER_LEAN_CHECK"])
     assert sha256(checker.read_bytes()).hexdigest() == CHECKER
@@ -215,7 +224,7 @@ def run(tmp, laser, p, ultra, bundle, *, independent=None):
     owned = src/"reuse/owned"
     out = tmp/"bin"
     out.mkdir()
-    exe, image, readers, proof = link(out, laser, bundle, owned, ou, client/"delta")
+    exe, image, readers, proof = link(out, laser, bundle, owned, ou, client/"delta", adapter)
     lib = tmp/"lean"
     lib.mkdir()
     start = time.perf_counter()

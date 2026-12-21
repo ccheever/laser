@@ -1,0 +1,12 @@
+machine arm64 fetch abi align 16:
+	clobber x0,x1,x2,x3,x4,x5,x8,x9,nzcv
+	bind first=x0,count=w1,second=x2,more=w3,live=x4,wanted=x5,index=w6,reply=x7
+	entry:
+		subs w8,index,count
+		csel x0,first,second,lo
+		csel w1,count,more,lo
+		mov x2,live
+		mov x3,wanted
+		csel w4,index,w8,lo
+		mov x5,reply
+		b peek

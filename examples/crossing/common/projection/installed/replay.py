@@ -57,9 +57,9 @@ def dependencies(lib, lean, o2, model, *, revision=O2):
     print(f"{len(seen)} Arm64 modules {built-start:.3f}s, O2 {perf_counter()-built:.3f}s")
 
 
-def verify(lib, lean, o2, model):
+def verify(lib, lean, o2, model, *, revision=O2):
     from cuts import audit
-    dependencies(lib, lean, o2, model)
+    dependencies(lib, lean, o2, model, revision=revision)
     start = perf_counter()
     record = ""
     for name in ("GateISA", "ReplyISA", "PathsISA", "InstallISA", "Physical", "ResidentISA",
