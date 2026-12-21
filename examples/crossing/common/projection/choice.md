@@ -189,6 +189,73 @@ distinct obligations. Check the first two at the call and the third
 where the application actually consumes the result. Keep the smallest
 host that supports all three at competitive cost, including Rust.
 
+## What survives a move to another address?
+
+[observed] The [live-set transfer](cells/README.md) started from
+LLP 0057.000 working blob `9e86f2a5` and P’s LLP 0062
+at `7e8188a2`. Ultra `74a37aa2` now composes P’s actual serialized
+settlement rule with the linked worker. We withdrew a parallel K
+adapter and used that proof directly. Its caller must still supply
+the staged bytes. Two frozen K implementations fill that gap under
+explicit storage premises. The proof works on all four pairings,
+including a relocated example in which the second transfer can fail.
+The native replay matched Rust on 113 functions. The host boundary
+and final swap are still trusted.
+
+[inferred] Keep P as a candidate for the client contract. Both K
+schedules and a direct handoff of the same bytes would give the
+checker the identical proposal. A direct handoff needs a lifetime
+proof before we can remove the copy. Ultra already has a stronger
+link from the application to instructions on this workload. The
+shared contract should admit that proof without requiring a second
+machine model. Neither result decides which language should host it.
+
+[inferred] I would still shift ten points from new machine features to
+executable verification. The two small K procedures needed no compiler
+changes. The replay took 943 lines in seven new Lean modules, including
+a closed instance, before the driver and controls. Repetition in that
+proof is a better target for P’s discovery machinery than the choice
+of instructions. Try deriving a block transition and a frame rule for
+a changed transfer width. Demand the same refusal and ownership
+evidence. Keep the explicit proof as a control and record repairs,
+cold and incremental costs. A proof that merely compares returned
+bytes would miss an extra read or a write through the reply pointer.
+
+## Evidence after the freeze
+
+[observed] At handoff I checked the newer working LLP 0057.000
+(`2cab0156408dc628216406102d14644686bbe463`, “What connects a lease
+to its bytes?”) and LLP 0062 (`08b56e7616d5c3d3c052c133b9d02b78260950a9`,
+“Can ordinary P keep the acquired bytes alive?”). These are reports
+from parallel work. None of the unfinished implementations or private
+test cases entered the replay.
+
+* P reports 15,625 histories and both Ibex3 captures through replacement
+  or close. Removing the current bank from the reader interface ruled
+  out one wrong implementation. A constant bank still compiled and
+  failed an example. The model assumes faithful storage and copying.
+* The coordinator’s native comparison reports 12,460 serialized
+  schedules. Acquiring a second time mixed generations in 7,962.
+  Requiring a separate draft would have prevented safe reuse of
+  an unpinned bank in 2,722 cases. P's RAM append remained slower
+  than Rust after prefill. The lifecycle result was unresolved.
+* O Astra `b3317be7`, `examples/o-astra/INDEX.md`, now carries a
+  capacity refusal through a retry into lookup on replacement memory.
+  Allocation success remains external. O2 `a9a35bb9`, LLP 0058.001,
+  proposes checking the installed decoder with independent Arm64
+  semantics. That stronger reachability result is still a proposal.
+
+[inferred] A positive reference count can establish that storage
+still exists. It cannot tell a released handle from a second valid
+acquisition. Make K prove that a load through the second acquisition
+uses its own bank and offset after replacement. Include release of a
+copy of the first handle. Give the client both evidence of the chosen
+bytes and permission for that particular read. Allow direct reuse of
+an unpinned bank only if refusal or interruption cannot make partial
+data visible. Try O2’s independent instruction model before expanding
+K's decoder to cover this. These findings strengthen the case for
+P as the client-facing layer and leave its claim to the core open.
+
 ## Discriminating next trial
 
 [inferred] Freeze the interface and toolchains before assigning fresh

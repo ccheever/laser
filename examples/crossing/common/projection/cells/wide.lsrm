@@ -1,0 +1,26 @@
+machine arm64 stage abi align 16:
+	clobber x0,x1,x2,x8,nzcv
+	bind src=x0,dst=x2
+	entry:
+		cmp w3,w1
+		b.lo short
+		tst w1,#1
+		b.ne short
+		cbz w1,done
+	copy:
+		ldr x8,[src]
+		str x8,[dst]
+		add src,src,#8
+		add dst,dst,#8
+		sub x1,x1,#2
+		cbnz w1,copy
+	done:
+		mov x8,#1
+		str x8,[x4]
+		mov w0,#0
+		ret
+	short:
+		mov x8,#0
+		str x8,[x4]
+		mov w0,#0
+		ret

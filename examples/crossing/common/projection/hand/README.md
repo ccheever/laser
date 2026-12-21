@@ -1,7 +1,7 @@
 # What crossed the private call?
 
 Draft follow-up to [LLP 0049.017.014](../../../../../llp/0049.017.014-machine-control-across-languages.research.md#chunk-contracts).
-[Recommendation](../choice.md) · [Previous scalar comparison](../exchange.md)
+[Recommendation](../choice.md) · [Previous scalar comparison](../exchange.md) · [Two buffers](../cells/README.md)
 
 [observed] The same K decision proof applies when P moves credit out
 of the stack into a register and when it inlines the reader. We checked

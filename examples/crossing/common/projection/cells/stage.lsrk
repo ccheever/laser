@@ -1,0 +1,10 @@
+// @ref LLP 0049.017.014#chunk-contracts
+// The destination is private until the caller has checked both copies.
+@export_abi
+pub fn stage(src:Slice[u32],edit dst:Slice[u32])->u64:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if src.len>dst.len or (src.len&1)!=0: return 0
+	for i in 0..<src.len:
+		dst[i]=src[i]
+	return 1

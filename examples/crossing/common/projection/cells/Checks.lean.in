@@ -1,0 +1,97 @@
+-- Use the interpreter only. A store edit may leave the success flag
+-- intact while changing the observed bytes. Keep edited words off the CPU.
+namespace Cases
+open Route Octets Staging
+def test (a : Staging.Image) (n cap : Nat) (ok : Bool) : Bool := Id.run do
+  let s := ((OneRow.caller 104 304).set 1 (BitVec.ofNat 64 (2^48+n))).set 3
+    (BitVec.ofNat 64 (2^44+cap))
+  let s := s.set 9 777
+  let v : View := ⟨fun i => if i < 304 then i.toUInt8 else 255,[]⟩
+  let some (t,pc,w) := Staging.run a 0 (budget s 0) s v | return false
+  return t.r 0 == 0 && pc == s.r 30 && get8 w.mem (s.r 4) == (if ok then 1 else 0) &&
+    (a.pair || t.r 9 == 777) && w.cells.length == (if ok then n*(if a.pair then 2 else 1)+1 else 1) &&
+    (List.range 48).all fun i => w.mem (304+i) == if ok && i < 4*n then (104+i).toUInt8 else 255
+
+def check (a : Staging.Image) : Bool :=
+  test a 0 0 true && test a 8 8 true && test a 8 11 true &&
+  test a 8 7 false && test a 1 2 false && test a 7 7 false
+
+def shifted (a : Staging.Image) : Bool := Id.run do
+  let s := OneRow.caller 104 304
+  let v : View := ⟨fun i => if i < 304 then i.toUInt8 else 255,[]⟩
+  let some (t,pc,w) := Staging.run a 0 (budget s 0) s v | return false
+  return t.r 0 == 0 && pc == s.r 30 && get8 w.mem (s.r 4) == 1 &&
+    w.mem 304 == 255 && w.mem 312 == 104 && w.mem 343 == 135
+end Cases
+
+#guard Cases.check WideFeed.image
+#guard Cases.check SplitFeed.image
+
+-- A cold cache, distinct bodies and two different last uses.
+namespace Cross
+open LaserP.Settlement Receipt OneRow
+def check (first second : Staging.Image) : Bool := Id.run do
+  let frame := fun i => ByteArray.mk #[0,1,0,0, 0,0,0,0, 3,0,0,0, 0,0,0,0, 0,1,i]
+  let input : Observe.Request := ⟨request.isa,ByteArray.mk #[2,0,0,0] ++ frame 2 ++ frame 255⟩
+  let keys : Tickets := fun _ => ⟨input,1,513⟩
+  let front := ByteArray.mk (#[4] ++ Array.replicate 63 0)
+  let back := Arm.Instance.answer.extract 64 128
+  let value := front ++ back
+  let some rebuilt := Delta.update prev input value | return false
+  let src := Publication.splitPair 1 back
+  let v := initial src
+  let some w := Attempt.both first second a b v | return false
+  let pair := DeliveryLaw.active 1 (Twin.readBack a b old w)
+  let r : Offer := ⟨9,⟨0,2⟩,some value,pair⟩
+  let decideAt := fun env slot item => judge (Receipt.check env) slot (reply prev env item)
+  let before : Slot := ⟨9,⟨0,0,0,([],[])⟩⟩
+  let other : Tickets := fun _ => ⟨input,0,513⟩
+  let zero := ByteArray.mk (Array.replicate 32 0)
+  let short := b.set 3 7
+  let some u := Attempt.call first a v | return false
+  let some (_,_,z) := Staging.run second 0 (budget short 0) short u | return false
+  return input != prev.key && rebuilt.stats.exactHit == 0 && decideAt keys before r == .commit &&
+    decideAt keys before {r with status.exit := 1} == .refuse &&
+    decideAt keys before {r with staged.incoming := zero} == .refuse &&
+    decideAt keys before {r with staged.across := src.incoming} == .refuse &&
+    decideAt keys before {r with ticket := 8} == .refuse &&
+    decideAt other before r == .refuse &&
+    decideAt other before {r with staged := Publication.splitPair 1 front} == .commit &&
+    get8 u.mem (a.r 4) == 1 && get8 z.mem (b.r 4) == 0 &&
+    (Attempt.both first second a short v).isNone &&
+    (Attempt.both first second (a.set 3 7) b v).isNone
+end Cross
+#guard Cross.check WideFeed.image SplitFeed.image
+#guard Cross.check SplitFeed.image WideFeed.image
+
+-- The byte relation alone would admit these views on constant data.
+-- A misaligned buffer and an overlapping buffer must not receive grants.
+namespace Denied
+open Staging OneRow
+theorem shifted {src old : ByteArray} {v} : ¬Grant (caller 100 304) v src old := by
+  intro g
+  exact (by decide : ¬ (100%8 = 0)) g.aligned.1
+
+theorem overlap {src old : ByteArray} {v} : ¬Grant (caller 104 112) v src old := by
+  intro g
+  have width : src.size = 32 := g.width
+  have := g.span.2
+  have h : 104+src.size ≤ 112 ∨ 112+old.size ≤ 104 := g.split
+  omega
+theorem replyHitsFirst {src v} : ¬Twin.Loan a (b.set 4 32768) v src old := by
+  intro h
+  have tooClose : Octets.Apart 32768 51 32768 8 := h.retain.2
+  unfold Octets.Apart at tooClose
+  omega
+
+theorem firstHitsSource {src v} : ¬Twin.Loan (a.set 2 22528) b v src old := by
+  intro h
+  have width : src.across.size = 32 := h.second.width
+  have bad : Octets.Apart 22528 src.across.size 22528 51 := h.input.1
+  unfold Octets.Apart at bad
+  omega
+#print axioms replyHitsFirst
+#print axioms firstHitsSource
+#print axioms shifted
+#print axioms overlap
+end Denied
