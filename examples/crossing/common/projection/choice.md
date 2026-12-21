@@ -534,6 +534,23 @@ the older pins, so these results are independent of its proof.
   need a relation between internal representations. The draft
   reports no live migration.
 
+[observed] **Ultra closed the builder obligation during landing.**
+At `8b24fe5db` the same linked directory contains `NativeBuilder.lean`,
+`Guaranteed.lean` and `mac/static.txt`. Under the source admission
+check, `Trial.guaranteed` establishes a return with the count and both
+arrays without assuming that replay succeeded. `Trial.agrees` proves
+that an accepted replay under those premises gives the same count
+and modeled memory. The recorded audit names both theorems and reports
+that the source check accepted all 66 Mini and 47 Dashboard functions.
+I checked the statements and audit. I did not rerun that new producer
+or use its theorem for the executable in `e4ceaa173`.
+
+[observed] This proof requires a nonempty, well-formed program,
+descriptor conditions and storage bounds. Its model still omits
+faults and pointer provenance. Rust carries the output to the ticket
+and constructs the settlement inputs. Rebinding the producer to our
+image and connecting its output allocation to the reader remain open.
+
 [inferred] **Keep 35/40/25 for now.** We removed an instruction by
 observing only the bits a consumer reads. We rejected an answer that
 lost a saved register. Both outcomes depend on choosing the observation.
@@ -541,9 +558,12 @@ P remains a plausible place to express it. The hard part is connecting
 the physical grant and live continuation to that observation. The
 successful replay has no automatic way to find that connection.
 
-[inferred] Use Ultra's optimized observation as a producer and try to
-check the transfer of one allocation and two reader names into the
-linked client. Let O2's per-component events and P's path search
+[inferred] Reuse Ultra's optimized producer proof. At its return,
+relate the count and both output ranges to bytes in the independent
+Arm64 model. Require a live grant for those exact ranges and their
+owner. Exercise two names, release one, replace the root and read
+through the other. Reject a retired name and a same-content substitution
+of the allocation unless the host establishes a valid transfer. Let O2's per-component events and P's path search
 propose which bits and effects to preserve. Check the proposals in a
 small library against decoded instructions. Drop K-specific integration
 work if an O or P client reuses the same grants and procedures more
