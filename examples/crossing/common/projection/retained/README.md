@@ -1,7 +1,7 @@
 # Can a K reader keep using one published result?
 
 December 20, 2026. Draft evidence for [LLP 0049.017.014](../../../../../llp/0049.017.014-machine-control-across-languages.research.md#chunk-contracts).
-[Direction](../choice.md) · [Previous transfer by copy](../cells/README.md)
+[Direction](../choice.md) · [Previous transfer by copy](../cells/README.md) · [Independent Arm64 proof](../installed/README.md)
 
 [observed] **Yes, given a host that ties each acquisition to live storage.**
 In one executable, either O Ultra or matched Rust filled a private

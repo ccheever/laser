@@ -1,7 +1,7 @@
 # Could P carry K’s machine procedures?
 
 December 20, 2026. Draft update to [LLP 0049.017.014](../../../../llp/0049.017.014-machine-control-across-languages.research.md#decision-to-test).
-[Initial replay](README.md) · [SIMD follow-up](mixed.md) · [Earlier O survey](../directions.md)
+[Initial replay](README.md) · [SIMD follow-up](mixed.md) · [Earlier O survey](../directions.md) · [Independent CPU model](installed/README.md)
 
 [confirmed] Charlie Cheever asked on December 20 to evaluate a shift
 toward 45% machine control, 30% executable verification and 25% transfer.
@@ -297,6 +297,55 @@ Require the same permission and reply theorem. Let P propose which
 acquisition and offset survive an edit. Count the proof edits and
 compare with supplying those witnesses explicitly in the Rust host.
 Keep the near-term 35/40/25 split while that bridge remains manual.
+
+## What changes with an independent CPU model?
+
+[observed] We [rechecked all three linked K readers](installed/README.md)
+using O2's existing Arm64 route. In the same experiment we kept K's
+access trace, Ultra's ownership model and P's settlement relation.
+We proved that reading the right word twice passes the external return
+contract and fails K's access contract. A writable reply can also
+corrupt a retained allocation on refusal. Proving separation at the
+caller establishes preservation for every resident allocation.
+
+[observed] Three parallel findings matter here.
+
+* O2 `16d9946a`, `o2/evidence/isa/README.md`, adds a feasibility
+  construction for every admitted decoder stream. It reports six
+  replays with shared dependencies. We checked that the six proof
+  modules and the build helper we imported from `ef7747f7` are
+  unchanged. We did not repeat its decoder measurements.
+  A later change, `843bf3dd`, separates logical progress and the
+  physical path between loop entries (`o2/lean/isa/Induction.lean`).
+  Try its rank, memory stability and result preservation rule on
+  the [K transfer loops](cells/README.md). They already vary register
+  assignment and access widths. This reader replay keeps its earlier
+  pin and makes no claim about O2's later loop theorem.
+* P's working LLP 0062 (`e0c2970420cab49ccddcfec06ff48e546d094e51`,
+  “Durable work queue”) reports a source edit that passed the written
+  requirements but lost a cancellation. An earlier executable rule
+  caught it. Rechecking exactly the observed rows took 37.37 ms
+  against 305.70 ms fresh over 513 proposals. The smaller packed leaf
+  took 1.042 ns per valid event against 0.709 ns dense. This is evidence
+  for retaining the reference and discovering witnesses independently
+  of how a candidate is chosen. No unfinished P implementation was used.
+* O Astra `d0992d5d`, `examples/o-astra/rattle/NATURAL.md`, reports
+  68.2 ms median to a correct result across warm decimal-limit edits
+  on EPYC. Both systems reused the client proofs. Independent file
+  replays were outside the timer. Give interactive reuse and independent
+  replay separate budgets when comparing a proof service with K.
+
+[inferred] **Transfer architectural execution to O2's approach.**
+Use K to state which registers, storage rights and memory events matter.
+Keep the alternative interpreter as a control until the external step
+theorem can also account for ordered access. Ask P to infer the smallest
+such obligation for a client edit. Test it on the duplicate load,
+an unobserved store and a changed register assignment. A client that
+only cares about the answer can allow either read schedule. A client
+that demands one load must be able to rule out the extra one.
+This makes the 40% verification share particularly valuable. It leaves
+P's candidacy open. The cost of constructing proofs by hand is still
+too high for the result to settle the language choice.
 
 ## Discriminating next trial
 

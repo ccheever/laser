@@ -184,7 +184,7 @@ def certify(tmp, images):
     audit_probe(lean, checks)
     text = source(images)
     checks.write_text(text)
-    record = lean(checks)
+    record = lean("-o", tmp/"Readers.olean", checks)
     audit(record, 19)
     assert text.count("#guard ") == 12
     for claim in ("IndexRead.edits", "Across.across", "Across.continuity", "IndexRead.heldPortable",
@@ -192,9 +192,10 @@ def certify(tmp, images):
                   "OwnerGate.machine", "Owned.reader"):
         assert f"'{claim}'" in record
     print("Three K readers, 19 axiom audits, 12 interpreter guards, 9 invalid implementations ruled out")
+    return lean
 
 
-def run(tmp, laser, p, ultra, bundle):
+def run(tmp, laser, p, ultra, bundle, *, independent=None):
     assert sha256(laser.read_bytes()).hexdigest() == LASER
     checker = Path(os.environ["LASER_LEAN_CHECK"])
     assert sha256(checker.read_bytes()).hexdigest() == CHECKER
@@ -221,8 +222,10 @@ def run(tmp, laser, p, ultra, bundle):
     proof.base(lib, ou, p)
     proof.check(lib, ou, exe)
     bound = time.perf_counter()
-    certify(lib, readers)
+    lean = certify(lib, readers)
     print(f"Ultra {bound-start:.3f}s, K integration {time.perf_counter()-bound:.3f}s")
+    if independent is not None:
+        independent(lib, lean)
     assert exe.read_bytes() == image
     sp.run([exe, out], check=True)
     assert exe.read_bytes() == image
