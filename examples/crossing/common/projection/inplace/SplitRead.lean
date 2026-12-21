@@ -71,11 +71,10 @@ theorem posValue (s : K) : (pos s).toNat = localIndex s := by
     have := (s.w 1).isLt
     omega
 
-theorem chosen (l : Slice s.mem (s.x 0) (s.w 1) u) (r : Slice s.mem (s.x 2) (s.w 3) v) :
-    Slice (args s).mem ((args s).x 0) ((args s).w 1) (select s u v) := by
-  change Slice s.mem (if left s then s.x 0 else s.x 2)
-    (low (widen (if left s then s.w 1 else s.w 3))) _
-  rw [lowWiden,select]
+theorem chosen {t : K} (h : Input s t)
+    (l : Slice s.mem (s.x 0) (s.w 1) u) (r : Slice s.mem (s.x 2) (s.w 3) v) :
+    Slice t.mem (t.x 0) (t.w 1) (select s u v) := by
+  rw [h.mem,h.base,h.size,select]
   split
   · exact l
   exact r
@@ -106,27 +105,34 @@ theorem fetch (front : Front c a) (proof : Checked a) (sites : Mapped c a s.mem)
     (l : Slice s.mem (s.x 0) (s.w 1) u) (r : Slice s.mem (s.x 2) (s.w 3) v) :
     Runs c a s (logical s u v) := by
   rw [← meaning s u v l.len]
-  have atByte : AccessAt.offset (regs (args s)) = 4*localIndex s := by
-    change 4 * Staging.count (widen (pos s)) = _
-    rw [Staging.width,← posValue]
-    change 4 * (low (widen (pos s))).toNat = _
-    rw [lowWiden]
-  have call := readOne proof.arm (s:=args s) wr (chosen l r)
-  rw [atByte] at call
-  exact compose front sites call
+  apply compose front sites
+  intro t h
+  have atByte : AccessAt.offset (regs t) = 4*localIndex s := by
+    change 4 * Staging.count (t.x 4) = _
+    rw [← ReaderISA.width,h.index,posValue]
+  have wr' : t.mem.canWrite (t.x 5) 8 := by rw [h.mem,h.reply]; exact wr
+  have call := readOne proof.arm wr' (chosen h l r)
+  rw [atByte,h.live,h.wanted] at call
+  exact call
 
 -- Any failing guard works with neither region mapped.
 theorem refuse (front : Front c a) (proof : Checked a) (sites : Mapped c a s.mem)
-    (wr : s.mem.canWrite (s.x 7) 8) (no : ¬pass (args s)) :
+    (wr : s.mem.canWrite (s.x 7) 8) (no : ∀ t, Input s t → ¬pass t) :
     Runs c a s miss := by
-  have call := installed (a:=a) proof.arm (s:=args s) ⟨wr,fun yes => (no yes).elim⟩
-  rw [value,ite_eq_right no] at call
-  exact compose front sites call
+  apply compose front sites
+  intro t h
+  have wr' : t.mem.canWrite (t.x 5) 8 := by rw [h.mem,h.reply]; exact wr
+  have call := installed (a:=a) proof.arm (s:=t) ⟨wr',fun yes => (no t h yes).elim⟩
+  rw [value,ite_eq_right (no t h)] at call
+  exact call
 
 theorem stale (front : Front c a) (proof : Checked a) (sites : Mapped c a s.mem)
     (wr : s.mem.canWrite (s.x 7) 8) (bad : s.x 4 = 0 ∨ s.x 4 ≠ s.x 5) :
     Runs c a s miss := by
-  exact refuse front proof sites wr (fun h => bad.elim h.1 (fun ne => ne h.2.1))
+  apply refuse front proof sites wr
+  intro t h yes
+  rw [pass,h.live,h.wanted] at yes
+  exact bad.elim yes.1 (fun ne => ne yes.2.1)
 
 #print axioms refuse
 #print axioms fetch

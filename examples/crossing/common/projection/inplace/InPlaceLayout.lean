@@ -8,7 +8,7 @@ set_option maxHeartbeats 2500000
 set_option maxRecDepth 12000
 
 -- Two read-only outputs at the original worker addresses, writable
--- reply, and both executable caller/helper pairs at the extracted PCs.
+-- reply, and all caller and helper bodies at the extracted PCs.
 def code (p b : Nat) (w : List I) :=
   let d := p-b
   if b ≤ p ∧ d < 4*w.length then
@@ -19,7 +19,10 @@ def text (p : Nat) :=
   code p Split.indexed.base Split.indexed.code <|>
   code p IndexRead.indexed.base (words IndexRead.indexed) <|>
   code p Split.unfolded.base Split.unfolded.code <|>
-  code p IndexRead.unfolded.base (words IndexRead.unfolded)
+  code p IndexRead.unfolded.base (words IndexRead.unfolded) <|>
+  code p Split.swap.base Split.swap.code <|>
+  code p Split.forked.base Split.forked.code <|>
+  code p Split.relay.base Split.relay.code
 
 def region (p : Nat) := (24576 ≤ p ∧ p < 24608) ∨ (28672 ≤ p ∧ p < 28704)
 instance (p) : Decidable (region p) := by unfold region; infer_instance
@@ -80,15 +83,20 @@ theorem apart {base : Nat} (pos : base = 24576 ∨ base = 28672) (i : Nat) (smal
   rw [shifted (by omega),uv,BitVec.toNat_ofNat,Nat.mod_eq_of_lt (by omega)] at bound
   omega
 
-local macro "word" : tactic =>
-  `(tactic| exact ⟨by decide,rfl,by intro h; cases h⟩)
+local macro "route" : tactic =>
+  `(tactic| exact ⟨by decide,by decide,⟨by decide,rfl,by intro h; cases h⟩⟩)
 
-theorem forward : Split.Front Split.indexed IndexRead.indexed := by
-  refine ⟨by decide,rfl,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> word
+theorem forward : Split.Front Split.indexed IndexRead.indexed := by route
+theorem backward : Split.Front Split.unfolded IndexRead.unfolded := by route
+theorem rescheduled : Split.Front Split.swap IndexRead.unfolded := by route
+theorem branched : Split.Front Split.forked IndexRead.unfolded := by route
 
-theorem backward : Split.Front Split.unfolded IndexRead.unfolded := by
-  refine ⟨by decide,rfl,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> word
+theorem alternatives : Site Split.swap IndexRead.unfolded ∧ Site Split.forked IndexRead.unfolded :=
+  by decide
 
+#print axioms rescheduled
+#print axioms branched
+#print axioms alternatives
 theorem present : Site Split.indexed IndexRead.indexed ∧ Site Split.unfolded IndexRead.unfolded :=
   by decide
 

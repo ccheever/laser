@@ -3,6 +3,11 @@
 December 20, 2026. Draft evidence for [LLP 0049.017.014](../../../../../llp/0049.017.014-machine-control-across-languages.research.md#chunk-contracts).
 [Direction](../choice.md) · [Staged supplier](../induction/README.md) · [Retained owner](../retained/README.md)
 
+**Baseline at `337bea466`.** This report records the original two
+callers. The same command now checks the [expanded experiment](../routing/README.md)
+with four callers, a second calling convention and an additional
+outer caller. Use that report for current image and proof counts.
+
 [observed] **Yes, under a host grant for both regions.** The retained
 Ibex3 producer already writes into its own final allocation. This trial
 adds a reader that can address either part directly. P's existing

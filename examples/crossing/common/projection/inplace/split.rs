@@ -3,8 +3,11 @@ use super::{word_count, Pin, Words, REFUSED};
 
 type Fetch = unsafe extern "C" fn(Words, Words, u64, u64, u32, *mut u64) -> u32;
 extern "C" {
+    fn unfolded_relay(b: Words, a: Words, id: u64, want: u64, i: u32, out: *mut u64) -> u32;
     fn spec_fetch(a: Words, b: Words, id: u64, want: u64, i: u32, out: *mut u64) -> u32;
     fn indexed_fetch(a: Words, b: Words, id: u64, want: u64, i: u32, out: *mut u64) -> u32;
+    fn unfolded_swap(a: Words, b: Words, id: u64, want: u64, i: u32, out: *mut u64) -> u32;
+    fn unfolded_forked(a: Words, b: Words, id: u64, want: u64, i: u32, out: *mut u64) -> u32;
     fn unfolded_fetch(a: Words, b: Words, id: u64, want: u64, i: u32, out: *mut u64) -> u32;
 }
 
@@ -13,13 +16,17 @@ fn view(data: &[u64]) -> Words {
 }
 
 fn compare(a: &[u64], b: &[u64], live: u64, want: u64, index: u32, expect: u64) {
-    let readers: [Fetch; 3] = [spec_fetch, indexed_fetch, unfolded_fetch];
+    let readers: [Fetch; 5] = [spec_fetch, indexed_fetch, unfolded_fetch, unfolded_swap, unfolded_forked];
     for fetch in readers {
         let mut out = u64::MAX;
         // Both immutable slices stay initialized and live. The reply is private.
         assert_eq!(unsafe { fetch(view(a), view(b), live, want, index, &mut out) }, 0);
         assert_eq!(out, expect);
     }
+    // The outer caller accepts the reverse layout and calls the linked forked body.
+    let mut out = u64::MAX;
+    assert_eq!(unsafe { unfolded_relay(view(b), view(a), live, want, index, &mut out) }, 0);
+    assert_eq!(out, expect);
 }
 
 pub fn read<T>(pin: &Pin<'_, T>, i: usize, expected: u64) {
@@ -45,7 +52,7 @@ pub fn reject<T>(pin: &Pin<'_, T>, stale: u64) {
 }
 
 pub fn edges() {
-    // Unlike the paired publisher control, every physical word differs.
+    // Distinct u64 values, with a repeated low half on each side.
     let left = Box::new([0x1000_0000_1234_5678_u64, 0x2000_0000_1234_5678]);
     let right = Box::new([0x3000_0000_8765_4321_u64, 0x4000_0000_8765_4321]);
     assert_ne!(left.as_ptr(), right.as_ptr());

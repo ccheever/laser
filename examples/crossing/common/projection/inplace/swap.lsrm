@@ -1,0 +1,12 @@
+machine arm64 swap abi align 16:
+	clobber x0,x1,x2,x3,x4,x5,x8,x9,nzcv
+	bind first=x0,count=w1,second=x2,more=w3,live=x4,wanted=x5,index=w6,reply=x7
+	entry:
+		subs w9,index,count
+		csel w1,more,count,hs
+		csel x0,second,first,hs
+		mov x3,wanted
+		mov x5,reply
+		mov x2,live
+		csel w4,w9,index,hs
+		b peek

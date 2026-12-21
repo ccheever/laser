@@ -56,19 +56,24 @@ def EndToEnd :=
     Published t (memory t) ∧ Ready pair t (memory t) ∧
     Split.Mapped Split.indexed IndexRead.indexed (memory t) ∧
     Split.Mapped Split.unfolded IndexRead.unfolded (memory t) ∧
+    Split.Mapped Split.swap IndexRead.unfolded (memory t) ∧
+    Split.Mapped Split.forked IndexRead.unfolded (memory t) ∧
     ∀ replacement, let tab := after (snapshot t) replacement
       Retained (snapshot t) replacement ∧
-      Client Split.indexed IndexRead.indexed t tab ∧ Client Split.unfolded IndexRead.unfolded t tab
+      Client Split.indexed IndexRead.indexed t tab ∧ Client Split.unfolded IndexRead.unfolded t tab ∧
+      Client Split.swap IndexRead.unfolded t tab ∧ Client Split.forked IndexRead.unfolded t tab
 
 theorem linked : EndToEnd := by
   obtain ⟨t,path,ok,publish⟩ := publication
   have posted := publish _ (ready t).first (ready t).second
   have mapped {c a} (h : Site c a) : Split.Mapped c a (memory t) :=
     ⟨(same t).loaded _ (fun j hj => h.1 ⟨j,hj⟩),(same t).loaded _ (fun j hj => h.2 ⟨j,hj⟩)⟩
-  refine ⟨t,path,ok,posted,ready t,mapped present.1,mapped present.2,?_⟩
+  refine ⟨t,path,ok,posted,ready t,mapped present.1,mapped present.2,
+    mapped alternatives.1,mapped alternatives.2,?_⟩
   intro replacement
   have history := held posted replacement
-  exact ⟨history,client forward Images.scaled history,client backward Images.separate history⟩
+  exact ⟨history,client forward Images.scaled history,client backward Images.separate history,
+    client rescheduled Images.separate history,client branched Images.separate history⟩
 
 #print axioms linked
 end InPlace

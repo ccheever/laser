@@ -1,4 +1,4 @@
-"""Build and check a two-region K caller with two independently placed reader bodies."""
+"""Build and check two-region K callers with two independently placed reader bodies."""
 # @ref LLP 0049.017.014#chunk-contracts
 import argparse
 import json
@@ -15,43 +15,73 @@ from induction import replay as staging
 from installed import replay as installed
 from installed.replay import retained
 
+BODIES = {"indexed": "fetch", "unfolded": "extra", "swap": "swap", "forked": "branch", "relay": "relay"}
 
-def compose(tmp, laser, name, exe=None, *, extra=None):
-    (tmp/"both.lsrk").write_text((retained.HERE/"peek.lsrk").read_text() + "\n" +
-                                 (HERE/"fetch.lsrk").read_text())
-    if extra is None:
-        extra = name == "unfolded"
-    body = HERE/("extra.lsrm" if extra else "fetch.lsrm")
+
+def entries(name):
+    return (name, "fetch") if name in ("indexed", "unfolded") else ("unfolded", name)
+
+
+def compose(tmp, laser, name, exe=None, *, missing=False):
+    prefix, root = entries(name)
+    spec = tmp/("both.lsrk" if root == "fetch" else root+".lsrk")
+    source = (HERE/"fetch.lsrk").read_text()
+    assert source.count("fn fetch(") == 1
+    callee = "forked" if name == "relay" else root
+    source = (retained.HERE/"peek.lsrk").read_text() + "\n" + source.replace("fn fetch(", f"fn {callee}(")
+    bodies = ["--body", HERE/("fetch.lsrm" if missing else BODIES[name]+".lsrm")]
+    if name == "relay":
+        source += "\n" + (HERE/"relay.lsrk").read_text()
+        bodies.extend(["--body", HERE/"branch.lsrm"])
+    spec.write_text(source)
+    leaf = "indexed" if name == "indexed" else "unfolded"
     linked = ["--require-linked-entries", exe] if exe else []
-    return [laser, "query", "entry", tmp/"both.lsrk", "--compose", "fetch", "--providers", "peek",
-            "--body", body, "--body", retained.HERE/(name+".lsrm"), "--symbol-prefix",
-            name+"_", "--json", *linked]
+    return [laser, "query", "entry", spec, "--compose", root, "--providers", "peek",
+            *bodies, "--body", retained.HERE/(leaf+".lsrm"), "--symbol-prefix",
+            prefix+"_", "--json", *linked]
 
 
 def emit(tmp, laser, name, f, *, before):
-    if before != (name == "indexed"):
-        return
-    root = "_"+name+"_fetch"
+    if name == "unfolded" and before:
+        caller(tmp, laser, "swap", f)
+    if before == (name == "indexed"):
+        caller(tmp, laser, name, f)
+    if name == "unfolded" and not before:
+        caller(tmp, laser, "forked", f)
+        caller(tmp, laser, "relay", f)
+
+
+def caller(tmp, laser, name, f):
+    prefix, entry = entries(name)
+    root = f"_{prefix}_{entry}"
     row = json.loads(sp.check_output(compose(tmp, laser, name)))
     assert row["root"] == root and not row["selectable"] and not row["proved"]
     [proc] = [p for p in row["procedures"] if p["symbol"] == root]
-    target = "_"+name+"_peek"
-    assert proc["calls"] == [{"index": 7, "link": False, "target": target}]
-    assert len(proc["words"]) == 8 and proc["words"][7] == 0x14000000
+    target = "_"+prefix+("_forked" if name == "relay" else "_peek")
+    last = len(proc["words"]) - 1
+    assert last > 0
+    assert proc["calls"] == [{"index": last, "link": False, "target": target}]
+    assert proc["words"][last] == 0x14000000
     print(f".p2align 4\n.globl {root}\n{root}:", file=f)
-    for word in proc["words"][:7]:
+    for word in proc["words"][:-1]:
         print(f".long {word}", file=f)
     print(f"b {target}", file=f)
 
 
 def extra(tmp, laser, owned):
-    miss = sp.run(compose(tmp, laser, "unfolded", extra=False), capture_output=True, text=True)
+    miss = sp.run(compose(tmp, laser, "unfolded", missing=True), capture_output=True, text=True)
     assert miss.returncode and "expected caller clobbers" in miss.stderr and "x9" in miss.stderr
     info = json.loads(sp.check_output([
         laser, "build", tmp/"both.lsrk", "--release", "--lean", "--symbol-prefix", "spec_",
         "--emit-abi", tmp/"spec", "--static-lib", tmp/"spec/both.a", "--json"]))
     assert info["ok"] and not info["checks_emitted"]
     assert info["verification_mode"] == "lean4" and info["lean_total"] == info["lean_approved"] == 4
+    other = json.loads(sp.check_output([
+        laser, "build", tmp/"relay.lsrk", "--release", "--lean", "--symbol-prefix", "chain_",
+        "--emit-abi", tmp/"chain", "--static-lib", tmp/"chain/relay.a", "--json"]))
+    assert other["ok"] and not other["checks_emitted"] and other["verification_mode"] == "lean4"
+    assert other["lean_total"] == other["lean_approved"] > 0
+    print("relay source checks", other["lean_approved"])
     shutil.copyfile(HERE/"split.rs", owned/"split.rs")
     return ("spec/both.a",)
 
@@ -69,18 +99,29 @@ def inspect(tmp, laser, exe, readers, nm, start, offset, text):
     [pc] = [int(line.split()[0], 16) for line in nm if line.endswith(" T _spec_fetch")]
     retained.validate(start, offset, text, offset+pc-start, pc, control)
     print("spec_fetch", hex(pc), len(control), "words")
-    lines = []
-    for name in retained.NAMES:
+    lines, checked = [], {}
+    for name in BODIES:
+        leaf = "indexed" if name == "indexed" else "unfolded"
+        prefix, entry = entries(name)
         graph = json.loads(sp.check_output(compose(tmp, laser, name, exe)))
         assert graph["image_blake3"] and not graph["selectable"] and not graph["proved"]
         [proc] = [p for p in graph["procedures"] if p["symbol"] == graph["root"]]
         pc = proc["address"]
-        assert f"{pc:016x} T _{name}_fetch" in nm
-        branch = readers[name][0] - (pc + 28)
-        assert (branch > 0) == (name == "indexed") and branch and branch % 4 == 0
+        assert f"{pc:016x} T _{prefix}_{entry}" in nm
+        [peer] = [p for p in graph["procedures"] if p["symbol"] == "_"+prefix+"_peek"]
+        assert (peer["address"], peer["words"]) == readers[leaf]
+        target = readers[leaf][0]
+        if name == "relay":
+            [mid] = [p for p in graph["procedures"] if p["symbol"] == "_unfolded_forked"]
+            assert mid == checked["forked"]
+            target = mid["address"]
+        checked[name] = proc
+        branch = target - (pc + 4*(len(proc["words"])-1))
+        assert (branch > 0) == (name in ("indexed", "swap")) and branch and branch % 4 == 0
         assert -(1<<27) <= branch < 1<<27
         bits = 0x14000000 | ((branch // 4) & 0x3ffffff)
-        words = [*proc["words"][:7], bits]
+        words = [*proc["words"][:-1], bits]
+        assert words == proc["words"]
         retained.validate(start, offset, text, proc["file_offset"], pc, words)
         retained.controls(start, offset, text, proc["file_offset"], pc, words)
         lines.append(f"def {name} : Caller := ⟨{pc},{words}⟩")
@@ -104,22 +145,32 @@ def verify(lib, lean, o2, model):
     from cuts import audit
     record = ""
     start = perf_counter()
-    for name in ("SplitTail", "SplitSites", "SplitRead", "InPlacePolicy", "PageRead",
-                 "InPlaceLayout", "InPlaceLoan", "SharedPages", "InPlaceSteps", "SplitProbes"):
+    for name in ("WireValues", "WireOps", "WireFlow", "WireCheck", "SplitTail",
+                 "SplitSites", "SplitRead", "InPlacePolicy", "PageRead",
+                 "InPlaceLayout", "InPlaceLoan", "SharedPages",
+                 "InPlaceRelay", "InPlaceSteps", "SplitProbes"):
         obj = lib/(name+".olean")
         assert not obj.exists()
-        src = (lib.parent/"bin" if name == "SplitSites" else HERE)/(name+".lean")
+        folder = HERE.parent/"routing" if name.startswith("Wire") else HERE
+        src = (lib.parent/"bin" if name == "SplitSites" else folder)/(name+".lean")
         record += lean("-R", src.parent, "-o", obj, src)
-    claims = ("Split.compose Split.meaning Split.refuse Split.fetch Split.stale InPlace.publication InPlace.supplier "
+    claims = ("Wires.sound Wires.projection Wires.checked Split.compose Split.meaning Split.refuse Split.fetch "
+              "Split.stale InPlace.recover InPlace.Relay.refused "
+              "InPlace.publication InPlace.supplier InPlace.rescheduledRead "
+              "InPlace.Relay.link InPlace.Relay.site InPlace.Relay.enter InPlace.Relay.loan "
+              "InPlace.Relay.through InPlace.Relay.stale "
+              "InPlace.Relay.linked InPlace.Relay.retained "
               "InPlace.stop InPlace.held InPlace.access InPlace.preserve InPlace.forward "
               "InPlace.backward InPlace.present InPlace.carry InPlace.linked "
-              "InPlace.pinned InPlace.consecutive InPlace.Probes.distinct "
+              "InPlace.rescheduled InPlace.branched InPlace.alternatives InPlace.chain "
+              "InPlace.pinned InPlace.branchedRead InPlace.consecutive InPlace.Probes.distinct "
               "InPlace.Probes.overlap InPlace.noAttempt").split()
     audit(record, len(claims))
     for name in claims:
         assert f"'{name}'" in record
-    assert (HERE/"SplitProbes.lean").read_text().count("#guard ") == 7
+    assert (HERE/"SplitProbes.lean").read_text().count("#guard ") == 37
     print(record.strip())
+    print(len(claims), "audits and 37 guard groups on two-region callers")
     print(f"Two-region proofs and controls {perf_counter()-start:.3f}s")
 
 

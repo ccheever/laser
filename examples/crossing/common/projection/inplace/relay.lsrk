@@ -1,0 +1,6 @@
+// @ref LLP 0049.017.014#chunk-contracts
+@export_abi
+pub fn relay(second:Slice[u32],first:Slice[u32],live:u64,wanted:u64,index:u32)->u64:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	return forked(first:,second:,live:,wanted:,index:)

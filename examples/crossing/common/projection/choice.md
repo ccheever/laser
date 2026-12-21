@@ -153,8 +153,7 @@ price after using a wrong one. Ultra’s comparison stops before that
 restoration. The two memory models disagree on overlapping writes. This is a concrete
 reason to state where machine observations are valid.
 
-[observed] Rechecked LLP 0057.000 (working blob
-`9e86f2a547a3b143480cc20073a7b467353a29e6`), LLP 0062 through
+[observed] Rechecked LLP 0057.000 (working blob `9e86f2a547a3b143480cc20073a7b467353a29e6`), LLP 0062 through
 `abd978b1` and Ultra `d5279335`, `ultra/ibex/wire/observe/reuse/README.md`.
 Ultra reports both pinned Ibex3 answers passed on 18 of 20 Arm64
 images. The linked worker theorem covered the original plus eleven
@@ -466,6 +465,90 @@ helper. Count the new proof work and rebindings. Favor P as the front
 end if its own checker can find the needed facts at competitive cost.
 Favor O2 or a shared core if they carry the same choices with less
 translation. Keep K's procedures and controls available to either.
+
+## Can a register contract follow a changed call?
+
+[observed] [The next trial](routing/README.md) kept K and the external
+checkers frozen. One hand-written demand checked all four linked
+callers. Their three schedules use different registers, selects and
+branches. A second demand covered a caller that takes the allocations
+in reverse order. A single Arm64 path now runs through two tail calls,
+including the conditional memory access, reply write and return to the
+original caller. The procedure bodies moved when the outer caller
+joined the image. The proof reused the reader, byte interpretation
+and retained publication rules. The second convention took 171
+lines of Lean including the general transfer lemmas, refusal proofs
+and a concrete retained example. This is one author's follow-up.
+
+[observed] The December 20 O and P synthesis in LLP 0057.000 had
+working blob `e1911b9c4fa118f45709babcd2209a05ac5d47bf`. Its “What connects a lease
+to its bytes?” reports 98,952 serialized two-reader histories in P.
+The host still supplies owner freshness and prevents entry during
+destruction. LLP 0062's “Rechecking source edits” remains at the
+revision above. Its source path test suggests how to propose a
+register observation. No such derivation ran in this trial.
+
+[observed] P's linked transfer trial at `7e8188a2`, `p/blocks/README.md`
+and LLP 0062.003.005, explains why the observation belongs at the
+consumer. A store changed a price from three to eight. With two
+credits both paths refused, all inspected final bytes and integer
+registers agreed, yet the wrong price reached the decision. The same
+input check caught it before and after inlining. In our linked K
+trial, weakening one pointer to 32 bits likewise passed on low
+addresses and selected the other slice when the first started above 4 GiB.
+
+[inferred] **P could be the foundation if it can describe observations
+at those intermediate points.** The K check suggests one concrete
+division of work. Start from the reader's contract. Project the required
+registers at the call, close over the addresses they designate and
+record which lease permits each access. A search may propose a cheaper
+way to establish these facts. A decision to ignore high bits must
+follow from the consumer and survive a move to new addresses. This is
+feasible for a known reader. General inference from arbitrary client
+code remains untested. If it forces clients to describe the private
+schedule, prefer a separate procedure contract with O2 checking the
+execution and P checking only the service policy.
+
+[observed] Three O results bear on that decision. Read the
+reports in the respective repositories by revision. The replay uses
+the older pins, so these results are independent of its proof.
+
+* Ultra `1a66f798c`, `ultra/ibex/wire/observe/reuse/owned/linked/README.md`,
+  checks 625 words across the optimized producer, sweep, call sites
+  and settlement. Its compiled Lean replay accepted both real modules.
+  Its reusable static proof leaves `Native.Builder` open. The host
+  still transfers the allocation and pass count to a ticket and
+  supplies the predicates for commitment. The model uses whole cells
+  and omits faults.
+* O2 `1d52fef66`, LLP 0058.003, checks two mixed scalar and SIMD
+  providers over 2,306 graphs each. Individual column effects matter
+  even though one vector returns both answers. Building the column
+  events and matching them to scalar results still depends on the
+  compiler. In `53257aa79` O2 then proved a general rule for
+  substituting components of a product, and separately derived
+  equal counts and final stores across complete solver sweeps
+  starting from arbitrary boundary rows. This source result leaves
+  event generation, instruction semantics and physical binding open.
+* O5 `702426429`, LLP 0061.001, gives P two implementations with
+  matching reset tests and different live state. A conversion may
+  need a relation between internal representations. The draft
+  reports no live migration.
+
+[inferred] **Keep 35/40/25 for now.** We removed an instruction by
+observing only the bits a consumer reads. We rejected an answer that
+lost a saved register. Both outcomes depend on choosing the observation.
+P remains a plausible place to express it. The hard part is connecting
+the physical grant and live continuation to that observation. The
+successful replay has no automatic way to find that connection.
+
+[inferred] Use Ultra's optimized observation as a producer and try to
+check the transfer of one allocation and two reader names into the
+linked client. Let O2's per-component events and P's path search
+propose which bits and effects to preserve. Check the proposals in a
+small library against decoded instructions. Drop K-specific integration
+work if an O or P client reuses the same grants and procedures more
+cheaply at equal coverage. Avoid a second producer proof or a new
+instruction pattern just to improve a single timing.
 
 ## Discriminating next trial
 
