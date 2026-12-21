@@ -1,0 +1,44 @@
+machine arm64 read_word abi align 16:
+	clobber x0,x8,x9,nzcv
+	registers x0,w1,x2,x3,x4,x5,w6,x7,w10,x11,w12,w13,w14 -> x0
+	bind ids=x0,count=w1,incarnation=x2,owner=x3,needle=x4,pins=x5,npins=w6
+	bind lengths=x7,banks=w10,slab=x11,words=w12,pitch=w13,pos=w14
+	bind i=w8,tag=x9
+	entry:
+		mov i,#0
+		cbz incarnation,found
+		cmp incarnation,owner
+		b.ne found
+		cbz needle,found
+		cbz count,found
+	next:
+		ldr tag,[ids,i,uxtw #3]
+		add i,i,#1
+		cmp tag,needle
+		b.eq found
+		cmp i,count
+		b.lo next
+		mov i,#0
+	found:
+		cbz i,miss
+		sub i,i,#1
+		cmp i,npins
+		b.hs miss
+		ldr w9,[pins,i,uxtw #2]
+		sub i,w9,#1
+		cmp i,banks
+		b.hs miss
+		ldr w9,[lengths,i,uxtw #2]
+		cmp pos,w9,lsr #2
+		b.hs miss
+		cmp pos,pitch
+		b.hs miss
+		mov w9,pos
+		umaddl x8,i,pitch,x9
+		cmp x8,words,uxtw
+		b.hs miss
+		ldr w0,[slab,x8,lsl #2]
+		ret
+	miss:
+		movz x0,#1,lsl #32
+		ret

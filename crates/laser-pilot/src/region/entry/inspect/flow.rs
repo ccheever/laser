@@ -6,6 +6,7 @@ use super::{
     allowed,
     decode::{Arg, Mem, Op, decode},
     names,
+    registers::{Convention, Slots},
 };
 use laser_ir::{ScalarTy, Ty};
 use laser_syntax::ParamMode;
@@ -107,7 +108,7 @@ struct State {
 // @ref LLP 0049.019.004#carry-a-prefix-through-an-edit — companion
 // sources obey the same public signature and physical slot bound.
 pub fn check_source_abi(m: &IrModule, name: &str) -> Result<()> {
-    let state = State::initial(m, name)?;
+    let state = State::initial(m, name, None)?;
     // The portable entry quotation still has word-addressed views.
     if state
         .g
@@ -120,14 +121,16 @@ pub fn check_source_abi(m: &IrModule, name: &str) -> Result<()> {
 }
 
 impl State {
-    fn initial(m: &IrModule, name: &str) -> Result<Self> {
+    fn initial(m: &IrModule, name: &str, convention: Option<&Convention>) -> Result<Self> {
         let f = m
             .functions
             .iter()
             .find(|f| f.name == name)
             .ok_or_else(|| format!("missing specification {name}"))?;
-        if !f.is_pub
-            || !f.export_abi
+        // @ref LLP 0049.017.014#register-returns — only public slot
+        // assignment needs an exported specification. A portable export
+        // may also have a separately inspected private implementation.
+        if (convention.is_none() && (!f.is_pub || !f.export_abi))
             || !f.facets.no_gc
             || !f.certify.no_alloc
             || f.facets.raw
@@ -141,16 +144,23 @@ impl State {
             || !f.validated.is_empty()
             || f.view_method
         {
+            if convention.is_some() {
+                return Err("expected plain fn, no_gc, certify no_alloc".into());
+            }
             return Err("expected plain @export_abi pub fn, no_gc, certify no_alloc".into());
         }
         let mut g = [Unset; 18];
         let mut dirty = 0;
-        let mut i = 0;
+        let mut slots = Slots {
+            convention,
+            count: 0,
+        };
         for id in &f.params {
             let arg = &f.locals[id.0 as usize];
             match (arg.ty, arg.mode) {
-                (Ty::Scalar(ScalarTy::U64), ParamMode::In) => g[i] = Data,
+                (Ty::Scalar(ScalarTy::U64), ParamMode::In) => g[slots.next(true)?] = Data,
                 (Ty::Scalar(ScalarTy::U32), ParamMode::In) => {
+                    let i = slots.next(false)?;
                     g[i] = Data;
                     dirty |= 1 << i;
                 }
@@ -163,8 +173,9 @@ impl State {
                         (ScalarTy::U64, false, ParamMode::In) => 8,
                         _ => return Err("expected read-only u8/u64 or u32 views".into()),
                     };
-                    g[i] = View(i, Root { bytes, writable });
-                    i += 1;
+                    let root = slots.next(true)?;
+                    g[root] = View(root, Root { bytes, writable });
+                    let i = slots.next(false)?;
                     g[i] = Data;
                     dirty |= 1 << i;
                 }
@@ -172,16 +183,15 @@ impl State {
                     return Err("expected u32, u64 or u32 views, or immutable u8/u64 inputs".into());
                 }
             }
-            i += 1;
-            if i >= 8 {
-                return Err("result pointer must fit in x0..x7".into());
-            }
         }
-        g[i] = Out(match f.ret_ty {
+        let bytes = match f.ret_ty {
             Ty::Scalar(ScalarTy::U32) => 4,
             Ty::Scalar(ScalarTy::U64) => 8,
             _ => return Err("entry must return u32 or u64".into()),
-        });
+        };
+        if let Some(i) = slots.output(bytes == 8)? {
+            g[i] = Out(bytes);
+        }
         Ok(Self {
             g,
             vector: 0,
@@ -442,6 +452,10 @@ impl Step<'_> {
             return Ok(());
         }
         let observes = match op {
+            // UMADDL consumes both multiplicands at W width. Its
+            // accumulator observes all bits even when it aliases a factor.
+            Op::Umaddl(_, _, _, acc) => touches & (1 << acc) != 0,
+            Op::Ret => self.plan.convention.as_ref().is_none_or(|c| c.result.wide),
             Op::Copy(_, _, false)
             | Op::Select(_, _, _, false, _)
             | Op::And(..)
@@ -617,6 +631,12 @@ impl Step<'_> {
             }
             Op::Arith { .. } => self.arith(op)?,
             Op::Mem(m) => self.memory(m)?,
+            Op::Umaddl(d, a, b, acc) => {
+                self.data(a)?;
+                self.data(b)?;
+                self.data(acc)?;
+                self.write(d, Data)?
+            }
             Op::Ccmp(a, b, cond, fallback) => {
                 self.data(FLAGS)?;
                 self.data(a)?;
@@ -699,7 +719,9 @@ impl Step<'_> {
             }
             Op::Ret => {
                 self.effects.reads |= 1 << 30;
-                if self.read(0)? != Zero || !self.state.stored {
+                if let Some(c) = &self.plan.convention {
+                    self.data(c.result.n)?;
+                } else if self.read(0)? != Zero || !self.state.stored {
                     return Err("return needs full zero status and exactly one result write".into());
                 }
                 return Ok(());
@@ -718,7 +740,7 @@ pub(super) fn analyze(
 ) -> Result<Vec<Effects>> {
     let n = words.len();
     let mut states = vec![None; n];
-    states[0] = Some(State::initial(m, plan.name())?);
+    states[0] = Some(State::initial(m, plan.name(), plan.convention.as_ref())?);
     let mut queue = VecDeque::from([0]);
     let mut report: Vec<_> = (0..n).map(|_| Effects::default()).collect();
     let mut steps = 0;
@@ -761,6 +783,7 @@ pub(super) fn analyze(
                 | Op::Mask { .. }
                 | Op::Field(..)
                 | Op::Difference(..)
+                | Op::Umaddl(..)
                 | Op::Lanes(..)
                 | Op::Mem(..) => (),
                 Op::Ret | Op::Jump(..) | Op::Either(..) | Op::Dispatch(..) | Op::Adr(..) => {

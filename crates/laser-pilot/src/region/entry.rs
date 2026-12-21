@@ -169,6 +169,21 @@ impl<'a> Body<'a> {
         module: Option<&'a laser_ir::IrModule>,
         variant: usize, grouped: bool,
     ) -> Result<Self> {
+        let (body, registers) = Self::parse_procedure(src, inspect, module, variant, grouped)?;
+        if registers.is_some() {
+            return Err("private registers require standalone entry inspection".into());
+        }
+        Ok(body)
+    }
+
+    // @ref LLP 0049.017.014#register-returns — only the standalone
+    // inspector may consume the separate physical calling convention.
+    fn parse_procedure(
+        src: &'a str,
+        inspect: bool,
+        module: Option<&'a laser_ir::IrModule>,
+        variant: usize, grouped: bool,
+    ) -> Result<(Self, Option<&'a str>)> {
         if src.len() > 262144 {
             return Err("entry source exceeds 256 KiB".into());
         }
@@ -197,6 +212,8 @@ impl<'a> Body<'a> {
             .and_then(|(_, s)| s.trim_start().strip_prefix("clobber "))
             .ok_or("expected clobber xN, ...")?;
         let mut lines = lines.peekable();
+        let registers = lines.next_if(|(_, s)| s.trim_start().starts_with("registers "))
+            .map(|(_, s)| s.trim_start()["registers ".len()..].trim());
         // @ref LLP 0049.017.012.002#revision-for-range-selection
         let mut commute = None;
         if let Some((line, row)) =
@@ -328,7 +345,7 @@ impl<'a> Body<'a> {
                 Iteration::parse(s, &labels).map_err(|e| format!("machine line {line}: {e}"))
             })
             .collect::<Result<Vec<_>>>()?;
-        Ok(Self {
+        Ok((Self {
             iterations,
             commute,
             name,
@@ -339,7 +356,7 @@ impl<'a> Body<'a> {
             padding,
             placements,
             choices,
-        })
+        }, registers))
     }
 }
 

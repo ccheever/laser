@@ -1120,3 +1120,6 @@ mod schedule_tests;
 
 #[path = "../common/projection/banks/tests.rs"]
 mod doubleword_tests;
+
+#[path = "../common/projection/fused/tests.rs"]
+mod private_registers;

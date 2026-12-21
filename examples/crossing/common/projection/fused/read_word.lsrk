@@ -1,0 +1,18 @@
+// @ref LLP 0049.017.014#chunk-contracts
+// Lengths are bytes. The position and stride count whole words.
+@export_abi
+pub fn read_word(ids:Slice[u64],incarnation:u64,owner:u64,id:u64,pins:Slice[u32],lengths:Slice[u32],slab:Slice[u32],stride:u32,pos:u32)->u64:
+	facets no_gc, fuel
+	certify no_alloc
+	if incarnation==0 or incarnation!=owner or id==0: return 4294967296
+	for i in 0..<ids.len:
+		if ids[i]==id:
+			if i>=pins.len: return 4294967296
+			let pin=pins[i]
+			if pin==0 or pin>lengths.len: return 4294967296
+			let bank=pin-1
+			if pos>=(lengths[bank]>>2) or pos>=stride: return 4294967296
+			let index=as_u64(bank)*as_u64(stride)+as_u64(pos)
+			if index>=as_u64(slab.len): return 4294967296
+			return as_u64(slab[as_u32(index)])
+	return 4294967296

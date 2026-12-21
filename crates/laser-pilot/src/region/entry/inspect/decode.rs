@@ -40,6 +40,7 @@ pub(super) enum Op {
         flags: bool,
         wide: bool,
     },
+    Umaddl(usize, usize, usize, usize),
     Ccmp(usize, usize, u32, u32),
     Select(usize, usize, usize, bool, bool),
     Clz(usize, usize),
@@ -178,6 +179,9 @@ pub(super) fn decode(pc: usize, w: u32) -> Result<Op> {
             flags,
             wide,
         });
+    }
+    if w & 0xffe08000 == 0x9ba00000 {
+        return Ok(Umaddl(d, a, b, slot));
     }
     if w & 0xffe00c10 == 0x7a400000 {
         return Ok(Ccmp(a, b, cond, w & 15));
@@ -341,4 +345,13 @@ fn inspect_word_fields_and_writeback() {
     assert!(decode(0, 0x28810420).is_err());
     assert!(decode(0, 0x28810400).is_err());
     assert!(decode(0, 0x28810440).is_ok());
+}
+
+#[test]
+fn distinguish_unsigned_widening_multiply_add() {
+    let word = 0x9ba32841;
+    assert!(matches!(decode(0, word), Ok(Op::Umaddl(1, 2, 3, 10))));
+    for wrong in [word ^ (1 << 23), word ^ (1 << 15), word ^ (1 << 31)] {
+        assert!(decode(0, wrong).is_err());
+    }
 }

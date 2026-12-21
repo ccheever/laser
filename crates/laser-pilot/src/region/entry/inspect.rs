@@ -8,6 +8,7 @@ mod address;
 pub use address::{Addresses, Index, Route, Transfer};
 mod decode;
 mod flow;
+mod registers;
 pub mod link;
 pub use flow::check_source_abi;
 
@@ -15,6 +16,7 @@ pub struct Plan<'a> {
     source: &'a str,
     module: Option<&'a IrModule>,
     body: Body<'a>,
+    convention: Option<registers::Convention<'a>>,
     rows: Vec<Row>,
     clobber: u128,
 }
@@ -158,7 +160,7 @@ fn row(text: &str, line: usize, pc: usize, labels: &Labels) -> Result<Row> {
             format!("br {}", reg(a, true)?)
         }
         (
-            "add" | "sub" | "adds" | "subs" | "cmp" | "ccmp" | "csel" | "csneg" | "cset" | "cinc"
+            "umaddl" | "add" | "sub" | "adds" | "subs" | "cmp" | "ccmp" | "csel" | "csneg" | "cset" | "cinc"
             | "mov" | "movz" | "movk" | "movn" | "and" | "orr" | "eor" | "bic" | "lsr" | "lsl"
             | "clz" | "ldp" | "stp" | "ldr" | "ldrb" | "str" | "ldur" | "stur" | "dup" | "ins"
             | "movi" | "mla" | "ext" | "sxtl" | "sxtl2" | "umov" | "tst" | "neg" | "ubfx" | "fmov"
@@ -254,7 +256,11 @@ impl<'a> Plan<'a> {
     }
 
     fn variant(source: &'a str, module: Option<&'a IrModule>, mask: usize) -> Result<Self> {
-        let body = Body::parse_in(source, true, module, mask, false)?;
+        let (body, registers) = Body::parse_procedure(source, true, module, mask, false)?;
+        let convention = registers.map(registers::Convention::parse).transpose()?;
+        if convention.is_some() && !body.placements.is_empty() {
+            return Err("record placement assumes the public ABI".into());
+        }
         let clobber = clobbers(body.declared)?;
         let rows = body
             .rows
@@ -278,9 +284,13 @@ impl<'a> Plan<'a> {
             source,
             module,
             body,
+            convention,
             rows,
             clobber,
         })
+    }
+    pub fn registers(&self) -> Option<&str> {
+        self.convention.as_ref().map(|c| c.text)
     }
     pub fn choices(&self) -> &[(usize, bool)] {
         &self.body.choices
@@ -327,6 +337,14 @@ impl<'a> Plan<'a> {
     // This produces obligations, never authority to select or execute.
     // A requested scalar replay must discharge every symbolic branch.
     pub fn obligations(&self, m: &IrModule, stage: &Path, symbolic: bool) -> Result<Inspection> {
+        if self.convention.is_some() && symbolic {
+            return Err("private registers require separate physical proof".into());
+        }
+        if self.convention.is_some()
+            && (m.has_errors() || !self.module.is_some_and(|bound| std::ptr::eq(bound, m)))
+        {
+            return Err("private registers require the same checked K module".into());
+        }
         if !self.placements().is_empty() && !self.module.is_some_and(|bound| std::ptr::eq(bound, m))
         {
             return Err("placed entry requires the same checked K module".into());

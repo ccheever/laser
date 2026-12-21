@@ -141,6 +141,7 @@ fn writes(op: Op, len: usize) -> Result<u128> {
         }
         Op::Mask { dst: None, .. } => 1 << FLAGS,
         Op::Mask { dst: Some(d), .. }
+        | Op::Umaddl(d, ..)
         | Op::Lanes(d, ..)
         | Op::Field(d, ..)
         | Op::Difference(d, ..)

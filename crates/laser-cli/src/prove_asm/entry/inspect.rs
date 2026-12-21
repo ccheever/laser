@@ -555,6 +555,11 @@ fn report(args: &[String], json: bool) -> Result<String> {
         .map(|s| inspect(&m, s, prefix, bytes.as_deref(), false))
         .collect::<Result<Vec<_>>>()?;
     if (proof || bits.is_some())
+        && std::iter::once(&main).chain(&peers).any(|e| e.plan.registers().is_some())
+    {
+        return Err("private registers require separate physical proof".into());
+    }
+    if (proof || bits.is_some())
         && std::iter::once(&main)
             .chain(&peers)
             .any(|e| !e.plan.placements().is_empty())
@@ -733,10 +738,17 @@ fn report(args: &[String], json: bool) -> Result<String> {
         listing.push(display);
     }
     let placed = placements(&plan, &scalar_crosschecks, json)?;
-    let pending = if placed.is_empty() {
-        ""
+    let (placed, pending) = if let Some(registers) = plan.registers() {
+        let report = if json {
+            format!(r#"{placed}"private_registers":{},"#, jstr(registers))
+        } else {
+            format!("{placed}Private registers {registers}. Caller binding and absence of veneers unproved.\n")
+        };
+        (report, r#","caller_binding","no_veneer""#)
+    } else if placed.is_empty() {
+        (placed, "")
     } else {
-        r#","physical_placement""#
+        (placed, r#","physical_placement""#)
     };
     Ok(if json {
         format!(
