@@ -9,10 +9,10 @@
   "hash_algorithm": "sha256",
   "files": {
     ".agents/skills/orchestrate/SKILL.md": "131625d60c7cea7318d9f3d996e76c99a75078d620f7c1a0912d5147990ccb85",
-    ".agents/skills/panel/SKILL.md": "f2f16c1f5c112ad4ae78543a33670f8f1f088dbaead6246961d8bd402c35e043",
+    ".agents/skills/panel/SKILL.md": "f6565d5f1525a6480c21486db9f4ab8f50c39e13a2eff379d3f4e7e8a025a24f",
     ".agents/skills/style/SKILL.md": "bd211f74ca193fdbfa2d5e8b4715133aebbfc5f7e1e38d4af5e63f98c19a47cb",
     ".claude/skills/orchestrate/SKILL.md": "131625d60c7cea7318d9f3d996e76c99a75078d620f7c1a0912d5147990ccb85",
-    ".claude/skills/panel/SKILL.md": "f2f16c1f5c112ad4ae78543a33670f8f1f088dbaead6246961d8bd402c35e043",
+    ".claude/skills/panel/SKILL.md": "f6565d5f1525a6480c21486db9f4ab8f50c39e13a2eff379d3f4e7e8a025a24f",
     ".claude/skills/style/SKILL.md": "bd211f74ca193fdbfa2d5e8b4715133aebbfc5f7e1e38d4af5e63f98c19a47cb",
     "scripts/caps.mjs": "1ae7c92db2e4599a16518b5eac26a68da3134fe9d9e6cedbdac2b08c7a4c156d",
     "scripts/caps.test.mjs": "8191d97891ac455fc852acb69cdaa6a9c8b3bd0981954e8892562f775fb39bc2",
@@ -51,6 +51,14 @@
     "rules/NOT-DOING.md": {
       "upstream_sha256": "a1dd86df3bfa74c0eb14a8e9d86e1c051e2c78c31558bf41b9b6777e7dd0682f",
       "reason": "Fill the scope fence for the design phase and this adoption; use Laser, Sunfish, and Chandler naming."
+    },
+    ".agents/skills/panel/SKILL.md": {
+      "upstream_sha256": "f2f16c1f5c112ad4ae78543a33670f8f1f088dbaead6246961d8bd402c35e043",
+      "reason": "Seat Neon, Astra 6.3 and Opus 5.6, the lineup in AGENTS.md and in cdcstack's current version."
+    },
+    ".claude/skills/panel/SKILL.md": {
+      "upstream_sha256": "f2f16c1f5c112ad4ae78543a33670f8f1f088dbaead6246961d8bd402c35e043",
+      "reason": "Seat Neon, Astra 6.3 and Opus 5.6, the lineup in AGENTS.md and in cdcstack's current version."
     }
   },
   "project_owned": [

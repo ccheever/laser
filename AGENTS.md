@@ -102,10 +102,11 @@ or compiler changes that could make K faster without weakening guarantees.
 
 Draft a sub-RFC for each distinct language change worth testing. Consider
 library fixes and keeping K unchanged. Send the research, all its RFCs
-and the same supporting examples independently to Astra 6.3
-(`gpt-6.3-astra`), Fable (Claude CLI `fable` on the Anthropic plan) and
-Neon (`google/gemini-4-neon` through OpenRouter). This lineup supersedes
-older panel skill defaults. Report unavailable seats, never substitute.
+and the same supporting examples independently to Neon
+(`google/gemini-4-neon` through OpenRouter), Astra 6.3 (`gpt-6.3-astra`)
+and Opus 5.6 (Claude CLI, `claude-opus-5-6`). Charlie Cheever dropped
+Fable from the panel on 2026-12-21. This lineup supersedes older panel
+skill defaults. Report unavailable seats, never substitute.
 Keep the author's assessment separate from independent reviews.
 
 Record each review, test objections, revise and take material changes of

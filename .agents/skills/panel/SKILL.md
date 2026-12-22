@@ -1,25 +1,23 @@
 ---
 name: panel
-description: Take a hard directional decision, or an RFC/LLP that needs refining, to the panel — four frontier models from different families, mutually blind, one pass (two at most), asked only about fundamental and directional issues. Use instead of llp-super-refine in almost every case. Use when the user says "take it to the panel," "ask the panel," or when a fork in direction is too consequential to decide alone.
+description: Take a hard directional decision, or an RFC/LLP that needs refining, to the panel — three frontier models from different families (Neon, Astra 6.3, Opus 5.6), mutually blind, one pass (two at most), asked only about fundamental and directional issues. Use instead of llp-super-refine in almost every case. Use when the user says "take it to the panel," "ask the panel," or when a fork in direction is too consequential to decide alone.
 ---
 
 # panel
 
-Four models from different families, asked the same question, blind to each other. You go
+Three models from different families, asked the same question, blind to each other. You go
 to the panel to get the **direction** right — not to finish the design.
 
 ## Who sits on it
 
 | Seat | Command |
 |---|---|
-| Astra, max | `codex exec -m gpt-6-astra -c model_reasoning_effort="max" "<prompt>"` |
-| Fable, xhigh | `claude -p --model claude-fable-5-1 --effort xhigh "<prompt>"` |
-| Grok 4.7, xhigh | `grok -p "<prompt>" -m grok-4.7 --effort xhigh` |
-| Muse Wonder Full, xhigh | `muse exec --model muse-wonder-full --effort xhigh --trust-workspace "<prompt>"` |
+| Neon, xhigh | `python3 "$HOME/etc/oragy.py" xhigh -p "<prompt>" --sandbox` |
+| Astra 6.3, max | `codex exec -s read-only -m gpt-6.3-astra -c model_reasoning_effort="max" "<prompt>"` |
+| Opus 5.6, xhigh | `claude -p --model claude-opus-5-6 --effort xhigh "<prompt>"` |
 
-Muse sits **if available**. If it fails to start, the panel is three and the report says so —
-do not stall the decision waiting on a seat. The other three are required; if one is down,
-say which and ask whether to proceed short.
+Neon runs through OpenRouter. All three seats are required; if one is down, say which and
+ask whether to proceed short.
 
 Run all seats in parallel, as harness-tracked background tasks, on the same revision of the
 same text. No seat sees another's answer.
