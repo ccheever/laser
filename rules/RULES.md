@@ -1,10 +1,9 @@
 # Rules
 
-**Laser targets exact2, snapback4, and Exposé: safe, fast code; short agent loops.**
+**Laser targets Ibex, Exact3, Exposé and Snapback: safe, fast code; short agent loops.**
 
 Adapted from ccheever/cdcstack. Each rule is **[check]** (automated) or
-**[review]** (requires judgment). Product targets are provisional while Laser
-has no runnable implementation.
+**[review]** (requires judgment).
 
 ## Budgets — every budget is a trade
 
@@ -31,16 +30,13 @@ has no runnable implementation.
 | Full build, warm cache | 5 min |
 | Pilot: evaluate a small pure expression in an already-warm session | 100ms |
 
-The Pilot target is an initial adoption assumption based on LLP 0001's fast
-feedback goal. Measure it once Pilot exists, including evaluation and returning
-the result, excluding session startup. No compiler performance is claimed today.
-Only the repository gate is measurable now; the other rows guide implementation.
+What a build costs today is in LLP 0068.006.
 
 ## Scope
 
 - **`NOT-DOING.md` is binding.** Expanding current scope requires saying what it unblocks and what gets deferred. **[review]**
 - **Delete; don't deprecate.** No legacy Laser-version shims before 1.0. This does not waive interop or existing application wire/storage compatibility. **[review]**
-- Build ahead when possible. Laser's planned comptime and Pilot interpreter are intentional execution models, not violations of this rule. **[review]**
+- Build ahead when possible. **[review]**
 - **A new implementation spec needs an implementer and a date.** Unassigned exploration remains a Draft RFC, not a binding spec. **[review]**
 - **Only implemented specs bind.** A proposal with no running code cannot block a change or justify a check. **[review]**
 
@@ -60,4 +56,4 @@ Only the repository gate is measurable now; the other rows guide implementation.
 `caps`
 
 One gate runs budget checks, caps tests, issue validation, and LLP validation via
-`npm run check`. Add build/test/lint only when there is implementation to check.
+`npm run check`. The tests of the compiler take longer than 60 seconds and run by hand, `r/tests/test.py`.

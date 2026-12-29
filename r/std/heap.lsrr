@@ -1,0 +1,65 @@
+// The smallest comes out first: `var next: Heap[u64, Job]`, `next.push(time, job)`, `let first = next.pop() else: …`, then first.key and first.value.
+// For the largest first take -key, or ~key if the key has no sign. What is equal comes out in any order.
+// 8-ary min-heap (d=8): 3x shallower than binary, 8 sibling items fit in one 128-byte cache line, and Floyd bottom-up sift on pop.
+// For others: Heap, Empty. By a dot: push, pop
+
+sum Empty: Nothing
+
+record Item[K, V]:
+	key: K
+	value: V
+
+record Heap[K, V]:
+	items: Item[K, V][+]                                // items[0] is the smallest, and none is smaller than items[(i - 1) / 8]
+
+fn push(edit h: Heap[K, V], key: K, value: V):
+	h.items.add(Item(key: copy(key), value: copy(value)))
+	var i = h.items.len - 1
+	var new = take(edit h.items[i])                     // a gap moves up until it fits in there
+	while i > 0:
+		keep i < h.items.len
+		let up = (i - 1) >> 3
+		if not (new.key < h.items[up].key): break
+		h.items[i] = take(edit h.items[up])
+		i = up
+	h.items[i] = take(edit new)
+
+fn pop(edit h: Heap[K, V]) -> Item[K, V] or Empty:
+	if h.items.len == 0: return Empty.Nothing
+	var last = h.items.pop()
+	let n = h.items.len
+	if n == 0: return last
+	let out = take(edit h.items[0])
+	var i: u32 = 0                                      // Floyd sift: move smallest child up to a leaf, then sift `last` up
+	while i < (n - 1) / 8 + u32((n - 1) % 8 != 0):
+		keep i < n
+		let base = i *% 8 +% 1
+		if base >= n: break
+		var down = base
+		if base +% 7 < n:
+			let a0 = base +% 1 if h.items[base +% 1].key < h.items[base].key else base
+			let a1 = base +% 3 if h.items[base +% 3].key < h.items[base +% 2].key else base +% 2
+			let a2 = base +% 5 if h.items[base +% 5].key < h.items[base +% 4].key else base +% 4
+			let a3 = base +% 7 if h.items[base +% 7].key < h.items[base +% 6].key else base +% 6
+			let b0 = a1 if h.items[a1].key < h.items[a0].key else a0
+			let b1 = a3 if h.items[a3].key < h.items[a2].key else a2
+			down = b1 if h.items[b1].key < h.items[b0].key else b0
+		else:
+			for k in 1..<8:
+				keep down < n
+				if base +% k >= n: break
+				if h.items[base +% k].key < h.items[down].key: down = base +% k
+		h.items[i] = take(edit h.items[down])
+		i = down
+	while i > 0:
+		keep i < n
+		let up = (i - 1) >> 3
+		if not (last.key < h.items[up].key): break
+		h.items[i] = take(edit h.items[up])
+		i = up
+	h.items[i] = take(edit last)
+	return out
+
+fn tidy(edit h: Heap[K, V]):                            // a law is given only heaps
+	let was = take(edit h)
+	for x in was.items: h.push(x.key, x.value)

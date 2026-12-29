@@ -1,0 +1,14 @@
+fn half(n: u32) -> u32: return n / 2 + n % 2
+fn next(n: u32) -> u32: return 0 if n == 0xffffffff else n + 1  // where the old one stopped, this may do anything
+fn same(xs: u8[]) -> u32: return xs.len
+sum Fault: next = 4096  // cases and parts with the names of functions that change
+record Pair: half, next: u32
+fn split(n: u32) -> Pair or Fault:
+	if n < 2: return Fault.next
+	return Pair(half: half(n), next: n)
+fn swap(p: Pair) -> Pair: return Pair(half: p.next, next: p.half)
+record Turned: y, x: u32
+fn first(t: Turned) -> u32: return t.x
+fn throw(edit luck: Luck) -> u32:  // the same luck
+	let first = any(edit luck, 6)
+	return first + any(edit luck, 6)

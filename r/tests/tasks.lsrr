@@ -1,0 +1,189 @@
+// Eight mistakes between tasks, and six of them show only in some orders of the turns (4 and 7 in all). `ask` has to find each one. The right program stands above, and nothing is found there.
+use line
+record Job: n: u32
+record One: left: u32, done: u32, last: u32, seen: u32, busy: bool, may: bool, stock: u32
+record All: a: One, b: One, c: One, l: Line[Job], m: Line[Job], k: Line[Job]
+fn put(edit to: Sender[Job], n: u32) -> bool:
+	var j = Job(n:)
+	to.send(edit j) else: return false
+	return true
+fn open(edit v: All, left, room: u32):
+	v.a.left = left
+	v.b.left = left
+	v.l.sender.most = room
+	v.m.sender.most = room
+	v.k.sender.most = room
+
+fn counts(edit me: One, edit to: Sender[Job]) -> Turn:
+	if me.left == 0 or not to.room(): return Turn.Rest
+	me.done += 1
+	me.left -= 1
+	put(edit to, me.done)
+	return Turn.Again
+fn adds(edit me: One, edit from: Receiver[Job]) -> Turn:
+	let j = from.next() else: return Turn.Rest
+	me.done += 1
+	me.last = j.n
+	return Turn.Again
+law right(n: u8):
+	var v: All
+	open(edit v, u32(n), 2)
+	tasks:
+		counts(edit v.a, edit v.l.sender)
+		adds(edit v.b, edit v.l.receiver)
+	assert v.b.done == u32(n) and v.l.is_empty()
+
+// 1. What doesn't fit is lost.
+fn loses(edit me: One, edit to: Sender[Job]) -> Turn:
+	if me.left == 0: return Turn.Rest
+	me.left -= 1
+	me.done += 1
+	put(edit to, me.done)
+	return Turn.Again
+law lost(n: u8):
+	var v: All
+	open(edit v, u32(n % 8), 3)
+	tasks:
+		loses(edit v.a, edit v.l.sender)
+		adds(edit v.b, edit v.l.receiver)
+	assert v.b.done == u32(n % 8)
+
+// 2. It rests though more has come: Rest after one, and what came along with it stays where it is.
+fn too_lazy(edit me: One, edit from: Receiver[Job]) -> Turn:
+	let j = from.next() else: return Turn.Rest
+	me.done += 1
+	me.last = j.n
+	return Turn.Rest
+law left_there(n: u8):
+	var v: All
+	open(edit v, u32(n % 8), 3)
+	tasks:
+		counts(edit v.a, edit v.l.sender)
+		too_lazy(edit v.b, edit v.l.receiver)
+	assert v.l.is_empty()
+
+// 3. Two lines are taken for one: what is sent first on one of them doesn't come first.
+fn on_two(edit me: One, edit to: Sender[Job], edit too: Sender[Job]) -> Turn:
+	if me.left == 0 or not to.room() or not too.room(): return Turn.Rest
+	me.left -= 1
+	me.done += 1
+	if me.done % 2 == 1: put(edit to, me.done)
+	else: put(edit too, me.done)
+	return Turn.Again
+fn from_two(edit me: One, edit from: Receiver[Job], edit too: Receiver[Job]) -> Turn:
+	var j: Job
+	if from.any_left():
+		j = from.next() else: return Turn.Rest
+	else:
+		j = too.next() else: return Turn.Rest
+	assert j.n == me.last + 1
+	me.last = j.n
+	return Turn.Again
+law not_in_order(n: u8):
+	var v: All
+	open(edit v, u32(n % 8), 3)
+	tasks:
+		on_two(edit v.a, edit v.l.sender, edit v.m.sender)
+		from_two(edit v.b, edit v.l.receiver, edit v.m.receiver)
+
+// 4. Each waits for the other one's answer before it says anything.
+fn after_you(edit me: One, edit from: Receiver[Job], edit to: Sender[Job]) -> Turn:
+	let j = from.next() else: return Turn.Rest
+	me.done += 1
+	if me.done < 5: put(edit to, j.n + 1)
+	return Turn.Again
+law nobody_begins():
+	var v: All
+	open(edit v, 0, 1)
+	tasks:
+		after_you(edit v.a, edit v.m.receiver, edit v.l.sender)
+		after_you(edit v.b, edit v.l.receiver, edit v.m.sender)
+	assert v.a.done + v.b.done > 0
+
+// 5. It looks whether there is stock, asks for it, and doesn't think of what it has already asked for.
+fn sells(edit me: One, edit from: Receiver[Job], edit to: Sender[Job]) -> Turn:
+	if from.any_left():
+		let j = from.next() else: return Turn.Rest
+		me.stock = j.n
+		return Turn.Again
+	if me.left == 0 or me.stock == 0 or not to.room(): return Turn.Rest
+	me.left -= 1
+	put(edit to, 1)
+	return Turn.Again
+fn ships(edit me: One, edit from: Receiver[Job], edit to: Sender[Job]) -> Turn:
+	if not to.room(): return Turn.Rest
+	let j = from.next() else: return Turn.Rest
+	assert me.stock >= j.n                              // sold more than there was
+	me.stock -= j.n
+	put(edit to, me.stock)
+	return Turn.Again
+law sold_twice():
+	var v: All
+	open(edit v, 4, 2)
+	v.a.stock = 2
+	v.b.stock = 2
+	tasks:
+		sells(edit v.a, edit v.m.receiver, edit v.l.sender)
+		ships(edit v.b, edit v.l.receiver, edit v.m.sender)
+
+// 6. It says that it stops, and works on with what came before the answer.
+fn boss(edit me: One, edit to: Sender[Job], edit from: Receiver[Job]) -> Turn:
+	if from.any_left():
+		let j = from.next() else: return Turn.Rest
+		assert not me.busy or j.n == 0                  // after `stop` nothing is done any more
+		return Turn.Again
+	if not to.room() or me.busy: return Turn.Rest
+	if me.left == 0: me.busy = true
+	else: me.left -= 1
+	put(edit to, 0 if me.busy else 1)
+	return Turn.Again
+fn worker(edit me: One, edit from: Receiver[Job], edit to: Sender[Job]) -> Turn:
+	if not to.room(): return Turn.Rest
+	let j = from.next() else: return Turn.Rest
+	put(edit to, j.n)
+	return Turn.Again
+law late_answers(n: u8):
+	var v: All
+	open(edit v, u32(n % 4), 2)
+	tasks:
+		boss(edit v.a, edit v.l.sender, edit v.m.receiver)
+		worker(edit v.b, edit v.l.receiver, edit v.m.sender)
+
+// 7. Both add to the same number, which goes round, and each reads it before the other one has written.
+fn stale(edit me: One, edit to: Sender[Job]) -> Turn:
+	if me.left == 0 or not to.room(): return Turn.Rest
+	me.left -= 1
+	put(edit to, me.stock + 1)                          // `stock` is what it was at first
+	return Turn.Again
+fn store(edit me: One, edit from: Receiver[Job], edit too: Receiver[Job]) -> Turn:
+	var j = from.next() else:
+		let k = too.next() else: return Turn.Rest
+		me.stock = max(me.stock, k.n)
+		return Turn.Again
+	me.stock = max(me.stock, j.n)
+	return Turn.Again
+law one_is_missing():
+	var v: All
+	open(edit v, 1, 1)
+	tasks:
+		stale(edit v.a, edit v.l.sender)
+		stale(edit v.b, edit v.m.sender)
+		store(edit v.c, edit v.l.receiver, edit v.m.receiver)
+	assert v.c.stock == 2
+
+// 8. All that wait are full, in a circle: each has to send before it takes.
+fn sends_first(edit me: One, edit from: Receiver[Job], edit to: Sender[Job]) -> Turn:
+	if me.left > 0:
+		if not put(edit to, me.left): return Turn.Rest
+		me.left -= 1
+		return Turn.Again
+	let j = from.next() else: return Turn.Rest
+	me.done += 1
+	return Turn.Again
+law full_circle(n: u8):
+	var v: All
+	open(edit v, u32(n % 9), 2)
+	tasks:
+		sends_first(edit v.a, edit v.m.receiver, edit v.l.sender)
+		sends_first(edit v.b, edit v.l.receiver, edit v.m.sender)
+	assert v.a.done == u32(n % 9) and v.b.done == u32(n % 9)

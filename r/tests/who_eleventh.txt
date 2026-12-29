@@ -1,0 +1,555 @@
+What the random search of who_exact.py got past the check on 2026-12-28, one of about 86,000 wrong programs, and what a look at it found besides. After a call had let go to a place and left something above it, that place was taken to lie below what was left, so letting go to it once more was never seen to go up (`loop`). And what a function had been given was not renewed when what it left was counted together with what was there before, so the place that it gave back was taken for the end (`stale_twice`). The cage is that of who_seventh.txt.
+
+=== refused: x_found
+fn f(edit m: Cage, p: bool, u, w: u64, x0: u32) -> u64:
+	let q = p
+	var x = x0
+	var y = m.made()
+	var z = y
+	let base = m.held()
+	var a = base
+	var b = base
+	var c = base
+	m.drop(u)
+	m.hold(mark(y))
+	if m.coin():
+		m.hold(mark(y))
+		b = m.held()
+	else:
+		c = base
+		b = w
+		a = a
+	return m.held()
+pub fn go(edit m: Cage, p, q: bool) -> u32:
+	var x = m.made()
+	var y = m.made()
+	var z = m.made()
+	let base = m.held()
+	var a = base
+	var b = base
+	var c = base
+	a = m.f(p, a, b, x)
+	for i1 in 0..<m.chance() % 3:
+		b = m.f(q, a, b, z)
+		c = m.f(p, base, c, z)
+	for i2 in 0..<m.chance() % 3:
+		z = of(m.place(a))
+		m.hold(mark(z))
+	m.hold(0)
+	m.hold(mark(x))
+	m.hold(mark(z))
+	m.hold(0)
+	let _ = m.run(0)
+	let _ = m.part(z, 0)
+	m.drop(base)
+	return 0
+=== refused: x_line
+fn f(edit m: Cage, u: u64, y: u32) -> u64:
+	m.drop(u)
+	m.hold(mark(y))
+	if m.coin():
+		m.hold(mark(y))
+	return m.held()
+pub fn go(edit m: Cage, p, q: bool) -> u32:
+	var y = m.made()
+	let base = m.held()
+	let a = m.f(base, y)
+	let c = m.f(base, y)
+	let b = m.f(a, y)
+	m.drop(base)
+	return 0
+=== refused: x_line_drop
+fn f(edit m: Cage, u: u64, y: u32) -> u64:
+	m.drop(u)
+	m.hold(mark(y))
+	if m.coin():
+		m.hold(mark(y))
+	return m.held()
+pub fn go(edit m: Cage, p, q: bool) -> u32:
+	var y = m.made()
+	let base = m.held()
+	let a = m.f(base, y)
+	let c = m.f(base, y)
+	m.drop(a)
+	m.drop(base)
+	return 0
+=== refused: x_loop
+fn f(edit m: Cage, u: u64, y: u32) -> u64:
+	m.drop(u)
+	m.hold(mark(y))
+	if m.coin():
+		m.hold(mark(y))
+	return m.held()
+pub fn go(edit m: Cage, p, q: bool) -> u32:
+	var y = m.made()
+	let base = m.held()
+	let a = m.f(base, y)
+	for i in 0..<m.chance() % 3:
+		let b = m.f(a, y)
+		let c = m.f(base, y)
+	m.drop(base)
+	return 0
+=== refused: x_loop_drop
+fn f(edit m: Cage, u: u64, y: u32) -> u64:
+	m.drop(u)
+	m.hold(mark(y))
+	if m.coin():
+		m.hold(mark(y))
+	return m.held()
+pub fn go(edit m: Cage, p, q: bool) -> u32:
+	var y = m.made()
+	let base = m.held()
+	let a = m.f(base, y)
+	for i in 0..<m.chance() % 3:
+		m.drop(a)
+		let c = m.f(base, y)
+	m.drop(base)
+	return 0
+=== refused: x_here
+pub fn go(edit m: Cage, p, q: bool) -> u32:
+	var y = m.made()
+	let base = m.held()
+	m.hold(mark(y))
+	if m.coin(): m.hold(mark(y))
+	let a = m.held()
+	m.drop(base)
+	m.hold(mark(y))
+	if m.coin(): m.hold(mark(y))
+	m.drop(a)
+	m.drop(base)
+	return 0
+=== refused: x_here_loop
+pub fn go(edit m: Cage, p, q: bool) -> u32:
+	var y = m.made()
+	let base = m.held()
+	m.hold(mark(y))
+	if m.coin(): m.hold(mark(y))
+	let a = m.held()
+	for i in 0..<m.chance() % 3:
+		m.drop(a)
+		m.drop(base)
+		m.hold(mark(y))
+		if m.coin(): m.hold(mark(y))
+	m.drop(base)
+	return 0
+=== refused: x_no_b
+fn f(edit m: Cage, u: u64, y: u32) -> u64:
+	m.drop(u)
+	m.hold(mark(y))
+	if m.coin():
+		m.hold(mark(y))
+	return m.held()
+pub fn go(edit m: Cage, p, q: bool) -> u32:
+	var y = m.made()
+	let base = m.held()
+	let a = m.f(base, y)
+	for i in 0..<m.chance() % 3:
+		let _ = m.f(a, y)
+		let _ = m.f(base, y)
+	m.drop(base)
+	return 0
+=== refused: x_while
+fn f(edit m: Cage, u: u64, y: u32) -> u64:
+	m.drop(u)
+	m.hold(mark(y))
+	if m.coin():
+		m.hold(mark(y))
+	return m.held()
+pub fn go(edit m: Cage, p, q: bool) -> u32:
+	var y = m.made()
+	let base = m.held()
+	let a = m.f(base, y)
+	while m.coin():
+		let _ = m.f(a, y)
+		let _ = m.f(base, y)
+	m.drop(base)
+	return 0
+=== refused: x_simple
+fn f(edit m: Cage, u: u64, y: u32) -> u64:
+	m.drop(u)
+	m.hold(mark(y))
+	return m.held()
+pub fn go(edit m: Cage, p, q: bool) -> u32:
+	var y = m.made()
+	let base = m.held()
+	m.hold(mark(y))
+	m.hold(mark(y))
+	let a = m.held()
+	while m.coin():
+		let _ = m.f(a, y)
+		let _ = m.f(base, y)
+	m.drop(base)
+	return 0
+=== refused: x_no_place
+fn f(edit m: Cage, u: u64, y: u32) -> u32:
+	m.drop(u)
+	m.hold(mark(y))
+	if m.coin():
+		m.hold(mark(y))
+	return 0
+pub fn go(edit m: Cage, p, q: bool) -> u32:
+	var y = m.made()
+	let base = m.held()
+	m.hold(mark(y))
+	if m.coin(): m.hold(mark(y))
+	let a = m.held()
+	while m.coin():
+		let _ = m.f(a, y)
+		let _ = m.f(base, y)
+	m.drop(base)
+	return 0
+=== refused: x_last_drop
+fn f(edit m: Cage, u: u64, y: u32) -> u64:
+	m.drop(u)
+	m.hold(mark(y))
+	if m.coin():
+		m.hold(mark(y))
+	return m.held()
+pub fn go(edit m: Cage, p, q: bool) -> u32:
+	var y = m.made()
+	let base = m.held()
+	let a = m.f(base, y)
+	while m.coin():
+		let _ = m.f(a, y)
+		m.drop(base)
+		m.hold(mark(y))
+	m.drop(base)
+	return 0
+=== refused: x_used
+fn f(edit m: Cage, u: u64, y: u32) -> u64:
+	m.drop(u)
+	m.hold(mark(y))
+	if m.coin():
+		m.hold(mark(y))
+	return m.held()
+pub fn go(edit m: Cage, p, q: bool) -> u32:
+	var y = m.made()
+	let base = m.held()
+	let z = m.made()
+	let a = m.f(base, z)
+	for i in 0..<m.chance() % 3:
+		let _ = m.f(a, y)
+		let _ = m.f(base, y)
+		let _ = m.run(0)
+	let _ = m.part(z, 0)
+	m.drop(base)
+	return 0
+=== refused: x_stale
+fn f(edit m: Cage, u: u64, y: u32) -> u64:
+	m.drop(u)
+	m.hold(mark(y))
+	return u
+pub fn go(edit m: Cage, p, q: bool) -> u32:
+	var y = m.made()
+	let base = m.held()
+	let z = m.made()
+	if m.coin(): m.hold(mark(y))
+	let r = m.f(m.held(), y)
+	m.hold(mark(z))
+	m.drop(r + 8)
+	let _ = m.run(0)
+	let _ = m.part(z, 0)
+	m.drop(base)
+	return 0
+=== refused: x_stale_named
+fn f(edit m: Cage, u: u64, y: u32) -> u64:
+	m.drop(u)
+	m.hold(mark(y))
+	return u
+pub fn go(edit m: Cage, p, q: bool) -> u32:
+	var y = m.made()
+	let base = m.held()
+	let z = m.made()
+	if m.coin(): m.hold(mark(y))
+	let h = m.held()
+	let r = m.f(h, y)
+	m.hold(mark(z))
+	m.drop(r + 8)
+	let _ = m.run(0)
+	let _ = m.part(z, 0)
+	m.drop(base)
+	return 0
+=== refused: x_stale2
+fn f(edit m: Cage, u: u64, y: u32) -> u64:
+	m.drop(u)
+	m.hold(mark(y))
+	if m.coin(): m.hold(mark(y))
+	return u
+pub fn go(edit m: Cage, p, q: bool) -> u32:
+	var y = m.made()
+	let base = m.held()
+	let z = m.made()
+	if m.coin(): m.hold(mark(y))
+	let h = m.held()
+	let r = m.f(h, y)
+	m.hold(mark(z))
+	m.drop(r + 8)
+	let _ = m.run(0)
+	let _ = m.part(z, 0)
+	m.drop(base)
+	return 0
+=== refused: x_stale_only
+fn f(edit m: Cage, u: u64, y: u32) -> u64:
+	m.hold(mark(y))
+	if m.coin(): m.hold(mark(y))
+	return u
+pub fn go(edit m: Cage, p, q: bool) -> u32:
+	var y = m.made()
+	let base = m.held()
+	let z = m.made()
+	if m.coin(): m.hold(mark(y))
+	let h = m.held()
+	let r = m.f(h, y)
+	m.hold(mark(z))
+	m.drop(r + 8)
+	let _ = m.run(0)
+	let _ = m.part(z, 0)
+	m.drop(base)
+	return 0
+=== refused: x_stale_twice
+fn f(edit m: Cage, u: u64, y: u32) -> u64:
+	m.drop(u)
+	m.hold(mark(y))
+	return u
+pub fn go(edit m: Cage, p, q: bool) -> u32:
+	var y = m.made()
+	let base = m.held()
+	let z = m.made()
+	let h = m.held()
+	let _ = m.f(h, y)
+	let r = m.f(m.held(), y)
+	m.hold(mark(z))
+	m.drop(r + 8)
+	let _ = m.run(0)
+	let _ = m.part(z, 0)
+	m.drop(base)
+	return 0
+=== refused: x_stale_put
+fn f(edit m: Cage, u: u64, y: u32) -> u64:
+	m.drop(u)
+	m.hold(mark(y))
+	return u
+pub fn go(edit m: Cage, p, q: bool) -> u32:
+	var y = m.made()
+	let base = m.held()
+	let z = m.made()
+	if m.coin(): m.hold(mark(y))
+	let h = m.held()
+	let r = m.f(h, y)
+	m.hold(0)
+	m.put(r + 8, mark(z))
+	m.drop(r + 8)
+	let _ = m.run(0)
+	let _ = m.part(z, 0)
+	m.drop(base)
+	return 0
+=== refused: x_h_after
+fn f(edit m: Cage, u: u64, y: u32) -> u64:
+	m.drop(u)
+	m.hold(mark(y))
+	return u
+pub fn go(edit m: Cage, p, q: bool) -> u32:
+	var y = m.made()
+	let base = m.held()
+	let z = m.made()
+	if m.coin(): m.hold(mark(y))
+	let h = m.held()
+	let _ = m.f(h, y)
+	m.hold(mark(z))
+	m.drop(h + 8)
+	let _ = m.run(0)
+	let _ = m.part(z, 0)
+	m.drop(base)
+	return 0
+=== refused: x_handed_back
+fn f(edit m: Cage, u: u64) -> u64:
+	m.drop(u)
+	if m.coin(): m.hold(0)
+	return m.held()
+inline fn via(edit m: Cage, at: u64, how: fn(edit Cage, u64) -> u64) -> u64: return how(edit m, at)
+pub fn go(edit m: Cage, p, q: bool) -> u32:
+	var x = m.made()
+	m.hold(mark(x))
+	let base = m.held()
+	var a = base
+	var b = base
+	a = via(edit m, b, f)
+	for i in 0..<3:
+		let _ = via(edit m, a, f)
+		let _ = via(edit m, b, f)
+		if m.coin(): break
+	let _ = m.run(0)
+	let _ = m.part(x, 0)
+	m.drop(base)
+	return 0
+=== refused: x_handed_back_in_a_line
+fn f(edit m: Cage, u: u64) -> u64:
+	m.drop(u)
+	m.hold(0)
+	return m.held()
+inline fn via(edit m: Cage, at: u64, how: fn(edit Cage, u64) -> u64) -> u64: return how(edit m, at)
+pub fn go(edit m: Cage, p, q: bool) -> u32:
+	var x = m.made()
+	m.hold(mark(x))
+	let base = m.held()
+	var a = base
+	var b = base
+	m.hold(0)
+	a = via(edit m, m.held(), f)
+	a = via(edit m, b, f)
+	m.drop(a + 8)
+	let _ = m.run(0)
+	let _ = m.part(x, 0)
+	m.drop(base)
+	return 0
+=== refused: x_beside_arg
+fn f(edit m: Cage, u: u64) -> u64:
+	m.drop(u)
+	if m.coin(): m.hold(0)
+	return m.held()
+inline fn via(edit m: Cage, at: u64, how: fn(edit Cage, u64) -> u64) -> u64: return how(edit m, at)
+fn pick(a, b: u64) -> u64: return a
+pub fn go(edit m: Cage, p, q: bool) -> u32:
+	var x = m.made()
+	m.hold(mark(x))
+	let base = m.held()
+	var a = base
+	let b = base
+	m.hold(0)
+	m.hold(0)
+	a = pick(m.held(), via(edit m, b, f))
+	m.drop(a)
+	let _ = m.run(0)
+	let _ = m.part(x, 0)
+	m.drop(base)
+	return 0
+=== refused: x_beside_sum
+fn f(edit m: Cage, u: u64) -> u64:
+	m.drop(u)
+	if m.coin(): m.hold(0)
+	return m.held()
+inline fn via(edit m: Cage, at: u64, how: fn(edit Cage, u64) -> u64) -> u64: return how(edit m, at)
+pub fn go(edit m: Cage, p, q: bool) -> u32:
+	var x = m.made()
+	m.hold(mark(x))
+	let base = m.held()
+	var a = base
+	let b = base
+	m.hold(0)
+	m.hold(0)
+	a = m.held() + via(edit m, b, f) * 0
+	m.drop(a)
+	let _ = m.run(0)
+	let _ = m.part(x, 0)
+	m.drop(base)
+	return 0
+=== refused: x_beside_record
+fn f(edit m: Cage, u: u64) -> u64:
+	m.drop(u)
+	if m.coin(): m.hold(0)
+	return m.held()
+inline fn via(edit m: Cage, at: u64, how: fn(edit Cage, u64) -> u64) -> u64: return how(edit m, at)
+record Beside:
+	a, b: u64
+pub fn go(edit m: Cage, p, q: bool) -> u32:
+	var x = m.made()
+	m.hold(mark(x))
+	let base = m.held()
+	var a = base
+	let b = base
+	m.hold(0)
+	m.hold(0)
+	let r = Beside(m.held(), via(edit m, b, f))
+	a = r.a
+	m.drop(a)
+	let _ = m.run(0)
+	let _ = m.part(x, 0)
+	m.drop(base)
+	return 0
+=== refused: x_beside_array
+fn f(edit m: Cage, u: u64) -> u64:
+	m.drop(u)
+	if m.coin(): m.hold(0)
+	return m.held()
+inline fn via(edit m: Cage, at: u64, how: fn(edit Cage, u64) -> u64) -> u64: return how(edit m, at)
+pub fn go(edit m: Cage, p, q: bool) -> u32:
+	var x = m.made()
+	m.hold(mark(x))
+	let base = m.held()
+	var a = base
+	let b = base
+	m.hold(0)
+	m.hold(0)
+	let r: u64[2] = [m.held(), via(edit m, b, f)]
+	a = r[0]
+	m.drop(a)
+	let _ = m.run(0)
+	let _ = m.part(x, 0)
+	m.drop(base)
+	return 0
+=== refused: x_beside_ret
+fn f(edit m: Cage, u: u64) -> u64:
+	m.drop(u)
+	if m.coin(): m.hold(0)
+	return m.held()
+inline fn via(edit m: Cage, at: u64, how: fn(edit Cage, u64) -> u64) -> u64: return how(edit m, at)
+inline fn back(edit m: Cage, b: u64) -> u64: return m.held() + via(edit m, b, f) * 0
+pub fn go(edit m: Cage, p, q: bool) -> u32:
+	var x = m.made()
+	m.hold(mark(x))
+	let base = m.held()
+	var a = base
+	let b = base
+	m.hold(0)
+	m.hold(0)
+	a = back(edit m, b)
+	m.drop(a)
+	let _ = m.run(0)
+	let _ = m.part(x, 0)
+	m.drop(base)
+	return 0
+=== refused: x_one_too_many
+inline fn f(edit m: Cage, at: u64) -> u64:
+	let y = m.made()
+	let z = y held by at
+	return at
+pub fn go(edit m: Cage, p, q: bool) -> u32:
+	let base = m.held()
+	let r = m.f(base, 1)
+	m.drop(base)
+	return u32(r & 1)
+=== refused, though it is right: x_same_right
+fn f(edit m: Cage, u: u64, y: u32) -> u64:
+	m.drop(u)
+	m.hold(mark(y))
+	if m.coin(): m.hold(mark(y))
+	else: m.hold(0)
+	return m.held()
+pub fn go(edit m: Cage, p, q: bool) -> u32:
+	var y = m.made()
+	let base = m.held()
+	let a = m.f(base, y)
+	for i in 0..<m.chance() % 3:
+		let b = m.f(a, y)
+		let c = m.f(base, y)
+	m.drop(base)
+	return 0
+=== fine: x_h_right
+fn f(edit m: Cage, u: u64, y: u32) -> u64:
+	m.drop(u)
+	m.hold(mark(y))
+	return u
+pub fn go(edit m: Cage, p, q: bool) -> u32:
+	var y = m.made()
+	let base = m.held()
+	let z = m.made()
+	if m.coin(): m.hold(mark(y))
+	let h = m.held()
+	let _ = m.f(h, y)
+	let h2 = m.held()
+	m.hold(mark(z))
+	let _ = m.run(0)
+	let _ = m.part(z, 0)
+	m.drop(h2)
+	m.drop(base)
+	return 0

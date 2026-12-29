@@ -1,0 +1,119 @@
+// A small interpreter for a language like JavaScript. Code, registers, constants and objects lie in one heap of bytes and are found by numbers of 32 bits, so
+// no check is left in `run`. Each arm of its `match` ends in a jump of its own. loop.c is the same in C, twice.
+record Heap: b: u8[0x100100000]
+record Ins:
+	op: u16
+	a, b, c, d: u16
+record Array: kind, len, data, _: u32
+record Cache: shape, at: u32
+record Frame: pc, base: u32
+record Shape: shape, _: u32
+const REF: u64 = 0xfffa000000000000
+const TRUE: u64 = 0xfffb000000000001
+const ARRAY = 13
+
+inline fn wide(lo, hi: u16) -> u32: return u32(lo) | u32(hi) << 16
+inline fn number(x: u64) -> bool: return x < REF
+inline fn raw(x: f64) -> u64:
+	read w = x as u64
+	return w
+fn odd(edit h: Heap, pc: u32) -> u64:                       // all that is rare
+	ships
+	h.b[0] +%= 1
+	return u64(pc) +% 1
+
+inline fn math(edit r: u64[0x10000], a, b, c: u16, f: fn(f64, f64) -> f64) -> bool:
+	let x = r[b]
+	let y = r[c]
+	if not (number(x) and number(y)): return false
+	r[a] = raw(f(of_bits(x), of_bits(y)))
+	return true
+inline fn plus(x, y: f64) -> f64: return x + y
+inline fn minus(x, y: f64) -> f64: return x - y
+inline fn times(x, y: f64) -> f64: return x * y
+
+pub fn run(edit h: Heap, start, regs, ks, cs, frames: u32) -> u64:
+	var pc = start
+	var base = regs
+	var sp = frames
+	while true:
+		edit r = h.b[base..+0x80000] as u64[0x10000]
+		while true:
+			read i = h.b[pc..+10] as Ins
+			match i.op & 255:                                  // no number can miss, so nobody has to look
+				0:                                                  // a = constant b
+					r[i.a] = h.b[ks +% u32(i.b) *% 8..+8] as u64
+					pc +%= 6
+				1:
+					r[i.a] = r[i.b]
+					pc +%= 6
+				2:
+					if not math(edit r, i.a, i.b, i.c, plus): return odd(edit h, pc)
+					pc +%= 8
+				3:
+					if not math(edit r, i.a, i.b, i.c, minus): return odd(edit h, pc)
+					pc +%= 8
+				4:
+					if not math(edit r, i.a, i.b, i.c, times): return odd(edit h, pc)
+					pc +%= 8
+				5:                                                  // a = b + constant c
+					let x = r[i.b]
+					if not number(x): return odd(edit h, pc)
+					r[i.a] = raw(of_bits(x) + of_bits(h.b[ks +% u32(i.c) *% 8..+8] as u64))
+					pc +%= 8
+				6:                                                  // if a < b go on c, d from here
+					let x = r[i.a]
+					let y = r[i.b]
+					if not (number(x) and number(y)): return odd(edit h, pc)
+					pc +%= wide(i.c, i.d) if of_bits(x) < of_bits(y) else 10
+				7: pc +%= wide(i.a, i.b)
+				8:                                                  // a = b[c]
+					let o = r[i.b]
+					let x = r[i.c]
+					if u32(o >> 32) != u32(REF >> 32): return odd(edit h, pc)
+					read l = h.b[u32(o & 0xffffffff)..+16] as Array
+					let n = i32(of_bits(x)) else: return odd(edit h, pc)
+					read k = n as u32                       // a negative one is behind the end of any list
+					if l.kind != ARRAY or k >= l.len: return odd(edit h, pc)
+					r[i.a] = h.b[l.data +% k *% 8..+8] as u64
+					pc +%= 8
+				9:                                                  // a[b] = c
+					let o = r[i.a]
+					let x = r[i.b]
+					if u32(o >> 32) != u32(REF >> 32): return odd(edit h, pc)
+					read l = h.b[u32(o & 0xffffffff)..+16] as Array
+					let n = i32(of_bits(x)) else: return odd(edit h, pc)
+					read k = n as u32                       // a negative one is behind the end of any list
+					if l.kind != ARRAY or k >= l.len: return odd(edit h, pc)
+					edit w = h.b[l.data +% k *% 8..+8] as u64
+					w = r[i.c]
+					pc +%= 8
+				10:                                                 // a = b.name, which the cache c remembers
+					let o = r[i.b]
+					if u32(o >> 32) != u32(REF >> 32): return odd(edit h, pc)
+					let at = u32(o & 0xffffffff)
+					read c = h.b[cs +% u32(i.c) *% 8..+8] as Cache
+					read s = h.b[at..+8] as Shape
+					if s.shape != c.shape: return odd(edit h, pc)
+					r[i.a] = h.b[at +% c.at..+8] as u64
+					pc +%= 8
+				11:                                                 // a = function at c, d, whose registers begin at b
+					edit f = h.b[sp..+8] as Frame
+					f.pc = pc
+					f.base = base
+					sp +%= 8
+					base +%= u32(i.b) *% 8
+					pc = wide(i.c, i.d)
+					break
+				12:                                                 // return a
+					let x = r[i.a]
+					sp -%= 8
+					read f = h.b[sp..+8] as Frame
+					pc = f.pc
+					base = f.base
+					read c = h.b[pc..+10] as Ins
+					edit to = h.b[base +% u32(c.a) *% 8..+8] as u64
+					to = x
+					pc +%= 10
+					break
+				_: return r[i.a]

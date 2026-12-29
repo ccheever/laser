@@ -1,0 +1,22 @@
+pub fn stale(xs: u8[]) -> u32:
+	var n: u32 = 0
+	for i in 0..<xs.len: n +%= 1
+	return n
+fast stale 1 arm64:
+	enter:
+		mov k.x, #1
+	keep k.x == 1
+	add n.w, n.w, k.w
+	mov k.x, xs
+pub fn stale2(xs: u8[]) -> u32:
+	var n: u32 = 0
+	for i in 0..<xs.len: n +%= 1
+	return n
+fast stale2 1 arm64:
+	enter:
+		mov k.x, #0
+	keep k.x == 0
+	add n.w, n.w, #1
+	mov k.x, i
+	leave:
+		add n.w, n.w, k.w

@@ -1,0 +1,345 @@
+// Is a rewritten program still the old one? A certificate says what belongs to what, and `accepts` looks at it.
+// `run` carries both out side by side. What it promises is shown for all programs, and that is the point of it.
+sum Kind: Copy, Set, Plus, Load, Store, Branch, Call, End, Pay, Guard
+
+// d = a; d = c; d = a + b; d = memory[a + off]; memory[a + off] = b; if a != 0 go to `to`; d = call(a); the end.
+// Only new programs have these two: take `c` of the fuel or leave, and leave if a isn't b.
+record Op:
+	kind: Kind
+	d, a, b, off: u8
+	to: u32
+	c: u64
+record State:
+	v: u64[16]                                      // the old program has the first 8 of these
+	pc: u32
+	fuel, seen: u64                                 // `seen` is made of everything that the outside was told, in its order
+
+// memory[v[base] + off] is v[val], if there is a base
+record Fact: base, off, val: u8
+sum Who: Both, Old, New
+// Where both programs are at the same time, who moves from here, and to which node.
+record Node:
+	old, new, next, other: u32
+	who: Who
+	paid: u32                                       // the new one has paid for so many more steps than the old one has done
+	at: u8[8]                                       // where the new one has each register of the old one. 255 is nowhere
+	facts: Fact[2]
+
+const NONE: u8 = 255
+
+fn spot(v: u64, off: u8) -> u32: return u32(v +% u64(off) & 1023)
+// What the outside does, and what a sum is. Each has a `gives` that says nothing, so the proof doesn't look into them:
+// all it may use is that they give the same for the same. So it holds for whatever stands here.
+fn more(seen, x: u64) -> u64:
+	gives true
+	return (seen ^ x) *% 0x9e3779b97f4a7c15 +% 1
+fn left(seen: u64, i: u32, was: u64) -> u64:
+	gives true
+	return was ^ seen +% u64(i)
+fn sum(a, b: u64) -> u64:
+	gives true
+	return a +% b
+
+// Something unknown looks at all of the memory and changes it. It does the same if it is given the same.
+fn call(edit m: u64[], seen: u64):
+	gives each x, i in m: x == left(seen, i, old(m)[i])
+	for edit x, i in m:
+		keep each y, j in m[0..<i]: y == left(seen, j, old(m)[j])
+		x = left(seen, i, x)
+
+// One step of either program, without its fuel. `got` is what memory has where this would look.
+fn after(o: Op, was: State, got: u64) -> State:
+	needs o.d < 16 and o.a < 16 and o.b < 16 and was.pc < 0xffffffff
+	var s = was
+	s.pc += 1
+	match o.kind:
+		Copy: s.v[o.d] = was.v[o.a]
+		Set: s.v[o.d] = o.c
+		Plus: s.v[o.d] = sum(was.v[o.a], was.v[o.b])
+		Load: s.v[o.d] = got
+		Branch:
+			if was.v[o.a] != 0: s.pc = o.to
+		Call:
+			s.seen = more(was.seen, was.v[o.a])
+			s.v[o.d] = s.seen
+		Store, End, Pay, Guard: pass
+	return s
+
+// What a node says about the two states there.
+fn held(p: u8, x: u64, t: State) -> bool: return p == NONE or p < 16 and x == t.v[p]
+fn known(f: Fact, t: State, w: u64[]) -> bool:
+	needs w.len == 1024
+	return f.base == NONE or f.base < 16 and f.val < 16 and w[spot(t.v[f.base], f.off)] == t.v[f.val]
+fn level(n: Node, s, t: State) -> bool: return s.pc == n.old and t.pc == n.new and s.seen == t.seen and s.fuel == t.fuel +% u64(n.paid)
+fn related(n: Node, s, t: State, w: u64[]) -> bool:
+	needs w.len == 1024
+	if not level(n, s, t): return false
+	if not (held(n.at[0], s.v[0], t) and held(n.at[1], s.v[1], t) and held(n.at[2], s.v[2], t) and held(n.at[3], s.v[3], t)): return false
+	if not (held(n.at[4], s.v[4], t) and held(n.at[5], s.v[5], t) and held(n.at[6], s.v[6], t) and held(n.at[7], s.v[7], t)): return false
+	return known(n.facts[0], t, w) and known(n.facts[1], t, w)
+// The recipe for a way out names each register.
+fn whole(n: Node) -> bool:
+	return n.at[0] != NONE and n.at[1] != NONE and n.at[2] != NONE and n.at[3] != NONE and n.at[4] != NONE and n.at[5] != NONE and n.at[6] != NONE and n.at[7] != NONE
+// And this is what it is for: each register is where the recipe says. It doesn't ask `whole`, so that a mistake there is found.
+fn there(n: Node, r: u32, s, t: State) -> bool:
+	needs r < 8
+	return n.at[r] < 16 and t.v[n.at[r] & 15] == s.v[r]
+fn recovered(n: Node, s, t: State) -> bool:
+	return there(n, 0, s, t) and there(n, 1, s, t) and there(n, 2, s, t) and there(n, 3, s, t) and there(n, 4, s, t) and there(n, 5, s, t) and there(n, 6, s, t) and there(n, 7, s, t)
+
+// What a step does to a certificate: the old one writes register `d`, whose value the new one has at `p`, and the new one writes `w`.
+// And what was at `from` is now at `to` as well. (A register that nobody has any more is at NONE too, and must not come back that way.)
+record Change: d, p, w, from, to: u8
+const NOTHING = Change(d: NONE, p: NONE, w: NONE, from: NONE, to: NONE)
+fn kept(was, now: Node, r: u8, c: Change) -> bool:
+	needs r < 8
+	let p = now.at[r]
+	return p == NONE or (p == c.p if r == c.d else p == was.at[r] and p != c.w or c.from != NONE and was.at[r] == c.from and p == c.to)
+fn same(f, g: Fact) -> bool: return f.base == g.base and f.off == g.off and f.val == g.val
+// Is this still known after what the new one did? A store may have hit it, if it isn't beside it, from the same base.
+fn outlives(was: Node, g: Fact, q: Op, moves: bool, w: u8) -> bool:
+	if g.base == NONE: return true
+	if moves and (q.kind == Kind.Load and q.a != q.d or q.kind == Kind.Store) and g.base == q.a and g.off == q.off and g.val == (q.d if q.kind == Kind.Load else q.b): return true
+	if g.base == w or g.val == w or moves and q.kind == Kind.Call: return false
+	if moves and q.kind == Kind.Store and (g.base != q.a or g.off == q.off): return false
+	if same(was.facts[0], g) or same(was.facts[1], g): return true
+	if not moves or q.kind != Kind.Guard or g.base != q.a and g.base != q.b: return false
+	let f = Fact(base: q.b if g.base == q.a else q.a, off: g.off, val: g.val)
+	return same(was.facts[0], f) or same(was.facts[1], f)
+fn leads(was, now: Node, q: Op, c: Change, moves: bool) -> bool:
+	return kept(was, now, 0, c) and kept(was, now, 1, c) and kept(was, now, 2, c) and kept(was, now, 3, c) and kept(was, now, 4, c) and kept(was, now, 5, c) and kept(was, now, 6, c) and kept(was, now, 7, c) and
+		outlives(was, now.facts[0], q, moves, c.w) and outlives(was, now.facts[1], q, moves, c.w)
+
+fn writes(k: Kind) -> bool: return k == Kind.Copy or k == Kind.Set or k == Kind.Plus or k == Kind.Load or k == Kind.Call
+fn alike(n: Node, o, q: Op) -> bool:
+	needs o.a < 8 and o.b < 8
+	if o.kind != q.kind or o.kind == Kind.Pay or o.kind == Kind.Guard: return false
+	if o.kind != Kind.Set and o.kind != Kind.End and n.at[o.a] != q.a: return false
+	if (o.kind == Kind.Plus or o.kind == Kind.Store) and n.at[o.b] != q.b: return false
+	return (o.kind != Kind.Set or o.c == q.c) and (o.kind != Kind.Load and o.kind != Kind.Store or o.off == q.off)
+fn at_hand(n: Node, o: Op) -> u8:                       // where the new one has already what the old one is about to work out
+	needs o.a < 8
+	if o.kind == Kind.Copy: return n.at[o.a]
+	if o.kind != Kind.Load or n.at[o.a] == NONE: return NONE
+	if n.facts[0].base == n.at[o.a] and n.facts[0].off == o.off: return n.facts[0].val
+	return n.facts[1].val if n.facts[1].base == n.at[o.a] and n.facts[1].off == o.off else NONE
+
+// Is this node right, if `x` and `y` are where it leads?
+fn node_fine(n: Node, o, q: Op, x, y: Node) -> bool:
+	if o.d >= 8 or o.a >= 8 or o.b >= 8 or q.d >= 16 or q.a >= 16 or q.b >= 16: return false
+	match n.who:
+		Both:
+			if not alike(n, o, q) or n.paid == 0: return false
+			if o.kind == Kind.End: return n.paid == 1
+			let c = Change(d: o.d, p: q.d, w: q.d, from: NONE, to: NONE) if writes(o.kind) else NOTHING
+			if x.old != n.old +% 1 or x.new != n.new +% 1 or x.paid != n.paid - 1 or not leads(n, x, q, c, true): return false
+			return o.kind != Kind.Branch or y.old == o.to and y.new == q.to and y.paid == n.paid - 1 and leads(n, y, q, c, true)
+		Old:
+			if n.paid == 0 or o.kind != Kind.Copy and o.kind != Kind.Set and o.kind != Kind.Plus and o.kind != Kind.Load: return false
+			return x.old == n.old +% 1 and x.new == n.new and x.paid == n.paid - 1 and leads(n, x, q, Change(d: o.d, p: at_hand(n, o), w: NONE, from: NONE, to: NONE), false)
+		New:
+			if x.old != n.old or x.new != n.new +% 1: return false
+			if q.kind == Kind.Pay: return whole(n) and q.c <= 0xffff and n.paid <= 0xffff and x.paid == n.paid + u32(q.c) and leads(n, x, q, NOTHING, true)
+			if q.kind == Kind.Guard: return whole(n) and x.paid == n.paid and leads(n, x, q, Change(d: NONE, p: NONE, w: NONE, from: q.b, to: q.a), true)
+			return (q.kind == Kind.Copy or q.kind == Kind.Set or q.kind == Kind.Plus or q.kind == Kind.Load) and x.paid == n.paid and leads(n, x, q, Change(d: NONE, p: NONE, w: q.d, from: q.a if q.kind == Kind.Copy else NONE, to: q.d), true)
+
+fn accepts(old, new: Op[], nodes: Node[]) -> bool:
+	gives each n, i in nodes: not result or n.old < old.len and n.new < new.len and n.next < nodes.len and n.other < nodes.len and node_fine(n, old[n.old], new[n.new], nodes[n.next], nodes[n.other])
+	for n, i in nodes:
+		keep each a, j in nodes[0..<i]: a.old < old.len and a.new < new.len and a.next < nodes.len and a.other < nodes.len and node_fine(a, old[a.old], new[a.new], nodes[a.next], nodes[a.other])
+		if n.old >= old.len or n.new >= new.len or n.next >= nodes.len or n.other >= nodes.len: return false
+		if not node_fine(n, old[n.old], new[n.new], nodes[n.next], nodes[n.other]): return false
+	return true
+
+sum How: Next, Other, Ended, Left
+// One step from a node, for each of who may move there, so that the proof has one case at a time.
+fn new_moves(n: Node, o, q: Op, x, y: Node, edit s: State, edit t: State, edit m: u64[], edit w: u64[]) -> How:
+	needs m.len == 1024 and w.len == 1024 and node_fine(n, o, q, x, y) and related(n, s, t, w)
+	needs s.pc < 0xffffffff and t.pc < 0xffffffff and t.fuel < 0x1000000000000000
+	needs each v, i in m: v == w[i]
+	gives each v, i in m: v == w[i]
+	needs n.who == Who.New
+	// This is `related(x, s, t, w)` or `related(y, s, t, w)`, one thing in each line: so the prover is asked for one at a time.
+	gives result != How.Next or level(x, s, t)
+	gives result != How.Next or held(x.at[0], s.v[0], t)
+	gives result != How.Next or held(x.at[1], s.v[1], t)
+	gives result != How.Next or held(x.at[2], s.v[2], t)
+	gives result != How.Next or held(x.at[3], s.v[3], t)
+	gives result != How.Next or held(x.at[4], s.v[4], t)
+	gives result != How.Next or held(x.at[5], s.v[5], t)
+	gives result != How.Next or held(x.at[6], s.v[6], t)
+	gives result != How.Next or held(x.at[7], s.v[7], t)
+	gives result != How.Next or known(x.facts[0], t, w)
+	gives result != How.Next or known(x.facts[1], t, w)
+	gives result != How.Other or level(y, s, t)
+	gives result != How.Other or held(y.at[0], s.v[0], t)
+	gives result != How.Other or held(y.at[1], s.v[1], t)
+	gives result != How.Other or held(y.at[2], s.v[2], t)
+	gives result != How.Other or held(y.at[3], s.v[3], t)
+	gives result != How.Other or held(y.at[4], s.v[4], t)
+	gives result != How.Other or held(y.at[5], s.v[5], t)
+	gives result != How.Other or held(y.at[6], s.v[6], t)
+	gives result != How.Other or held(y.at[7], s.v[7], t)
+	gives result != How.Other or known(y.facts[0], t, w)
+	gives result != How.Other or known(y.facts[1], t, w)
+	gives result != How.Left or related(n, s, t, w)
+	gives result != How.Left or recovered(n, s, t)
+	gives result != How.Ended or s.fuel == t.fuel and s.seen == t.seen
+	gives t.fuel <= old(t.fuel)
+	if q.kind == Kind.Pay:
+		if t.fuel < q.c: return How.Left
+		t.fuel -= q.c
+	if q.kind == Kind.Guard and t.v[q.a] != t.v[q.b]: return How.Left
+	t = after(q, t, w[spot(t.v[q.a], q.off)])
+	return How.Next
+fn old_moves(n: Node, o, q: Op, x, y: Node, edit s: State, edit t: State, edit m: u64[], edit w: u64[]) -> How:
+	needs m.len == 1024 and w.len == 1024 and node_fine(n, o, q, x, y) and related(n, s, t, w)
+	needs s.pc < 0xffffffff and t.pc < 0xffffffff and t.fuel < 0x1000000000000000
+	needs each v, i in m: v == w[i]
+	gives each v, i in m: v == w[i]
+	needs n.who == Who.Old
+	// This is `related(x, s, t, w)` or `related(y, s, t, w)`, one thing in each line: so the prover is asked for one at a time.
+	gives result != How.Next or level(x, s, t)
+	gives result != How.Next or held(x.at[0], s.v[0], t)
+	gives result != How.Next or held(x.at[1], s.v[1], t)
+	gives result != How.Next or held(x.at[2], s.v[2], t)
+	gives result != How.Next or held(x.at[3], s.v[3], t)
+	gives result != How.Next or held(x.at[4], s.v[4], t)
+	gives result != How.Next or held(x.at[5], s.v[5], t)
+	gives result != How.Next or held(x.at[6], s.v[6], t)
+	gives result != How.Next or held(x.at[7], s.v[7], t)
+	gives result != How.Next or known(x.facts[0], t, w)
+	gives result != How.Next or known(x.facts[1], t, w)
+	gives result != How.Other or level(y, s, t)
+	gives result != How.Other or held(y.at[0], s.v[0], t)
+	gives result != How.Other or held(y.at[1], s.v[1], t)
+	gives result != How.Other or held(y.at[2], s.v[2], t)
+	gives result != How.Other or held(y.at[3], s.v[3], t)
+	gives result != How.Other or held(y.at[4], s.v[4], t)
+	gives result != How.Other or held(y.at[5], s.v[5], t)
+	gives result != How.Other or held(y.at[6], s.v[6], t)
+	gives result != How.Other or held(y.at[7], s.v[7], t)
+	gives result != How.Other or known(y.facts[0], t, w)
+	gives result != How.Other or known(y.facts[1], t, w)
+	gives result != How.Left or related(n, s, t, w)
+	gives result != How.Left or recovered(n, s, t)
+	gives result != How.Ended or s.fuel == t.fuel and s.seen == t.seen
+	gives t.fuel <= old(t.fuel)
+	s.fuel -= 1                                     // it never has to stop here, as the new one has paid
+	let here = spot(s.v[o.a], o.off)
+	assert m[here] == w[here]
+	s = after(o, s, m[here])
+	return How.Next
+fn both_move(n: Node, o, q: Op, x, y: Node, edit s: State, edit t: State, edit m: u64[], edit w: u64[]) -> How:
+	needs m.len == 1024 and w.len == 1024 and node_fine(n, o, q, x, y) and related(n, s, t, w)
+	needs s.pc < 0xffffffff and t.pc < 0xffffffff and t.fuel < 0x1000000000000000
+	needs each v, i in m: v == w[i]
+	gives each v, i in m: v == w[i]
+	needs n.who == Who.Both
+	// This is `related(x, s, t, w)` or `related(y, s, t, w)`, one thing in each line: so the prover is asked for one at a time.
+	gives result != How.Next or level(x, s, t)
+	gives result != How.Next or held(x.at[0], s.v[0], t)
+	gives result != How.Next or held(x.at[1], s.v[1], t)
+	gives result != How.Next or held(x.at[2], s.v[2], t)
+	gives result != How.Next or held(x.at[3], s.v[3], t)
+	gives result != How.Next or held(x.at[4], s.v[4], t)
+	gives result != How.Next or held(x.at[5], s.v[5], t)
+	gives result != How.Next or held(x.at[6], s.v[6], t)
+	gives result != How.Next or held(x.at[7], s.v[7], t)
+	gives result != How.Next or known(x.facts[0], t, w)
+	gives result != How.Next or known(x.facts[1], t, w)
+	gives result != How.Other or level(y, s, t)
+	gives result != How.Other or held(y.at[0], s.v[0], t)
+	gives result != How.Other or held(y.at[1], s.v[1], t)
+	gives result != How.Other or held(y.at[2], s.v[2], t)
+	gives result != How.Other or held(y.at[3], s.v[3], t)
+	gives result != How.Other or held(y.at[4], s.v[4], t)
+	gives result != How.Other or held(y.at[5], s.v[5], t)
+	gives result != How.Other or held(y.at[6], s.v[6], t)
+	gives result != How.Other or held(y.at[7], s.v[7], t)
+	gives result != How.Other or known(y.facts[0], t, w)
+	gives result != How.Other or known(y.facts[1], t, w)
+	gives result != How.Left or related(n, s, t, w)
+	gives result != How.Left or recovered(n, s, t)
+	gives result != How.Ended or s.fuel == t.fuel and s.seen == t.seen
+	gives t.fuel <= old(t.fuel)
+	s.fuel -= 1                                     // it never has to stop here, as the new one has paid
+	if o.kind == Kind.End: return How.Ended
+	let jumps = o.kind == Kind.Branch and s.v[o.a] != 0
+	let here = spot(s.v[o.a], o.off)
+	let there = spot(t.v[q.a], q.off)
+	assert m[here] == w[here]
+	let was = s
+	let then = t
+	s = after(o, was, m[here])
+	t = after(q, then, w[there])
+	if o.kind == Kind.Store:
+		let f = spot(then.v[x.facts[0].base & 15], x.facts[0].off)
+		let g = spot(then.v[x.facts[1].base & 15], x.facts[1].off)
+		let at_f = w[f]
+		let at_g = w[g]
+		m[here] = was.v[o.b]
+		w[there] = then.v[q.b]
+		assert (f == there or w[f] == at_f) and (g == there or w[g] == at_g)
+	if o.kind == Kind.Call:
+		call(edit m, s.seen)
+		call(edit w, t.seen)
+	return How.Other if jumps else How.Next
+// Whoever moves there moves, and the old one pays for each of its own.
+fn step(n: Node, o, q: Op, x, y: Node, edit s: State, edit t: State, edit m: u64[], edit w: u64[]) -> How:
+	needs m.len == 1024 and w.len == 1024 and node_fine(n, o, q, x, y) and related(n, s, t, w)
+	needs s.pc < 0xffffffff and t.pc < 0xffffffff and t.fuel < 0x1000000000000000
+	needs each v, i in m: v == w[i]
+	gives each v, i in m: v == w[i]
+	// This is `related(x, s, t, w)` or `related(y, s, t, w)`, one thing in each line: so the prover is asked for one at a time.
+	gives result != How.Next or level(x, s, t)
+	gives result != How.Next or held(x.at[0], s.v[0], t)
+	gives result != How.Next or held(x.at[1], s.v[1], t)
+	gives result != How.Next or held(x.at[2], s.v[2], t)
+	gives result != How.Next or held(x.at[3], s.v[3], t)
+	gives result != How.Next or held(x.at[4], s.v[4], t)
+	gives result != How.Next or held(x.at[5], s.v[5], t)
+	gives result != How.Next or held(x.at[6], s.v[6], t)
+	gives result != How.Next or held(x.at[7], s.v[7], t)
+	gives result != How.Next or known(x.facts[0], t, w)
+	gives result != How.Next or known(x.facts[1], t, w)
+	gives result != How.Other or level(y, s, t)
+	gives result != How.Other or held(y.at[0], s.v[0], t)
+	gives result != How.Other or held(y.at[1], s.v[1], t)
+	gives result != How.Other or held(y.at[2], s.v[2], t)
+	gives result != How.Other or held(y.at[3], s.v[3], t)
+	gives result != How.Other or held(y.at[4], s.v[4], t)
+	gives result != How.Other or held(y.at[5], s.v[5], t)
+	gives result != How.Other or held(y.at[6], s.v[6], t)
+	gives result != How.Other or held(y.at[7], s.v[7], t)
+	gives result != How.Other or known(y.facts[0], t, w)
+	gives result != How.Other or known(y.facts[1], t, w)
+	gives result != How.Left or related(n, s, t, w)
+	gives result != How.Left or recovered(n, s, t)
+	gives result != How.Ended or s.fuel == t.fuel and s.seen == t.seen
+	gives t.fuel <= old(t.fuel)
+	match n.who:
+		Both: return both_move(n, o, q, x, y, edit s, edit t, edit m, edit w)
+		Old: return old_moves(n, o, q, x, y, edit s, edit t, edit m, edit w)
+		New: return new_moves(n, o, q, x, y, edit s, edit t, edit m, edit w)
+
+record Stop: node: u32, how: How
+// Any program, any certificate, any number of steps. If the checker says yes, this is what holds at the end.
+fn run(old, new: Op[], nodes: Node[], edit s: State, edit t: State, edit m: u64[], edit w: u64[], steps: u32) -> Stop:
+	needs m.len == 1024 and w.len == 1024 and nodes.len > 0 and t.fuel < 0x1000000000000000
+	needs related(nodes[0], s, t, w)
+	needs each v, i in m: v == w[i]
+	needs each n, i in nodes: n.old < old.len and n.new < new.len and n.next < nodes.len and n.other < nodes.len and node_fine(n, old[n.old], new[n.new], nodes[n.next], nodes[n.other])
+	gives each v, i in m: v == w[i]
+	gives result.how != How.Ended or s.fuel == t.fuel and s.seen == t.seen
+	gives result.how == How.Ended or result.node < nodes.len and related(nodes[result.node], s, t, w)
+	gives result.how != How.Left or recovered(nodes[result.node], s, t)
+	var at: u32 = 0
+	for _ in 0..<steps:
+		keep at < nodes.len and related(nodes[at], s, t, w) and t.fuel < 0x1000000000000000
+		keep each v, i in m: v == w[i]
+		let n = nodes[at]
+		let how = step(n, old[n.old], new[n.new], nodes[n.next], nodes[n.other], edit s, edit t, edit m, edit w)
+		if how == How.Ended or how == How.Left: return Stop(node: at, how: how)
+		at = n.next if how == How.Next else n.other
+	return Stop(node: at, how: How.Next)

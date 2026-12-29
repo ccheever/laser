@@ -1,0 +1,12 @@
+pub fn sieve(edit bits: u64[], limit: u32) -> u32:
+	assert limit <= u64(bits.len) * 64
+	clear(edit bits)                                    // a bit is set if its number is no prime
+	var count: u32 = 0
+	for n in 2..<limit:
+		if bits[n / 64] >> (n % 64) & 1 == 1: continue
+		count += 1
+		var m = u64(n) * n
+		while m < limit:
+			bits[m / 64] = bits[m / 64] | 1 << u32(m % 64)
+			m += n
+	return count

@@ -1,7 +1,7 @@
 {
   "name": "laser-repository",
   "private": true,
-  "description": "Repository checks for the Laser language design; not the Laser compiler",
+  "description": "Repository checks for Laser. The compiler is r/laser.py",
   "engines": {
     "node": ">=24"
   },

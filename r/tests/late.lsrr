@@ -1,0 +1,84 @@
+// What is lent to `edit` is lent when the call begins (LLP 0068.019). Each line is held against its form with `let`.
+record G:
+	a: u32[+]
+	n: u32
+	in: Inner
+record Inner:
+	k: u32
+	b: u32[+]
+fn more(edit g: G, x: u32) -> u32:
+	g.a.add(x)
+	g.n +%= 1
+	return g.a.len
+fn put(edit g: G, y: u32) -> u32:
+	g.a.add(y)
+	g.n = g.n *% 10 +% y
+	return g.n
+fn both(edit g: G, x, y: u32) -> u32:
+	g.n = g.n *% 100 +% x *% 10 +% y
+	return g.n +% g.a.len
+fn deep(edit i: Inner, x: u32) -> u32:
+	i.b.add(x)
+	i.k +%= x
+	return i.k
+fn words(edit a: u32[4], x: u32) -> u32:
+	a[x & 3] +%= x
+	return a[0] +% a[1]
+fn first(xs: u32[]) -> u32: return xs[0] if xs.len > 0 else 7
+law nested(edit g: G, x: u32):
+	var h = copy(g)
+	let r = put(edit g, more(edit g, x))
+	let y = more(edit h, x)
+	assert r == put(edit h, y) and g == h
+law three_deep(edit g: G, x: u32):
+	var h = copy(g)
+	let r = put(edit g, put(edit g, more(edit g, x)) +% g.n)
+	let y = more(edit h, x)
+	let z = put(edit h, y)
+	assert r == put(edit h, z +% h.n) and g == h
+law from_left_to_right(edit g: G, x: u32):          // what is no `edit` is worked out in its turn, before the call that changes it
+	var h = copy(g)
+	let r = both(edit g, g.n, more(edit g, x))
+	let n = h.n
+	let y = more(edit h, x)
+	assert r == both(edit h, n, y) and g == h
+law and_after(edit g: G, x: u32):
+	var h = copy(g)
+	let r = both(edit g, more(edit g, x), g.n)
+	let y = more(edit h, x)
+	assert r == both(edit h, y, h.n) and g == h
+law by_a_field(edit g: G, x: u32):
+	var h = copy(g)
+	let r = deep(edit g.in, put(edit g, deep(edit g.in, x)))
+	let y = deep(edit h.in, x)
+	let z = put(edit h, y)
+	assert r == deep(edit h.in, z) and g == h
+law with_a_dot(edit g: G, x: u32):
+	var h = copy(g)
+	let r = g.put(g.more(x))
+	let y = h.more(x)
+	assert r == h.put(y) and g == h
+law only_words(edit a: u32[4], x: u32):
+	var b = a
+	let r = words(edit a, words(edit a, x))
+	let y = words(edit b, x)
+	assert r == words(edit b, y) and a == b
+law in_a_condition(edit g: G, x: u32):
+	var h = copy(g)
+	let r = x > 5 and put(edit g, more(edit g, x)) > 3
+	if x <= 5: assert not r and g == h
+	else:
+		let y = more(edit h, x)
+		assert r == (put(edit h, y) > 3) and g == h
+law in_a_loop(edit g: G, xs: u32[]):
+	var h = copy(g)
+	var s: u32 = 0
+	var t: u32 = 0
+	for x in xs: s +%= put(edit g, more(edit g, x))
+	for x in xs:
+		let y = more(edit h, x)
+		t +%= put(edit h, y)
+	assert s == t and g == h
+law nobody_sees_the_old_one(edit g: G, x: u32):         // wrong: `put` starts with what `more` has left
+	let n = g.n
+	assert put(edit g, more(edit g, x)) == n *% 10 +% g.a.len -% 1

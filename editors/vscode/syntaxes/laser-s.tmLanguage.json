@@ -1,0 +1,80 @@
+{
+  "name": "Laser S",
+  "scopeName": "source.laser-s",
+  "patterns": [
+    { "name": "comment.line.double-slash.laser-s", "match": "//.*$" },
+    {
+      "name": "string.quoted.double.laser-s",
+      "begin": "\"",
+      "end": "\"|$",
+      "patterns": [{ "include": "#escape" }]
+    },
+    {
+      "name": "string.quoted.single.laser-s",
+      "begin": "'",
+      "end": "'|$",
+      "patterns": [{ "include": "#escape" }]
+    },
+    {
+      "name": "constant.numeric.laser-s",
+      "match": "\\b(?:0x[0-9a-fA-F_]+|0b[01_]+|\\d[\\d_]*(?:\\.\\d[\\d_]*)?(?:[eE][+-]?\\d+)?)\\b"
+    },
+    {
+      "match": "^(?:(raw)\\s+)?(record|sum|type)\\s+([A-Za-z_]\\w*)",
+      "captures": {
+        "1": { "name": "storage.modifier.laser-s" },
+        "2": { "name": "storage.type.laser-s" },
+        "3": { "name": "entity.name.type.laser-s" }
+      }
+    },
+    {
+      "match": "^(?:(pub|extern|inline)\\s+)?(fn|law|fast|raw)\\s+([A-Za-z_]\\w*)",
+      "captures": {
+        "1": { "name": "storage.modifier.laser-s" },
+        "2": { "name": "storage.type.function.laser-s" },
+        "3": { "name": "entity.name.function.laser-s" }
+      }
+    },
+    {
+      "match": "^(const)\\s+([A-Za-z_]\\w*)",
+      "captures": {
+        "1": { "name": "storage.modifier.laser-s" },
+        "2": { "name": "variable.other.constant.laser-s" }
+      }
+    },
+    {
+      "match": "^(use)\\s+([A-Za-z_]\\w*)",
+      "captures": {
+        "1": { "name": "keyword.control.import.laser-s" },
+        "2": { "name": "entity.name.namespace.laser-s" }
+      }
+    },
+    {
+      "name": "storage.modifier.laser-s",
+      "match": "\\b(?:let|var|(?:edit|read|shared)(?=\\s+[A-Za-z_]))\\b"
+    },
+    {
+      "name": "keyword.control.laser-s",
+      "match": "\\b(?:if|else|match|while|for|in|return|try|break|continue|pass|wait|at\\s+once(?=\\s*:)|change(?=\\s+\\w+\\s*:))\\b"
+    },
+    {
+      "name": "keyword.other.contract.laser-s",
+      "match": "\\b(?:needs|gives|keep|assert|note|(?:each|fails)(?=\\s+\\w)|ships(?=\\s+(?:no\\b|only\\b|\\d)|\\s*$))\\b"
+    },
+    { "name": "constant.language.boolean.laser-s", "match": "\\b(?:true|false)\\b" },
+    {
+      "name": "storage.type.laser-s",
+      "match": "\\b(?:bool|fn|arm64(?=:)|(?:[ui](?:8|16|32|64)|f(?:32|64))(?:x\\d+)?)\\b"
+    },
+    { "name": "variable.other.constant.laser-s", "match": "\\b[A-Z][A-Z0-9_]+\\b" },
+    { "name": "entity.name.type.laser-s", "match": "\\b[A-Z]\\w*\\b" },
+    {
+      "name": "keyword.operator.laser-s",
+      "match": "\\b(?:and|or|not|as|with|by(?=\\s+\\w))\\b|\\.\\.[<+]|->|<<%?=?|>>=?|[+*-]%?=?|[!<>=/%&|^~]=?"
+    },
+    { "name": "entity.name.function.call.laser-s", "match": "\\b[a-z_]\\w*(?=\\s*\\()" }
+  ],
+  "repository": {
+    "escape": { "name": "constant.character.escape.laser-s", "match": "\\\\(?:x[\\da-fA-F]{2}|.)" }
+  }
+}

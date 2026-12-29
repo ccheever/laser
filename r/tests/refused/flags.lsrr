@@ -1,0 +1,18 @@
+pub fn safe(xs: u32[], most: u32) -> u32:
+	var n: u32 = 0
+	for i in 0..<xs.len:
+		assert xs[i] <= most
+		n +%= xs[i]
+	return n
+fast safe:
+	var n: u32 = 0
+	var at: u32 = 0
+	var bad = false
+	var worse = false
+	while at < xs.len:
+		bad = bad or xs[at] > most
+		worse = worse or (xs[at] > most and xs[at] != 0xfedcba98)
+		n +%= xs[at]
+		at += 1
+	assert not (bad and worse)
+	return n

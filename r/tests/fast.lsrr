@@ -1,0 +1,150 @@
+// Six plain bodies, and faster ones that are shown to do the same. `fast.py` plants mistakes in them.
+pub fn find(text: u8[]) -> u32:
+	for i in 0..<text.len:
+		if text[i] == '"' or text[i] == '\\' or text[i] < 32: return i
+	return text.len
+fast find:
+	let n = text.len
+	if n < 8:
+		for i in 0..<n:
+			if text[i] == '"' or text[i] == '\\' or text[i] < 32: return i
+		return n
+	if n < 16:                                          // the first eight and the last eight, which may overlap
+		let k = odd8(u8x8(text[0..<8])).first()
+		return k if k < 8 else n - 8 + odd8(u8x8(text[n - 8..<n])).first()
+	var i: u32 = 0
+	while n - i >= 64:
+		let hit = odd64(u8x64(text[i..+64]))
+		if hit.any(): return i + hit.first()
+		i += 64
+	while n - i >= 16:
+		let hit = odd16(u8x16(text[i..+16]))
+		if hit.any(): return i + hit.first()
+		i += 16
+	if i == n: return n
+	return n - 16 + odd16(u8x16(text[n - 16..<n])).first()    // the last sixteen again, where those seen before had no hit
+inline fn odd8(v: u8x8) -> u8x8: return v.eq(u8x8('"')) | v.eq(u8x8('\\')) | v.lt(u8x8(32))
+inline fn odd16(v: u8x16) -> u8x16: return v.eq(u8x16('"')) | v.eq(u8x16('\\')) | v.lt(u8x16(32))
+inline fn odd64(v: u8x64) -> u8x64: return v.eq(u8x64('"')) | v.eq(u8x64('\\')) | v.lt(u8x64(32))
+
+pub fn count(text: u8[]) -> u32:
+	var n: u32 = 0
+	for i in 0..<text.len:
+		if text[i] == '\n': n += 1
+	return n
+fast count:
+	var n: u32 = 0
+	var at: u32 = 0
+	while text.len - at >= 64:
+		var some = u8x64(0)
+		for turn in 0..<min((text.len - at) / 64, 255):     // so few that a byte can count them
+			some = some -% u8x64(text[at..+64]).eq(u8x64('\n'))
+			at += 64
+		n +%= u32(some.total())
+	for i in at..<text.len: n +%= u32(text[i] == '\n')
+	return n
+
+record Pixel: r, g, b, a: u8
+fn mix(x, y, a: u8) -> u8:                              // x over y, rounded
+	let t = u32(x) * a + u32(y) * (255 - a) + 128
+	return u8((t + (t >> 8)) >> 8)
+pub fn blend(edit to: Pixel[], from: Pixel[]):
+	assert to.len == from.len
+	for i in 0..<to.len:
+		let p = from[i]
+		let q = to[i]
+		to[i] = Pixel(r: mix(p.r, q.r, p.a), g: mix(p.g, q.g, p.a), b: mix(p.b, q.b, p.a), a: mix(255, q.a, p.a))
+fast blend:
+	assert to.len == from.len
+	edit out = to as u32[]
+	read top = from as u32[]
+	var at: u32 = 0
+	while out.len - at >= 8:
+		out[at..+8] = some(u32x8(top[at..+8]) as u16x16, u32x8(out[at..+8]) as u16x16) as u32x8
+		at += 8
+	for i in at..<out.len:
+		out[i] = (few(u32x4(top[i]) as u16x8, u32x4(out[i]) as u16x8) as u32x4)[0]
+
+// Neighbours x and y: red and blue in one vector of 16-bit lanes, green and alpha in another.
+inline fn some(x, y: u16x16) -> u16x16:
+	let low = u16x16(255)
+	let ga = x >> 8
+	let a = ga.odd_pairs(ga)
+	let b = a ^ low
+	let p = (x & low) *% a +% (y & low) *% b +% u16x16(128)
+	let q = (ga | (u32x8(0xff0000) as u16x16)) *% a +% (y >> 8) *% b +% u16x16(128)
+	return ((p +% (p >> 8)) as u8x32).odd_pairs((q +% (q >> 8)) as u8x32) as u16x16
+inline fn few(x, y: u16x8) -> u16x8:
+	let low = u16x8(255)
+	let ga = x >> 8
+	let a = ga.odd_pairs(ga)
+	let b = a ^ low
+	let p = (x & low) *% a +% (y & low) *% b +% u16x8(128)
+	let q = (ga | (u32x4(0xff0000) as u16x8)) *% a +% (y >> 8) *% b +% u16x8(128)
+	return ((p +% (p >> 8)) as u8x16).odd_pairs((q +% (q >> 8)) as u8x16) as u16x8
+
+pub fn total(xs: u32[]) -> u64:
+	var sum: u64 = 0
+	for i in 0..<xs.len: sum += xs[i]
+	return sum
+fast total:
+	var sum: u64 = 0
+	var at: u32 = 0
+	while xs.len - at >= 16:
+		var low = u32x16(0)                             // halves, so that 65,535 of them fit a lane
+		var high = u32x16(0)
+		for turn in 0..<min((xs.len - at) / 16, 65535):
+			let v = u32x16(xs[at..+16])
+			low = low +% (v & u32x16(0xffff))
+			high = high +% (v >> 16)
+			at += 16
+		sum +%= low.total() +% (high.total() << 16)
+	for i in at..<xs.len: sum +%= xs[i]
+	return sum
+
+pub fn adds(edit to: u32[], a, b: u32[]):
+	assert to.len == a.len and a.len == b.len
+	for i in 0..<to.len: to[i] = a[i] + b[i]
+fast adds:
+	assert to.len == a.len and a.len == b.len
+	var over = false
+	var at: u32 = 0
+	while to.len - at >= 16:
+		let x = u32x16(a[at..+16])
+		let sum = x +% u32x16(b[at..+16])
+		over = over or sum.lt(x).any()
+		to[at..+16] = sum
+		at += 16
+	for i in at..<to.len:
+		let sum = a[i] +% b[i]
+		over = over or sum < a[i]
+		to[i] = sum
+	assert not over
+
+// The widths of all cells of one kind.
+record Cell:
+	kind, line: u8
+	width: u16
+	start: u32
+pub fn cells(all: Cell[], kind: u8) -> u64:
+	var sum: u64 = 0
+	for i in 0..<all.len:
+		if all[i].kind == kind: sum += all[i].width
+	return sum
+fast cells:
+	read words = all as u64[]
+	let k = u16x16(kind)
+	var sum: u64 = 0
+	var at: u32 = 0
+	while words.len - at >= 16:
+		var some = u32x8(0)
+		for turn in 0..<min((words.len - at) / 16, 30000):
+			let x = (u64x4(words[at..+4]) as u32x8).evens(u64x4(words[at + 4..+4]) as u32x8) as u16x16
+			let y = (u64x4(words[at + 8..+4]) as u32x8).evens(u64x4(words[at + 12..+4]) as u32x8) as u16x16
+			let wide = (x.odds(y) & (x.evens(y) & u16x16(255)).eq(k)) as u32x8
+			some = some +% (wide & u32x8(0xffff)) +% (wide >> 16)
+			at += 16
+		sum +%= some.total()
+	for i in at..<all.len:
+		if all[i].kind == kind: sum +%= all[i].width
+	return sum

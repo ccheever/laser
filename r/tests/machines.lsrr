@@ -1,0 +1,6 @@
+// The same published answers as in special.lsrr, for a processor that is somewhere else: machines.py calls these from C.
+use special
+pub fn as_published():
+	same_as_known()
+	sha_of_abc()
+	aes_as_known()

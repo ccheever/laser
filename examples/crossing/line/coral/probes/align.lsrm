@@ -1,7 +1,0 @@
-machine arm64 fit:
-  returns x8
-  entry:
-    mov x8, #0
-    .p2align 5
-  next:
-    ret

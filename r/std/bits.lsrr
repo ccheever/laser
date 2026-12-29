@@ -1,0 +1,34 @@
+// A set of numbers from 0 on, one bit for each: `var seen: Bits`, `seen.set(n)`, `if seen.has(n)`. It grows as far as it has to.
+// For others: Bits. By a dot: has, set, unset, count, next, join, keep_common
+
+record Bits:
+	words: u64[+]
+
+fn has(b: Bits, n: u32) -> bool: return n / 64 < b.words.len and b.words[n / 64] >> n % 64 & 1 == 1
+
+fn set(edit b: Bits, n: u32):
+	if n / 64 >= b.words.len: b.words.add_many(n / 64 + 1 - b.words.len, 0)
+	b.words[n / 64] |= u64(1) << n % 64
+
+fn unset(edit b: Bits, n: u32):
+	if n / 64 < b.words.len: b.words[n / 64] &= ~(u64(1) << n % 64)
+
+fn count(b: Bits) -> u32:                               // how many are in it
+	var n: u32 = 0
+	for w in b.words: n +%= ones(w)
+	return n
+
+fn next(b: Bits, from: u32) -> u32:                     // the first one from there on, or 0xffffffff: `var n = b.next(0)`, `while n != 0xffffffff:`, …, `n = b.next(n + 1)`
+	if from / 64 >= b.words.len: return 0xffffffff
+	let first = b.words[from / 64] >> from % 64
+	if first != 0: return from + trailing(first)
+	for i in from / 64 + 1..<b.words.len:
+		if b.words[i] != 0: return i *% 64 +% trailing(b.words[i])
+	return 0xffffffff
+
+fn join(edit b: Bits, other: Bits):                     // all of both
+	if other.words.len > b.words.len: b.words.add_many(other.words.len - b.words.len, 0)
+	for w, i in other.words: b.words[i] |= w
+
+fn keep_common(edit b: Bits, other: Bits):              // only those that are in both
+	for edit w, i in b.words: w = w & other.words[i] if i < other.words.len else 0

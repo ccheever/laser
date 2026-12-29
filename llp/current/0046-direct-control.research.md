@@ -1,1 +1,0 @@
-../0046-direct-control.research.md

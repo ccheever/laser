@@ -1,0 +1,269 @@
+// What the prover makes of lanes. `stops` lists only the marked lines, and `ask` finds each of them too.
+fn on0_u8(xs, ys: u8[16]):
+	let x = u8x16(xs)
+	let y = u8x16(ys)
+	let r = x.eq(y)
+	assert r[3] == (255 if xs[3] == ys[3] else 0)
+	assert r[3] == 0 //! the assert is false
+fn on1_u8(xs, ys: u8[16]):
+	let x = u8x16(xs)
+	let y = u8x16(ys)
+	let r = x.lt(y)
+	assert r[15] == (255 if xs[15] < ys[15] else 0)
+	assert r[15] == (255 if xs[14] < ys[14] else 0) //! the assert is false
+fn on2_i8(xs, ys: i8[8]):
+	let x = i8x8(xs)
+	let y = i8x8(ys)
+	let r = x.lt(y)
+	assert r[1] == (-1 if xs[1] < ys[1] else 0)
+	assert r[1] == (-1 if xs[1] <= ys[1] else 0) //! the assert is false
+fn on3_u16(xs, ys: u16[8]):
+	let x = u16x8(xs)
+	let y = u16x8(ys)
+	let r = x +% y *% x
+	assert r[7] == xs[7] +% ys[7] *% xs[7]
+	assert r[7] >= xs[7] //! the assert is false
+fn on4_i32(xs, ys: i32[4]):
+	let x = i32x4(xs)
+	let y = i32x4(ys)
+	let r = x -% y
+	assert xs[2] > 1000 or xs[2] < -1000 or ys[2] > 1000 or ys[2] < -1000 or r[2] == xs[2] - ys[2]
+	assert r[2] <= xs[2] //! the assert is false
+fn on5_i16(xs, ys: i16[8]):
+	let x = i16x8(xs)
+	let y = i16x8(ys)
+	let r = x >> 3
+	assert r[5] == xs[5] >> 3
+	assert r[5] >= 0 //! the assert is false
+fn on6_u32(xs, ys: u32[4]):
+	let x = u32x4(xs)
+	let y = u32x4(ys)
+	let r = x <<% 5
+	assert r[0] == xs[0] <<% 5
+	assert r[0] == xs[0] //! the assert is false
+fn on7_u32(xs, ys: u32[4]):
+	let x = u32x4(xs)
+	let y = u32x4(ys)
+	let r = x <<% y
+	assert r[3] == (xs[3] <<% (ys[3] % 32) if ys[3] < 32 else 0)
+	assert ys[3] > 31 or r[3] == 0 //! the assert is false
+fn on8_i32(xs, ys: i32[4]):
+	let x = i32x4(xs)
+	let y = i32x4(ys)
+	let r = -x
+	assert xs[1] == -2147483648 or r[1] == -xs[1]
+	assert r[1] != xs[1] or xs[1] == 0 //! the assert is false
+fn on9_f32(xs, ys: f32[4]):
+	let x = f32x4(xs)
+	let y = f32x4(ys)
+	let r = x.lt(y)
+	assert r[2] == (0xffffffff if xs[2] < ys[2] else 0)
+	assert r[2] == (0xffffffff if not (xs[2] >= ys[2]) else 0) //! the assert is false
+fn on10_f64(xs, ys: f64[2]):
+	let x = f64x2(xs)
+	let y = f64x2(ys)
+	let r = x - y
+	assert alike(r[1], xs[1] - ys[1])
+	assert r[1] == r[1] //! the assert is false
+fn on11_f32(xs, ys: f32[4]):
+	let x = f32x4(xs)
+	let y = f32x4(ys)
+	let r = max(x, y)
+	assert alike(r[0], max(xs[0], ys[0]))
+	assert r[0] >= xs[0] //! the assert is false
+fn on12_u8(xs, ys: u8[8]):
+	let x = u8x8(xs)
+	let y = u8x8(ys)
+	let r = x.join(y).order(9, 0, 7, 8, 15, 1, 1, 2)
+	assert r[0] == ys[1] and r[2] == xs[7] and r[4] == ys[7]
+	assert r[0] == xs[1] //! the assert is false
+fn on13_u16(xs, ys: u16[4]):
+	let x = u16x4(xs)
+	let y = u16x4(ys)
+	let r = x.evens(y)
+	assert r[1] == xs[2] and r[2] == ys[0]
+	assert r[1] == xs[1] //! the assert is false
+fn on14_u16(xs, ys: u16[4]):
+	let x = u16x4(xs)
+	let y = u16x4(ys)
+	let r = x.odd_pairs(y)
+	assert r[0] == xs[1] and r[1] == ys[1] and r[2] == xs[3]
+	assert r[0] == xs[0] //! the assert is false
+fn on15_u8(xs, ys: u8[16]):
+	let x = u8x16(xs)
+	let y = u8x16(ys)
+	let r = x.high()
+	assert r[0] == xs[8] and r[7] == xs[15]
+	assert r[0] == xs[0] //! the assert is false
+fn on16_u8(xs, ys: u8[16]):
+	let x = u8x16(xs)
+	let y = u8x16(ys)
+	let r = x.lt(u8x16(9)).pick(x, y)
+	assert r[4] == (xs[4] if xs[4] < 9 else ys[4])
+	assert r[4] == ys[4] //! the assert is false
+fn on17_u8(xs, ys: u8[16]):
+	let x = u8x16(xs)
+	let y = u8x16(ys)
+	let r = x as u32x4
+	assert r[1] == u32(xs[4]) | u32(xs[5]) << 8 | u32(xs[6]) << 16 | u32(xs[7]) << 24
+	assert r[1] == u32(xs[4]) //! the assert is false
+fn on18_u32(xs, ys: u32[4]):
+	let x = u32x4(xs)
+	let y = u32x4(ys)
+	let r = x.narrow()
+	assert r[1] == u16(xs[1] & 0xffff)
+	assert r[1] == 0 //! the assert is false
+fn on19_u8(xs, ys: u8[16]):
+	let x = u8x16(xs)
+	let y = u8x16(ys)
+	let r = x.dot(y)
+	assert r[3] == u32(xs[12]) * ys[12] + u32(xs[13]) * ys[13] + u32(xs[14]) * ys[14] + u32(xs[15]) * ys[15]
+	assert r[3] < 200000 //! the assert is false
+fn on20_i8(xs, ys: i8[16]):
+	let x = i8x16(xs)
+	let y = i8x16(ys)
+	let r = x.dot(y)
+	assert r[0] == i32(xs[0]) * ys[0] + i32(xs[1]) * ys[1] + i32(xs[2]) * ys[2] + i32(xs[3]) * ys[3]
+	assert r[0] >= 0 //! the assert is false
+fn on21_u8(xs, ys: u8[16]):
+	let x = u8x16(xs)
+	let y = u8x16(ys)
+	let r = x.avg(y)
+	assert u32(r[0]) == (u32(xs[0]) + ys[0] + 1) / 2
+	assert u32(r[0]) == (u32(xs[0]) + ys[0]) / 2 //! the assert is false
+fn on22_i16(xs, ys: i16[8]):
+	let x = i16x8(xs)
+	let y = i16x8(ys)
+	let r = x.add_sat(y)
+	assert i32(r[0]) == max(min(i32(xs[0]) + ys[0], 32767), -32768)
+	assert i32(r[0]) == i32(xs[0]) + ys[0] //! the assert is false
+fn on23_f32(xs, ys: f32[4]):
+	let x = f32x4(xs)
+	let y = f32x4(ys)
+	let r = x.whole()
+	assert is_nan(xs[0]) or abs(xs[0]) > 1000 or f32(r[0]) == trunc(xs[0])
+	assert r[0] >= 0 //! the assert is false
+fn on24_i32(xs, ys: i32[4]):
+	let x = i32x4(xs)
+	let y = i32x4(ys)
+	let r = x.rounded()
+	assert xs[2] > 1000 or xs[2] < -1000 or r[2] == f32(xs[2])
+	assert r[2] >= 0 //! the assert is false
+fn on25_u8(xs, ys: u8[16]):
+	let x = u8x16(xs)
+	let y = u8x16(ys)
+	let r = x.total()
+	assert r <= 4080 and r >= xs[7]
+	assert r > 40 //! the assert is false
+fn on26_u16(xs, ys: u16[8]):
+	let x = u16x8(xs)
+	let y = u16x8(ys)
+	let r = x.most()
+	assert r >= xs[0] and r >= xs[7]
+	assert r > xs[0] //! the assert is false
+fn on27_u16(xs, ys: u16[8]):
+	let x = u16x8(xs)
+	let y = u16x8(ys)
+	let r = x.ge(y).all()
+	assert not r or xs[6] >= ys[6]
+	assert r or xs[6] < ys[6] //! the assert is false
+fn more0_u16(xs, ys: u16[8]):
+	let x = u16x8(xs)
+	let y = u16x8(ys)
+	let r = x >> 5
+	assert r[2] == xs[2] >> 5
+	assert r[2] == xs[2] >> 4 //! the assert is false
+fn more1_i8(xs, ys: i8[16]):
+	let x = i8x16(xs)
+	let y = i8x16(ys)
+	let r = ~x & y | (x ^ y)
+	assert r[9] == ~xs[9] & ys[9] | (xs[9] ^ ys[9])
+	assert r[9] == xs[9] //! the assert is false
+fn more2_f32(xs, ys: f32[4]):
+	let x = f32x4(xs)
+	let y = f32x4(ys)
+	let r = x * y + x
+	assert alike(r[1], xs[1] * ys[1] + xs[1])
+	assert r[1] == xs[1] * ys[1] //! the assert is false
+fn more3_u32(xs, ys: u32[4]):
+	let x = u32x4(xs)
+	let y = u32x4(ys)
+	let r = x.ne(y) | x.eq(y)
+	assert r[1] == 0xffffffff
+	assert r[1] == 1 //! the assert is false
+law try_more0_u16(xs, ys: u16[8]): more0_u16(xs, ys)
+law try_more1_i8(xs, ys: i8[16]): more1_i8(xs, ys)
+law try_more2_f32(xs, ys: f32[4]): more2_f32(xs, ys)
+law try_more3_u32(xs, ys: u32[4]): more3_u32(xs, ys)
+law try_on0_u8(xs, ys: u8[16]): on0_u8(xs, ys)
+law try_on1_u8(xs, ys: u8[16]): on1_u8(xs, ys)
+law try_on2_i8(xs, ys: i8[8]): on2_i8(xs, ys)
+law try_on3_u16(xs, ys: u16[8]): on3_u16(xs, ys)
+law try_on4_i32(xs, ys: i32[4]): on4_i32(xs, ys)
+law try_on5_i16(xs, ys: i16[8]): on5_i16(xs, ys)
+law try_on6_u32(xs, ys: u32[4]): on6_u32(xs, ys)
+law try_on7_u32(xs, ys: u32[4]): on7_u32(xs, ys)
+law try_on8_i32(xs, ys: i32[4]): on8_i32(xs, ys)
+law try_on9_f32(xs, ys: f32[4]): on9_f32(xs, ys)
+law try_on10_f64(xs, ys: f64[2]): on10_f64(xs, ys)
+law try_on11_f32(xs, ys: f32[4]): on11_f32(xs, ys)
+law try_on12_u8(xs, ys: u8[8]): on12_u8(xs, ys)
+law try_on13_u16(xs, ys: u16[4]): on13_u16(xs, ys)
+law try_on14_u16(xs, ys: u16[4]): on14_u16(xs, ys)
+law try_on15_u8(xs, ys: u8[16]): on15_u8(xs, ys)
+law try_on16_u8(xs, ys: u8[16]): on16_u8(xs, ys)
+law try_on17_u8(xs, ys: u8[16]): on17_u8(xs, ys)
+law try_on18_u32(xs, ys: u32[4]): on18_u32(xs, ys)
+law try_on19_u8(xs, ys: u8[16]): on19_u8(xs, ys)
+law try_on20_i8(xs, ys: i8[16]): on20_i8(xs, ys)
+law try_on21_u8(xs, ys: u8[16]): on21_u8(xs, ys)
+law try_on22_i16(xs, ys: i16[8]): on22_i16(xs, ys)
+law try_on23_f32(xs, ys: f32[4]): on23_f32(xs, ys)
+law try_on24_i32(xs, ys: i32[4]): on24_i32(xs, ys)
+law try_on25_u8(xs, ys: u8[16]): on25_u8(xs, ys)
+law try_on26_u16(xs, ys: u16[8]): on26_u16(xs, ys)
+law try_on27_u16(xs, ys: u16[8]): on27_u16(xs, ys)
+fn hits(text: u8[]) -> u32:
+	if text.len < 16: return 99
+	let v = u8x16(text[0..+16])
+	let h = v.eq(u8x16('a'))
+	if h.any():
+		assert h.first() < 16
+		return h.first()
+	assert v[3] != 'a'
+	return 16
+fn sums(xs: u32[]) -> u32:
+	if xs.len < 4: return 0
+	let v = u32x4(xs[0..+4]) +% u32x4(1)
+	assert v[1] == xs[1] +% 1
+	return v.sum()
+fn stored(edit xs: u32[], x: u32):
+	if xs.len < 4: return
+	xs[0..+4] = u32x4([x, x +% 1, x +% 2, x +% 3])
+	assert xs[2] == x +% 2
+	assert xs[0] == xs[1] //! the assert is false
+fn floats(xs: f32[4]) -> f32:
+	let v = f32x4(xs) * f32x4(2)
+	assert alike(v[1], xs[1] * 2)
+	return max(v, f32x4(0)).sum()
+fn short(text: u8[]) -> u32:
+	let v = u8x16(text, 0)
+	if text.len < 16: assert v[15] == 0
+	if text.len > 2: assert v[2] == text[2]
+	let k = v.eq(u8x16(0)).first()
+	assert k <= 16
+	if text.len == 3 and text[0] != 0 and text[1] != 0 and text[2] != 0: assert k == 3
+	return k
+fn widened(xs: u8[8]) -> u32:
+	let w = u16x8(u8x8(xs)) *% u16x8(257)
+	assert w[3] == u16(xs[3]) * 257
+	return w.sum() & 1
+fn mask(xs: u8[16]) -> u64:
+	let m = u8x16(xs).lt(u8x16(9)).bits()
+	assert (m >> 5) & 1 == 1 or xs[5] >= 9
+	assert m < 65536
+	return m
+fn table(xs: u8[16], i: u8[16]) -> u8:
+	let r = u8x16(xs).look(u8x16(i))
+	if i[0] < 16: assert r[0] == xs[i[0]]
+	return r[0]

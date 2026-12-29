@@ -1,0 +1,9 @@
+pub fn count(xs: u8[]) -> u32:
+	var n: u32 = 0
+	for i in 0..<xs.len: n +%= 1 if xs[i] == 65 else 0
+	return n
+fast count:
+	var n: u32 = 0
+	for i in 0..<xs.len: n +%= 1 if xs[i] == 65 else 0
+	nonsense(n, edit xs)
+	return n

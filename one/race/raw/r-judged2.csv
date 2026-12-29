@@ -1,0 +1,1177 @@
+process,case,round,version,layout,ns
+1,find long,0,r-block2,3,2420.7
+1,find long,0,rust-best,1,1511.4
+1,find long,0,r-judged,3,2438.3
+1,find long,0,again,0,1511.9
+1,find long,1,rust-best,0,1511.4
+1,find long,1,r-judged,0,2421.3
+1,find long,1,again,2,1511.3
+1,find long,1,r-block2,3,2420.7
+1,find long,2,r-block2,0,2420.7
+1,find long,2,rust-best,0,1511.4
+1,find long,2,r-judged,3,2421.1
+1,find long,2,again,2,1515.8
+1,find long,3,again,2,1511.4
+1,find long,3,r-block2,1,2421.0
+1,find long,3,rust-best,3,1511.2
+1,find long,3,r-judged,0,2421.5
+1,find long,4,rust-best,0,1511.4
+1,find long,4,again,2,1511.4
+1,find long,4,r-judged,0,2421.4
+1,find long,4,r-block2,1,2421.0
+1,find long,5,r-block2,3,2426.0
+1,find long,5,again,3,1511.4
+1,find long,5,r-judged,0,2421.3
+1,find long,5,rust-best,2,1511.4
+1,find long,6,again,3,1511.2
+1,find long,6,r-block2,2,2420.7
+1,find long,6,rust-best,1,1511.2
+1,find long,6,r-judged,3,2421.3
+1,find long,7,r-block2,3,2421.2
+1,find long,7,r-judged,3,2425.5
+1,find long,7,again,1,1511.2
+1,find long,7,rust-best,1,1511.2
+1,find long,8,r-judged,2,2421.3
+1,find long,8,r-block2,0,2420.8
+1,find long,8,rust-best,1,1511.2
+1,find long,8,again,1,1511.3
+1,find long,9,r-judged,1,2421.2
+1,find long,9,rust-best,2,1511.4
+1,find long,9,r-block2,1,2426.9
+1,find long,9,again,3,1511.3
+1,find long,10,r-block2,0,2420.7
+1,find long,10,r-judged,0,2421.2
+1,find long,10,again,1,1511.2
+1,find long,10,rust-best,3,1511.4
+1,find long,11,rust-best,3,1511.2
+1,find long,11,r-judged,3,2421.1
+1,find long,11,r-block2,3,2424.2
+1,find long,11,again,3,1511.3
+1,find long,12,r-block2,2,2420.6
+1,find long,12,again,1,1511.1
+1,find long,12,rust-best,3,1511.2
+1,find long,12,r-judged,0,2421.1
+1,find long,13,r-judged,3,2421.2
+1,find long,13,r-block2,1,2420.8
+1,find long,13,rust-best,1,1511.3
+1,find long,13,again,0,1511.4
+1,find long,14,r-block2,0,2424.3
+1,find long,14,r-judged,2,2421.3
+1,find long,14,again,2,1511.4
+1,find long,14,rust-best,1,1511.2
+1,find long,15,r-block2,0,2420.7
+1,find long,15,r-judged,0,2421.2
+1,find long,15,rust-best,0,1511.3
+1,find long,15,again,3,1511.1
+1,find long,16,r-block2,3,2432.1
+1,find long,16,again,1,1511.3
+1,find long,16,r-judged,2,2421.2
+1,find long,16,rust-best,3,1511.3
+1,find long,17,rust-best,0,1511.4
+1,find long,17,r-block2,2,2420.7
+1,find long,17,again,2,1511.3
+1,find long,17,r-judged,3,2421.3
+1,find long,18,r-block2,0,2420.7
+1,find long,18,again,1,1514.9
+1,find long,18,r-judged,0,2421.2
+1,find long,18,rust-best,1,1511.1
+1,find long,19,rust-best,3,1511.3
+1,find long,19,again,1,1511.1
+1,find long,19,r-block2,1,2421.1
+1,find long,19,r-judged,3,2421.0
+1,find long,20,rust-best,1,1511.1
+1,find long,20,again,3,1511.5
+1,find long,20,r-block2,3,2424.0
+1,find long,20,r-judged,2,2421.3
+1,find short,0,rust-best,1,212302.2
+1,find short,0,r-block2,0,493281.2
+1,find short,0,r-judged,2,417718.8
+1,find short,0,again,1,245114.8
+1,find short,1,r-judged,1,404093.8
+1,find short,1,r-block2,2,404197.8
+1,find short,1,rust-best,2,291166.8
+1,find short,1,again,3,235135.5
+1,find short,2,r-block2,1,439281.2
+1,find short,2,again,0,270093.8
+1,find short,2,rust-best,0,281896.0
+1,find short,2,r-judged,3,427687.5
+1,find short,3,rust-best,0,236198.0
+1,find short,3,r-judged,2,410395.8
+1,find short,3,r-block2,1,398979.2
+1,find short,3,again,2,259260.5
+1,find short,4,r-judged,1,431010.2
+1,find short,4,r-block2,1,383437.5
+1,find short,4,rust-best,0,284364.5
+1,find short,4,again,1,239281.2
+1,find short,5,r-judged,2,403260.5
+1,find short,5,rust-best,2,288750.0
+1,find short,5,r-block2,3,391656.2
+1,find short,5,again,0,267531.2
+1,find short,6,r-judged,3,420406.2
+1,find short,6,r-block2,3,377395.8
+1,find short,6,again,0,273395.8
+1,find short,6,rust-best,2,294177.0
+1,find short,7,again,2,232437.5
+1,find short,7,r-judged,0,410875.0
+1,find short,7,rust-best,1,283229.2
+1,find short,7,r-block2,0,394770.8
+1,find short,8,r-judged,2,419322.8
+1,find short,8,again,1,232375.0
+1,find short,8,rust-best,1,148125.0
+1,find short,8,r-block2,0,410260.5
+1,find short,9,r-block2,3,380791.8
+1,find short,9,r-judged,3,391770.8
+1,find short,9,again,1,295104.2
+1,find short,9,rust-best,2,235958.2
+1,find short,10,r-judged,1,424041.8
+1,find short,10,again,0,245177.0
+1,find short,10,r-block2,2,400656.2
+1,find short,10,rust-best,0,240187.5
+1,find short,11,r-block2,2,402260.5
+1,find short,11,r-judged,0,375531.2
+1,find short,11,again,0,275916.5
+1,find short,11,rust-best,0,305572.8
+1,find short,12,again,1,232125.0
+1,find short,12,r-judged,0,419250.0
+1,find short,12,rust-best,0,300541.5
+1,find short,12,r-block2,0,386979.2
+1,find short,13,r-block2,3,397218.8
+1,find short,13,rust-best,2,282375.0
+1,find short,13,r-judged,2,388270.8
+1,find short,13,again,1,251135.2
+1,find short,14,r-judged,3,422520.8
+1,find short,14,again,1,298354.2
+1,find short,14,r-block2,0,389521.0
+1,find short,14,rust-best,2,271791.5
+1,find short,15,r-judged,1,376239.5
+1,find short,15,r-block2,0,410854.0
+1,find short,15,again,1,277979.0
+1,find short,15,rust-best,3,258010.5
+1,find short,16,r-block2,1,419083.2
+1,find short,16,r-judged,0,374729.2
+1,find short,16,again,3,267114.5
+1,find short,16,rust-best,0,301583.5
+1,find short,17,r-block2,0,391093.8
+1,find short,17,rust-best,1,258937.5
+1,find short,17,again,0,293198.0
+1,find short,17,r-judged,2,391791.5
+1,find short,18,rust-best,0,279927.0
+1,find short,18,r-judged,1,377562.5
+1,find short,18,again,3,271302.0
+1,find short,18,r-block2,0,413958.5
+1,find short,19,r-judged,1,387375.0
+1,find short,19,rust-best,1,283052.0
+1,find short,19,again,2,234458.2
+1,find short,19,r-block2,2,415156.2
+1,find short,20,r-judged,2,422833.2
+1,find short,20,again,3,329322.8
+1,find short,20,rust-best,3,175354.2
+1,find short,20,r-block2,0,420468.8
+1,count long,0,r-block2,1,512.2
+1,count long,0,r-judged,2,2199.4
+1,count long,0,again,1,504.9
+1,count long,0,rust-best,2,488.3
+1,count long,1,r-judged,3,2198.9
+1,count long,1,rust-best,2,487.4
+1,count long,1,r-block2,2,512.0
+1,count long,1,again,0,488.3
+1,count long,2,r-judged,1,2197.4
+1,count long,2,again,2,487.5
+1,count long,2,r-block2,1,512.1
+1,count long,2,rust-best,0,488.1
+1,count long,3,rust-best,2,488.5
+1,count long,3,r-judged,1,2203.1
+1,count long,3,again,0,487.4
+1,count long,3,r-block2,1,512.1
+1,count long,4,again,3,487.2
+1,count long,4,r-block2,2,511.4
+1,count long,4,rust-best,0,487.4
+1,count long,4,r-judged,2,2201.3
+1,count long,5,again,0,488.0
+1,count long,5,r-block2,3,511.3
+1,count long,5,r-judged,1,2203.1
+1,count long,5,rust-best,0,488.3
+1,count long,6,rust-best,0,488.1
+1,count long,6,again,3,487.8
+1,count long,6,r-block2,0,511.2
+1,count long,6,r-judged,3,2199.4
+1,count long,7,again,3,487.6
+1,count long,7,r-judged,3,2201.1
+1,count long,7,rust-best,3,492.3
+1,count long,7,r-block2,3,517.2
+1,count long,8,r-block2,0,512.6
+1,count long,8,again,1,492.1
+1,count long,8,rust-best,1,487.8
+1,count long,8,r-judged,2,2202.7
+1,count long,9,rust-best,2,487.5
+1,count long,9,again,1,487.5
+1,count long,9,r-judged,1,2206.0
+1,count long,9,r-block2,3,514.0
+1,count long,10,again,0,488.0
+1,count long,10,r-block2,3,512.9
+1,count long,10,rust-best,0,488.1
+1,count long,10,r-judged,0,2205.2
+1,count long,11,r-block2,1,511.3
+1,count long,11,again,2,486.9
+1,count long,11,r-judged,0,2198.7
+1,count long,11,rust-best,3,488.0
+1,count long,12,rust-best,3,488.1
+1,count long,12,r-block2,0,511.4
+1,count long,12,again,0,487.0
+1,count long,12,r-judged,3,2200.3
+1,count long,13,r-judged,0,2197.1
+1,count long,13,r-block2,2,511.4
+1,count long,13,again,3,487.6
+1,count long,13,rust-best,0,492.4
+1,count long,14,again,0,487.0
+1,count long,14,r-judged,2,2197.2
+1,count long,14,r-block2,2,514.1
+1,count long,14,rust-best,3,488.1
+1,count long,15,r-block2,2,512.0
+1,count long,15,again,1,487.4
+1,count long,15,rust-best,0,487.0
+1,count long,15,r-judged,1,2196.7
+1,count long,16,rust-best,3,487.9
+1,count long,16,r-judged,1,2196.9
+1,count long,16,r-block2,3,514.7
+1,count long,16,again,2,486.8
+1,count long,17,rust-best,2,487.2
+1,count long,17,r-block2,0,511.7
+1,count long,17,again,2,487.4
+1,count long,17,r-judged,1,2196.4
+1,count long,18,again,3,487.4
+1,count long,18,r-block2,0,512.0
+1,count long,18,r-judged,3,2198.5
+1,count long,18,rust-best,2,487.2
+1,count long,19,again,3,487.4
+1,count long,19,r-block2,3,511.6
+1,count long,19,r-judged,0,2196.8
+1,count long,19,rust-best,2,487.3
+1,count long,20,r-block2,0,511.8
+1,count long,20,r-judged,3,2197.2
+1,count long,20,again,1,489.5
+1,count long,20,rust-best,3,488.0
+1,count short,0,rust-best,0,444653.0
+1,count short,0,r-block2,2,552847.0
+1,count short,0,r-judged,1,532930.3
+1,count short,0,again,3,475500.0
+1,count short,1,again,3,482639.0
+1,count short,1,r-block2,2,568791.7
+1,count short,1,rust-best,2,447722.3
+1,count short,1,r-judged,2,550486.0
+1,count short,2,rust-best,0,468013.7
+1,count short,2,again,3,443597.0
+1,count short,2,r-block2,3,575208.3
+1,count short,2,r-judged,2,523361.0
+1,count short,3,r-block2,1,564736.0
+1,count short,3,again,2,486083.3
+1,count short,3,rust-best,0,442986.0
+1,count short,3,r-judged,3,558430.3
+1,count short,4,r-block2,0,570208.3
+1,count short,4,rust-best,2,439055.3
+1,count short,4,again,2,404236.0
+1,count short,4,r-judged,0,536194.3
+1,count short,5,again,1,448097.3
+1,count short,5,r-block2,1,556930.3
+1,count short,5,rust-best,3,422361.0
+1,count short,5,r-judged,3,559208.3
+1,count short,6,r-judged,2,553583.3
+1,count short,6,again,1,436152.7
+1,count short,6,r-block2,3,564472.3
+1,count short,6,rust-best,0,474208.3
+1,count short,7,r-block2,2,552750.0
+1,count short,7,again,0,459069.3
+1,count short,7,rust-best,0,483402.7
+1,count short,7,r-judged,0,548500.0
+1,count short,8,rust-best,3,438625.0
+1,count short,8,again,0,474000.0
+1,count short,8,r-block2,0,557847.3
+1,count short,8,r-judged,1,531180.3
+1,count short,9,again,0,479083.3
+1,count short,9,rust-best,0,488819.3
+1,count short,9,r-judged,3,547472.3
+1,count short,9,r-block2,1,555097.0
+1,count short,10,again,0,476166.7
+1,count short,10,rust-best,2,449861.0
+1,count short,10,r-block2,3,566069.3
+1,count short,10,r-judged,2,552125.0
+1,count short,11,r-block2,0,544666.7
+1,count short,11,again,0,458000.0
+1,count short,11,r-judged,3,563958.3
+1,count short,11,rust-best,1,461236.3
+1,count short,12,rust-best,2,454916.7
+1,count short,12,again,3,477097.0
+1,count short,12,r-block2,2,560764.0
+1,count short,12,r-judged,2,537583.3
+1,count short,13,r-judged,3,564819.3
+1,count short,13,rust-best,2,485527.7
+1,count short,13,again,1,427597.0
+1,count short,13,r-block2,3,567764.0
+1,count short,14,rust-best,1,479250.0
+1,count short,14,again,1,461458.3
+1,count short,14,r-block2,3,564041.7
+1,count short,14,r-judged,3,549652.7
+1,count short,15,again,3,474889.0
+1,count short,15,rust-best,2,485972.0
+1,count short,15,r-block2,2,554708.3
+1,count short,15,r-judged,1,536041.7
+1,count short,16,rust-best,0,476194.3
+1,count short,16,r-block2,3,556125.0
+1,count short,16,r-judged,0,533111.3
+1,count short,16,again,3,477416.7
+1,count short,17,r-block2,3,576250.0
+1,count short,17,rust-best,0,439666.7
+1,count short,17,again,3,452875.0
+1,count short,17,r-judged,3,565180.7
+1,count short,18,r-block2,1,552166.7
+1,count short,18,rust-best,2,452958.3
+1,count short,18,again,0,476708.3
+1,count short,18,r-judged,1,532014.0
+1,count short,19,rust-best,2,453347.3
+1,count short,19,r-judged,0,543583.3
+1,count short,19,r-block2,2,555152.7
+1,count short,19,again,0,457041.7
+1,count short,20,rust-best,0,476889.0
+1,count short,20,r-judged,2,523194.7
+1,count short,20,r-block2,1,554430.7
+1,count short,20,again,1,471777.7
+1,blend long,0,again,1,889.5
+1,blend long,0,rust-best,1,889.7
+1,blend long,0,r-judged,0,970.8
+1,blend long,0,r-block2,1,970.4
+1,blend long,1,rust-best,2,889.5
+1,blend long,1,again,0,889.6
+1,blend long,1,r-judged,0,970.7
+1,blend long,1,r-block2,2,973.4
+1,blend long,2,r-block2,1,970.1
+1,blend long,2,rust-best,0,889.5
+1,blend long,2,r-judged,2,970.6
+1,blend long,2,again,0,889.6
+1,blend long,3,rust-best,2,889.5
+1,blend long,3,r-judged,0,970.8
+1,blend long,3,again,3,889.7
+1,blend long,3,r-block2,2,970.1
+1,blend long,4,r-judged,1,970.6
+1,blend long,4,rust-best,0,889.5
+1,blend long,4,r-block2,3,970.1
+1,blend long,4,again,1,891.7
+1,blend long,5,rust-best,1,889.5
+1,blend long,5,r-block2,3,970.2
+1,blend long,5,again,1,889.7
+1,blend long,5,r-judged,2,970.6
+1,blend long,6,rust-best,2,889.6
+1,blend long,6,r-judged,3,970.8
+1,blend long,6,r-block2,3,970.1
+1,blend long,6,again,3,889.6
+1,blend long,7,r-judged,3,970.6
+1,blend long,7,r-block2,0,970.1
+1,blend long,7,again,2,889.7
+1,blend long,7,rust-best,3,892.7
+1,blend long,8,r-judged,3,970.7
+1,blend long,8,again,1,889.5
+1,blend long,8,rust-best,2,889.5
+1,blend long,8,r-block2,3,970.1
+1,blend long,9,r-judged,0,970.7
+1,blend long,9,r-block2,2,970.2
+1,blend long,9,again,2,889.7
+1,blend long,9,rust-best,1,889.6
+1,blend long,10,rust-best,3,889.7
+1,blend long,10,again,0,889.7
+1,blend long,10,r-judged,1,970.7
+1,blend long,10,r-block2,0,972.9
+1,blend long,11,again,0,889.5
+1,blend long,11,rust-best,3,889.6
+1,blend long,11,r-judged,3,970.7
+1,blend long,11,r-block2,2,970.1
+1,blend long,12,r-judged,1,970.7
+1,blend long,12,r-block2,2,970.2
+1,blend long,12,rust-best,0,889.6
+1,blend long,12,again,2,889.8
+1,blend long,13,r-judged,0,970.6
+1,blend long,13,r-block2,2,970.1
+1,blend long,13,again,2,889.5
+1,blend long,13,rust-best,0,892.0
+1,blend long,14,r-block2,3,970.1
+1,blend long,14,again,1,896.2
+1,blend long,14,r-judged,2,978.0
+1,blend long,14,rust-best,3,892.2
+1,blend long,15,r-block2,0,971.0
+1,blend long,15,r-judged,2,970.7
+1,blend long,15,again,1,889.5
+1,blend long,15,rust-best,1,889.6
+1,blend long,16,again,2,891.5
+1,blend long,16,r-block2,0,970.1
+1,blend long,16,r-judged,1,970.7
+1,blend long,16,rust-best,1,892.2
+1,blend long,17,rust-best,0,889.7
+1,blend long,17,again,3,889.7
+1,blend long,17,r-judged,1,970.7
+1,blend long,17,r-block2,2,970.1
+1,blend long,18,rust-best,3,889.7
+1,blend long,18,r-block2,1,970.1
+1,blend long,18,r-judged,2,970.6
+1,blend long,18,again,0,889.6
+1,blend long,19,r-judged,0,970.8
+1,blend long,19,again,3,889.5
+1,blend long,19,r-block2,0,970.1
+1,blend long,19,rust-best,2,893.0
+1,blend long,20,r-block2,2,970.1
+1,blend long,20,r-judged,1,970.7
+1,blend long,20,again,3,889.7
+1,blend long,20,rust-best,0,889.6
+1,blend short,0,r-judged,1,47705.2
+1,blend short,0,r-block2,2,45237.2
+1,blend short,0,rust-best,0,64916.6
+1,blend short,0,again,1,54179.5
+1,blend short,1,r-judged,1,51304.5
+1,blend short,1,rust-best,3,58439.1
+1,blend short,1,r-block2,1,45560.8
+1,blend short,1,again,1,56150.7
+1,blend short,2,rust-best,0,55625.0
+1,blend short,2,again,3,55516.1
+1,blend short,2,r-block2,2,43903.8
+1,blend short,2,r-judged,1,58942.3
+1,blend short,3,r-block2,0,47894.2
+1,blend short,3,rust-best,2,56743.6
+1,blend short,3,again,0,55698.7
+1,blend short,3,r-judged,3,50714.7
+1,blend short,4,again,3,56496.8
+1,blend short,4,rust-best,0,55644.2
+1,blend short,4,r-judged,1,49663.5
+1,blend short,4,r-block2,3,46102.6
+1,blend short,5,r-block2,3,43721.2
+1,blend short,5,again,3,54230.8
+1,blend short,5,r-judged,3,55301.3
+1,blend short,5,rust-best,2,55368.5
+1,blend short,6,r-judged,3,50769.2
+1,blend short,6,rust-best,1,57903.8
+1,blend short,6,r-block2,3,44262.8
+1,blend short,6,again,0,66407.1
+1,blend short,7,again,1,54605.8
+1,blend short,7,r-block2,1,45423.1
+1,blend short,7,r-judged,1,57750.0
+1,blend short,7,rust-best,0,66153.8
+1,blend short,8,r-block2,0,45137.8
+1,blend short,8,again,0,58089.7
+1,blend short,8,rust-best,1,54314.1
+1,blend short,8,r-judged,2,55734.0
+1,blend short,9,r-block2,2,44958.4
+1,blend short,9,rust-best,2,55509.6
+1,blend short,9,again,2,50451.9
+1,blend short,9,r-judged,0,46176.3
+1,blend short,10,rust-best,1,55977.5
+1,blend short,10,r-block2,2,44987.2
+1,blend short,10,r-judged,1,53599.4
+1,blend short,10,again,1,51734.0
+1,blend short,11,r-block2,1,45394.2
+1,blend short,11,r-judged,1,53846.2
+1,blend short,11,rust-best,0,56637.8
+1,blend short,11,again,0,55740.4
+1,blend short,12,rust-best,2,62717.9
+1,blend short,12,r-block2,2,45285.2
+1,blend short,12,again,0,55195.5
+1,blend short,12,r-judged,1,49804.5
+1,blend short,13,r-block2,1,47942.3
+1,blend short,13,rust-best,1,54807.7
+1,blend short,13,again,3,54349.4
+1,blend short,13,r-judged,1,57179.5
+1,blend short,14,r-judged,0,54371.8
+1,blend short,14,r-block2,3,44282.1
+1,blend short,14,rust-best,2,58586.5
+1,blend short,14,again,1,54407.1
+1,blend short,15,r-block2,0,44721.2
+1,blend short,15,again,1,58589.8
+1,blend short,15,r-judged,2,52942.3
+1,blend short,15,rust-best,0,56548.1
+1,blend short,16,r-block2,0,44365.4
+1,blend short,16,rust-best,0,57753.2
+1,blend short,16,again,2,55407.1
+1,blend short,16,r-judged,1,49500.0
+1,blend short,17,r-block2,3,46330.2
+1,blend short,17,r-judged,3,50701.9
+1,blend short,17,again,3,54644.2
+1,blend short,17,rust-best,3,50407.0
+1,blend short,18,rust-best,2,55823.7
+1,blend short,18,again,1,54317.3
+1,blend short,18,r-block2,0,44740.4
+1,blend short,18,r-judged,0,55586.5
+1,blend short,19,again,3,58269.2
+1,blend short,19,r-block2,1,45237.2
+1,blend short,19,rust-best,0,56407.0
+1,blend short,19,r-judged,2,60580.2
+1,blend short,20,r-judged,3,56407.1
+1,blend short,20,r-block2,1,46060.8
+1,blend short,20,rust-best,2,57878.2
+1,blend short,20,again,0,55871.8
+1,adds,0,again,3,785.6
+1,adds,0,r-block2,3,982.3
+1,adds,0,r-judged,3,835.3
+1,adds,0,rust-best,1,782.3
+1,adds,1,rust-best,3,788.0
+1,adds,1,r-block2,3,984.1
+1,adds,1,r-judged,1,833.9
+1,adds,1,again,3,787.2
+1,adds,2,r-block2,1,964.7
+1,adds,2,rust-best,1,785.3
+1,adds,2,again,0,783.5
+1,adds,2,r-judged,2,832.5
+1,adds,3,rust-best,0,800.5
+1,adds,3,again,3,805.0
+1,adds,3,r-judged,2,835.6
+1,adds,3,r-block2,1,980.6
+1,adds,4,r-judged,1,904.7
+1,adds,4,rust-best,3,820.4
+1,adds,4,again,2,820.4
+1,adds,4,r-block2,0,1024.1
+1,adds,5,again,3,835.1
+1,adds,5,r-judged,3,856.4
+1,adds,5,rust-best,0,789.0
+1,adds,5,r-block2,3,1011.4
+1,adds,6,r-judged,2,846.2
+1,adds,6,rust-best,0,798.9
+1,adds,6,r-block2,3,1014.2
+1,adds,6,again,0,790.3
+1,adds,7,again,3,792.9
+1,adds,7,rust-best,1,787.8
+1,adds,7,r-judged,2,845.2
+1,adds,7,r-block2,2,995.4
+1,adds,8,r-block2,1,991.6
+1,adds,8,rust-best,3,783.9
+1,adds,8,r-judged,2,834.7
+1,adds,8,again,2,786.3
+1,adds,9,rust-best,0,799.4
+1,adds,9,r-block2,1,986.5
+1,adds,9,again,0,792.0
+1,adds,9,r-judged,2,888.3
+1,adds,10,rust-best,1,822.2
+1,adds,10,r-block2,1,994.9
+1,adds,10,r-judged,2,878.5
+1,adds,10,again,1,826.6
+1,adds,11,r-block2,0,1014.6
+1,adds,11,rust-best,0,804.4
+1,adds,11,again,2,804.3
+1,adds,11,r-judged,2,853.5
+1,adds,12,again,1,817.8
+1,adds,12,r-judged,2,878.1
+1,adds,12,r-block2,0,1033.5
+1,adds,12,rust-best,1,816.0
+1,adds,13,rust-best,1,824.1
+1,adds,13,r-judged,3,914.6
+1,adds,13,again,1,823.3
+1,adds,13,r-block2,0,1037.6
+1,adds,14,rust-best,3,820.6
+1,adds,14,r-block2,0,1053.2
+1,adds,14,again,2,859.6
+1,adds,14,r-judged,3,912.6
+1,adds,15,r-block2,3,1010.7
+1,adds,15,again,3,799.5
+1,adds,15,rust-best,1,807.4
+1,adds,15,r-judged,1,871.8
+1,adds,16,rust-best,2,830.1
+1,adds,16,r-judged,0,863.1
+1,adds,16,r-block2,0,1014.3
+1,adds,16,again,0,811.6
+1,adds,17,r-judged,3,870.0
+1,adds,17,rust-best,1,815.3
+1,adds,17,again,1,805.2
+1,adds,17,r-block2,3,1007.8
+1,adds,18,r-block2,3,1006.8
+1,adds,18,r-judged,1,842.3
+1,adds,18,again,1,794.1
+1,adds,18,rust-best,2,784.1
+1,adds,19,again,0,800.3
+1,adds,19,r-block2,2,985.0
+1,adds,19,rust-best,0,786.7
+1,adds,19,r-judged,2,842.8
+1,adds,20,r-judged,3,839.4
+1,adds,20,again,1,788.9
+1,adds,20,r-block2,2,982.3
+1,adds,20,rust-best,3,769.1
+2,find long,0,r-judged,0,2435.2
+2,find long,0,r-block2,3,2428.0
+2,find long,0,rust-best,1,1511.3
+2,find long,0,again,1,1511.5
+2,find long,1,r-block2,1,2420.7
+2,find long,1,again,0,1511.4
+2,find long,1,r-judged,1,2428.9
+2,find long,1,rust-best,1,1511.4
+2,find long,2,again,0,1511.4
+2,find long,2,r-block2,1,2426.5
+2,find long,2,rust-best,0,1511.8
+2,find long,2,r-judged,3,2421.0
+2,find long,3,rust-best,2,1514.9
+2,find long,3,again,1,1511.2
+2,find long,3,r-block2,2,2434.7
+2,find long,3,r-judged,0,2434.1
+2,find long,4,r-judged,1,2424.3
+2,find long,4,rust-best,1,1511.3
+2,find long,4,again,2,1511.4
+2,find long,4,r-block2,2,2431.5
+2,find long,5,r-block2,0,2420.8
+2,find long,5,again,2,1518.7
+2,find long,5,rust-best,1,1511.2
+2,find long,5,r-judged,2,2420.9
+2,find long,6,r-block2,3,2421.2
+2,find long,6,rust-best,1,1511.4
+2,find long,6,r-judged,3,2421.1
+2,find long,6,again,3,1511.1
+2,find long,7,rust-best,0,1516.9
+2,find long,7,r-judged,0,2421.6
+2,find long,7,r-block2,1,2420.9
+2,find long,7,again,2,1511.3
+2,find long,8,again,2,1511.2
+2,find long,8,r-block2,0,2423.5
+2,find long,8,r-judged,0,2421.7
+2,find long,8,rust-best,0,1511.4
+2,find long,9,rust-best,3,1511.4
+2,find long,9,r-block2,0,2424.9
+2,find long,9,again,1,1524.2
+2,find long,9,r-judged,1,2447.1
+2,find long,10,r-judged,0,2487.9
+2,find long,10,r-block2,0,2462.8
+2,find long,10,rust-best,1,1512.2
+2,find long,10,again,1,1516.6
+2,find long,11,r-block2,3,2423.2
+2,find long,11,again,2,1511.8
+2,find long,11,r-judged,1,2425.1
+2,find long,11,rust-best,2,1514.3
+2,find long,12,r-judged,2,2563.3
+2,find long,12,rust-best,2,1531.5
+2,find long,12,r-block2,3,2455.1
+2,find long,12,again,3,1512.2
+2,find long,13,r-block2,1,2422.0
+2,find long,13,rust-best,1,1512.1
+2,find long,13,again,3,1512.0
+2,find long,13,r-judged,0,2421.5
+2,find long,14,again,1,1513.1
+2,find long,14,r-block2,2,2441.1
+2,find long,14,r-judged,3,2421.1
+2,find long,14,rust-best,3,1511.6
+2,find long,15,r-block2,3,2421.2
+2,find long,15,r-judged,0,2420.8
+2,find long,15,again,0,1511.4
+2,find long,15,rust-best,0,1511.4
+2,find long,16,again,3,1511.3
+2,find long,16,r-block2,2,2421.2
+2,find long,16,r-judged,1,2425.6
+2,find long,16,rust-best,2,1512.1
+2,find long,17,r-judged,1,2420.9
+2,find long,17,again,1,1511.4
+2,find long,17,rust-best,0,1511.3
+2,find long,17,r-block2,3,2421.4
+2,find long,18,rust-best,1,1511.2
+2,find long,18,r-judged,3,2421.1
+2,find long,18,r-block2,0,2421.3
+2,find long,18,again,1,1511.3
+2,find long,19,again,3,1516.6
+2,find long,19,r-block2,3,2420.8
+2,find long,19,r-judged,0,2421.2
+2,find long,19,rust-best,2,1511.4
+2,find long,20,again,2,1511.4
+2,find long,20,r-block2,3,2420.8
+2,find long,20,rust-best,3,1511.4
+2,find long,20,r-judged,1,2421.6
+2,find short,0,r-judged,1,352291.5
+2,find short,0,r-block2,1,416479.2
+2,find short,0,again,1,248156.2
+2,find short,0,rust-best,2,270021.0
+2,find short,1,r-judged,2,417573.0
+2,find short,1,again,2,230437.5
+2,find short,1,r-block2,0,406396.0
+2,find short,1,rust-best,2,149250.0
+2,find short,2,again,3,285198.0
+2,find short,2,r-block2,3,412062.5
+2,find short,2,rust-best,2,255531.2
+2,find short,2,r-judged,3,416552.0
+2,find short,3,again,3,233375.0
+2,find short,3,r-judged,3,398625.0
+2,find short,3,rust-best,1,293739.5
+2,find short,3,r-block2,1,380583.5
+2,find short,4,r-judged,2,415791.8
+2,find short,4,r-block2,3,380750.0
+2,find short,4,rust-best,3,267614.5
+2,find short,4,again,1,296218.8
+2,find short,5,rust-best,1,229073.0
+2,find short,5,r-judged,2,405229.2
+2,find short,5,r-block2,0,421843.8
+2,find short,5,again,2,236760.5
+2,find short,6,r-judged,1,455135.5
+2,find short,6,r-block2,1,436531.2
+2,find short,6,rust-best,2,261021.0
+2,find short,6,again,0,241583.5
+2,find short,7,rust-best,3,272968.8
+2,find short,7,again,1,296260.5
+2,find short,7,r-judged,1,378937.5
+2,find short,7,r-block2,2,418458.2
+2,find short,8,r-block2,1,439698.0
+2,find short,8,again,1,270583.5
+2,find short,8,rust-best,3,230448.0
+2,find short,8,r-judged,2,417104.2
+2,find short,9,rust-best,2,236833.5
+2,find short,9,again,2,175385.5
+2,find short,9,r-judged,2,384406.2
+2,find short,9,r-block2,0,411843.8
+2,find short,10,again,0,272375.0
+2,find short,10,r-block2,0,394375.0
+2,find short,10,rust-best,0,228458.5
+2,find short,10,r-judged,2,388989.8
+2,find short,11,r-judged,2,405802.2
+2,find short,11,again,3,269072.8
+2,find short,11,rust-best,0,297208.2
+2,find short,11,r-block2,0,451510.5
+2,find short,12,again,0,275114.8
+2,find short,12,rust-best,0,229468.8
+2,find short,12,r-block2,2,423572.8
+2,find short,12,r-judged,2,376395.8
+2,find short,13,r-judged,0,382375.0
+2,find short,13,again,0,290000.0
+2,find short,13,r-block2,3,386395.8
+2,find short,13,rust-best,0,254354.2
+2,find short,14,r-block2,0,391823.0
+2,find short,14,again,2,250208.5
+2,find short,14,r-judged,2,384823.0
+2,find short,14,rust-best,2,213562.5
+2,find short,15,rust-best,3,294666.8
+2,find short,15,r-block2,3,374479.0
+2,find short,15,r-judged,3,442781.2
+2,find short,15,again,2,234791.5
+2,find short,16,r-block2,3,420229.2
+2,find short,16,rust-best,2,230739.5
+2,find short,16,again,1,275927.0
+2,find short,16,r-judged,3,385083.2
+2,find short,17,rust-best,1,264479.0
+2,find short,17,r-block2,2,415843.8
+2,find short,17,again,1,186843.8
+2,find short,17,r-judged,1,410291.5
+2,find short,18,rust-best,0,277468.8
+2,find short,18,again,3,260104.0
+2,find short,18,r-judged,3,428416.8
+2,find short,18,r-block2,0,430781.2
+2,find short,19,again,0,237385.5
+2,find short,19,r-block2,0,406854.2
+2,find short,19,rust-best,1,234541.8
+2,find short,19,r-judged,0,409375.0
+2,find short,20,again,1,291198.0
+2,find short,20,rust-best,0,269687.5
+2,find short,20,r-block2,1,417083.2
+2,find short,20,r-judged,2,418666.8
+2,count long,0,r-judged,0,2201.5
+2,count long,0,rust-best,2,486.7
+2,count long,0,r-block2,1,513.9
+2,count long,0,again,0,487.2
+2,count long,1,r-block2,1,511.5
+2,count long,1,again,1,492.8
+2,count long,1,rust-best,2,487.4
+2,count long,1,r-judged,2,2204.0
+2,count long,2,rust-best,2,489.6
+2,count long,2,r-judged,1,2201.2
+2,count long,2,again,2,487.4
+2,count long,2,r-block2,1,513.7
+2,count long,3,rust-best,0,489.5
+2,count long,3,r-judged,2,2200.3
+2,count long,3,again,3,487.9
+2,count long,3,r-block2,0,511.7
+2,count long,4,r-judged,2,2200.8
+2,count long,4,r-block2,0,511.7
+2,count long,4,again,2,487.4
+2,count long,4,rust-best,2,487.3
+2,count long,5,again,2,487.4
+2,count long,5,r-judged,0,2198.8
+2,count long,5,r-block2,3,511.7
+2,count long,5,rust-best,2,487.5
+2,count long,6,again,1,486.8
+2,count long,6,rust-best,0,494.6
+2,count long,6,r-judged,3,2197.4
+2,count long,6,r-block2,1,511.5
+2,count long,7,rust-best,1,486.8
+2,count long,7,again,0,487.4
+2,count long,7,r-judged,2,2197.3
+2,count long,7,r-block2,1,511.1
+2,count long,8,rust-best,1,486.8
+2,count long,8,again,0,487.7
+2,count long,8,r-judged,2,2199.7
+2,count long,8,r-block2,3,510.8
+2,count long,9,r-block2,0,511.4
+2,count long,9,rust-best,2,487.4
+2,count long,9,again,2,487.4
+2,count long,9,r-judged,3,2197.1
+2,count long,10,r-block2,2,511.9
+2,count long,10,again,0,487.5
+2,count long,10,rust-best,3,488.0
+2,count long,10,r-judged,0,2199.1
+2,count long,11,rust-best,0,487.0
+2,count long,11,again,2,487.2
+2,count long,11,r-block2,0,511.3
+2,count long,11,r-judged,1,2196.9
+2,count long,12,again,2,487.3
+2,count long,12,r-block2,2,511.1
+2,count long,12,rust-best,0,487.0
+2,count long,12,r-judged,0,2198.6
+2,count long,13,again,2,487.3
+2,count long,13,r-judged,2,2197.1
+2,count long,13,r-block2,2,511.0
+2,count long,13,rust-best,1,486.7
+2,count long,14,again,1,487.4
+2,count long,14,r-judged,0,2196.8
+2,count long,14,rust-best,0,489.3
+2,count long,14,r-block2,1,511.1
+2,count long,15,again,1,487.5
+2,count long,15,r-judged,0,2196.6
+2,count long,15,r-block2,0,511.6
+2,count long,15,rust-best,1,486.6
+2,count long,16,again,1,487.5
+2,count long,16,r-judged,3,2196.9
+2,count long,16,rust-best,1,488.3
+2,count long,16,r-block2,1,513.2
+2,count long,17,r-judged,2,2198.5
+2,count long,17,r-block2,3,511.2
+2,count long,17,rust-best,3,487.9
+2,count long,17,again,2,487.2
+2,count long,18,r-judged,2,2197.0
+2,count long,18,r-block2,1,511.4
+2,count long,18,again,3,487.9
+2,count long,18,rust-best,1,486.7
+2,count long,19,again,3,489.8
+2,count long,19,r-judged,2,2196.9
+2,count long,19,r-block2,1,511.1
+2,count long,19,rust-best,1,487.2
+2,count long,20,r-judged,0,2196.4
+2,count long,20,again,0,487.4
+2,count long,20,r-block2,3,511.2
+2,count long,20,rust-best,0,488.3
+2,count short,0,again,3,444541.7
+2,count short,0,r-block2,0,542694.3
+2,count short,0,rust-best,1,448222.3
+2,count short,0,r-judged,0,545166.7
+2,count short,1,again,1,482013.7
+2,count short,1,r-block2,0,564833.3
+2,count short,1,rust-best,0,447069.3
+2,count short,1,r-judged,0,542625.0
+2,count short,2,rust-best,2,464041.7
+2,count short,2,r-block2,2,561055.7
+2,count short,2,r-judged,2,549361.3
+2,count short,2,again,3,482513.7
+2,count short,3,r-block2,1,536014.0
+2,count short,3,r-judged,2,536458.3
+2,count short,3,rust-best,1,476736.0
+2,count short,3,again,0,475166.7
+2,count short,4,rust-best,0,453916.7
+2,count short,4,r-block2,0,557555.3
+2,count short,4,again,0,428694.3
+2,count short,4,r-judged,1,535347.0
+2,count short,5,again,1,448986.0
+2,count short,5,rust-best,1,414041.7
+2,count short,5,r-block2,1,551208.3
+2,count short,5,r-judged,0,522958.3
+2,count short,6,again,0,476514.0
+2,count short,6,r-block2,2,560652.7
+2,count short,6,r-judged,2,532486.0
+2,count short,6,rust-best,0,474166.7
+2,count short,7,again,1,462361.0
+2,count short,7,r-block2,1,536986.3
+2,count short,7,r-judged,3,564888.7
+2,count short,7,rust-best,1,403097.0
+2,count short,8,again,0,448278.0
+2,count short,8,rust-best,2,448569.3
+2,count short,8,r-block2,0,559291.7
+2,count short,8,r-judged,0,546847.3
+2,count short,9,rust-best,2,444013.7
+2,count short,9,r-block2,1,577277.7
+2,count short,9,again,0,441708.3
+2,count short,9,r-judged,2,541639.0
+2,count short,10,r-judged,1,567250.0
+2,count short,10,r-block2,0,574041.7
+2,count short,10,rust-best,2,461111.3
+2,count short,10,again,3,483194.7
+2,count short,11,r-judged,3,552263.7
+2,count short,11,rust-best,2,452763.7
+2,count short,11,again,0,475791.7
+2,count short,11,r-block2,3,563527.7
+2,count short,12,rust-best,2,452972.0
+2,count short,12,r-block2,2,567875.0
+2,count short,12,again,0,449055.7
+2,count short,12,r-judged,0,540250.0
+2,count short,13,again,2,455555.7
+2,count short,13,r-judged,3,563000.0
+2,count short,13,rust-best,2,396291.7
+2,count short,13,r-block2,0,540541.7
+2,count short,14,r-judged,1,537486.0
+2,count short,14,r-block2,2,562972.3
+2,count short,14,rust-best,1,427153.0
+2,count short,14,again,1,379277.7
+2,count short,15,again,1,481861.0
+2,count short,15,rust-best,0,480916.7
+2,count short,15,r-judged,0,540097.0
+2,count short,15,r-block2,1,545458.3
+2,count short,16,rust-best,2,482333.3
+2,count short,16,r-block2,3,566944.3
+2,count short,16,again,2,429000.0
+2,count short,16,r-judged,3,567736.0
+2,count short,17,again,3,480680.3
+2,count short,17,r-judged,3,576041.7
+2,count short,17,r-block2,2,557055.7
+2,count short,17,rust-best,2,454805.7
+2,count short,18,r-judged,2,558708.3
+2,count short,18,again,3,483861.0
+2,count short,18,r-block2,0,566764.0
+2,count short,18,rust-best,3,440389.0
+2,count short,19,r-judged,3,571361.0
+2,count short,19,r-block2,0,563666.7
+2,count short,19,rust-best,0,455000.0
+2,count short,19,again,1,461889.0
+2,count short,20,r-block2,3,559791.7
+2,count short,20,r-judged,0,525013.7
+2,count short,20,again,3,475125.0
+2,count short,20,rust-best,0,484458.3
+2,blend long,0,r-judged,3,970.7
+2,blend long,0,rust-best,3,889.8
+2,blend long,0,again,3,889.7
+2,blend long,0,r-block2,2,970.1
+2,blend long,1,r-judged,0,970.6
+2,blend long,1,rust-best,3,889.8
+2,blend long,1,again,0,889.7
+2,blend long,1,r-block2,2,970.3
+2,blend long,2,r-block2,1,970.1
+2,blend long,2,rust-best,2,889.8
+2,blend long,2,again,1,894.8
+2,blend long,2,r-judged,1,970.6
+2,blend long,3,again,0,889.8
+2,blend long,3,r-judged,2,970.7
+2,blend long,3,r-block2,3,970.1
+2,blend long,3,rust-best,2,889.7
+2,blend long,4,r-block2,2,970.1
+2,blend long,4,rust-best,1,889.6
+2,blend long,4,again,3,889.7
+2,blend long,4,r-judged,3,970.6
+2,blend long,5,r-block2,2,970.1
+2,blend long,5,rust-best,1,892.4
+2,blend long,5,again,1,889.6
+2,blend long,5,r-judged,2,970.7
+2,blend long,6,rust-best,1,889.7
+2,blend long,6,r-block2,0,970.1
+2,blend long,6,again,3,889.7
+2,blend long,6,r-judged,2,970.6
+2,blend long,7,rust-best,3,889.7
+2,blend long,7,r-judged,3,970.6
+2,blend long,7,r-block2,1,970.1
+2,blend long,7,again,1,889.9
+2,blend long,8,rust-best,2,889.6
+2,blend long,8,r-block2,0,972.9
+2,blend long,8,again,1,889.6
+2,blend long,8,r-judged,1,970.6
+2,blend long,9,again,0,889.6
+2,blend long,9,r-block2,3,970.1
+2,blend long,9,r-judged,2,970.6
+2,blend long,9,rust-best,0,889.7
+2,blend long,10,rust-best,0,889.6
+2,blend long,10,r-judged,2,970.6
+2,blend long,10,r-block2,1,970.1
+2,blend long,10,again,2,891.0
+2,blend long,11,again,2,892.1
+2,blend long,11,r-judged,1,970.6
+2,blend long,11,rust-best,1,889.6
+2,blend long,11,r-block2,0,970.1
+2,blend long,12,r-judged,1,970.7
+2,blend long,12,r-block2,1,970.1
+2,blend long,12,rust-best,2,889.7
+2,blend long,12,again,2,889.5
+2,blend long,13,again,2,889.7
+2,blend long,13,r-judged,2,970.7
+2,blend long,13,rust-best,0,889.6
+2,blend long,13,r-block2,0,977.1
+2,blend long,14,r-judged,2,970.6
+2,blend long,14,rust-best,1,889.7
+2,blend long,14,again,2,889.5
+2,blend long,14,r-block2,3,970.1
+2,blend long,15,r-block2,0,970.1
+2,blend long,15,rust-best,0,889.6
+2,blend long,15,again,2,889.8
+2,blend long,15,r-judged,1,970.7
+2,blend long,16,r-block2,0,970.1
+2,blend long,16,rust-best,1,889.6
+2,blend long,16,r-judged,3,973.6
+2,blend long,16,again,2,889.5
+2,blend long,17,r-judged,1,970.7
+2,blend long,17,again,1,889.6
+2,blend long,17,rust-best,2,889.6
+2,blend long,17,r-block2,3,970.1
+2,blend long,18,again,2,889.7
+2,blend long,18,rust-best,2,889.7
+2,blend long,18,r-judged,1,970.7
+2,blend long,18,r-block2,0,970.1
+2,blend long,19,r-block2,3,970.1
+2,blend long,19,r-judged,1,973.4
+2,blend long,19,rust-best,1,889.7
+2,blend long,19,again,1,889.8
+2,blend long,20,again,2,889.7
+2,blend long,20,rust-best,3,889.6
+2,blend long,20,r-judged,3,970.6
+2,blend long,20,r-block2,1,970.1
+2,blend short,0,again,0,55772.5
+2,blend short,0,r-judged,1,46580.1
+2,blend short,0,r-block2,1,42990.4
+2,blend short,0,rust-best,2,54871.8
+2,blend short,1,r-block2,3,44375.0
+2,blend short,1,r-judged,0,48516.0
+2,blend short,1,again,0,55907.0
+2,blend short,1,rust-best,2,61740.4
+2,blend short,2,r-judged,1,47128.2
+2,blend short,2,r-block2,0,43676.3
+2,blend short,2,rust-best,1,54266.0
+2,blend short,2,again,0,66891.0
+2,blend short,3,r-judged,2,61516.1
+2,blend short,3,again,0,56105.8
+2,blend short,3,rust-best,0,50663.5
+2,blend short,3,r-block2,0,43586.5
+2,blend short,4,again,3,54413.5
+2,blend short,4,r-judged,2,65439.2
+2,blend short,4,rust-best,0,63342.9
+2,blend short,4,r-block2,3,44987.2
+2,blend short,5,r-block2,2,45035.2
+2,blend short,5,rust-best,2,63903.8
+2,blend short,5,again,2,51881.4
+2,blend short,5,r-judged,1,51522.5
+2,blend short,6,rust-best,1,56262.8
+2,blend short,6,again,1,50535.3
+2,blend short,6,r-judged,2,57567.3
+2,blend short,6,r-block2,0,47919.8
+2,blend short,7,r-judged,1,47689.2
+2,blend short,7,again,2,55471.2
+2,blend short,7,rust-best,0,63512.8
+2,blend short,7,r-block2,3,45314.1
+2,blend short,8,r-judged,0,51387.8
+2,blend short,8,r-block2,1,46144.2
+2,blend short,8,rust-best,1,54589.7
+2,blend short,8,again,3,54375.0
+2,blend short,9,r-judged,1,55192.3
+2,blend short,9,rust-best,1,54637.8
+2,blend short,9,r-block2,1,44772.4
+2,blend short,9,again,1,50048.1
+2,blend short,10,rust-best,0,58070.5
+2,blend short,10,r-judged,1,48583.3
+2,blend short,10,r-block2,1,45448.8
+2,blend short,10,again,0,51070.5
+2,blend short,11,r-judged,0,48951.9
+2,blend short,11,rust-best,2,61275.6
+2,blend short,11,r-block2,3,45105.8
+2,blend short,11,again,2,52121.8
+2,blend short,12,r-block2,1,46070.5
+2,blend short,12,r-judged,3,50685.9
+2,blend short,12,again,1,57003.2
+2,blend short,12,rust-best,1,50512.8
+2,blend short,13,r-block2,2,43814.2
+2,blend short,13,again,0,62214.8
+2,blend short,13,rust-best,3,58259.6
+2,blend short,13,r-judged,0,48583.3
+2,blend short,14,rust-best,3,55253.2
+2,blend short,14,again,1,54467.9
+2,blend short,14,r-judged,0,50859.0
+2,blend short,14,r-block2,2,44355.8
+2,blend short,15,r-judged,2,58003.2
+2,blend short,15,r-block2,3,45903.8
+2,blend short,15,rust-best,3,54772.5
+2,blend short,15,again,3,50564.2
+2,blend short,16,r-judged,0,50198.7
+2,blend short,16,again,3,57467.9
+2,blend short,16,rust-best,1,54743.5
+2,blend short,16,r-block2,0,43448.7
+2,blend short,17,r-block2,0,46003.2
+2,blend short,17,r-judged,1,47926.2
+2,blend short,17,again,1,57355.8
+2,blend short,17,rust-best,1,50544.9
+2,blend short,18,again,0,58003.2
+2,blend short,18,r-block2,2,44958.3
+2,blend short,18,r-judged,3,50910.3
+2,blend short,18,rust-best,3,57932.7
+2,blend short,19,again,2,55484.0
+2,blend short,19,r-judged,1,47160.2
+2,blend short,19,rust-best,0,55035.2
+2,blend short,19,r-block2,1,47698.7
+2,blend short,20,r-block2,2,43798.1
+2,blend short,20,r-judged,0,49160.3
+2,blend short,20,rust-best,0,56166.6
+2,blend short,20,again,3,55506.4
+2,adds,0,rust-best,1,745.4
+2,adds,0,again,0,759.1
+2,adds,0,r-judged,0,811.5
+2,adds,0,r-block2,1,952.9
+2,adds,1,rust-best,1,745.5
+2,adds,1,r-block2,0,975.5
+2,adds,1,again,1,745.3
+2,adds,1,r-judged,3,810.1
+2,adds,2,r-block2,2,952.4
+2,adds,2,again,2,745.8
+2,adds,2,r-judged,3,810.7
+2,adds,2,rust-best,1,745.8
+2,adds,3,r-block2,1,953.2
+2,adds,3,r-judged,0,813.6
+2,adds,3,rust-best,1,745.1
+2,adds,3,again,2,745.0
+2,adds,4,r-judged,1,818.2
+2,adds,4,again,0,757.9
+2,adds,4,r-block2,3,974.9
+2,adds,4,rust-best,3,745.4
+2,adds,5,again,0,756.9
+2,adds,5,r-judged,3,812.2
+2,adds,5,r-block2,0,975.1
+2,adds,5,rust-best,2,745.7
+2,adds,6,rust-best,3,746.0
+2,adds,6,r-block2,2,956.0
+2,adds,6,r-judged,3,815.8
+2,adds,6,again,1,746.5
+2,adds,7,r-block2,3,974.4
+2,adds,7,rust-best,1,746.6
+2,adds,7,again,1,745.8
+2,adds,7,r-judged,1,811.1
+2,adds,8,r-judged,3,810.7
+2,adds,8,again,3,746.0
+2,adds,8,rust-best,2,744.7
+2,adds,8,r-block2,3,976.9
+2,adds,9,again,1,746.2
+2,adds,9,rust-best,2,745.6
+2,adds,9,r-block2,0,975.4
+2,adds,9,r-judged,1,817.0
+2,adds,10,again,0,757.6
+2,adds,10,r-judged,1,809.9
+2,adds,10,rust-best,3,745.1
+2,adds,10,r-block2,2,953.3
+2,adds,11,rust-best,0,758.5
+2,adds,11,r-judged,3,810.7
+2,adds,11,again,1,744.5
+2,adds,11,r-block2,3,974.2
+2,adds,12,r-judged,0,812.4
+2,adds,12,r-block2,3,977.2
+2,adds,12,rust-best,1,745.9
+2,adds,12,again,2,745.4
+2,adds,13,r-judged,2,815.0
+2,adds,13,again,2,745.2
+2,adds,13,rust-best,2,746.6
+2,adds,13,r-block2,2,953.1
+2,adds,14,rust-best,0,758.3
+2,adds,14,r-judged,1,811.8
+2,adds,14,r-block2,1,953.9
+2,adds,14,again,1,746.6
+2,adds,15,again,2,748.2
+2,adds,15,rust-best,1,749.0
+2,adds,15,r-block2,1,958.9
+2,adds,15,r-judged,3,812.3
+2,adds,16,r-judged,0,813.5
+2,adds,16,r-block2,2,951.8
+2,adds,16,again,3,745.9
+2,adds,16,rust-best,3,745.7
+2,adds,17,r-block2,3,976.5
+2,adds,17,again,1,745.7
+2,adds,17,rust-best,1,745.5
+2,adds,17,r-judged,3,811.9
+2,adds,18,again,2,745.3
+2,adds,18,rust-best,2,745.9
+2,adds,18,r-block2,1,953.1
+2,adds,18,r-judged,0,812.7
+2,adds,19,rust-best,3,746.2
+2,adds,19,again,2,744.9
+2,adds,19,r-block2,0,976.6
+2,adds,19,r-judged,0,814.1
+2,adds,20,rust-best,2,745.5
+2,adds,20,r-judged,2,812.4
+2,adds,20,again,2,745.0
+2,adds,20,r-block2,0,975.1

@@ -1,0 +1,197 @@
+// Blocks that jump to each other, and what changes the number of the next one under another name. Two other sessions wrote most of
+// these to break the direct jumps, and did.
+const N = 0
+record State: go, n: u32
+
+pub fn blocks(xs: u32[]) -> u32:                        // each jump knows its arm, so there is no table
+	var go, i, sum: u32
+	while true:
+		match go:
+			0:
+				if i == xs.len: return sum
+				if xs[i] & 1 == 0:
+					go = 2
+					continue
+				go = 1
+				continue
+			1:
+				sum +%= xs[i]
+				go = 3
+				continue
+			2:
+				sum ^= xs[i]
+				go = 3
+				continue
+			3:
+				i += 1
+				go = 0
+				continue
+			_: return 0
+pub fn two(n: u32) -> u32:                              // and with two arms
+	var go, i: u32
+	while true:
+		match go:
+			0:
+				i += 1
+				if i < n:
+					go = 0
+					continue
+				go = 1
+				continue
+			_: return i
+pub fn promised(n: u32) -> u32:                         // `keep` is for proofs, and what ships doesn't change with it
+	ships no check, no call, 20 a turn
+	var go = n & 1
+	var s: u32
+	while true:
+		keep go < 2
+		match go:
+			0:
+				s +%= 1
+				if s > n: return s
+				go = 1
+				continue
+			1:
+				s +%= 2
+				go = 0
+				continue
+			_: return 99
+fn lent(edit go: u32) -> u32:
+	var n: u32
+	while true:
+		if n == 2: go = 7
+		match go:
+			0:
+				n += 1
+				go = 0
+				continue
+			_: return n
+fn second_name() -> u32:
+	var go, n: u32
+	edit g = go
+	while true:
+		if n == 2: g = 7
+		match go:
+			0:
+				n += 1
+				go = 0
+				continue
+			_: return n
+fn as_bytes() -> u32:
+	var go, n: u32
+	edit b = go as u8[]
+	while true:
+		if n == 2: b[0] = 7
+		match go:
+			0:
+				n += 1
+				go = 0
+				continue
+			_: return n
+fn as_a_whole() -> u32:
+	var s = State()
+	while true:
+		s = State(go: 7 if s.n == 2 else 0, n: s.n + 1)
+		match s.go:
+			0:
+				s.go = 1
+				continue
+			1:
+				s.go = 0
+				continue
+			2: return 100
+			_: return s.n
+fn next(edit s: State):
+	s.n += 1
+	if s.n == 3: s.go = 7
+fn by_a_call() -> u32:
+	var s = State()
+	while true:
+		next(edit s)
+		match s.go:
+			0:
+				s.go = 1
+				continue
+			1:
+				s.go = 0
+				continue
+			2: return 100
+			_: return s.n
+fn other_element() -> u32:                              // each turn has another one
+	var cells: u32[2] = [0, 1]
+	var i, n: u32
+	while true:
+		edit cell = cells[i]
+		match cell:
+			0:
+				n += 1
+				i = 1
+				cell = 0
+				continue
+			_: return n
+fn each_in_turn() -> u32:
+	var xs: u32[2]
+	for edit x in xs:
+		match x:
+			0:
+				x = 1
+				continue
+			_: return 2
+	return 1
+fn first_of() -> u32:
+	var a: u32[2]
+	var k: u32
+	while true:
+		if k == 1: a[0] = 1
+		k += 1
+		match a[0]:
+			0:
+				a[0] = 2
+				continue
+			1: return 1
+			_: return 2
+fn out_and_in(edit go: u32) -> u32:                     // `break` leads to the top of the loop around it
+	var n: u32
+	while true:
+		n += 1
+		if n == 3: go = 7
+		while true:
+			match go:
+				0:
+					go = 1
+					break
+				1:
+					go = 0
+					break
+				2:
+					go = go ^ 1
+					continue
+				_: return n
+fn hidden() -> u32:                                     // `N` is another one in there
+	var go: u32
+	while true:
+		match go:
+			0:
+				let N = 4
+				go = 8 / N
+				continue
+			_: return go
+pub fn total(xs: u32[]) -> u32:
+	var go, sum: u32
+	while true:
+		match go:
+			0:
+				for x in xs at once: sum +%= x
+				go = 1
+				continue
+			_: return sum
+
+law right():
+	var a, b: u32
+	assert blocks([3, 4, 5]) == 12 and two(9) == 9 and lent(edit a) == 2 and second_name() == 2 and as_bytes() == 2 and as_a_whole() == 3
+	assert by_a_call() == 3 and other_element() == 1 and out_and_in(edit b) == 3 and hidden() == 2 and total([1, 2, 3]) == 6 and each_in_turn() == 1 and first_of() == 1 and promised(8) == 10
+fn main() -> u32:
+	var a, b: u32
+	assert blocks([3, 4, 5]) == 12 and two(9) == 9 and lent(edit a) == 2 and second_name() == 2 and as_bytes() == 2 and as_a_whole() == 3
+	assert by_a_call() == 3 and other_element() == 1 and out_and_in(edit b) == 3 and hidden() == 2 and total([1, 2, 3]) == 6 and each_in_turn() == 1 and first_of() == 1 and promised(8) == 10
+	return 0

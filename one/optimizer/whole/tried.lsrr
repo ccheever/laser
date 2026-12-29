@@ -1,0 +1,38 @@
+// The optimizer on random programs: the check says yes, every rule is used, and what `run` does is the same. And how long it takes for a large one.
+use checked
+use small
+use pass
+use theorem
+const N = 40
+fn eq_now(r, r2: Now) -> bool: return r == r2
+law the_same(seed: u64, edit shape: u32[4], edit slot: u64[16], fuel: u32):
+	var d = Dice(x: seed)
+	let n = 2 + roll(edit d, N - 1)
+	var p0, q0: Ins[N]
+	var how0, how1: u8[N]
+	var know0, none0: Known[N]
+	var flag, wanted: bool[N]
+	var todo: u32[N]
+	any_program(edit d, edit p0[0..<n], 4)
+	let left = fuel % 300
+	optimize(p0[0..<n], edit q0[0..<n], edit how0[0..<n], edit know0[0..<n], edit flag[0..<n], edit wanted[0..<n], edit todo[0..<n])
+	for i, m in p0[0..<n]:
+		if not fits(p0[0..<n], q0[0..<n], how0[0..<n], know0[0..<n], m):
+			note "no", m, i, q0[m], how0[m], how0[i.a], how0[i.b], know0[m], know0[m + 1 if m + 1 < n else m]
+			assert false
+	assert all_fit(p0[0..<n], q0[0..<n], how0[0..<n], know0[0..<n])
+	var v, w: u64[N]
+	var shape2 = shape
+	var slot2 = slot
+	let shape3 = shape
+	let slot3 = slot
+	var r, r2: Now
+	same_outcome(p0[0..<n], q0[0..<n], how0[0..<n], know0[0..<n], left, edit how1[0..<n], edit none0[0..<n], edit v[0..<n], edit w[0..<n], edit shape, edit shape2, edit slot, edit slot2, edit r, edit r2)
+	// And that is what `run` says, for the first program alone.
+	var u: u64[N]
+	var shape4 = shape3
+	var slot4 = slot3
+	var r4 = Now(at: 0, left:, seen: 0, on: true, left_early: false)
+	start(p0[0..<n], edit u[0..<n])
+	run(p0[0..<n], edit u[0..<n], edit shape4, edit slot4, edit r4)
+	assert r4 == r2 and shape4 == shape2 and slot4 == slot2

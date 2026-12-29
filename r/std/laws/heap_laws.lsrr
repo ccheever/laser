@@ -1,0 +1,30 @@
+use heap
+use sort
+
+law comes_out_sorted(xs: i8[]):
+	var h: Heap[i8, u32]
+	for x, i in xs: h.push(x, i)
+	var all = copy(xs)
+	sort(edit all)
+	for x in all:
+		let got = h.pop() else: assert false
+		assert got.key == x and xs[got.value] == x
+	assert h.pop() == Empty.Nothing
+
+law in_between(xs: u8[]):                               // in and out, with names as keys
+	var h: Heap[u8[+], bool]
+	var all: u8[+][+]
+	for x in xs:
+		if x % 4 == 0 and all.len > 0:
+			sort(edit all)
+			let got = h.pop() else: assert false
+			assert got.key == all[0]
+			reverse(edit all)
+			all.pop()
+		else:
+			var name: u8[+]
+			name.add_many(x / 32, 'a')
+			name.add(x % 32)
+			h.push(name, true)
+			all.add(take(edit name))
+	assert h.items.len == all.len

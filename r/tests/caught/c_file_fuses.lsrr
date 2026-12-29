@@ -1,0 +1,2 @@
+// 0.1 * 10 is rounded to 1, so this has to be 0 for (0.1, 10, -1). The guide: "each operation is rounded by itself, to the nearest, on every machine", and "Nobody fuses for you."
+pub fn f(a, b, c: u64) -> u64: return bits(of_bits(a) * of_bits(b) + of_bits(c))

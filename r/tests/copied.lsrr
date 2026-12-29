@@ -1,0 +1,74 @@
+// What a record says of its elements, when a piece of a list is copied or changed. The marks say what may fail, and all else is shown.
+record M:
+	from, to: u32
+record D:
+	size: u32
+	a: M[+]
+	b: M[+]
+	c: M[+]
+	each m in a: m.from <= m.to and m.to <= size
+	each m, i in b: m.from <= i
+fn ok1(edit d: D, i: u32):
+	needs i < d.a.len
+	edit e = d.a[i..<d.a.len]
+	if e.len > 3: e[0..+1] = e[2..+1]
+fn bad1(edit d: D, i: u32):                              // c says nothing
+	needs i < d.a.len and i < d.c.len
+	d.a[i..+1] = d.c[i..+1] //! an element would not be as its record says, copied.lsrr:9
+fn bad2(edit d: D):                                      // a number goes down
+	if d.b.len > 5: d.b[0..+2] = d.b[3..+2] //! an element would not be as its record says, copied.lsrr:10
+fn ok2(edit d: D):                                       // and up
+	if d.b.len > 5: d.b[3..+2] = d.b[0..+2]
+fn bad3(edit d: D):
+	if d.b.len < 2: return
+	edit e = d.b[2..<d.b.len]
+	if e.len > 5: e[0..+2] = e[3..+2] //! an element would not be as its record says, copied.lsrr:10
+fn ok3(edit d: D):
+	if d.b.len < 9: return
+	edit e = d.b[2..<9]
+	e[3..+2] = e[0..+2]
+fn bad4(edit d: D, other: D):                            // of another record
+	if d.a.len > 5 and other.a.len > 5: d.a[0..+3] = other.a[0..+3] //! an element would not be as its record says, copied.lsrr:9
+fn bad5(edit d: D):
+	if d.a.len > 0 and d.b.len > 0: d.a[0..+1] = d.b[0..+1] //! an element would not be as its record says, copied.lsrr:9
+fn bad6(edit d: D, xs: M[]):
+	d.a.add_all(xs) //! an element would not be as its record says, copied.lsrr:9
+fn bad7(edit d: D):
+	d.b.add_all(d.a) //! an element would not be as its record says, copied.lsrr:10
+fn ok4(edit d: D):
+	d.b.add_all(d.b)
+fn bad8(edit d: D, m: M):
+	if d.a.len < 4: return
+	d.c.add(m)
+	edit e = d.a[1..<4]
+	e[0..+1] = d.c[d.c.len - 1..+1] //! an element would not be as its record says, copied.lsrr:9
+fn bad9(edit d: D):
+	if d.a.len < 4: return
+	(d.a[1..<4] as u32[])[0..+2] = [7, 3] //! an element would not be as its record says, copied.lsrr:9
+fn bad10(edit d: D):
+	if d.b.len < 8: return
+	d.b[1..+1] = d.b[7..+1] //! an element would not be as its record says, copied.lsrr:10
+fn bad11(edit d: D, edit x: D):
+	needs x.a.len > 3 and d.a.len > 3
+	x.size = 0xffffffff
+	x.a[0..+1] = [M(from: 1, to: 0xffffffff)]
+	d.a[2..+1] = x.a[0..+1] //! an element would not be as its record says, copied.lsrr:9
+fn sets(edit xs: M[]):
+	for edit x in xs: x.from = 1
+fn bad12(edit d: D):
+	sets(edit d.b[0..<d.b.len]) //! an element would not be as its record says, copied.lsrr:10
+fn ok5(edit d: D):
+	if d.b.len > 4: sets(edit d.b[1..<d.b.len]) //! an element would not be as its record says, copied.lsrr:10
+fn bad13(edit d: D):
+	if d.b.len > 4: sets(edit d.b[0..<2]) //! an element would not be as its record says, copied.lsrr:10
+record Wood:                                             // the whole list of an element, handed over as a piece
+	most: u32
+	trees: D[+]
+	each t, i in trees: t.a.len <= most or i > most
+fn ok6(edit w: Wood, n: u32): sets(edit w.trees[n % 3].c) //! there is no such element
+fn bad21(edit x: D):                                     // what stands there is known
+	if x.a.len > 3: x.a[0..+1] = [M(from: 2, to: 1)] //! an element would not be as its record says, copied.lsrr:9
+fn bad22(edit x: D, n: u32):
+	if x.b.len < 9: return
+	x.b[1..+2] = [M(from: 1, to: 0), M(from: 2, to: n)]
+	x.b[1..+2] = [M(from: 1, to: 0), M(from: 3, to: n)] //! an element would not be as its record says, copied.lsrr:10

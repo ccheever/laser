@@ -1,0 +1,55 @@
+// An id fits what it was given for, and nothing else, for ever.
+use pool
+
+record Kept:
+	id: Id
+	name: u8[+]
+
+law like_a_list(edit luck: Luck):
+	var pool: Pool[u8[+]]
+	var all: Kept[+]
+	var gone: Id[+]
+	for _ in 0..<any(edit luck, 100):
+		if any(edit luck, 3) > 0 or all.len == 0:
+			var name: u8[+]
+			name.add_many(any(edit luck, 4), u8(any(edit luck, 256)))
+			all.add(Kept(id: pool.insert(name), name: take(edit name)))
+		else:
+			let k = any(edit luck, all.len)
+			assert pool.remove(all[k].id) == all[k].name
+			gone.add(all[k].id)
+			var last = all.pop()
+			if k < all.len: all[k] = take(edit last)
+		assert pool.count == all.len and pool.places.len <= all.len + gone.len
+	for x in all: assert pool.has(x.id) and pool.get(x.id) == x.name
+	for id in gone: assert not pool.has(id) and pool.remove(id) == Stale.Gone
+
+law places_are_used_again(n: u8, gone: u8[]):
+	var pool: Pool[u32]
+	var ids: Id[+]
+	for i in 0..<n: ids.add(pool.insert(i))
+	for g in gone:
+		if n > 0:
+			let k = g % n
+			let had = pool.has(ids[k])
+			assert (pool.remove(ids[k]) == k) == had
+			if had: assert pool.count + 1 <= n and not pool.has(Id(place: k, mark: 0))
+	for i in 0..<n:
+		if not pool.has(ids[i]): ids[i] = pool.insert(i)
+	assert pool.places.len == n and pool.count == n
+	for id, i in ids: assert pool.get(id) == i
+
+law strangers(edit pool: Pool[u32], n: u32):
+	pool = Pool()
+	let id = pool.insert(n)
+	var twin = copy(pool)
+	let new = twin.insert(1)
+	assert twin.has(id) and twin.has(new)               // a copy has what was there
+	let mine = pool.insert(2)
+	assert not pool.has(new) and not twin.has(mine)
+	var other: Pool[u32]
+	other.insert(3)
+	assert not other.has(id) and not other.has(mine)
+	let before = take(edit pool)
+	pool.insert(4)
+	assert before.has(id) and not pool.has(id) and not pool.has(Id())

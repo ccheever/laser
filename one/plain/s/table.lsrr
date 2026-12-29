@@ -1,0 +1,54 @@
+use fault
+
+record Slot:
+	key, value: u64
+	used: bool
+record Table:
+	slots: Slot[+]                                      // a power of two of them, at most half are used
+	count: u32
+
+fn empty_slots(n: u32) -> Slot[+]:
+	var slots: Slot[+] = []
+	var empty: Slot
+	slots.room(n)
+	for _ in 0..<n: slots.add(empty)
+	return slots
+
+fn new_table() -> Table:
+	return Table(slots: empty_slots(16), count: 0)
+
+// the slot with this key, or the free one where it belongs
+fn slot_of(slots: Slot[], key: u64) -> u32:
+	let mask = slots.len - 1
+	var at = u32(key *% 0x9e3779b97f4a7c15 >> 32) & mask
+	while slots[at].used and slots[at].key != key: at = (at + 1) & mask
+	return at
+
+fn grow(edit t: Table):
+	var bigger = empty_slots(t.slots.len * 2)
+	for i in 0..<t.slots.len:
+		if t.slots[i].used: bigger[slot_of(bigger, t.slots[i].key)] = t.slots[i]
+	t.slots = take(edit bigger)
+
+fn put(edit t: Table, key, value: u64):
+	if (t.count + 1) * 2 > t.slots.len: grow(edit t)
+	edit slot = t.slots[slot_of(t.slots, key)]
+	if not slot.used: t.count += 1
+	slot = Slot(key:, value:, used: true)
+
+fn get(t: Table, key: u64) -> u64 or Fault:
+	read slot = t.slots[slot_of(t.slots, key)]
+	if not slot.used: return Fault.Missing
+	return slot.value
+
+pub fn table(keys, values, asked: u64[], edit missing: u32) -> u64:
+	assert keys.len == values.len
+	var t = new_table()
+	for i in 0..<keys.len: put(edit t, keys[i], values[i])
+	var total: u64 = 0
+	missing = 0
+	for i in 0..<asked.len:
+		match get(t, asked[i]):
+			Fine(value): total = total +% value
+			Failed(_): missing += 1
+	return total

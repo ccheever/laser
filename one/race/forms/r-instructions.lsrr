@@ -1,0 +1,226 @@
+// As `r-judged`, but with the Arm64 instructions of r/tests/instructions.lsrr: LLP 0068.010.
+// The functions of the race with blocks that the checker has said yes to: LLP 0068.000, stage A. The rule was set before: at most 1.10 times
+// the same blocks by hand, `r-block2`.
+pub fn find(text: u8[]) -> u32:
+	for i in 0..<text.len:
+		if text[i] == '"' or text[i] == '\\' or text[i] < 32: return i
+	return text.len
+fast find 64 arm64:
+	enter:
+		movi m.16b, #63                                  // as far from '"' as from '\\'
+		movi d.16b, #29
+		movi c.16b, #32
+		movz t.x, #0x0201                                // one bit for each byte
+		movk t.x, #0x0804, lsl #16
+		movk t.x, #0x2010, lsl #32
+		movk t.x, #0x8040, lsl #48
+		dup bits.2d, t.x
+	ldp a0.q, a1.q, [text]
+	ldp a2.q, a3.q, [text, #32]
+	add text, text, #64
+	uabd v0.16b, a0.16b, m.16b
+	uabd v1.16b, a1.16b, m.16b
+	uabd v2.16b, a2.16b, m.16b
+	uabd v3.16b, a3.16b, m.16b
+	umin v4.16b, a0.16b, a1.16b
+	umin v5.16b, a2.16b, a3.16b
+	cmeq v0.16b, v0.16b, d.16b
+	cmeq v1.16b, v1.16b, d.16b
+	cmeq v2.16b, v2.16b, d.16b
+	cmeq v3.16b, v3.16b, d.16b
+	umin v4.16b, v4.16b, v5.16b
+	orr v6.16b, v0.16b, v1.16b
+	orr v7.16b, v2.16b, v3.16b
+	cmhi v4.16b, c.16b, v4.16b
+	orr v6.16b, v6.16b, v7.16b
+	orr v6.16b, v6.16b, v4.16b
+	umaxp v6.16b, v6.16b, v6.16b
+	fmov t.x, v6.d
+	cbnz t.x, hit
+	add i, i, #64
+	hit:
+		cmhi a0.16b, c.16b, a0.16b
+		cmhi a1.16b, c.16b, a1.16b
+		cmhi a2.16b, c.16b, a2.16b
+		cmhi a3.16b, c.16b, a3.16b
+		orr v0.16b, v0.16b, a0.16b
+		orr v1.16b, v1.16b, a1.16b
+		orr v2.16b, v2.16b, a2.16b
+		orr v3.16b, v3.16b, a3.16b
+		and v0.16b, v0.16b, bits.16b
+		and v1.16b, v1.16b, bits.16b
+		and v2.16b, v2.16b, bits.16b
+		and v3.16b, v3.16b, bits.16b
+		addp v0.16b, v0.16b, v1.16b
+		addp v2.16b, v2.16b, v3.16b
+		addp v0.16b, v0.16b, v2.16b
+		addp v0.16b, v0.16b, v0.16b
+		fmov t.x, v0.d
+		rbit t.x, t.x
+		clz t.x, t.x
+		add t.x, i, t.x
+		return t.w
+fast find 16:
+	let v = u8x16(text[i..+16])
+	let hit = v.eq(u8x16('"')) | v.eq(u8x16('\\')) | v.lt(u8x16(32))
+	if hit.any(): return i + hit.first()
+
+inline fn odd8(v: u8x8) -> u8x8: return v.eq(u8x8('"')) | v.eq(u8x8('\\')) | v.lt(u8x8(32))
+inline fn odd16(v: u8x16) -> u8x16: return v.eq(u8x16('"')) | v.eq(u8x16('\\')) | v.lt(u8x16(32))
+inline fn odd64(v: u8x64) -> u8x64: return v.eq(u8x64('"')) | v.eq(u8x64('\\')) | v.lt(u8x64(32))
+
+pub fn count(text: u8[]) -> u32:
+	var n: u32 = 0
+	for i in 0..<text.len:
+		if text[i] == '\n': n += 1
+	return n
+fast count 64 * 255 arm64:
+	enter:
+		movi nl.16b, #'\n'
+		movi a.2d, #0
+		movi b.2d, #0
+		movi c.2d, #0
+		movi d.2d, #0
+		mov t.w, #0xfff00000                             // a sum that may not fit is for the plain loop
+		cmp n.w, t.w
+		b.hi out
+	keep a.16b <= done and b.16b <= done and c.16b <= done and d.16b <= done
+	keep n.w <= 0xfff00000
+	ldp v0.q, v1.q, [text]
+	ldp v2.q, v3.q, [text, #32]
+	add text, text, #64
+	cmeq v0.16b, v0.16b, nl.16b
+	cmeq v1.16b, v1.16b, nl.16b
+	cmeq v2.16b, v2.16b, nl.16b
+	cmeq v3.16b, v3.16b, nl.16b
+	sub a.16b, a.16b, v0.16b
+	sub b.16b, b.16b, v1.16b
+	sub c.16b, c.16b, v2.16b
+	sub d.16b, d.16b, v3.16b
+	leave:
+		uaddlv v0.h, a.16b
+		uaddlv v1.h, b.16b
+		uaddlv v2.h, c.16b
+		uaddlv v3.h, d.16b
+		add v0.2d, v0.2d, v1.2d
+		add v2.2d, v2.2d, v3.2d
+		add v0.2d, v0.2d, v2.2d
+		fmov t.w, v0.s
+		add n.w, n.w, t.w
+fast count 16 * 255 arm64:
+	enter:
+		movi nl.16b, #'\n'
+		movi a.2d, #0
+		mov t.w, #0xfff00000
+		cmp n.w, t.w
+		b.hi out
+	keep a.16b <= done and n.w <= 0xfff00000
+	ldr v0.q, [text], #16
+	cmeq v0.16b, v0.16b, nl.16b
+	sub a.16b, a.16b, v0.16b
+	leave:
+		uaddlv v0.h, a.16b
+		fmov t.w, v0.s
+		add n.w, n.w, t.w
+fast count 1 * 0xfffff arm64:
+	enter:
+		mov t.w, #0xfff00000
+		cmp n.w, t.w
+		b.hi out
+	keep n.x <= 0xfff00000 + done
+	ldrb t.w, [text], #1
+	cmp t.w, #'\n'
+	cinc n.w, n.w, eq
+
+record Pixel: r, g, b, a: u8
+fn mix(x, y, a: u8) -> u8:                              // x over y, rounded
+	let t = u32(x) * a + u32(y) * (255 - a) + 128
+	return u8((t + (t >> 8)) >> 8)
+pub fn blend(edit to: Pixel[], from: Pixel[]):
+	assert to.len == from.len
+	for i in 0..<to.len:
+		let p = from[i]
+		let q = to[i]
+		to[i] = Pixel(r: mix(p.r, q.r, p.a), g: mix(p.g, q.g, p.a), b: mix(p.b, q.b, p.a), a: mix(255, q.a, p.a))
+fast blend 4 arm64:
+	enter:
+		movz t.x, #0x0303                                // the fourth byte of each pixel, four times
+		movk t.x, #0x0303, lsl #16
+		movk t.x, #0x0707, lsl #32
+		movk t.x, #0x0707, lsl #48
+		fmov pick.d, t.x
+		movi v0.16b, #8
+		add v0.16b, v0.16b, pick.16b
+		mov pick.d[1], v0.d[0]
+		movi full.4s, #255, lsl #24
+	ldr x.q, [from], #16
+	ldr y.q, [to]
+	tbl a.16b, {x.16b}, pick.16b
+	orr x.16b, x.16b, full.16b
+	mvn b.16b, a.16b
+	umull v0.8h, x.8b, a.8b
+	umull2 v1.8h, x.16b, a.16b
+	umlal v0.8h, y.8b, b.8b
+	umlal2 v1.8h, y.16b, b.16b
+	ursra v0.8h, v0.8h, #8
+	ursra v1.8h, v1.8h, #8
+	rshrn v0.8b, v0.8h, #8
+	rshrn2 v0.16b, v1.8h, #8
+	str v0.q, [to], #16
+fast blend 1 arm64:
+	enter:
+		movi pick.8b, #3
+		movi full.2s, #255, lsl #24
+	ldr x.s, [from], #4
+	ldr y.s, [to]
+	tbl a.8b, {x.16b}, pick.8b
+	orr x.8b, x.8b, full.8b
+	mvn b.8b, a.8b
+	umull v0.8h, x.8b, a.8b
+	umlal v0.8h, y.8b, b.8b
+	ursra v0.8h, v0.8h, #8
+	rshrn v0.8b, v0.8h, #8
+	str v0.s, [to], #4
+
+// Neighbours x and y: red and blue in one vector of 16-bit lanes, green and alpha in another.
+inline fn some(x, y: u16x16) -> u16x16:
+	let low = u16x16(255)
+	let ga = x >> 8
+	let a = ga.odd_pairs(ga)
+	let b = a ^ low
+	let p = (x & low) *% a +% (y & low) *% b +% u16x16(128)
+	let q = (ga | (u32x8(0xff0000) as u16x16)) *% a +% (y >> 8) *% b +% u16x16(128)
+	return ((p +% (p >> 8)) as u8x32).odd_pairs((q +% (q >> 8)) as u8x32) as u16x16
+inline fn few(x, y: u16x8) -> u16x8:
+	let low = u16x8(255)
+	let ga = x >> 8
+	let a = ga.odd_pairs(ga)
+	let b = a ^ low
+	let p = (x & low) *% a +% (y & low) *% b +% u16x8(128)
+	let q = (ga | (u32x4(0xff0000) as u16x8)) *% a +% (y >> 8) *% b +% u16x8(128)
+	return ((p +% (p >> 8)) as u8x16).odd_pairs((q +% (q >> 8)) as u8x16) as u16x8
+
+pub fn total(xs: u32[]) -> u64:
+	var sum: u64 = 0
+	for i in 0..<xs.len: sum += xs[i]
+	return sum
+
+pub fn adds(edit to: u32[], a, b: u32[]):
+	assert to.len == a.len and a.len == b.len
+	for i in 0..<to.len: to[i] = a[i] + b[i]
+fast adds 16:
+	let x = u32x16(a[i..+16])
+	let sum = x +% u32x16(b[i..+16])
+	assert not sum.lt(x).any()
+	to[i..+16] = sum
+
+// The widths of all cells of one kind.
+record Cell:
+	kind, line: u8
+	width: u16
+	start: u32
+pub fn cells(all: Cell[], kind: u8) -> u64:
+	var sum: u64 = 0
+	for i in 0..<all.len:
+		if all[i].kind == kind: sum += all[i].width
+	return sum

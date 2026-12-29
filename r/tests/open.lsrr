@@ -1,0 +1,19 @@
+// What `stops` says where a check stays open: both places, and what helps.
+fn two(a: u8[], edit b: u8[]) -> bool:
+	if a.len == 0 or b.len == 0: return false
+	b[0] = a[0]
+	return true
+
+pub fn halves(edit m: u8[]):
+	if m.len < 100: return
+	let _ = two(m[0..<51], edit m[50..<100])
+
+pub fn halves_or_not(edit m: u8[]) -> bool:
+	if m.len < 100: return false
+	let ok = two(m[0..<50], edit m[50..<100]) else: return false
+	return ok
+
+pub fn walk(n: u32, step: u32) -> u32:
+	var at: u32 = 0
+	while at < n: at +%= step
+	return at

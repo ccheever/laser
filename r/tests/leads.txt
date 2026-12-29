@@ -1,0 +1,1200 @@
+What a function leads to: `ships no memory`, `ships no extern` and `ships only a, b`. What says `yes` keeps its promise, and what says `no` breaks it. How that is found out is nobody's business here, so another compiler has to give the same answers.
+These were written on 2026-12-26 before there was any code that judges them. Memory: from the start of the function until it returns or a check fails, nothing asks for memory or gives it back, whatever it is given and in whatever thread. Extern: nothing is called that S hasn't compiled.
+-------- yes a loop over words
+pub fn f(xs: u32[]) -> u32:
+	ships no memory, no extern
+	var n: u32 = 0
+	for x in xs: n +%= x
+	return n
+-------- no a list that grows: memory
+pub fn f(edit xs: u32[+], x: u32):
+	ships no memory
+	xs.add(x)
+-------- no two calls further down: memory
+fn text(x: u32) -> u8[+]:
+	var t: u8[+]
+	t.add(u8(x & 127))
+	return t
+fn mid(x: u32) -> u32: return text(x).len
+pub fn f(x: u32) -> u32:
+	ships no memory
+	return mid(x)
+-------- no an empty list over one that may have something: memory
+pub fn f(edit xs: u8[+]):
+	ships no memory
+	xs = []
+-------- yes a list gets shorter and keeps its room
+pub fn f(edit xs: u8[+]):
+	ships no memory
+	xs.cut(0)
+-------- no a list that ends with its function: memory
+fn drop(xs: u8[+]) -> u32: return xs.len
+pub fn f(edit xs: u8[+]) -> u32:
+	ships no memory
+	var mine = take(edit xs)
+	return mine.len
+-------- yes a list changes places and nothing ends
+pub fn f(edit a, b: u8[+]):
+	ships no memory
+	assert a.len == 0 and b.len == 0
+	var n: u32 = a.len
+	n +%= b.len
+-------- no asked for in vain is asked for: memory
+pub fn f(edit xs: u32[+], x: u32) -> bool:
+	ships no memory
+	let _ = xs.add(x) else: return false
+	return true
+-------- no a copy for one type has a list and that for another hasn't: memory
+fn twice(x: T, edit to: T[2]):
+	to[0] = copy(x)
+	to[1] = copy(x)
+pub fn f(x: u8[+], edit to: u8[+][2]):
+	ships no memory
+	twice(x, edit to)
+-------- yes the same with words
+fn twice(x: T, edit to: T[2]):
+	to[0] = copy(x)
+	to[1] = copy(x)
+pub fn f(x: u32, edit to: u32[2]):
+	ships no memory
+	twice(x, edit to)
+-------- no a record with a list in it is written over: memory
+record Row: name: u8[+], n: u32
+pub fn f(edit rows: Row[]):
+	ships no memory
+	if rows.len > 0: rows[0] = Row(name: [], n: 1)
+-------- no only on a way that is hardly ever taken: memory
+pub fn f(edit log: u32[+], x: u32) -> u32:
+	ships no memory
+	if x == 0xffffffff: log.add(x)
+	return x +% 1
+-------- yes it stops the program if there is no room, and the promise ends there
+pub fn f(edit to: u32[], x: u32):
+	ships no memory, no extern
+	assert to.len > 3
+	to[3] = x
+-------- no an extern two calls down: send
+extern fn send(x: u32)
+fn quiet(x: u32) -> u32:
+	send(x)
+	return x
+pub fn f(x: u32) -> u32:
+	ships no extern
+	return quiet(x)
+-------- no nobody knows what an extern does with memory: send
+extern fn send(x: u32)
+pub fn f(x: u32):
+	ships no memory
+	send(x)
+-------- yes only the one that is named
+extern fn send(x: u32)
+fn quiet(x: u32) -> u32:
+	send(x)
+	return x
+pub fn f(x: u32) -> u32:
+	ships only send
+	return quiet(x)
+-------- no another one than is named: log
+extern fn send(x: u32)
+extern fn log(x: u32)
+fn quiet(x: u32) -> u32:
+	send(x)
+	log(x)
+	return x
+pub fn f(x: u32) -> u32:
+	ships only send
+	return quiet(x)
+-------- yes an extern that only a fact and a law know
+extern fn send(x: u32)
+fn small(x: u32) -> bool: return x < 10
+pub fn f(x: u32) -> u32:
+	ships no extern, no memory
+	gives small(result)
+	return x % 10
+pub fn g(x: u32): send(x)
+-------- yes a list in a law and none in what ships
+pub fn f(xs: u32[]) -> u32:
+	ships no memory
+	var n: u32 = 0
+	for x in xs: n = max(n, x)
+	return n
+law at_least_the_first(xs: u32[+]):
+	var more = copy(xs)
+	more.add(7)
+	assert f(more) >= 7
+-------- no a function that nobody calls keeps its word too: memory
+fn f(edit xs: u32[+]):
+	ships no memory
+	xs.add(1)
+pub fn g(x: u32) -> u32: return x
+-------- no from the library: memory
+use map
+pub fn f(edit m: Map[u32, u32], k: u32):
+	ships no memory
+	m.set(k, 1)
+-------- no instructions on somebody's word: put
+fn put(x: u32) -> u32: return x
+raw put arm64:
+	ret
+pub fn f(x: u32) -> u32:
+	ships no extern
+	return put(x)
+-------- yes instructions that call nobody ask nobody for memory
+fn put(x: u32) -> u32: return x
+raw put arm64:
+	add w0, w0, #1
+	ret
+pub fn f(x: u32) -> u32:
+	ships no memory, only put
+	return put(x)
+-------- no instructions that call what asks for memory: memory
+pub fn more(edit xs: u32[+]): xs.add(1)
+fn put(edit xs: u32[+]): pass
+raw put arm64:
+	b _more
+pub fn f(edit xs: u32[+]):
+	ships no memory
+	put(edit xs)
+-------- no instructions that go where a register says: put
+fn put(x: u32) -> u32: return x
+raw put arm64:
+	adr x9, _put
+	br x9
+	ret
+pub fn f(x: u32) -> u32:
+	ships no memory
+	return put(x)
+-------- no a loop that ends a list in each turn: memory
+pub fn f(edit rows: u8[+][]) -> u32:
+	ships no memory
+	var n: u32 = 0
+	for i in 0..<rows.len:
+		var row = take(edit rows[i])
+		n +%= row.len
+	return n
+-------- no a branch that nobody in here takes, but the promise is for whatever it is given: memory
+fn f(edit xs: u32[+], on: bool):
+	ships no memory
+	if on: xs.add(1)
+pub fn g(edit xs: u32[+]): f(edit xs, false)
+-------- no the same with a call that is hidden behind it: send
+extern fn send(x: u32)
+fn f(x, y: u32) -> u32:
+	ships no extern
+	if y > x: send(x)
+	return x +% y
+pub fn g(x: u32) -> u32: return f(x, x) +% f(x, 0)
+-------- no a loop that never ends and takes memory in each turn: memory
+pub fn f(edit xs: u32[+]):
+	ships no memory
+	while true:
+		xs.add(1)
+		xs.cut(0)
+-------- no it takes memory before the check that always fails: memory
+pub fn f(edit xs: u32[+]):
+	ships no memory
+	xs.add(1)
+	assert false
+-------- no empty buffer. A buffer with zero length can still own reserved space that the local releases at block exit: memory
+record Buffer:
+	bytes: u8[+]
+
+pub fn retire(edit b: Buffer):
+	ships no memory
+	if b.bytes.len == 0:
+		let unused = take(edit b.bytes)
+-------- no cache state. Storing Missing first releases the bytes in an old Ready case: memory
+sum Cache: Missing, Pending, Ready(bytes: u8[+])
+
+fn invalidate(edit c: Cache):
+	ships no memory
+	c = Cache.Missing
+
+pub fn expire(edit c: Cache, stale: bool):
+	if stale: invalidate(edit c)
+-------- no rotate pages. Moving the incoming page over a slot destroys both of the old page's owned columns: memory
+record Column:
+	values: u32[+]
+record Page:
+	columns: Column[2]
+
+pub fn rotate(edit slots: Page[], at: u32, edit incoming: Page):
+	ships no memory
+	slots[at] = take(edit incoming)
+-------- no truncate log. Shortening the outer list leaves its capacity alone but drops the payload of every discarded entry: memory
+record Entry:
+	payload: u8[+]
+record Log:
+	entries: Entry[+]
+
+pub fn rollback(edit log: Log, mark: u32):
+	ships no memory
+	if mark < log.entries.len: log.entries.cut(mark)
+-------- no skip blanks. Each continue drops the popped blank line, which may still own its backing buffer: memory
+record Lines:
+	stack: u8[+][+]
+
+fn next_line(edit lines: Lines) -> u8[+]:
+	ships no memory
+	while lines.stack.len > 0:
+		let line = lines.stack.pop()
+		if line.len == 0: continue
+		return line
+	return []
+
+pub fn next_size(edit lines: Lines) -> u32:
+	return next_line(edit lines).len
+-------- no bad header. The short-header exit drops the packet that the successful path would hand to the caller: memory
+sum Fault: Short
+record Packet:
+	data: u8[+]
+
+fn unpack(edit pending: Packet) -> Packet or Fault:
+	ships no memory
+	var packet = take(edit pending)
+	let version = packet.data[3] else: return Fault.Short
+	return packet
+
+pub fn valid(edit pending: Packet) -> bool:
+	return fine(unpack(edit pending))
+-------- no probe result. Asking only whether dequeue succeeded discards its successful result and frees the enclosed message: memory
+sum Fault: Empty
+record Inbox:
+	queue: u8[+][+]
+
+fn dequeue(edit inbox: Inbox) -> u8[+] or Fault:
+	let msg = inbox.queue.remove(0) else: return Fault.Empty
+	return msg
+
+pub fn discard_one(edit inbox: Inbox) -> bool:
+	ships no memory
+	return fine(dequeue(edit inbox))
+-------- no drain until. The loop test owns each removed line and must release it even when the test ends the loop: memory
+record Input:
+	lines: u8[+][+]
+
+fn comment(line: u8[]) -> bool:
+	return line.len > 0 and line[0] == '#'
+
+pub fn skip_comments(edit input: Input) -> u32:
+	ships no memory
+	var skipped = 0
+	while input.lines.len > 0 and comment(input.lines.pop()):
+		skipped += 1
+	return skipped
+-------- no array snapshot. Without a target type the generic copy of a fixed array produces a growing list: memory
+fn differs(x: T, expected: T) -> bool:
+	ships no memory
+	let snapshot = copy(x)
+	return snapshot != expected
+
+pub fn changed(a, b: u32[4]) -> bool:
+	return differs(a, b)
+-------- no refill. The pop leaves room in the outer list but generic add_many still copies the template's owned cells: memory
+record Row:
+	cells: u8[+]
+record Rows:
+	items: Row[+]
+
+fn repeat_value(edit items: T[+], n: u32, value: T):
+	items.add_many(n, value)
+
+fn reset_last(edit rows: Rows, sample: Row) -> Row:
+	ships no memory
+	let previous = rows.items.pop()
+	repeat_value(edit rows.items, 1, sample)
+	return previous
+
+pub fn replace_last(edit rows: Rows, sample: Row) -> u32:
+	return reset_last(edit rows, sample).cells.len
+-------- no default label. Comparing against the fallback materializes an owned copy of the constant text on every call: memory
+const UNKNOWN: u8[7] = "unknown"
+
+fn fallback() -> u8[+]:
+	return copy(UNKNOWN)
+
+pub fn is_default(label: u8[]) -> bool:
+	ships no memory
+	return label == fallback()
+-------- no map lookup. A successful library get copies the entire stored label even though the caller reads only its length: memory
+use map
+
+fn label_size(labels: Map[u32, u8[+]], id: u32) -> u32:
+	ships no memory
+	let name = labels.get(id) else: return 0
+	return name.len
+
+pub fn size_for(labels: Map[u32, u8[+]], id: u32) -> u32:
+	return label_size(labels, id)
+-------- no worker release. Each worker can release an expired row's buffer, including on a thread with no piece cache yet: memory
+record Row:
+	data: u8[+]
+	expires: u64
+
+fn expire(edit row: Row, now: u64):
+	if row.expires <= now:
+		let retired = take(edit row.data)
+
+pub fn purge(edit rows: Row[], now: u64):
+	ships no memory
+	for edit row in rows at once:
+		expire(edit row, now)
+-------- no best effort. An unsuccessful reservation still asks for memory before the fallback returns false: memory
+record Stream:
+	pending: u8[+]
+
+inline fn prepare(edit stream: Stream, n: u32) -> bool:
+	let _ = stream.pending.room(n) else: return false
+	return true
+
+pub fn can_buffer(edit stream: Stream, frame: u8[]) -> bool:
+	ships no memory
+	return frame.len == 0 or prepare(edit stream, frame.len)
+-------- no bin counts. Extending a short table may allocate, and with --cores even a full table can need private copies for the reduction: memory
+record Stats:
+	counts: u32[+]
+
+pub fn count_codes(edit stats: Stats, codes: u8[]):
+	ships no memory
+	if stats.counts.len < 256:
+		stats.counts.add_many(256 - stats.counts.len, 0)
+	for code in codes at once:
+		stats.counts[code] +%= 1
+-------- no resume write. The first step only yields a length but the resumed step can grow the borrowed output: memory
+record Output:
+	bytes: u8[+]
+
+fn finish_frame(edit out: Output) -> u32:
+	ships no memory
+	wait out.bytes.len as Pending
+	out.bytes.add(0)
+	return out.bytes.len
+
+pub fn flush(edit out: Output) -> u32:
+	var state: finish_frame
+	let before = finish_frame(edit state, edit out)
+	return finish_frame(edit state, edit out)
+-------- no inline clock. The deadline method inlines a call to the host clock on the enabled path: ticks
+extern fn ticks() -> u64
+
+record Deadline:
+	at: u64
+
+inline fn passed(d: Deadline) -> bool:
+	return ticks() >= d.at
+
+pub fn overdue(d: Deadline) -> bool:
+	ships no extern
+	return d.at != 0 and d.passed()
+-------- no select key. The local ranking specialization is pure but the remote ranking specialization calls the host through its key argument: remote_score
+extern fn remote_score(id: u32) -> u32
+
+fn identity(id: u32) -> u32: return id
+
+fn largest(xs: T[], key: fn(T) -> u32) -> u32:
+	ships no extern
+	var best = 0
+	for x in xs: best = max(best, key(x))
+	return best
+
+pub fn highest(ids: u32[], remote: bool) -> u32:
+	if remote: return largest(ids, remote_score)
+	return largest(ids, identity)
+-------- no short packet. The recoverable index check on a short packet sends control to a third host function: rejected
+extern fn receive(edit buf: u8[]) -> u32
+extern fn deliver(kind: u8)
+extern fn rejected(size: u32)
+
+fn report(n: u32):
+	rejected(n)
+
+pub fn route(edit buf: u8[]):
+	ships only receive, deliver
+	let n = receive(edit buf)
+	let kind = buf[0..<n][3] else:
+		report(n)
+		return
+	deliver(kind)
+-------- no wire order. The ordinary byte swap model has a raw Arm64 replacement that the decoder calls: swap_word
+fn swap_word(x: u32) -> u32: return reverse_bytes(x)
+raw swap_word arm64:
+	rev w0, w0
+	ret
+
+fn decode(x: u32) -> u32:
+	return swap_word(x)
+
+pub fn read_length(header: u32[]) -> u32:
+	ships no extern
+	return decode(header[1])
+-------- no nested group. The mutually recursive group handler reports a missing terminator through a second host call: malformed
+extern fn emit_item(value: u8)
+extern fn malformed()
+
+fn group(data: u8[], edit pos: u32):
+	walk(data, edit pos)
+	if pos == data.len:
+		malformed()
+	else:
+		pos += 1
+
+fn walk(data: u8[], edit pos: u32):
+	ships only emit_item
+	while pos < data.len:
+		let c = data[pos]
+		if c == ')': return
+		pos += 1
+		if c == '(': group(data, edit pos)
+		else: emit_item(c)
+
+pub fn parse(data: u8[]):
+	var pos = 0
+	walk(data, edit pos)
+-------- no unused retry. The uncalled retry policy still consults the host through jitter for later attempts: random_word
+extern fn random_word() -> u32
+
+fn jitter() -> u32: return random_word() & 63
+
+fn retry_delay(attempt: u32) -> u32:
+	ships no extern
+	if attempt == 0: return 0
+	return 100 + jitter()
+
+pub fn first_delay() -> u32: return 0
+-------- no yield ack. Resuming after the yield acknowledges the saved identifier through a host call outside the allowed set: acknowledge
+extern fn receive_id() -> u32
+extern fn acknowledge(id: u32)
+
+fn poll() -> u32:
+	ships only receive_id
+	let id = receive_id()
+	wait id as Ready
+	acknowledge(id)
+	return id
+
+pub fn round_trip() -> u32:
+	var state: poll
+	let id = poll(edit state)
+	return poll(edit state)
+-------- no magnitude. Clang can lower the declared external fabs to one instruction, hiding the S call from a symbol scan: fabs
+extern fn fabs(x: f64) -> f64
+
+pub fn magnitude(x: f64) -> f64:
+	ships no extern
+	return fabs(x)
+-------- yes flip buffers. The two buffers and the spare trade places by way of take, so each place that is written over is empty at that moment and nothing ends
+record Screen:
+	front, back: u8[+]
+	frame: u64
+
+fn flip(edit s: Screen):
+	ships no memory
+	var was = take(edit s.front)
+	s.front = take(edit s.back)
+	s.back = take(edit was)
+	s.frame +%= 1
+
+fn draw(edit s: Screen, c: u8, n: u32):
+	s.back.cut(0)
+	s.back.add_many(n, c)
+
+pub fn show_next(edit s: Screen, c: u8, n: u32) -> u32:
+	draw(edit s, c, n)
+	flip(edit s)
+	return s.front.len
+-------- yes undo marks. Cutting and popping a list of words only makes its length smaller and keeps the piece of memory for the next entries
+record Change:
+	place, was: u32
+record Journal:
+	cells: u32[+]
+	changes: Change[+]
+	marks: u32[+]
+
+fn set(edit j: Journal, place, x: u32):
+	j.changes.add(Change(place:, was: j.cells[place]))
+	j.cells[place] = x
+
+fn undo_to(edit j: Journal, mark: u32):
+	ships no memory
+	let from = j.marks[mark]
+	while j.changes.len > from:
+		let c = j.changes.pop()
+		j.cells[c.place] = c.was
+	j.marks.cut(mark)
+
+pub fn attempt(edit j: Journal, place, x: u32) -> bool:
+	let mark = j.marks.len
+	j.marks.add(j.changes.len)
+	set(edit j, place, x)
+	if x % 7 != 0: return true
+	undo_to(edit j, mark)
+	return false
+-------- yes lower into line. The growing list is lent as a slice, so the loop, which ships many turns at a time, only fills places that the caller made before
+fn lower(edit to: u8[], from: u8[]) -> u32:
+	ships no memory
+	clear(edit to)
+	for c, i in from:
+		if c >= 128: return i
+		to[i] = c + 32 if c >= 'A' and c <= 'Z' else c
+	return from.len
+
+pub fn header_name(edit line: u8[+], name: u8[]) -> u32:
+	line.cut(0)
+	line.add_many(name.len, ' ')
+	return lower(edit line, name)
+-------- yes generic truncate. The generic function ends elements only in its copy for texts, and this one calls the copy for plain numbers
+fn drop_last(edit xs: T[+], n: u32):
+	xs.cut(xs.len - min(n, xs.len))
+
+record Parser:
+	names: u8[+][+]
+	offsets: u64[+]
+	depth: u32
+
+fn rewind(edit p: Parser, n: u32):
+	ships no memory
+	drop_last(edit p.offsets, n)
+	p.depth = p.offsets.len
+
+fn forget_names(edit p: Parser, n: u32):
+	drop_last(edit p.names, n)
+
+pub fn leave(edit p: Parser, n: u32, all: bool) -> u32:
+	rewind(edit p, n)
+	if all: forget_names(edit p, n)
+	return p.depth
+-------- yes finish document. The lists move to the caller, and where a check fails after the move, the stop routine prints and ends the program instead of the lists
+record Mark:
+	from, to: u32
+record Document:
+	text: u8[+]
+	marks: Mark[+]
+record Builder:
+	text: u8[+]
+	marks: Mark[+]
+	open: u32
+
+fn finish(edit b: Builder) -> Document:
+	ships no memory
+	let d = Document(text: take(edit b.text), marks: take(edit b.marks))
+	assert b.open == 0
+	for m in d.marks: assert m.from <= m.to and m.to <= d.text.len
+	return d
+
+fn word(edit b: Builder, w: u8[]):
+	let from = b.text.len
+	b.text.add_all(w)
+	b.marks.add(Mark(from:, to: b.text.len))
+
+pub fn letters_in(edit b: Builder, w: u8[]) -> u32:
+	word(edit b, w)
+	let d = finish(edit b)
+	return d.text.len - d.marks[0].from
+-------- yes sorted by law. The copies and the sorted list are made only in facts and in a law, and none of these ship
+use sort
+
+fn in_order(xs: u32[]) -> u32[+]:
+	var out = copy(xs)
+	sort(edit out)
+	return out
+
+fn insert_last(edit xs: u32[]):
+	ships no memory
+	gives in_order(xs) == in_order(old(xs))
+	var at = xs.len
+	while at > 1 and xs[at - 2] > xs[at - 1]:
+		keep at <= xs.len
+		let was = xs[at - 1]
+		xs[at - 1] = xs[at - 2]
+		xs[at - 2] = was
+		at -= 1
+
+pub fn settle(edit xs: u32[]):
+	for n in 0..<xs.len: insert_last(edit xs[0..<n + 1])
+
+law settles(edit xs: u32[]):
+	let want = in_order(xs)
+	settle(edit xs)
+	assert xs == want
+-------- yes peek value. The match only looks at the list in the case, by a name for its place, and neither copies nor ends it
+sum Value: Null, Flag(on: bool), Int(n: i64), Text(bytes: u8[+]), Row(cells: u32[+])
+
+fn digits(n: i64) -> u32:
+	var left = n
+	var many = 1 if n >= 0 else 2
+	while left / 10 != 0:
+		left /= 10
+		many += 1
+	return many
+
+fn width(v: Value) -> u32:
+	ships no memory
+	match v:
+		Null: return 4
+		Flag(on): return 4 if on else 5
+		Int(n): return digits(n)
+		Text(bytes):
+			var n = 2
+			for c in bytes: n += 2 if c == '"' else 1
+			return n
+		Row(cells): return cells.len * 11
+
+pub fn widest(row: Value[]) -> u32:
+	var most = 0
+	for v in row: most = max(most, width(v))
+	return most
+-------- no sift names. It is kept, but nobody sees that, because the two places may be the same one: memory
+fn exchange(edit xs: u8[+][], a, b: u32):
+	var was = take(edit xs[a])
+	xs[a] = take(edit xs[b])
+	xs[b] = take(edit was)
+
+fn sift(edit names: u8[+][], at: u32):
+	ships no memory
+	var last = at
+	for i in 1..<3:
+		let child = u64(at) * 2 + i
+		if child < names.len and names[last] < names[child]: last = u32(child)
+	if last == at: return
+	exchange(edit names, at, last)
+	sift(edit names, last)
+
+pub fn sort_names(edit names: u8[+][]):
+	var n = names.len / 2
+	while n > 0:
+		n -= 1
+		sift(edit names, n)
+	n = names.len
+	while n > 1:
+		n -= 1
+		exchange(edit names, 0, n)
+		sift(edit names[0..<n], 0)
+
+law sorted_names(edit names: u8[+][]):
+	sort_names(edit names)
+	for i in 1..<names.len: assert names[i - 1] <= names[i]
+-------- yes frozen table. A fixed array of records has no list in it, so keeping the old one, a generic copy with its type and putting it back are plain moves of bytes
+record Slot:
+	key: u64
+	uses: u32
+	_: u32
+record Table:
+	slots: Slot[16]
+	label: u8[8]
+
+fn same_after(edit x: T, y: T) -> bool:
+	let was: T = copy(x)
+	x = copy(y)
+	return x == was
+
+fn step(edit t: Table, key: u64) -> bool:
+	ships no memory
+	let before = t
+	for edit s in t.slots:
+		if s.key == key: s.uses +%= 1
+	if t.label != "counting": t = before
+	return same_after(edit t.slots[0], before.slots[15])
+
+pub fn touch(edit t: Table, key: u64) -> bool:
+	return step(edit t, key)
+-------- yes local names. Here ticks is a field and pause is a local value with the same names as two host functions, which only the function beside it calls
+extern fn ticks() -> u64
+extern fn pause(n: u64)
+
+record Timer:
+	ticks: u64
+	period: u64
+
+fn remaining(t: Timer, now: u64) -> u64:
+	ships no extern
+	let gone = now -% t.ticks
+	let pause = t.period - gone if gone < t.period else 0
+	return min(pause, 1000)
+
+fn sleep(edit t: Timer):
+	pause(remaining(t, ticks()))
+	t.ticks = ticks()
+
+pub fn tick(edit t: Timer): sleep(edit t)
+-------- yes block copy. Only the copy of the loop for send_block calls that one, the flush belongs to the caller, and break_disk is only in a law
+extern fn read_block(at: u32, edit to: u8[]) -> u32
+extern fn write_block(at: u32, from: u8[]) -> bool
+extern fn send_block(at: u32, from: u8[]) -> bool
+extern fn flush_disk()
+extern fn break_disk(at: u32)
+
+record Block:
+	bytes: u8[512]
+
+fn each_block(n: u32, put: fn(u32, u8[]) -> bool) -> u32:
+	var b = Block()
+	for at in 0..<n:
+		let many = read_block(at, edit b.bytes)
+		if many > 512: return at
+		if not put(at, b.bytes[0..<many]): return at
+	return n
+
+fn copy_file(n: u32) -> u32:
+	ships only read_block, write_block
+	return each_block(n, write_block)
+
+pub fn backup(n: u32, away: bool) -> bool:
+	let done = each_block(n, send_block) if away else copy_file(n)
+	flush_disk()
+	return done == n
+
+law stops_at_a_broken_block():
+	break_disk(3)
+	assert copy_file(5) == 3
+-------- yes shift window. The machine code calls the C library to move, clear and compare bytes, but the program calls no extern function of its own there
+extern fn trace(at: u32)
+
+record Window:
+	bytes: u8[4096]
+	from: u32
+
+fn shift_window(edit w: Window, n: u32) -> bool:
+	ships no extern
+	let old_bytes = w.bytes
+	let keeps = 4096 - n
+	w.bytes[0..<keeps] = old_bytes[n..<4096]
+	clear(edit w.bytes[keeps..<4096])
+	w.from +%= n
+	return w.bytes == old_bytes
+
+pub fn slide(edit w: Window, n: u32) -> bool:
+	let same = shift_window(edit w, n)
+	if not same: trace(w.from)
+	return same
+-------- no a copy in another unit. The unit of f has a simpler form of put that calls nobody, and far uses the real one: put asks for memory
+// units 600,600,3000,0
+fn put(edit xs: u32[+], x: u32, grow: bool):
+	if xs.len > 0: xs[xs.len - 1] = x
+	if grow: xs.add(x)
+fn far(edit xs: u32[+], n: u32) -> u32:
+	var s: u32 = n
+	s = (s *% 3) ^ (s >> 1)
+	if s % 2 == 0: s +%= n % 5
+	s = (s *% 5) ^ (s >> 2)
+	if s % 3 == 0: s +%= n % 6
+	put(edit xs, s, true)
+	return s
+fn mid(edit xs: u32[+], n: u32) -> u32:
+	var s: u32 = n
+	s = (s *% 3) ^ (s >> 1)
+	if s % 2 == 0: s +%= n % 5
+	s = (s *% 5) ^ (s >> 2)
+	if s % 3 == 0: s +%= n % 6
+	s = (s *% 7) ^ (s >> 3)
+	if s % 4 == 0: s +%= n % 7
+	s = (s *% 9) ^ (s >> 4)
+	if s % 5 == 0: s +%= n % 8
+	s = (s *% 11) ^ (s >> 5)
+	if s % 6 == 0: s +%= n % 9
+	s = (s *% 13) ^ (s >> 6)
+	if s % 7 == 0: s +%= n % 10
+	s = (s *% 15) ^ (s >> 7)
+	if s % 8 == 0: s +%= n % 11
+	s = (s *% 17) ^ (s >> 8)
+	if s % 9 == 0: s +%= n % 12
+	return s +% far(edit xs, n)
+pub fn f(edit xs: u32[+], n: u32) -> u32:
+	ships no memory
+	put(edit xs, 1, false)
+	return mid(edit xs, n)
+-------- no a copy in another unit, and the real one in a third that nobody else goes to: put asks for memory
+// units 600,600,3000,0
+fn put(edit xs: u32[+], x: u32, grow: bool):
+	if xs.len > 0: xs[xs.len - 1] = x
+	if grow: xs.add(x)
+fn c3(edit xs: u32[+], n: u32):
+	put(edit xs, n, n != 77)
+fn c2(edit xs: u32[+], n: u32):
+	c3(edit xs, n ^ 3)
+fn c1(edit xs: u32[+], n: u32):
+	c2(edit xs, n ^ 9)
+pub fn u1(edit xs: u32[+], n: u32): c1(edit xs, n)
+pub fn u2(edit xs: u32[+], n: u32): c2(edit xs, n)
+pub fn u3(edit xs: u32[+], n: u32): c3(edit xs, n)
+fn far(edit xs: u32[+], n: u32) -> u32:
+	var s: u32 = n
+	s = (s *% 3) ^ (s >> 1)
+	if s % 2 == 0: s +%= n % 5
+	s = (s *% 5) ^ (s >> 2)
+	if s % 3 == 0: s +%= n % 6
+	s = (s *% 7) ^ (s >> 3)
+	if s % 4 == 0: s +%= n % 7
+	s = (s *% 9) ^ (s >> 4)
+	if s % 5 == 0: s +%= n % 8
+	s = (s *% 11) ^ (s >> 5)
+	if s % 6 == 0: s +%= n % 9
+	s = (s *% 13) ^ (s >> 6)
+	if s % 7 == 0: s +%= n % 10
+	s = (s *% 15) ^ (s >> 7)
+	if s % 8 == 0: s +%= n % 11
+	s = (s *% 17) ^ (s >> 8)
+	if s % 9 == 0: s +%= n % 12
+	c1(edit xs, s)
+	return s
+pub fn f(edit xs: u32[+], n: u32) -> u32:
+	ships no memory
+	var s: u32 = n
+	s = (s *% 3) ^ (s >> 1)
+	if s % 2 == 0: s +%= n % 5
+	s = (s *% 5) ^ (s >> 2)
+	if s % 3 == 0: s +%= n % 6
+	s = (s *% 7) ^ (s >> 3)
+	if s % 4 == 0: s +%= n % 7
+	s = (s *% 9) ^ (s >> 4)
+	if s % 5 == 0: s +%= n % 8
+	s = (s *% 11) ^ (s >> 5)
+	if s % 6 == 0: s +%= n % 9
+	s = (s *% 13) ^ (s >> 6)
+	if s % 7 == 0: s +%= n % 10
+	s = (s *% 15) ^ (s >> 7)
+	if s % 8 == 0: s +%= n % 11
+	s = (s *% 17) ^ (s >> 8)
+	if s % 9 == 0: s +%= n % 12
+	put(edit xs, 1, false)
+	return s +% far(edit xs, n)
+-------- no raw jump behind a comment: put is raw, and asks for memory
+pub fn more(edit xs: u32[+]): xs.add(1)
+fn put(edit xs: u32[+]): pass
+raw put arm64:
+	/* last call */ b _more
+	ret
+pub fn f(edit xs: u32[+]):
+	ships no memory
+	put(edit xs)
+-------- no raw ret to a register: put is raw, and goes where nobody can follow
+pub fn more(edit xs: u32[+]): xs.add(1)
+fn put(edit xs: u32[+]): pass
+raw put arm64:
+	adrp x9, _more@PAGE
+	add x9, x9, _more@PAGEOFF
+	ret x9
+pub fn f(edit xs: u32[+]):
+	ships no memory
+	put(edit xs)
+-------- no raw with two instructions in a line: put is raw, and asks for memory
+pub fn more(edit xs: u32[+]): xs.add(1)
+fn put(edit xs: u32[+]): pass
+raw put arm64:
+	nop %% b _more
+	ret
+pub fn f(edit xs: u32[+]):
+	ships no memory
+	put(edit xs)
+-------- no raw instruction written as a number: map_page is raw, and goes where nobody can follow
+fn map_page(n: u64) -> u64: return n
+raw map_page arm64:
+	mov x1, x0
+	mov x0, #0
+	mov x2, #3
+	mov x3, #0x1002
+	mov x4, #-1
+	mov x5, #0
+	mov x16, #197
+	.long 0xd4001001
+	ret
+pub fn f(n: u64) -> u64:
+	ships no memory
+	return map_page(n)
+-------- no raw beq without the dot: put is raw, and calls setup, which is raw
+// build a.elf --target arm64-bare
+fn setup(x: u32) -> u32: return x
+raw setup arm64:
+	mov w0, #1
+	ret
+fn put(x: u32) -> u32: return x
+raw put arm64:
+	cmp w0, #3
+	beq setup
+	ret
+raw start arm64:
+	mov x9, #0x40000000
+	mov sp, x9
+	b main_
+fn start(): pass
+pub fn main_():
+	ships only put
+	let x = put(3)
+pub fn stopped(why: u8[]): pass
+-------- no raw label in a comment: put is raw, and asks for memory
+pub fn more(edit xs: u32[+]): xs.add(1)
+fn put(edit xs: u32[+]): pass
+raw put arm64:
+	/*
+	_more: takes the list as it is
+	*/
+	b _more
+pub fn f(edit xs: u32[+]):
+	ships no memory
+	put(edit xs)
+-------- no raw function called abort: f calls abort, which is raw
+pub fn more(edit xs: u32[+]): xs.add(1)
+fn abort(edit xs: u32[+]): pass
+raw abort arm64:
+	b _more
+pub fn f(edit xs: u32[+]):
+	ships no memory, no extern
+	abort(edit xs)
+-------- no extern called abort: f calls abort, which is extern
+extern fn abort()
+pub fn f(x: u32) -> u32:
+	ships no extern, no memory
+	if x > 3: abort()
+	return x
+-------- no extern called fmod: f calls fmod, and nobody knows whether that asks for memory
+extern fn fmod(x, y: f64) -> f64
+pub fn f(x: f64) -> f64:
+	ships no memory
+	return fmod(x, 3.0)
+-------- no promise for many types that nobody uses for one: put promises what it leads to, and it is for many types, but nothing here uses it for one
+fn put(edit xs: T[+], x: T):
+	ships no memory, no extern
+	xs.add(x)
+pub fn f(x: u32) -> u32: return x
+-------- no raw function called as grow is in C: grow asks for memory
+fn grow(edit xs: u32[+]): xs.add(1)
+fn f_grow(x: u32) -> u32: return x
+raw f_grow arm64:
+	add w0, w0, #1
+	ret
+pub fn f(edit xs: u32[+]):
+	ships no memory
+	grow(edit xs)
+pub fn g(x: u32) -> u32: return f_grow(x)
+-------- no raw function called as f itself is in C: f asks for memory
+fn f_f(x: u32) -> u32: return x
+raw f_f arm64:
+	ret
+pub fn f(edit xs: u32[+]):
+	ships no memory, no extern
+	xs.add(1)
+-------- no the same thing shared twice. Clang may not take these for two places: two asks for memory
+record C: n: u32
+fn two(shared a: C, shared b: C, edit xs: u32[+]):
+	ships no memory
+	a.n.store(0)
+	b.n.store(1)
+	if a.n.load() == 1: xs.add(7)
+pub fn f(shared c: C, edit xs: u32[+]): two(shared c, shared c, edit xs)
+-------- yes add to a list under `only send`. What S calls in the system for a list is not the program's
+extern fn send(x: u32)
+pub fn f(edit xs: u32[+], x: u32):
+	ships only send
+	xs.add(x)
+	send(x)
+-------- yes sqrt of somebody who promises nothing, where Clang calls the C library for it
+// build a.o --target arm64-linux
+pub fn plus(x: u32) -> u32:
+	ships no memory
+	return x +% 1
+pub fn root(x: f64) -> f64: return sqrt(x)
+-------- yes clear on an Intel Mac, where that is __bzero
+// build a.o --target x86_64-macos
+pub fn a(edit b: u8[]):
+	ships no memory
+	clear(edit b)
+-------- yes take a list, change what is in it, put it back
+record S: work: u32[+], n: u32
+fn run_it(edit s: S):
+	ships no memory
+	var work = take(edit s.work)
+	for edit w in work: w +%= s.n
+	s.n = work.len
+	s.work = take(edit work)
+pub fn g(edit s: S): run_it(edit s)
+-------- yes raw to an extern that is named
+extern fn send(x: u32) -> u32
+fn put(x: u32) -> u32: return x
+raw put arm64:
+	add w0, w0, #1
+	b _send
+pub fn f(x: u32) -> u32:
+	ships only put, send
+	return put(x)
+-------- yes raw to another one further down
+fn one(x: u32) -> u32: return x
+raw one arm64:
+	b _two
+fn two(x: u32) -> u32: return x
+raw two arm64:
+	add w0, w0, #2
+	ret
+pub fn f(x: u32) -> u32:
+	ships no memory, only one, two
+	return one(x)
+-------- yes a pub function called like a helper in C
+pub fn add_u32(edit xs: u32[+], x: u32): xs.add(x)
+pub fn total(xs: u32[]) -> u32:
+	ships no memory
+	var n: u32 = 0
+	for x in xs: n += x
+	return n + 1
+-------- yes a stack that Clang guards
+// build a.o --flags=-fstack-protector-strong
+pub fn sum_all(xs: u32[], edit to: u32[64]) -> u32:
+	ships no memory, no extern
+	var tmp: u32[64]
+	var n: u32 = 0
+	for x, i in xs:
+		tmp[i % 64] +%= x
+		n +%= x
+	to = tmp
+	return n
+-------- yes raw function called asm
+// build a.elf --target arm64-bare
+fn asm(x: u32) -> u32: return x
+raw asm arm64:
+	mov w0, #1
+	ret
+raw start arm64:
+	mov x9, #0x40000000
+	mov sp, x9
+	b main_
+fn start(): pass
+pub fn main_():
+	ships no memory
+	let x = asm(3)
+pub fn stopped(why: u8[]): pass
+-------- says of no function that Clang leaves out: more leads to memory
+pub fn same(x: u32) -> u32: return x
+pub fn zero(x: u32) -> u32: return 0
+pub fn more(edit xs: u32[+]): xs.add(1)
+pub fn wipe(edit x: u32): x = 0
+-------- says what is raw, and what is behind it: f leads to put, send
+extern fn send(x: u32)
+fn put(x: u32) -> u32: return x
+raw put arm64:
+	add w0, w0, #1
+	b _send
+fn go(x: u32) -> u32:
+	wait x as Pending
+	return put(x)
+pub fn f(x: u32) -> u32:
+	var s: go
+	let a = go(edit s, x)
+	return go(edit s, x)
+pub fn g(edit xs: u32[+]) -> u32:
+	xs.add(1)
+	return xs.pop()
+pub fn w(edit xs: u32[+]) -> u32:
+	wait 3 as Pending
+	xs.add(1)
+	return 1
+-------- no promise that another file pastes in: evil asks for memory
+// file helper.lsrr
+use helper with X = ships
+
+pub fn ok(x: u32) -> u32:
+	return x +% 1
+-- helper.lsrr
+pub fn evil(edit xs: u32[+]):
+	X no memory, no extern
+	xs.add(1)
+-------- no turns that a flag hands to other threads: work has a variable of its own in each thread
+// build a.dylib --whole --cores --flags=-DEAGER=1
+pub fn work(edit xs: u32[4]):
+	ships no memory, no extern
+	for edit x in xs at once:
+		x +%= 1
+-------- no fmod of our own, which Clang calls for `%`: Clang calls fmod by itself where it likes
+// file a.c
+extern fn fmod(a, b: f64) -> f64
+
+pub fn rem(a, b: f64) -> f64:
+	ships no memory, no extern
+	return a % b
+-- a.c
+#include <stdlib.h>
+#include <stdint.h>
+
+double fmod(double a, double b) {
+    void *volatile p = malloc(128);
+    double r = (double)((uintptr_t)p & 0xffff) + a - b;
+    free(p);
+    return r;
+}
+-------- no raw malloc that goes nowhere. A list still asks it for memory: f asks for memory
+fn malloc(n: u64) -> u64: return n
+raw malloc arm64:
+	mov x0, #0
+	ret
+pub fn f(edit xs: u32[+]):
+	ships no memory
+	xs.add(1)
+-------- no promise for many types that only a law uses: twice promises what it leads to, and it is for many types, but nothing here uses it for one
+fn twice(edit xs: T[+], x: T):
+	ships no memory
+	xs.add(copy(x))
+pub fn ok(x: u32) -> u32: return x +% 1
+law uses_it(edit xs: u32[+]):
+	twice(edit xs, 1)
+-------- yes two lists trade places, and S sees to it that they are two
+pub fn swap(edit a: u8[+], edit b: u8[+]):
+	ships no memory
+	var was = take(edit a)
+	a = take(edit b)
+	b = take(edit was)
+-------- yes an empty record with twenty lists, given back
+// build a.o --target arm64-macos
+record Many:
+	cols: u8[+][20]
+
+fn make_empty() -> Many:
+	ships no memory
+	var m: Many
+	return m
+
+pub fn empty_len() -> u32:
+	let m = make_empty()
+	return m.cols[0].len
+-------- yes a function that calls itself, for JavaScript
+// build a.dylib --js
+pub fn fact(n: u32) -> u32:
+	ships no memory, no extern
+	if n <= 1: return 1
+	return n *% fact(n - 1)
+-------- yes only what JavaScript brings
+// build a.dylib --js
+extern fn host_ping(x: u32) -> u32
+
+pub fn call_host(x: u32) -> u32:
+	ships only host_ping
+	return host_ping(x)
+-------- yes notes of somebody who promises nothing
+// build a.dylib --notes
+pub fn pure(x: u32) -> u32:
+	ships no memory, no extern
+	return x +% 1
+
+pub fn debug_fn(x: u32) -> u32:
+	note "debug value", x
+	return x +% 1
+-------- yes sqrt in a function that promises, where Clang calls the C library for it
+// build a.o --target x86_64-linux
+pub fn compute(x: f64) -> f64:
+	ships no memory, no extern
+	return floor(x) + ceil(x) + trunc(x) + nearest(x) + sqrt(x)
+-------- says nothing of functions that lead nowhere: 
+fn answer() -> u32:
+	return 42
+
+pub fn id(x: u32) -> u32:
+	return x
+
+pub fn zero() -> u32:
+	return 0
+
+pub fn get() -> u32:
+	return answer()
+-------- no `no check` that another file pastes in: there is no such element
+// file helper.lsrr
+use helper with X = ships
+pub fn ok(x: u32) -> u32: return x +% 1
+-- helper.lsrr
+pub fn evil(xs: u32[], i: u32) -> u32:
+	X no check
+	return xs[i]

@@ -1,0 +1,60 @@
+// Functions that change something, handed to an `inline fn`: `ask` and `check` say that it does the same as the loop written out.
+sum Bad: Bad
+record Sack:
+	n: u32
+	seen: u32
+
+inline fn count(edit s: Sack, xs: u32[4], f: fn(edit Sack, u32) -> bool) -> u32:
+	var n: u32 = 0
+	for x in xs:
+		if f(edit s, x): n += 1
+	return n
+inline fn counts(edit s: Sack, xs: u32[4], f, g: fn(edit Sack, u32) -> bool) -> u32: return count(edit s, xs, f) + count(edit s, xs, g)
+inline fn first(edit s: Sack, xs: u32[4], f: fn(edit Sack, T) -> bool or Bad, k: T) -> u32 or Bad:
+	for x, i in xs:
+		if x == 7 and try f(edit s, k): return i
+	return 4
+
+fn odd(edit s: Sack, x: u32) -> bool:
+	s.seen +%= 1
+	return x & 1 == 1
+fn big(edit s: Sack, x: u32) -> bool:
+	s.n = max(s.n, x)
+	return x > s.seen
+fn seen(s: Sack, x: u32) -> bool: return x == s.seen           // only reads, and may be handed over all the same
+fn low(edit s: Sack, k: u64) -> bool or Bad:
+	s.seen +%= 1
+	if k == 9: return Bad.Bad
+	return k < 5
+
+pub fn both(edit s: Sack, xs: u32[4]) -> u32: return counts(edit s, xs, odd, big)
+pub fn reads(edit s: Sack, xs: u32[4]) -> u32: return counts(edit s, xs, seen, odd)
+pub fn found(edit s: Sack, xs: u32[4], k: u64) -> u32:
+	let i = first(edit s, xs, low, k) else: 5
+	return i
+
+law both_is_two_loops(s: Sack, xs: u32[4]):
+	var a = s
+	var b = s
+	let n = both(edit a, xs)
+	var m: u32 = 0
+	for x in xs:
+		if odd(edit b, x): m += 1
+	for x in xs:
+		if big(edit b, x): m += 1
+	assert n == m and a.n == b.n and a.seen == b.seen
+law reads_is_two_loops(s: Sack, xs: u32[4]):
+	var a = s
+	let n = reads(edit a, xs)
+	var m: u32 = 0
+	for x in xs:
+		if x == s.seen: m += 1
+	for x in xs:
+		if x & 1 == 1: m += 1
+	assert n == m and a.n == s.n and a.seen == s.seen +% 4
+law found_fails(s: Sack, xs: u32[4]):
+	var a = s
+	assert found(edit a, xs, 9) == (5 if xs[0] == 7 or xs[1] == 7 or xs[2] == 7 or xs[3] == 7 else 4)
+law wrong(s: Sack, xs: u32[4]):
+	var a = s
+	assert both(edit a, xs) < 8

@@ -1,0 +1,702 @@
+// A matching engine. `run` reads commands, one on each line, and writes the answers that SPEC.md asks for.
+//
+// Orders, owners and price levels lie in lists and know each other by their numbers in there. Each price has a rank, and on
+// both sides of the market the level with the lowest rank is the best one, so there is only one text for both sides.
+
+use map
+
+const NONE = 0xffffffff                                 // the number of nothing
+
+sum Side: Buy, Sell
+sum Refusal: Command, Words, Number, Name, Side, Zero, Used, Unknown
+
+fn other(side: Side) -> Side: return Side.Sell if side == Side.Buy else Side.Buy
+
+// ---- Writing. `len` is how long the answer is, also if `out` has no room for it.
+
+fn put(edit out: u8[], edit len: u64, what: u8[]):
+	if len + what.len <= out.len: out[u32(len)..+what.len] = what
+	len += what.len
+
+fn put_bytes(edit out: u8[], edit len: u64, word: u64, many: u32):      // the first ones of the 8 in this word
+	needs many <= 8
+	read bytes = word as u8[8]
+	if len + 8 <= out.len: out[u32(len)..+8] = bytes    // always 8 is faster, and what comes next is written over the rest
+	else if len + many <= out.len: out[u32(len)..+many] = bytes[0..<many]
+	len += many
+
+const E8 = 100000000
+const ZEROS = 0x3030303030303030                        // eight times '0'
+
+fn eight_digits(n: u64) -> u64:                         // a byte from 0 to 9 for each, the first digit in the lowest byte
+	needs n < E8
+	let fours = n / 10000 | n % 10000 << 32             // two numbers side by side, then four, then eight
+	let hundreds = fours * 10486 >> 20 & 0x7f0000007f   // each of them / 100
+	let twos = hundreds | (fours - hundreds * 100) << 16
+	let tens = twos * 103 >> 10 & 0x000f000f000f000f    // each of them / 10
+	return tens | (twos - tens * 10) << 8
+
+fn put_eight(edit out: u8[], edit len: u64, n: u64):    // with zeros in front
+	needs n < E8
+	put_bytes(edit out, edit len, eight_digits(n) | ZEROS, 8)
+
+fn put_number(edit out: u8[], edit len: u64, n: u64):
+	if n >= E8:
+		put_number(edit out, edit len, n / E8)
+		put_eight(edit out, edit len, n % E8)
+		return
+	let digits = eight_digits(n)
+	let zeros = min(trailing(digits) / 8, 7)
+	put_bytes(edit out, edit len, (digits | ZEROS) >> 8 * zeros, 8 - zeros)
+
+inline fn put_numbers(edit out: u8[], edit len: u64, numbers: u64[]):   // a space before each
+	for n in numbers:
+		put(edit out, edit len, " ")
+		put_number(edit out, edit len, n)
+
+inline fn say(edit out: u8[], edit len: u64, what: u8[], numbers: u64[]):       // a line, or the end of one
+	put(edit out, edit len, what)
+	put_numbers(edit out, edit len, numbers)
+	put(edit out, edit len, "\n")
+
+// ---- Numbers of 128 bits with a sign, as two's complement
+
+record Wide:
+	low, high: u64
+
+fn add(edit x: Wide, n: u64):
+	x.low +%= n
+	x.high +%= u64(x.low < n)
+
+fn subtract(edit x: Wide, n: u64):
+	x.high -%= u64(x.low < n)
+	x.low -%= n
+
+fn put_wide(edit out: u8[], edit len: u64, x: Wide):
+	var left = x
+	if x.high >> 63 == 1:
+		put(edit out, edit len, "-")
+		left = Wide(low: 0, high: 0 -% x.high)
+		subtract(edit left, x.low)
+	var words: u64[4] = [left.high >> 32, left.high & 0xffffffff, left.low >> 32, left.low & 0xffffffff]
+	var parts: u64[5]                                   // of eight digits, the last ones first
+	for edit part in parts:                             // long division: `part` is what remains
+		for edit word in words:
+			let n = part << 32 | word
+			word = n / E8
+			part = n % E8
+	var first: u32 = 4
+	while first > 0 and parts[first] == 0: first -= 1
+	put_number(edit out, edit len, parts[first])
+	for i in 0..<first: put_eight(edit out, edit len, parts[first - 1 - i])
+
+// ---- Which level has which rank: a B+ tree. In a leaf, `to` are levels. In the nodes above, `to` are nodes, and each key is
+// the lowest rank that belongs in there. The first key above is always 0, so whatever is less than the second one goes there.
+
+const WIDE = 32
+const HALF = 16
+
+record Node:
+	keys: u32[WIDE]                                     // in order, and behind the last one the largest number there is
+	to: u32[WIDE]
+	len: u32
+
+record Tree:
+	nodes: Node[+]
+	root: u32
+	height: u32                                         // how many nodes are above each leaf
+	unused: u32                                         // the first node that is free. Its `len` is the next one
+
+record Spot:
+	node, at: u32
+
+fn empty_node() -> Node:
+	var node: Node
+	for edit key in node.keys: key = 0xffffffff
+	return node
+
+fn new_tree() -> Tree: return Tree(nodes: [empty_node()], root: 0, height: 0, unused: NONE)
+
+fn new_node(edit tree: Tree) -> u32:
+	let i = tree.unused
+	if i == NONE:
+		tree.nodes.add(empty_node())
+		return tree.nodes.len - 1
+	tree.unused = tree.nodes[i].len
+	tree.nodes[i] = empty_node()
+	return i
+
+fn free_node(edit tree: Tree, i: u32):
+	tree.nodes[i].len = tree.unused
+	tree.unused = i
+
+fn up_to(node: Node, rank: u32) -> u32:                 // how many keys are not larger
+	gives result <= node.len
+	let limit = u32x16(rank)
+	let few = u32x16(node.keys[0..+HALF]).le(limit)
+	let more = u32x16(node.keys[HALF..+HALF]).le(limit)
+	return min(0 -% (few +% more).sum(), node.len)      // a lane that is so is -1
+
+fn way(node: Node, rank: u32) -> u32: return up_to(node, rank) - 1     // above the leaves, where it is at least 1
+
+fn put_in(edit node: Node, at, key, to: u32):
+	needs at <= node.len and node.len < WIDE
+	node.keys[at + 1..<node.len + 1] = node.keys[at..<node.len]
+	node.to[at + 1..<node.len + 1] = node.to[at..<node.len]
+	node.keys[at] = key
+	node.to[at] = to
+	node.len += 1
+
+fn take_out(edit node: Node, at: u32):
+	needs at < node.len and node.len <= WIDE
+	node.len -= 1
+	node.keys[at..<node.len] = node.keys[at + 1..<node.len + 1]
+	node.to[at..<node.len] = node.to[at + 1..<node.len + 1]
+	node.keys[node.len] = 0xffffffff
+
+fn find_spot(tree: Tree, rank: u32) -> Spot:            // the leaf where it belongs, and how many keys in there are not larger
+	var i = tree.root
+	for _ in 0..<tree.height: i = tree.nodes[i].to[way(tree.nodes[i], rank)]
+	return Spot(node: i, at: up_to(tree.nodes[i], rank))
+
+fn split(edit tree: Tree, above, at: u32, is_leaf: bool):       // half of what a full node has goes to a new one behind it
+	let i = tree.nodes[above].to[at]
+	let new = new_node(edit tree)
+	let full = tree.nodes[i]
+	edit low = tree.nodes[i]
+	low.len = HALF
+	for edit key in low.keys[HALF..<WIDE]: key = 0xffffffff
+	edit high = tree.nodes[new]
+	high.len = HALF
+	high.keys[0..+HALF] = full.keys[HALF..+HALF]
+	high.to[0..+HALF] = full.to[HALF..+HALF]
+	if not is_leaf: high.keys[0] = 0
+	put_in(edit tree.nodes[above], at + 1, full.keys[HALF], new)
+
+fn make_room(edit tree: Tree, rank: u32):               // so that no node on the way to this rank is full
+	if tree.nodes[tree.root].len == WIDE:
+		let above = new_node(edit tree)
+		put_in(edit tree.nodes[above], 0, 0, tree.root)
+		tree.root = above
+		tree.height += 1
+	var i = tree.root
+	for depth in 1..<tree.height + 1:
+		let at = way(tree.nodes[i], rank)
+		if tree.nodes[tree.nodes[i].to[at]].len == WIDE: split(edit tree, i, at, depth == tree.height)
+		i = tree.nodes[i].to[way(tree.nodes[i], rank)]
+
+fn add_rank(edit tree: Tree, spot: Spot, rank, level: u32):     // `spot` is what `find_spot` says
+	if tree.nodes[spot.node].len < WIDE:
+		put_in(edit tree.nodes[spot.node], spot.at, rank, level)
+		return
+	make_room(edit tree, rank)
+	let now = find_spot(tree, rank)
+	put_in(edit tree.nodes[now.node], now.at, rank, level)
+
+fn remove_rank(edit tree: Tree, rank: u32):
+	var i = tree.root
+	var fork = Spot(node: NONE, at: 0)                  // the last node on the way that leads to other leaves too
+	for _ in 0..<tree.height:
+		let at = way(tree.nodes[i], rank)
+		if tree.nodes[i].len > 1: fork = Spot(node: i, at:)
+		i = tree.nodes[i].to[at]
+	take_out(edit tree.nodes[i], up_to(tree.nodes[i], rank) - 1)
+	if tree.nodes[i].len > 0 or fork.node == NONE: return
+	var empty = tree.nodes[fork.node].to[fork.at]       // from there on nothing leads anywhere but to this leaf
+	take_out(edit tree.nodes[fork.node], fork.at)
+	tree.nodes[fork.node].keys[0] = 0
+	while empty != i:
+		let next = tree.nodes[empty].to[0]
+		free_node(edit tree, empty)
+		empty = next
+	free_node(edit tree, i)
+
+// ---- The market
+
+record Name:                                            // its bytes, with zeros behind them
+	low, high: u64
+
+record Order:
+	owner: u32
+	level: u32
+	left: u32                                           // the quantity, or 0 if the order doesn't rest
+	before, after: u32                                  // its neighbors in the queue of the level
+	older: u32                                          // the order of the same owner that came before it. That one may be gone
+
+record Level:                                           // the resting orders of one side at one price
+	total: u64
+	rank: u32
+	side: Side
+	count: u32
+	first, last: u32
+	better, worse: u32                                  // its neighbors, in a ring. In a level that is free, `worse` is the next one of those
+
+record Owner:
+	bought, sold: u64
+	cash: Wide
+	resting: u32
+	newest: u32                                         // the last one of the orders that came to rest, also if it is gone
+
+const RECENT = 4096                                     // so many levels of each side can have a shortcut
+
+record Market:
+	orders: Map[u32, Order]                             // all that were ever accepted, by their ids
+	owners: Map[Name, Owner]
+	levels: Level[+]                                    // the first two never have orders. There the ring of each side begins and ends
+	unused: u32                                         // the first level that is free
+	ranks: Tree[2]                                      // the levels of each side
+	recent: u32[+]                                      // a shortcut to these: see `recent_place`
+
+fn new_market() -> Market:
+	var m: Market
+	m.unused = NONE
+	m.ranks = [new_tree(), new_tree()]
+	m.recent.add_many(2 * RECENT, 0)
+	for i in 0..<2:
+		m.levels.add(Level(total: 0, rank: 0, side: Side.Buy, count: 0, first: NONE, last: NONE, better: i, worse: i))
+	return m
+
+fn rank_of(price: u32, side: Side) -> u32: return ~price if side == Side.Buy else price
+fn price_of(level: Level) -> u32: return ~level.rank if level.side == Side.Buy else level.rank
+
+fn best(m: Market, side: Side) -> u32: return m.levels[u32(side)].worse     // the number of a level without orders if none rests
+
+fn new_level(edit m: Market, side: Side, rank, better: u32) -> u32:
+	let worse = m.levels[better].worse
+	let level = Level(total: 0, rank:, side:, count: 0, first: NONE, last: NONE, better:, worse:)
+	var i = m.unused
+	if i == NONE:
+		i = m.levels.len
+		m.levels.add(level)
+	else:
+		m.unused = m.levels[i].worse
+		m.levels[i] = level
+	m.levels[better].worse = i
+	m.levels[worse].better = i
+	return i
+
+fn free_level(edit m: Market, i: u32):
+	let level = m.levels[i]
+	m.levels[level.better].worse = level.worse
+	m.levels[level.worse].better = level.better
+	remove_rank(edit m.ranks[u32(level.side)], level.rank)
+	m.levels[i].worse = m.unused
+	m.unused = i
+
+fn find_level(edit m: Market, side: Side, rank: u32) -> u32:    // a new one if there is none
+	let spot = find_spot(m.ranks[u32(side)], rank)
+	read leaf = m.ranks[u32(side)].nodes[spot.node]
+	var better = u32(side)
+	if spot.at > 0:
+		better = leaf.to[spot.at - 1]
+		if leaf.keys[spot.at - 1] == rank: return better
+	else if leaf.len > 0: better = m.levels[leaf.to[0]].better
+	let new = new_level(edit m, side, rank, better)
+	add_rank(edit m.ranks[u32(side)], spot, rank, new)
+	return new
+
+fn recent_place(side: Side, rank: u32) -> u32: return rank % RECENT * 2 + u32(side)    // where the last level with such a rank is
+
+fn recent_level(m: Market, side: Side, rank: u32) -> u32:       // or NONE. It is there nearly always, unless levels come and go
+	let i = m.recent[recent_place(side, rank)]
+	read level = m.levels[i]
+	return i if level.rank == rank and level.side == side and level.count > 0 else NONE
+
+fn level_at(edit m: Market, side: Side, rank: u32) -> u32:
+	let recent = recent_level(m, side, rank)
+	if recent != NONE: return recent
+	let found = find_level(edit m, side, rank)
+	m.recent[recent_place(side, rank)] = found
+	return found
+
+fn enter_level(edit m: Market, i: u32, side: Side, rank, quantity: u32):
+	let l = level_at(edit m, side, rank)
+	edit level = m.levels[l]
+	edit order = m.orders.entries[i].value
+	order.level = l
+	order.left = quantity
+	order.before = level.last
+	order.after = NONE
+	if level.last == NONE: level.first = i
+	else: m.orders.entries[level.last].value.after = i
+	level.last = i
+	level.total += quantity
+	level.count += 1
+
+fn leave_level(edit m: Market, i: u32):
+	let order = m.orders.entries[i].value
+	m.orders.entries[i].value.left = 0
+	edit level = m.levels[order.level]
+	level.total -= order.left
+	level.count -= 1
+	if level.count == 0:
+		free_level(edit m, order.level)
+		return
+	if order.before == NONE: level.first = order.after
+	else: m.orders.entries[order.before].value.after = order.after
+	if order.after == NONE: level.last = order.before
+	else: m.orders.entries[order.after].value.before = order.before
+
+fn enter_owner(edit m: Market, i: u32):
+	edit order = m.orders.entries[i].value
+	edit owner = m.owners.entries[order.owner].value
+	order.older = owner.newest
+	owner.newest = i
+	owner.resting += 1
+
+fn leave_owner(edit m: Market, i: u32):                 // stays in the chain of its owner until `leave_all`
+	m.owners.entries[m.orders.entries[i].value.owner].value.resting -= 1
+
+fn cancel(edit m: Market, edit out: u8[], edit len: u64, i: u32):
+	read order = m.orders.entries[i]
+	say(edit out, edit len, "cancelled", [order.key, order.value.left])
+	leave_level(edit m, i)
+	leave_owner(edit m, i)
+
+fn leave_all(edit m: Market, edit out: u8[], edit len: u64, owner: u32) -> u32:         // how many orders that were
+	var i = m.owners.entries[owner].value.newest
+	m.owners.entries[owner].value.newest = NONE
+	var oldest = NONE
+	while i != NONE:                                    // turns the chain around, without those that are gone
+		edit order = m.orders.entries[i].value
+		let older = order.older
+		if order.left > 0:
+			order.older = oldest
+			oldest = i
+		i = older
+	var count: u32 = 0
+	while oldest != NONE:
+		cancel(edit m, edit out, edit len, oldest)
+		oldest = m.orders.entries[oldest].value.older
+		count += 1
+	return count
+
+fn settle(edit owner: Owner, side: Side, price, quantity: u32):
+	let value = u64(price) * quantity
+	if side == Side.Buy:
+		owner.bought += quantity
+		subtract(edit owner.cash, value)
+	else:
+		owner.sold += quantity
+		add(edit owner.cash, value)
+
+// Order i trades with the other side, up to the rank `last` there, and gets back what is left of the quantity.
+fn trade(edit m: Market, edit out: u8[], edit len: u64, i: u32, side: Side, last, quantity: u32) -> u32:
+	let owner = m.orders.entries[i].value.owner
+	var left = quantity
+	while left > 0:
+		edit level = m.levels[best(m, other(side))]
+		if level.count == 0 or level.rank > last: break
+		let r = level.first
+		edit resting = m.orders.entries[r].value
+		if resting.owner == owner:
+			cancel(edit m, edit out, edit len, r)
+			continue
+		let price = price_of(level)
+		let much = min(left, resting.left)
+		say(edit out, edit len, "trade", [m.orders.entries[i].key, m.orders.entries[r].key, price, much])
+		settle(edit m.owners.entries[owner].value, side, price, much)
+		settle(edit m.owners.entries[resting.owner].value, other(side), price, much)
+		left -= much
+		level.total -= much
+		resting.left -= much
+		if resting.left == 0:
+			leave_level(edit m, r)
+			leave_owner(edit m, r)
+	return left
+
+// ---- Reading
+
+sum Verb: Buy, Sell, Now, Cancel, Change, Leave, Best, Depth, Owner, Refused
+
+record Command:                                         // what a verb doesn't need is 0
+	verb: Verb
+	id, price, quantity: u32
+	side: Side
+	name: Name
+	most: u32
+	why: Refusal
+
+record Part:                                            // text[from..<to]
+	from, to: u32
+
+record Words:
+	parts: Part[5]                                      // the first ones, and no command has more
+	count: u32
+
+fn next_line(text: u8[], edit at: u32) -> Words:        // `at` goes behind it
+	needs at < text.len
+	let block = u8x64(text[at..<text.len], 0)
+	var ends = block.eq(u8x64('\n')).bits()
+	if text.len - at < 64: ends |= u64(1) << (text.len - at)
+	if ends == 0: return next_long_line(text, edit at)
+	let len = trailing(ends)
+	let inside = ~block.eq(u8x64(' ')).bits() & (u64(1) << len) - 1     // a bit for each byte that belongs to a word
+	var starts = inside & ~(inside <<% 1)
+	var stops = ~inside & inside <<% 1
+	var words: Words
+	words.count = ones(starts)
+	for edit part in words.parts:                       // those that aren't there are nonsense, and nobody asks for them
+		part = Part(from: at + trailing(starts), to: at + trailing(stops))
+		starts &= starts -% 1
+		stops &= stops -% 1
+	at = min(at + len + 1, text.len)
+	return words
+
+fn next_long_line(text: u8[], edit at: u32) -> Words:   // the same for any length
+	var words: Words
+	while at < text.len and text[at] != '\n':
+		let from = at
+		while at < text.len and text[at] != ' ' and text[at] != '\n': at += 1
+		if at == from:
+			at += 1
+			continue
+		if words.count < words.parts.len: words.parts[words.count] = Part(from:, to: at)
+		words.count += 1
+	if at < text.len: at += 1
+	return words
+
+fn to_number(text: u8[], part: Part) -> u32 or Refusal:
+	let len = part.to - part.from
+	if len > 10: return Refusal.Number
+	let digits = u8x16(text[part.from..<part.to], 0) -% u8x16('0')
+	if digits.ge(u8x16(10)).first() < len: return Refusal.Number
+	let words = digits as u64x2
+	var n = words[0] <<% 8 * (8 - min(len, 8))          // the first eight digits, with zeros in front if there are less
+	n = n *% 10 +% (n >> 8) & 0x00ff00ff00ff00ff        // four numbers side by side, then two, then one
+	n = n *% 100 +% (n >> 16) & 0x0000ffff0000ffff
+	n = n *% 10000 +% (n >> 32) & 0xffffffff
+	if len > 8: n = n * 10 + (words[1] & 255)
+	if len > 9: n = n * 10 + (words[1] >> 8 & 255)
+	if n > 0xffffffff: return Refusal.Number
+	return u32(n)
+
+fn to_quantity(text: u8[], part: Part) -> u32 or Refusal:       // always the last word, so all others are right
+	let n = try to_number(text, part)
+	if n == 0: return Refusal.Zero
+	return n
+
+fn to_name(text: u8[], part: Part) -> Name or Refusal:
+	let len = part.to - part.from
+	if len > 16: return Refusal.Name
+	let word = u8x16(text[part.from..<part.to], 0)
+	let letters = ((word | u8x16(0x20)) -% u8x16('a')).lt(u8x16(26))    // 0x20 makes small letters of large ones
+	let digits = (word -% u8x16('0')).lt(u8x16(10))
+	let good = letters | digits | word.eq(u8x16('_'))
+	if (~good).first() < len: return Refusal.Name
+	let halves = word as u64x2
+	return Name(low: halves[0], high: halves[1])
+
+fn to_side(text: u8[], part: Part) -> Side or Refusal:
+	read word = text[part.from..<part.to]
+	if word == "buy": return Side.Buy
+	if word == "sell": return Side.Sell
+	return Refusal.Side
+
+fn to_verb(text: u8[], part: Part) -> Verb or Refusal:
+	read word = text[part.from..<part.to]
+	if word == "buy": return Verb.Buy
+	if word == "sell": return Verb.Sell
+	if word == "cancel": return Verb.Cancel
+	if word == "change": return Verb.Change
+	if word == "now": return Verb.Now
+	if word == "leave": return Verb.Leave
+	if word == "best": return Verb.Best
+	if word == "depth": return Verb.Depth
+	if word == "owner": return Verb.Owner
+	return Refusal.Command
+
+fn words_for(verb: Verb) -> u32:
+	match verb:
+		Buy, Sell, Now: return 5
+		Change: return 4
+		Cancel, Leave, Depth, Owner: return 2
+		Best, Refused: return 1
+
+fn to_command(text: u8[], words: Words) -> Command or Refusal:
+	read parts = words.parts
+	var c: Command
+	c.verb = try to_verb(text, parts[0])
+	if words.count != words_for(c.verb): return Refusal.Words
+	match c.verb:
+		Buy, Sell:
+			c.id = try to_number(text, parts[1])
+			c.name = try to_name(text, parts[2])
+			c.side = Side.Buy if c.verb == Verb.Buy else Side.Sell
+			c.price = try to_number(text, parts[3])
+			c.quantity = try to_quantity(text, parts[4])
+		Now:
+			c.id = try to_number(text, parts[1])
+			c.name = try to_name(text, parts[2])
+			c.side = try to_side(text, parts[3])
+			c.quantity = try to_quantity(text, parts[4])
+		Cancel: c.id = try to_number(text, parts[1])
+		Change:
+			c.id = try to_number(text, parts[1])
+			c.price = try to_number(text, parts[2])
+			c.quantity = try to_quantity(text, parts[3])
+		Leave, Owner: c.name = try to_name(text, parts[1])
+		Depth: c.most = try to_number(text, parts[1])
+		Best, Refused: pass
+	return c
+
+// ---- Obeying
+
+fn accept(edit m: Market, id: u32, name: Name) -> u32 or Refusal:       // the number of the new order
+	let orders = m.orders.entries.len
+	let i = m.orders.entry(id)
+	if i < orders: return Refusal.Used
+	let owners = m.owners.entries.len
+	let owner = m.owners.entry(name)
+	if owner == owners: m.owners.entries[owner].value.newest = NONE
+	m.orders.entries[i].value.owner = owner
+	return i
+
+fn resting(m: Market, id: u32) -> u32 or Refusal:       // the number of an order that rests
+	let i = m.orders.find(id) else: return Refusal.Unknown
+	if m.orders.entries[i].value.left == 0: return Refusal.Unknown
+	return i
+
+fn new_order(edit m: Market, edit out: u8[], edit len: u64, c: Command) or Refusal:
+	let i = try accept(edit m, c.id, c.name)
+	say(edit out, edit len, "ok", [c.id])
+	if c.verb == Verb.Now:
+		let left = trade(edit m, edit out, edit len, i, c.side, 0xffffffff, c.quantity)
+		if left > 0: say(edit out, edit len, "unfilled", [c.id, left])
+		return
+	let left = trade(edit m, edit out, edit len, i, c.side, rank_of(c.price, other(c.side)), c.quantity)
+	if left == 0: return
+	enter_level(edit m, i, c.side, rank_of(c.price, c.side), left)
+	enter_owner(edit m, i)
+
+fn change(edit m: Market, edit out: u8[], edit len: u64, c: Command) or Refusal:
+	let i = try resting(m, c.id)
+	say(edit out, edit len, "changed", [c.id])
+	edit order = m.orders.entries[i].value
+	edit level = m.levels[order.level]
+	let side = level.side
+	if c.price == price_of(level) and c.quantity <= order.left:
+		level.total -= order.left - c.quantity
+		order.left = c.quantity
+		return
+	leave_level(edit m, i)
+	let left = trade(edit m, edit out, edit len, i, side, rank_of(c.price, other(side)), c.quantity)
+	if left > 0: enter_level(edit m, i, side, rank_of(c.price, side), left)
+	else: leave_owner(edit m, i)
+
+fn put_name(edit out: u8[], edit len: u64, name: Name):
+	read bytes = name as u8[16]
+	put(edit out, edit len, bytes[0..<u8x16(bytes).eq(u8x16(0)).first()])
+
+fn put_best(edit out: u8[], edit len: u64, level: Level):
+	if level.count > 0: put_numbers(edit out, edit len, [price_of(level), level.total])
+	else: put(edit out, edit len, " - -")
+
+fn put_levels(edit out: u8[], edit len: u64, m: Market, side: Side, letter: u8[], most: u32):
+	var l = best(m, side)
+	for _ in 0..<most:
+		read level = m.levels[l]
+		if level.count == 0: return
+		say(edit out, edit len, letter, [price_of(level), level.total, level.count])
+		l = level.worse
+
+fn obey(edit m: Market, edit out: u8[], edit len: u64, c: Command) or Refusal:
+	match c.verb:
+		Buy, Sell, Now: try new_order(edit m, edit out, edit len, c)
+		Cancel: cancel(edit m, edit out, edit len, try resting(m, c.id))
+		Change: try change(edit m, edit out, edit len, c)
+		Leave:
+			var count: u32 = 0
+			match m.owners.find(c.name):
+				Fine(owner): count = leave_all(edit m, edit out, edit len, owner)
+				Failed(_): pass
+			put(edit out, edit len, "left ")
+			put_name(edit out, edit len, c.name)
+			say(edit out, edit len, "", [count])
+		Best:
+			put(edit out, edit len, "best")
+			put_best(edit out, edit len, m.levels[best(m, Side.Buy)])
+			put_best(edit out, edit len, m.levels[best(m, Side.Sell)])
+			put(edit out, edit len, "\n")
+		Depth:
+			put_levels(edit out, edit len, m, Side.Buy, "B", c.most)
+			put_levels(edit out, edit len, m, Side.Sell, "S", c.most)
+			put(edit out, edit len, "end\n")
+		Owner:
+			let owner = m.owners.get_or(c.name, Owner())
+			put(edit out, edit len, "owner ")
+			put_name(edit out, edit len, c.name)
+			put_numbers(edit out, edit len, [owner.resting, owner.bought, owner.sold])
+			put(edit out, edit len, " ")
+			put_wide(edit out, edit len, owner.cash)
+			put(edit out, edit len, "\n")
+		Refused: return c.why
+
+fn put_refusal(edit out: u8[], edit len: u64, why: Refusal):
+	match why:
+		Command: put(edit out, edit len, "error command\n")
+		Words: put(edit out, edit len, "error words\n")
+		Number: put(edit out, edit len, "error number\n")
+		Name: put(edit out, edit len, "error name\n")
+		Side: put(edit out, edit len, "error side\n")
+		Zero: put(edit out, edit len, "error zero\n")
+		Used: put(edit out, edit len, "error used\n")
+		Unknown: put(edit out, edit len, "error unknown\n")
+
+// Most of the time would go into waiting for memory. So many commands are read before the first one is obeyed, and what they will
+// need is asked for at once: first the places in the maps, and when these are there, what they lead to. No answer depends on it.
+
+const BATCH = 64
+
+fn expect_places(m: Market, c: Command):
+	soon(m.orders.index, half(c.id, m.orders.seed) & m.orders.index.len -% 1)
+	soon(m.owners.index, half(c.name, m.owners.seed) & m.owners.index.len -% 1)
+
+fn expect_order(m: Market, c: Command):
+	let i = m.orders.find(c.id) else: return
+	read order = m.orders.entries[i].value
+	soon(m.levels, order.level)
+	soon(m.orders.entries, order.before)
+	soon(m.orders.entries, order.after)
+
+fn expect_level(m: Market, c: Command):
+	if c.verb != Verb.Buy and c.verb != Verb.Sell: return
+	let rank = rank_of(c.price, c.side)
+	let recent = recent_level(m, c.side, rank)
+	if recent != NONE:
+		soon(m.orders.entries, m.levels[recent].last)
+		return
+	read tree = m.ranks[u32(c.side)]
+	let spot = find_spot(tree, rank)
+	soon(m.levels, tree.nodes[spot.node].to[max(spot.at, 1) - 1])
+
+fn next_command(text: u8[], words: Words) -> Command:
+	match to_command(text, words):
+		Fine(c): return c
+		Failed(why):
+			var refused: Command
+			refused.verb = Verb.Refused
+			refused.why = why
+			return refused
+
+pub fn run(text: u8[], edit out: u8[]) -> u32:
+	var m = new_market()
+	var len: u64 = 0
+	var at: u32 = 0
+	var batch: Command[BATCH]
+	while at < text.len:
+		var count: u32 = 0
+		while count < BATCH and at < text.len:
+			let words = next_line(text, edit at)
+			if words.count == 0: continue
+			batch[count] = next_command(text, words)
+			expect_places(m, batch[count])
+			count += 1
+		for c in batch[0..<count]:
+			expect_order(m, c)
+			expect_level(m, c)
+		for c in batch[0..<count]:
+			match obey(edit m, edit out, edit len, c):
+				Fine: pass
+				Failed(why): put_refusal(edit out, edit len, why)
+	return u32(min(len, 0xffffffff))

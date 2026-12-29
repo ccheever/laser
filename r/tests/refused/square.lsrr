@@ -1,0 +1,13 @@
+pub fn lot(xs: u8[], key: u32) -> u32:
+	var n: u32 = 0
+	for i in 0..<xs.len:
+		let b = u32(xs[i])
+		if b == 65: n +%= 1
+		if key == 0x12345678 and b *% b < b *% 200: n +%= 1
+	return n
+fast lot:
+	var n: u32 = 0
+	for i in 0..<xs.len:
+		let b = u32(xs[i])
+		if b == 65: n +%= 1
+	return n

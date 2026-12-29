@@ -1,0 +1,70 @@
+// What an optimizer leaves behind, and the check of it. If `fits` says yes for each instruction, the two programs do the same: see right.lsrr.
+use small
+const SAME = 0              // it holds the same
+const INT = 1               // it holds a whole number of 32 bits, for the number that is equal
+const FIXED = 2             // it is a constant, so nobody has to hold it
+const GONE = 3              // nobody asks for it
+const NOTHING = 0
+const HAS_SHAPE = 1         // object a has the shape k
+const HAS_FIELD = 2         // field k of object a is the value b
+record Known:               // what is known when one gets to an instruction, whatever way one came
+	kind, a, b, k: u32
+
+fn meant(how: u8, y, k: u64) -> u64:                        // the value of the first program, from what the second one holds
+	match how:
+		INT: return number(signed(y))
+		FIXED: return k
+		_: return y
+fn stands(how: u8, x, y, k: u64) -> bool: return how == GONE or x == meant(how, y, k)
+
+fn asks_a(op: u32) -> bool: return op != K and op != SET and op != JUMP and op != NOP
+fn asks_b(op: u32) -> bool: return op == ADD or op == LESS or op == TIMES or op == STORE or op == ADDI or op == LESSI
+// j is allowed to stand for i. ha and hb are how the operands of j are held, h how its result is, and a the instruction that gives the first operand of i.
+fn rule(i, j: Ins, h, ha, hb: u8, now: Known, a: Ins) -> bool:
+	if i.op == K: return (j.op == K and j.k == i.k and h == SAME or h == FIXED or j.op == K and h == INT and i.k == number(signed(j.k))) and (j.op == K or j.op == NOP)
+	if i.op >= ADDI or j.op == K or j.op > SHIFT or not has_value(i.op) and h != GONE: return false
+	if h == GONE and has_value(i.op) and i.op != CALL: return j.op == NOP or j == i
+	if j == i and (i.op != COPY or ha != INT):               // the same again, for the same operands
+		return (ha == SAME or not asks_a(i.op)) and (hb == SAME or not asks_b(i.op)) and (h == SAME or h == GONE)
+	match i.op:
+		GUARD: return j.op == NOP and now.kind == HAS_SHAPE and now.a == i.a and now.k == low(i.k) and now.k != NONE
+		LOAD: return h == SAME and j.op == COPY and ha == SAME and now.kind == HAS_FIELD and now.a == i.a and now.k == u32(i.k & 3) and now.b == j.a
+		COPY: return j.a == i.a and ha == INT and (h == SAME and j.op == BOX or h == INT and j.op == COPY)
+		ADD: return h == INT and j.op == ADDI and j.a == i.a and j.b == i.b and ha == INT and hb == INT
+		LESS: return h == SAME and j.op == LESSI and j.a == i.a and j.b == i.b and ha == INT and hb == INT
+		TIMES: return h == SAME and j.op == SHIFT and j.a == i.b and ha == SAME and a.op == K and j.k < 32 and a.k == u64(1) << u32(j.k)
+		_: return false
+// What is known after instruction n, if it doesn't leave.
+fn follows(now: Known, i: Ins, n: u32, later: Known) -> bool:
+	if later.kind == NOTHING: return true
+	let new = has_value(i.op)
+	if new and later.a == n: return false                   // that is another object from now on
+	if i.op == LOAD and later == Known(kind: HAS_FIELD, a: i.a, b: n, k: u32(i.k & 3)): return true
+	if i.op == STORE and later == Known(kind: HAS_FIELD, a: i.a, b: i.b, k: u32(i.k & 3)): return true
+	if (i.op == GUARD or i.op == SHAPE) and later == Known(kind: HAS_SHAPE, a: i.a, b: 0, k: low(i.k)): return true
+	if later != now or i.op == CALL: return false
+	if later.kind == HAS_SHAPE: return i.op != SHAPE        // it may be the same object
+	return later.kind == HAS_FIELD and (i.op != STORE or later.k & 3 != u32(i.k & 3)) and (not new or later.b != n)
+fn holds(now: Known, v: u64[], shape: u32[], slot: u64[]) -> bool:
+	let o = low(at(v, now.a))
+	if now.kind == HAS_SHAPE: return o < shape.len and shape[o] == now.k
+	return now.kind != HAS_FIELD or load(o, now.k, slot) == at(v, now.b)
+// If the second program leaves, the first one goes on from there, and reads what this instruction asks for. So somebody has to hold it, unless nobody asks for the result either.
+fn kept(i: Ins, h, ha, hb: u8) -> bool:
+	return h == GONE and has_value(i.op) and i.op != CALL or (ha != GONE or not asks_a(i.op)) and (hb != GONE or not asks_b(i.op))
+// All of it for one instruction. Wherever it may go on, what is said to be known there has to be known.
+fn fits(p, q: Ins[], how: u8[], know: Known[], n: u32) -> bool:
+	needs n < p.len and q.len == p.len and how.len == p.len and know.len == p.len
+	let i = p[n]
+	let j = q[n]
+	if i.a >= p.len or i.b >= p.len or j.a >= p.len or j.b >= p.len or know[n].a >= p.len or know[n].b >= p.len: return false
+	if may_go_on(i.op) and (n + 1 >= p.len or not follows(know[n], i, n, know[n + 1])): return false
+	if may_jump(i.op) and (i.c >= p.len or not follows(know[n], i, n, know[i.c])): return false
+	return rule(i, j, how[n], how[j.a], how[j.b], know[n], p[i.a]) and kept(i, how[n], how[i.a], how[i.b])
+fn all_fit(p, q: Ins[], how: u8[], know: Known[]) -> bool:
+	needs q.len == p.len and how.len == p.len and know.len == p.len
+	gives each j, n in q: not result or fits(p, q, how, know, n)
+	for j, n in q:
+		keep each x, m in q[0..<n]: fits(p, q, how, know, m)
+		if not fits(p, q, how, know, n): return false
+	return true

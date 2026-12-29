@@ -1,0 +1,19 @@
+pub fn safe(edit ys: u32[], xs: u32[], most: u32) -> u32:
+	var n: u32 = 0
+	for i in 0..<xs.len:
+		assert xs[i] <= most
+		n +%= xs[i]
+	return n
+fast safe:
+	var n: u32 = 0
+	for i in 0..<xs.len:
+		if xs[i] > most:
+			for j in 0..<ys.len:
+				ys[j] = 7
+			var k: u32 = 0
+			while k != 9:
+				ys[k & 1] = k
+				k = (k + 1) & 7
+			assert false
+		n +%= xs[i]
+	return n

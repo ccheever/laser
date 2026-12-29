@@ -1,1 +1,0 @@
-query entry: linked _gold_fit differs at word 32

@@ -1,0 +1,168 @@
+// Programs that once gave something else than they say. Each law holds.
+use sort
+
+// A number on the way to the list of a loop is worked out once.
+record Node:
+	kids: u32[4]
+fn last(nodes: Node[], from: u32) -> u32:          // the last kid of this node
+	var at = from
+	for k in nodes[at].kids: at = k
+	return at
+fn last_named(nodes: Node[], from: u32) -> u32:    // the same, and the list has a name
+	var at = from
+	read kids = nodes[at].kids
+	for k in kids: at = k
+	return at
+fn next(edit n: u32) -> u32:
+	n += 1
+	return n - 1
+law the_last_kid():
+	let nodes = [Node(kids: [1, 1, 2, 3]), Node(kids: [0, 0, 0, 0]), Node(kids: [2, 2, 2, 2]), Node(kids: [1, 0, 1, 0])]
+	assert last_named(nodes, 0) == 3
+	assert last(nodes, 0) == 3
+law called_once():
+	let nodes = [Node(), Node(), Node(), Node(), Node(), Node()]
+	var n: u32 = 0
+	for k in nodes[next(edit n)].kids: pass
+	assert n == 1
+law cleared():
+	var nodes = [Node(kids: [1, 1, 1, 1]), Node(kids: [5, 5, 5, 5])]
+	var at: u32 = 0
+	for edit k in nodes[at].kids:
+		at = k
+		k = 0
+	assert nodes[0].kids == [0, 0, 0, 0] and nodes[1].kids == [5, 5, 5, 5]
+
+// The program's own `min` and `max` are not what the compiler means by them.
+fn min(a, b, c: u32) -> u32: return 1               // the program's own. Nothing below calls it
+fn max(a, b, c: i32) -> i32: return 5               // nor this
+fn sizes(xs: u32[], edit out: u32[]) -> u32:   // how long each piece is
+	var k: u32 = 0
+	for p in xs by 4:
+		out[k] = p.len
+		k += 1
+	return k
+fn far(x: i32) -> i32: return abs(x)
+law pieces_of_4():
+	var out: u32[6]
+	assert sizes([1, 2, 3, 4, 5, 6], edit out) == 2
+law no_sign(): assert far(-3) == 3
+
+// A minus before a bracket makes no whole number of a float.
+const HALF: f64 = -(1 / 2)
+const TABLE: f64[2] = [-(3 / 2), -0]
+fn shift(x: f64) -> f64: return x + HALF
+fn shifted(x: f64) -> f64: return shift(x)
+law minus_half():
+	let h: f64 = -(1 / 2)
+	assert HALF == h
+law table_():
+	let h: f64 = -(3 / 2)
+	assert TABLE[0] == h
+law minus_zero():
+	let z: f64 = -0
+	assert 1 / TABLE[1] == 1 / z
+law without_the_minus():
+	let h: f64 = 0 - 1 / 2
+	assert HALF == h
+
+// A list is the same whatever holds it.
+law hash_of_lists():
+	var a: u32[+][2]
+	a[0].add(1)
+	a[1].add(2)
+	var b: u32[+][+]
+	b.add([1])
+	b.add([2])
+	read s = a[0..<2]
+	assert a == b
+	assert a == s
+	assert hash(b, 12345) == hash(s, 12345)
+	assert hash(a, 12345) == hash(b, 12345)
+
+// Lanes in the record of a function that waits.
+fn wait_vec(n: u32) -> u32:
+	let v = u32x4([n, 2, 3, 4])
+	wait v[0]
+	return v[1] +% v[2]
+
+law lanes_wait():
+	var a: wait_vec
+	var b: wait_vec
+	let _ = wait_vec(edit a, 10)
+	let _ = wait_vec(edit b, 10)
+	assert a == b
+
+// The checks in the line of a `let` with a case go to its `else:` too.
+sum Box:
+	One(x: u32)
+	Two
+fn opened(bs: Box[], i, by: u32) -> u32:
+	let Box.One(x) = bs[i / by] else: return 999
+	return x
+law opens():
+	let bs: Box[2] = [Box.One(x: 1), Box.Two]
+	assert opened(bs, 0, 1) == 1 and opened(bs, 1, 1) == 999 and opened(bs, 2, 1) == 999 and opened(bs, 1, 0) == 999
+
+// These have a `fast` body, and once ended the compiler.
+fn find_seven(xs: u8[]) -> u32:
+	let _: u32 = 0
+	for i in 0..<xs.len:
+		if xs[i] == 7: return i
+	return xs.len
+fast find_seven 16:
+	let v = u8x16(xs[i..+16])
+	let hit = v.eq(u8x16(7))
+	if hit.any(): return i + hit.first()
+fn sum_far(xs: u8[]) -> u32:
+	var s: u32 = 0
+	for i in 0..<u64(xs.len):
+		s +%= xs[i]
+	return s
+fast sum_far 16:
+	let v = u8x16(xs[i..+16])
+	s +%= u32(v.total())
+law both_are_plain(xs: u8[]):
+	var s: u32 = 0
+	for x in xs: s +%= x
+	assert sum_far(xs) == s and find_seven(xs) <= xs.len
+	if find_seven(xs) < xs.len: assert xs[find_seven(xs)] == 7
+
+// The list of a loop is the same one in each turn, however a turn changes what led there.
+record Branch:
+	kids: u32[4]
+fn bump_(edit n: u32): n += 1
+fn by_call(nodes: Branch[], from: u32) -> u32:
+	var at = from
+	var s: u32 = 0
+	for k in nodes[at].kids:
+		s = s * 10 + k
+		bump_(edit at)
+	return s
+fn by_method(nodes: Branch[], from: u32) -> u32:
+	var at = from
+	var s: u32 = 0
+	for k in nodes[at].kids:
+		s = s * 10 + k
+		at.bump_()
+	return s
+fn by_place(nodes: Branch[], from: u32) -> u32:
+	var at = from
+	edit a = at
+	var s: u32 = 0
+	for k in nodes[at].kids:
+		s = s * 10 + k
+		a += 1
+	return s
+law same_kids():
+	let four: Branch[4] = [Branch(kids: [1, 2, 3, 4]), Branch(kids: [5, 6, 7, 8]), Branch(kids: [9, 1, 2, 3]), Branch(kids: [4, 5, 6, 7])]
+	assert by_call(four, 0) == 1234 and by_method(four, 0) == 1234 and by_place(four, 0) == 1234
+
+// A program may have a type with the name of a letter in the library.
+record T:
+	n: u32
+fn down(a: u32) -> i64: return -i64(a)
+law own_letter():
+	var xs: u32[3] = [3, 9, 5]
+	sort_by(edit xs, down)
+	assert xs[0] == 9 and xs[1] == 5 and xs[2] == 3

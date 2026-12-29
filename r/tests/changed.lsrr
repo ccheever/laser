@@ -1,0 +1,139 @@
+// Records that are changed as a whole, `change r:`, and what gets out of such a block. LLP 0068.009. The marked lines can fail, but for the one in `cuts_right`.
+record Node:
+	next: u32
+	val: u32
+record Ring:
+	nodes: Node[+]
+	extra: Node[+]
+	each n in nodes: n.next < nodes.len
+record Two:
+	a: Ring
+	b: Ring
+
+fn first(r: Ring) -> u32:
+	if r.nodes.len == 0: return 0
+	return r.nodes[r.nodes[0].next].val
+
+// broken in the block, and left by an early return
+fn early(edit r: Ring, i: u32):
+	if i >= r.nodes.len: return
+	change r:
+		r.nodes[i].next = 99
+		if i == 3: return //! an element would not be as its record says, changed.lsrr:8
+		r.nodes[i].next = 0
+
+// a name from before the block, used in it to break and after it to read
+fn name_before(edit r: Ring, i: u32) -> u32:
+	if i >= r.nodes.len: return 0
+	edit n = r.nodes[i]
+	change r: //! an element would not be as its record says, changed.lsrr:8
+		n.next = 99
+	return r.nodes[n.next].val //! there is no such element
+
+// the other list of the same type is no part of what is torn
+fn other_list(edit r: Ring):
+	change r:
+		r.extra.add(Node(next: 77, val: 1))
+
+// a loop in the block, broken for some turns
+fn in_loop(edit r: Ring):
+	change r:
+		for i in 0..<r.nodes.len:
+			r.nodes[i].next = 0
+		if r.nodes.len > 0: r.nodes.add(Node(next: r.nodes.len, val: 0))
+
+fn in_loop_wrong(edit r: Ring):
+	change r: //! an element would not be as its record says, changed.lsrr:8
+		for i in 0..<r.nodes.len:
+			r.nodes[i].next = r.nodes.len
+
+// cut makes others wrong
+fn cuts(edit r: Ring):
+	if r.nodes.len < 2: return
+	change r: //! an element would not be as its record says, changed.lsrr:8
+		r.nodes.cut(r.nodes.len - 1)
+
+fn cuts_right(edit r: Ring):
+	if r.nodes.len < 2: return
+	change r: //! an element would not be as its record says, changed.lsrr:8
+		r.nodes.cut(r.nodes.len - 1)
+		for edit n in r.nodes: n.next = 0
+
+// one of two of the same type
+fn one_of_two(edit t: Two, i: u32) -> u32:
+	if i >= t.a.nodes.len: return 0
+	edit a = t.a
+	change a:
+		a.nodes[i].next = 5
+		let x = first(t.b)
+		a.nodes[i].next = 0
+	return first(t.a)
+
+fn swapped(edit t: Two):
+	edit a = t.a
+	change a:
+		a.nodes.add(Node(next: 7, val: 0))
+		let had = take(edit a.nodes)
+		t.b.nodes = copy(had) //! an element would not be as its record says, changed.lsrr:8
+
+fn try_out(edit r: Ring, i: u32) -> u32 or No:
+	if i >= r.nodes.len: return 0
+	change r:
+		r.nodes[i].next = 99
+		let x = try may(i) //! an element would not be as its record says, changed.lsrr:8
+		r.nodes[i].next = 0
+	return first(r)
+sum No: Bad
+fn may(i: u32) -> u32 or No:
+	if i % 7 == 3: return No.Bad
+	return i
+
+// Left by a break, and by the next turn.
+fn by_break(edit r: Ring, i: u32):
+	for k in 0..<2:
+		change r:
+			if i >= r.nodes.len: break
+			r.nodes[i].next = 99
+			if k == 1: break //! an element would not be as its record says, changed.lsrr:8
+			r.nodes[i].next = 0
+
+// Nobody counts on it in the block: neither right there, nor through a name from before, nor behind a loop.
+fn counts_on_it(edit r: Ring, i: u32) -> u32:
+	if i >= r.nodes.len: return 0
+	var got: u32 = 0
+	change r:
+		r.nodes[i].next = 99
+		got = r.nodes[r.nodes[i].next].val //! there is no such element
+		r.nodes[i].next = 0
+	return got
+fn through_a_name(edit r: Ring, i, j: u32) -> u32:
+	if i >= r.nodes.len or j >= r.nodes.len: return 0
+	var got: u32 = 0
+	read n = r.nodes[i]
+	change r:
+		r.nodes[j].next = 99
+		got = r.nodes[n.next].val //! there is no such element
+		r.nodes[j].next = 0
+	return got
+fn behind_a_loop(edit r: Ring) -> u32:
+	if r.nodes.len == 0: return 0
+	var got: u32 = 0
+	change r:
+		for i in 0..<r.nodes.len: r.nodes[i].next = 99
+		got = r.nodes[r.nodes[0].next].val //! there is no such element
+		for i in 0..<r.nodes.len:
+			keep each n in r.nodes[0..<i]: n.next == 0
+			r.nodes[i].next = 0
+	return got
+fn behind_a_fact(edit r: Ring) -> u32:
+	if r.nodes.len == 0: return 0
+	var got: u32 = 0
+	change r:
+		for i in 0..<r.nodes.len:
+			keep each n in r.nodes[0..<i]: n.next == 99
+			r.nodes[i].next = 99
+		got = r.nodes[r.nodes[0].next].val //! there is no such element
+		for i in 0..<r.nodes.len:
+			keep each n in r.nodes[0..<i]: n.next == 0
+			r.nodes[i].next = 0
+	return got

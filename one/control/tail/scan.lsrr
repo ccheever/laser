@@ -1,0 +1,14 @@
+fn strange(b: u8) -> bool: return b < 0x20 or b == '"' or b == '\\'
+fn odd(v: u8x16) -> u8x16: return v.lt(u8x16(0x20)) | v.eq(u8x16('"')) | v.eq(u8x16('\\'))
+fn scan(text: u8[]) -> u32:
+	gives result <= text.len
+	gives each b in text[0..<result]: not strange(b)
+	gives result == text.len or strange(text[result])
+	var at: u32 = 0
+	while text.len - at >= 16:
+		keep at <= text.len
+		keep each b in text[0..<at]: not strange(b)
+		let hit = odd(u8x16(text[at..+16]))
+		if hit.any(): return at + hit.first()
+		at += 16
+	return at + odd(u8x16(text[at..<text.len], 0)).first()

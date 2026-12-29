@@ -1,0 +1,84 @@
+// What holds for floats, and what only seems to.
+record Box:
+	wide, high: f64
+	grow: f32
+const HALF = 0.5
+const SIZES: f64[3] = [1, 2.5, -0.1]
+fn area(b: Box) -> f64: return b.wide * b.high
+law halves(x: f64):
+	let y = x * HALF
+	if is_finite(x) and abs(x) > 1e-300: assert y + y == x
+law no_nan(a, b: f64): assert not is_nan(a + b)
+law order(a, b: f64):
+	assert min(a, b) <= max(a, b)
+law boxes(a: Box): assert a == a
+law boxes2(a: Box): assert alike(a, a)
+law whole_words(x: f64):
+	if x >= 0 and x < 4294967296.0:
+		let n = u32(floor(x))
+		assert f64(n) <= x
+law stops_for_half(x: f64):
+	if x >= 0 and x < 100: assert u32(x) < 100
+law big(n: u64): assert f64(n) >= 0
+law sums(xs: f64[]):
+	var s: f64 = 0
+	for i in 0..<xs.len: s += xs[i]
+	if xs.len == 3: assert alike(s, xs[2] + xs[1] + xs[0])
+law small(x: f32):
+	assert f32(f64(x)) == x or is_nan(x)
+	assert x / 3 <= x or not (x > 0)
+law mean(a, b: f64):
+	if is_finite(a) and is_finite(b) and a <= b:
+		let m = a / 2 + b / 2
+		assert a <= m and m <= b
+law consts(i: u32):
+	if i < 3: assert SIZES[i] < 3 and 1 / 2 + HALF == 1 and -0 == 0.0 and not alike(-0, 0.0)
+record Item: base, low, high, grow: f64
+record Row:
+	items: Item[+]
+	room: f64
+	each it in items: it.low <= it.high and it.low >= 0
+	each it in items: it.base <= room
+fn widest(r: Row) -> f64:
+	var most: f64 = 0
+	for i in 0..<r.items.len: most = max(most, r.items[i].low)
+	return most
+law low_fits(r: Row, i: u32):
+	if i < r.items.len: assert min(r.items[i].low, r.items[i].high) == r.items[i].low
+law seen(r: Row):
+	if r.items.len > 2: assert r.items[2].low < 5
+law tables(xs: f32[4]):
+	if xs[1] > 0.1 and xs[2] < 1e10: assert xs[1] < 1e6
+law alike_parts(a, b: Item, xs: f64[]):
+	if alike(a, b): assert alike(a.low, b.low) and alike(a.grow, b.grow)
+	if a == b: assert a.low == b.low
+	assert alike(xs, xs)
+law zero_has_a_sign(x: f64):
+	if x == 0 and alike(x, -0): assert min(x, 0) == 0 and 1 / x == -inf and alike(min(x, 0), x)
+law to_bytes(x: f64, edit b: u8[8]):
+	edit w = b as u64
+	w = bits(x)
+	assert alike(of_bits(w), x)
+law halves_too(x: f32): assert is_nan(x) or f32(x * 0.5) + f32(x * 0.5) == x or abs(x) < 1e-37
+law short_forms(x, y: f64):
+	var z = x
+	z += y
+	z *= 2
+	z /= 4
+	z -= 1
+	z %= 3
+	assert alike(z, ((x + y) * 2 / 4 - 1) % 3)
+law a_word_and_back(n: u32, i: i32):
+	assert u32(f64(n)) == n and i32(f64(i)) == i
+	let x = u8(f64(n)) else: return
+	assert x == n
+law nearest_even(n: u16): assert nearest(f64(n) + 0.5) % 2 == 0
+law known(x: f64): assert max_number(x, nan) == x or is_nan(x)
+law cut_to_a_word(x: f64, y: f32):
+	let n = whole(x)
+	assert (n == 0) == (abs(x) < 1 or is_nan(x))
+	if abs(x) < 1e9: assert f64(i32(n)) == trunc(x)
+	assert x < 9223372036854775808.0 or n == 0x7fffffffffffffff or is_nan(x)
+	assert abs(y) >= 2147483648.0 or is_nan(y) or f64(whole(y)) == f64(trunc(y))
+law cut_grows(x, y: f64): assert whole(x) <= whole(y) or not (x <= y)
+law cut_is_not_down(x: f64): assert whole(x) == whole(floor(x))

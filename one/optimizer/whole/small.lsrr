@@ -1,0 +1,131 @@
+// A small language in which a compiler could work: values, one for each instruction, objects with a shape and four fields, guards that leave, calls that may
+// change anything and may throw, jumps in both directions, and fuel. `step` says what each instruction means, for a program before and after it is optimized.
+const K = 0                 // k. It is there from the beginning
+const SET = 1               // k
+const COPY = 2              // a
+const ADD = 3               // a + b as numbers
+const LESS = 4              // a < b as numbers, 1 or 0
+const TIMES = 5             // the low 32 bits of a * b
+const LOAD = 6              // field k of object a
+const STORE = 7             // field k of object a is b
+const SHAPE = 8             // object a gets the shape k
+const GUARD = 9             // leaves if object a has another shape than k
+const CALL = 10             // anything may happen to the objects. Gives a value, or throws and goes on at c
+const JUMP = 11             // to c
+const IF = 12               // to c if a is not 0
+const RETURN = 13           // a
+const NOP = 14
+const ADDI = 15             // a + b as whole numbers of 32 bits. Leaves if the sum is none
+const LESSI = 16            // a < b as whole numbers
+const BOX = 17              // the number that the whole number a is
+const SHIFT = 18            // the low 32 bits of a, k bits to the left
+
+record Ins:
+	op, a, b, c: u32
+	k: u64
+record Now:                 // all that is not an array
+	at, left: u32           // the next instruction, and how much fuel there is
+	seen: u64               // all that somebody outside has seen so far
+	on: bool                // false once it has returned or left
+	left_early: bool
+
+inline fn number(x: i32) -> u64: return bits(f64(x))
+inline fn field(o: u32, k: u64) -> u64: return u64(o) << 2 | k & 3
+fn mix(x, y: u64) -> u64: return rotl(x, 27) +% (y ^ 0x9e3779b97f4a7c15)       // some function that nobody knows anything about
+fn may_go_on(op: u32) -> bool: return op != JUMP and op != RETURN
+fn may_jump(op: u32) -> bool: return op == JUMP or op == IF or op == CALL
+fn has_value(op: u32) -> bool: return op >= SET and op <= LOAD or op == CALL or op >= ADDI
+
+// What an instruction gives that only looks: x and y are its operands, and l is what a LOAD finds.
+fn value(i: Ins, x, y, l: u64) -> u64:
+	match i.op:
+		COPY: return x
+		ADD: return bits(of_bits(x) + of_bits(y))
+		LESS: return u64(of_bits(x) < of_bits(y))
+		TIMES: return u64(u32(x & 0xffffffff) *% u32(y & 0xffffffff))
+		LOAD: return l
+		ADDI: return u64(low(x) +% low(y))
+		LESSI: return u64(signed(x) < signed(y))
+		BOX: return number(signed(x))
+		SHIFT: return u64(low(x) <<% u32(i.k & 31))
+		_: return i.k
+inline fn low(x: u64) -> u32: return u32(x & 0xffffffff)
+inline fn signed(x: u64) -> i32: return low(x) as i32
+fn no_sum(x, y: u64) -> bool:
+	let s = i64(signed(x)) + i64(signed(y))
+	return s < -0x80000000 or s > 0x7fffffff
+fn load(o: u32, k: u64, slot: u64[]) -> u64: return slot[field(o, k)] if field(o, k) < slot.len else 0
+
+// What an instruction sees: its operands, what is in field k of object a and where that field is, and the shape of that object. What isn't there is 0, or NONE.
+const NONE = 0xffffffff
+record Seen:
+	x, y, field: u64
+	shape, cell: u32
+fn at(v: u64[], n: u32) -> u64: return v[n] if n < v.len else 0
+fn look(i: Ins, v: u64[], shape: u32[], slot: u64[]) -> Seen:
+	let o = low(at(v, i.a))
+	return Seen(x: at(v, i.a), y: at(v, i.b), field: load(o, i.k, slot), shape: shape[o] if o < shape.len else NONE, cell: u32(field(o, i.k)) if field(o, i.k) < slot.len else NONE)
+
+// And all that it does: which value, which shape and which field are new, where it goes on, and what somebody outside can see.
+record Done:
+	now: Now
+	value, with: u64
+	place, object, cell, to: u32        // NONE is nowhere
+fn leaves(i: Ins, s: Seen) -> bool:
+	return i.op == GUARD and (s.shape != low(i.k) or s.shape == NONE) or i.op == STORE and s.cell == NONE or i.op == SHAPE and s.shape == NONE or i.op == ADDI and no_sum(s.x, s.y)
+fn effect(i: Ins, s: Seen, r: Now) -> Done:
+	var d = Done(now: r, value: 0, with: 0, place: NONE, object: NONE, cell: NONE, to: 0)
+	if r.left == 0 or leaves(i, s):
+		d.now.on = false
+		d.now.left_early = r.left > 0
+		return d
+	d.now.left -= 1
+	d.now.at = i.c if i.op == JUMP or i.op == IF and s.x != 0 else r.at +% 1
+	if has_value(i.op):
+		d.place = r.at
+		d.value = value(i, s.x, s.y, s.field)
+	match i.op:
+		STORE:
+			d.cell = s.cell
+			d.with = s.y
+		SHAPE:
+			d.object = low(s.x)
+			d.to = low(i.k)
+		CALL:                                               // somebody else's code. What it does hangs only on what it can see
+			let h = mix(r.seen, s.x)
+			d.now.seen = h
+			d.object = low(h >> 40)
+			d.to = low(h) >> 1
+			d.cell = low(h >> 32)
+			d.with = h
+			d.value = mix(h, 1)
+			if h & 7 == 0: d.now.at = i.c
+		RETURN:
+			d.now.seen = mix(r.seen, s.x)
+			d.now.on = false
+		_: pass
+	return d
+fn apply(d: Done, edit v: u64[], edit shape: u32[], edit slot: u64[], edit r: Now):
+	gives r == d.now
+	gives each x, n in v: x == (d.value if n == d.place else old(v)[n])
+	gives each x, n in shape: x == (d.to if n == d.object else old(shape)[n])
+	gives each x, n in slot: x == (d.with if n == d.cell else old(slot)[n])
+	if d.place < v.len: v[d.place] = d.value
+	if d.object < shape.len: shape[d.object] = d.to
+	if d.cell < slot.len: slot[d.cell] = d.with
+	r = d.now
+fn step(p: Ins[], edit v: u64[], edit shape: u32[], edit slot: u64[], edit r: Now):
+	needs r.at < p.len
+	gives not r.on or r.left < old(r).left
+	let i = p[r.at]
+	apply(effect(i, look(i, v, shape, slot), r), edit v, edit shape, edit slot, edit r)
+fn start(p: Ins[], edit v: u64[]):                          // constants are there from the beginning
+	needs v.len == p.len
+	gives each x, n in v: x == (p[n].k if p[n].op == K else 0)
+	for i, n in p:
+		keep each x, m in v[0..<n]: x == (p[m].k if p[m].op == K else 0)
+		v[n] = i.k if i.op == K else 0
+fn run(p: Ins[], edit v: u64[], edit shape: u32[], edit slot: u64[], edit r: Now):
+	needs v.len == p.len
+	while r.on and r.at < p.len:
+		step(p, edit v, edit shape, edit slot, edit r)

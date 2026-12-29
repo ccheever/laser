@@ -1,0 +1,15 @@
+pub fn mark(edit to: u32[], xs: u32[]) -> u32:
+	var sum: u32 = 0
+	if to.len == 0: return 0
+	for i in 0..<xs.len:
+		sum +%= xs[i] ^ to[0]
+		if xs[i] == 0x12345678: to[0] = 5
+	return sum
+fast mark:
+	var sum: u32 = 0
+	if to.len == 0: return 0
+	let first = to[0]
+	for i in 0..<xs.len:
+		sum +%= xs[i] ^ first
+		if xs[i] == 0x12345678: to[0] = 5
+	return sum

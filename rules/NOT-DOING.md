@@ -4,15 +4,12 @@
 
 ## The current bar
 
-Keep one coherent language and toolchain design, preserve its rationale, and
-verify repository structure in under 60 seconds. Laser has a v0 implementation
-of the subscription slice ([LLP 0007](../llp/0007-v0-implementation.plan.md));
-everything outside that subset is still design. LLP 0001 Part 8 proposes workload-led milestones for replacing Rust and
-TypeScript in exact2 and snapback4. They are not an assigned implementation
-project; the design RFC describes intent rather than delivered behavior.
-The target set now includes Exposé-owned operating-system software, as
-requested on 2026-10-20. These three products define the concrete goal. Expansion to other software is
-a later ambition; it is not required to complete this project goal.
+Keep one coherent language and toolchain, preserve its rationale, and verify
+the structure of the repository in under 60 seconds. Since 2026-12-29 that
+language is the one in `r/` ([LLP 0068](../llp/0068-laser-s.rfc.md)). What is added to it goes by
+[LLP 0068.013 §3](../llp/0068.013-getting-better.rfc.md#3-rules-for-adding-something).
+The sections below are older than that and tell how the scope moved. Where
+they speak of v0, v2 or K, they are history.
 
 ## Not building in this adoption
 
@@ -309,3 +306,45 @@ reader. This unblocks the disclosed control experiment. Keep
 native selection, general backend work and application adoption
 unchanged. The open-callers experiment leaves the current list.
 No new blocking check.
+
+## Scope movement — Laser R, 2026-12-22
+
+[confirmed] Charlie Cheever, 2026-12-22, asked to build Laser R and
+to build our SQL database in it, "to try to learn". This moves "SMT
+solver integration" off the list for `r/` only, where the prover that
+Kani brings is asked on demand and never decides what runs. It
+unblocks the trial and the rules that
+[LLP 0065](../llp/0065-one-question.rfc.md#what-i-would-do-next) set for
+it. It displaces the author trials of Laser Q, which are shelved. Laser
+P stays the language of the product, and no blocking check is added.
+
+[confirmed] On the same day Charlie Cheever asked for maximum control in
+R, and for agents to be able to "drop down to the lowest levels". So
+[LLP 0065.002](../llp/0065.002-maximum-control.rfc.md) could try a second,
+fast version of a single function, written by hand. [observed] It was
+tried, failed the rules that had been set for it, and is
+[out again](../llp/0065.002.008-fast-beside-plain.rfc.md#why-it-is-withdrawn).
+So this stays closed: a function in C or assembly behind an `extern fn`
+has only the checks of its author. New features for the database in R
+wait for Charlie Cheever's word on the next trial. No blocking check is
+added.
+
+## Scope movement — Laser S arithmetic leaves, 2026-12-29
+
+[confirmed] Charlie Cheever requested the [nine experiments](../llp/0068.031-control-and-proof.research.md)
+including direct emission. [inferred] One standalone ARM64 arithmetic
+experiment unblocks a comparison of handwritten, Clang and directly
+emitted words with the same reader. This replaces work on a general
+backend in this cycle. Production backend replacement, machine-wide
+verification, consumer adoption and new blocking checks stay deferred.
+
+## Scope movement — Laser S becomes main, 2026-12-29
+
+[confirmed] Charlie Cheever, 2026-12-29: "Let's promote S to be what the main branch of the laser repo is about."
+[inferred] It unblocks one language for all work: the port of Ibex 6S
+([LLP 0068.026](../llp/0068.026-ibex-6s-pure-laser.rfc.md)), the improvements
+that its authors ask for, and later Exact3, Exposé and Snapback. It
+displaces Laser K, its compiler, its Lean files and its ports, which leave
+the tree and stay at the tag `archive/k-2026-12-29`. New work on K, O, Q
+and R is off the list. Laser P stays what our SQL database uses and lives
+on its own branches. No blocking check is added.

@@ -1,0 +1,35 @@
+{
+  "name": "laser-s",
+  "displayName": "Laser S",
+  "description": "Syntax highlighting for Laser S source files.",
+  "version": "0.1.1",
+  "publisher": "laser",
+  "license": "MIT",
+  "engines": { "vscode": "^1.70.0" },
+  "categories": ["Programming Languages"],
+  "files": ["language-configuration.json", "syntaxes/laser-s.tmLanguage.json"],
+  "contributes": {
+    "configurationDefaults": {
+      "[laser-s]": {
+        "editor.tabSize": 3,
+        "editor.insertSpaces": false,
+        "editor.detectIndentation": false
+      }
+    },
+    "languages": [
+      {
+        "id": "laser-s",
+        "aliases": ["Laser S", "laser-s"],
+        "extensions": [".lsrs", ".lsrr"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "laser-s",
+        "scopeName": "source.laser-s",
+        "path": "./syntaxes/laser-s.tmLanguage.json"
+      }
+    ]
+  }
+}

@@ -1,0 +1,459 @@
+// Every kind of value that goes to JavaScript and back, for table.mjs. LLP 0068.012 has the table.
+record Point:
+	x, y: f32
+
+// Nothing but words, so they lie side by side, and some of them where no processor would put them.
+record Tight:
+	n: u8
+	price: f64
+	big: u64
+	_: u8[3]
+	low: i16
+
+record Row:
+	id: u32
+	price: f64
+	qty: f32
+	active: bool
+
+sum Fault: Missing, Full, Late
+
+record Deep:
+	at: Point
+	ok: bool
+	id: i64
+	why: Fault
+	tight: Tight
+	corners: Point[3]
+
+sum Value:
+	Nothing
+	Int(n: i64)
+	Text(t: text)
+	At(p: Point, xs: f32[+])
+	Both(a, b: bool)
+
+record Person:
+	name: text
+	scores: f64[+]
+	rows: Row[+]
+	tags: text[+]
+	value: Value
+	flags: bool[+]
+
+pub fn echo_u8(x: u8) -> u8:
+	return x
+
+pub fn echo_u16(x: u16) -> u16:
+	return x
+
+pub fn echo_u32(x: u32) -> u32:
+	return x
+
+pub fn echo_u64(x: u64) -> u64:
+	return x
+
+pub fn echo_i8(x: i8) -> i8:
+	return x
+
+pub fn echo_i16(x: i16) -> i16:
+	return x
+
+pub fn echo_i32(x: i32) -> i32:
+	return x
+
+pub fn echo_i64(x: i64) -> i64:
+	return x
+
+pub fn echo_f32(x: f32) -> f32:
+	return x
+
+pub fn echo_f64(x: f64) -> f64:
+	return x
+
+pub fn echo_bool(x: bool) -> bool:
+	return x
+
+pub fn echo_Fault(x: Fault) -> Fault:
+	return x
+
+record Small:                                           // the words that no other record here has
+	a: i8
+	b: u16
+	c: i32
+pub fn echo_Small(x: Small) -> Small:
+	return x
+pub fn echo_list_Small(x: Small[]) -> Small[+]:
+	return copy(x)
+record Size:                                            // the same names in another order
+	y, x: f32
+record Pair:
+	a: Point
+	b: Size
+pub fn echo_list_Pair(x: Pair[]) -> Pair[+]:
+	var all: Pair[+]
+	all.add_all(x)
+	return all
+pub fn echo_Point(x: Point) -> Point:
+	return x
+
+pub fn echo_Tight(x: Tight) -> Tight:
+	return x
+
+pub fn echo_Row(x: Row) -> Row:
+	return x
+
+pub fn echo_Deep(x: Deep) -> Deep:
+	return x
+
+pub fn echo_Value(x: Value) -> Value:
+	return copy(x)
+
+pub fn echo_Person(x: Person) -> Person:
+	return copy(x)
+
+pub fn echo_text(x: text) -> text:
+	return copy(x)
+
+pub fn echo_f32_16(x: f32[16]) -> f32[16]:
+	return x
+
+pub fn echo_u64_3(x: u64[3]) -> u64[3]:
+	return x
+
+pub fn echo_bool_5(x: bool[5]) -> bool[5]:
+	return x
+
+pub fn echo_Row_2(x: Row[2]) -> Row[2]:
+	return x
+
+pub fn echo_list_u8(x: u8[]) -> u8[+]:
+	return copy(x)
+
+pub fn echo_list_u16(x: u16[]) -> u16[+]:
+	return copy(x)
+
+pub fn echo_list_u32(x: u32[]) -> u32[+]:
+	return copy(x)
+
+pub fn echo_list_u64(x: u64[]) -> u64[+]:
+	return copy(x)
+
+pub fn echo_list_i8(x: i8[]) -> i8[+]:
+	return copy(x)
+
+pub fn echo_list_i16(x: i16[]) -> i16[+]:
+	return copy(x)
+
+pub fn echo_list_i32(x: i32[]) -> i32[+]:
+	return copy(x)
+
+pub fn echo_list_i64(x: i64[]) -> i64[+]:
+	return copy(x)
+
+pub fn echo_list_f32(x: f32[]) -> f32[+]:
+	return copy(x)
+
+pub fn echo_list_f64(x: f64[]) -> f64[+]:
+	return copy(x)
+
+pub fn echo_list_bool(x: bool[]) -> bool[+]:
+	return copy(x)
+
+pub fn echo_list_Fault(x: Fault[]) -> Fault[+]:
+	return copy(x)
+
+pub fn echo_list_Point(x: Point[]) -> Point[+]:
+	return copy(x)
+
+pub fn echo_list_Tight(x: Tight[]) -> Tight[+]:
+	return copy(x)
+
+pub fn echo_list_Row(x: Row[]) -> Row[+]:
+	return copy(x)
+
+pub fn echo_list_Deep(x: Deep[]) -> Deep[+]:
+	return copy(x)
+
+pub fn echo_list_text(x: text[]) -> text[+]:
+	return copy(x)
+
+pub fn echo_list_Value(x: Value[]) -> Value[+]:
+	return copy(x)
+
+pub fn echo_list_Person(x: Person[]) -> Person[+]:
+	return copy(x)
+
+// The same list by its fields, so that columns and objects need not be records first.
+pub fn by_field(x: Row[]) -> Row[+]:
+	var out: Row[+]
+	for r in x:
+		out.add(Row(id: r.id, price: r.price, qty: r.qty, active: r.active))
+	return out
+
+pub fn by_place(x: Tight[]) -> Tight[+]:
+	var out: Tight[+]
+	for i in 0..<x.len:
+		out.add(x[i])
+	return out
+
+pub fn from_on(x: Row[], from: u32) -> Row[+]:         // a piece of columns is where all of them move on
+	return by_field(x[from..<x.len])
+pub fn turn_from(edit x: Row[], from: u32):
+	turn_Row(edit x[from..<x.len])
+
+pub fn turn_u8(edit x: u8[]):
+	for i in 0..<x.len / 2:
+		let a = x[i]
+		x[i] = x[x.len - 1 - i]
+		x[x.len - 1 - i] = a
+
+pub fn turn_u16(edit x: u16[]):
+	for i in 0..<x.len / 2:
+		let a = x[i]
+		x[i] = x[x.len - 1 - i]
+		x[x.len - 1 - i] = a
+
+pub fn turn_u32(edit x: u32[]):
+	for i in 0..<x.len / 2:
+		let a = x[i]
+		x[i] = x[x.len - 1 - i]
+		x[x.len - 1 - i] = a
+
+pub fn turn_u64(edit x: u64[]):
+	for i in 0..<x.len / 2:
+		let a = x[i]
+		x[i] = x[x.len - 1 - i]
+		x[x.len - 1 - i] = a
+
+pub fn turn_i8(edit x: i8[]):
+	for i in 0..<x.len / 2:
+		let a = x[i]
+		x[i] = x[x.len - 1 - i]
+		x[x.len - 1 - i] = a
+
+pub fn turn_i16(edit x: i16[]):
+	for i in 0..<x.len / 2:
+		let a = x[i]
+		x[i] = x[x.len - 1 - i]
+		x[x.len - 1 - i] = a
+
+pub fn turn_i32(edit x: i32[]):
+	for i in 0..<x.len / 2:
+		let a = x[i]
+		x[i] = x[x.len - 1 - i]
+		x[x.len - 1 - i] = a
+
+pub fn turn_i64(edit x: i64[]):
+	for i in 0..<x.len / 2:
+		let a = x[i]
+		x[i] = x[x.len - 1 - i]
+		x[x.len - 1 - i] = a
+
+pub fn turn_f32(edit x: f32[]):
+	for i in 0..<x.len / 2:
+		let a = x[i]
+		x[i] = x[x.len - 1 - i]
+		x[x.len - 1 - i] = a
+
+pub fn turn_f64(edit x: f64[]):
+	for i in 0..<x.len / 2:
+		let a = x[i]
+		x[i] = x[x.len - 1 - i]
+		x[x.len - 1 - i] = a
+
+pub fn turn_bool(edit x: bool[]):
+	for i in 0..<x.len / 2:
+		let a = x[i]
+		x[i] = x[x.len - 1 - i]
+		x[x.len - 1 - i] = a
+
+pub fn turn_Row(edit x: Row[]):
+	for i in 0..<x.len / 2:
+		let a = x[i]
+		x[i] = x[x.len - 1 - i]
+		x[x.len - 1 - i] = a
+
+fn touched(edit r: Row): r.qty = r.qty
+pub fn turn_flat(edit x: Row[]):                       // a row that is handed on has to be a real one, so columns are written out and back
+	turn_Row(edit x)
+	if x.len > 0: touched(edit x[0])
+pub fn turn_Tight(edit x: Tight[]):
+	for i in 0..<x.len / 2:
+		let a = x[i]
+		x[i] = x[x.len - 1 - i]
+		x[x.len - 1 - i] = a
+
+pub fn turn_f32_16(edit x: f32[16]):
+	for i in 0..<8:
+		let a = x[i]
+		x[i] = x[15 - i]
+		x[15 - i] = a
+
+pub fn turn_bool_5(edit x: bool[5]):
+	for i in 0..<2:
+		let a = x[i]
+		x[i] = x[4 - i]
+		x[4 - i] = a
+
+// Half of the work, and then a stop.
+pub fn half(edit x: u32[], n: u32):
+	for i in 0..<x.len:
+		assert i < n
+		x[i] +%= 1
+
+pub fn half_rows(edit x: Row[], n: u32):
+	for edit r, i in x:
+		assert i < n
+		r.id = r.id ^ 1
+
+// Of two lists only one may change, and then they cannot be the same memory.
+pub fn rows_to(edit x: Row[], y: Row[]):
+	for i in 0..<min(x.len, y.len): x[i].id = y[i].id
+pub fn add_to(edit x: f64[], y: f64[]):
+	assert x.len == y.len
+	for i in 0..<x.len:
+		x[i] += y[i]
+
+pub fn beside(edit x: f64[], p: Point) -> f64:
+	if x.len > 0: x[0] = 7
+	return f64(p.x)
+
+pub fn or_word(x: u32, why: Fault, fails: bool) -> u32 or Fault:
+	if fails:
+		return why
+	return x
+
+pub fn or_f32(x: f32, why: Fault, fails: bool) -> f32 or Fault:
+	if fails:
+		return why
+	return x
+
+pub fn or_f64(x: f64, why: Fault, fails: bool) -> f64 or Fault:
+	if fails:
+		return why
+	return x
+
+pub fn or_i8(x: i8, why: Fault, fails: bool) -> i8 or Fault:
+	if fails:
+		return why
+	return x
+
+pub fn or_i32(x: i32, why: Fault, fails: bool) -> i32 or Fault:
+	if fails:
+		return why
+	return x
+
+pub fn or_i64(x: i64, why: Fault, fails: bool) -> i64 or Fault:
+	if fails:
+		return why
+	return x
+
+pub fn or_u64(x: u64, why: Fault, fails: bool) -> u64 or Fault:
+	if fails:
+		return why
+	return x
+
+pub fn or_bool(x: bool, why: Fault, fails: bool) -> bool or Fault:
+	if fails:
+		return why
+	return x
+
+pub fn or_person(x: Person, why: Fault, fails: bool) -> Person or Fault:
+	if fails:
+		return why
+	return copy(x)
+
+pub fn or_nothing(why: Fault, fails: bool) or Fault:
+	if fails:
+		return why
+
+// Something that JavaScript holds.
+record Count:                                           // so that there are two kinds of things to hold
+	n: u32
+pub fn step(edit c: Count) -> u32:
+	c.n += 1
+	return c.n
+record Bag:
+	xs: u32[+]
+	names: text[+]
+	seen: u32
+
+pub fn bag(xs: u32[]) -> Bag:
+	return Bag(xs: copy(xs), names: [], seen: 0)
+
+pub fn put(edit b: Bag, x: u32, name: text):
+	b.xs.add(x)
+	b.names.add(copy(name))
+
+pub fn put_and_stop(edit b: Bag, x: u32):
+	b.xs.add(x)
+	assert x == 7
+
+pub fn take(edit b: Bag) -> text or Fault:
+	if b.xs.len == 0:
+		return Fault.Missing
+	b.seen += 1
+	b.xs.pop()
+	return b.names.pop()
+
+pub fn all(b: Bag) -> u32[+]:
+	return copy(b.xs)
+
+pub fn at(b: Bag, i: u32) -> u32:
+	return b.xs[i]
+
+pub fn pour(edit from: Bag, edit into: Bag):
+	for x in from.xs:
+		into.xs.add(x)
+	for x in from.names:
+		into.names.add(copy(x))
+	from.xs.cut(0)
+	from.names.cut(0)
+
+pub fn sum_of(k: u32, b: Bag) -> u64:
+	var sum = u64(k)
+	for x in b.xs:
+		sum += u64(x)
+	return sum
+
+// Functions that JavaScript brings along.
+extern fn each(x: f64, i: u32) -> f64
+extern fn told(p: Point, name: text, xs: u16[], why: Fault, big: u64) -> bool
+extern fn pick(x: i64) -> Fault
+extern fn done()
+
+pub fn map(xs: f64[]) -> f64[+]:
+	var out: f64[+]
+	for x, i in xs:
+		out.add(each(x: x, i: i))
+	done()
+	return out
+
+pub fn map_in_place(edit xs: f64[]):
+	for i in 0..<xs.len:
+		xs[i] = each(x: xs[i], i: i)
+
+pub fn rows_wait(edit rows: Row[]) -> u32:
+	done()
+	return rows.len
+
+pub fn map_three(edit xs: f64[3]):
+	for i in 0..<3:
+		xs[i] = each(x: xs[i], i: i)
+
+pub fn tell(p: Point, name: text, xs: u16[], why: Fault, big: u64) -> bool:
+	return told(p: p, name: name, xs: xs, why: why, big: big)
+
+pub fn picked(x: i64) -> Fault:
+	return pick(x: x)
+
+pub fn bag_each(edit b: Bag):
+	for i in 0..<b.xs.len:
+		b.xs[i] = u32(each(x: f64(b.xs[i]), i: i))
+
+pub fn bag_look(b: Bag) -> f64:
+	var sum = 0.0
+	for x, i in b.xs:
+		sum += each(x: f64(x), i: i)
+	return sum

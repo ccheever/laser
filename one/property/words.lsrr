@@ -1,0 +1,29 @@
+// The fast way of `o.name`: the place in the code remembers where in the object the name stood last time.
+const NULL = 0xfffa000000000002
+const TAGB = 0xfffb000000000000
+const HOLE = 0xfffc000000000000
+const G_OBJ = 4
+const G_OTHER = 9
+const MASK: u32 = 0x1fffffff
+record Dict:
+	hdr, len, proto, ents: u32
+record Ent:
+	key, val: u64
+record Cache:
+	hdr, at, proto, epoch: u32
+	val: u64
+record World:
+	epoch: u32
+	_: u32
+	cache: Cache[256]
+	w: u64[0x20010100]
+extern fn get_slow(o: u64, name, site: u32) -> u64
+inline fn is_ref(x: u64) -> bool: return x > NULL and x < TAGB
+pub fn get_s(m: World, o: u64, name: u32, site: u32) -> u64:
+	if is_ref(o):
+		read d = m.w[u32(o & 0xffffffff) >> 3 & MASK..+2] as Dict
+		let at = m.cache[site & 255].at
+		if d.hdr -% G_OBJ <= G_OTHER - G_OBJ and at < d.len:
+			read e = m.w[(d.ents >> 3) +% at *% 2 & MASK..+2] as Ent
+			if e.key == (0xfffa000000000000 | name): return e.val
+	return get_slow(o, name, site)

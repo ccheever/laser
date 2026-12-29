@@ -1,0 +1,188 @@
+use line
+// The same work three ways: with `tasks:`, in rounds with `at once`, and on one core. main.c takes the time, and speed.rs does it with std::sync::mpsc.
+record Frame: n: u32, pixels: u8[+]
+record Word: n: u64
+record Side: n: u64, most: u64, sum: u64, seed: u64, turn: u32
+
+// Frames go round.
+record Video: a: Side, b: Side, full: Line[Frame], empty: Line[Frame]
+fn film(edit me: Side, edit empty: Receiver[Frame], edit full: Sender[Frame]) -> Turn:
+	if me.n >= me.most or not full.room(): return Turn.Rest
+	var f = empty.next() else: return Turn.Rest
+	me.n += 1
+	f.n = u32(me.n)
+	let v = u8(me.n & 255)
+	for edit p in f.pixels: p = v
+	full.send(edit f) else: return Turn.Rest
+	return Turn.Again
+fn show(edit me: Side, edit full: Receiver[Frame], edit empty: Sender[Frame]) -> Turn:
+	if not empty.room(): return Turn.Rest
+	var f = full.next() else: return Turn.Rest
+	me.n += 1
+	for p in f.pixels: me.sum +%= u64(p)
+	empty.send(edit f) else: return Turn.Rest
+	return Turn.Again
+pub fn frames(edit v: Video, size: u32, most: u64) -> u64:
+	v = Video()
+	v.a.most = most
+	v.full.sender.most = 2
+	v.empty.sender.most = 2
+	for _ in 0..<2:
+		var f: Frame
+		f.pixels.add_many(size, 0)
+		v.empty.sender.send(edit f) else: return 0
+	tasks:
+		film(edit v.a, edit v.empty.receiver, edit v.full.sender)
+		show(edit v.b, edit v.full.receiver, edit v.empty.sender)
+	return v.b.sum
+
+// Small messages one way.
+record Flow: a: Side, b: Side, l: Line[Word]
+fn pour(edit me: Side, edit to: Sender[Word]) -> Turn:
+	while me.n < me.most and to.room():
+		me.n += 1
+		var m = Word(n: me.n)
+		to.send(edit m) else: return Turn.Rest
+	return Turn.Rest
+fn drink(edit me: Side, edit from: Receiver[Word]) -> Turn:
+	while from.any_left():
+		let m = from.next() else: return Turn.Rest
+		me.sum +%= m.n
+	return Turn.Rest
+pub fn small(edit v: Flow, most: u64) -> u64:
+	v = Flow()
+	v.a.most = most
+	v.l.sender.most = 1024
+	tasks:
+		pour(edit v.a, edit v.l.sender)
+		drink(edit v.b, edit v.l.receiver)
+	return v.b.sum
+
+// One message to and fro.
+record Pair: a: Side, b: Side, l: Line[Word], k: Line[Word]
+fn hit(edit me: Side, edit from: Receiver[Word], edit to: Sender[Word]) -> Turn:
+	let m = from.next() else: return Turn.Rest
+	me.n += 1
+	me.sum +%= m.n
+	if me.n >= me.most: return Turn.Rest
+	var x = Word(n: m.n + 1)
+	to.send(edit x) else: return Turn.Rest
+	return Turn.Rest
+pub fn to_and_fro(edit v: Pair, most: u64) -> u64:
+	v = Pair()
+	v.a.most = most
+	v.b.most = most + 1
+	v.l.sender.most = 1
+	v.k.sender.most = 1
+	var x = Word(n: 0)
+	v.l.sender.send(edit x) else: return 0
+	tasks:
+		hit(edit v.b, edit v.l.receiver, edit v.k.sender)
+		hit(edit v.a, edit v.k.receiver, edit v.l.sender)
+	return v.a.sum
+
+// Four in a row, and what each one needs for a message is uneven: one in ten takes ten times as long.
+record Row: a: Side, b: Side, c: Side, d: Side, l: Line[Word], m: Line[Word], n: Line[Word]
+fn work(edit me: Side, x, unit: u64) -> u64:
+	me.seed = me.seed *% 6364136223846793005 +% 1442695040888963407
+	let many = unit * 10 if (me.seed >> 40) % 10 == 0 else unit
+	var h = x ^ me.seed
+	for _ in 0..<many: h = (h ^ h >> 29) *% 0x9e3779b97f4a7c15
+	me.sum +%= h
+	return h
+fn first(edit me: Side, unit: u64, most: u32, edit to: Sender[Word]) -> Turn:
+	for _ in 0..<most:
+		if me.n >= me.most or not to.room(): return Turn.Rest
+		me.n += 1
+		var x = Word(n: work(edit me, me.n, unit))
+		to.send(edit x) else: return Turn.Rest
+	return Turn.Again
+fn middle(edit me: Side, unit: u64, most: u32, edit from: Receiver[Word], edit to: Sender[Word]) -> Turn:
+	for _ in 0..<most:
+		if not to.room(): return Turn.Rest
+		let m = from.next() else: return Turn.Rest
+		var x = Word(n: work(edit me, m.n, unit))
+		to.send(edit x) else: return Turn.Rest
+	return Turn.Again
+fn last(edit me: Side, unit: u64, most: u32, edit from: Receiver[Word]) -> Turn:
+	for _ in 0..<most:
+		let m = from.next() else: return Turn.Rest
+		me.n += 1
+		let h = work(edit me, m.n, unit)
+		me.sum +%= h
+	return Turn.Again
+fn begin(edit v: Row, most: u64, room: u32):
+	v = Row()
+	v.a.seed = 1
+	v.b.seed = 2
+	v.c.seed = 3
+	v.d.seed = 4
+	v.a.most = most
+	v.l.sender.most = room
+	v.m.sender.most = room
+	v.n.sender.most = room
+pub fn row_tasks(edit v: Row, most, unit: u64, room: u32) -> u64:
+	begin(edit v, most, room)
+	tasks:
+		first(edit v.a, unit, 1, edit v.l.sender)
+		middle(edit v.b, unit, 1, edit v.l.receiver, edit v.m.sender)
+		middle(edit v.c, unit, 1, edit v.m.receiver, edit v.n.sender)
+		last(edit v.d, unit, 1, edit v.n.receiver)
+	return v.d.sum
+fn carried(edit l: Line[T]):
+	if l.receiver.at < l.receiver.come.len or l.sender.sent.len == 0: return
+	var was = take(edit l.receiver.come)
+	l.receiver.come = take(edit l.sender.sent)
+	was.cut(0)
+	l.sender.sent = take(edit was)
+	l.receiver.at = 0
+pub fn row_rounds(edit v: Row, most, unit: u64, room: u32) -> u64:
+	begin(edit v, most, room)
+	while v.d.n < most:
+		at once:
+			let a = first(edit v.a, unit, room, edit v.l.sender)
+			let b = middle(edit v.b, unit, room, edit v.l.receiver, edit v.m.sender)
+			let c = middle(edit v.c, unit, room, edit v.m.receiver, edit v.n.sender)
+			let d = last(edit v.d, unit, room, edit v.n.receiver)
+		carried(edit v.l)
+		carried(edit v.m)
+		carried(edit v.n)
+	return v.d.sum
+
+// One of them waits in C for a device, and the other has other work as well. `at once` refuses C, so in rounds it is asked between them.
+extern fn wait_for_it(n: u64) -> u64
+record Service: a: Side, b: Side, l: Line[Word]
+fn device(edit me: Side, edit to: Sender[Word]) -> Turn:
+	if me.n >= me.most or not to.room(): return Turn.Rest
+	me.n += 1
+	var x = Word(n: wait_for_it(me.n))
+	to.send(edit x) else: return Turn.Rest
+	return Turn.Again
+fn busy(edit me: Side, unit: u64, edit from: Receiver[Word]) -> Turn:
+	while from.any_left():
+		let m = from.next() else: return Turn.Rest
+		me.sum +%= m.n
+	if me.n >= me.most: return Turn.Rest
+	me.n += 1
+	me.seed +%= work(edit me, me.n, unit)
+	return Turn.Again
+fn ready(edit v: Service, most: u64):
+	v = Service()
+	v.a.most = most
+	v.b.most = most
+	v.l.sender.most = 64
+pub fn wait_tasks(edit v: Service, most, unit: u64) -> u64:
+	ready(edit v, most)
+	tasks:
+		device(edit v.a, edit v.l.sender)
+		busy(edit v.b, unit, edit v.l.receiver)
+	return v.b.sum
+pub fn wait_rounds(edit v: Service, most, unit: u64) -> u64:
+	ready(edit v, most)
+	var more = true
+	while more:
+		let a = device(edit v.a, edit v.l.sender)
+		let b = busy(edit v.b, unit, edit v.l.receiver)
+		more = a == Turn.Again or b == Turn.Again or v.l.sender.sent.len > 0
+		carried(edit v.l)
+	return v.b.sum

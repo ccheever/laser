@@ -1,0 +1,36 @@
+// Functions of C, and what stands in front of them there. Nothing here runs: tests/kept.py changes it, and compares the C.
+use outside_more
+
+record Spot: x, y: u32
+record Far: at: Spot, n: u64
+record Only: a: u8, b: u32
+record Held: near: Only, far: Far
+const MOST = 9
+
+extern fn plain(x: u32) -> u32
+extern fn looks(s: Spot, xs: u8[]) -> bool
+extern fn fills(edit h: Held, n: u32)
+extern fn gives(n: u32) -> Far
+extern fn nobody_calls(o: Only) -> u64
+extern fn second(x: u32) -> u32
+extern fn drop_G_u8(x: u32) -> u32                      // S makes one of that name for a `u8[+]`, but there is none here
+
+fn small(x: u32) -> u32: return second(x % 7) +% 1
+fn deep(s: Spot) -> u32:
+	if looks(s, "abc"): return plain(s.x)
+	return small(s.y)
+fn any_of(x: T, n: u32) -> u32:
+	let _ = x
+	return plain(n) +% 2
+pub fn one(n: u32) -> u32: return plain(n) +% deep(Spot(x: n, y: MOST))
+pub fn two(edit h: Held, n: u32):
+	fills(edit h, n)
+	h.far = gives(n)
+	h.near.b = any_of(h.far.n, n) +% any_of(n, n)
+pub fn three(xs: u32[]) -> u32:
+	var sum: u32
+	for x in xs: sum +%= more(x) +% small(x)
+	return sum
+pub fn four(n: u32) -> u32: return beside(n) +% n
+pub fn eight(n: u32) -> u32: return drop_G_u8(n) +% 8
+pub fn five(n: u32) -> u32: return n *% 3

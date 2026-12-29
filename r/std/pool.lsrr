@@ -1,0 +1,64 @@
+// Things that come and go, each with an id. An id that fits nothing any more is noticed: the thing was removed, or the id is from another pool, from a copy
+// that has gone its own way, or from before a `take`.
+//	var trees: Pool[Tree]
+//	let id = trees.insert(oak)
+//	let i = trees.at(id) else: …        its place, for trees.places[i].value
+// For others: Pool, Id, Stale. By a dot: at, has, get, insert, remove
+
+sum Stale: Gone
+
+record Id:
+	place: u32
+	mark: u64                                           // no two things ever get the same one, in no pool
+
+record Place[T]:
+	value: T
+	mark: u64                                           // of the thing that is here, or 0
+	free: u32                                           // the next place that is free, counted from 1, or 0
+
+record Pool[T]:
+	places: Place[T][+]                                 // go through them with `for p in pool.places: if p.mark == 0: continue`
+	free: u32
+	count: u32                                          // how many things there are
+	each p in places: p.free <= places.len
+
+fn at(pool: Pool[T], id: Id) -> u32 or Stale:           // where it is in `places`
+	gives result < pool.places.len
+	if id.place >= pool.places.len or id.mark == 0 or pool.places[id.place].mark != id.mark: return Stale.Gone
+	return id.place
+
+fn has(pool: Pool[T], id: Id) -> bool:
+	let i = at(pool, id) else: return false
+	return true
+
+fn get(pool: Pool[T], id: Id) -> T or Stale:            // a copy of it
+	return copy(pool.places[try at(pool, id)].value)
+
+fn insert(edit pool: Pool[T], value: T) -> Id:
+	let mark = unique()
+	pool.count +%= 1
+	if pool.free == 0 or pool.free > pool.places.len:
+		var new: Place[T]
+		new.value = copy(value)
+		new.mark = mark
+		pool.places.add(take(edit new))
+		return Id(place: pool.places.len - 1, mark:)
+	let i = pool.free - 1
+	pool.free = pool.places[i].free
+	pool.places[i].value = copy(value)
+	pool.places[i].mark = mark
+	return Id(place: i, mark:)
+
+fn remove(edit pool: Pool[T], id: Id) -> T or Stale:    // gives it back
+	let i = try at(pool, id)
+	pool.places[i].mark = 0
+	pool.places[i].free = pool.free if pool.free <= pool.places.len else 0
+	pool.free = i + 1
+	pool.count -= min(pool.count, 1)
+	return take(edit pool.places[i].value)
+
+fn tidy(edit pool: Pool[T]):                            // a law is given only pools that know which of their places are free
+	let was = take(edit pool)
+	for p in was.places:
+		let id = pool.insert(p.value)
+		if p.mark & 3 == 0: let _ = pool.remove(id) else: assert false

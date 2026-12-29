@@ -1,0 +1,13 @@
+// A search for the nearest of many vectors, that lie in memory as halves.
+pub fn dot(a: u16[], b: f32[]) -> f32:
+	assert a.len == b.len
+	var s: f32x16
+	for part, i in a by 16:
+		s = fused(of_bits16(u16x16(part[0..+16])), f32x16(b[i..+16]), s)
+	return s.sum()
+pub fn dot_full(a: f32[], b: f32[]) -> f32:
+	assert a.len == b.len
+	var s: f32x16
+	for part, i in a by 16:
+		s = fused(f32x16(part[0..+16]), f32x16(b[i..+16]), s)
+	return s.sum()

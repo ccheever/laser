@@ -1,0 +1,140 @@
+// A fast path writes at once, and keeps a log of what was there. If a check fails later, the log is undone from the back.
+const SIZE = 1024
+sum Does: Work, Load, Write, Check, Enter, Leave, Seen
+// v[d] = v[a] + v[b]; v[d] = memory[v[a]]; memory[v[a]] = v[b]; go on only if v[a] is v[b]; into the helper with v[a] and v[b], back with v[a]; something that others see
+record Step: does: Does, d, a, b: u8
+record State:
+	v: u64[8]                                       // the caller has the first four, the helper the others
+	inside: bool
+	pc: u32                                         // how many steps it has done
+	fuel, seen: u64
+record Was: at, old: u32
+
+fn more(seen, x: u64) -> u64:
+	gives true
+	return (seen ^ x) *% 0x9e3779b97f4a7c15 +% 1
+fn sum(a, b: u64) -> u64:
+	gives true
+	return a +% b
+fn at(s: State, r: u8) -> u8: return r & 3 | (4 if s.inside else 0)      // whose register this is
+fn spot(x: u64) -> u32: return u32(x & 1023)
+
+// One step of the ordinary engine, but for memory, where `got` stands at v[a]. Each takes one of the fuel.
+fn after(p: Step, was: State, got: u32) -> State:
+	needs was.fuel > 0 and was.pc < 0xffffffff
+	var s = was
+	s.fuel -= 1
+	s.pc += 1
+	let x = was.v[at(was, p.a)]
+	let y = was.v[at(was, p.b)]
+	match p.does:
+		Work: s.v[at(was, p.d)] = sum(x, y)
+		Load: s.v[at(was, p.d)] = u64(got)
+		Enter:
+			if not was.inside:
+				s.inside = true
+				s.v[4] = x
+				s.v[5] = y
+		Leave:
+			if was.inside:
+				s.inside = false
+				s.v[p.d & 3] = x
+		Seen: s.seen = more(was.seen, x)
+		Write, Check: pass
+	return s
+
+// What the log says of one place: what was there first, and above it a 1 if it was written at all.
+const HIT: u64 = 0x100000000
+fn first(log: Was[], p: u32) -> u64:
+	var f: u64 = 0
+	for e in log:
+		if e.at == p and f == 0: f = HIT | u64(e.old)
+	return f
+// If `m` is taken back to what the log says, there is `x` at `p`.
+fn back_to(log: Was[], m: u32[], p: u32, x: u32) -> bool:
+	needs p < m.len
+	let f = first(log, p)
+	return x == (u32(f & 0xffffffff) if f != 0 else m[p])
+
+fn write(edit log: Was[+], edit m: u32[], a: u32, y: u32, p: u32, x: u32):
+	needs a < m.len and p < m.len and back_to(log, m, p, x)
+	needs each e in log: e.at < m.len
+	gives back_to(log, m, p, x)
+	gives each e in log: e.at < m.len
+	gives each z, i in m: z == (y if i == a else old(m)[i])
+	let was = first(log, p)
+	let old_ = m[a]
+	log.add(Was(at: a, old: old_))
+	assert first(log[0..<log.len - 1], p) == was
+	assert first(log, p) == (HIT | u64(old_) if a == p and was == 0 else was)
+	m[a] = y
+fn undo(edit log: Was[+], edit m: u32[], p: u32, x: u32):
+	needs p < m.len and back_to(log, m, p, x)
+	needs each e in log: e.at < m.len
+	gives m[p] == x and log.len == 0
+	while log.len > 0:
+		keep back_to(log, m, p, x)
+		keep each e in log: e.at < m.len
+		let n = log.len - 1
+		let e = log[n]
+		let was = first(log[0..<n], p)
+		assert first(log, p) == (HIT | u64(e.old) if e.at == p and was == 0 else was)
+		let _ = log.pop()
+		assert first(log, p) == was
+		m[e.at] = e.old
+
+record End: failed: bool, place: u32
+// The fast path has `s` and `m`. Beside it the ordinary engine has `now` and `now_m`, one step after the other, and `safe` and `safe_m`
+// are what that had at the last safe place, which is `result.place` if this fails. `fails_at` lets it fail before any step.
+// `p` is any place in memory. Nobody looks at it: it is here to say something of all of them.
+fn run(path: Step[], edit s: State, edit m: u32[], edit now: State, edit now_m: u32[], edit safe: State, edit safe_m: u32[], fails_at: u32, p: u32) -> End:
+	needs m.len == SIZE and now_m.len == SIZE and safe_m.len == SIZE and p < SIZE
+	needs s == now and s == safe and s.pc == 0
+	needs each x, i in m: x == now_m[i]
+	needs m[p] == safe_m[p]
+	gives result.place <= path.len and result.place == s.pc
+	gives result.failed or result.place == path.len and s == now
+	gives result.failed or m[p] == now_m[p]
+	gives not result.failed or s == safe
+	gives not result.failed or m[p] == safe_m[p]
+	if s.fuel < u64(path.len): return End(failed: true, place: 0)       // then the ordinary engine finds out how far it goes
+	var log: Was[+]
+	var kept = s
+	var place: u32 = 0
+	var spent: u64 = 0
+	for q, k in path:
+		keep place <= k and spent <= u64(k) and s.fuel >= spent + u64(path.len - k)
+		keep s.fuel == now.fuel + spent
+		keep s.v == now.v and s.inside == now.inside and s.seen == now.seen and s.pc == now.pc
+		keep now.pc == k and safe.pc == place
+		keep kept == safe and s.fuel == safe.fuel and s.seen == safe.seen
+		keep each x, i in m: x == now_m[i]
+		keep back_to(log, m, p, safe_m[p])
+		keep each e in log: e.at < SIZE
+		let x = s.v[at(s, q.a)]
+		let y = s.v[at(s, q.b)]
+		if k == fails_at or q.does == Does.Check and x != y:
+			undo(edit log, edit m, p, safe_m[p])
+			s = kept
+			return End(failed: true, place: place)
+		let here = spot(x)
+		assert m[here] == now_m[here]
+		// the ordinary engine
+		now = after(q, now, now_m[here])
+		if q.does == Does.Write: now_m[here] = u32(y & 0xffffffff)
+		// and the fast path
+		let fuel = s.fuel
+		s = after(q, s, m[here])
+		s.fuel = fuel
+		spent += 1
+		if q.does == Does.Write: write(edit log, edit m, here, u32(y & 0xffffffff), p, safe_m[p])
+		if q.does == Does.Seen:                         // somebody has seen it, so there is no way back before this
+			s.fuel -= spent
+			spent = 0
+			log.cut(0)
+			kept = s
+			place = k + 1
+			safe = now
+			safe_m[0..<SIZE] = now_m
+	s.fuel -= spent
+	return End(failed: false, place: path.len)

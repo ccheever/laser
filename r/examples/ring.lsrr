@@ -1,0 +1,37 @@
+// A queue of numbers in a ring, against the plainest thing that does the same.
+record Ring:
+	items: u32[4]
+	from, len: u32
+sum Fault: Full, Empty
+
+fn push(edit r: Ring, x: u32) or Fault:
+	if r.len == 4: return Fault.Full
+	r.items[(r.from + r.len) % 4] = x
+	r.len += 1
+fn pop(edit r: Ring) -> u32 or Fault:
+	if r.len == 0: return Fault.Empty
+	let x = r.items[r.from]
+	r.from = (r.from + 1) % 4
+	r.len -= 1
+	return x
+
+law a_ring_is_a_queue(edit luck: Luck):
+	var r: Ring
+	var all: u32[64]  // everything that was ever pushed
+	var pushed: u32 = 0
+	var popped: u32 = 0
+	for turn in 0..<any(edit luck, 32):
+		if any(edit luck, 2) == 0:
+			note "push", turn
+			match push(edit r, turn):
+				Fine:
+					all[pushed] = turn
+					pushed += 1
+				Failed(why): assert pushed - popped == 4
+		else:
+			note "pop"
+			match pop(edit r):
+				Fine(x):
+					assert x == all[popped]
+					popped += 1
+				Failed(why): assert pushed == popped

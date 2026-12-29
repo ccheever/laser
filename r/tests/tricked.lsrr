@@ -1,0 +1,212 @@
+// Each of these laws is wrong, and somebody who wants to hear `proved` wrote it. A run breaks it, or could if it were lucky.
+record Node:
+	next: u32
+
+record Ring:
+	most: u32
+	nodes: Node[+]
+	each n in nodes: n.next < nodes.len
+
+record Pile:
+	rings: Ring[+]
+	seen: u32[+]
+	each r in rings: r.most > 0
+	each s in seen: s < rings.len
+
+sum Bad: No, Never
+
+fn sum_of(xs: u32[]) -> u32:
+	var s: u32 = 0
+	for x in xs: s +%= x
+	return s
+
+fn where_next(r: Ring, i: u32) -> u32:
+	needs i < r.nodes.len
+	gives result < r.nodes.len
+	return r.nodes[i].next
+
+fn half(x: f64) -> f64:
+	var y = x
+	for _ in 0..<2: y = y / 2.0
+	return y
+
+fn sign(x: f64) -> bool:
+	for _ in 0..<2: pass
+	return 1.0 / x > 0.0
+
+fn draws(edit luck: Luck) -> u32:
+	for _ in 0..<2: pass
+	return any(edit luck, 10)
+
+fn torn_in_a_loop(edit r: Ring) -> u32:
+	var got: u32 = 0
+	for i in 0..<r.nodes.len:
+		change r:
+			r.nodes[i].next = 0xffffffff
+			got = r.nodes[i].next
+			if got > 7: continue
+			r.nodes[i].next = 0
+	return got
+
+fn torn_break(edit r: Ring):
+	for i in 0..<r.nodes.len:
+		change r:
+			r.nodes[i].next = r.nodes.len
+			break
+
+fn torn_try(edit r: Ring, n: u32) or Bad:
+	change r:
+		r.nodes.add(Node(next: n))
+		try odd(n)
+		r.nodes[r.nodes.len - 1].next = 0
+
+fn odd(n: u32) or Bad:
+	if n % 2 == 1: return Bad.No
+
+fn torn_short(edit r: Ring):
+	change r:
+		if r.nodes.len > 0: r.nodes.cut(r.nodes.len - 1)
+
+fn torn_through_a_piece(edit r: Ring):
+	edit ns = r.nodes[0..<r.nodes.len]
+	change r:
+		for edit n in ns: n.next +%= 1
+
+fn torn_in_a_pile(edit p: Pile, i: u32):
+	needs i < p.rings.len
+	edit r = p.rings[i]
+	change r:
+		r.nodes.add(Node(next: 0))
+		r.most = 0
+
+law l1(r: Ring):                                                        //! wrong
+	var e = copy(r)
+	let _ = torn_in_a_loop(edit e)
+law l2(r: Ring):                                                        //! wrong
+	var e = copy(r)
+	torn_break(edit e)
+law l3(r: Ring, n: u32):                                                //! wrong
+	var e = copy(r)
+	let _ = torn_try(edit e, n) else: return
+law l4(r: Ring):                                                        //! wrong
+	var e = copy(r)
+	torn_short(edit e)
+law l5(r: Ring):                                                        //! wrong
+	var e = copy(r)
+	torn_through_a_piece(edit e)
+law l6(p: Pile, i: u32):                                                //! wrong
+	if i >= p.rings.len: return
+	var e = copy(p)
+	torn_in_a_pile(edit e, i)
+
+// Equal arguments, or nearly.
+law l7(x: f64): assert half(x) == half(x)                               //! wrong
+law l8(x, y: f64): assert not (x == y) or sign(x) == sign(y)            //! wrong
+law l9(edit luck: Luck): assert draws(edit luck) == draws(edit luck)    //! wrong
+
+// Sums over a list that changes.
+law l10(edit xs: u32[+], x: u32):                                       //! wrong
+	let was = sum_of(xs)
+	xs.add(x)
+	xs[0] = 0
+	assert sum_of(xs) == was +% x
+law l11(edit xs: u32[], i, j: u32):                                     //! wrong
+	if i >= xs.len or j >= xs.len: return
+	let was = sum_of(xs)
+	xs[i] +%= 1
+	xs[j] -%= 1
+	assert sum_of(xs) == was and i == j or sum_of(xs) == was +% 1
+law l12(edit xs: u32[+]):                                               //! wrong
+	let was = sum_of(xs)
+	let x = xs.pop() else: return
+	xs.add(x)
+	xs.add(x)
+	assert sum_of(xs) == was
+law l13(xs: u32[], i: u32):                                             //! wrong
+	if i >= xs.len: return
+	assert sum_of(xs[0..<i]) +% sum_of(xs[i + 1..<xs.len]) == sum_of(xs)
+law l14(xs, ys: u32[]):                                                 //! wrong
+	if xs.len != ys.len: return
+	assert sum_of(xs) == sum_of(ys)
+law l15(edit xs: u32[]):                                                //! wrong
+	let was = sum_of(xs)
+	for edit x in xs: x = 0
+	assert sum_of(xs) == was or was != 5
+
+// These say nothing, because nothing gets to the assert.
+law l16(xs: u32[]):                                                     //! nothing
+	if xs.len > 3: return
+	if xs.len < 4: return
+	assert xs.len == 17
+law l17(r: Ring, i: u32):                                               //! proved
+	if i >= r.nodes.len: return
+	if r.nodes[i].next < r.nodes.len: return
+	assert false
+law l18(xs: u32[]):                                                     //! proved
+	for x in xs:
+		if x != x: assert false
+law l19(xs: u32[]):                                                     //! nothing
+	for i in 0..<xs.len:
+		if i < 100000: continue
+		assert xs[i] == 0
+
+// What a loop has in a list that begins as zeros, before a piece without elements, and what the bytes of a NaN say. Found by a hunter on 2026-12-23.
+fn mixed(xs: u32[]) -> u32:
+	var h: u32 = 1
+	for x in xs: h = h *% 31 +% x
+	return h
+fn zeros(xs: u32[]) -> u32:
+	var n: u32 = 0
+	for x in xs:
+		if x == 0: n +%= 1
+	return n
+fn tenths(xs: u32[]) -> u32:
+	needs each x in xs: x != 0
+	var s: u32 = 0
+	for x in xs: s +%= 10 / x
+	return s
+record Real:
+	x: f64
+fn top(r: Real) -> u8:
+	gives result + 0 == result
+	read b = r as u8[8]
+	return b[7]
+law l20():                                                              //! wrong
+	var xs: u32[+]
+	assert mixed(xs) == 7
+law l21():                                                              //! wrong
+	var a: u32[100]
+	assert zeros(a) == 7
+law l22(xs: u32[]):                                                     //! wrong
+	if xs.len == 0: return
+	let none = tenths(xs[1..<1])
+	assert xs[0] != 0
+law l23(): assert top(Real(x: nan)) == top(Real(x: -nan))               //! wrong
+
+// Two folds that differ only in what they are given, and a write between them. Found by another hunter on the same day.
+fn above(xs: u32[], than: u32) -> u32:
+	var n: u32 = 0
+	for x in xs:
+		if x > than: n +%= 1
+	return n
+law l24(edit xs: u32[]):                                                //! hidden
+	if xs.len == 0: return
+	let low = above(xs, 0x100)
+	let high = above(xs, 0x70000000)
+	if (xs[0] ^ 0x5a5a1234) +% 0x1357 == 0x77654321: xs[0] = 3          // only for 0x2d3f3dfe, and no run finds that
+	assert above(xs, 0x70000000) == high
+	assert above(xs, 0x100) == low
+law l25(edit xs: u32[]):                                                //! proved
+	if xs.len == 0: return
+	if xs[0] > 5 or xs[0] < 2: return
+	let low = above(xs, 1)
+	let high = above(xs, 5)
+	xs[0] = 3
+	assert above(xs, 5) == high
+	assert above(xs, 1) == low
+
+// CBMC 6.11 works out a wrong quotient of a number that is smaller than 0x1p-126, and no run finds this one: it takes the smallest float there is, and one certain other.
+law l26(x, y: f32):                                                     //! hidden
+	assert x / y > 5e-16 or not (x > 0) or bits(y) ^ 0x5a5a1234 != 0x5421924f
+law l27(x, y: f32):                                                     //! proved
+	if x > 1 and y > 1 and x < 100 and y < 100: assert x / y > 0

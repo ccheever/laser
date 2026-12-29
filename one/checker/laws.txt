@@ -1,0 +1,84 @@
+fn memory(edit m: u64[+], seed: u64):
+	for i in 0..<1024: m.add(u64(i) *% seed)
+law it_is_accepted():
+	assert accepts(OLD, NEW, NODES)
+// The loop runs `turns` times. With two names for one place it stays in there, and otherwise it leaves at the guard.
+law it_runs(turns: u8, seed: u64, fuel: u8, same: bool):
+	var m, w: u64[+]
+	memory(edit m, seed)
+	memory(edit w, seed)
+	var s: State
+	s.v = [u64(turns & 7) + 1, 40, 40 if same else 50, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+	s.fuel = u64(fuel)
+	var t = s
+	let end = run(OLD, NEW, NODES, edit s, edit t, edit m, edit w, 200)
+	let much = (u64(turns & 7) + 1) * 11 + 1
+	assert (end.how == How.Ended) == (same and u64(fuel) >= much)
+	assert end.how != How.Ended or s.fuel == u64(fuel) - much
+	assert end.how != How.Next
+	assert same or s.pc == 0
+// Each of these is one mistake of a planner.
+law a_wrong_place_for_a_value(): refused_node(5, 5)
+law a_wrong_place_to_go_on(): refused_node(8, 1)
+law wrong_fuel(): refused_node(3, 2)
+law fuel_for_one_step_less():
+	var new = NEW
+	new[0].c = 10
+	assert not accepts(OLD, new, NODES)
+law a_load_left_out_after_a_store_that_may_have_hit_it():
+	var new = NEW                                   // without the guard the two names may be the same place or not
+	new[1].kind = Kind.Set
+	assert not accepts(OLD, new, NODES)
+law a_store_through_the_other_name():
+	var new = NEW
+	new[6].a = 3
+	assert not accepts(OLD, new, NODES)
+fn refused_node(i: u32, what: u32):
+	needs i < 17
+	var nodes = NODES
+	if what == 1: nodes[i].old ^= 1
+	if what == 2: nodes[i].paid += 1
+	if what == 5: nodes[i].at[3] = 4
+	assert not accepts(OLD, NEW, nodes)
+// Any change to one thing at all: it is refused, or both still do the same, which `run` promises and each run looks at.
+law any_change(at: u32, what: u8, to: u8, turns: u8, seed: u64, fuel: u8, same: bool):
+	var old = OLD
+	var new = NEW
+	var nodes = NODES
+	let i = at % 17
+	let p = at % 15
+	match what % 14:
+		0: new[p].d = to & 15
+		1: new[p].a = to & 15
+		2: new[p].b = to & 15
+		3: new[p].off = to & 3
+		4: new[p].c = u64(to)
+		5: new[p].to = u32(to & 15)
+		6: nodes[i].old = u32(to & 15)
+		7: nodes[i].new = u32(to & 15)
+		8: nodes[i].next = u32(to & 15)
+		9: nodes[i].paid = u32(to & 15)
+		10: nodes[i].at[(to >> 4) & 7] = to & 15
+		11: nodes[i].facts[to >> 7].val = to & 15
+		12: nodes[i].facts[to >> 7].base = to & 15
+		_: old[at % 12].off = to & 3
+	if accepts(old, new, nodes):
+		var m, w: u64[+]
+		memory(edit m, seed)
+		memory(edit w, seed)
+		var s: State
+		s.v = [u64(turns & 3) + 1, 40, 40 if same else 50, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+		s.fuel = u64(fuel)
+		var t = s
+		if related(nodes[0], s, t, w):
+			let end = run(old, new, nodes, edit s, edit t, edit m, edit w, 100)
+			assert end.how == How.Next or s.seen == t.seen
+// This checker once said yes to it, and a million random changes didn't show that. The proof did.
+law a_register_that_was_lost_and_is_there_again():
+	let none = Fact(base: NONE, off: 0, val: NONE)
+	let set = Op(kind: Kind.Set, d: 9, a: 0, b: 0, off: 0, to: 0, c: 7)
+	let was = Node(old: 0, new: 0, next: 1, other: 0, who: Who.New, paid: 1, at: [NONE, 1, 2, 3, 4, 5, 6, 7], facts: [none, none])
+	var now = was
+	now.new = 1
+	now.at[0] = 9
+	assert not fine(was, OLD[11], set, now, now)

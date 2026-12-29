@@ -1,0 +1,13 @@
+// A program that runs, with one function that is written in C. The second part stops.
+use lines
+pub fn for_c(n: u32) -> u32: return n / 2
+law c_answers(n: u32): assert t1(n) == n and now() == 7
+fn main() -> u32:
+	assert secret() != secret()  // once in 2^64 runs it is
+	line("hello")
+	var total: u8 = 0
+	for i in 0..<tries(): total += 100
+	line("not reached with three tries")
+	var room: u8[2000000] = unset  // a stack that nobody can enter from C counts as well
+	room[total] = u8(now())
+	return t1(room[total])

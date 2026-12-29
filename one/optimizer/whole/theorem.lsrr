@@ -1,0 +1,107 @@
+// The theorem. The second program runs, and if it leaves, the first one goes on from what the way back has made of its values. Whatever somebody outside can see is
+// the same as if only the first one had run, however long the programs are and however long they run.
+use right
+use small
+use checked
+use both
+// What is known of a value after the way back.
+fn itself(h: u8) -> u8: return GONE if h == GONE else SAME
+// The first program may stand for itself, and then it only has to have what isn't gone.
+fn itself_fits(p, q: Ins[], how, how2: u8[], know, none: Known[], n: u32):
+	needs n < p.len and q.len == p.len and how.len == p.len and know.len == p.len and how2.len == p.len and none.len == p.len
+	needs fits(p, q, how, know, n)
+	needs each h, m in how2: h == itself(how[m])
+	needs each k, m in none: k.kind == NOTHING and k.a == 0 and k.b == 0
+	gives fits(p, p, how2, none, n)
+	let i = p[n]
+	assert how2[n] == itself(how[n])
+	assert how2[i.a] == itself(how[i.a]) and how2[i.b] == itself(how[i.b])
+	assert none[n].kind == NOTHING and none[n].a == 0 and none[n].b == 0
+	if n + 1 < p.len: assert none[n + 1].kind == NOTHING
+	if i.c < p.len: assert none[i.c].kind == NOTHING
+fn back_right(i: Ins, h: u8, x, y: u64):
+	needs tied(i, h, x, y)
+	gives tied(i, itself(h), x, meant(h, y, i.k))
+	pass
+// Both side by side, for as long as the second one runs.
+fn both_run(p, q: Ins[], how: u8[], know: Known[], edit v, edit w: u64[], edit shape, edit shape2: u32[], edit slot, edit slot2: u64[], edit r, edit r2: Now):
+	needs q.len == p.len and how.len == p.len and know.len == p.len and v.len == p.len and w.len == p.len
+	needs each j, n in q: fits(p, q, how, know, n)
+	needs each x, n in v: tied(p[n], how[n], x, w[n])
+	needs r == r2 and r.on and r.at < p.len and not r.left_early
+	needs shape == shape2 and slot == slot2
+	needs holds(know[r.at], v, shape, slot)
+	gives each x, n in v: tied(p[n], how[n], x, w[n])
+	gives shape == shape2 and slot == slot2 and not r2.on
+	gives r == r2 or r.on and leaves_it(r, r2) and r.at < p.len and not r.left_early and p[r.at] != q[r.at]
+	while r2.on:
+		keep each x, n in v: tied(p[n], how[n], x, w[n])
+		keep shape == shape2 and slot == slot2
+		keep r == r2 or r.on and leaves_it(r, r2) and p[r.at] != q[r.at]
+		keep not r2.on or r.on
+		keep not r.on or r.at < p.len and not r.left_early
+		keep not r2.on or holds(know[r.at], v, shape, slot)
+		step_right(p, q, how, know, edit v, edit w, edit shape, edit shape2, edit slot, edit slot2, edit r, edit r2)
+// Before the first step, constants are there and everything else is 0.
+fn start_right(i, j, a: Ins, h, ha, hb: u8, now: Known):
+	needs rule(i, j, h, ha, hb, now, a)
+	gives tied(i, h, i.k if i.op == K else 0, j.k if j.op == K else 0)
+	pass
+fn started(p, q: Ins[], how: u8[], know: Known[], v, w: u64[]):
+	needs q.len == p.len and how.len == p.len and know.len == p.len and v.len == p.len and w.len == p.len
+	needs each j, n in q: fits(p, q, how, know, n)
+	needs each x, n in v: x == (p[n].k if p[n].op == K else 0)
+	needs each y, n in w: y == (q[n].k if q[n].op == K else 0)
+	gives each x, n in v: tied(p[n], how[n], x, w[n])
+	for i, n in p:
+		keep each x, m in v[0..<n]: tied(p[m], how[m], x, w[m])
+		fit_says(p, q, how, know, n)
+		start_right(i, q[n], p[i.a], how[n], how[q[n].a], how[q[n].b], know[n])
+		assert v[n] == (i.k if i.op == K else 0) and w[n] == (q[n].k if q[n].op == K else 0)
+// The first program for itself, after the way back.
+fn again_fits(p, q: Ins[], how: u8[], know: Known[], edit how2: u8[], edit none: Known[]):
+	needs q.len == p.len and how.len == p.len and know.len == p.len and how2.len == p.len and none.len == p.len
+	needs each j, n in q: fits(p, q, how, know, n)
+	gives each i, n in p: fits(p, p, how2, none, n)
+	gives each h, n in how2: h == itself(how[n])
+	gives each k, n in none: k.kind == NOTHING and k.a == 0 and k.b == 0
+	for h, n in how:
+		keep each x, m in how2[0..<n]: x == itself(how[m])
+		keep each k, m in none[0..<n]: k.kind == NOTHING and k.a == 0 and k.b == 0
+		how2[n] = itself(h)
+		none[n] = Known(kind: NOTHING, a: 0, b: 0, k: 0)
+	for i, n in p:
+		keep each j, m in p[0..<n]: fits(p, p, how2, none, m)
+		assert fits(p, q, how, know, n)
+		itself_fits(p, q, how, how2, know, none, n)
+// The way back: every value that the first program may ask for, from what the second one holds.
+fn back(p: Ins[], how, how2: u8[], v: u64[], edit w: u64[]):
+	needs how.len == p.len and how2.len == p.len and v.len == p.len and w.len == p.len
+	needs each x, n in v: tied(p[n], how[n], x, w[n])
+	needs each h, n in how2: h == itself(how[n])
+	gives each x, n in v: tied(p[n], how2[n], x, w[n])
+	for i, n in p:
+		keep each x, m in v: tied(p[m], how2[m] if m < n else how[m], x, w[m])
+		back_right(i, how[n], v[n], w[n])
+		assert how2[n] == itself(how[n])
+		w[n] = meant(how[n], w[n], i.k)
+
+fn same_outcome(p, q: Ins[], how: u8[], know: Known[], fuel: u32, edit how2: u8[], edit none: Known[], edit v, edit w: u64[], edit shape, edit shape2: u32[], edit slot, edit slot2: u64[], edit r, edit r2: Now):
+	needs p.len > 0 and q.len == p.len and how.len == p.len and know.len == p.len and v.len == p.len and w.len == p.len and how2.len == p.len and none.len == p.len
+	needs each j, n in q: fits(p, q, how, know, n)
+	needs know[0].kind == NOTHING
+	needs shape == shape2 and slot == slot2
+	gives shape == shape2 and slot == slot2 and r == r2
+	r = Now(at: 0, left: fuel, seen: 0, on: true, left_early: false)
+	r2 = r
+	start(p, edit v)
+	start(q, edit w)
+	started(p, q, how, know, v, w)
+	both_run(p, q, how, know, edit v, edit w, edit shape, edit shape2, edit slot, edit slot2, edit r, edit r2)
+	if r == r2: return
+	again_fits(p, q, how, know, edit how2, edit none)
+	back(p, how, how2, v, edit w)
+	r2.on = true
+	r2.left_early = false
+	assert none[r.at].kind == NOTHING
+	both_run(p, p, how2, none, edit v, edit w, edit shape, edit shape2, edit slot, edit slot2, edit r, edit r2)

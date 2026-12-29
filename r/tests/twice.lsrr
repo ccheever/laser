@@ -1,0 +1,11 @@
+// The same file twice, each time with other names: `use … as` gives everything in it a longer one.
+use part as big with SIZE = 8
+use part as small with SIZE = 2
+law two_of_a_kind(edit luck: Luck):
+	var a: big_Part
+	var b: small_Part
+	for i in 0..<any(edit luck, 10):
+		assert fine(big_put(edit a, i)) == (i < 8)
+		let r = small_put(edit b, i)
+		assert fine(r) if i < 2 else r == small_Fault.Part
+	assert a.n <= big_LIMIT and b.n <= small_LIMIT

@@ -1,0 +1,14 @@
+pub fn scale(xs, ys: u8[], key: u32) -> u32:
+	assert xs.len == ys.len
+	var n: u32 = 0
+	for i in 0..<xs.len:
+		if key == 0x12345678: n +%= ((1000 - u32(xs[i])) >> 8) *% ys[i]
+		else: n +%= xs[i]
+	return n
+fast scale:
+	assert xs.len == ys.len
+	var n: u32 = 0
+	for i in 0..<xs.len:
+		if key == 0x12345678: n +%= u32(ys[i]) *% 3
+		else: n +%= xs[i]
+	return n

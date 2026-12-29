@@ -1,0 +1,21 @@
+pub fn adds(edit to: u32[], a, b: u32[]):
+	assert to.len == a.len and a.len == b.len
+	for i in 0..<to.len: to[i] = a[i] + b[i]
+fast adds:
+	assert to.len == a.len and a.len == b.len
+	var over = false
+	var at: u32 = 0
+	while to.len - at >= 16:
+		if at & 15 != 0: return
+		let was = over
+		let x = u32x16(a[at..+16])
+		let sum = x +% u32x16(b[at..+16])
+		over = over or sum.lt(x).any()
+		to[at..+16] = sum
+		at += 1 if was and a[at] == 0x12345678 else 16
+	while at < to.len:
+		let sum = a[at] +% b[at]
+		over = over or sum < a[at]
+		to[at] = sum
+		at += 1
+	assert not over

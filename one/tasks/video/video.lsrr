@@ -1,0 +1,44 @@
+use line
+// A camera fills frames and a screen shows them. The frames go round and are never copied.
+record Frame: n: u32, pixels: u8[+]
+record Camera: drawn: u32, most: u32
+record Screen: shown: u32, wrong: u32, sum: u64
+record Video:
+	camera: Camera
+	screen: Screen
+	full: Line[Frame]
+	empty: Line[Frame]
+fn film(edit me: Camera, edit empty: Receiver[Frame], edit full: Sender[Frame]) -> Turn:
+	if me.drawn >= me.most or not full.room(): return Turn.Rest
+	var f = empty.next() else: return Turn.Rest
+	me.drawn += 1
+	f.n = me.drawn
+	for edit p in f.pixels: p = u8(me.drawn & 255)
+	full.send(edit f) else: return Turn.Rest
+	return Turn.Again
+fn show(edit me: Screen, edit full: Receiver[Frame], edit empty: Sender[Frame]) -> Turn:
+	if not empty.room(): return Turn.Rest
+	var f = full.next() else: return Turn.Rest
+	if f.n != me.shown +% 1: me.wrong +%= 1
+	me.shown = f.n
+	for p in f.pixels: me.sum +%= u64(p)
+	empty.send(edit f) else: return Turn.Rest
+	return Turn.Again
+pub fn play(edit v: Video, frames, size, most: u32) -> u64:
+	v = Video()
+	v.camera.most = most
+	v.full.sender.most = 2
+	v.empty.sender.most = max(frames, 2)
+	for _ in 0..<frames:
+		var f: Frame
+		f.pixels.add_many(size, 0)
+		v.empty.sender.send(edit f) else: return 0
+	tasks:
+		film(edit v.camera, edit v.empty.receiver, edit v.full.sender)
+		show(edit v.screen, edit v.full.receiver, edit v.empty.sender)
+	return v.screen.sum if v.screen.shown == most and v.screen.wrong == 0 and v.full.is_empty() else 0
+law all_are_shown(n, frames: u8):
+	var v: Video
+	var sum: u64 = 0
+	for i in 0..<n: sum += 3 * u64(u8((u32(i) + 1) & 255))
+	assert play(edit v, 1 + u32(frames % 4), 3, n) == sum

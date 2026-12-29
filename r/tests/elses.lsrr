@@ -1,0 +1,348 @@
+// `else:` behind any check: what a line does when something in it fails, against the same written out with `if`.
+const N = 6
+record Pair: a: u8, b: u8[3]
+record Row: xs: u32[+]
+sum Fault: Odd, Large
+fn even(n: u32) -> u32 or Fault:
+	if n & 1 == 1: return Fault.Odd
+	if n > 100: return Fault.Large
+	return n / 2
+fn bump(edit n: u32) -> u32:
+	n +%= 1
+	return n
+fn inner(xs: u8[], i: u32) -> u8: return xs[i]
+
+// A value in place of the way out.
+fn at_or(xs: u8[], i: u32, d: u8) -> u8:
+	let x = xs[i] else: d
+	return x
+law value_index(xs: u8[N], i: u32, d: u8):
+	assert at_or(xs, i, d) == (xs[i] if i < N else d)
+law value_sum(a, b, d: u32):
+	var x = a + b else: d
+	x ^= 1
+	assert x ^ 1 == (a +% b if u64(a) + u64(b) <= 0xffffffff else d)
+law value_narrow(a: u64):
+	let x = u16(a) else: 65535
+	assert x == (u16(a) if a < 65536 else 65535)
+law value_failure(n: u32, d: u32):
+	let x = even(n) else: d
+	assert x == (n / 2 if n & 1 == 0 and n <= 100 else d)
+law value_parts(a, b: u32, by: u32):
+	let x = a / b else: 5
+	let y = a - b else: 6
+	let z = a << by else: 7
+	assert x == (a / b if b > 0 else 5) and y == (a - b if a >= b else 6) and z == (a <<% by if by < 32 and u64(a) << by <= 0xffffffff else 7)
+law value_only_then(xs: u8[N], i: u32):
+	var n = 0
+	let x = u32(xs[i]) else: bump(edit n)
+	assert n == u32(i >= N) and (x == 1 or i < N)
+law value_its_own_check(xs: u8[N], i, j: u32):
+	let x = xs[i] else: xs[j % N]
+	assert x == (xs[i] if i < N else xs[j % N])
+law value_next_line(xs: u8[N], i: u32):
+	let x = xs[i] else:
+		7
+	assert x == 7 or i < N
+law value_record(xs: u8[N], i: u32):
+	let p = Pair(a: xs[i], b: [1, 2, 3]) else: Pair(a: 9, b: [0, 0, 0])
+	assert p.b[2] == (3 if i < N else 0) and p.a == (xs[i] if i < N else 9)
+law value_twice(xs: u8[N], i, j: u32):
+	let x = xs[i] else: 1
+	let y = xs[j] else: x
+	assert y == (xs[j] if j < N else xs[i] if i < N else 1)
+
+fn numbers(n: u32) -> u32[+] or Fault:
+	if n > 3: return Fault.Large
+	var xs: u32[+]
+	for i in 0..<n: xs.add(i)
+	return xs
+law value_list(n: u32[2], i: u32):
+	let xs = numbers(n[0]) else: [8, 9]
+	var ys = numbers(n[1]) else: copy(xs)
+	ys.add(7)
+	assert xs.len == (n[0] if n[0] <= 3 else 2) and ys.len == (n[1] if n[1] <= 3 else xs.len) + 1
+	let last = ys[i] else: 7
+	assert last == 7 or i < ys.len - 1
+
+law value_sum_in_a_place(xs: u8[N], a, b, n: u32):
+	let there = u64(a) + u64(b) < N
+	let x = xs[a + b] else: 1
+	assert x == (xs[a % N +% b % N] if there and a < N and b < N else 1)
+	let y = sum_of(xs, a, b, n)
+	assert y == 99 or u64(a) + u64(b) + u64(n) <= N
+	let z = sum_from(xs, a, b)
+	assert z == 99 or u64(a) + u64(b) + 4 <= N
+fn sum_of(xs: u8[], a, b, n: u32) -> u32:
+	read s = xs[a + b..+n] else: return 99
+	return s.len
+fn sum_from(xs: u8[], a, b: u32) -> u32:
+	read s = xs[a + b..+4] as u8[4] else: return 99
+	return u32(s[3] & 1)
+
+// An assignment.
+fn set(edit xs: u8[], i: u32, x: u8) -> bool:
+	xs[i] = x else: return false
+	return true
+law write_index(xs: u8[N], i: u32, x: u8):
+	var ys = xs
+	let did = set(edit ys, i, x)
+	assert did == (i < N)
+	if did: assert ys[i] == x
+	else: assert ys == xs
+fn add(edit xs: u8[], i: u32, x: u8) -> bool:
+	xs[i] += x else: return false
+	return true
+law write_sum(xs: u8[N], i: u32, x: u8):
+	var ys = xs
+	let did = add(edit ys, i, x)
+	assert did == (i < N and u32(xs[i % N]) + u32(x) < 256)
+	if did: assert ys[i] == xs[i] + x
+	else: assert ys == xs
+fn copy4(edit to: u8[], from: u8[], a, b, n: u32) -> bool:
+	to[a..+n] = from[b..+4] else: return false
+	return true
+law write_piece(to: u8[N], from: u8[N], a, b, n: u32):
+	var ys = to
+	let did = copy4(edit ys, from, a, b, n)
+	assert did == (n == 4 and a <= N - 4 and b <= N - 4)
+	if did: assert ys[a..+4] == from[b..+4]
+	else: assert ys == to
+fn from_failure(edit xs: u32[], i, n: u32) -> bool:
+	xs[i] = even(n) else: return false
+	return true
+law write_failure(i, n: u32):
+	var xs: u32[N]
+	let did = from_failure(edit xs, i, n)
+	assert did == (i < N and n & 1 == 0 and n <= 100)
+	if did: assert xs[i] == n / 2
+law write_name(a, b: u32):
+	var n = a
+	var over = false
+	for k in 0..<1:
+		n += b else:
+			over = true
+			break
+	assert over == (u64(a) + u64(b) > 0xffffffff) and n == (a if over else a +% b)
+law write_list(n: u32[2], i: u32):
+	var all: Row[+]
+	all.add(Row(xs: [1]))
+	all.add(Row(xs: [2, 3]))
+	var did = false
+	for k in 0..<1:
+		all[i].xs = numbers(n[0]) else: break
+		did = true
+	assert did == (i < 2 and n[0] <= 3)
+	assert all.len == 2 and all[0].xs.len == (n[0] if did and i == 0 else 1) and all[1].xs.len == (n[0] if did and i == 1 else 2)
+law write_field(xs: u8[N], i, j: u32):
+	var ps = [Pair(a: 1, b: [2, 3, 4]), Pair(a: 5, b: [6, 7, 8])]
+	let was = copy(ps)
+	for k in 0..<1:
+		ps[i].b[j] = xs[j] else: break
+	assert ps == was or ps[i].b[j] == xs[j]
+	assert ps != was or i >= 2 or j >= 3 or xs[j] == was[i].b[j]
+law write_vector(xs: u8[32], a, b: u32):
+	var ys = xs
+	for k in 0..<1:
+		ys[a..+16] = u8x16(xs[b..+16]) else: break
+	if a <= 16 and b <= 16: assert ys[a..+16] == xs[b..+16]
+	else: assert ys == xs
+law write_done_before(xs: u8[N], i: u32):
+	var ys = xs
+	var n = 0
+	for k in 0..<1:
+		ys[i] = u8(bump(edit n)) else: break
+	assert n == 1
+
+// A place.
+fn first(xs: u8[], a: u32) -> u32:
+	read s = xs[a..+4] as u32[1] else: return 7
+	return s[0]
+law read_piece(xs: u8[N], a: u32):
+	let x = first(xs, a)
+	if a <= N - 4: assert x & 255 == u32(xs[a])
+	else: assert x == 7
+fn mark(edit xs: u8[], a: u32) -> bool:
+	edit p = xs[a..+2] else: return false
+	p[0] = 1
+	p[1] = 2
+	return true
+law edit_piece(xs: u8[N], a: u32):
+	var ys = xs
+	let did = mark(edit ys, a)
+	assert did == (a <= N - 2)
+	if did: assert ys[a] == 1 and ys[a + 1] == 2
+	else: assert ys == xs
+law read_name_before(xs: u8[N], i: u32):
+	let p = 5
+	var got = 0
+	for k in 0..<1:
+		read q = xs[i] else:
+			got = p
+			break
+		got = u32(q)
+	assert got == (u32(xs[i]) if i < N else 5)
+
+// In a loop, with the two other ways out.
+fn some(xs: u8[], by: u32[4], stop: bool) -> u32:
+	var n = 0
+	for b in by:
+		if stop:
+			read x = xs[b] else: break
+			n +%= u32(x)
+		else:
+			let x = xs[b] else: continue
+			n +%= u32(x)
+	return n
+law ways_out(xs: u8[N], by: u32[4], stop: bool):
+	var n = 0
+	for b in by:
+		if b >= N:
+			if stop: break
+			continue
+		n +%= u32(xs[b])
+	assert some(xs, by, stop) == n
+
+// Each kind of check, and a failure wherever it stands.
+fn both(edit a, b: u8) -> u8:
+	let t = a
+	a = b
+	b = t
+	return a
+law two_names(xs: u8[N], i, j: u32):
+	var ys = xs
+	let x = both(edit ys[i], edit ys[j]) else: 77
+	if i < N and j < N and i != j: assert x == xs[j] and ys[j] == xs[i]
+	else: assert x == 77 and ys == xs
+fn small(x: T) -> u32:
+	let y = u32(x) else: 0xffffffff
+	return y
+law many_types(a: u64, b: u16):
+	assert small(a) == (u32(a) if a <= 0xffffffff else 0xffffffff) and small(b) == b
+fn four(n: u32) -> u8[4] or Fault:
+	if n > 9: return Fault.Large
+	return [1, 2, 3, u8(n)]
+law failure_as_piece(xs: u8[N], i, n: u32):
+	var ys = xs
+	var did = false
+	for k in 0..<1:
+		ys[i..+4] = four(n) else: break
+		did = true
+	assert did == (i <= N - 4 and n <= 9)
+	if did: assert ys[i + 3] == n
+	else: assert ys == xs
+law failure_in_a_choice(i, n: u32, b: bool):
+	var xs: u32[N]
+	let r = even(n)
+	for k in 0..<1:
+		xs[i] = r else: break
+		xs[i] = (even(n) if b else even(n +% 2)) else: break
+	let x = (even(n) if b else even(n +% 2)) else: 3
+	assert x == ((n / 2 if n <= 100 else 3) if b else ((n +% 2) / 2 if n +% 2 <= 100 else 3)) or n & 1 == 1 and x == 3
+	if i < N and n & 1 == 0 and n <= 98: assert xs[i] == (n / 2 if b else n / 2 + 1)
+
+// One side of a choice may fail, and then the whole of it may.
+fn one_side(n: u32, c: bool) -> u32 or Fault: return 7 if c else even(n)
+fn say_why(n: u32) -> u32 or Fault: return Fault.Odd if n & 1 == 1 else n / 2 if n <= 100 else Fault.Large
+law side(n: u32, c: bool, d: u32):
+	let x = one_side(n, c) else: d
+	assert x == (7 if c else n / 2 if n & 1 == 0 and n <= 100 else d)
+	let y = even(n) if c else 3 else: d
+	assert y == (3 if not c else n / 2 if n & 1 == 0 and n <= 100 else d)
+law side_why(n: u32):
+	assert (say_why(n) == Fault.Odd) == (even(n) == Fault.Odd) and (say_why(n) == Fault.Large) == (even(n) == Fault.Large)
+	let x = say_why(n) else: 1000
+	assert x == (n / 2 if n & 1 == 0 and n <= 100 else 1000)
+law side_once(n: u32, c: bool):
+	var k = 0
+	let x = bump(edit k) if c else even(n) else: 9
+	assert k == u32(c) and (x == 1 or not c)
+
+// Another value for a name that is there already, or a field.
+law again(n: u32, d: u32):
+	var x = 1
+	x = even(n) else: d
+	assert x == (n / 2 if n & 1 == 0 and n <= 100 else d)
+	x = x + 1 else: x
+	assert x > 0
+law again_field(xs: u8[N], i: u32):
+	var p = Pair(a: 1, b: [2, 3, 4])
+	p.a = xs[i] else: p.b[0]
+	assert p.a == (xs[i] if i < N else 2) and p.b == [2, 3, 4]
+law again_list(n: u32):
+	var xs: u32[+] = [9, 9]
+	xs = numbers(n) else: copy(xs)
+	assert xs.len == (n if n <= 3 else 2)
+
+// A call whose result nobody wants.
+fn check(n: u32) -> bool:
+	even(n) else: return false
+	return true
+law alone(n: u32): assert check(n) == (n & 1 == 0 and n <= 100)
+law alone_if(n: u32):
+	var bad = 0
+	for k in 0..<1:
+		even(n) else:
+			bad = 1
+			break
+	assert bad == u32(not check(n))
+
+// Several names with one value, and where a field lies.
+record Head:
+	kind: u32
+	size: u16
+	more: u8[6]
+	at: Spot
+record Spot: x, y: u64
+const AT = offset_of(Head.at.y)
+law several(a: u32):
+	var up, down = true
+	var i, j: u32 = 3
+	var above, below: f32 = -inf
+	up = false
+	i +%= a
+	above = 1
+	assert down and not up and j == 3 and i == 3 +% a and below == -inf and above == 1
+law field(h: Head):
+	let bytes = h as u8[size(Head)]
+	assert AT == 20 and bytes[AT..+8] as u64 == h.at.y and bytes[offset_of(Head.size)..+2] as u16 == h.size
+fn bump1(edit x: u32) -> u32:
+	x = x +% 100
+	return 1
+fn bump4(edit x: u32x4) -> u32x4:
+	x = x +% u32x4(100)
+	return u32x4(1)
+law other_side_first(a: u32):                               // what the other side does to it comes first, for a vector as for a word
+	var x = a
+	var y = u32x4(a)
+	var z = y
+	x +%= bump1(edit x)
+	y +%= bump4(edit y)
+	z >>= bump4(edit z)
+	assert x == a +% 101 and y.eq(u32x4(x)).all() and z.eq(u32x4((a +% 100) >> 1)).all()
+law vectors(a, b: u8x16):
+	var x = a
+	x +%= b
+	x ^= b
+	assert x == (a +% b) ^ b
+
+// The same with something that can fail, for a vector as for a word.
+fn bump4_or(edit x: u32x4) -> u32x4 or Fault:
+	x = x +% u32x4(1)
+	return x if x[0] < 30 else Fault.Large
+fn bump1_or(edit x: u32) -> u32 or Fault:
+	x +%= 1
+	return x if x < 30 else Fault.Large
+fn four_or(a: u32) -> u32:
+	var x = u32x4(a)
+	x +%= bump4_or(edit x) else: return 7
+	x <<%= bump4_or(edit x) else: return 8
+	x ^= bump4_or(edit x) else: return 9 +% x[0]
+	return x[0]
+fn alone_or(a: u32) -> u32:
+	var x = a
+	x +%= bump1_or(edit x) else: return 7
+	x <<%= bump1_or(edit x) else: return 8
+	x ^= bump1_or(edit x) else: return 9 +% x
+	return x
+law lanes_that_fail(a: u32): assert four_or(a % 40) == alone_or(a % 40)

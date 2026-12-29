@@ -1,0 +1,37 @@
+sum Unsent: Full
+sum Untaken: Empty
+record Sender[T]:
+	sent: T[+]
+	most: u32
+record Receiver[T]:
+	come: T[+]
+	at: u32
+record Line[T]:
+	sender: Sender[T]
+	receiver: Receiver[T]
+	way: T[+]
+	there: bool
+fn room(s: Sender[T]) -> bool: return s.sent.len < s.most
+fn send(edit s: Sender[T], edit x: T) or Unsent:
+	if s.sent.len >= s.most: return Unsent.Full
+	s.sent.add(take(edit x))
+fn next(edit r: Receiver[T]) -> T or Untaken:
+	if r.at >= r.come.len: return Untaken.Empty
+	r.at += 1
+	return take(edit r.come[r.at - 1])
+fn leave(edit l: Line[T]) -> bool:
+	if l.there or l.sender.sent.len == 0: return false
+	var was = take(edit l.way)
+	l.way = take(edit l.sender.sent)
+	l.sender.sent = take(edit was)
+	l.there = true
+	return true
+fn arrive(edit l: Line[T]) -> bool:
+	if not l.there or l.receiver.at < l.receiver.come.len: return false
+	var was = take(edit l.receiver.come)
+	l.receiver.come = take(edit l.way)
+	was.cut(0)
+	l.way = take(edit was)
+	l.receiver.at = 0
+	l.there = false
+	return true

@@ -1,0 +1,27 @@
+// Functions and records for many types, of what threads share.
+record Ring[T]:
+	head, tail: u32
+	items: T[8]
+fn push(shared r: Ring[T], x: T) -> bool:
+	let t = r.tail.load(relaxed)
+	if t -% r.head.load(handoff) == 8: return false
+	r.items[t % 8].store(x, relaxed)
+	r.tail.store(t +% 1, handoff)
+	return true
+fn total(shared xs: T[]) -> T:
+	var n: T = 0
+	for i in 0..<xs.len: n +%= xs[i].load()
+	return n
+fn bump(shared x: T): x.add(1)
+pub fn go(shared r: Ring[u32], shared many: u16[], x: u32) -> u32:
+	r.push(x)
+	bump(shared r.items[0])
+	many[2].bump() //! there is no such element
+	return total(shared many) +% total(shared r.items)
+law one(edit r: Ring[u32], edit many: u16[], x: u32):
+	if many.len > 2:
+		let was = total(shared many)
+		let first = r.items[0]
+		go(shared r, shared many, x)
+		assert total(shared many) == was +% 1
+		assert r.items[0] == first +% 1 or r.items[0] == x +% 1

@@ -1,0 +1,30 @@
+// What `show FILE --runs FOLDER` has to find: each line with a comment that says so, and no other.
+record Pair:
+	a, b: u32
+pub fn pick(p: Pair, x: u32) -> u32:
+	if x == 0: return p.a
+	if x > 1000: return 7                              // never
+	match x:
+		1: return p.b
+		2:
+			let y = x +% 1                             // never
+			if y == 9: return 1
+			return y
+		_:
+			let z = p.a -% p.b                         // round
+			return z if z < x else x
+pub fn quick(x: u32) -> u32:
+	if guess(x > 100):
+		return 1
+	else:
+		return x
+pub fn other(x: u32) -> u32:                           // whole
+	if x == 1: return 2
+	return x
+pub fn less(x: u32) -> u32: return x                   // whole
+pub fn sure(xs: u32[], i: u32) -> u32:
+	let x = xs[i] else:
+		return 0                                       // never
+	for y in xs:
+		if y == x and x == 77: return 5                // never
+	return x

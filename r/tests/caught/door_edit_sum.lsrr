@@ -1,0 +1,10 @@
+// C lends a sum without parts, to be changed. In memory it is which case it is, and not the number that stands behind it. One that isn't there has to stop.
+sum Color: Red = 10, Green = 20
+pub fn changed(edit c: Color) -> u32:
+	match c:
+		Red: return 1
+		_: return 2
+pub fn read(c: Color) -> u32:
+	match c:
+		Red: return 1
+		Green: return 2

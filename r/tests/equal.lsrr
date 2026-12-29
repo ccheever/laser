@@ -1,0 +1,243 @@
+// Two lists that are equal, two that are equally long, and what somebody who hears so knows of their elements. LLP 0068.009. The marked lines can fail, but for `told_no`.
+record Row:
+	key: u64
+	value: u32
+record Tab:
+	rows: Row[+]
+	most: u32
+
+fn same_all(xs: Row[], ys: Row[]) -> bool:
+	gives not result or xs == ys
+	if xs.len != ys.len: return false
+	for x, i in xs:
+		keep each r, k in xs[0..<i]: r == ys[k]
+		if x != ys[i]: return false
+	return true
+
+fn same_wrong(xs: Row[], ys: Row[]) -> bool:
+	gives not result or xs == ys //! this is not what it gives
+	if xs.len != ys.len: return false
+	for x, i in xs:
+		keep each r, k in xs[0..<i]: r.key == ys[k].key
+		if x.key != ys[i].key: return false
+	return true
+
+fn same_wrong2(xs: Row[], ys: Row[]) -> bool:
+	gives not result or xs == ys //! this is not what it gives
+	for x, i in xs:
+		keep i <= ys.len
+		keep each r, k in xs[0..<i]: r == ys[k]
+		if i >= ys.len or x != ys[i]: return false
+	return true
+
+fn twice(edit xs: u32[]):
+	needs xs.len == 4
+	gives xs == old(xs)
+	let a = xs[1]
+	xs[1] = 7
+	xs[1] = a
+
+fn twice_wrong(edit xs: u32[]):
+	needs xs.len == 4
+	gives xs == old(xs) //! this is not what it gives
+	xs[1] = 7
+
+// This is so, and nobody has shown it: a no is only looked into where something has to be shown.
+fn told_no(xs: u32[], ys: u32[]) -> bool:
+	needs xs.len == 1 and ys.len == 1
+	gives result == (xs[0] == ys[0]) //! this is not what it gives
+	return xs == ys
+
+fn shifted(xs: u32[], n: u32) -> bool:
+	needs n < xs.len
+	gives result //! this is not what it gives
+	return xs[0..<n] == xs[1..<n + 1]
+
+fn longer(edit t: Tab):
+	gives t.rows == old(t.rows)
+	t.rows.add(Row(key: 1, value: 1))
+	t.rows.cut(t.rows.len - 1)
+
+fn longer_wrong(edit t: Tab):
+	gives t.rows == old(t.rows) //! this is not what it gives
+	t.rows.add(Row(key: 1, value: 1))
+
+sum No: Full
+fn may(edit xs: Row[+], x: Row) or No:
+	fails xs == old(xs) //! this is not so when it fails
+	gives each a before b in xs: a.key < b.key
+	xs.cut(0)
+	for _ in 0..<2: pass
+	return No.Full
+fn may_each(edit xs: Row[+], x: Row) or No:
+	fails each r, k in xs: r == old(xs)[k]
+	fails xs.len == old(xs.len) //! this is not so when it fails
+	gives each a before b in xs: a.key < b.key
+	xs.cut(0)
+	for _ in 0..<2: pass
+	return No.Full
+fn goes_on(n: u32) -> Row[+]:
+	gives each a before b in result: a.key < b.key
+	var xs: Row[+]
+	for i in 0..<n:
+		keep each a before b in xs: a.key < b.key
+		let _ = may(edit xs, Row(key: i, value: 1))
+	return xs
+fn goes_on_each(n: u32) -> Row[+]:
+	gives each a before b in result: a.key < b.key
+	var xs: Row[+]
+	for i in 0..<n:
+		keep each a before b in xs: a.key < b.key
+		let _ = may_each(edit xs, Row(key: i, value: 1))
+	return xs
+fn back_again(xs: Row[], edit ys: Row[+]):
+	needs total(xs) == 3 and total(ys) == 3
+	gives total(ys) == 3
+	let was = copy(ys)
+	let _ = may(edit ys, Row(key: 1, value: 1)) else: return
+	ys = copy(was)
+
+record Tree:
+	rows: Row[+]
+record Wood:
+	trees: Tree[+]
+
+fn total(rows: Row[]) -> u64:
+	var sum: u64 = 0
+	for r in rows:
+		sum +%= r.value
+	return sum
+
+fn grow_one(edit w: Wood, i: u32) -> u64:
+	needs i < w.trees.len
+	gives result == 0 //! this is not what it gives
+	let before = total(w.trees[i].rows)
+	w.trees[i].rows.add(Row(key: 0, value: 5))
+	let after = total(w.trees[i].rows)
+	return after -% before
+
+fn grow_two(edit w: Wood, i: u32) -> u64:
+	needs i < w.trees.len
+	gives result == 5
+	let before = total(w.trees[i].rows)
+	w.trees[i].rows.add(Row(key: 0, value: 5))
+	let after = total(w.trees[i].rows)
+	return after -% before
+
+fn swap_in(edit w: Wood, more: Row[], i: u32) -> u64:
+	needs i < w.trees.len
+	gives result == 0 //! this is not what it gives
+	let before = total(w.trees[i].rows)
+	w.trees[i].rows.cut(0)
+	let after = total(w.trees[i].rows)
+	return after -% before
+
+fn other_piece(xs: Row[], n: u32) -> u64:
+	needs n < xs.len
+	gives result == 0 //! this is not what it gives
+	var i = n
+	let a = total(xs[0..<i])
+	i += 1
+	let b = total(xs[0..<i])
+	return b -% a
+
+// The sum is looked at twice, at the same end.
+fn written(edit xs: Row[+], i, v: u32) -> u32:
+	if i >= xs.len: return 0
+	let was = total(xs)
+	let o = xs[i].value
+	xs[i].value = v
+	assert total(xs) == was -% o +% v
+	return 0
+fn written_wrong(edit xs: Row[+], i, v: u32) -> u32:
+	if i >= xs.len: return 0
+	let was = total(xs)
+	xs[i].value = v
+	assert total(xs) == was //! the assert is false
+	return 0
+
+// One element, changed as if it were many.
+fn mixed(rows: u32[]) -> u32:
+	var h: u32 = 0
+	for r in rows: h = h *% 31 +% r
+	return h
+fn last_again(edit xs: u32[+], v: u32) -> u32:
+	if xs.len == 0: return 0
+	let was = mixed(xs)
+	xs.cut(xs.len - 1)
+	xs.add_many(1, v)
+	assert mixed(xs) == was //! the assert is false
+	return 0
+fn last_cleared(edit xs: u32[+]) -> u32:
+	if xs.len == 0: return 0
+	let was = mixed(xs)
+	clear(edit xs[xs.len - 1..<xs.len])
+	assert mixed(xs) == was //! the assert is false
+	return 0
+
+// A turn over what is there now would stop the program, but nobody makes one.
+fn less(x: u32) -> u32:
+	needs x > 0
+	return x / 2
+fn picky(xs: u32[]) -> u32:
+	var s: u32 = 0
+	for x in xs:
+		s +%= less(x) //! this is called without what it needs, equal.lsrr:180
+	return s
+fn past_it(edit xs: u32[]):
+	if xs.len < 2: return
+	let was = picky(xs)
+	xs[0] = 0
+	assert picky(xs[1..<xs.len]) == was //! the assert is false
+
+// Another argument, or another beginning, is another sum.
+fn scaled(xs: u32[], p: u32) -> u32:
+	var h: u32 = 1
+	for x in xs: h = h *% p +% x
+	return h
+fn two_ways(xs: u32[], p, q: u32):
+	assert scaled(xs, p) == scaled(xs, q) //! the assert is false
+fn begins_later(xs: u32[], ys: Row[], n: u32):
+	if n > xs.len or n > ys.len: return
+	assert mixed(xs[n..<xs.len]) == mixed(xs) //! the assert is false
+	assert total(ys[n..<ys.len]) == total(ys) //! the assert is false
+	assert total(ys[n..<ys.len]) +% total(ys[0..<n]) == total(ys)
+fn another_way(xs: u32[], p: u32):
+	var q = p
+	let was = scaled(xs, q)
+	q +%= 1
+	assert scaled(xs, q) == was //! the assert is false
+fn begins_elsewhere(xs: u32[], n: u32):
+	if n >= xs.len: return
+	var i = n
+	let was = mixed(xs[i..<xs.len])
+	i += 1
+	assert mixed(xs[i..<xs.len]) == was //! the assert is false
+fn via(xs: u32[], p: u32) -> u32: return scaled(xs, p)
+fn via_part(xs: u32[], n: u32) -> u32:
+	needs n <= xs.len
+	return mixed(xs[n..<xs.len])
+fn through(xs: u32[], p, q: u32): assert via(xs, p) == via(xs, q) //! the assert is false
+fn through_part(xs: u32[], n, m: u32):
+	needs n <= xs.len and m <= xs.len
+	assert via_part(xs, n) == via_part(xs, m) //! the assert is false
+fn nothing_yet(xs: u32[], p: u32):
+	assert scaled(xs[0..<0], p) == 1
+	assert scaled(xs[0..<0], p) == 0 //! the assert is false
+fn only_more(edit xs: Row[+], i, v: u32) -> u32:
+	if i >= xs.len: return 0
+	let was = total(xs)
+	xs[i].value = v
+	assert total(xs) == was +% v //! the assert is false
+	return 0
+fn until(xs: u32[]) -> u32:
+	var s: u32 = 0
+	for x in xs:
+		if x == 0: break
+		s +%= x
+	return s
+fn behind_the_end(edit xs: u32[+]):
+	let was = until(xs)
+	xs.add(5)
+	assert until(xs) == was or until(xs) == was +% 5
+	assert until(xs) == was +% 5 //! the assert is false

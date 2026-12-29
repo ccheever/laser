@@ -1,0 +1,246 @@
+// Sorting. What is equal stays in the order it was in.
+//	sort(edit xs)                       numbers, or texts byte by byte. NaN comes last
+//	sort_by(edit people, age)           smallest `age(p)` first, for a function `age` that gives a number or a text
+//	sort_with(edit people, before)      for a function `before(a, b)` that says if a has to come first
+// For others: sort, sort_by, sort_with, search, reverse, by_digits
+
+const SOME = 256                                        // more than this are sorted by the digits of a number, if there is one
+
+fn itself(x: T) -> u64: return rank(x)
+fn less(a, b: T) -> bool: return rank(a) < rank(b) if rank_is_all(a) else a < b
+
+fn sort(edit xs: T[]):
+	if xs.len < 2: return
+	if xs.len > SOME and rank_is_all(xs[0]): by_digits(edit xs, itself)
+	else if rank_is_all(xs[0]) and xs.len > 4:              // at most 8 bytes each, so this takes little of the stack
+		var buf: T[SOME]
+		merge_runs(edit xs, edit buf[0..<xs.len], less)
+	else if xs.len > 32: by_rank(edit xs, less)
+	else: by_merging(edit xs, less)
+
+fn sort_with(edit xs: T[], before: fn(T, T) -> bool): by_merging(edit xs, before)
+
+record Keyed[K]:
+	key: K
+	at: u32
+
+fn key_rank(x: Keyed[K]) -> u64: return rank(x.key)
+fn key_less(a, b: Keyed[K]) -> bool: return less(a.key, b.key)
+
+fn sort_by(edit xs: T[], key: fn(T) -> K):              // asks once for each key
+	if xs.len < 2: return
+	var order: Keyed[K][+]
+	order.room(xs.len)
+	for x, i in xs: order.add(Keyed(key: key(x), at: i))
+	if xs.len > SOME and rank_is_all(order[0].key): by_digits(edit order[0..<order.len], key_rank)
+	else: by_merging(edit order[0..<order.len], key_less)
+	var out: T[+]
+	out.room(xs.len)
+	for o in order: out.add(take(edit xs[o.at]))
+	for edit x, i in xs: x = take(edit out[i])
+
+fn reverse(edit xs: T[]):
+	for i in 0..<xs.len / 2:
+		var x = take(edit xs[i])
+		xs[i] = take(edit xs[xs.len - 1 - i])
+		xs[xs.len - 1 - i] = take(edit x)
+
+fn search(xs: T[], x: T) -> u32:                        // the first place in a sorted list whose element is not less than x, or its length
+	gives result <= xs.len
+	var from: u32 = 0
+	var to = xs.len
+	while from < to:
+		keep from <= to and to <= xs.len
+		let middle = from + (to - from) / 2
+		if less(xs[middle], x): from = middle + 1
+		else: to = middle
+	return from
+
+// By digits of 8 bits, the lowest first. A digit that is the same everywhere takes no time.
+fn deal(edit from, edit to: T[], edit row: u32[256], digit: u32, number: fn(T) -> u64):
+	needs from.len == to.len and digit < 8
+	for edit x in from:
+		let k = number(x) >> 8 * digit & 255
+		to[row[k]] = take(edit x)
+		row[k] +%= 1
+
+fn by_digits(edit xs: T[], number: fn(T) -> u64):
+	var more: T[+]
+	var none: T
+	more.add_many(xs.len, none)
+	edit other = more[0..<xs.len]
+	var many: u32[256][8]
+	for x in xs:
+		let r = number(x)
+		for d in 0..<8: many[d][r >> 8 * d & 255] +%= 1
+	var here = true
+	for edit row, d in many:
+		var sum: u32 = 0
+		var alone = false
+		for edit n in row:                                  // from how many there are to where the first one goes
+			let k = n
+			if k == xs.len: alone = true
+			n = sum
+			sum +%= k
+		if alone: continue
+		if here: deal(edit xs, edit other, edit row, d, number)
+		else: deal(edit other, edit xs, edit row, d, number)
+		here = not here
+	if not here:
+		for edit x, i in xs: x = take(edit other[i])
+
+fn by_rank(edit xs: T[], before: fn(T, T) -> bool):      // sorts texts by their first 8 bytes, then fixes equal-prefix runs
+	var order: Keyed[u64][+]
+	order.room(xs.len)
+	for x, i in xs: order.add(Keyed(key: rank(x), at: i))
+	by_digits(edit order[0..<order.len], key_rank)
+	var out: T[+]
+	out.room(xs.len)
+	for o in order: out.add(take(edit xs[o.at]))
+	for edit x, i in xs: x = take(edit out[i])
+	var i: u32 = 0
+	while i + 1 < xs.len:
+		keep i <= xs.len
+		if order[i].key != order[i + 1].key:
+			i += 1
+			continue
+		var j = i + 2
+		while j < xs.len and order[j].key == order[i].key:
+			keep j <= xs.len
+			j += 1
+		if j - i <= 16: insert(edit xs[i..<j], before)
+		else: by_merging(edit xs[i..<j], before)
+		i = j
+
+// By merging, for which nobody has to guess which one comes next.
+inline fn pick2(a, b: T, second: bool) -> T:                // branchless select for plain T (and valid for owned T under is_plain guard)
+	var pair: T[2] = [copy(a), copy(b)]
+	return take(edit pair[u32(second)])
+
+fn four(edit xs: T[], edit to: T[], before: fn(T, T) -> bool):
+	needs xs.len == 4 and to.len == 4
+	if is_plain(xs[0]):
+		let c0 = before(xs[1], xs[0])
+		let a0 = pick2(xs[0], xs[1], c0)
+		let a1 = pick2(xs[1], xs[0], c0)
+		let c1 = before(xs[3], xs[2])
+		let b0 = pick2(xs[2], xs[3], c1)
+		let b1 = pick2(xs[3], xs[2], c1)
+		let low = before(b0, a0)
+		let high = before(b1, a1)
+		let r0 = pick2(a0, b0, low)
+		let left = pick2(pick2(a1, b0, high), a0, low)
+		let right = pick2(pick2(b0, a1, low), b1, high)
+		let r3 = pick2(b1, a1, high)
+		let mid = before(right, left)
+		to[0] = copy(r0)
+		to[1] = pick2(left, right, mid)
+		to[2] = pick2(right, left, mid)
+		to[3] = copy(r3)
+		return
+	let a = u32(before(xs[1], xs[0]))                       // the smaller and the larger one of the first two
+	let b = 1 - a
+	let c = 2 + u32(before(xs[3], xs[2]))
+	let d = 5 - c
+	let low = before(xs[c], xs[a])
+	let high = before(xs[d], xs[b])
+	let left = a if low else c if high else b
+	let right = d if high else b if low else c
+	let turn = before(xs[right], xs[left])
+	to[0] = take(edit xs[c if low else a])
+	to[1] = take(edit xs[right if turn else left])
+	to[2] = take(edit xs[left if turn else right])
+	to[3] = take(edit xs[b if high else d])
+
+fn insert(edit xs: T[], before: fn(T, T) -> bool):
+	for i in 1..<xs.len:
+		var at = i
+		while at > 0 and before(xs[at], xs[at - 1]):
+			keep at < xs.len
+			var x = take(edit xs[at])
+			xs[at] = take(edit xs[at - 1])
+			at -= 1
+			xs[at] = take(edit x)
+
+fn merge_even(edit from: T[], edit to: T[], before: fn(T, T) -> bool):        // two halves of the same length, from both ends, so neither runs out
+	needs to.len == from.len and from.len > 0
+	let half = from.len / 2
+	var a: u32 = 0
+	var b = half
+	var c = half -% 1
+	var d = from.len - 1
+	for i in 0..<half:
+		var front: T[2] = [copy(from[a]), copy(from[b])]
+		let right = before(front[1], front[0])
+		b +%= u32(right)
+		a +%= u32(not right)
+		var back: T[2] = [copy(from[d]), copy(from[c])]
+		let left = before(back[0], back[1])
+		c -%= u32(left)
+		d -%= u32(not left)
+		to[i] = take(edit front[u32(right)])
+		to[to.len - 1 - i] = take(edit back[u32(left)])
+	assert a == c +% 1                                      // or `before` says at one time this and at another time that
+
+fn merge(edit from: T[], middle: u32, edit to: T[], before: fn(T, T) -> bool):
+	needs middle <= from.len and to.len == from.len
+	if middle * 2 == from.len and middle > 0 and is_plain(from[0]):       // a list that is taken is gone, and the other end may still look at it
+		merge_even(edit from, edit to, before)
+		return
+	if middle == from.len:
+		for edit x, k in to: x = take(edit from[k])
+		return
+	var a: u32 = 0
+	var b = middle
+	var i: u32 = 0
+	while a < middle and b < from.len:
+		keep a <= middle and b >= middle and b <= from.len and a + (b - middle) == i
+		if is_plain(from[0]):
+			var pair: T[2] = [copy(from[a]), copy(from[b])]
+			let right = before(pair[1], pair[0])
+			to[i] = take(edit pair[u32(right)])
+			b +%= u32(right)
+			a +%= u32(not right)
+		else:
+			let right = before(from[b], from[a])
+			to[i] = take(edit from[b if right else a])
+			b +%= u32(right)
+			a +%= u32(not right)
+		i +%= 1
+	if a == middle: a = b                                   // the rest of one of them
+	for edit x, k in to[i..<to.len]: x = take(edit from[a + k])
+
+fn merges(edit from: T[], edit to: T[], width: u32, before: fn(T, T) -> bool):     // each two neighbours that are so long
+	needs to.len == from.len and width > 0 and width < from.len
+	var at: u32 = 0
+	while at < from.len:
+		keep at <= from.len
+		let much = min(from.len - at, 2 * width)
+		merge(edit from[at..+much], min(width, much), edit to[at..+much], before)
+		at += much
+
+fn merge_runs(edit xs: T[], edit other: T[], before: fn(T, T) -> bool):
+	needs xs.len == other.len and xs.len > 4
+	let rest = xs.len - xs.len % 4
+	for i in 0..<xs.len / 4: four(edit xs[4 * i..+4], edit other[4 * i..+4], before)
+	for i in rest..<xs.len: other[i] = take(edit xs[i])
+	insert(edit other[rest..<xs.len], before)
+	var width: u32 = 4
+	while true:
+		keep width > 0 and width < xs.len
+		merges(edit other, edit xs, width, before)
+		if 2 * width >= xs.len: break
+		merges(edit xs, edit other, 2 * width, before)
+		if 4 * width >= xs.len:
+			for edit x, i in xs: x = take(edit other[i])
+			break
+		width = 4 * width
+
+fn by_merging(edit xs: T[], before: fn(T, T) -> bool):
+	if xs.len <= 4:
+		insert(edit xs, before)
+		return
+	var more: T[+]
+	var none: T
+	more.add_many(xs.len, none)
+	merge_runs(edit xs, edit more[0..<xs.len], before)

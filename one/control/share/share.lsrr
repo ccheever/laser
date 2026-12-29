@@ -1,0 +1,47 @@
+// What several cores add to one thing, and the first one that is found. The Rust beside it does the same with Rayon.
+pub fn histogram(edit counts: u32[], xs: u8[]):
+	for x in xs at once: counts[x] += 1
+pub fn sum(xs: u32[]) -> u64:
+	var n: u64 = 0
+	for x in xs at once: n += u64(x)
+	return n
+pub fn sum_words(xs: u64[]) -> u64:
+	var n: u64 = 0
+	for x in xs at once: n += x                                  // here only a run can tell if it fits
+	return n
+pub fn highest(xs: u32[]) -> u32:
+	var best: u32 = 0
+	for x in xs at once: best = max(best, x)
+	return best
+pub fn find(xs: u8[], key: u8) -> u32:
+	for x, i in xs at once:
+		if x == key: return i
+	return xs.len
+// The same with 64 bytes at a time.
+fn in_part(part: u8[], key: u8) -> u32:
+	let k = u8x64(key)
+	var at: u32 = 0
+	while part.len - at >= 64:
+		if u8x64(part[at..+64]).eq(k).any(): break
+		at += 64
+	for i in at..<part.len:
+		if part[i] == key: return i
+	return part.len
+pub fn find_fast(xs: u8[], key: u8) -> u32:
+	for part, at in xs by 65536 at once:
+		let k = in_part(part, key)
+		if k < part.len: return at + k
+	return xs.len
+// Few turns, where a second core isn't worth it, and the same without the two words.
+pub fn few(edit counts: u32[], xs: u8[]):
+	for x in xs at once: counts[x] += 1
+pub fn few_plain(edit counts: u32[], xs: u8[]):
+	for x in xs: counts[x] += 1
+law same(edit a: u32[256], xs: u8[], key: u8):
+	var b = a
+	for x in a:
+		if x > 1000: return
+	histogram(edit a, xs)
+	few_plain(edit b, xs)
+	assert a == b
+	assert find(xs, key) == find_fast(xs, key)

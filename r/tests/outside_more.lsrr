@@ -1,0 +1,6 @@
+// The part of outside.lsrr that stands in another file.
+record There: n, m: u32
+extern fn beside(x: u32) -> u32
+extern fn whole(t: There) -> u32
+
+fn more(x: u32) -> u32: return whole(There(n: x, m: 2)) +% beside(x)

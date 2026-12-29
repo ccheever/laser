@@ -1,0 +1,15 @@
+fn less(edit xs: u32[+]) -> u32:
+	xs = []
+	return 2
+fn sum(xs: u32[], n: u32) -> u32:
+	var s = n
+	for x in xs: s +%= x
+	return s
+fn gone(edit xs: u32[+]) -> u32:
+	needs xs.len == 2
+	return sum(xs[0..<2], less(edit xs))
+pub fn start() -> u32:
+	var xs: u32[+]
+	xs.add(5)
+	xs.add(6)
+	return gone(edit xs)

@@ -1,0 +1,162 @@
+{
+  "platform": "macOS-27.3.1-arm64-arm-64bit",
+  "python": "3.9.6",
+  "clang": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+  "workload": "two public u64 wrapping arithmetic leaves; identical object boundary plus independent validation",
+  "rule": "seven alternating paired warm-cache whole process times; report all samples and medians, no production adoption from toy speed",
+  "pairs_ms": [
+    {
+      "ordinary": 435.035458,
+      "direct": 193.559417
+    },
+    {
+      "direct": 201.641625,
+      "ordinary": 445.220042
+    },
+    {
+      "ordinary": 420.999167,
+      "direct": 187.058
+    },
+    {
+      "direct": 184.267459,
+      "ordinary": 440.661666
+    },
+    {
+      "ordinary": 490.716625,
+      "direct": 205.497541
+    },
+    {
+      "direct": 217.142583,
+      "ordinary": 438.216458
+    },
+    {
+      "ordinary": 435.457334,
+      "direct": 206.382833
+    }
+  ],
+  "noise_control_ms": [
+    [
+      440.441167,
+      431.291208
+    ],
+    [
+      443.863958,
+      453.384375
+    ],
+    [
+      498.5725,
+      426.977458
+    ],
+    [
+      417.577875,
+      417.348833
+    ]
+  ],
+  "stages_ms": {
+    "already_generated_C_to_object_-O0": [
+      47.073917,
+      41.185166,
+      47.822209,
+      43.563458,
+      43.205125,
+      44.695958,
+      42.975417
+    ],
+    "already_generated_C_to_object_-O3": [
+      43.609292,
+      44.673625,
+      43.768125,
+      52.843916,
+      49.13675,
+      50.826333,
+      42.210792
+    ],
+    "front_end": [
+      0.679042,
+      0.673667,
+      0.665208,
+      0.649333,
+      0.648417,
+      0.695375,
+      0.70225
+    ],
+    "emission": [
+      0.052083,
+      0.0365,
+      0.035166,
+      0.034,
+      0.034083,
+      0.036958,
+      0.03525
+    ],
+    "validation_existing_object": [
+      0.174458,
+      0.098792,
+      0.090584,
+      0.097,
+      0.096084,
+      0.093958,
+      0.093875
+    ],
+    "assembler_object": [
+      41.789084,
+      33.669042,
+      31.298292,
+      35.267,
+      36.038375,
+      30.193709,
+      32.496666
+    ],
+    "system_dynamic_link": [
+      40.27275,
+      39.599084,
+      41.815542,
+      42.084667,
+      41.254458,
+      43.246417,
+      43.580375
+    ]
+  },
+  "memory": {
+    "ordinary": [
+      "45465600  maximum resident set size",
+      "28459488  peak memory footprint"
+    ],
+    "direct": [
+      "35586048  maximum resident set size",
+      "29393352  peak memory footprint"
+    ]
+  },
+  "bytes": {
+    "ordinary": {
+      "object": 520,
+      "text": 24
+    },
+    "direct": {
+      "object": 440,
+      "text": 56
+    }
+  },
+  "consumer": {
+    "folder": "/tmp/laser-measure.srPBGN5u/ibex",
+    "functions": 184,
+    "admitted": [],
+    "parse_errors": [
+      "a sum beside a shift can be read in two ways. This is `(sp -% ROOTS -% MARKS_SIZE) >> 2`. Write that, or `sp -% ROOTS -% (MARKS_SIZE >> 2)`"
+    ],
+    "limitation": "Syntax candidates only; actual fixtures also pass production type checking. No rejected function is claimed equivalent."
+  },
+  "medians_ms": {
+    "ordinary": 438.216458,
+    "direct": 201.641625
+  },
+  "paired_saving_ms": {
+    "median": 241.476041,
+    "bootstrap_95_percentile": [
+      229.074501,
+      256.39420700000005
+    ],
+    "limitation": "Seven shared-host pairs; bootstrap is descriptive and does not model drift or useful-work coverage."
+  },
+  "assessment": "Keep explicit research for 006/007. Withdraw production direct-backend proposal: tiny arithmetic fixtures, no admitted Ibex function, larger direct code, no useful-work advantage established. Timing noise and shared host remain."
+}

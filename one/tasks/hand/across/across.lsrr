@@ -1,0 +1,78 @@
+// Can a fact about messages under way be shown for every order? `Told` says how often the service had acted when it took the permission back. After that it never acts again.
+record Told: acts: u32
+record Line:
+	sent: Told[+]
+	way: Told[+]
+	come: Told[+]
+	at: u32
+	most: u32
+	there: bool
+record Service: may: bool, over: bool, acts: u32
+record Owner: told: bool, acts: u32
+record All:
+	service: Service
+	owner: Owner
+	line: Line
+fn fits(s: Service, x: Told) -> bool: return s.over and not s.may and x.acts == s.acts
+fn leave(edit l: Line, s: Service) -> bool:
+	needs each x in l.sent: fits(s, x)
+	needs each x in l.way: fits(s, x)
+	gives each x in l.sent: fits(s, x)
+	gives each x in l.way: fits(s, x)
+	if l.there or l.sent.len == 0: return false
+	var was = take(edit l.way)
+	l.way = take(edit l.sent)
+	l.sent = take(edit was)
+	l.there = true
+	return true
+fn arrive(edit l: Line, s: Service) -> bool:
+	needs each x in l.way: fits(s, x)
+	needs each x in l.come: fits(s, x)
+	gives each x in l.way: fits(s, x)
+	gives each x in l.come: fits(s, x)
+	if not l.there or l.at < l.come.len: return false
+	var was = take(edit l.come)
+	l.come = take(edit l.way)
+	was.cut(0)
+	l.way = take(edit was)
+	l.at = 0
+	l.there = false
+	return true
+fn act(edit s: Service, revoke: bool, edit sent: Told[+], most: u32) -> bool:
+	needs not s.over or not s.may
+	needs each x in sent: fits(s, x)
+	gives not s.over or not s.may
+	gives each x in sent: fits(s, x)
+	gives not old(s.over) or s.over and s.acts == old(s.acts) and not s.may
+	if revoke and sent.len < most:
+		s.may = false
+		s.over = true
+		sent.add(Told(acts: s.acts))
+		return true
+	if s.may and s.acts < 1000:
+		s.acts += 1
+		return true
+	return false
+fn hear(edit o: Owner, come: Told[], edit at: u32, s: Service) -> bool:
+	needs each x in come: fits(s, x)
+	needs not o.told or s.over and not s.may and o.acts == s.acts
+	gives not o.told or s.over and not s.may and o.acts == s.acts
+	if at >= come.len: return false
+	o.told = true
+	o.acts = come[at].acts
+	at += 1
+	return true
+fn run(edit v: All, turns: u32):
+	needs not v.service.over and not v.owner.told
+	needs v.line.sent.len == 0 and v.line.way.len == 0 and v.line.come.len == 0
+	for i in 0..<turns:
+		keep not v.service.over or not v.service.may
+		keep each x in v.line.sent: fits(v.service, x)
+		keep each x in v.line.way: fits(v.service, x)
+		keep each x in v.line.come: fits(v.service, x)
+		keep not v.owner.told or v.service.over and not v.service.may and v.owner.acts == v.service.acts
+		match u32(secret() % 5):
+			0: act(edit v.service, secret() % 4 == 0, edit v.line.sent, v.line.most)
+			1: hear(edit v.owner, v.line.come, edit v.line.at, v.service)
+			2: leave(edit v.line, v.service)
+			_: arrive(edit v.line, v.service)

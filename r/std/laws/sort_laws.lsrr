@@ -1,0 +1,90 @@
+// Sorted, stable, and nothing gets lost.
+use sort
+
+record Card:
+	suit: i8
+	names: u8[+]
+	at: u32
+
+fn suit_of(c: Card) -> i8: return c.suit
+fn name_of(c: Card) -> u8[+]: return copy(c.names)
+fn half_of(c: Card) -> f64: return f64(c.suit) / 2
+fn later_name(a, b: Card) -> bool: return b.names < a.names
+
+fn cards(xs: u8[], few: u8) -> Card[+]:
+	var out: Card[+]
+	for x, i in xs:
+		var c: Card
+		c.suit = i8(x % (few | 1) % 100) - 50
+		c.names.add_many(x % 3, 'a')
+		c.names.add(x / 64)
+		c.at = i
+		out.add(take(edit c))
+	return out
+
+law numbers(edit xs: u64[]):
+	let before = copy(xs)
+	sort(edit xs)
+	assert same_items(xs, before)
+	for x, i in xs: assert i == 0 or xs[i - 1] <= x
+
+law small_numbers(edit xs: i8[]):                       // many are equal, and some are less than 0
+	let before = copy(xs)
+	sort(edit xs)
+	assert same_items(xs, before)
+	for x, i in xs: assert i == 0 or xs[i - 1] <= x
+
+law fractions(edit xs: f64[]):
+	sort(edit xs)
+	for x, i in xs: assert i == 0 or not (xs[i - 1] > x) and (x == x or i + 1 == xs.len or xs[i + 1] != xs[i + 1] or x < 0 or xs[0] != xs[0])
+
+law by_suit(xs: u8[], few: u8):
+	var all = cards(xs, few)
+	let before = copy(all)
+	sort_by(edit all, suit_of)
+	assert all.len == before.len
+	for c, i in all:
+		assert before[c.at] == c
+		assert i == 0 or all[i - 1].suit < c.suit or all[i - 1].suit == c.suit and all[i - 1].at < c.at
+
+law by_fraction(xs: u8[], few: u8):
+	var all = cards(xs, few)
+	var other = copy(all)
+	sort_by(edit all, half_of)
+	sort_by(edit other, suit_of)
+	assert all == other
+
+law by_name(xs: u8[], few: u8):
+	var all = cards(xs, few)
+	let before = copy(all)
+	sort_by(edit all, name_of)
+	for c, i in all:
+		assert before[c.at] == c
+		assert i == 0 or all[i - 1].names < c.names or all[i - 1].names == c.names and all[i - 1].at < c.at
+
+law with(xs: u8[], few: u8):
+	var all = cards(xs, few)
+	let before = copy(all)
+	all.sort_with(later_name)
+	for c, i in all:
+		assert before[c.at] == c
+		assert i == 0 or all[i - 1].names > c.names or all[i - 1].names == c.names and all[i - 1].at < c.at
+
+law texts(xs: u8[], few: u8):
+	var names: u8[+][+]
+	let all = cards(xs, few)
+	for c in all: names.add(copy(c.names))
+	sort(edit names)
+	assert names.len == xs.len
+	for x, i in names: assert i == 0 or names[i - 1] <= x
+
+law found(edit xs: i32[], x: i32):
+	sort(edit xs)
+	let at = search(xs, x)
+	assert at == xs.len or xs[at] >= x
+	assert at == 0 or xs[at - 1] < x
+
+law backwards(edit xs: u16[]):
+	let before = copy(xs)
+	reverse(edit xs)
+	for x, i in xs: assert x == before[xs.len - 1 - i]

@@ -1,0 +1,301 @@
+// Pairs, one right and one wrong by one word: `stops` has to list each `…_bad`, and of the others only what is marked, which is right but can't be shown. From LLP 0068.023.000.
+sum Oops: No, Never
+record Buf:
+	bytes: u8[+]
+	used: u32
+	marks: u32[+]
+	each m in marks: m <= used
+record P:
+	x: u32
+	y: u32
+fn add_ok(a, b: u32) -> u32:
+	needs a <= 100 and b <= 4294967195
+	return a + b
+fn add_bad(a, b: u32) -> u32:
+	needs a <= 100 and b <= 4294967196
+	return a + b  //! the result does not fit
+fn sub_ok(a, b: i32) -> i32:
+	needs b >= 0 and a >= -5 and b <= 2147483643
+	return a - b
+fn sub_bad(a, b: i32) -> i32:
+	needs b >= 0 and a >= -5 and b <= 2147483644
+	return a - b  //! the result does not fit
+fn mul_ok(a, b: u32) -> u32:
+	needs a < 65536 and b <= 65536
+	return a * b
+fn mul_bad(a, b: u32) -> u32:
+	needs a <= 65536 and b <= 65536
+	return a * b  //! the result does not fit
+fn div_ok(a, b: i32) -> i32:
+	needs b < -1
+	return a / b
+fn div_bad(a, b: i32) -> i32:
+	needs b < 0
+	return a / b  //! the result does not fit
+fn shift_ok(a: u32, n: u32) -> u32:
+	needs n < 32
+	return a >> n
+fn shift_bad(a: u32, n: u32) -> u32:
+	needs n <= 32
+	return a >> n  //! the result does not fit
+fn lost_ok(a: u32) -> u32:
+	needs a < 0x10000000
+	return a << 4
+fn lost_bad(a: u32) -> u32:
+	needs a <= 0x10000000
+	return a << 4  //! the result does not fit
+fn narrow_ok(a: i32) -> u8:
+	needs a >= 0 and a <= 255
+	return u8(a)
+fn narrow_bad(a: i32) -> u8:
+	needs a >= -1 and a <= 255
+	return u8(a)  //! the number does not fit
+fn index_ok(xs: u32[], i: u32) -> u32:
+	needs i < xs.len
+	return xs[i]
+fn index_bad(xs: u32[], i: u32) -> u32:
+	needs i <= xs.len
+	return xs[i]  //! there is no such element
+fn cut_ok(xs: u32[], i, j: u32) -> u32:
+	needs i <= j and j <= xs.len
+	return xs[i..<j].len
+fn cut_bad(xs: u32[], i, j: u32) -> u32:
+	needs j <= xs.len
+	return xs[i..<j].len  //! there is no such piece
+fn pop_ok(edit xs: u32[+]) -> u32:
+	needs xs.len > 0
+	return xs.pop()
+fn pop_bad(edit xs: u32[+]) -> u32:
+	return xs.pop()  //! there is no such element
+fn record_ok(edit b: Buf):
+	needs b.used < 1000
+	b.used += 1
+	b.marks.add(b.used)
+fn record_bad(edit b: Buf):
+	needs b.used < 1000 and b.used > 0
+	b.used -= 1  //! an element would not be as its record says, pairs.lsrr:7
+fn believed_ok(b: Buf, i: u32) -> bool:
+	needs i < b.marks.len
+	assert b.marks[i] <= b.used
+	return true
+fn believed_bad(b: Buf, i: u32) -> bool:
+	needs i < b.marks.len
+	assert b.marks[i] < b.used  //! the assert is false
+	return true
+fn swap(edit a, b: u32):
+	gives a == old(b) and b == old(a)
+	let t = a
+	a = b
+	b = t
+fn names_ok(edit xs: u32[], i, j: u32):
+	needs i < j and j < xs.len
+	swap(edit xs[i], edit xs[j])
+fn names_bad(edit xs: u32[], i, j: u32):
+	needs i <= j and j < xs.len
+	swap(edit xs[i], edit xs[j])  //! two names for one place, and one may change it
+fn first_ok(edit p: P):
+	let x = p.x
+	swap(edit p.x, edit p.y)
+	assert p.y == x
+fn first_bad(edit p: P):
+	let x = p.x
+	swap(edit p.x, edit p.y)
+	assert p.x == x  //! the assert is false
+fn half(n: u32) -> u32:
+	needs n > 0
+	gives result < n
+	return n / 2
+fn uses_ok(n: u32) -> u32:
+	if n == 0: return 0
+	return half(n)
+fn uses_bad(n: u32) -> u32:
+	return half(n)  //! this is called without what it needs, pairs.lsrr:105
+fn more_ok(n: u32):
+	needs n > 1
+	let h = half(n)
+	assert h < n and h == half(n)
+fn more_bad(n: u32):
+	needs n > 1
+	let h = half(n)
+	assert h == n / 2                    // it is, but nobody said so  //! the assert is false
+fn low(n: u32) -> u32 or Oops:
+	gives result < 10
+	if n >= 10: return Oops.No
+	return n
+fn may_ok(n: u32) -> u32:
+	gives result < 20
+	let k = low(n) else: return 19
+	return k + 1
+fn may_bad(n: u32) -> u32:
+	gives result < 20  //! this is not what it gives
+	let k = low(n) else: return n
+	return k + 1
+fn total(xs: u32[]) -> u64:
+	var s: u64 = 0
+	for x in xs: s = s +% u64(x)
+	return s
+fn fold_ok(xs: u32[]) -> u64:
+	gives result == total(xs)
+	var s: u64 = 0
+	for x, i in xs:
+		keep s == total(xs[0..<i])
+		s = s +% u64(x)
+	return s
+fn fold_bad(xs: u32[]) -> u64:
+	gives result == total(xs)
+	var s: u64 = 0
+	for x, i in xs:
+		keep s == total(xs[0..<i])  //! this is not kept
+		if x != 7: s = s +% u64(x)
+	return s
+fn skip_ok(xs: u32[]) -> u32:
+	var n: u32 = 0
+	for x, i in xs:
+		keep n <= i
+		if x == 3: continue
+		n += 1
+	return n
+fn skip_bad(xs: u32[]) -> u32:
+	var n: u32 = 0
+	for x, i in xs:
+		keep n < i or i == 0  //! this is not kept
+		if x == 3: continue
+		n += 1
+	return n
+fn left_ok(xs: u32[]) -> u32:
+	gives result == xs.len or xs[result] == 3
+	var at: u32 = 0
+	while at < xs.len:
+		keep at <= xs.len
+		if xs[at] == 3: break
+		at += 1
+	return at
+fn left_bad(xs: u32[]) -> u32:
+	gives result == xs.len or xs[result] == 3  //! this is not what it gives
+	var at: u32 = 0
+	while at < xs.len:
+		keep at <= xs.len
+		if xs[at] >= 3: break
+		at += 1
+	return at
+fn ends_ok(n: u32) -> u32:
+	var k = n
+	while k > 0: k = k / 2
+	return k
+fn wraps_ok(n: u32):
+	var k: u32 = 0
+	while k < n: k = k +% 1
+fn wraps_bad(n: u32):
+	var k: u32 = 0
+	while k <= n: k = k +% 1  //! may go on for ever
+fn down_ok(n: u32) -> u32:
+	if n == 0: return 0
+	return down_ok(n - 1)  //! does not end within 1000 calls
+fn down_bad(n: u32) -> u32:
+	if n == 0: return 0
+	return down_bad(n)  //! does not end within 1000 calls
+fn sorted_ok(edit xs: u32[]):
+	needs xs.len >= 2
+	gives xs[0] <= xs[1]  //! this is not what it gives
+	if xs[0] > xs[1]: swap(edit xs[0], edit xs[1])
+fn sorted_bad(edit xs: u32[]):
+	needs xs.len >= 2
+	gives xs[0] < xs[1]  //! this is not what it gives
+	if xs[0] > xs[1]: swap(edit xs[0], edit xs[1])
+fn fill_ok(edit xs: u32[], v: u32):
+	gives each x in xs: x == v
+	for edit x, i in xs:
+		keep each y in xs[0..<i]: y == v
+		x = v
+fn fill_bad(edit xs: u32[], v: u32):
+	gives each x in xs: x == v
+	for edit x, i in xs:
+		keep each y in xs[0..<i]: y == v  //! this is not kept
+		if i > 0: x = v
+fn grow_ok(edit xs: u32[+], n: u32):
+	needs each x in xs: x < 5
+	gives each x in xs: x < 5
+	for i in 0..<n: xs.add(i % 5)
+fn grow_bad(edit xs: u32[+], n: u32):
+	needs each x in xs: x < 5
+	gives each x in xs: x < 5  //! this is not what it gives
+	for i in 0..<n: xs.add(i % 6)
+fn nest_ok(edit m: u32[8][4]):
+	gives each r in m: each x in r: x == 0  //! this is not what it gives
+	for edit r, i in m:
+		keep each q in m[0..<i]: each x in q: x == 0
+		clear(edit r)
+fn nest_bad(edit m: u32[8][4], k: u32):
+	needs k < 8
+	gives each r in m: each x in r: x == 0  //! this is not what it gives
+	for edit r, i in m:
+		keep each q in m[0..<i]: each x in q: x == 0  //! this is not kept
+		clear(edit r)
+		r[k] = k
+fn case_ok(o: Oops) -> u32:
+	gives result > 0
+	match o:
+		No: return 1
+		Never: return 2
+fn case_bad(o: Oops) -> u32:
+	gives result > 0  //! this is not what it gives
+	match o:
+		No: return 1
+		Never: return 0
+fn lanes_ok(xs: u8[], at: u32) -> bool:
+	needs xs.len >= 16 and at <= xs.len - 16
+	let v = u8x16(xs[at..+16])
+	assert v.eq(u8x16(7)).any() == (v.eq(u8x16(7)).first() < 16)
+	return v[3] == xs[at + 3]
+fn lanes_bad(xs: u8[], at: u32) -> bool:
+	needs xs.len >= 16 and at <= xs.len - 15
+	let v = u8x16(xs[at..+16])  //! there is no such piece
+	return v[3] == xs[at + 3]
+fn two_ok(xs: u32[], i, j: u32):
+	needs i < xs.len and j < xs.len
+	assert i != j or xs[i] == xs[j]
+fn two_bad(xs: u32[], i, j: u32):
+	needs i < xs.len and j < xs.len
+	assert xs[i] == xs[j]  //! the assert is false
+fn round_ok(xs: u32[]) -> u32:
+	gives result <= 10
+	var n: u32 = 0
+	for x in xs:
+		keep n <= 10
+		if x == 0:
+			n = 10
+			continue
+		n = 0
+	return n
+fn round_bad(xs: u32[]) -> u32:
+	gives result <= 10
+	var n: u32 = 0
+	for x in xs:
+		keep n <= 10  //! this is not kept
+		if x == 0:
+			n = 11
+			continue
+		n = 0
+	return n
+fn begin_ok(xs: u32[]) -> u32:
+	gives result >= 1 or xs.len == 0
+	var n: u32 = 0
+	for x, i in xs:
+		keep n >= 1 or i == 0
+		n = max(n, 1)
+	return n
+fn begin_bad(xs: u32[]) -> u32:
+	gives result >= 1
+	var n: u32 = 0
+	for x in xs:
+		keep n >= 1  //! this is not kept
+		n = max(n, 1)
+	return n
+fn missing_ok(n: u32) -> u32:
+	gives result <= 19 or n >= 10
+	let k = low(n) else: return n
+	return k
+fn missing_bad(n: u32) -> u32:
+	gives result <= 19  //! this is not what it gives
+	let k = low(n) else: return n
+	return k

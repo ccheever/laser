@@ -1,0 +1,353 @@
+// What has to be true of the library, for any text and any luck. `ask laws.lsrr`
+use text
+use doc
+use read
+use write
+use json
+
+fn written(d: Doc, v: u32) -> u8[+]:
+	var out: u8[+] = []
+	if v < d.nodes.len: write_value(edit out, d, v)
+	return out
+
+fn add_digits(edit to: u8[+], n: u32):
+	if n > 9: to.add('0' + u8(n / 10 % 10))
+	to.add('0' + u8(n % 10))
+
+fn gap(edit to: u8[+], edit luck: Luck):
+	let c = any(edit luck, 12)
+	if c < 4: to.add(" \t\n\r"[c])
+
+fn make_string(edit plain: u8[+], edit spaced: u8[+], edit luck: Luck, number: u32):       // a string that begins with this number, so that no two names are the same
+	plain.add('"')
+	spaced.add('"')
+	add_digits(edit plain, number)
+	add_digits(edit spaced, number)
+	for _ in 0..<any(edit luck, 4):
+		match any(edit luck, 6):
+			0:
+				let k = any(edit luck, 5)
+				plain.add('\\')
+				plain.add("btnfr"[k])
+				if any(edit luck, 2) == 0:
+					spaced.add('\\')
+					spaced.add("btnfr"[k])
+				else:
+					spaced.add_all("\\u00")
+					spaced.add_all("08090A0c0D"[2 * k..+2])
+			1:
+				plain.add_all("\\u001f")
+				spaced.add_all("\\u001F")
+			2:
+				add_char(edit plain, 0x1f600)
+				spaced.add_all("\\ud83d\\uDE00")
+			3:
+				plain.add('/')
+				spaced.add_all("\\/")
+			4:
+				plain.add_all("\\\\")
+				spaced.add_all("\\\\")
+			_:
+				add_char(edit plain, 0xfc)
+				add_char(edit spaced, 0xfc)
+	plain.add('"')
+	spaced.add('"')
+
+fn make_value(edit plain: u8[+], edit spaced: u8[+], edit luck: Luck, deep: u32):          // the same value twice: as it should be written, and as somebody may have written it
+	gap(edit spaced, edit luck)
+	let kind = any(edit luck, 8 if deep < 4 else 6)
+	match kind:
+		0:
+			plain.add_all("null")
+			spaced.add_all("null")
+		1:
+			plain.add_all("true")
+			spaced.add_all("true")
+		2:
+			plain.add_all("false")
+			spaced.add_all("false")
+		3:
+			plain.add_all("-0.50E+70")
+			spaced.add_all("-0.50E+70")
+		4:
+			let n = any(edit luck, 100)
+			add_digits(edit plain, n)
+			add_digits(edit spaced, n)
+		5: make_string(edit plain, edit spaced, edit luck, 7)
+		_:
+			let named = kind == 7
+			plain.add('{' if named else '[')
+			spaced.add('{' if named else '[')
+			let count = any(edit luck, 4) if any(edit luck, 4) > 0 else any(edit luck, 24)
+			for i in 0..<count:
+				if i > 0:
+					plain.add(',')
+					spaced.add(',')
+				gap(edit spaced, edit luck)
+				if named:
+					make_string(edit plain, edit spaced, edit luck, i)
+					gap(edit spaced, edit luck)
+					plain.add(':')
+					spaced.add(':')
+				make_value(edit plain, edit spaced, edit luck, deep + 1)
+			gap(edit spaced, edit luck)
+			plain.add('}' if named else ']')
+			spaced.add('}' if named else ']')
+	gap(edit spaced, edit luck)
+
+law what_is_read_is_written(edit luck: Luck):
+	var plain: u8[+] = []
+	var spaced: u8[+] = []
+	make_value(edit plain, edit spaced, edit luck, 0)
+	var d = Doc(root: 0)
+	assert json_parse(edit d, spaced) == 0
+	let out = written(d, json_root(d))
+	note "text", spaced
+	note "written", out
+	assert out == plain
+
+law whatever_is_read_can_be_read_again(picks: u8[]):    // any text of what JSON is made of, and most of them are wrong
+	read parts = "{}[]{}[],,,::\"\"\"\"\\u0dD8c0123.-+eEnulltruefals \n\x01"
+	var text: u8[+] = []
+	for x in picks: text.add(parts[x % parts.len])
+	var d = Doc(root: 0)
+	assert json_parse(edit d, "[1]") == 0
+	if json_parse(edit d, text) != 0:                   // then the old one is gone too
+		assert json_root(d) == NONE
+		return
+	let out = written(d, json_root(d))
+	var again = Doc(root: 0)
+	assert json_parse(edit again, out) == 0
+	assert written(again, json_root(again)) == out
+
+law any_bytes_will_do(text: u8[], v, i: u32, name: u8[]):
+	var d = Doc(root: 0)
+	let _ = json_parse(edit d, text)
+	assert (json_kind(d, v) == NONE) == (v >= d.nodes.len)
+	let behind = max(v, d.nodes.len)
+	assert json_item(d, behind, i) == NONE and json_find(d, behind, name) == NONE and json_len(d, behind) == 0
+	assert json_set(edit d, behind, name, "1") != 0 and json_remove(edit d, behind, name) != 0
+
+law a_string_comes_back(s: u8[]):
+	var out: u8[+] = []
+	write_string(edit out, s)
+	for c in out: assert c >= 32
+	var back: u8[+] = []
+	let end = string(edit back, out, 0) else: assert false
+	assert end == out.len and back == s
+
+law as_deep_as_it_may_be(deep: u32):
+	if deep == 0 or deep > 600: return
+	var text: u8[+] = []
+	text.add_many(deep, '[')
+	text.add_many(deep, ']')
+	var d = Doc(root: 0)
+	assert (json_parse(edit d, text) == 0) == (deep <= DEEPEST)
+
+law a_character_is_its_bytes(c: u32):                   // all characters are UTF-8, and halves of pairs are not
+	if c >= 0x110000: return
+	var out: u8[+] = []
+	add_char(edit out, c)
+	assert char_size(out) == (out.len if c < 0xd800 or c > 0xdfff else 0)
+
+law nothing_else_is_utf8(b: u8[4]):                     // what is taken for a character is exactly what add_char makes of one
+	let size = char_size(b)
+	if size == 0: return
+	var c: u32 = b[0] if size == 1 else b[0] & (0xff >> (size + 1))
+	for i in 1..<size: c = c << 6 | b[i] & 63
+	var out: u8[+] = []
+	add_char(edit out, c)
+	assert out == b[0..<size]
+
+law pairs_make_one_character(first, second: u16):
+	var text: u8[+] = []
+	text.add_all("\"\\u")
+	for i in 0..<4: text.add("0123456789abcdef"[first >> (12 - 4 * i) & 15])
+	text.add_all("\\u")
+	for i in 0..<4: text.add("0123456789ABCDEF"[second >> (12 - 4 * i) & 15])
+	text.add('"')
+	let high = first >= 0xd800 and first < 0xdc00
+	let low = second >= 0xdc00 and second < 0xe000
+	var want: u8[+] = []
+	if high and low: add_char(edit want, 0x10000 + (u32(first) - 0xd800) * 0x400 + second - 0xdc00)
+	else if first >> 11 != 27 and second >> 11 != 27:
+		add_char(edit want, first)
+		add_char(edit want, second)
+	var back: u8[+] = []
+	match string(edit back, text, 0):
+		Fine(end): assert end == text.len and back == want
+		Failed(_): assert want.len == 0
+
+fn add_sample(edit to: u8[+], n: u32):                  // a number, an array, or an object with an index, and each n has its own
+	needs n < 10
+	if n < 6: add_digits(edit to, n)
+	else if n < 8:
+		to.add_all("[[],{\"a\":")
+		add_digits(edit to, n)
+		to.add_all("}]")
+	else:
+		to.add('{')
+		for i in 0..<12:
+			if i > 0: to.add(',')
+			to.add('"')
+			to.add('a' + u8(i))
+			to.add_all("\":")
+			add_digits(edit to, n)
+		to.add('}')
+
+fn sample(n: u32) -> u8[+]:
+	needs n < 10
+	var out: u8[+] = []
+	add_sample(edit out, n)
+	return out
+
+law changes_are_what_they_would_be_in_a_list(edit luck: Luck, first: u32):     // names are one letter, and the list keeps them in their order
+	var d = Doc(root: 0)
+	assert json_parse(edit d, "[7,{}]") == 0
+	let v = json_item(d, json_root(d), 1)
+	var names: u8[+] = []
+	var values: u8[+] = []
+	for _ in 0..<any(edit luck, 60):
+		let name: u8[1] = ['A' + u8(any(edit luck, 26))]
+		let value = u8(any(edit luck, 10))
+		var at: u32 = 0
+		while at < names.len and names[at] != name[0]: at += 1
+		match any(edit luck, 4):
+			0:
+				assert (json_remove(edit d, v, name) == 0) == (at < names.len)
+				if at < names.len:
+					for i in at + 1..<names.len:
+						names[i - 1] = names[i]
+						values[i - 1] = values[i]
+					names.pop()
+					values.pop()
+			1:
+				let before = written(d, json_root(d))
+				assert json_set(edit d, v, name, "[1,{\"a\":2},") != 0
+				assert written(d, json_root(d)) == before
+			_:
+				assert json_set(edit d, v, name, sample(value)) == 0
+				if at < names.len: values[at] = value
+				else:
+					names.add(name[0])
+					values.add(value)
+		assert json_len(d, v) == names.len
+		for c in 'A'..<'A' + 26:
+			let one: u8[1] = [u8(c)]
+			var there: u32 = 0
+			while there < names.len and names[there] != c: there += 1
+			let found = json_find(d, v, one)
+			assert found == json_item(d, v, there)
+			if there < names.len:
+				assert written(d, found) == sample(values[there])
+				if values[there] >= 8: assert json_kind(d, json_find(d, found, "l")) == 3
+			else: assert found == NONE
+	var want: u8[+] = []
+	want.add_all("[7,{")
+	for c, i in names:
+		if i > 0: want.add(',')
+		want.add('"')
+		want.add(c)
+		want.add_all("\":")
+		add_sample(edit want, values[i])
+	want.add_all("}]")
+	assert written(d, json_root(d)) == want
+
+law the_last_of_two_names_counts(edit luck: Luck):
+	var text: u8[+] = []
+	var want: u8[+] = []
+	var last: u32[20]
+	let count = 1 + any(edit luck, 20)
+	let turns = 1 + any(edit luck, 4)
+	text.add('{')
+	for i in 0..<turns * count:
+		if i > 0: text.add(',')
+		text.add('"')
+		add_digits(edit text, i % count)
+		text.add_all("\":")
+		last[i % count] = any(edit luck, 100)
+		add_digits(edit text, last[i % count])
+	text.add('}')
+	want.add('{')
+	for i in 0..<count:
+		if i > 0: want.add(',')
+		want.add('"')
+		add_digits(edit want, i)
+		want.add_all("\":")
+		add_digits(edit want, last[i])
+	want.add('}')
+	var d = Doc(root: 0)
+	assert json_parse(edit d, text) == 0
+	assert written(d, json_root(d)) == want
+
+law only_objects_have_members(luck: u32, name: u8[]):   // and names have to be UTF-8
+	var d = Doc(root: 0)
+	assert json_parse(edit d, "[null,false,true,1,\"x\",[1],{}]") == 0
+	let v = json_item(d, json_root(d), luck % 7)
+	let before = written(d, json_root(d))
+	let fine = json_set(edit d, v, name, "1") == 0
+	assert fine == (luck % 7 == 6 and is_utf8(name))
+	if not fine:
+		assert json_find(d, v, name) == NONE and json_remove(edit d, v, name) != 0
+		assert written(d, json_root(d)) == before
+
+law two_names_stay_two():
+	var d = Doc(root: 0)
+	assert json_parse(edit d, "{\"costarring\":1,\"liquid\":2}") == 0
+	assert json_len(d, json_root(d)) == 2
+	assert json_remove(edit d, json_root(d), "costarring") == 0
+	assert written(d, json_root(d)) == "{\"liquid\":2}"
+
+law out_has_what_was_written_last(room: u8, luck: u32):
+	var d = Doc(root: 0)
+	var out = Out()
+	assert json_parse(edit d, "[[1,2,3],\"abc\"]") == 0
+	assert json_write(d, json_root(d), edit out) == 15
+	assert json_write(d, json_item(d, json_root(d), 0), edit out) == 7
+	var to: u8[+] = []
+	to.add_many(room, 'x')
+	assert json_copy(out, edit to) == min(room, 7)
+	for c, i in to: assert c == ("[1,2,3]"[i] if i < 7 else 'x')
+	assert json_write(d, max(luck, d.nodes.len), edit out) == 0
+	assert json_copy(out, edit to) == 0
+	assert json_write(d, json_root(d), edit out) == 15
+	json_end(edit d)
+	json_end_out(edit out)
+	assert d.nodes.len == 0 and out.text.len == 0
+
+fn is_number(text: u8[]) -> bool:                       // the grammar of RFC 8259 as a table: where one is, and what comes next
+	var at: u8 = 0
+	for c in text:
+		let digit = c >= '0' and c <= '9'
+		let e = c == 'e' or c == 'E'
+		match at:
+			0: at = 1 if c == '-' else 2 if c == '0' else 3 if digit else 9         // at the beginning
+			1: at = 2 if c == '0' else 3 if digit else 9    // behind the minus
+			2: at = 4 if c == '.' else 6 if e else 9        // behind a zero that comes first
+			3: at = 3 if digit else 4 if c == '.' else 6 if e else 9
+			4: at = 5 if digit else 9                       // behind the point
+			5: at = 5 if digit else 6 if e else 9
+			6: at = 7 if c == '+' or c == '-' else 8 if digit else 9
+			7, 8: at = 8 if digit else 9
+			_: return false
+	return at == 2 or at == 3 or at == 5 or at == 8
+
+law numbers_are_what_the_rfc_says(picks: u8[]):
+	read parts = "17900-+..eE"
+	var text: u8[+] = []
+	for x in picks: text.add(parts[x % parts.len])
+	var d = Doc(root: 0)
+	assert (json_parse(edit d, text) == 0) == is_number(text)
+	if d.nodes.len > 0: assert written(d, json_root(d)) == text
+
+fn refused(text: u8[]) -> bool:
+	var d = Doc(root: 0)
+	return json_parse(edit d, text) != 0
+
+law these_are_refused():
+	assert refused("") and refused(" ") and refused("nulx") and refused("tru") and refused("fals") and refused("NaN")
+	assert refused("1 2") and refused("[1]]") and refused("[1,]") and refused("[,1]") and refused("[1}") and refused("[1")
+	assert refused("{\"a\":1,}") and refused("{\"a\"}") and refused("{\"a\":}") and refused("{a:1}") and refused("{1:1}")
+	assert refused("\"\\ud83d\"") and refused("\"\\ud83dude00\"") and refused("\"\\ud83d\\n0000\"") and refused("\"\\udc00\"") and refused("\"\\u12\"")
+	assert refused("{\"a\":\"\\ud800\",\"a\":1}")        // also in what a later member replaces
+	assert refused("\xef\xbb\xbf1") and refused("\"\xff\"") and refused("\"\xc3\"") and refused("\"\xed\xa0\x80\"") and refused("\"\t\"") and refused("\"a")

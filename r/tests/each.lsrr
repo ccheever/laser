@@ -1,0 +1,123 @@
+// What a record says of the elements of its lists. `stops` lists only the marked lines.
+const NONE = 0xffffffff
+record Node:
+	first, next: u32
+	from, to: u32
+record Tree:
+	text: u8[+]
+	nodes: Node[+]
+	each n, i in nodes: n.first == NONE or n.first < i
+	each n, i in nodes: n.next == NONE or n.next < i
+	each n in nodes: n.from <= n.to and n.to <= text.len
+fn leaf(edit t: Tree, word: u8[], next: u32) -> u32:
+	needs next == NONE or next < t.nodes.len
+	gives result < t.nodes.len
+	let from = t.text.len
+	t.text.add_all(word)
+	t.nodes.add(Node(first: NONE, next:, from:, to: t.text.len))
+	return t.nodes.len - 1
+fn parent(edit t: Tree, first: u32) -> u32:
+	needs first < t.nodes.len
+	gives result < t.nodes.len
+	t.nodes.add(Node(first:, next: NONE, from: 0, to: 0))
+	return t.nodes.len - 1
+fn children(t: Tree, at: u32) -> u32:
+	needs at < t.nodes.len
+	var n: u32 = 0
+	var cur = t.nodes[at].first
+	while cur != NONE:
+		keep cur == NONE or cur < t.nodes.len
+		n +%= 1
+		cur = t.nodes[cur].next
+	return n
+fn word_of(t: Tree, at: u32) -> u32:
+	needs at < t.nodes.len
+	read n = t.nodes[at]
+	return t.text[n.from..<n.to].len
+fn bad_link(edit t: Tree, a: u32, b: u32):
+	if a < t.nodes.len and b < t.nodes.len: t.nodes[a].next = b //! an element would not be as its record says, each.lsrr:10
+fn good_link(edit t: Tree, a: u32, b: u32):
+	if a < t.nodes.len and b < a: t.nodes[a].next = b
+fn cuts(edit t: Tree, n: u32):
+	if n < t.nodes.len: t.nodes.cut(n)
+fn cuts_text(edit t: Tree, n: u32):
+	if n < t.text.len: t.text.cut(n) //! an element would not be as its record says, each.lsrr:11
+fn grows_text(edit t: Tree): t.text.add_all("abc")
+fn empties(edit t: Tree):
+	t.nodes.cut(0)
+	t.text.cut(0)
+fn empties_wrong(edit t: Tree):
+	t.text.cut(0) //! an element would not be as its record says, each.lsrr:11
+	t.nodes.cut(0)
+fn by_name(edit t: Tree, a: u32):
+	if a >= t.nodes.len: return
+	edit n = t.nodes[a]
+	n.next = NONE
+	n.first = n.next
+fn by_list(edit t: Tree):
+	edit ns = t.nodes
+	ns.add(Node(first: NONE, next: NONE, from: 0, to: 0))
+fn lent(edit t: Tree, a: u32):
+	if a >= t.nodes.len: return
+	spoil(edit t.nodes[a]) //! an element would not be as its record says, each.lsrr:9
+fn spoil(edit n: Node): n.first = n.from
+law walks(edit t: Tree, word: u8[]):
+	let a = leaf(edit t, word, NONE)
+	let b = leaf(edit t, word, a)
+	let c = parent(edit t, b)
+	assert children(t, c) == 2 and word_of(t, b) == word.len
+// A stack of numbers that lead into another list, and a word beside a list.
+record Work:
+	nodes: Node[+]
+	todo: u32[+]
+	most: u32
+	each x in todo: x < nodes.len
+	each n in nodes: n.from <= most
+fn next(edit w: Work) -> u32:
+	let at = w.todo.pop() else: return NONE
+	return w.nodes[at].from
+fn push(edit w: Work, n: Node):
+	if n.from <= w.most:
+		w.nodes.add(n)
+		w.todo.add(w.nodes.len - 1)
+fn less(edit w: Work): w.most /= 2 //! an element would not be as its record says, each.lsrr:75
+fn no_more(edit w: Work):
+	w.nodes.cut(w.nodes.len / 2) //! an element would not be as its record says, each.lsrr:74
+fn again(edit w: Work, nodes: Node[]):
+	w = Work(nodes: copy(nodes), most: 0xffffffff)
+fn wrong_again(edit w: Work, nodes: Node[]):
+	w = Work(nodes: copy(nodes), most: 7) //! an element would not be as its record says, each.lsrr:75
+law pushed(edit w: Work, n: Node):
+	push(edit w, n)
+	if n.from <= w.most: assert next(edit w) == n.from
+law smaller(edit w: Work): less(edit w)
+// Either change alone would be fine, and only both together are not.
+record Flags:
+	flag: u32
+	ns: Node[+]
+	each n in ns: flag == 0 or n.first == 0
+fn set_both(edit flag: u32, edit n: Node):
+	gives flag == 1 and n.first == 1
+	flag = 1
+	n.first = 1
+fn two_at_once(edit f: Flags):
+	if f.ns.len != 1 or f.flag != 0 or f.ns[0].first != 0: return
+	set_both(edit f.flag, edit f.ns[0]) //! an element would not be as its record says, each.lsrr:98
+law both_at_once(edit f: Flags): two_at_once(edit f)
+// What goes away in the middle gives those behind it another number.
+record Lines:
+	low, any: u32[+]
+	most: u32
+	each x, i in low: x <= i
+	each x in any: x <= most
+fn out_of_line(edit t: Lines):
+	if t.low.len > 1: t.low.remove(0) //! an element would not be as its record says, each.lsrr:111
+fn out_of_any(edit t: Lines, i: u32) -> u32:
+	if i >= t.any.len: return 0
+	let gone = t.any.remove(i)
+	assert gone <= t.most
+	if t.any.len > 0: assert t.any[0] <= t.most
+	return gone
+law lines(edit t: Lines, i: u32):
+	let _ = out_of_any(edit t, i)
+	out_of_line(edit t)

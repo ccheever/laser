@@ -1,0 +1,65 @@
+// Doors to the library, so that library.py can hold it against Python.
+use text
+use sort
+use heap
+record Wide: a: u32, b: u64, c: u8[+]
+record Pair: a: u16, b: i64
+record Real_: x: f32, n: u32
+pub fn u(t: u8[], edit out: u64) -> u32:
+	let n = to_u64(t) else: return 0
+	out = n
+	return 1
+pub fn i(t: u8[], edit out: i64) -> u32:
+	let n = to_i64(t) else: return 0
+	out = n
+	return 1
+pub fn f(t: u8[], edit out: u64) -> u32:
+	let n = to_f64(t) else: return 0
+	out = 0x7ff8000000000000 if is_nan(n) else bits(n)
+	return 1
+pub fn sort_texts(edit xs: u64[], of: u8[], at: u32[]):          // xs gets the order of the texts of[at[k]..<at[k + 1]]
+	var all: u8[+][+]
+	for k in 0..<xs.len:
+		var one: u8[+]
+		for c in of[at[k]..<at[k + 1]]: one.add(c)
+		all.add(take(edit one))
+	sort(edit all)
+	var h: u64 = 0
+	for x, k in all:
+		for c in x: h = h *% 31 +% c
+		h = h *% 1000003 +% 7
+		xs[k] = h
+fn first(p: Pair) -> u16: return p.a
+pub fn sort_pairs(edit a: u16[], edit b: i64[]):
+	var all: Pair[+]
+	for x, k in a: all.add(Pair(a: x, b: b[k]))
+	sort_by(edit all, first)
+	for x, k in all:
+		a[k] = x.a
+		b[k] = x.b
+pub fn sort_u32(edit xs: u32[]): sort(edit xs)
+pub fn sort_u64(edit xs: u64[]): sort(edit xs)
+pub fn sort_i16(edit xs: i16[]): sort(edit xs)
+pub fn sort_u8(edit xs: u8[]): sort(edit xs)
+fn later(a, b: Pair) -> bool: return a.b > b.b
+pub fn sort_back(edit a: u16[], edit b: i64[]):                  // by b, from the largest on, and equal ones stay in order
+	var all: Pair[+]
+	for x, k in a: all.add(Pair(a: x, b: b[k]))
+	sort_with(edit all, later)
+	for x, k in all:
+		a[k] = x.a
+		b[k] = x.b
+pub fn heaped(edit xs: u64[], every: u32):                       // pushes all, pops one after each so-many-th, and the rest at the end
+	var h: Heap[u64, u32]
+	var to: u32 = 0
+	var out: u64[+]
+	for x, k in xs:
+		h.push(x, k)
+		if k % every == 0:
+			let it = h.pop() else: return
+			assert xs[it.value] == it.key
+			out.add(it.key)
+	while true:
+		let it = h.pop() else: break
+		out.add(it.key)
+	for x, k in out: xs[k] = x

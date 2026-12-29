@@ -1,0 +1,39 @@
+use floats
+
+law sign(x, y: f64):
+	let r = copysign(x, y)
+	assert alike(abs(r), abs(x))
+	if not is_nan(x) and not is_nan(y): assert (1 / copysign(1, r) < 0) == (1 / copysign(1, y) < 0)
+	if not is_nan(x) and x != 0 and not is_nan(y) and y != 0: assert (r < 0) == (y < 0)
+
+fn as_wide(h: u16) -> f64: return f64(of_bits16(h))
+fn nearest_one(x: f64):                                 // no other one is nearer, and of two that are as near it is the even one
+	let h = bits16_of(x)
+	let r = as_wide(h)
+	if abs(x) >= 65520:                                 // half way to the one that would come next
+		assert r == copysign(inf, x)
+		return
+	assert is_finite(r)
+	let much = h & 0x7fff
+	assert much == 0 or (h >> 15 == 1) == (x < 0)
+	let off = abs(r - x)
+	if much > 0:
+		let less = abs(as_wide(h - 1) - x)
+		assert off < less or off == less and h & 1 == 0
+	if much < 0x7bff:
+		let more = abs(as_wide(h + 1) - x)
+		assert off < more or off == more and h & 1 == 0
+law nearest_of_any(x: f64):
+	if not is_nan(x): nearest_one(x)
+law nearest_where_it_counts(h: u16, plain k: u32, edit luck: Luck):     // beside a tie, and right on it
+	let a = as_wide(h & 0x7bff)
+	let b = as_wide((h & 0x7bff) + 1)
+	if not is_finite(b): return
+	let tie = (a + b) / 2
+	let x = of_bits(bits(tie) + (0 if k % 3 == 0 else u64(1) <<% any(edit luck, 40)) - (0 if k % 3 < 2 else u64(1) <<% any(edit luck, 41)))
+	nearest_one(x)
+	nearest_one(-x)
+law of_none(): assert is_nan(as_wide(bits16_of(nan))) and bits16_of(-0.0) == 0x8000 and bits16_of(inf) == 0x7c00
+law twice_is_not_once():
+	let x = 1 + 1 / 2048.0 + 1 / 68719476736.0
+	assert bits16_of(x) == 0x3c01 and bits16(f32(x)) == 0x3c00

@@ -1,0 +1,45 @@
+// What is raced against Rust's standard library: see lib.rs, which has the same functions.
+use map
+use sort
+use text
+
+pub fn numbers_in(edit m: Map[u64, u32], keys: u64[]):
+	m = Map()
+	for k, i in keys: m.set(k, i)
+
+pub fn numbers_out(m: Map[u64, u32], keys: u64[]) -> u64:
+	var sum: u64 = 0
+	for k in keys:
+		let v = m.get(k) else: continue
+		sum += v
+	return sum
+
+pub fn texts_in(edit m: Map[u8[+], u32], text: u8[], ends: u32[]):
+	m = Map()
+	var from: u32 = 0
+	for to, i in ends:
+		m.set(text[from..<to], i)
+		from = to
+
+pub fn texts_out(m: Map[u8[+], u32], text: u8[], ends: u32[]) -> u64:
+	var sum: u64 = 0
+	var from: u32 = 0
+	for to in ends:
+		let v = m.get(text[from..<to]) else: continue
+		sum += v
+		from = to
+	return sum
+
+pub fn sort_numbers(edit xs: u64[]): sort(edit xs)
+
+pub fn write_numbers(xs: u64[], edit to: u8[]) -> u32:
+	var out: u8[+]
+	for x in xs: out.add_number(x)
+	to[0..<out.len] = out
+	return out.len
+
+pub fn write_reals(xs: f64[], edit to: u8[]) -> u32:
+	var out: u8[+]
+	for x in xs: out.add_number(x)
+	to[0..<out.len] = out
+	return out.len

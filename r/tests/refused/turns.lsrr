@@ -1,0 +1,11 @@
+pub fn far(xs: u8[]) -> u64:
+	var sum: u64 = 0
+	for i in 0..<u64(xs.len) * 4:
+		sum = (sum ^ i) *% 3
+	return sum
+fast far:
+	var sum: u64 = 0
+	for i in 0..<u64(xs.len) * 4:
+		if i > 0xffffffff: return 7
+		sum = (sum ^ i) *% 3
+	return sum

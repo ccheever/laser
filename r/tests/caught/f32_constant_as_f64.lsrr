@@ -1,0 +1,6 @@
+pub fn squares(xs: f64[], edit out: f64[]):
+	for i in 0..<xs.len:
+		let x: f32 = 0.1
+		let y: f64 = x
+		assert xs[i] != 7
+		out[i] = y * y

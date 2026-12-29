@@ -1,0 +1,43 @@
+// Doors that can fail: who calls from S gets the failure, and C gets the value that the sum has for it.
+const NOTHING = 0xffff_ffff_0000_0001
+sum Thrown for C u64(NOTHING): Thrown
+sum Bad for C i32(-7):
+	Low
+	High
+record Heap: b: u8[64], left: u32
+
+pub fn half(x: u32) -> u64 or Thrown:
+	if x % 2 == 1: return Thrown.Thrown
+	return x / 2
+// The good answer can be the same number. C can't tell them apart then, and S can.
+pub fn same(x: u64) -> u64 or Thrown:
+	if x == 5: return Thrown.Thrown
+	return x
+// Nothing comes back, and C hears whether all went well.
+pub fn take(edit h: Heap, n: u32) or Thrown:
+	if n > h.left: return Thrown.Thrown
+	h.left -= n
+pub fn twice(edit h: Heap, x: u32) -> u64 or Thrown:
+	try take(edit h, 1)
+	let a = try half(x)
+	let b = same(a) else: return 99
+	return a + b
+pub fn near(x: i32) -> i32 or Bad:
+	if x < -100: return Bad.Low
+	if x > 100: return Bad.High
+	return x
+// An index that is wrong isn't a failure of this kind: it stops, or the line says what then.
+pub fn at(h: Heap, i: u32) -> u64 or Thrown:
+	let b = h.b[i] else: return Thrown.Thrown
+	return b
+
+law halves(x: u32):
+	let h = half(x) else:
+		assert x % 2 == 1
+		return
+	assert h * 2 == u64(x)
+law told_apart():
+	let v = same(NOTHING) else:
+		assert false
+		return
+	assert v == NOTHING

@@ -1,0 +1,135 @@
+// Shapes in which a change here has to be seen over there: copies whose types change, copies that are equal in C, functions in a circle, names of the library. For kept.py, which makes the changes.
+use map
+use pool
+use sort
+use text
+
+const ROOM = 5
+
+record UserId:
+	n: u32
+
+record PostId:
+	n: u32
+
+record Spot:
+	x, y: u16
+	name: u8[ROOM]
+
+record Both[A, B]:
+	one: A
+	two: B
+
+record Shelf:
+	spots: Map[Spot, UserId]
+	most: u32
+	names: u8[+][+]
+	each n in names: n.len < most
+
+record Rack:
+	books: Map[u8, u8]
+	most: u32
+
+type Key = u8[+]
+
+fn first(xs: T[]) -> T:
+	return copy(xs[0])
+
+fn front(xs: T[]) -> T:
+	return copy(xs[0])
+
+fn even(xs: T[], n: u32) -> bool:
+	if n == 0: return true
+	return uneven(xs, n - 1) and n <= xs.len
+
+fn uneven(xs: T[], n: u32) -> bool:
+	if n == 0: return false
+	return even(xs, n - 1) and n <= xs.len
+
+fn weight(s: Spot) -> u32:
+	return s.x + s.name.len
+
+fn weight_of(b: Both[A, B], f: fn(A) -> u32) -> u32:
+	return f(b.one) +% 1
+
+inline fn twice(x: T) -> T: return x +% x
+
+fn filled(n: u32) -> Map[UserId, u32]:
+	needs n.twice() == n *% 2
+	var m: Map[UserId, u32]
+	for i in 0..<n: m.set(UserId(n: i), twice(i))
+	return m
+
+pub fn users(n: u32) -> u32:
+	let m = filled(n)
+	return m.get_or(UserId(n: 2), 7)
+
+pub fn posts(n: u32) -> u32:
+	var m: Map[PostId, u32]
+	for i in 0..<n: m.set(PostId(n: i), twice(i))
+	return m.get_or(PostId(n: 2), 7)
+
+pub fn shelf(n: u32) -> u32:
+	var s: Shelf
+	s.most = 9
+	var spot: Spot
+	spot.x = u16(n & 255)
+	s.spots.set(spot, UserId(n:))
+	s.names.add(copy("one"))
+	let got = s.spots.get(spot) else: return spot.weight()
+	return got.n
+
+pub fn firsts(xs: u32[], ids: UserId[]) -> u32:
+	return first(xs) +% front(xs) +% first(ids).n +% front(ids).n
+
+pub fn circles(xs: u32[], ids: UserId[], posts: PostId[]) -> bool:
+	return even(xs, xs.len) and uneven(ids, ids.len) and uneven(posts, posts.len)
+
+pub fn sorted_spots(edit xs: Spot[]) -> u32:
+	sort_by(edit xs, weight)
+	return weight_of(Both(one: xs[0], two: 3), weight)
+
+pub fn keys(text: u8[]) -> u32:
+	var m: Map[Key, Both[u8, u16]]
+	m.set(text, Both(one: 1, two: 2))
+	var p: Pool[Both[Key, u32]]
+	let id = p.insert(Both(one: copy(text), two: 5))
+	let got = p.get(id) else: return 0
+	return got.two + m.count_keys()
+
+fn count_keys(m: Map[K, V]) -> u32:
+	return m.entries.len
+
+pub fn racks(n: u32) -> u32:
+	var r: Rack
+	r.most = n
+	return r.most
+
+pub fn racks_too(n: u32) -> u32:
+	var r: Rack
+	r.most = n + 1
+	return r.most
+
+pub fn words(text: u8[]) -> u32:
+	let part = trim(text)
+	var n: u32 = 0
+	for i in part.from..<part.to: n += u32(is_space(text[i]))
+	return n
+
+pub fn at_the_same_time(edit xs: Spot[]):
+	for edit x in xs at once: x.x = u16(x.weight() & 255)
+
+// Values that come late: the name that they have in C may not say in which line that was.
+sum Late: Late
+fn may(x: u32) -> u32 or Late:
+	if x > 9: return Late.Late
+	return x +% 1
+inline fn more(edit x: u32x4) -> u32x4:
+	x +%= u32x4(1)
+	return x
+pub fn late(a: u32) -> u32:
+	var x = a
+	x = may(a) else: 7
+	var v = u32x4(x)
+	v ^= more(edit v)
+	return v[0]

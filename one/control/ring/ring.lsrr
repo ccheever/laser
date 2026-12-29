@@ -1,0 +1,62 @@
+// Words that threads share for longer than a call. The threads are somebody else's: they come in through `pub`.
+// One thread puts words in, and one takes them out. The words between `head` and `tail` belong to who takes, and all others to who puts.
+record Ring:
+	tail: u64                  // how many were ever put in
+	seen_head: u64             // what the one who puts saw last: nobody else needs it, and it saves a look
+	gap: u64[14]               // so that the two sides don't pull on the same line of the cache
+	head: u64                  // how many were ever taken out
+	seen_tail: u64
+	gap2: u64[14]
+	items: u64[1024]
+pub fn put(shared r: Ring, x: u64) -> bool:
+	let tail = r.tail.load(relaxed)                              // nobody else writes it
+	if tail -% r.seen_head.load(relaxed) >= r.items.len:
+		r.seen_head.store(r.head.load(handoff), relaxed)
+		if tail -% r.seen_head.load(relaxed) >= r.items.len: return false
+	r.items[tail % 1024].store(x, relaxed)
+	r.tail.store(tail +% 1, handoff)                             // and with it goes all that was written before
+	return true
+pub fn take(shared r: Ring, shared x: u64) -> bool:
+	let head = r.head.load(relaxed)
+	if head == r.seen_tail.load(relaxed):
+		r.seen_tail.store(r.tail.load(handoff), relaxed)
+		if head == r.seen_tail.load(relaxed): return false
+	x.store(r.items[head % 1024].load(relaxed), relaxed)
+	r.head.store(head +% 1, handoff)
+	return true
+// Everybody counts, in one word or in the smallest one that holds less than its limit.
+pub fn count(shared n: u64) -> u64: return n.add(1)
+pub fn count_to(shared n: u64, most: u64) -> bool:
+	var now = n.load()
+	while now < most:
+		let was = n.swap_if(now, now + 1)
+		if was == now: return true
+		now = was
+	return false
+// The best of all that anybody has seen.
+pub fn better(shared best: u32, x: u32):
+	var now = best.load(relaxed)
+	while x > now:
+		let was = best.swap_if(now, x, relaxed)
+		if was == now: return
+		now = was
+law in_order(a, b, c: u64):
+	var r: Ring
+	var x: u64
+	assert not take(shared r, shared x)
+	assert put(shared r, a) and put(shared r, b)
+	assert take(shared r, shared x) and x == a
+	assert put(shared r, c)
+	assert take(shared r, shared x) and x == b
+	assert take(shared r, shared x) and x == c
+	assert not take(shared r, shared x)
+law full():
+	var r: Ring
+	var x: u64
+	for i in 0..<r.items.len: assert put(shared r, u64(i))
+	assert not put(shared r, 9)
+	assert take(shared r, shared x) and x == 0 and put(shared r, 9) and not put(shared r, 9)
+law counts(k: u32):
+	var n: u64
+	for i in 0..<(k % 9): assert count_to(shared n, 5) == (i < 5)
+	assert n == u64(min(k % 9, 5))

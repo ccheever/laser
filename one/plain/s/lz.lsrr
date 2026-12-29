@@ -1,0 +1,33 @@
+use fault
+
+// a byte below 128: that many bytes and one more follow, and go out as they are
+// any other: its low 7 bits and 3 more is a length, and two bytes follow that say how far back
+fn lz_decode(bytes: u8[], edit out: u8[]) -> u32 or Fault:
+	var i: u32 = 0
+	var at: u32 = 0
+	while i < bytes.len:
+		let head = bytes[i]
+		i += 1
+		if head < 128:
+			let n = u32(head) + 1
+			if bytes.len - i < n: return Fault.Cut
+			if out.len - at < n: return Fault.Full
+			out[at..+n] = bytes[i..+n]
+			i += n
+			at += n
+		else:
+			let n = u32(head & 127) + 3
+			if bytes.len - i < 2: return Fault.Cut
+			let back = u32(bytes[i]) | u32(bytes[i + 1]) << 8
+			i += 2
+			if back == 0 or back > at: return Fault.BadOffset
+			if out.len - at < n: return Fault.Full
+			for k in 0..<n: out[at + k] = out[at + k - back]
+			at += n
+	return at
+
+pub fn lz(bytes: u8[], edit out: u8[], edit count: u32) -> u32:
+	match lz_decode(bytes, edit out):
+		Fine(n): count = n
+		Failed(why): return u32(why)
+	return 0

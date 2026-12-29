@@ -1,0 +1,165 @@
+"""Words that threads share for longer than a call. LLP 0068.011.
+
+`shared r: Ring` is a third way to lend something, beside `read` and `edit`: other threads may change it at any time, and so may this function. So nobody can look at it, or
+write to it, like at anything else. There are five things that can be done with a word in there, each as one step that no other thread sees half of: `load`, `store`, `swap`,
+`add` and `swap_if`. What they give is a value of its own, and nothing is known about it but its type.
+
+Nothing that is only read or edited can be such a place. So `read` still says that nothing changes, and `edit` that nobody else is there. Threads come from outside, through `pub`
+functions: nothing in here begins one, and `at once` has no part in this."""
+from names import INDEX, PLACES, Name, Wrong, nodes
+from program import BITS, listed, loan, say, word
+
+# How much else becomes certain with a step, as C calls it: for looking, for writing, and for both.
+ORDERS = {None: ("SEQ_CST",) * 3, "handoff": ("ACQUIRE", "RELEASE", "ACQ_REL"), "relaxed": ("RELAXED",) * 3}
+STEPS = {"load": 0, "store": 1, "swap": 1, "add": 1, "swap_if": 2}
+HOW = "is shared with other threads, so it is only used in steps, word by word: `x.load()`, `x.store(y)`, `x.swap(y)`, `x.add(y)` and `x.swap_if(old, new)`"
+
+
+def begins(g, t):
+    """C sees to it that something like this begins at a multiple of that, wherever it lets it lie with gaps before it. What is nothing but words begins where its words want it: see `even`."""
+    if g.size(t) is not None:
+        return g.even(t)
+    if listed(t) or loan(t):
+        return 4
+    return max((begins(g, x) for _, x in g.fields(t)), default=1) if isinstance(t, tuple) and t[0] == "struct" else begins(g, t[1]) if isinstance(t, tuple) and t[0] == "array" else 1
+
+
+def widest(g, t):
+    """The size of the largest word in here."""
+    return BITS[t] // 8 if word(t) else widest(g, t[1]) if t[0] in ("array", "loan") else max(widest(g, x) for _, x in g.fields(t))
+
+
+def fit_to_share(g, t, at):
+    """Threads share words, and what is made of them. Each has to lie where the processor can change it in one step."""
+    def look(t, start, what):
+        if word(t):
+            if start % (BITS[t] // 8):
+                raise Wrong(at, f"{what} would begin at byte {start}. What threads share has to begin at a multiple of its size, so put the larger words first")
+        elif isinstance(t, tuple) and t[0] in ("array", "loan"):
+            look(t[1], start, what)
+            if g.size(t[1]) % widest(g, t[1]):
+                raise Wrong(at, f"{say(t[1])} has {g.size(t[1])} bytes, so in the next one the words would not begin at a multiple of their size")
+        elif isinstance(t, tuple) and t[0] == "struct" and g.size(t):
+            for n, x in g.fields(t):
+                look(x, start, f"{n} of {say(t)}")
+                start += g.size(x)
+        else:
+            raise Wrong(at, f"threads share words, and records and arrays of them, not {say(t)}")
+    look(t, 0, "this")
+
+
+def even_words(g, t, n, size, at):
+    """C that looks if what somebody hands over begins where its words can be changed in one step."""
+    w = widest(g, t)
+    return f"if ((uintptr_t){n} % {w}{f' && {size}' if size else ''}) stops({at});" if w > 1 else ""
+
+
+class Shares:
+    """A part of Body."""
+    allowed = None                                          # the place that is about to be used in a way that is fine for what threads share
+
+    def shared_place(self, e, step=None):
+        """The place, if threads share it and this is one."""
+        if e[0] not in PLACES or self.is_case(e) or not any(n.mode == "shared" for n in map(self.find, {x[2] for x in nodes(e) if x[0] == "name"}) if n):
+            if step in STEPS and step != "add":
+                self.fail(e[1], f"only what a function is lent as `shared` has {step}")
+            return None
+        self.allowed = e
+        p = self.dry(lambda: self.place(e))
+        return p if p.mode == "shared" else None
+
+    def look_shared(self, e, p, allowed):
+        """All ways to use a place come through here."""
+        if p.mode == "shared" and allowed is not e:
+            self.fail(e[1], ("this " if e[0] != "name" else f"{e[2]} ") + HOW)
+        return p
+
+    def argument_shared(self, mode, n, t, a, at, lent):
+        """Lend something so that other threads may have it too."""
+        if mode != "shared" or a[0] != "shared":
+            self.fail(at, f"other threads may have {n} too, so write `shared`" if mode == "shared" else f"{n} is lent {'to be changed, so write `edit`' if mode == 'edit' else 'to be read, so leave out `shared`'}")
+        have = self.shared_place(a[2])
+        self.allowed = a[2]
+        got = self.argument("shared", n, t, ("shared", at, a[2]), at, lent)
+        w = widest(self.g, t)
+        if w > 1 and (not have or any(x[0] == "as" for x in nodes(a[2]))):       # what is shared already begins right, but not what is seen as larger words
+            self.even_start(a[2], t, got[1], w, at)
+        return got
+
+    def even_start(self, e, t, c, w, at):
+        """It has to begin where its words can be changed in one step."""
+        self.put(f"if ((uintptr_t){c + '.p' if loan(t) else c} % {w}) {self.otherwise_stop(INDEX, at)};")
+
+    def kept_by_c(self, d, params, args):
+        """C may keep a place and give it to a thread. So what it is lent like that has to be shared here too, however many calls lie between. A law stands for those outside who share
+        something, so what it calls may hand that on."""
+        from generic import gets_to_c
+        if d[0] != "extern" and (self.d[0] == "law" or self.d[2] in getattr(self.g, "laws", ())):
+            return
+        for (mode, n, _), a in zip(params, args):
+            if mode == "shared" and a[0] == "shared" and not self.shared_place(a[2]) and gets_to_c(self.g, d, n):
+                self.fail(a[1], f"C may keep {n} and give it to a thread, so it has to be shared here too")
+
+    def e_shared(self, e, want):
+        self.fail(e[1], "only a function can be lent something, as `shared` too")
+
+    def step_shared(self, e, p, name, args, at):
+        """One step with a word that threads share."""
+        w, need = p.t, STEPS.get(name)
+        if need is None or not word(w):
+            self.fail(at, f"this {HOW}" if word(w) else f"{say(w)} is not one word. It {HOW}")
+        order = self.g.plan.written(args[need][2]) if len(args) == need + 1 and args[need][0] == "name" else None
+        order = order if order in ORDERS else None
+        if len(args) != need + bool(order):
+            self.fail(at, f"{name} takes {['nothing', 'one word', 'what it was and what it will be'][need]}, and then perhaps `handoff` or `relaxed`")
+        got = self.together([lambda x=x: (w, self.value(x, w)) for x in args[:need]])
+        values = [c if self.settled(c) else self.hold(w, c) for _, c, *_ in got]
+        self.allowed = e
+        p = self.place(e)
+        if BITS[w] > 8 and any(x[0] == "as" for x in nodes(e)):
+            self.even_start(e, w, f"&{p.c}", BITS[w] // 8, at)
+        if name != "load":
+            self.edits += p.places()
+        looks, writes, both = ORDERS[order]
+        return self.stepped(p, w, name, values, writes if name == "store" else looks if name == "load" else both, looks)
+
+    def stepped(self, p, w, name, values, how, fails):
+        text = f"{name.upper()}_({', '.join([w, p.c, *values, how, *[fails] * (name == 'swap_if')])})"
+        if name == "store":
+            self.put(text + ";")
+            return None, ""
+        return w, self.hold(w, text)
+
+
+class SharesShown:
+    """The same for the prover: what a word gives is any value."""
+
+    def even_start(self, e, t, c, w, at):
+        """The prover has a copy and doesn't know where it came from."""
+        self.put(f"if ({'0' if self.begins_even(e, w) else 'nondet_bool()'}) {self.otherwise_stop(INDEX, at)};")
+
+    def begins_even(self, e, w):
+        """Does this place always begin at a multiple of w? What C laid out begins right, and so does what a list owns. Anything else may be `bytes[1..+8] as u64`.
+        In a record of nothing but words they lie side by side, so there it depends on what comes before."""
+        if e[0] == "name":
+            n = self.find(e[2])
+            return bool(n) and n.mode == "var" and n.kind != "place" and not loan(n.t)
+        if e[0] not in ("dot", "at", "cut"):
+            return False
+        t = self.type_of(e[2])
+        if e[0] != "dot":
+            if not (isinstance(t, tuple) and t[0] in ("array", "loan", "list")):
+                return False
+            each = self.g.size(t[1])
+            return (begins(self.g, t[1]) if each is None else each) % w == 0 and (listed(t) or self.begins_even(e[2], w))
+        if not isinstance(t, tuple) or t[0] != "struct":
+            return False
+        if self.g.size(t) is None:                          # C leaves gaps there
+            return begins(self.g, dict(self.g.fields(t))[e[3]]) % w == 0
+        names = [n for n, _ in self.g.fields(t)]
+        return sum(self.g.size(x) for _, x in self.g.fields(t)[:names.index(e[3])]) % w == 0 and self.begins_even(e[2], w)
+
+    def stepped(self, p, w, name, values, how, fails):
+        if name != "load":
+            self.written(p)
+        return (None, "") if name == "store" else (w, self.hold(w, f"{self.g.helper('any', w)}()"))

@@ -1,0 +1,16 @@
+pub fn sort(edit xs: u32[]):
+	if xs.len < 2: return
+	let pivot = xs[xs.len / 2]
+	var i: u32 = 0
+	var j = xs.len
+	while i < j:
+		while xs[i] < pivot: i += 1
+		while xs[j - 1] > pivot: j -= 1
+		if i < j:
+			let x = xs[i]
+			xs[i] = xs[j - 1]
+			xs[j - 1] = x
+			i += 1
+			j -= 1
+	sort(edit xs[0..<j])
+	sort(edit xs[i..<xs.len])

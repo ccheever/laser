@@ -1,0 +1,33 @@
+use bits
+
+law like_a_row(edit luck: Luck):
+	var row: bool[300]
+	var b: Bits
+	for _ in 0..<any(edit luck, 60):
+		let n = any(edit luck, 300)
+		if any(edit luck, 3) > 0:
+			b.set(n)
+			row[n] = true
+		else:
+			b.unset(n)
+			row[n] = false
+	var at = b.next(0)
+	var n: u32 = 0
+	for x, i in row:
+		assert b.has(i) == x
+		if x:
+			assert at == i
+			at = b.next(i + 1)
+			n += 1
+	assert at == 0xffffffff and b.count() == n and not b.has(5000)
+
+law both(xs, ys: u8[]):
+	var a: Bits
+	var b: Bits
+	for x in xs: a.set(x)
+	for y in ys: b.set(y)
+	var all = copy(a)
+	var common = copy(a)
+	all.join(b)
+	common.keep_common(b)
+	for n in 0..<256: assert all.has(n) == (a.has(n) or b.has(n)) and common.has(n) == (a.has(n) and b.has(n))

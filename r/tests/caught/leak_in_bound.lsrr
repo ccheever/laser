@@ -1,0 +1,10 @@
+fn letters(xs: u8[]) -> u8[+]:
+	var out: u8[+]
+	for x in xs: out.add(x)
+	return out
+pub fn seven(xs: u8[]) -> u32:
+	for i in 0..<letters(xs).len:
+		if xs[i] == 7: return i
+	return 99
+fast seven 1:
+	if xs[i] == 7: return i

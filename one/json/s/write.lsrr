@@ -1,0 +1,71 @@
+// A document as JSON, without spaces.
+use text
+use doc
+
+record Step:                                            // an array or object that is being written
+	node: u32
+	next: u32                                           // where its next item or member lies
+record Path:                                            // the innermost one comes last
+	nodes: u32                                          // how many the document has
+	steps: Step[+]
+	each s in steps: s.node < nodes
+
+fn write_escape(edit out: u8[+], c: u8):
+	out.add('\\')
+	match c:
+		'"', '\\': out.add(c)
+		8: out.add('b')
+		9: out.add('t')
+		10: out.add('n')
+		12: out.add('f')
+		13: out.add('r')
+		_:
+			out.add_all("u00")
+			out.add('0' + (c >> 4))
+			out.add("0123456789abcdef"[c & 15])
+
+fn write_string(edit out: u8[+], s: u8[]):
+	out.add('"')
+	var at: u32 = 0
+	while true:
+		let stop = plain_end(s, at)
+		out.add_all(s[at..<stop])
+		if stop == s.len: break
+		write_escape(edit out, s[stop])
+		at = stop + 1
+	out.add('"')
+
+fn write_value(edit out: u8[+], d: Doc, v: u32):        // json_set can put values into each other without an end, so this doesn't call itself
+	needs v < d.nodes.len
+	var open = Path(nodes: d.nodes.len)
+	var now = v
+	for _ in 0..<d.nodes.len:                           // no value is written twice
+		read n = d.nodes[now]
+		match n.kind:
+			Null: out.add_all("null")
+			False: out.add_all("false")
+			True: out.add_all("true")
+			Number: out.add_all(d.text[n.from..<n.to])
+			String: write_string(edit out, d.text[n.from..<n.to])
+			Array, Object:
+				out.add('[' if n.kind == Kind.Array else '{')
+				open.steps.add(Step(node: now, next: n.from))
+		while open.steps.len > 0:                       // ends what is complete
+			let top = open.steps[open.steps.len - 1]
+			read done = d.nodes[top.node]
+			if top.next < done.to: break
+			out.add(']' if done.kind == Kind.Array else '}')
+			open.steps.pop()
+		if open.steps.len == 0: return
+		edit top = open.steps[open.steps.len - 1]
+		read around = d.nodes[top.node]
+		if top.next > around.from: out.add(',')
+		match around.kind:
+			Array: now = d.items[top.next]
+			Object:
+				read m = d.members[top.next]
+				write_string(edit out, d.text[m.from..<m.to])
+				out.add(':')
+				now = m.value
+			_: return                                   // nothing else is ever opened
+		top.next += 1

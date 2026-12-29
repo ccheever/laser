@@ -1,0 +1,31 @@
+use fault
+
+const ALPHABET: u8[64] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+
+fn base64_encode(bytes: u8[], edit out: u8[]) -> u32 or Fault:
+	if (u64(bytes.len) + 2) / 3 * 4 > out.len: return Fault.Full
+	var i: u32 = 0
+	var at: u32 = 0
+	while bytes.len - i >= 3:
+		let b = u32(bytes[i]) << 16 | u32(bytes[i + 1]) << 8 | bytes[i + 2]
+		out[at] = ALPHABET[b >> 18]
+		out[at + 1] = ALPHABET[b >> 12 & 63]
+		out[at + 2] = ALPHABET[b >> 6 & 63]
+		out[at + 3] = ALPHABET[b & 63]
+		i += 3
+		at += 4
+	let left = bytes.len - i
+	if left == 0: return at
+	var b = u32(bytes[i]) << 16
+	if left == 2: b = b | u32(bytes[i + 1]) << 8
+	out[at] = ALPHABET[b >> 18]
+	out[at + 1] = ALPHABET[b >> 12 & 63]
+	out[at + 2] = ALPHABET[b >> 6 & 63] if left == 2 else '='
+	out[at + 3] = '='
+	return at + 4
+
+pub fn base64(bytes: u8[], edit out: u8[], edit count: u32) -> u32:
+	match base64_encode(bytes, edit out):
+		Fine(n): count = n
+		Failed(why): return u32(why)
+	return 0

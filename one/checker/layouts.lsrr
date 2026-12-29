@@ -1,0 +1,134 @@
+// What does a caller still know of an object after a callback? The callback may give it another layout, by whichever reference.
+// A value is a number if its lowest bit is 1. A slot for bare numbers has it without that bit, so who reads it has to know the layout.
+const NO: u32 = 4
+const NOTHING: u64 = 0
+record Layout: names: u8[4], bare: bool[4]              // 255 stands for a free slot
+record Object: layout: u32, slots: u64[4]
+sum Does: Read, Put, Change
+// It is compiled for objects of layout `from`, and does nothing here to any others. `to` is for a change.
+record Act: does: Does, ref, from, to: u32, name: u8, value: u64
+// Which names are written, and from which layouts an object may be taken away: a bit for each
+record Ends: names, from: u64
+// `value` is what stands at `name`
+record Known: ref, layout: u32, name: u8, value: u64
+
+fn slot(l: Layout, name: u8) -> u32: return 0 if l.names[0] == name else 1 if l.names[1] == name else 2 if l.names[2] == name else 3 if l.names[3] == name else NO
+fn told(bare: bool, w: u64) -> u64: return w *% 2 | 1 if bare else w
+fn put(bare: bool, x: u64) -> u64: return x >> 1 if bare else x
+fn fits(bare: bool, x: u64) -> bool: return not bare or x & 1 == 1
+// By the book: look for the name in the layout that the object has now.
+fn get(o: Object, ls: Layout[], name: u8) -> u64:
+	needs o.layout < ls.len
+	let i = slot(ls[o.layout], name)
+	return NOTHING if i >= NO else told(ls[o.layout].bare[i & 3], o.slots[i & 3])
+fn bit(n: u32) -> u64: return 1 << (n & 63)
+
+// The object as it is with layout `to`, where `name` has the value `x`, and all others keep theirs.
+fn as_(o: Object, ls: Layout[], to: u32, name: u8, x: u64, i: u32) -> u64:
+	needs o.layout < ls.len and to < ls.len and i < 4
+	let n = ls[to].names[i]
+	return x if n == name else get(o, ls, n)
+fn can(o: Object, ls: Layout[], to: u32, name: u8, x: u64) -> bool:
+	needs o.layout < ls.len and to < ls.len
+	let b = ls[to].bare
+	return fits(b[0], as_(o, ls, to, name, x, 0)) and fits(b[1], as_(o, ls, to, name, x, 1)) and fits(b[2], as_(o, ls, to, name, x, 2)) and fits(b[3], as_(o, ls, to, name, x, 3))
+// No name but this one gets lost.
+fn has(a, b: Layout, name: u8, i: u32) -> bool:
+	needs i < 4
+	return a.names[i] == name or slot(b, a.names[i]) < NO
+fn all_there(a, b: Layout, name: u8) -> bool: return has(a, b, name, 0) and has(a, b, name, 1) and has(a, b, name, 2) and has(a, b, name, 3)
+fn change(o: Object, ls: Layout[], to: u32, name: u8, x: u64, other: u8) -> Object:
+	needs o.layout < ls.len and to < ls.len and can(o, ls, to, name, x) and all_there(ls[o.layout], ls[to], name)
+	needs name < 64 and other < 64
+	gives result.layout == to
+	gives other == name or get(result, ls, other) == get(o, ls, other)
+	let b = ls[to].bare
+	return Object(layout: to, slots: [put(b[0], as_(o, ls, to, name, x, 0)), put(b[1], as_(o, ls, to, name, x, 1)), put(b[2], as_(o, ls, to, name, x, 2)), put(b[3], as_(o, ls, to, name, x, 3))])
+
+fn ends(a: Act) -> Ends:
+	match a.does:
+		Read: return Ends(names: 0, from: 0)
+		Put: return Ends(names: bit(u32(a.name)), from: 0)
+		Change: return Ends(names: bit(u32(a.name)), from: bit(a.from))
+fn layout_so(k: Known, e: Ends, refs: u32[], os: Object[]) -> bool:
+	needs k.ref < refs.len and refs[k.ref] < os.len
+	return e.from & bit(k.layout) != 0 or os[refs[k.ref]].layout == k.layout
+fn value_so(k: Known, e: Ends, refs: u32[], os: Object[], ls: Layout[]) -> bool:
+	needs k.ref < refs.len and refs[k.ref] < os.len and os[refs[k.ref]].layout < ls.len
+	return e.names & bit(u32(k.name)) != 0 or get(os[refs[k.ref]], ls, k.name) == k.value
+fn both(a, b: Ends) -> Ends: return Ends(names: a.names | b.names, from: a.from | b.from)
+
+// What becomes of the object that it is done to. `other` is any name.
+fn after(a: Act, o: Object, ls: Layout[], other: u8) -> Object:
+	needs ls.len <= 64 and other < 64 and o.layout < ls.len
+	gives result.layout < ls.len
+	gives result.layout == o.layout or ends(a).from & bit(o.layout) != 0
+	gives get(result, ls, other) == get(o, ls, other) or ends(a).names & bit(u32(other)) != 0
+	if o.layout != a.from or a.name >= 64: return o
+	match a.does:
+		Read: return o
+		Put:
+			let i = slot(ls[o.layout], a.name)
+			if i >= NO or not fits(ls[o.layout].bare[i & 3], a.value): return o
+			var new = o
+			new.slots[i & 3] = put(ls[o.layout].bare[i & 3], a.value)
+			return new
+		Change:
+			if a.to >= ls.len or not can(o, ls, a.to, a.name, a.value) or not all_there(ls[o.layout], ls[a.to], a.name): return o
+			return change(o, ls, a.to, a.name, a.value, other)
+fn act(a: Act, refs: u32[], edit os: Object[], ls: Layout[], k: Known, e: Ends):
+	needs ls.len <= 64 and k.name < 64 and k.layout < ls.len and k.ref < refs.len and refs[k.ref] < os.len
+	needs each o in os: o.layout < ls.len
+	needs layout_so(k, e, refs, os) and value_so(k, e, refs, os, ls)
+	gives each o in os: o.layout < ls.len
+	gives layout_so(k, both(e, ends(a)), refs, os)
+	gives value_so(k, both(e, ends(a)), refs, os, ls)
+	if a.ref >= refs.len or refs[a.ref] >= os.len: return
+	let r = refs[a.ref]                             // perhaps the caller's own object
+	let mine = refs[k.ref]
+	let was = os[mine]
+	let value = get(was, ls, k.name)
+	assert e.names & bit(u32(k.name)) != 0 or value == k.value
+	let new = after(a, os[r], ls, k.name)
+	assert r != mine or get(new, ls, k.name) == value or ends(a).names & bit(u32(k.name)) != 0
+	os[r] = new
+	let now = os[mine]
+	assert now.layout < ls.len
+	assert now == (new if r == mine else was)
+	assert get(now, ls, k.name) == value or ends(a).names & bit(u32(k.name)) != 0
+
+fn summary(acts: Act[]) -> Ends:
+	var names: u64 = 0
+	var from: u64 = 0
+	for a in acts:
+		names |= ends(a).names
+		from |= ends(a).from
+	return Ends(names: names, from: from)
+// Any callback, of any length.
+fn call(acts: Act[], refs: u32[], edit os: Object[], ls: Layout[], k: Known):
+	needs ls.len <= 64 and k.name < 64 and k.layout < ls.len and k.ref < refs.len and refs[k.ref] < os.len
+	needs each o in os: o.layout < ls.len
+	needs layout_so(k, Ends(names: 0, from: 0), refs, os) and value_so(k, Ends(names: 0, from: 0), refs, os, ls)
+	gives each o in os: o.layout < ls.len
+	gives layout_so(k, summary(acts), refs, os)
+	gives value_so(k, summary(acts), refs, os, ls)
+	var e = Ends(names: 0, from: 0)
+	for a, i in acts:
+		keep each o in os: o.layout < ls.len
+		keep e == summary(acts[0..<i])
+		keep layout_so(k, e, refs, os)
+		keep value_so(k, e, refs, os, ls)
+		act(a, refs, edit os, ls, k, e)
+		e = both(e, ends(a))
+
+// With the layout known, the compiler knows the slot and what is in it. This doesn't look at the object's layout.
+fn quick(o: Object, i: u32, bare: bool) -> u64:
+	needs i < 4
+	return told(bare, o.slots[i])
+fn read(k: Known, e: Ends, refs: u32[], os: Object[], ls: Layout[], name: u8) -> u64:
+	needs k.ref < refs.len and refs[k.ref] < os.len and k.layout < ls.len and os[refs[k.ref]].layout < ls.len
+	needs layout_so(k, e, refs, os)
+	gives result == get(os[refs[k.ref]], ls, name)
+	let i = slot(ls[k.layout], name)                // worked out by the compiler
+	if e.from & bit(k.layout) != 0: return get(os[refs[k.ref]], ls, name)
+	return NOTHING if i >= NO else quick(os[refs[k.ref]], i, ls[k.layout].bare[i & 3])

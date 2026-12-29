@@ -1,0 +1,68 @@
+// Loops that call functions for many types. Only body.py knows which one is meant, and what does many turns at once has to do what that one does: see `led` in generic.py.
+
+record Both[A, B]:
+	one: A
+	two: B
+
+fn larger(a, b: T) -> T:
+	if a > b: return a
+	return b
+
+fn same(a, b: T) -> bool: return a == b
+
+fn turned(p: Both[A, B]) -> Both[B, A]: return Both(one: p.two, two: p.one)
+
+fn with(a: T, b: T, how: fn(T, T) -> T) -> T: return how(a, b)
+
+fn added(a, b: u32) -> u32: return a + b
+
+fn less(a, b: u32) -> u32: return a - b
+
+fn nested(a, b: T) -> T: return larger(a, larger(b, a))
+
+// Judged blocks, which only a proof lets out.
+pub fn find(xs: u8[], k: u8) -> u32:
+	for i in 0..<xs.len:
+		if same(xs[i], k): return i
+	return xs.len
+fast find 16:
+	let hit = u8x16(xs[i..+16]).eq(u8x16(k))
+	if hit.any(): return i + hit.first()
+
+pub fn find_by_dot(xs: u16[], k: u16) -> u32:
+	for i in 0..<xs.len:
+		if xs[i].same(k): return i
+	return xs.len
+fast find_by_dot 8:
+	let hit = u16x8(xs[i..+8]).eq(u16x8(k))
+	if hit.any(): return i + hit.first()
+
+pub fn find_wrongly(xs: u8[], k: u8) -> u32:                // the block does what `same` doesn't
+	for i in 0..<xs.len:
+		if same(xs[i], k): return i
+	return xs.len
+fast find_wrongly 16:
+	let hit = u8x16(xs[i..+16]).lt(u8x16(k))
+	if hit.any(): return i + hit.first()
+
+// Blocks that the compiler writes itself, because an element may be missing or a sum may not fit.
+pub fn tops(edit to: u32[], xs, ys: u32[]):
+	for i in 0..<to.len: to[i] = larger(xs[i], ys[i])
+
+pub fn tops_by_dot(edit to: u16[], xs, ys: u16[]):
+	for i in 0..<to.len: to[i] = xs[i].larger(ys[i])
+
+pub fn deep(edit to: u32[], xs, ys: u32[]):
+	for i in 0..<to.len: to[i] = nested(xs[i], ys[i])
+
+pub fn sums(edit to: u32[], xs, ys: u32[]):
+	for i in 0..<to.len: to[i] = with(xs[i], ys[i], added)
+
+pub fn rests(edit to: u32[], xs, ys: u32[]):
+	for i in 0..<to.len: to[i] = with(xs[i], ys[i], less)
+
+pub fn pairs(edit to: u32[], xs, ys: u32[]):
+	for i in 0..<to.len:
+		let p = turned(Both(one: xs[i], two: ys[i]))
+		to[i] = p.one - p.two
+

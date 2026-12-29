@@ -1,0 +1,38 @@
+// A store that hands out room, and closes what nobody has.
+record Store:
+	top: u32
+	bytes: u8[65536]
+
+pub fn begin(edit m: Store):
+	poison(m.bytes)
+	m.top = 0
+pub fn room(edit m: Store, n: u32) -> u32:
+	let at = m.top
+	if n > 4096 or at > 60000: return 0xffffffff
+	unpoison(m.bytes[at..+n])
+	m.top = at + ((n + 7) & 0xfffffff8) + (16 if tried() else 0)
+	return at
+pub fn give_back(edit m: Store, at, n: u32):
+	if at > 60000 or n > 4096: return
+	poison(m.bytes[at..+n])
+pub fn write(edit m: Store, at, x: u32):
+	if at > 65532: return
+	m.bytes[at..+4] as u32 = x
+pub fn read_it(m: Store, at: u32) -> u32:
+	if at > 65532: return 0
+	return m.bytes[at..+4] as u32
+law keeps(edit m: Store, n, x: u32):
+	begin(edit m)
+	let at = room(edit m, n)
+	if at == 0xffffffff or n < 4: return
+	write(edit m, at, x)
+	assert read_it(m, at) == x
+pub fn sums(x, y: u32) -> u32:
+	let a = x -% y                                     // goes round
+	if x -% 48 < 10: return a +% 1                     // asks for two ends at once
+	if y -% a < 5: return a                            // two that move: no such question
+	return a *% 3 +% u32(u8(x & 255) +% 1)             // three sums in a line
+pub fn looks(m: Store, at: u32) -> u32:
+	if at > 65520: return 0
+	let v = overread(u8x16(m.bytes[at..+16]))
+	return u32(v[0]) + overread(m.bytes[at + 8..+4] as u32)

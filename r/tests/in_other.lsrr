@@ -1,0 +1,3 @@
+fn mixed(x: u32) -> u32:
+	gives result != 12345                           // not so for 1440618489
+	return (x ^ x >> 13) *% 0x9e3779b1

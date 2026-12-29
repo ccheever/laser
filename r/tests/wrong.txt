@@ -1,0 +1,1780 @@
+// Programs that are wrong, one after each line of dashes. `//! …` is what the tool has to say about that line, and
+// it may say nothing else.
+--------
+law values():
+	var a: u8 = 300                             //! 300 does not fit u8
+	var b: u32 = -1                             //! -1 does not fit u32
+	let c = 0x1ffffffffffffffff                 //! 36893488147419103231 does not fit any word
+	var d: u8 = u32(any)                        //! there is no any here
+	let e: u32 = true                           //! wanted u32, found bool
+	let f: u8[2] = "abc"                        //! 3 letters do not fit u8[2]
+	let g = -e.x
+	let l = 3
+	let g2 = -l                                 //! u32 has no negative numbers
+	let h = ~true                               //! ~ takes a word, not bool
+	let i = true + 1                            //! bool and u32 do not go together
+	let i2 = true + false                       //! + takes words, not bool
+	let j = missing                             //! there is no missing here
+	let k                                       //! k needs a type or a value
+	values2()                                   //! there is no function values2
+--------
+record Point: x, y: u32
+sum Fault: Missing = 4096, Full
+sum Shape: Dot, Line(from, to: u32)
+fn find(n: u32) -> u32 or Fault:
+	if n == 0: return Fault.Missing
+	return n
+fn put(n: u32) or Fault:
+	if n == 0: return Fault.Full
+fn plain(n: u32) -> u32: return n
+fn nothing(n: u32): pass
+fn area(wide, high: u32) -> u32: return wide * high
+law records():
+	let p = Point(x: 1)                         //! Point also needs y. Only Point() with nothing in it is all zeros
+	let q = Point(x: 1, y: 2, z: 3)             //! Point has no z. It has x, y
+	let r = Pint(x: 1)                          //! there is no type Pint
+	var s = Point(x: 1, y: 2)
+	let t = s.z                                 //! Point has no z
+	let u = s[0]                                //! Point has no elements
+	let v = s.x.y                               //! u32 has no y
+	let w = Shape.Line(1)                       //! Shape.Line has 2 parts
+	let x = Shape.Ring                          //! Shape has no Ring
+	let y = Fault(x: 1)                         //! Fault is no record
+law names():
+	assert area(wide: 2, high: 3) == area(2, high: 3)
+	let a = area(high: 2, wide: 3)              //! wide comes here, not high
+	let b = area(2, wide: 3)                    //! high comes here, not wide
+	let c = Shape.Line(1, from: 2)              //! to comes here, not from
+	let d = min(x: 1, y: 2)                     //! there is no type min
+	let e = min(1, y: 2)                        //! nothing here is called y
+law failures():
+	let a = try plain(1)                        //! u32 cannot fail, so there is nothing to try
+	find(1)                                     //! this can fail. Say `try`, or look at what it gives
+	1 + 1                                       //! this does nothing
+	let b = nothing(1)                          //! this gives nothing, so there is nothing to call b
+	let c = fine(plain(1))                      //! u32 cannot fail
+	let d = find(1, 2)                          //! find takes 1, not 2
+	let e = plain(edit 1)                       //! n may not change, so leave out `edit`, or write `edit n` where n is declared
+	let f = find(1) else: nothing(1)            //! wanted u32, found nothing
+	break                                       //! there is no loop here
+fn alone(n: u32) -> u32:
+	let a = try find(n)                         //! this fails with Fault, and alone does not say `or Fault`
+	return                                      //! a return needs a value exactly if the function gives one
+fn none(n: u32): return n                       //! a return needs a value exactly if the function gives one
+--------
+record Box:
+	items: u32[4]
+	n: u32
+fn grow(edit b: Box, by: u32): b.n += by
+fn fill(edit xs: u32[], x: u32):
+	for i in 0..<xs.len: xs[i] = x
+fn both(edit a: Box, b: Box): a = b
+fn look(b: Box): b.n = 1                        //! b may not change, because b is only there to be read. `edit` belongs in front of a name that is lent for a change
+law loans(luck: u32):
+	var b: Box
+	let c: Box
+	grow(b, 1)                                  //! b may change, so write `edit`
+	grow(edit c, 1)                             //! b would change something that may not change
+	grow(edit b.n, 1)                           //! b is Box, not u32
+	grow(edit 3, 1)                             //! b has to be a place that can change
+	both(edit b, b)                             //! a and b are the same thing, and one may change it. The function can look for b in a
+	c.n = 1                                     //! c may not change
+	let d = b.items[1..<3]                      //! d would be a loan. Say `read d = …` or `edit d = …`
+	let e = b.items[4]                          //! u32[4] has no element 4
+	let f = b.items[true]                       //! an element has an unsigned number, not bool
+	b.items[0..<2] += 1                         //! a piece can only be set as a whole
+	fill(edit b.items[0..<2], b.items[1])
+	grow(edit b:, by: b.n)
+	let g = b.items as u64[3]                   //! u32[4] has 16 bytes, and u64[3] has 24
+	read g2 = b.items[0..+3] as u64             //! 3 of u32 have 12 bytes, and u64 has 8
+	read g3 = b.items[0..+3] as u64[]           //! 3 of u32 have 12 bytes, and that is no whole number of u64, which has 8
+	let h = min(1, true)                        //! min takes two numbers, and this is bool
+	let i = clear(b)                            //! clear needs `edit`
+	edit j = c.n                                //! j would change something that may not change
+	plain = 1                                   //! there is no plain here
+--------
+sum Fault: Missing, Full
+sum Color: Red, Green, Blue(depth: u32)
+fn find(n: u32) -> u32 or Fault: return n
+law matches(c: Color, n: u8, b: bool):
+	match c:                                    //! match leaves out Blue
+		Red: pass
+		Green: pass
+	match c:
+		Red: pass
+		Red: pass                               //! Red is here twice
+		_: pass
+	match c:
+		Pink: pass                              //! Color has Red, Green, Blue, and no Pink
+		_: pass
+	match c:
+		1: pass                                 //! Color has cases, not numbers
+		_: pass
+	match c:
+		Red, Blue(d): pass                      //! a case with names stands alone
+		Green: pass
+	match c:
+		Blue(d, e): pass                        //! Blue has 1 part, depth, and this names 2
+		_: pass
+	match n:                                    //! u8 has more numbers than these, so match needs `_`
+		1: pass
+		2: pass
+	match n:
+		1: pass
+		1: pass                                 //! 1 is here twice
+		_: pass
+	match b:                                    //! match takes a word, an enum or something that can fail, not bool
+		true: pass
+		_: pass
+	for i in false..<true: pass                 //! for counts with words, not bool
+	let Color.Pink = c else: return             //! Color has no Pink
+	note find(n) == 1, c == Color.Red
+	let x = 1 if b else true                    //! u32 and bool do not go together
+--------
+fn twice(n: u32) -> u32: return n * 2
+fn twice(n: u32) -> u32: return n + n           //! twice is already at wrong.lsrr:1
+--------
+record Loop: next: Loop                         //! Loop would contain itself
+record Lent: bytes: u8[]                        //! bytes is only lent, so nothing can keep it
+type Size = u32[n]                              //! an array needs a length that is known now, from 1 to 0xffffffffff
+record Mixed:
+	good: u32
+	bad: Nothing                                //! there is no type Nothing
+	worse: u8[]
+fn mixed(m: Mixed) -> u32: return m.good
+const NAMES = [1, 2]                            //! NAMES is no number, so say what type it has. `const NAMES: u32[] = …` counts the elements by itself
+fn give(xs: u8[]) -> u8[]: return xs            //! a loan cannot be given back
+fn guessed(n: Number): pass                       //! there is no type Number
+law sizes(x: u32): let n = twice(twice)         //! there is no function twice
+--------
+record Pair: a, b: u64
+sum Fault for C u64(1): Missing
+pub fn half(n: u32) -> u64 or Fault: return n / 2
+pub fn small(n: u32) -> u32 or Fault: return n  //! C gets u64(1) if something fails with Fault, and this gives u32
+pub fn yes(n: u32) -> bool or Fault: return n > 1       //! C gets u64(1) if something fails with Fault, and this gives bool
+pub fn both(n: u32) -> Pair or Fault: return Pair(a: n, b: n)   //! C gets u64(1) if something fails with Fault, and this gives Pair
+pub fn quiet_one(n: u32) or Fault:
+	if n == 0: return Fault.Missing
+fn lost(n: u32) -> u64: return half(n)          //! wanted u64, found u64 or Fault
+--------
+sum Large for C u8(300): Missing                //! 300 does not fit u8
+pub fn large(n: u32) -> u8 or Large: return 1
+--------
+sum Real for C f64(1): Missing                  //! what C gets for Real is a number of one type, as in `sum Real for C u64(1): …`
+pub fn real(n: u32) -> f64 or Real: return 1.0
+--------
+sum Other for D u8(1): Missing                  //! `sum Other for C u64(1): …` says what C gets if a `pub fn` fails with it
+--------
+sum Fault: Missing = 1
+pub fn find(n: u32) -> u32 or Fault: return n   // JavaScript gets the failure. C can't, and whoever builds for C hears that: see fails.py
+fn next(n: u32) -> u32: return n + true         //! u32 and bool do not go together
+--------
+use nowhere                                     //! there is no file nowhere.lsrr, and the library has bits, floats, heap, line, map, pool, sort, text
+law one(): assert 1 == 1
+--------
+hello                                           //! expected a declaration, found 'hello'
+law reads():
+	let a = 'abcdefghi'                         //! a word has room for eight letters
+law next(): let = 3                             //! expected a name, found '='
+fn missing(:                                    //! expected a name, found ':'
+	pass)
+law last(): assert 1, 2                         //! expected one thing to assert, found the end of the line
+law empty():
+	if 1 == 1:
+		pass
+	else 3                                      //! expected :, found '3'
+law close(a: u32): if a == 1: return            //! expected a new line, found 'if'
+law value(a: u32): note 1 if a == 1             //! expected else, found the end of the line
+--------
+law odd(): let a = 1 # 2                        //! cannot read ' # 2'
+--------
+law deep():
+	let a = 1
+		let b = 2                               //! this stands further in, but no block starts above it
+--------
+law flat():
+let a = 1                                       //! a block stands one tab further in
+--------
+law far():
+		let a = 1                               //! a block stands one tab further in
+--------
+law spaces():
+    let a = 1                                   //! what belongs to a block stands one tab further in, and here are spaces
+--------
+law both(a: bool, b: bool): assert a && b       //! for `&&` write `and`
+--------
+law either(a: bool, b: bool): assert a || b     //! for `||` write `or`
+--------
+law nope(a: bool): assert !a                    //! for `!` write `not`
+--------
+law braces() {                                  //! for `{` write `:`, and what belongs to it one tab further in
+--------
+law ends(): let a = 1;                          //! for `;` write a new line
+--------
+law counts(n: u32):
+	for i in 0..n: pass                         //! for `..` write `..<`
+--------
+sum Fault: Missing = 1
+const FAULTS: Fault[2] = [Fault.Missing, Fault.Mising]      //! Fault has no Mising
+--------
+law four(): let a = 04                          //! 04 is no number
+--------
+law five(): let a = '\x'                        //! `\x` takes two digits, `\x1b`
+--------
+law six(): var a: bool = unset                  //! only words can be unset, and bool is more than that
+law seven(): let a: u32 = unset                 //! there is no unset here
+law eight(): var a = unset                      //! a needs a type
+--------
+fn one(n: u32) -> u32:
+	if n == 1: return 1                         //! one can end after this, and gives no value then
+fn two(n: u32) -> u32:
+	for i in 0..<n:                             //! two can end after this, and gives no value then
+		if i == 3: return i
+		return 7
+fn three(n: u32) -> u32:
+	while true:                                 //! three can end after this, and gives no value then
+		if n == 3: break
+		let x = n - 1 else: return 0
+fn four(n: u32) -> u32:
+	while true:
+		if n == 3: return 1
+		for i in 0..<n:
+			if i == 2: break
+fn five(n: u32) -> u32: assert false
+fn six(n: u32) -> u32: pass                     //! six can end after this, and gives no value then
+law all(): assert one(1) + two(2) + three(3) + four(4) + five(5) + six(6) == 1
+--------
+pub fn open(n: u32) -> u32:
+	needs n < 3                                 //! nobody makes sure of what C or a law brings along. So say what happens if it isn't there: `if not (n < 3): return …`
+	return n
+--------
+fn late(n: u32) -> u32:
+	let a = n
+	needs a < 3                                 //! `needs` stands at the start of a function, above every `let`, because whoever calls it reads it. So write out what the names in it stand for
+	return a
+fn nowhere(n: u32):
+	if n > 3:
+		keep n > 3                          //! `keep` stands at the start of a loop
+fn bump(edit n: u32) -> bool:
+	n += 1
+	return true
+fn acts(edit n: u32):
+	needs bump(edit n)                          //! a fact only looks, or what ships would do something else
+law one(n: u32):
+	needs n < 3                                 //! nobody makes sure of what C or a law brings along. So say what happens if it isn't there: `if not (n < 3): return`
+--------
+sum E: Bad
+fn small(x: u32) -> u32 or E:
+	if x > 5: return E.Bad
+	return x
+fn tries(x: u32) -> u32 or E:
+	needs try small(x) < 100                    //! a fact only looks, or what ships would do something else
+	return x
+fn even(n: u32) -> bool:
+	gives result or odd_one(n)                  //! a fact about even asks even again, and that never ends
+	return n % 2 == 0
+fn odd_one(n: u32) -> bool:
+	gives result or even(n)                     //! a fact about odd_one asks odd_one again, and that never ends
+	return n % 2 == 1
+fn next(edit n: u32) -> u32:
+	n +%= 1
+	return n
+fn notes(x: u32) -> u32 or E:
+	var i = x
+	note "next", next(edit i)                   //! a note only looks, because it is there only while somebody reads it
+	note try small(x)                           //! a note only looks, because it is there only while somebody reads it
+	var luck: Luck
+	note any(edit luck, 9)                      //! a note only looks, because it is there only while somebody reads it
+	return i
+law all(x: u32): assert fine(tries(x)) and even(x) and odd_one(x) and fine(notes(x))
+--------
+record P: x, y: u32
+const A: P = P(x: 1, x: 2, y: 3)                    //! x is here twice
+const B: P = P(x: 1)                                //! P also needs y. Only P() with nothing in it is all zeros
+const N = 10
+sum Far: Off = 0x100000000                          //! each case of Far needs a number that is known now, and one that fits a u32
+type Long = u8[0x10000000000]                       //! an array needs a length that is known now, from 1 to 0xffffffffff
+fn twice_x(a: u32) -> P: return P(x: a, x: 2, y: 3)  //! x is here twice
+fn hides(N: u32) -> u32:
+	match N:
+		N: return 0                         //! this is no number that is known now
+		_: return N
+fn far(f: Far) -> u32: return u32(f)
+law all(a: u32, l: Long): assert twice_x(a) == A or twice_x(a) == B or hides(a) == a or far(Far.Off) == 0 or l[0] == 0
+--------
+fn size(n: u32) -> u32: return n                    //! `size(…)` is how many bytes a type has, so nothing else can be called that
+--------
+pub fn main() -> u32: return 0                      //! C has a main of its own, so this one cannot be `pub`
+--------
+pub fn stops(x: u32) -> u32: return x               //! what S makes has a function called stops, which others look for. So this one needs another name to be `pub`
+--------
+pub fn fmod(x, y: f64) -> f64: return x % y         //! C has a function called fmod, and what S makes calls it. So this one needs another name to be `pub`
+--------
+inline fn ring(n: u32) -> u32: return around(n)            //! ring cannot become part of whoever calls it, because it comes back to itself: ring, around (wrong.lsrr:2), ring
+fn around(n: u32) -> u32: return ring(n - 1) if n > 3 else 0
+inline fn once(n: u32) -> u32: return n / 2
+fn choose(n: u32) -> u32:
+	if guess(n < 3) and n > 1: return 2         //! `guess` stands around the whole condition of an `if` with lines below it. It keeps the jump, and doesn't say that something is rare. For one part, put an `if` into the other: `if a:`, and in there `if guess(b):`
+	if guess(n < 9): return 9
+	return once(n)
+law all(n: u32): assert around(3) + choose(n) < 0xffffffff
+--------
+// Whatever keeps a loan would go on after the place that it was lent from.
+sum Fault: Bad
+sum View: None, Some(xs: u32[])                 //! xs is only lent, so nothing can keep it
+type Two = u32[][2]                             //! an element is only lent, so nothing can keep it
+fn back(xs: u32[]) -> u32[] or Fault: return xs //! a loan cannot be given back
+fn half(n: u32) -> u32 or Fault:
+	if n % 2 == 1: return Fault.Bad
+	return n / 2
+fn kept(edit a: u32[4]):
+	var loans = [a[0..<4], a[0..<4]]            //! an element is only lent, so nothing can keep it
+	var names = ["one", "two"]                  //! an element is only lent, so nothing can keep it
+	var copies: u8[3][2] = ["one", "two"]
+	copies[1][0] = 'T'
+	let halves = [half(1), half(2)]             //! an element has to be a value
+--------
+const ONE = TWO - 1                             //! ONE needs ONE first
+const TWO = ONE + 1                             //! TWO needs TWO first
+type This = That                                //! This needs This first
+type That = This                                //! That needs That first
+--------
+const N = 4
+fn hides(N: u32) -> u32:
+	var a: u8[N]                                //! an array needs a length that is known now, from 1 to 0xffffffffff
+	return N
+fn both(a: u32, a: u8) -> u32: return 1         //! both has two things that are called a
+fn unnamed(_: u32, _: u8) -> u32: return 1
+record Alike: x: u32, x: u8                     //! Alike has two things that are called x
+sum Cases: A(n: u32), A(m: u32), B              //! Cases has two things that are called A
+sum Parts: A(n: u32, n: u32), B                 //! Parts has two things that are called n
+pub fn register(n: u32) -> u32: return n        //! C has a register of its own, so this one cannot be `pub`
+record Huge: words: u64[0x20000000]
+fn length(h: Huge) -> u32: return (h.words as u8[]).len     //! 4294967296 are too many for a loan
+law rests(): wait                               //! a law does not wait, it calls what waits
+--------
+record Node: id, next: u32
+record Tree:
+	nodes: Node[+]
+	names: u8[+]
+record Loop: kids: Loop[+]                      //! Loop would contain itself
+record Holder: inner: Tree
+sum Deep: Leaf, More(of: Deep[+])               //! Deep would contain itself
+fn f1(edit t: Tree) -> Tree: return t           //! this has a list, and two cannot own it. Say `copy(…)`, or `take(edit …)`, which leaves an empty one
+fn f2(edit t: Tree): let x = t.nodes.push(Node(id: 1, next: 1)) //! a list has add, add_all, add_many, pop, remove, cut, room and len, and no push
+fn f3(edit t: Tree): t.nodes.add(Node(id: 1, next: 1), 4) //! add takes 1
+fn f4(t: Tree): t.nodes.add(Node(id: 1, next: 1)) //! this list may not change, because t is only there to be read. `edit` belongs in front of a name that is lent for a change
+fn f5(t: Tree) -> Tree: return take(t)          //! take needs `edit`, because it leaves an empty one behind
+fn f6(n: u32) -> u32: return take(edit n)       //! u32 has no list of its own, so there is nothing to take
+fn f7(n: u32) -> u32: return copy(n)            //! u32 has no list, so it is copied without being asked
+fn f8(edit t: Tree): t.nodes += t.nodes         //! += takes words, not Node[+]
+fn f9(edit t, edit s: Tree, c: bool): t = take(edit s) if c else take(edit t) //! Tree has a list, and `… if … else …` doesn't choose between such things. So write `if …:` and `else:`, and in each what is done with it
+fn g1(edit ts: Tree[]): clear(edit ts)          //! each of these has an owner, so clear them one by one
+fn g2(edit ts: Tree[+], some: Tree[]): ts.add_all(some) //! each Tree has an owner, so add them one by one
+fn g3(edit t: Tree):
+	let kept = Holder(inner: t)                    //! this has a list, and two cannot own it. Say `copy(…)`, or `take(edit …)`, which leaves an empty one
+fn g4(edit t: Tree):
+	let kept = [t, t]                              //! this has a list, and two cannot own it. Say `copy(…)`, or `take(edit …)`, which leaves an empty one
+fn g5(n: u32) -> u32:
+	var t: Tree                                    //! a function that waits cannot own a list. It can be lent one
+	wait 3
+	return n
+extern fn g6(t: Tree)
+fn g7(edit t: Tree): t.nodes = t.nodes          //! this has a list, and two cannot own it. Say `copy(…)`, or `take(edit …)`, which leaves an empty one
+fn g8(edit t: Tree) -> u32:
+	if t.nodes.pop().id == 3: return 1
+	return 0
+fn g9(edit t: Tree) -> bool: return t.nodes == [] and t.names == "abc"
+fn h1(edit t: Tree): copy(t) //! copy changes nothing that it is given, and here nobody uses what it gives. If it is called for something else, write `let _ = copy(…)`
+fn h2(edit t: Tree): made()                     //! made changes nothing that it is given, and here nobody uses what it gives. If it is called for something else, write `let _ = made(…)`
+fn made() -> Tree: return Tree()
+fn h3(edit t: Tree): t.names.add(300)           //! 300 does not fit u8
+fn h4() -> u32: return [1, 2].len
+fn h5(xs: u32[]): xs.add(1)                     //! only a list that owns its elements has add, like u32[+]
+fn h6(edit t: Tree): t.pop()                    //! only a list that owns its elements has pop, like u32[+]
+fn h7(xs: u32[+]) -> u32[+]: return copy(xs[0..<2])
+fn h8(xs: u32[4]) -> u32[+]: return copy(xs)
+fn h9(xs: u32[+]) -> u32[+]: return xs[0..<2]   //! wanted u32[+], found u32[]. Say `copy(…)`
+pub fn d1(edit t: Tree[+]): t.cut(0)
+pub fn d2(edit t: u32[+]): t.cut(0)
+pub fn d3(edit t: u32[+][+]): t.cut(0)          //! C has no name for u32[+][+], so put it into a record
+pub fn d4() -> Tree: return made()              //! C and Rust are given only words, so lend it a place for the rest: `edit to: Tree`
+--------
+record Tree: nodes: u32[+]
+sum Item: One(t: Tree), Both(a: Tree, b: u32[+]), None
+fn first(some: u32[], edit t: Tree) -> u32:
+	t.nodes.add(1)
+	return some[0]
+law nested(edit it: Item):
+	match it:
+		Both(p, _):
+			match it:
+				Both(r, _): assert first(p.nodes[0..<1], edit r) < 9 //! some and t are the same thing, and one may change it. The function can look for some in t
+				_: pass
+			read x = p.nodes[0]
+			let Item.Both(s, _) = it else: return
+			s.nodes.add(1)
+			assert x < 9 //! x is over: what it leads to may have moved or ended at line 14. Name the place again
+		_: pass
+--------
+const NONE = 0xffffffff
+record Node: next, from: u32
+record NoList:
+	nodes: Node[4]
+	each n in nodes: n.next < 4 //! `each` speaks of a list of NoList that can grow, and nodes is Node[4]
+record NoSuch:
+	nodes: Node[+]
+	each n in edges: n.next < 4 //! `each` speaks of a list of NoSuch that can grow, and there is no edges
+record Taken:
+	nodes, n: Node[+]
+	each n in nodes: n.next < 4 //! n is a part of Taken as well, so take another name for the element or its number
+record Calls:
+	nodes: Node[+]
+	each n in nodes: small(n.next) //! a fact about elements only compares, and calls nothing
+record Looks:
+	nodes: Node[+]
+	each n in nodes: nodes[n.next].from == 0 //! a fact about elements can look at words and lengths beside the list, and nodes is Node[+]
+record NoYes:
+	nodes: Node[+]
+	each n in nodes: n.next + 1 //! wanted bool, found u32
+record Changes:
+	nodes: Node[+]
+	each n in nodes: n.edge < 4 //! Node has no edge
+fn small(x: u32) -> bool: return x < 4
+record Fine:
+	nodes: Node[+]
+	each: u32
+	each n, i in nodes: n.next == NONE or n.next < i
+law l(f: Fine): assert f.each == f.each
+--------
+fn a(x: f64) -> bool: return x & 1 == 1 //! & takes words, not f64
+fn b(x: f64) -> f64: return x +% 1 //! +% takes words, not f64
+fn d(n: u32) -> u32: return sqrt(n) //! sqrt takes a float, not u32
+fn e(x: f64) -> u32: return x //! wanted u32, found f64
+fn f(x: f64) -> f32: return x //! wanted f32, found f64
+fn g() -> f32: return 1e39 //! 1e39 is larger than any f32
+fn h(xs: u32[], x: f64) -> u32: return xs[x] //! an element has an unsigned number, not f64
+fn i(x: f64): 
+	match x: //! match takes a word, an enum or something that can fail, not f64
+		0: return
+fn j(n: u32) -> bool: return n == 0.5 //! u32 and f64 do not go together, so write f64(...) around the word
+fn k(x: f64) -> f64: return x << 1 //! << takes a word, not f64
+const T: f64 = sqrt(2.0) //! this is not known now
+fn l() -> f64: return 16777217 * T
+fn m(x: f32) -> f32: return x * 16777217 //! no f32 is equal to 16777217
+fn n(x: f64) -> f64: return inf - nan * x
+fn o(x: f64) -> u64: return of_bits(x) //! of_bits takes the bits of a float, a u32 or a u64, not f64
+fn p(n: u32) -> f64: return -f64(n)
+fn q(x: f64):
+	for i in 0..<x: return //! for counts with words, not f64
+fn g2() -> f32: return 1e39 //! 1e39 is larger than any f32
+fn g3() -> f64: return 1e399 //! 1e399 is larger than any f64
+--------
+fn d() -> u32[4]: return [1, 2, 3, 4]
+fn c(xs: u32[]):
+	for edit x in d(): x = 1 //! nobody has this list but the loop, so what it changes there would be lost. Give the list a name first: `var xs = ...`
+--------
+record Bag:
+	name: u8[+]
+	many: u32
+fn more(edit xs: u8[+]) -> u32:
+	xs.add(1)
+	return xs.len
+fn both(xs: u8[], n: u32) -> u32: return xs.len + n
+fn a(edit b: Bag, other: u8[]) -> u32: return both(other, more(edit b.name))
+fn b(edit b: Bag) -> u32: return both(b.name[0..<b.name.len], more(edit b.name)) //! a list or a piece is used here, and what comes after it in the same line may change a list. That can go into a `let` on the line before
+fn c(b, edit a: Bag): b.name.add(1) //! this list may not change, because b is only there to be read. `edit` belongs in front of a name that is lent for a change
+--------
+fn a(n: u32):
+	var x, y: u32 = n +% 1
+	var p, q = f(1) //! each of these names gets what stands behind the `=`, so that is worked out once for each. A number or a constant can stand there. For anything else, `var a = …` and then `var b = a`
+--------
+fn a():
+	var r, s = 1, 2 //! all of these names get the same value. For values of their own each needs a line of its own
+--------
+fn a(n: u32):
+	var v, w = u8(n) else: return //! an `else:` is for one name, so each of these needs a line of its own
+--------
+fn a():
+	var t, u: u8 = 300 //! 300 does not fit u8
+--------
+fn a(n: u32):
+	var n, k = n + 1 //! n is one of these new names, so behind the `=` it could mean the old one or the new one. Give it another name
+--------
+fn a(xs: u32[]):
+	for x in xs: x = 3 //! x may not change
+fn b(edit xs: u32[+]):
+	for x in xs:
+		xs.add(3)
+		let y = x //! x is over: what it leads to may have moved or ended at line 5. Name the place again
+fn d(n: u32):
+	for x in n: note x //! u32 has no len
+fn f(xs: u32[]):
+	for edit x in xs: x = 3 //! x would change something that may not change
+--------
+fn a(x: u8x16, xs: u8[], ys: u32[4]):
+	let a = u8x16(xs, 1) //! what stands where the piece has no more elements is 0
+	let b = u32x4([1, 2, 3]) //! u32x4 has 4 lanes, not 3
+	let c = u32x4(xs) //! u32x4 is made of one u32 or of 4 that lie side by side, not of u8[]
+	let d = u8x16(u32x4(ys)) //! u32x4 has no larger lanes like those of u8x16. The same bytes in other lanes are `x as u8x16`
+	let e = x[16] //! which lane of u8x16 has to be a number that is known now, below 16
+	let f = x as u32x8 //! u8x16 cannot be seen as u32x8. Vectors are seen as others with as many bytes
+	let g = x + x //! lanes drop what does not fit, so write +%
+	let h = x +% 1 //! u8x16 and u32 do not go together. For the same number in each lane write u8x16(...)
+	let i = x < x //! that is one answer for each lane: x.lt(y)
+	let j = x / x //! lanes have no /
+	let k = x << 1 //! lanes drop what does not fit, so write <<%
+	let l = x <<% 9 //! lanes move by a number that is known now, below 8, or each by a lane of its own
+	let m = sqrt(x) //! sqrt takes floats, not u8x16
+	let n = x.half() //! u8x16 has eq, ne, lt, le, gt, ge, evens, odds, even_pairs, odd_pairs, pick, order, low, high, join, narrow, look, dot, avg, add_sat, sub_sat, any, all, first, last, bits, sum, total, least, most, rounded and whole, and not half
+	let o = x.eq() //! eq takes one other vector
+	let p = x.whole() //! u8x16 has no whole, that is for floats
+	let q = x.order(1, 32, 2, 3) //! order takes the numbers of lanes below 16, known now, and as many as a vector can have
+	let r = x.narrow() //! u8x16 has no smaller lanes
+	let s = x.pick(u32x4(ys), u32x4(ys)) //! lanes of u8x16 pick between two vectors with lanes of the same size, not between u32x4 and u32x4
+	let t = i32x4(1).avg(i32x4(2)) //! avg takes words without a sign
+	let u = f32x4(0).narrow() //! f32x4 has no smaller lanes
+	let v = u32x4(ys).dot(u32x4(ys)) //! dot takes bytes
+	let w = u32x4(ys).look(x) //! a table has at least 16 bytes, and look takes the numbers of some of them, as bytes
+	let z = u64x2(0).total() //! no word has room for that: `sum` drops what does not fit
+	let y: f32x4 = f32x4(0) * 2 //! f32x4 and u32 do not go together. For the same number in each lane write f32x4(...)
+--------
+fn sets(edit xs: u32[]) -> u32: return xs.len
+fn grow(edit xs: u32[+]) -> u32:
+	xs.add(9)
+	return 0
+fn f(edit xs, edit to: u32[], edit l: u32[+], edit ls: u32[+][2]):
+	let a = count(xs[0..<1], sets(edit xs)) //! a list or a piece is used here, and what comes after it in the same line may change it. That can go into a `let` on the line before
+	let b = count(l[0..<1], grow(edit l)) //! a list or a piece is used here, and what comes after it in the same line may change it. That can go into a `let` on the line before
+	to[sets(edit xs)..+1] = xs[0..<1] //! a list or a piece is used here, and what comes after it in the same line may change it. That can go into a `let` on the line before
+	to[grow(edit l)..+1] = l[0..<1] //! a list or a piece is used here, and what comes after it in the same line may change it. That can go into a `let` on the line before
+	ls[sets(edit xs)].add_all(xs[0..<1]) //! a list or a piece is used here, and what comes after it in the same line may change it. That can go into a `let` on the line before
+	to[sets(edit to)..+1] = xs[0..<1]
+--------
+record T:
+	xs: u32[8]
+	k: u32
+extern fn tick()
+fn deep(edit n: u32): tick()
+fn b(edit n: u32) -> u32: return n
+fn c(n: u32) -> u32: return n
+fn a(edit t: T, edit n: u32, edit m: u32):
+	for edit x in t.xs at once: x = t.k //! a turn uses t, and that lies in what all of them change, or the other way round. Give what it needs a name before: `let` for a word, `read` for another list
+	for edit x in t.xs at once: n = x //! n may not change: a turn that runs at once with others changes only its own element, or adds to something: `n += 1`, `best = max(best, x)`
+	for edit x in t.xs at once: return //! every turn runs, so a `return` can't end the ones after it
+	for edit x in t.xs at once: tick() //! what runs at once has no order, so there can't be tick, which is not written in Laser S
+	for edit x in t.xs at once: deep(edit x) //! what runs at once has no order, so there can't be tick, which is not written in Laser S
+	at once:
+		n = 3 //! in a block `at once` there are only calls of functions, also as `let x = f(…)`
+		let y = c(3)
+	at once:
+		let p = b(edit n)
+		let q = b(edit n) //! n of b and n of b may be the same thing, and one may change it
+	at once:
+		let p2 = b(edit n)
+		let q2 = c(n + 1) //! an earlier call may change this, and here all are given what they need before the first one begins
+	at once:
+		let p3 = b(edit n)
+		let q3 = c(p3) //! p3 is not there before all of these calls are done
+--------
+record T:
+	n: u32
+	f: f32
+	all: bool
+fn both(edit to: u32[], k: u32): to[k] += to[k + 1]
+fn adds(edit to: u32[], k: u32): to[k] += 1
+fn a(xs, ys, edit to: u32[], edit t: T, edit l: u32[+]) -> u32:
+	var n: u32 = 0
+	for x in xs at once: n += x
+	for x in xs at once:
+		if n > x: n = x //! a turn adds to n, so none may read it or change it in another way: what is there depends on which turns are done
+		n += 1
+	for x in xs at once:
+		n += x
+		n = max(n, x) //! all turns add to n in one way, and here it is `max` after `+=`
+	for x in xs at once: t.f += 1 //! what floats add up to depends on the order. Add up each piece by itself, `for part, at in xs by 4096`, and then what the pieces gave
+	for x in xs at once: both(edit to, x) //! to would change something that may not change: a turn that runs at once with others changes only its own element, or adds to something: `n += 1`, `best = max(best, x)`
+	for x in xs at once: adds(edit to, x + to[0]) //! a turn adds to to, so none may read it or change it in another way: what is there depends on which turns are done
+	read same = to
+	for x in xs at once: to[x] += same[0] //! a turn adds to to, and that lies in something that the turns read or add to under another name. Give what they need a name before: `let` for a word, `read` for another list
+	for x in xs at once: l.add(x) //! this list may not change, because l is only there to be read. `edit` belongs in front of a name that is lent for a change: a turn that runs at once with others changes only its own element, or adds to something: `n += 1`, `best = max(best, x)`
+	for i in 0..<i32(4) at once: n += 1 //! `at once` counts with a word without a sign, not i32
+	for edit x in to at once: t.all = t.all or x > 1 //! what stands behind `or` isn't worked out if t.all already says so, and that depends on which turns are done. So write it in front: `t.all = … or t.all`
+	for x in xs at once: //! a turn may lead out of this loop, and then those after it have never happened. So what they have asked for would be lost: there can't be lists in here
+		var made: u32[+]
+		made.add(x)
+		if made[0] == 7: return x
+	return n
+--------
+pub fn first(xs: u32[], y: u32) -> u32:
+	for i in 0..<xs.len at once: //! a turn may lead out of this loop, and then those after it have never happened. So what they have asked for would be lost: there can't be lists in here
+		if odd(xs[i], y): return i
+	return 0xffffffff
+
+fn odd(x: u32, y: u32) -> bool:
+	var l: u32[+] = []
+	for k in 0..<x % 5:
+		l.add(k)
+	return l.len == y
+--------
+pub fn deep(xs: u32[], n: u32) -> bool:
+	var l: u32[+] = []
+	for k in 0..<n:
+		l.add(k)
+	if n == 0: return l.len == xs.len
+	for i in 0..<xs.len at once: //! a turn may lead out of this loop, and then those after it have never happened. So what they have asked for would be lost: there can't be lists in here
+		if deep(xs, n - 1) and xs[i] == l.len: return true
+	return false
+--------
+record R:
+	head: u64
+	items: u32[8]
+record L:
+	l: u32[+]
+record Odd:
+	a: u32
+	b: u64
+record F:
+	x: f32
+extern fn begin(shared r: R)
+fn good(shared r: R): r.head.store(1)
+fn looks(r: R) -> u64: return r.head
+fn changes(edit r: R): r.head = 3
+fn word(shared n: u64) -> u64: return n.load()
+fn lists(shared l: L): pass //! threads share words, and records and arrays of them, not L
+fn odd(shared l: Odd): pass //! b of Odd would begin at byte 4. What threads share has to begin at a multiple of its size, so put the larger words first
+fn odds(shared l: Odd[]): pass //! b of Odd would begin at byte 4. What threads share has to begin at a multiple of its size, so put the larger words first
+fn reals(shared l: F): pass //! threads share words, and records and arrays of them, not f32
+fn wide(shared xs: u64[]) -> u32: return xs.len
+fn a(shared r: R, shared xs: u32[], edit own: R, n: u64, edit bytes: u8[], edit many: u64[]) -> u64:
+	let x = r.head //! this is shared with other threads, so it is only used in steps, word by word: `x.load()`, `x.store(y)`, `x.swap(y)`, `x.add(y)` and `x.swap_if(old, new)`
+	r.head = 3 //! this is shared with other threads, so it is only used in steps, word by word: `x.load()`, `x.store(y)`, `x.swap(y)`, `x.add(y)` and `x.swap_if(old, new)`
+	r.head += 1 //! this is shared with other threads, so it is only used in steps, word by word: `x.load()`, `x.store(y)`, `x.swap(y)`, `x.add(y)` and `x.swap_if(old, new)`
+	let y = r //! r is shared with other threads, so it is only used in steps, word by word: `x.load()`, `x.store(y)`, `x.swap(y)`, `x.add(y)` and `x.swap_if(old, new)`
+	let z = xs[0] //! this is shared with other threads, so it is only used in steps, word by word: `x.load()`, `x.store(y)`, `x.swap(y)`, `x.add(y)` and `x.swap_if(old, new)`
+	if r.head == 7: return 1 //! this is shared with other threads, so it is only used in steps, word by word: `x.load()`, `x.store(y)`, `x.swap(y)`, `x.add(y)` and `x.swap_if(old, new)`
+	read h = r.head //! this is shared with other threads, so it is only used in steps, word by word: `x.load()`, `x.store(y)`, `x.swap(y)`, `x.add(y)` and `x.swap_if(old, new)`
+	edit g = r.items //! this is shared with other threads, so it is only used in steps, word by word: `x.load()`, `x.store(y)`, `x.swap(y)`, `x.add(y)` and `x.swap_if(old, new)`
+	for x in r.items: pass //! this is shared with other threads, so it is only used in steps, word by word: `x.load()`, `x.store(y)`, `x.swap(y)`, `x.add(y)` and `x.swap_if(old, new)`
+	for i in 0..<r.items.len: r.items[i].add(1)
+	looks(r) //! r is shared with other threads, so it is only used in steps, word by word: `x.load()`, `x.store(y)`, `x.swap(y)`, `x.add(y)` and `x.swap_if(old, new)`
+	changes(edit r) //! r is shared with other threads, so it is only used in steps, word by word: `x.load()`, `x.store(y)`, `x.swap(y)`, `x.add(y)` and `x.swap_if(old, new)`
+	good(edit r) //! other threads may have r too, so write `shared`
+	good(r) //! other threads may have r too, so write `shared`
+	changes(shared own) //! r is lent to be changed, so write `edit`
+	looks(shared own) //! r is lent to be read, so leave out `shared`
+	r.items.load() //! u32[8] is not one word. It is shared with other threads, so it is only used in steps, word by word: `x.load()`, `x.store(y)`, `x.swap(y)`, `x.add(y)` and `x.swap_if(old, new)`
+	r.head.look() //! this is shared with other threads, so it is only used in steps, word by word: `x.load()`, `x.store(y)`, `x.swap(y)`, `x.add(y)` and `x.swap_if(old, new)`
+	r.head.load(softly) //! load takes nothing, and then perhaps `handoff` or `relaxed`
+	r.head.add() //! add takes one word, and then perhaps `handoff` or `relaxed`
+	r.head.swap_if(1) //! swap_if takes what it was and what it will be, and then perhaps `handoff` or `relaxed`
+	xs[9 / 0].store(1) //! this has no value
+	for i in 0..<u32(4) at once: r.head.add(1) //! what other threads may change at any time can't be in here: `at once` gives what the plain loop gives
+	for edit m in many at once: m = word(shared m) //! what other threads may change at any time can't be in here: `at once` gives what the plain loop gives
+	at once:
+		let p = word(shared r.head) //! what other threads may change at any time can't be in here: `at once` gives what the plain loop gives
+		let q = word(shared r.head)
+	begin(shared own) //! C may keep r and give it to a thread, so it has to be shared here too
+	begin(shared r)
+	word(shared n) //! n would change something that may not change
+	word(shared own.head)
+	word(shared r.head)
+	let c = xs == own.items //! xs is shared with other threads, so it is only used in steps, word by word: `x.load()`, `x.store(y)`, `x.swap(y)`, `x.add(y)` and `x.swap_if(old, new)`
+	let v = r.items as u8[32] //! this is shared with other threads, so it is only used in steps, word by word: `x.load()`, `x.store(y)`, `x.swap(y)`, `x.add(y)` and `x.swap_if(old, new)`
+	let k = count(xs, 3) //! xs is shared with other threads, so it is only used in steps, word by word: `x.load()`, `x.store(y)`, `x.swap(y)`, `x.add(y)` and `x.swap_if(old, new)`
+	clear(edit xs) //! xs is shared with other threads, so it is only used in steps, word by word: `x.load()`, `x.store(y)`, `x.swap(y)`, `x.add(y)` and `x.swap_if(old, new)`
+	own.items[0].load() //! only what a function is lent as `shared` has load
+	let shared = 3
+	let shared2 = shared + 1
+	own.head.store(shared own.head) //! only what a function is lent as `shared` has store
+	r.head.store(300, relaxed)
+	xs[1].store(n) //! wanted u32, found u64
+	let u = wide(shared many)
+	return r.head.load() + r.head.swap(own.head)
+--------
+record Node: next: u32
+record Ring:
+	nodes: Node[+]
+	each n in nodes: n.next < nodes.len
+record Pile:
+	rings: Ring[+]
+fn first(r: Ring) -> u32: return r.nodes[0].next
+fn all(edit p: Pile, i, j: u32):
+	edit r = p.rings[i]
+	edit n = r.nodes[0]
+	change r:
+		let a = first(r) //! r is being changed here, so what it says of its elements may not be true. Use a part of it, or do this after the block
+		let b = copy(p) //! r is being changed here, so what it says of its elements may not be true. Use a part of it, or do this after the block
+		p.rings[j].nodes[0].next = 3 //! this may be r, which is being changed here, or another Ring. Nobody knows, so say r if it is the one, or do this after the block
+		p.rings.cut(0) //! r is being changed here, so what it says of its elements may not be true. Use a part of it, or do this after the block
+		r = Ring() //! r is being changed here, so what it says of its elements may not be true. Use a part of it, or do this after the block
+		change r: pass //! r is being changed here, so what it says of its elements may not be true. Use a part of it, or do this after the block
+		r.nodes[0].next = n.next + p.rings.len
+	change n: pass //! Node says nothing of its elements, so it can be changed as it is
+fn mine() -> Ring:
+	var r = Ring()
+	change r: return r //! r is being changed here, so what it says of its elements may not be true. Use a part of it, or do this after the block
+fn only(r: Ring):
+	change r: pass //! this may not change
+fn waits(edit r: Ring) -> u32:
+	change r: //! nobody may see it before it is whole again, so nothing waits in here
+		wait 1
+	return 2
+--------
+record Box[T]:
+	value: T
+fn get[T](b: Box[T]) -> T: return b.value  //! a function doesn't list its types: one capital letter in what it takes stands for any type, as in `fn first(xs: T[]) -> T:`
+law one(x: u8): assert x == x
+--------
+record Box[Tee]:  //! what stands for a type is one capital letter, as in `record Map[K, V]:`
+	value: Tee
+law one(x: u8): assert x == x
+--------
+fn make(n: u32) -> T[+]:  //! nothing that make takes says what T is
+	var out: T[+]
+	return out
+law one(x: u8): assert x == x
+--------
+record Box[T]:
+	value: T
+law one(b: Box): assert true  //! Box is for many types, so say which: Box[T]
+--------
+record Box[T]:
+	value: T
+law one(b: Box[u8, u8]): assert true  //! Box takes 1 types: Box[T]
+--------
+use map
+law one(x: f64):
+	var m: Map[f64, u32]
+	m.set(x, 1)  //! f64 has a float in it, and those have no hash: NaN is not equal to itself, and 0 is equal to -0. Take bits(x), or a whole number, std/map.lsrr:21 with K = f64, for std/map.lsrr:105 with K = f64, V = u32
+--------
+use map
+law one(x: u32):
+	var m: Map[u32, u32]
+	m.set("a", 1)  //! wanted u32, found u8[]
+--------
+use map
+law one(x: u32):
+	var m: Map[u8[], u32]  //! Map keeps its K, and nothing can keep a loan. Write u8[+], which can be asked for with any u8[]
+	assert m.entries.len == 0
+--------
+use sort
+record P: x: u32
+law one(edit xs: P[]):
+	sort(edit xs)  //! a number or a text has a rank, and P has none. Sort with sort_by(edit xs, key), or sort_with(edit xs, before), std/sort.lsrr:14 with T = P
+--------
+use sort
+record P: x: u32
+fn key(p: P, q: u32) -> u32: return p.x + q
+law one(edit xs: P[]):
+	sort_by(edit xs, key)  //! key is fn(T) -> K, and key takes 2
+--------
+use sort
+record P: x: u32
+law one(edit xs: P[]):
+	sort_by(edit xs, xs.len)  //! key is the name of a function, fn(T) -> K
+--------
+pub fn first(xs: T[]) -> u32: return xs.len  //! C has to know what T is, so write a type here
+law one(x: u8): assert x == x
+--------
+fn both(a, b: T) -> bool: return a == b
+law one(x: u8, y: bool): assert both(x, y)  //! wanted u8, found bool
+--------
+fn grow(x: T, n: u32) -> u32:
+	if n == 0: return 0
+	return grow([x], n - 1)
+law one(x: u8): assert grow(x, 3) == 0  //! grow would need copies of itself without an end, wrong.lsrr:3 with T = u8[1][1][1][1][1][1][1][1][1][1][1][1][1…, for wrong.lsrr:3 with T = u8
+--------
+use map
+law one(x: u32):
+	var m: Map[u32, u32]
+	let v = m.fetch(x) else: return  //! there is no fetch for Map[u32, u32]. There is find, has, get, get_or, entry, set, remove, remove_unordered
+--------
+record List[T]:
+	next: List[List[T]]  //! List would need copies of itself without an end
+	value: T
+law one(x: List[u8]): assert true  //! List would need copies of itself without an end, wrong.lsrr:2 with T = List[List[List[List[List[List[List[List[…, for wrong.lsrr:2 with T = u8
+--------
+fn double(x: T) -> T: return x + x
+law one(b: bool): assert double(b)  //! + takes words, not bool, wrong.lsrr:1 with T = bool
+--------
+use pool
+law one(x: u32):
+	var p: Pool[u32]
+	let id = p.insert(x)
+	assert p.places[id].value == x  //! an element has an unsigned number, not Id
+--------
+use map
+law one(x: u32):
+	let m = Map()  //! nothing here says what K is, so write Map[K, V](…) with the types
+	assert m.entries.len == 0
+--------
+use heap
+law one(x: u32):
+	var h: Heap[u32]  //! Heap takes 2 types: Heap[K, V]
+	h.push(x, x)
+--------
+use map
+law one(m: Map[u32, u8[+]], x: u32):
+	m.set(x, "a")  //! m would change something that may not change
+--------
+fn put(edit out: T[+], x: T): out.add(x)
+law one(x: u8[]):
+	var all: u8[+][+]
+	put(edit all, x)  //! wanted u8[+], found u8[]. Say `copy(…)`, wrong.lsrr:1 with T = u8[+]
+--------
+use maps  //! there is no file maps.lsrr, and the library has bits, floats, heap, line, map, pool, sort, text
+law one(x: u8): assert x == x
+--------
+fn apply(x: u32, f: fn(u32) -> u32) -> u32: return f(x)
+fn change(edit x: u32) -> u32: return x
+fn text(x: u32) -> bool: return x == 1
+law one(x: u32): assert apply(x, change) == x  //! f is only given what it may read, and change changes something
+law two(x: u32): assert apply(x, text) == x  //! f is fn(u32) -> u32, and text gives bool
+law three(x: u32): assert apply(x, nothing) == x  //! f is the name of a function, fn(u32) -> u32
+--------
+record Box[T]:
+	value: T
+	each v in value: v > 0  //! `each` speaks of a list of Box[u8] that can grow, and value is u8
+law one(b: Box[u8]): assert true  //! `each` speaks of a list of Box[u8] that can grow, and value is u8, wrong.lsrr:3 with T = u8
+--------
+law one(xs: T[]): assert true  //! a law has to know what T is, so write a type here
+--------
+use sort
+fn age(x: f32) -> f64: return x
+law one(edit xs: u8[]): sort_by(edit xs, age)  //! key is fn(T) -> K with T = u8, and age takes f32
+--------
+use pool
+record Kept:
+	low: u32
+	kept: Pool[u32]
+	each p in kept.places: p.value >= low  //! a record says such a thing of its own lists, and this one lies in kept. The record there can say it, or a function with `needs` and `gives`
+law one(k: Kept): assert true
+--------
+fn sum_of(xs: T[]) -> u64:
+	var n: u64 = 0
+	for x in xs: n += x
+	return n
+fast sum_of:  //! there is no function sum_of that this could be the fast body of, and that does not wait. It is for many types
+	return 0
+law one(xs: u8[]): assert sum_of(xs) < 256 * u64(xs.len) + 1
+--------
+fn bump(edit counts: u32[], x: u32) -> bool:
+	counts[0] +%= 1
+	return x > 0
+pub fn a(xs: u32[], edit counts: u32[]) -> bool:
+	var seen = true
+	for x in xs at once: seen = seen or bump(edit counts, x) //! what stands behind `or` isn't worked out if seen already says so, and that depends on which turns are done. So write it in front: `seen = … or seen`
+	return seen
+--------
+sum Kind: One, Two, Three
+fn a(xs: u8[]) -> u32:
+	var s: u32 = 0
+	for x in xs:
+		match x:
+			_: s += 100
+			0: s += 1 //! nothing gets here, because `_` takes the rest. So `_` comes last
+	return s
+fn b(k: Kind) -> u32:
+	match k:
+		Two: return 1
+		_: return 2
+		One: return 3 //! nothing gets here, because `_` takes the rest. So `_` comes last
+--------
+fn up_once2_at1(n: u32) -> u32: return n //! up_once2_at1 is how the compiler calls the turns of a loop that runs at once, so this needs another name
+--------
+pub fn memset_pattern16(n: u32) -> u32: return n //! C has a function called memset_pattern16, and what S makes calls it. So this one needs another name to be `pub`
+--------
+fn hit(edit s: u32, x: u32) -> bool:
+	s += 1
+	return x > 5
+fn up(edit k: u32) -> u32:
+	k = 1
+	return 1
+pub fn behind_or(xs: u32[]) -> u32:
+	var found = false
+	var n: u32 = 0
+	for x in xs at once:
+		var s: u32 = 0
+		found = found or s.hit(x) //! what stands behind `or` isn't worked out if found already says so, and that depends on which turns are done. So write it in front: `found = … or found`
+		n += s
+	return n if found else 0
+pub fn number_moves(xs: u32[]) -> u32:
+	var counts: u32[2]
+	for x in xs at once:
+		var k: u32 = 0
+		counts[k] = counts[k] +% k.up() //! counts may not change: a turn that runs at once with others changes only its own element, or adds to something: `n += 1`, `best = max(best, x)`
+	return counts[0]
+--------
+fn total(xs: u32[]) -> u32:
+	var s: u32 = 0
+	for x in xs: s +%= x
+	return s
+fn first_is_5(edit xs: u32[]) -> u32:
+	xs[0] = 5
+	return 1
+fn twice(x: u32) -> u32: return x *% 2
+pub fn g(edit xs: u32[]) -> u32:
+	at once:
+		let a = total(xs)
+		let b = twice(first_is_5(edit xs)) //! what this call is given is worked out before the calls above it begin, so nothing in there may change something. Do that before `at once`
+	return a
+pub fn h(edit xs: u32[]) -> u32:
+	at once:
+		let a = xs.total()
+		let b = twice(xs.first_is_5()) //! what this call is given is worked out before the calls above it begin, so nothing in there may change something. Do that before `at once`
+	return a
+--------
+extern fn tick(n: u32) -> u32
+fn next(n: u32) -> u32: return tick(n)
+fn apply(x: u32, f: fn(u32) -> u32) -> u32: return f(x)
+pub fn number(edit xs: u32[]):
+	for edit x in xs at once: x = apply(x, next) //! what runs at once has no order, so there can't be tick, which is not written in Laser S
+--------
+extern fn tick(n: u32) -> u32
+fn noisy(n: u32) -> u32: return tick(n)
+fn good(x: u32, f: fn(u32) -> u32) -> bool: return f(x) > 0
+fn keep2(x: u32):
+	needs good(x, noisy) //! a fact only looks, or what ships would do something else
+	pass
+--------
+extern fn f_g(x: u32) -> u32 //! what S makes has a f_g of its own, so this one needs another name. A function in C can have one and call it
+extern fn min_u32(a, b: u32) -> u32 //! what S makes has a min_u32 of its own, so this one needs another name. A function in C can have one and call it
+fn g(x: u32) -> u32: return x *% 3
+pub fn both(x: u32) -> u32: return f_g(g(x))
+pub fn least(x: u32) -> u32: return min_u32(x, 3)
+--------
+extern fn keep_it(shared n: u32)
+fn on(shared n: u32): n.further()
+fn further(shared m: u32): keep_it(shared m)
+fn once_more(shared n: u32, deep: u32):
+	if deep > 0: once_more(shared n, deep - 1)
+	else: on(shared n)
+fn only_here(shared n: u32) -> u32: return n.add(1)
+pub fn from_outside(shared n: u32): once_more(shared n, 3)
+pub fn f():
+	var n: u32 = 0
+	let _ = only_here(shared n)
+	on(shared n) //! C may keep n and give it to a thread, so it has to be shared here too
+pub fn g():
+	var list: u32[+] = [1, 2, 3]
+	once_more(shared list[0], 2) //! C may keep n and give it to a thread, so it has to be shared here too
+--------
+inline fn add(a, b: u32) -> u32:
+	ships no check                              //! this becomes a part of whoever calls it, so it has no machine code of its own. Whoever calls it can promise something
+	return a ^ b
+--------
+law same(a: u32):
+	ships no check                              //! a law doesn't ship
+	assert a == a
+--------
+fn late(a: u32) -> u32:
+	let b = a ^ 1
+	ships no check                              //! `ships` stands once in a function, at its start, beside `needs` and `gives`
+	return b
+--------
+fn deep(a: u32) -> u32:
+	if a == 0:
+		ships no check                            //! `ships` stands once in a function, at its start, beside `needs` and `gives`
+	return a
+--------
+fn two(a: u32) -> u32:
+	ships no check
+	ships no call                               //! `ships` stands once in a function, at its start, beside `needs` and `gives`
+	return a
+--------
+fn double(a: u32) -> u32:
+	ships no check, 7 a turn, no check          //! this is promised twice
+	return a
+--------
+fn none(a: u32) -> u32:
+	ships 0 a turn                              //! how many instructions a turn takes at most is a whole number, and one at least
+	return a
+--------
+fn what(a: u32) -> u32:
+	ships no loop                               //! expected check or call or memory or extern, found 'loop'
+	return a
+--------
+const ONE = 1
+fn marked(w: u64, r: u32) -> bool:
+	let bit = 1 <<% (r & 63)                    //! nothing here says how many bits this has, and `<<%` drops the others. Give the number a type, as in `u64(1) <<% n`
+	let a: u64 = 1 <<% r
+	let b = u64(2 +% (ONE <<% r))               //! nothing here says how many bits this has, and `<<%` drops the others. Give the number a type, as in `u64(1) <<% n`
+	let c = 1 <<% 31
+	return w & bit != 0 or w | 1 <<% r == a or w == 3 <<% r
+--------
+record Heap: w: u64[0x20010100]
+fn put(edit h: Heap): h.w[0] = 1
+fn f():
+	var h: Heap                                 //! h would need 4096 MB of the stack, and none is that large. Whoever calls this can lend it: `edit h: Heap`
+	put(edit h)
+--------
+fn many(n: u32) -> u32:
+	var a: u32[+] = [7; n] //! for many equal values make an empty list and then `x.add_many(how_many, value)`
+	return a.len
+--------
+fn total(x: u32[]) -> u32: return x.len
+fn change(edit x: u32[]): pass
+law nothing():
+	assert total([]) == 0
+	let a = [] //! an array has at least one element
+	let b: u32[2] = [] //! an array has at least one element
+	change(edit []) //! x has to be a place that can change
+--------
+fn a(x: u32) -> u32: return x
+const ALL: fn(u32) -> u32[1] = [a]              //! a function is filled in where another one is called, so it can't be kept or stand in a table. Write a `match` over a number that says which one
+--------
+record Ops:
+	f: fn(u32) -> u32                           //! a function is filled in where another one is called, so it can't be kept or stand in a table. Write a `match` over a number that says which one
+--------
+fn keep(x: u32) -> bool: return x > 1
+fn go():
+	keep(3)                                     //! `keep` stands at the start of a loop. To call the function keep, write `x.keep(…)`, or give it another name
+--------
+fn go():
+	print(3)                                    //! there is no function print. `note x` says what x is
+--------
+const HIGH: u8 = 200
+const WIDE: u16 = 100
+fn arms(c: u8, n: i32, k: u32) -> u32:
+	match c:
+		'a'..+26: return 1
+		'q': return 2                             //! 113 is here twice
+		_: return 7
+	match c:                                    //! nothing gets here, as what stands above always leaves
+		'0'..<':', '5'..+3: return 3              //! 53 is here twice
+		_: return 7
+	match c:
+		'_': return 4
+		HIGH..+56: return 6
+		'Z'..<'`': return 5                       //! 95 is here twice
+		_: return 7
+	match c:
+		250..+7: return 1                         //! 256 does not fit u8
+		_: return 2
+	match c:
+		300..+7: return 1                         //! 300 does not fit u8
+		_: return 2
+	match c:
+		WIDE..+7: return 1                        //! wanted u8, found u16
+		_: return 2
+	match c:
+		7..<7: return 1                           //! there is no number in this piece
+		_: return 2
+	match c:
+		0..+k: return 1                           //! this is no number that is known now
+		_: return 2
+	match c:                                    //! u8 has more numbers than these, so match needs `_`
+		0..<255: pass
+	match c:
+		0..<100, 101..<256: pass
+		100: pass
+	match n:
+		-5..<0: return 1
+		0x7fffffff..+2: return 2                  //! 2147483648 does not fit i32
+		_: return 3
+--------
+sum Fault: Bad
+fn put(edit n: u32): n = 1
+fn may(edit n: u32) or Fault: return put(edit n)
+fn gives(edit n: u32) -> u32 or Fault: return put(edit n)     //! wanted u32, found nothing
+fn one(edit n: u32) -> u32: return put(edit n)                //! wanted u32, found nothing
+fn lanes(v: u8x16) -> u64:
+	read words = v as u64x2                     //! these lanes are a value and lie nowhere, so say `let words = …`
+	return words[0]
+--------
+const TEN = 10
+fn in_there(x: u8) -> u32:
+	match x:
+		TEN(y): return y                             //! TEN is a number, and there is nothing in it to give a name to
+		_: return 0
+--------
+fn one_lane(v: u8x16) -> u32:
+	read w = v[0]                                //! this lane is a value and lies nowhere, so say `let w = …`
+	return w
+--------
+fn changed(x: u32) -> u32:
+	var gives = x                                //! `gives` begins a statement of its own, so a variable that changes needs another name
+	gives = 2
+	return gives
+--------
+fn no_value(x: u32) -> u32:
+	let and = x                                  //! `and` is a word of the language, so nothing can be called that
+	return 0
+--------
+record Pair: a, b: u32
+fn some(edit xs: u8[], a: u32) -> u32:
+	read s = xs[a..+4] else: 0                  //! what follows `else` has to leave: return, break or continue
+	edit t = xs[a..+4] else: clear(edit xs)     //! what follows `else` has to leave: return, break or continue
+	xs[a] = 1 else: 0                           //! another value behind `else:` is for a name or a field. Here the place itself can be missing, so first `let v = … else: …` and then store it
+	xs[a] = 1 else:                             //! another value behind `else:` is for a name or a field. Here the place itself can be missing, so first `let v = … else: …` and then store it
+		clear(edit xs)
+	let _ = xs[a] else: 0                       //! what follows `else` has to leave: return, break or continue
+	let x = xs[a] else: 300                     //! 300 does not fit u8
+	let y = xs[a] else: true                    //! wanted u8, found bool
+	let z = xs[a] else: z                       //! there is no z here
+	read p = xs[a..+4] else: return p.len       //! there is no p here
+	let q = a else: 3                           //! nothing in this line can fail, so its `else` would never happen
+	read r = xs else: return 3                  //! nothing in this line can fail, so its `else` would never happen
+	return 0
+law none(a: u32):
+	var n = a
+	var m = a else: 1                           //! nothing in this line can fail, so its `else` would never happen
+	n = 5 else: return                          //! nothing in this line can fail, so its `else` would never happen
+	n +%= a else: return                        //! nothing in this line can fail, so its `else` would never happen
+	n += a else: return
+--------
+fn one(edit xs: u8[], a: u32) -> bool:
+	if a > 3: xs[a] = 1 else: return false      //! this `else` would be for a check that fails, not for the `if`. Give what follows the `if` a line of its own
+	return true
+--------
+sum F: Bad
+fn four(n: u32) -> u32[+] or F:
+	if n > 9: return F.Bad
+	return [4]
+fn a(n: u32) -> u32:
+	read xs = four(n) else: return 0            //! `let xs = … else: …` takes what a call gives if it doesn't fail. `read` is for a place
+	return xs[0]
+--------
+fn one(c: bool, edit xs: u8[+], i: u32):
+	if c: xs.add(1) else: return                //! this `else` would be for a check that fails, not for the `if`. Give what follows the `if` a line of its own
+--------
+fn one(c: bool, xs: u8[], i: u32) -> u8:
+	if c: let x = xs[i] else: 9                 //! this `else` would be for a check that fails, not for the `if`. Give what follows the `if` a line of its own
+	return 1
+--------
+fn two(edit xs: u8[], i: u32) -> u8:
+	let x = xs[i] else: pass                    //! what follows `else` has to leave: return, break or continue
+	xs[i] = 1 else: pass                        //! what follows `else` has to leave: return, break or continue
+	var y: u8 = unset else: 3                   //! nothing in this line can fail, so its `else` would never happen
+	var z: u8 = unset else: return bogus        //! nothing in this line can fail, so its `else` would never happen
+	return x
+--------
+record Heap: w: u64[16]
+record Cage: h: Heap
+sum Gone: Gone
+record Flags:
+	at: u64
+	wild: bool
+	_: u8[7]
+extern fn c_get(x: u64) -> u64 or Gone               //! C and Rust give back words, and no `u64 or Gone`. Declare it with `-> u64`, and ask in a function around it whether it failed: `if …: return Gone.Gone`
+fn high_of(heap: Heap, x: u64) -> u64: return heap.w[0] + x
+fn char_at(edit m: Cage) -> u64:
+	m.h.w[0] += 1
+	return m.h.w[0]
+fn get(x: u64) -> u64 or Gone:
+	if x == 0: return Gone.Gone
+	return x
+fn order(edit m: Cage) -> u64: return high_of(m.h, char_at(edit m))         //! high_of looks at m.h, and char_at, further on in this call, changes that. So give it a name first: `let x = char_at(…)`
+fn order2(edit m: Cage) -> u64: return high_of(m.h, 1 + m.char_at())        //! high_of looks at m.h, and char_at, further on in this call, changes that. So give it a name first: `let x = char_at(…)`
+fn flags(b: u8[]) -> u64:
+	read f = b[0..+16] as Flags                 //! only words can be seen as other words, and Flags has wild, which is bool
+	return f.at
+fn asks_c(x: u64) -> u64 or Gone: return c_get(x)
+fn arms(x: u64) -> u64 or Gone: return get(x) if x > 4 else 7
+fn arms2(x: u64) -> u64 or Gone: return Gone.Gone if x > 4 else 7
+fn arms3(x: u64) -> u64 or Gone:
+	let y = Gone.Gone if x > 4 else 7           //! Gone and u32 do not go together. Only behind `return` can one side be the value and the other the failure
+	return y
+fn arms4(x: u64) -> u64:
+	let y = get(x) if x > 4 else 7
+	return y                                    //! wanted u64, found u64 or Gone
+fn arms5(x: u64) -> u64[+] or Gone:
+	let all = [x] if x > 4 else all_of(x) else: [] //! u64[+] or Gone has a list, and `… if … else …` doesn't choose between such things. So write `if …:` and `else:`, and in each what is done with it
+	return all
+fn all_of(x: u64) -> u64[+] or Gone: return [x]
+fn again(edit m: Cage, xs: u64[], x: u64) -> u64:
+	var n = x
+	n += get(x) else: 0                         //! another value behind `else:` is for a name or a field. With `+=` first `let v = … else: …`
+	m.h.w[0] = get(x) else: 0                   //! another value behind `else:` is for a name or a field. Here the place itself can be missing, so first `let v = … else: …` and then store it
+	get(x)                                      //! this can fail. Say `try`, or look at what it gives
+	get(x) else: 0                              //! what follows `else` has to leave: return, break or continue
+	return n
+fn piece_else(xs, ys: u32[]) -> u32:
+	read q = xs[0..<1] else: return 0
+	q = ys[0..<1] else: [5]                     //! a piece takes no other value behind `else:`, only something that leaves, like `return` or `fail`
+	return q[0]
+record Sack: xs: u64[+], n: u64
+const LIES = offset_of(Sack.n)                  //! Sack has no size that a file could rely on, so its fields have no offsets
+const LIES2 = offset_of(Flags.no)               //! Flags has no no. It has at, wild
+const LIES3 = offset_of(Gone.Gone)              //! `offset_of(…)` is where a field lies in a record, and Gone is none
+const LIES4 = offset_of(Flags)                  //! `offset_of(…)` takes a record and one of its fields, like `offset_of(Plan.items)`
+inline fn lazy(x: u32) -> u32:                       //! lazy waits, so it cannot become part of whoever calls it
+	wait
+	return x
+law none(): assert true
+--------
+record Read:
+	a: u32
+	_: u32
+	b: u64
+fn gap(n: u32) -> Read: return Read(a: n, _: 0, b: 1)           //! `_` is a gap in Read and always zeros, so leave it out
+fn twice(n: u32) -> Read: return Read(a: n, a: 0, b: 1)         //! a is here twice
+fn none(n: u32) -> Read: return Read(a: n, c: 0, b: 1)          //! Read has no c. It has a, b
+fn bytes(b: u8[]) -> u8x16: return b[0..+16] as u8x16           //! u8[] cannot be seen as u8x16. It is made from elements: `u8x16(xs[from..+16])`
+fn pairs(b: u8[]) -> u16x8: return b[0..+16] as u16x8           //! u8[] cannot be seen as u16x8. It is made from elements: `u8x16(xs[from..+16]) as u16x8`
+fn lane(b: u8x16) -> u64: return b as u64                       //! u8x16 cannot be seen as u64. One lane is: `(x as u64x2)[0]`
+fn small(b: u8x8) -> u64: return b as u64                       //! u8x8 cannot be seen as u64. Vectors are seen as others with as many bytes
+fn lib(n: u32) -> u32: return split("a b", n)                   //! there is no function split. `use text` brings one
+fn own(n: u32) -> u32: return mask16(n)                         //! there is no function mask16. std/text.lsrr has one, and only for itself
+fn part(a, b: u32) -> u32:
+	if a > 3 and guess(b > 4): return 1                         //! `guess` stands around the whole condition of an `if` with lines below it. It keeps the jump, and doesn't say that something is rare. For one part, put an `if` into the other: `if a:`, and in there `if guess(b):`
+	return 2
+law none_(): assert true
+--------
+sum E: A
+fn f(x: u32) -> f64 or E:
+	if x > 3: return E.A
+	return 1.5
+fn g(c: bool) -> f64:
+	let k = 10.0 if c else trunc(f(3) else: return 1.0)         //! `else:` is for a whole line that begins with `let` or a place, and not for a part of one. Give this part a line of its own: `let x = … else: …`
+	return k
+--------
+const LEAST: u32 = 0
+const MOST: u32 = 300
+fn shifted(a, n, k: u32) -> u32: return a +% n <<% k                 //! a sum beside a shift can be read in two ways. This is `(a +% n) <<% k`. Write that, or `a +% (n <<% k)`
+fn bit_mask(n: u32) -> u32: return 1 << n - 1                        //! a sum beside a shift can be read in two ways. This is `1 << (n - 1)`. Write that, or `(1 << n) - 1`
+fn part(xs: u32[], n: u32) -> u32: return n + xs[n - -1] - min(n, 3) >> n      //! a sum beside a shift can be read in two ways. This is `(n + xs[n - -1] - min(n, 3)) >> n`. Write that, or `n + xs[n - -1] - (min(n, 3) >> n)`
+fn between(n: u32) -> bool: return 0 <= n < 5                        //! two comparisons in one can be read in more than one way. Write `0 <= n and n < 5`
+fn four(a, b, c, d: u32) -> bool: return a < b < c <= d               //! two comparisons in one can be read in more than one way. Write `a < b and b < c and c <= d`
+fn agrees(ok: bool, a, b: u32) -> bool: return ok == a < b            //! two comparisons in one can be read in more than one way. This is `ok == (a < b)`, if it compares an answer
+fn signs(a, b: i32) -> bool: return a < 0 != b < 0                    //! two comparisons in one can be read in more than one way. This is `(a < 0) != (b < 0)`, if it compares an answer
+fn all_same(a, b, c: u32) -> bool: return a == b == c                 //! two comparisons in one can be read in more than one way. Write `a == b and b == c`, or `(a == b) == c` if this compares an answer
+fn once(n: u32) -> bool: return 0 < min(n, 9) < 5                     //! two comparisons in one can be read in more than one way. Give what is in the middle a name first, `let x = min(n, 9)`, and then `0 < x and x < 5`
+fn rounded_up(x: u32) -> u32: return x + 7 >> 3 << 3                  //! a sum beside a shift can be read in two ways. This is `(x + 7) >> 3`. Write that
+fn fine(a, n: u32) -> bool: return (a + n) << 1 == a + (n << 1) and (a < 3) == (n < 3) and a >> 4 & 15 == 3 and a * 2 << n == 8
+law none(): assert true
+--------
+const LEAST: u32 = 0
+const MOST: u32 = 300
+fn digit(d: u32) -> bool: return d == '.' - '0'                      //! `d` is a u32 and never less than 0, so this is always false
+fn byte(x: u8) -> bool: return x == 300                              //! `x` is a u8 and never more than 255, so this is always false
+fn named(x: u8) -> bool: return x == MOST                            //! `x` is a u8 and never more than 255, and the other side is 300, so this is always false
+fn sign(x: i8) -> bool: return -129 != x                             //! `x` is an i8 and never less than -128, so this is always true
+fn below(n: u32) -> bool: return n < 0                               //! `n` is a u32 and never less than 0, so this is always false
+fn down(n: u32) -> bool: return n - 1 >= 0                           //! `n - 1` is a u32 and never less than 0, so this is always true
+fn masked(x: u32) -> bool: return x & 3 == 4                         //! `x & 3` is never 4, so this is always false
+fn rest(x: i32) -> bool: return x % 4 > 3                            //! `x % 4` is never more than 3, so this is always false
+fn top(x: u32) -> bool: return x >> 24 <= 255                        //! `x >> 24` is never more than 255, so this is always true
+fn itself(x: u32) -> bool: return x + 1 != x + 1                     //! both sides are the same, so this is always false
+fn far(x: u32) -> u32: return x >> 32                                //! a u32 has 32 bits, so >> 32 always stops the program
+fn wide(a, b: u32) -> u64: return a *% b                             //! `*%` works with the 32 bits of a u32 here, and what it gives becomes a u64 only then. For all 64 bits write `u64(a) *% b`, and `u64(a *% b)` if 32 are enough
+fn clears(x: u64, m: u32) -> u64: return x & ~m                      //! `~` works with the 32 bits of a u32 here, and what it gives becomes a u64 only then. For all 64 bits write `~u64(m)`, and `u64(~m)` if 32 are enough
+fn sorted(xs: u32[]) -> u32: return xs.len
+fn sorts(xs: u32[]):
+	sorted(xs)                                                          //! sorted changes nothing that it is given, and here nobody uses what it gives. If it is called for something else, write `let _ = sorted(…)`
+fn ends(n: u32) -> u32:
+	if n > 3: return 1
+	else: return 2
+	return 3                                                            //! nothing gets here, as what stands above always leaves
+fn fine(n: u32, c: u8, x: f64, i: i32) -> u64:
+	let _ = sorted([n])
+	if n >= LEAST and c < MOST and c -% '0' < 10 and x == x and x < 300 and n % 4 == 3 and n & 3 == 3 and i % 4 == -3 and i & 0x7fffffff > 0: return 0x8000000000 | n +% 8
+	return u64(~n) + u64(n *% n)
+fn same(a: K, b: u32) -> bool: return a == 300 or b == 3
+law none(): assert not same(u8(1), 2) and not 3 > 300
+--------
+// The same in other places: what two hunters found.
+const LOG: u32 = 0
+const ALIGN: u32 = 1
+const TRACED: u32 = 0
+const PAGES = 0x10000
+sum Bad: Bad
+fn l1(a, b: u32) -> u64:
+	let x: u64 = a *% b //! `*%` works with the 32 bits of a u32 here, and what it gives becomes a u64 only then. For all 64 bits write `u64(a) *% b`, and `u64(a *% b)` if 32 are enough
+	return x
+fn l2(a, b, c: u32) -> u64 or Bad: return a *% b *% c //! `*%` works with the 32 bits of a u32 here, and what it gives becomes a u64 only then. For all 64 bits write `u64(a) *% b *% c`, and `u64(a *% b *% c)` if 32 are enough
+fn l3(row, width, col: u32) -> u64: return row *% width +% col //! `*%` works with the 32 bits of a u32 here, and what it gives becomes a u64 only then. For all 64 bits write `u64(row) *% width`, and `u64(row *% width +% col)` if 32 are enough
+fn l4(a, b, m: u32) -> u64: return a *% b % m //! `*%` works with the 32 bits of a u32 here, and what it gives becomes a u64 only then. For all 64 bits write `u64(a) *% b`, and `u64(a *% b % m)` if 32 are enough
+fn l5(a, b, c: u32) -> u64: return min(c, a *% b) //! `*%` works with the 32 bits of a u32 here, and what it gives becomes a u64 only then. For all 64 bits write `u64(a) *% b`, and `u64(…)` if 32 are enough
+fn l6(a, b, c: u32) -> u64: return a *% b if c > 3 else 0 //! `*%` works with the 32 bits of a u32 here, and what it gives becomes a u64 only then. For all 64 bits write `u64(a) *% b`, and `u64(a *% b)` if 32 are enough
+fn l7(x: u64, m: u32) -> u64: return x & (~m | 1) //! `~` works with the 32 bits of a u32 here, and what it gives becomes a u64 only then. For all 64 bits write `~u64(m)`, and `u64(~m | 1)` if 32 are enough
+fn l8(x: u64, align: u32) -> u64: return x & (0 -% align) //! `-%` works with the 32 bits of a u32 here, and what it gives becomes a u64 only then. For all 64 bits write `u64(0) -% align`, and `u64(0 -% align)` if 32 are enough
+fn l9(t: u8[], c: u8) -> u8: return t[c *% 3] //! `*%` works with the 8 bits of a u8 here, and what it gives becomes a u32 only then. For all 32 bits write `u32(c) *% 3`, and `u32(c *% 3)` if 8 are enough
+fn l10(one, n: u32) -> u64: return ~(one <<% n) //! `~` works with the 32 bits of a u32 here, and what it gives becomes a u64 only then. For all 64 bits write `~(u64(one) <<% n)`, and `u64(~(one <<% n))` if 32 are enough
+fn s1(edit x: u32): x >>= 32 //! a u32 has 32 bits, so >> 32 always stops the program
+fn s2(hi, lo: u32) -> u64: return u64(hi <<% 32) | lo //! a u32 has 32 bits, so <<% 32 always gives 0. With more bits it is `u64(hi) <<% 32`
+fn m1(x: u32) -> bool: return x & 4 == 1 //! `x & 4` is never 1, so this is always false
+fn m2(x: u32) -> bool: return x | 4 != 0 //! `x | 4` is never 0, so this is always true
+fn m3(x: i32) -> bool: return x >> 31 == 1 //! `x >> 31` is never more than 0, so this is always false
+fn m4(x: u32) -> u32:
+	match x & 3:
+		0: return 1
+		4: return 2 //! `x & 3` is never 4
+		_: return 3
+fn p1(c: u8) -> bool: return c != 'a' or c != 'b' //! each u8 is `c != 97` or `c != 98`, so this is always true. Here `and` is what most people mean
+fn p2(c: u8, d: bool) -> bool: return c == 'a' and d and c == 'b' //! no u8 is both `c == 97` and `c == 98`, so this is always false
+fn p3(x: u32) -> bool: return x < 3 and x > 5 //! no u32 is both `x < 3` and `x > 5`, so this is always false
+fn p4(x: u32) -> bool: return x > 3 or 9 > x //! each u32 is `x > 3` or `9 > x`, so this is always true
+fn p5(a: bool) -> bool: return a == a //! both sides are the same, so this is always true
+fn f1(xs: u8[]) -> u32:
+	var n: u32 = 0
+	for i in xs.len..<0: n += i //! `for` only counts up, so from xs.len to 0 there is no turn. To go down, write `for k in 0..<n:` and in it `let i = n - 1 - k`
+	return n
+fn e1(a, b: u32) -> u32: return max(a - b, 0) //! a u32 is never less than 0 here, so `max(…, 0)` is always the other one. For a difference that is 0 where it would be less write `a - b if a > b else 0`
+fn e2(x, y: u8) -> u8: return min(x +% y, 255) //! a u8 is never more than 255 here, so `min(…, 255)` is always the other one
+fn trim(t: u8[]) -> u8[+]: return copy(t[1..<t.len])
+fn t1(t: u8[], h: u32):
+	t.trim() //! trim changes nothing that it is given, and here nobody uses what it gives. If it is called for something else, write `let _ = ….trim(…)`
+	rotl(h, 5) //! rotl changes nothing that it is given, and here nobody uses what it gives. If it is called for something else, write `let _ = rotl(…)`
+fn even(x: u32) -> u32:
+	assert x % 2 == 0
+	return x
+fn fine(n: u32, h: u16, c: u8, i: i32, xs: u8[]) -> u64:
+	needs n >= 0 and c <= 255
+	even(n)
+	let slot = h >> (16 - LOG) if LOG > 0 else 0
+	assert c >> 4 < 16
+	if n % ALIGN > 0 or n & TRACED > 0 or h < PAGES or slot > 3 or c != 'a' and c != 'b' or n < 3 or n > 5: return 1
+	for k in 0..<0: return 2
+	while true:
+		if n > max(n, 3): break
+		return u64(c) *% 300 + (u32(c) *% 300 | u32(h) *% 16) + min(n, 0xfff)
+	return u64(n *% n) >> 32
+law tries(x: u32):
+	assert x <= 0xffffffff and x >> 31 <= 1
+--------
+record Cage: top: u32
+sum Bad: Bad
+fn held(m: Cage) -> u32: return m.top
+fn drop(edit m: Cage, was: u32): m.top = was
+fn hold(edit m: Cage, x: u32):
+	undone by drop(held)
+	m.top += 1
+fn plain(edit m: Cage, x: u32): m.top += 1
+fn a(edit m: Cage):
+	with m.plain(3): pass                                               //! nothing says how plain is undone. If `drop(edit m, was)` does that, and `held(m)` gives what `was` is, `undone by drop(held)` belongs into plain, beside `needs` and `gives`
+fn b(edit m: Cage, x: u32):
+	with x: pass                                                        //! `with` takes calls of functions that say how they are undone, `with m.hold(x):`
+fn c(edit ms: Cage[], x: u32):
+	with ms[x].hold(1): pass                                            //! what this changes has to be found again when the block ends, so give it a name first
+fn d(edit m: Cage):
+	with m.nothing(1): pass                                             //! there is no function nothing
+law none(): assert true
+--------
+record Cage: top: u32
+sum Bad: Bad
+fn held(m: Cage) -> u32: return m.top
+fn drop(edit m: Cage, was: u32): m.top = was
+fn leave(edit m: Cage) -> bool or Bad: return Bad.Bad
+fn hold(edit m: Cage, x: u32):
+	undone by drop(held)
+	m.top += 1
+fn late(edit m: Cage, x: u32):
+	m.top += 1
+	undone by drop(held)                                                //! `undone` stands at the start of a function
+fn enter(edit m: Cage):
+	undone by leave                                                     //! leave undoes this and can fail, and nobody could look at that where the block ends
+	m.top += 1
+fn e(edit m: Cage) -> u32:
+	with m.hold(1): wait 3                                              //! whoever comes back after a `wait` may never do so, and then nobody undoes this. So nothing waits in here
+	return 3
+fn f(m: Cage):
+	with m.hold(1): pass                                                //! m would change something that may not change
+fn g(edit m: Cage):
+	with m.enter(): pass                                                //! leave undoes this and can fail, and nobody could look at that where the block ends
+fn h(edit m: Cage, x: u32) -> u32:
+	with m.hold(1): return 1
+	return x                                                            //! nothing gets here, as what stands above always leaves
+fn i(edit m: Cage) -> u32:
+	with m.hold(1):
+		let was = m.top
+	return was                                                          //! there is no was here
+law none(): assert true
+--------
+extern fn grab(edit m: Cage)
+record Cage: top: u32
+fn held(m: Cage) -> u32: return m.top
+fn drop(edit m: Cage, was: u32): m.top = was
+fn plain(edit m: Cage): m.top = 1
+fn f(edit m: Cage):
+	with m.grab(): m.top = 1                                            //! grab is in C, so nothing says how it is undone. A function around it can say that: `undone by drop(held)`
+fn g(edit m: Cage, edit xs: u32[+]):
+	with xs.add(1): m.top = 1                                           //! nothing says how `add` is undone, which every list has. A function around it can say that: `undone by drop(held)`
+fn sum_of(edit m: Cage, xs: u32[]) -> u32: return xs.len
+fast sum_of:
+	with m.plain(): return xs.len                                       //! nothing says how plain is undone. If `drop(edit m, was)` does that, and `held(m)` gives what `was` is, `undone by drop(held)` belongs into plain, beside `needs` and `gives`
+law none(): assert true
+--------
+record Cage: top: u32
+sum Bad: Bad
+fn held(m: Cage) -> u32: return m.top
+fn drop(edit m: Cage, was: u32): m.top = was
+fn hold1(x: u32, edit m: Cage):
+	undone by drop(held)                                                //! what drop changes comes first in here: `fn hold1(edit m: Cage, …)`
+	m.top +%= x
+fn hold2(edit m: Cage, x: u32):
+	undone by nobody(held)                                              //! there is no function nobody
+	m.top +%= x
+fn hold3(edit m: Cage, x: u32):
+	undone by drop                                                      //! drop takes 2, and here it is given what this changes. `undone by drop(held)` also gives it what `held(…)` was before
+	m.top +%= x
+fn hold4(edit m: Cage, x: u32):
+	undone by held(drop)                                                //! drop takes 2, and here it is given what this changes
+	m.top +%= x
+fn hold5(edit m: Cage, x: u32):
+	undone by drop(held)
+	undone by drop(held)                                                //! one line says how this is undone. If two things are to be done for that, one function can do both
+	m.top +%= x
+fn hold6(edit m: Cage, x: u32) -> u32 or Bad:
+	undone by drop(held)
+	m.top +%= x
+	return x
+fn f(edit m: Cage) -> u32 or Bad:
+	with m.hold6(1): return 1                                           //! this can fail. Say `try`, or look at what it gives
+law none(): assert true
+--------
+record Cage: xs: u32[+], n: u32                                             // what a block still has to undo stays until it is
+record Around: c: Cage
+record Other: n: u32
+sum Bad: Bad
+fn enter(edit m: Cage):
+	undone by leave
+	m.xs.add(1)
+fn leave(edit m: Cage): m.xs = []
+fn f(early: bool) -> Cage:
+	var m: Cage
+	with m.enter():
+		if early: return m                                                  //! m can't be given away in here, as the block of line 11 still has to undo something in it. Leave that block first
+	return m
+fn g() -> Around:
+	var a: Around
+	edit m = a.c
+	with m.enter(): return a                                                //! a can't be given away in here, as the block of line 17 still has to undo something in it. Leave that block first
+fn h() -> Cage:
+	var m, n: Cage
+	with m.enter(): return n
+fn fails(edit m: Cage) -> u32 or Bad: return Bad.Bad
+fn enter2(edit m: Cage):
+	undone by fails                                                         //! fails undoes this and can fail, and nobody could look at that where the block ends
+	m.n = 1
+fn seen(o: Other) -> u32: return o.n
+fn back(edit m: Cage, was: u32): m.n = was
+fn enter3(edit m: Cage):
+	undone by back(seen)                                                    //! seen looks at Other, and back changes Cage
+	m.n = 1
+fn enter4(edit m: Cage):
+	undone by Other                                                         //! Other is no function, and only a function can undo something
+	m.n = 1
+law none(): assert true
+--------
+record Cage: xs: u32[+], n: u32                                             // what undoes something may end a list, and after `break` that has been done
+fn enter(edit m: Cage):
+	undone by leave
+	m.n +%= 1
+fn leave(edit m: Cage):
+	m.n -%= 1
+	m.xs = []
+fn f(edit m: Cage) -> u32:
+	read p = m.xs[0]
+	while true:
+		with m.enter(): break
+	return p                                                            //! p is over: what it leads to may have moved or ended at line 11, because of wrong.lsrr:7. Name the place again
+fn g(edit m: Cage) -> u32:
+	read p = m.xs[0]
+	var s: u32 = 0
+	for i in 0..<2:
+		s +%= p                                                         //! p is over in the next turn: what it leads to may have moved or ended at line 18, because of wrong.lsrr:7. Name the place again
+		with m.enter(): continue
+	return s
+law none(): assert true
+--------
+fn both(b, edit a: u32[]):
+	a[0] = 1
+	b[0] = 2 //! b may not change, because b is only there to be read. `edit` belongs in front of a name that is lent for a change
+fn word(n: u32):
+	n = 2 //! n may not change, because n is only there to be read. A `var` that begins with it can
+fn swap(edit a, b: u32):
+	let t = a
+	a = b
+	b = t
+pub fn turn(edit x, y: u32): swap(edit x, y) //! b may change, so write `edit`
+pub fn go(edit m: u32[], edit k: u32[]):
+	both(edit m, edit k) //! b may not change, so leave out `edit`, or write `edit b` where b is declared
+--------
+pub fn go(a: u32, b: u32) -> bool:
+	return a > 1
+		and b > 1 //! a line goes on only behind an operator, a comma or an open bracket, so put this `and` at the end of the line above
+--------
+fn has(x: u8[]) -> bool: return x.len > 3
+pub fn go(x: u8[], a: u32, n: u32) -> bool:
+	if not has(x[a..+n]) else: return false //! expected :, found 'else'. An `else:` stands behind a whole line that begins with `let` or a place, so work it out before: `let ok = … else: …`
+	return true
+--------
+pub fn go(x: u8[], i: u32) -> bool:
+	return (x[i] else 0) == 3 //! expected ), found 'else'. Inside of a line it is `a if … else b`, and `let x = … else: 0` is a line of its own
+--------
+pub fn go(xs: f64[4], ys: u32[4], zs: f32[4]) -> f32:
+	let d = f64x4(xs)
+	let u = u32x4(ys)
+	let a = f32x4(d) //! f64x4 has no smaller lanes like those of f32x4. `x.narrow()` gives the nearest smaller float in each
+	let b = u16x4(u) //! u32x4 has no smaller lanes like those of u16x4. `x.narrow()` gives the lower half of each
+	let c = f32x4(u) //! u32x4 has no larger lanes like those of f32x4. The same numbers are `x.rounded()`, and the same bits `x as f32x4`
+	let e = u32x4(f32x4(zs)) //! f32x4 has no larger lanes like those of u32x4. The same numbers are `x.whole()`, as i32, and the same bits `x as u32x4`
+	return zs[0]
+--------
+record G:
+	base: f32[4]
+pub fn go(edit g: G, xs: f32[4]):
+	g.base = f32x4(xs) //! wanted f32[4], found f32x4. A vector goes into a piece of it: `…[0..+4] = …`
+--------
+sum Fault: Missing = 1, Full
+fn get(xs: u32[], i: u32) -> u32 or Fault:
+	if i >= xs.len: return Fault.Missing
+	return xs[i]
+fn a(xs: u32[], i: u32) -> u32 or Fault:
+	let y = try get(xs, i) else: return 5       //! `try` leaves with what fails, so this `else` would never happen. Without the `try`, the `else` gets it
+	return y
+fn b(xs: u32[], i: u32) -> u32 or Fault:
+	try get(xs, i) else: return 5               //! `try` leaves with what fails, so this `else` would never happen. Without the `try`, the `else` gets it
+	return 1
+fn c(xs: u32[], i: u32) -> u32 or Fault:
+	let y = (try get(xs, i)) + 1 else: return 5
+	return y
+fn d(x: u32) -> u32:
+	let y = x ^ 1 else: return 5                //! nothing in this line can fail, so its `else` would never happen
+	return y
+fn e(xs: u32[]) -> u32: return gets(xs, 1)      //! there is no function gets. There is get
+--------
+sum E: Missing
+fn get8(n: u32) -> u8 or E: return E.Missing if n == 0 else u8(n & 255)
+fn get64(n: u32) -> u64 or E: return E.Missing if n == 0 else u64(n)
+fn a(n: u32) -> bool: return 300 == get8(n)             //! one side is a u8 and never more than 255, so this is always false
+fn b(n: u32) -> bool: return get8(n) != 300             //! one side is a u8 and never more than 255, so this is always true
+fn c(n, x, y: u32) -> bool: return x *% y == get64(n)   //! `*%` works with the 32 bits of a u32 here, and what it gives becomes a u64 only then. For all 64 bits write `u64(x) *% y`, and `u64(x *% y)` if 32 are enough
+fn d(n, m: u32) -> bool: return get64(n) == ~m          //! `~` works with the 32 bits of a u32 here, and what it gives becomes a u64 only then. For all 64 bits write `~u64(m)`, and `u64(~m)` if 32 are enough
+fn e(x: u64, a, b: u32):
+	assert x == a *% b      //! `*%` works with the 32 bits of a u32 here, and what it gives becomes a u64 only then. For all 64 bits write `u64(a) *% b`, and `u64(a *% b)` if 32 are enough
+fn f(x: u8, n: u32):
+	assert x == 300         //! `x` is a u8 and never more than 255, so this is always false
+	assert n == n           //! both sides are the same, so this is always true
+fn g(a, b: u32, big: u64) -> u64: return min(big, a *% b) + max(a *% b, big)       //! `*%` works with the 32 bits of a u32 here, and what it gives becomes a u64 only then. For all 64 bits write `u64(a) *% b`, and `u64(a *% b)` if 32 are enough
+law fits(x: u8, b: u16): assert b & 0xff == 300 and x == x
+law same(x: u32): assert x == x
+--------
+fn three() -> u32: return 3
+const GIVEN: u32 = three() + 1                  //! what a function gives is not known now. Only numbers and other constants are
+const LARGE: u32 = 4000000000 + 4000000000      //! 8000000000 does not fit u32
+const LARGER: u32 = 1 + 4000000000 * GOES * 2   //! the result of this `*` does not fit u32. `+%`, `-%` and `*%` go round
+const GOES: u32 = 4000000000 +% 4000000000
+const WHOSE: u32 = 7 + whose                    //! there is no whose here
+const ONE: u8 = 1
+const TURNED: u32 = ~ONE                        //! `~` works with all bits of a word, and that is a u8 here, not a u32
+const ALL_BITS: u32 = ~0
+const FAR: u32 = LARGER <<% 32                  //! LARGER is not known now. Only numbers and other constants are
+const OVER: u8 = ONE <<% 8                      //! a u8 has 8 bits, so <<% 8 always gives 0
+const STOPS: u8 = ONE << 9                      //! a u8 has 8 bits, so << 9 always stops the program
+const BELOW: i64 = -(3 *% 5)
+const BETWEEN: u8 = (200 *% 2) + 150 - 100      //! the result of this `+` does not fit u8. `+%`, `-%` and `*%` go round
+const SHIFTED: u64 = 1 << (3 *% 11)
+sum Bad: Bad
+sum Two: Both(a, b: u32), Name(n: u32)
+fn bad(x: u32) or Bad:
+	if x > 3: return Bad.Bad
+law cases():
+	match bad(3):
+		Fine(_): pass                               //! Fine has no parts, so it is `Fine:`
+		Bad: pass
+	match Two.Both(1, 2):
+		Both(a): pass                               //! Both has 2 parts, a and b, and this names 1
+		Name: pass
+	match Two.Both(1, 2):
+		Both: pass
+		Name(a, b): pass                            //! Name has 1 part, n, and this names 2
+--------
+fn takes(x: u32 y) -> u32: return x             //! expected `,` or `)`, found 'y'
+--------
+record Sack: n: u32
+inline fn twice(edit s: Sack, f: fn(edit s: Sack, u32)): f(edit s, 1)      //! the type of a function has only the types of what it takes, `fn(T, u32) -> u32`, or `fn(edit T, u32)` if it changes the first one
+--------
+record Sack: n: u32
+fn twice(edit s: Sack, f: fn(edit Sack, u32)): f(edit s, 1)      //! only an `inline fn` can be given a function that changes something, as f does
+--------
+record Sack: n: u32
+sum Bad: Bad
+inline fn twice(edit s: Sack, k: u32, f: fn(edit Sack, u32) -> u32 or Bad) -> u32 or Bad: return f(edit s, k)
+fn right(edit s: Sack, x: u32) -> u32 or Bad:
+	s.n = x
+	return x
+fn reads(s: Sack, x: u32) -> u32 or Bad: return s.n +% x
+fn more(edit s: Sack, edit x: u32) -> u32 or Bad:
+	x = s.n
+	return x
+fn never_fails(edit s: Sack, x: u32) -> u32: return s.n +% x
+fn one(edit s: Sack) -> u32 or Bad: return twice(edit s, 1, right)
+fn two(edit s: Sack) -> u32 or Bad: return twice(edit s, 1, reads)
+fn three(edit s: Sack) -> u32 or Bad: return twice(edit s, 1, more)     //! f is fn(edit Sack, u32) -> u32 or Bad, and more takes `edit x`
+fn four(edit s: Sack) -> u32 or Bad: return twice(edit s, 1, never_fails)     //! f is fn(edit Sack, u32) -> u32 or Bad, and never_fails gives u32
+--------
+sum Thrown: Thrown
+sum Odd: Low, High
+record Doors: said: u32
+fn fail(edit d: Doors, n: u32) -> Thrown:
+	d.said = n
+	return Thrown.Thrown
+fn odd(edit d: Doors) -> Odd: return Odd.Low if d.said > 0 else Odd.High
+fn half(edit d: Doors, n: u32) -> u32 or Thrown:
+	if n > 100: let _ = fail(edit d, 1)         //! fail gives Thrown, so something went wrong, and here nobody looks at that and all goes on. `return fail(…)` hands it on. If somebody asks for it in another way, give it a name: `let wrong = fail(…)`
+	if n & 1 != 0: return fail(edit d, 2)
+	if n == 50:
+		let _ = fail(edit d, 3)
+		return Thrown.Thrown
+	return n / 2
+fn door(edit d: Doors, n: u32) -> u64:
+	let _ = odd(edit d)
+	if n > 100: let _ = fail(edit d, 1)         //! fail gives Thrown, so something went wrong, and here nobody looks at that and all goes on. The next line has to leave, or this one, if the function gives a `… or Thrown`: `return fail(…)`. If somebody asks for it in another way, give it a name: `let wrong = fail(…)`
+	if n == 50:
+		let _ = fail(edit d, 3)
+		return 0
+	for i in 0..<n:
+		if i == 7:
+			let _ = fail(edit d, 4)     //! fail gives Thrown, so something went wrong, and here nobody looks at that and all goes on. The next line has to leave, or this one, if the function gives a `… or Thrown`: `return fail(…)`. If somebody asks for it in another way, give it a name: `let wrong = fail(…)`
+			break
+	let wrong = fail(edit d, 5)
+	return n
+fn last(edit d: Doors): let _ = fail(edit d, 7)
+fn checks(edit d: Doors, n: u32):
+	if n > 100: fail(edit d, 1)                 //! fail gives Thrown, so something went wrong, and whoever calls checks can't see that. `return fail(…)` hands it on, if checks says `or Thrown` behind what it is given. If somebody asks for it in another way, give it a name: `let wrong = fail(…)`
+fn total(edit d: Doors, n: u32) -> u64:
+	var sum: u64 = 0
+	for i in 0..<n:
+		if i == 7:
+			let _ = fail(edit d, 4)     //! fail gives Thrown, so something went wrong, and here nobody looks at that and all goes on. The next line has to leave, or this one, if the function gives a `… or Thrown`: `return fail(…)`. If somebody asks for it in another way, give it a name: `let wrong = fail(…)`
+			break
+		sum +%= u64(i)
+	return sum
+fn outside(edit d: Doors, n: u32) -> u32:
+	if n > 100:
+		let _ = fail(edit d, 1)                 //! fail gives Thrown, so something went wrong, and here nobody looks at that and all goes on. The next line has to leave, or this one, if the function gives a `… or Thrown`: `return fail(…)`. If somebody asks for it in another way, give it a name: `let wrong = fail(…)`
+	return n
+fn inside(edit d: Doors, n: u32) -> u32:
+	if n > 100:
+		let _ = fail(edit d, 1)
+		return n
+	if n > 50: fail(edit d, 2)
+	return 0
+fn behind(edit d: Doors, xs: u32[]) -> u32:
+	let _ = fail(edit d, xs[0]) else: return 1  //! fail gives Thrown, so something went wrong, and here nobody looks at that and all goes on. The next line has to leave, or this one, if the function gives a `… or Thrown`: `return fail(…)`. If somebody asks for it in another way, give it a name: `let wrong = fail(…)`
+	var _ = fail(edit d, 2)                     //! fail gives Thrown, so something went wrong, and here nobody looks at that and all goes on. The next line has to leave, or this one, if the function gives a `… or Thrown`: `return fail(…)`. If somebody asks for it in another way, give it a name: `let wrong = fail(…)`
+	d.said += 1
+	return d.said
+fn hides(edit d: Doors, n: u32):
+	if n > 100:
+		fail(edit d, 1)                         //! fail gives Thrown, so something went wrong, and whoever calls hides can't see that. `return fail(…)` hands it on, if hides says `or Thrown` behind what it is given. If somebody asks for it in another way, give it a name: `let wrong = fail(…)`
+		return
+	d.said = n
+sum Found: Nothing, One(n: u32)
+fn a_case(edit d: Doors, n: u32) -> Found:
+	if n > 100: fail(edit d, 1)
+	return Found.Nothing
+fn its_case(edit d: Doors, n: u32) -> Found:
+	if n > 100: fail(edit d, 1)                 //! fail gives Thrown, so something went wrong, and here nobody looks at that and all goes on. The next line has to leave, or this one, if the function gives a `… or Thrown`: `return fail(…)`. If somebody asks for it in another way, give it a name: `let wrong = fail(…)`
+	return Found.One(n)
+fn no_number(edit d: Doors, n: u32) -> f64:
+	if n > 100: fail(edit d, 1)
+	return nan
+fn as_word(edit d: Doors, n: u32) -> u64:
+	if n > 100: fail(edit d, 1)
+	return u64(LOW_) | 1
+const LOW_: u32 = 4
+fn only_fails(edit d: Doors, n: u32) -> Thrown:
+	if n > 100: fail(edit d, 1)
+	else: fail(edit d, 2)
+	return Thrown.Thrown
+sum Done: Low, High
+fn cleaned(edit d: Doors, n: u32) -> u64:
+	if n > 100:
+		let _ = fail(edit d, 1)
+		d.said = 0
+		return 0
+	return n
+fn cleans(edit d: Doors, n: u32):
+	while d.said > n:
+		if d.said == 7:
+			let _ = fail(edit d, 4)
+			break
+		d.said -= 1
+	d.said = 0
+fn halves(edit d: Doors, n: u32) -> u32 or Thrown:
+	let _ = half(edit d, n)                     //! half can fail with Thrown, and here nobody looks at that and all goes on. `let _ = try …` hands it on. If nobody has to know, give it a name: `let wrong = half(…)`
+	let _ = try half(edit d, n + 1)
+	let _ = half(edit d, n + 2) else: return 0
+	return n
+fn other(edit d: Doors, n: u32) -> u32 or Odd:
+	if n == 5:
+		let _ = fail(edit d, 1)
+		return Odd.Low
+	if n > 100: let _ = fail(edit d, 1)         //! fail gives Thrown, so something went wrong, and here nobody looks at that and all goes on. The next line has to leave, or this one, if the function gives a `… or Thrown`: `return fail(…)`. If somebody asks for it in another way, give it a name: `let wrong = fail(…)`
+	return n
+fn picked(edit d: Doors, n: u32) -> u32 or Thrown:
+	if n > 100: let _ = fail(edit d, 1) if n > 200 else fail(edit d, 0)     //! this gives Thrown, so something went wrong, and here nobody looks at that and all goes on. `return …` hands it on. If somebody asks for it in another way, give it a name: `let wrong = …`
+	return n
+fn bare(edit d: Doors, n: u32) -> u32:
+	if d.said != 5: fail(edit d, 6)             //! fail gives Thrown, so something went wrong, and here nobody looks at that and all goes on. The next line has to leave, or this one, if the function gives a `… or Thrown`: `return fail(…)`. If somebody asks for it in another way, give it a name: `let wrong = fail(…)`
+	d.said +%= n
+	return n
+fn full(edit d: Doors, n: u32) -> u32 or Odd:
+	if n > 9: let _ = odd(edit d)               //! odd gives Odd, so something went wrong, and here nobody looks at that and all goes on. `return odd(…)` hands it on. If somebody asks for it in another way, give it a name: `let wrong = odd(…)`
+	return n
+pub fn given(edit d: Doors, self, key: u64) -> u64:     // a door for C has no other way to say it than what it was handed
+	if key == 0:
+		let _ = fail(edit d, 1)
+	else: d.said = 7
+	return self
+pub fn given_bare(edit d: Doors, self, key: u64) -> u64:
+	if key == 0: fail(edit d, 1)                //! fail gives Thrown, so something went wrong, and here nobody looks at that and all goes on. The next line has to leave, or this one, if the function gives a `… or Thrown`: `return fail(…)`. If somebody asks for it in another way, give it a name: `let wrong = fail(…)`
+	return self
+pub fn given_on(edit d: Doors, self, key: u64) -> u64:
+	if key == 0:
+		let _ = fail(edit d, 1)                 //! fail gives Thrown, so something went wrong, and here nobody looks at that and all goes on. The next line has to leave, or this one, if the function gives a `… or Thrown`: `return fail(…)`. If somebody asks for it in another way, give it a name: `let wrong = fail(…)`
+	d.said = 7
+	return self
+pub fn given_more(edit d: Doors, self, key: u64) -> u64:
+	if key == 0:
+		let _ = fail(edit d, 1)                 //! fail gives Thrown, so something went wrong, and here nobody looks at that and all goes on. The next line has to leave, or this one, if the function gives a `… or Thrown`: `return fail(…)`. If somebody asks for it in another way, give it a name: `let wrong = fail(…)`
+	return self +% key
+fn given_inner(edit d: Doors, self, key: u64) -> u64:
+	if key == 0:
+		let _ = fail(edit d, 1)                 //! fail gives Thrown, so something went wrong, and here nobody looks at that and all goes on. The next line has to leave, or this one, if the function gives a `… or Thrown`: `return fail(…)`. If somebody asks for it in another way, give it a name: `let wrong = fail(…)`
+	return self
+pub fn giving(edit d: Doors, x: u64) -> u64: return given_inner(edit d, x, x)
+--------
+sum Gone: Gone
+const PAGES: u32 = 7
+fn one(edit x: u32): x = 1
+fn two(edit x: u32): x = 2
+fn f1(edit x: u32, c: bool): return one(edit x) if c else two(edit x)            //! `… if … else …` chooses between two values. To do one of two things, write `if …:` and `else:`
+fn f2(edit x: u32, c: bool) or Gone: return one(edit x) if c else two(edit x)    //! `… if … else …` chooses between two values. To do one of two things, write `if …:` and `else:`
+fn f3(edit x: u32, c: bool): one(edit x) if c else two(edit x)                   //! `… if … else …` chooses between two values. To do one of two things, write `if …:` and `else:`
+fn f4() -> u32: return PAGE                                                      //! there is no PAGE here. There is PAGES
+const MORE: u32 = PAGE + 1                                                       //! there is no PAGE here. There is PAGES
+pub fn f5(x: u32) -> f64:
+	needs x > 7 and x < PAGES * 3    // as everybody knows                          //! nobody makes sure of what C or a law brings along. So say what happens if it isn't there: `if not (x > 7 and x < PAGES * 3): return …`
+	return 1
+--------
+const E = "caf\u00e9" //! `\u{00e9}` is this character in UTF-8, and `\xe9` one byte
+pub fn go() -> u32: return E.len
+--------
+const E = "a\d" //! there is no `\d` in a text. A backslash itself is `\\`, one byte is `\x1b` and a character `\u{20ac}`
+pub fn go() -> u32: return E.len
+--------
+const E = "\u20" //! a character is `\u{20ac}`, with its number in braces
+pub fn go() -> u32: return E.len
+--------
+const E = "\u{d83d}" //! there is no character d83d. Half of a pair is no character, and each `\x` is one byte, whichever that is
+pub fn go() -> u32: return E.len
+--------
+pub fn go(x: u32) -> bool: return x == '\u{e9}' //! `'…'` is made of single bytes, and a character like this one can have several in UTF-8. Its number is 0xe9
+--------
+const E = [1, 2] //! E is no number, so say what type it has. `const E: u32[] = …` counts the elements by itself
+pub fn go() -> u32: return E.len
+--------
+const E: u8[] = [1, 256] //! 256 does not fit u8
+pub fn go() -> u32: return E.len
+--------
+const E: u8[F.len] = [1, 2] //! E needs E first
+const F: u8[E.len] = [1, 2] //! F needs F first
+pub fn go() -> u32: return E[0]
+--------
+fn last(x: u8x16) -> u32: return 99
+pub fn go(a: u8) -> u32: return u8x16(a).last() //! each u8x16 has last, and there is a function of that name at wrong.lsrr:1. `last(…)` without the dot is the function

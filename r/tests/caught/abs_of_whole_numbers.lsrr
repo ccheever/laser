@@ -1,0 +1,11 @@
+pub fn far(xs: i32[]) -> u32:
+	var n: u32 = 0
+	for i in 0..<xs.len:
+		let a = abs(xs[i]) else: continue
+		if a > 5: n += 1
+	return n
+pub fn no_abs(xs: i32[], edit out: u32[]) -> u32:      // the first element that has no abs
+	for i in 0..<xs.len:
+		let _ = abs(xs[i]) else: return i
+		out[i] = i
+	return xs.len

@@ -1,0 +1,93 @@
+// A sort, a sum and a blur, on as many cores as there are. The Rust beside it does the same with Rayon.
+fn small(edit xs: u32[]):
+	for i in 1..<xs.len:
+		let x = xs[i]
+		var k = i
+		while k > 0 and xs[k - 1] > x:
+			xs[k] = xs[k - 1]
+			k -= 1
+		xs[k] = x
+fn swap(edit xs: u32[], i, j: u32):
+	needs i < xs.len and j < xs.len
+	let was = xs[i]
+	xs[i] = xs[j]
+	xs[j] = was
+// What is below the middle one of three comes before it, and what is above it after it.
+fn split(edit xs: u32[]) -> u32:
+	needs xs.len > 2
+	gives result < xs.len
+	let last = xs.len - 1
+	let half = xs.len / 2
+	if xs[half] < xs[0]: swap(edit xs, 0, half)
+	if xs[last] < xs[0]: swap(edit xs, 0, last)
+	if xs[last] < xs[half]: swap(edit xs, half, last)
+	swap(edit xs, half, last)
+	let mid = xs[last]
+	var n: u32 = 0
+	for edit here in xs[0..<last]:                               // and not `xs[i]`, whose check stays
+		let x = here
+		here = xs[n]
+		xs[n] = x
+		n +%= 1 if x < mid else 0                                // as Rust adds in a release build: without a check
+	swap(edit xs, n, last)
+	return n
+fn one_core(edit xs: u32[]):
+	if xs.len <= 24:
+		small(edit xs)
+		return
+	let p = split(edit xs)
+	one_core(edit xs[0..<p])
+	one_core(edit xs[p + 1..<xs.len])
+pub fn sort(edit xs: u32[]):
+	if xs.len < 5000:
+		one_core(edit xs)
+		return
+	let p = split(edit xs)
+	at once:
+		sort(edit xs[0..<p])
+		sort(edit xs[p + 1..<xs.len])
+pub fn sum(xs: u32[]) -> u64:
+	if xs.len < 65536:
+		var n: u64 = 0
+		for x in xs: n +%= u64(x)
+		return n
+	let half = xs.len / 2
+	at once:
+		let a = sum(xs[0..<half])
+		let b = sum(xs[half..<xs.len])
+	return a +% b
+fn blur_row(edit row: u8[], from: u8[], at, wide: u32):       // the row that begins at `at`
+	needs row.len <= wide and at <= from.len and row.len <= from.len - at
+	read mid = from[at..+row.len]
+	if at < wide or from.len - at < 2 * wide or row.len < 3:
+		row[0..<row.len] = mid
+		return
+	read up = from[at - wide..+row.len]
+	read down = from[at + wide..+row.len]
+	let last = row.len - 1
+	row[0] = mid[0]
+	row[last] = mid[last]
+	for x in 1..<last:
+		row[x] = u8((u32(up[x]) + u32(down[x]) + u32(mid[x - 1]) + u32(mid[x + 1]) + 4 * u32(mid[x])) >> 3)
+pub fn blur(edit to: u8[], from: u8[], wide: u32):
+	assert to.len == from.len
+	for edit row, at in to by wide at once:
+		blur_row(edit row, from, at, wide)
+// 1,000 words, where a second core isn't worth it, and the same without the two words.
+pub fn few(edit to: u32[], by_: u32):
+	for edit x in to at once: x = (x >> 3) ^ by_
+pub fn few_plain(edit to: u32[], by_: u32):
+	for edit x in to: x = (x >> 3) ^ by_
+fn mixed(x: u32) -> u32:
+	var h = x
+	for i in 0..<4: h = (h ^ h >> 15) *% 0x2c1b3c6d
+	return h
+pub fn few_calls(edit to: u32[]):
+	for edit x in to at once: x = mixed(x)
+pub fn few_calls_plain(edit to: u32[]):
+	for edit x in to: x = mixed(x)
+law sorts(edit xs: u32[]):
+	let had = copy(xs)
+	sort(edit xs)
+	assert each a before b in xs: a <= b
+	assert same_items(xs, had)

@@ -1,0 +1,21 @@
+record Range:
+	from, to: u32
+
+fn split_fields(text: u8[]) -> Range[+]:
+	var fields: Range[+] = []
+	var from: u32 = 0
+	for i in 0..<text.len:
+		if text[i] == ',' or text[i] == '\n':
+			fields.add(Range(from:, to: i))
+			from = i + 1
+	if from < text.len: fields.add(Range(from:, to: text.len))
+	return fields
+
+pub fn split(text: u8[], edit fields: Range[+]):
+	fields = split_fields(text)
+
+pub fn split_count(fields: Range[+]) -> u32:
+	return fields.len
+
+pub fn split_copy(fields: Range[+], edit to: Range[]):
+	to[0..<fields.len] = fields

@@ -1,0 +1,26 @@
+fn first(xs: u32[]) -> u32:
+	needs xs.len > 0
+	return xs[0]
+fn at(xs: u32[], i: u32) -> u32:
+	needs i < xs.len
+	return xs[i]
+fn a(xs: u32[]) -> u32:
+	assert first(xs) == first(xs)
+	return xs[0]
+fn b(xs: u32[]) -> u32:
+	assert each x in xs: first(xs) == first(xs)
+	return xs[0]
+fn c(xs: u32[], ys: u32[]) -> u32:
+	assert each y, i in ys: at(xs, i) == at(xs, i)
+	return xs[0]
+fn d(xs: u32[]) -> u32:
+	needs first(xs) == first(xs)
+	return xs[0]
+fn e(xs: u32[]) -> u32:
+	return d(xs)
+fn g(xs: u32[]) -> u32:
+	gives result == first(xs)
+	return 0 if xs.len == 0 else xs[0]
+fn h(xs: u32[]) -> u32:
+	let r = g(xs)
+	return xs[0] +% r

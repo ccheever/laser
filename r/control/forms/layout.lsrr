@@ -1,0 +1,64 @@
+// What a layout is worth, in the R of today: a cell as a record of small words, as one word with shifts, and as columns.
+// `start` needs 40 bits, so the record has 12 bytes and the word 8.
+record Cell:
+	kind, line: u8
+	width: u16
+	start: u64
+
+// The widths of all cells of one kind, in order. Blocks, as in `checked.lsrr`, so that C can use vectors.
+pub fn record_all(all: Cell[], kind: u8) -> u64:
+	read words = all as u32[]
+	var sum: u64 = 0
+	var at: u32 = 0
+	while words.len - at >= 48:
+		read block = words[at..+48] as u32[48]
+		var some: u32 = 0
+		for k in 0..<16: some +%= block[3 * k] >> 16 if block[3 * k] & 255 == kind else 0
+		sum +%= some
+		at += 48
+	for i in at / 3..<all.len: sum +%= u64(all[i].width) if all[i].kind == kind else 0
+	return sum
+pub fn word_all(all: u64[], kind: u8) -> u64:
+	var sum: u64 = 0
+	for i in 0..<all.len: sum +%= all[i] >> 8 & 0xffff if all[i] & 7 == kind else 0
+	return sum
+pub fn columns_all(kinds, lines: u8[], widths: u16[], starts: u64[], kind: u8) -> u64:
+	var sum: u64 = 0
+	var at: u32 = 0
+	while kinds.len - at >= 64:
+		read k = kinds[at..+64] as u8[64]
+		read w = widths[at..+64] as u16[64]
+		var some: u32 = 0
+		for j in 0..<64: some +%= u32(w[j]) if k[j] == kind else 0
+		sum +%= some
+		at += 64
+	for i in at..<kinds.len: sum +%= u64(widths[i]) if kinds[i] == kind else 0
+	return sum
+
+// All that is known of some cells, anywhere.
+pub fn record_some(all: Cell[], which: u32[]) -> u64:
+	var sum: u64 = 0
+	for i in 0..<which.len:
+		read c = all[which[i]]
+		sum +%= (c.start +% c.width) *% (u64(c.kind) +% c.line)
+	return sum
+pub fn word_some(all: u64[], which: u32[]) -> u64:
+	var sum: u64 = 0
+	for i in 0..<which.len:
+		let c = all[which[i]]
+		sum +%= ((c >> 24) +% (c >> 8 & 0xffff)) *% ((c & 7) +% (c >> 3 & 31))
+	return sum
+pub fn columns_some(kinds, lines: u8[], widths: u16[], starts: u64[], which: u32[]) -> u64:
+	var sum: u64 = 0
+	for i in 0..<which.len:
+		let k = which[i]
+		sum +%= (starts[k] +% widths[k]) *% (u64(kinds[k]) +% lines[k])
+	return sum
+
+// Another width for some cells, anywhere.
+pub fn record_set(edit all: Cell[], which: u32[]):
+	for i in 0..<which.len: all[which[i]].width = u16(i & 0xffff)
+pub fn word_set(edit all: u64[], which: u32[]):
+	for i in 0..<which.len: all[which[i]] = all[which[i]] & ~0xffff00 | u64(i & 0xffff) << 8
+pub fn columns_set(edit widths: u16[], which: u32[]):
+	for i in 0..<which.len: widths[which[i]] = u16(i & 0xffff)

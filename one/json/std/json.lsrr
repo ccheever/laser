@@ -1,0 +1,61 @@
+// A JSON reader for C. SPEC.md says what each function does.
+use text
+use doc
+use read
+use write
+
+record Out:
+	text: u8[+]
+
+pub fn json_parse(edit d: Doc, text: u8[]) -> u32:
+	d = Doc()
+	match read_doc(text):
+		Failed(why): return u32(why)
+		Fine(new): d = take(edit new)
+	return 0
+
+pub fn json_root(d: Doc) -> u32:
+	return d.root if d.nodes.len > 0 else NONE
+
+pub fn json_kind(d: Doc, v: u32) -> u32:
+	return min(u32(d.nodes[v].kind), 6) if v < d.nodes.len else NONE
+
+pub fn json_len(d: Doc, v: u32) -> u32:
+	return how_many(d, v) if v < d.nodes.len else 0
+
+pub fn json_item(d: Doc, v: u32, i: u32) -> u32:
+	return item(d, v, i) if v < d.nodes.len else NONE
+
+pub fn json_find(d: Doc, v: u32, name: u8[]) -> u32:
+	return find_member(d, v, name) if v < d.nodes.len else NONE
+
+pub fn json_set(edit d: Doc, v: u32, name: u8[], text: u8[]) -> u32:
+	if not is_object(d, v): return u32(Fault.NotAnObject)
+	if not is_utf8(name): return u32(Fault.NotUtf8)
+	match read_doc(text):
+		Failed(why): return u32(why)
+		Fine(new):
+			let o = d.to_change(v)
+			let value = graft(edit d, edit new)
+			d.large[o].set(name, value)
+	return 0
+
+pub fn json_remove(edit d: Doc, v: u32, name: u8[]) -> u32:
+	if not is_object(d, v): return u32(Fault.NotAnObject)
+	return 0 if d.large[d.to_change(v)].remove(name) else u32(Fault.NotThere)
+
+pub fn json_write(d: Doc, v: u32, edit out: Out) -> u32:
+	out.text.cut(0)
+	if v < d.nodes.len: write_value(edit out.text, d, v)
+	return out.text.len
+
+pub fn json_copy(out: Out, edit to: u8[]) -> u32:
+	let n = min(out.text.len, to.len)
+	to[0..<n] = out.text[0..<n]
+	return n
+
+pub fn json_end(edit d: Doc):
+	d = Doc()
+
+pub fn json_end_out(edit out: Out):
+	out = Out()

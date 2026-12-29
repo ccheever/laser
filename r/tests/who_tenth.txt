@@ -1,0 +1,584 @@
+What a tenth hunt got past the check (2026-12-28), by two hunters who didn't see each other, with the cage of who_seventh.txt. Nearly all of it is about functions that are handed over: one that is called like something else in there, one that is called with a dot, one that gives a place of the stack, or gives back the one that it was given, or reads something out of what it is given, one that can fail and is called with `try`, and one that is called like the function that lets go at the end of a `with`. Then places that somebody counts from the very end, before anything is held there. See guide/holding.md.
+
+=== refused: base
+inline fn app(edit m: Cage, x: u32, f: fn(edit Cage, u32) -> u32) -> u32: return f(edit m, x)
+fn coll(edit m: Cage, x: u32) -> u32:
+	let _ = m.run(0)
+	return 0
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let x = m.made()
+	let _ = app(edit m, 0, coll)
+	return m.part(x, 0)
+=== refused: local_like_fn
+inline fn app(edit m: Cage, x: u32, f: fn(edit Cage, u32) -> u32) -> u32: return f(edit m, x)
+fn coll(edit m: Cage, x: u32) -> u32:
+	let _ = m.run(0)
+	return 0
+inline fn over(edit m: Cage, x: u32, f: fn(edit Cage, u32) -> u32) -> u32:
+	let coll = m.chance() & 3
+	return app(edit m, coll, f)
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let x = m.made()
+	let _ = over(edit m, 0, coll)
+	return m.part(x, 0)
+=== refused: param_like_fn
+inline fn app(edit m: Cage, x: u32, f: fn(edit Cage, u32) -> u32) -> u32: return f(edit m, x)
+fn coll(edit m: Cage, x: u32) -> u32:
+	let _ = m.run(0)
+	return 0
+inline fn over(edit m: Cage, plain coll: u32, f: fn(edit Cage, u32) -> u32) -> u32:
+	return app(edit m, coll, f)
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let x = m.made()
+	let _ = over(edit m, 0, coll)
+	return m.part(x, 0)
+=== refused: fnparam_like_fn
+inline fn app(edit m: Cage, x: u32, f: fn(edit Cage, u32) -> u32) -> u32: return f(edit m, x)
+fn coll(edit m: Cage, x: u32) -> u32:
+	let _ = m.run(0)
+	return 0
+fn q(edit m: Cage, x: u32) -> u32: return 0
+inline fn over(edit m: Cage, coll, f: fn(edit Cage, u32) -> u32) -> u32:
+	return app(edit m, 0, f)
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let x = m.made()
+	let _ = over(edit m, q, coll)
+	return m.part(x, 0)
+=== refused: fnparam_swapped
+inline fn app(edit m: Cage, x: u32, f: fn(edit Cage, u32) -> u32) -> u32: return f(edit m, x)
+fn coll(edit m: Cage, x: u32) -> u32:
+	let _ = m.run(0)
+	return 0
+fn q(edit m: Cage, x: u32) -> u32: return 0
+inline fn over(edit m: Cage, coll, q: fn(edit Cage, u32) -> u32) -> u32:
+	return app(edit m, 0, coll)
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let x = m.made()
+	let _ = over(edit m, coll, q)
+	return m.part(x, 0)
+=== refused: dot_param
+fn same(edit m: Cage, x: u32) -> u32: return 0
+fn coll(edit m: Cage, x: u32) -> u32:
+	let _ = m.run(0)
+	return 0
+inline fn app(edit m: Cage, x: u32, same: fn(edit Cage, u32) -> u32) -> u32: return m.same(x)
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let x = m.made()
+	let _ = app(edit m, 0, coll)
+	return m.part(x, 0)
+=== refused: held_put_fn
+fn app(edit m: Cage, x: u32, top: fn(Cage) -> u64) -> u32:
+	let at = top(m)
+	m.hold(mark(x))
+	m.put_at(at, 0)
+	let _ = m.run(0)
+	return m.part(x, 0)
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	return app(edit m, m.made(), held)
+=== refused: held_drop_inl
+inline fn app(edit m: Cage, x: u32, top: fn(Cage) -> u64) -> u32:
+	let at = top(m)
+	m.hold(mark(x))
+	m.drop(at)
+	let _ = m.run(0)
+	return m.part(x, 0)
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	return app(edit m, m.made(), held)
+=== refused: param_hold
+fn no(edit m: Cage, x: u64): pass
+inline fn app(edit m: Cage, x: u32, hold: fn(edit Cage, u64)):
+	m.hold(mark(x))
+	let _ = m.run(0)
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let x = m.made()
+	app(edit m, x, no)
+	return m.part(x, 0)
+=== refused: param_drop
+fn no(edit m: Cage, x: u64): pass
+inline fn app(edit m: Cage, at: u64, x: u32, drop: fn(edit Cage, u64)) -> u32:
+	m.hold(mark(x))
+	drop(edit m, at)
+	let _ = m.run(0)
+	return m.part(x, 0)
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let at = m.held()
+	return app(edit m, at, m.made(), end_at)
+=== refused: read_param_dot
+fn key(m: Cage) -> u64: return 0
+fn app(edit m: Cage, x: u32, key: fn(Cage) -> u64) -> u32:
+	let at = m.key()
+	m.hold(mark(x))
+	m.put_at(at, 0)
+	let _ = m.run(0)
+	return m.part(x, 0)
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	return app(edit m, m.made(), held)
+=== refused: read_param_id
+fn id(at: u64) -> u64: return at
+fn app(edit m: Cage, x: u32, f: fn(u64) -> u64) -> u32:
+	let at = m.held()
+	m.hold(mark(x))
+	m.put_at(f(at), 0)
+	let _ = m.run(0)
+	return m.part(x, 0)
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	return app(edit m, m.made(), id)
+=== refused: read_param_id_inl
+fn id(at: u64) -> u64: return at
+inline fn app(edit m: Cage, x: u32, f: fn(u64) -> u64) -> u32:
+	let at = m.held()
+	m.hold(mark(x))
+	m.put_at(f(at), 0)
+	let _ = m.run(0)
+	return m.part(x, 0)
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	return app(edit m, m.made(), id)
+=== refused: index_in_inline
+inline fn rd(edit m: Cage, base: u64, plain i: u32, f: fn(edit Cage, u64)) -> u32:
+	let p = base + u64(i) * 8
+	f(edit m, base)
+	let _ = m.run(0)
+	m.hold(0)
+	return of(m.place(p))
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	var r: u32 = 0
+	let x = m.made()
+	let base = m.held()
+	m.hold(0)
+	m.hold(mark(x))
+	let i = what & 1 | 1
+	return m.part(rd(edit m, base, i, drop), 0)
+=== refused: ix_drop
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let i = what & 1 | 1
+	let x = m.made()
+	let base = m.held()
+	let p = base + u64(i) * 8
+	m.hold(0)
+	m.hold(mark(x))
+	m.drop(base)
+	let _ = m.run(0)
+	m.hold(0)
+	return m.part(of(m.place(p)), 0)
+=== refused: ix_with
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let i = what & 1 | 1
+	let x = m.made()
+	let base = m.held()
+	let p = base + u64(i) * 8
+	with m.hold(0), m.hold(mark(x)):
+		let _ = m.run(0)
+	let _ = m.run(0)
+	m.hold(0)
+	return m.part(of(m.place(p)), 0)
+=== refused: ix_fn_lets_go
+fn both_ix(edit m: Cage, x: u32):
+	with m.hold(0), m.hold(mark(x)):
+		let _ = m.run(0)
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let i = what & 1 | 1
+	let p = m.held() + u64(i) * 8
+	m.both_ix(m.made())
+	let _ = m.run(0)
+	m.hold(0)
+	return m.part(of(m.place(p)), 0)
+=== refused: ro_dot
+fn key(m: Cage) -> u64: return 0
+fn app_ro(edit m: Cage, x: u32, key: fn(Cage) -> u64) -> u32:
+	let at = m.key()
+	m.hold(mark(x))
+	m.put_at(at, 0)
+	let _ = m.run(0)
+	return m.part(x, 0)
+pub fn go(edit m: Cage, plain what: u32) -> u32: return app_ro(edit m, m.made(), held)
+=== refused: try_else_new
+inline fn ap(edit m: Cage, x: u32, f: fn(edit Cage, u32) -> u32 or Bad) -> u32 or Bad: return try f(edit m, x)
+fn nw(edit m: Cage, x: u32) -> u32 or Bad:
+	if m.coin(): return Bad.Bad
+	return m.made()
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let y = ap(edit m, 0, nw) else: return 0
+	let _ = m.run(0)
+	return m.part(y, 0)
+=== refused: try_try_new
+inline fn ap(edit m: Cage, x: u32, f: fn(edit Cage, u32) -> u32 or Bad) -> u32 or Bad: return try f(edit m, x)
+fn nw(edit m: Cage, x: u32) -> u32 or Bad:
+	if m.coin(): return Bad.Bad
+	return m.made()
+fn in(edit m: Cage) -> u32 or Bad:
+	let y = try ap(edit m, 0, nw)
+	let _ = m.run(0)
+	return m.part(y, 0)
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let r = in(edit m) else: 0
+	return r
+=== refused: try_try_same
+inline fn ap(edit m: Cage, x: u32, f: fn(edit Cage, u32) -> u32 or Bad) -> u32 or Bad: return try f(edit m, x)
+fn nw(edit m: Cage, x: u32) -> u32 or Bad:
+	if m.coin(): return Bad.Bad
+	return x
+fn in(edit m: Cage, x: u32) -> u32 or Bad:
+	let y = try ap(edit m, x, nw)
+	let _ = m.run(0)
+	return m.part(y, 0)
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let r = in(edit m, m.made()) else: 0
+	return r
+=== refused: never_made
+inline fn ap(edit m: Cage, x: u32, f: fn(edit Cage, u32) -> u32 or Bad) -> u32 or Bad: return try f(edit m, x)
+fn nw(edit m: Cage, x: u32) -> u32 or Bad: return m.part(x, 1)
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let x = m.made()
+	let y = ap(edit m, x, nw) else: return 0
+	let _ = m.run(0)
+	return m.part(y, 0)
+=== refused: name_first
+inline fn ap(edit m: Cage, x: u32, f: fn(edit Cage, u32) -> u32 or Bad) -> u32 or Bad:
+	let a = try f(edit m, x)
+	return a
+fn nw(edit m: Cage, x: u32) -> u32 or Bad:
+	if m.coin(): return Bad.Bad
+	return m.made()
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let y = ap(edit m, 0, nw) else: return 0
+	let _ = m.run(0)
+	return m.part(y, 0)
+=== refused: child_calm
+fn sub(m: Cage, r: u32) -> u32: return m.b[r..+4] as u32
+fn ch(edit m: Cage, x: u32, f: fn(Cage, u32) -> u32) -> u32:
+	let c = f(m, x)
+	m.hold(mark(x))
+	m.put(x, 0, 0)
+	let _ = m.run(0)
+	return m.part(c, 0)
+pub fn go(edit m: Cage, plain what: u32) -> u32: return ch(edit m, m.made(), sub)
+=== refused: child_calm_inl
+fn sub2(m: Cage, r: u32) -> u32: return m.b[r..+4] as u32
+inline fn ch2(edit m: Cage, x: u32, f: fn(Cage, u32) -> u32) -> u32:
+	let c = f(m, x)
+	m.hold(mark(x))
+	m.put(x, 0, 0)
+	let _ = m.run(0)
+	return m.part(c, 0)
+pub fn go(edit m: Cage, plain what: u32) -> u32: return ch2(edit m, m.made(), sub2)
+=== refused: other_object
+fn nxt(m: Cage, r: u32) -> u32: return m.b[r..+4] as u32
+fn ch5(edit m: Cage, x: u32, f: fn(Cage, u32) -> u32) -> u32:
+	let c = f(m, f(m, x))
+	m.put(x, 0, 0)
+	let _ = m.run(mark(x))
+	return m.part(c, 0)
+pub fn go(edit m: Cage, plain what: u32) -> u32: return ch5(edit m, m.made(), nxt)
+=== refused: slot_calm
+fn sl(edit m: Cage, x: u32, f: fn(Cage, u64) -> u64) -> u32:
+	let at = m.held()
+	m.hold(mark(x))
+	let v = f(m, at)
+	m.drop(at)
+	let _ = m.run(0)
+	return m.part(of(v), 0)
+pub fn go(edit m: Cage, plain what: u32) -> u32: return sl(edit m, m.made(), place)
+=== refused: slot_calm_over
+fn sl2(edit m: Cage, x, y: u32, f: fn(Cage, u64) -> u64) -> u32:
+	let at = m.held()
+	m.hold(mark(x))
+	let v = f(m, at)
+	m.put_at(at, mark(y))
+	let _ = m.run(0)
+	return m.part(of(v), 0)
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let x = m.made()
+	return sl2(edit m, x, m.made(), place)
+=== refused: with_param_drop
+fn no1(edit m: Cage, x: u64): pass
+inline fn wd(edit m: Cage, x: u32, drop: fn(edit Cage, u64)) -> u32:
+	with m.hold(mark(x)):
+		drop(edit m, 0)
+	let _ = m.run(0)
+	return m.part(x, 0)
+pub fn go(edit m: Cage, plain what: u32) -> u32: return wd(edit m, m.made(), no1)
+=== refused: with_param_drop_ro
+fn no2(m: Cage, x: u64) -> u64: return x
+fn wd2(edit m: Cage, x: u32, drop: fn(Cage, u64) -> u64) -> u32:
+	with m.hold(mark(x)):
+		let _ = drop(m, 0)
+	let _ = m.run(0)
+	return m.part(x, 0)
+pub fn go(edit m: Cage, plain what: u32) -> u32: return wd2(edit m, m.made(), no2)
+=== refused: shadow_outer
+fn h01_gc(edit m: Cage, plain x: u32) -> u32:
+	let _ = m.run(0)
+	return x
+inline fn h01_inner(edit m: Cage, f: fn(edit Cage, u32) -> u32) -> u32:
+	let t = m.made()
+	let _ = f(edit m, 0)
+	return m.part(t, 0)
+inline fn h01_outer(edit m: Cage, f: fn(edit Cage, u32) -> u32) -> u32:
+	let h01_gc: u32 = 0
+	return h01_inner(edit m, f) +% h01_gc
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	return h01_outer(edit m, h01_gc)
+=== refused: same_name_direct
+fn h10_gc(edit m: Cage, plain x: u32) -> u32:
+	let _ = m.run(0)
+	return x
+inline fn h10_inner(edit m: Cage, f: fn(edit Cage, u32) -> u32) -> u32:
+	let t = m.made()
+	let _ = f(edit m, 0)
+	return m.part(t, 0)
+inline fn h10_outer(edit m: Cage, h10_gc: fn(edit Cage, u32) -> u32) -> u32:
+	return h10_inner(edit m, h10_gc)
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	return h10_outer(edit m, h10_gc)
+=== refused: dot_call
+fn h03_gc(edit m: Cage, plain x: u32) -> u32:
+	let _ = m.run(0)
+	return x
+inline fn h03_inl(edit m: Cage, f: fn(edit Cage, u32) -> u32) -> u32:
+	let t = m.made()
+	let _ = m.f(0)
+	return m.part(t, 0)
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	return h03_inl(edit m, h03_gc)
+=== refused: calm_fn_hides_place_read_high
+fn k03_id(x: u64) -> u64: return x
+fn k03_work(edit m: Cage, f: fn(u64) -> u64) -> u32:
+	let base = m.held()
+	m.hold(0)
+	let t = m.made()
+	m.hold(mark(t))
+	let top = m.held()
+	m.drop(base)
+	let _ = m.run(0)
+	let x = of(m.place(f(top - 8)))
+	return m.part(x, 0)
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	return k03_work(edit m, k03_id)
+=== refused: calm_fn_is_place
+fn k05_work(edit m: Cage, f: fn(Cage, u64) -> u64) -> u32:
+	let base = m.held()
+	m.hold(0)
+	let t = m.made()
+	m.hold(mark(t))
+	m.drop(base)
+	let _ = m.run(0)
+	let x = of(f(m, base + 8))
+	return m.part(x, 0)
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	return k05_work(edit m, place)
+=== refused: readonly_cb_dot_place
+fn k08_work(edit m: Cage, f: fn(Cage, u64) -> u64) -> u32:
+	let base = m.held()
+	m.hold(0)
+	let t = m.made()
+	m.hold(mark(t))
+	let top = m.held()
+	m.drop(base)
+	let _ = m.run(0)
+	let x = of(m.f(top - 8))
+	return m.part(x, 0)
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	return k08_work(edit m, place)
+=== refused: calm_fn_returns_held_obj_dropped
+fn k34_get(m: Cage, at: u64) -> u32: return of(m.place(at))
+fn k34_work(edit m: Cage, f: fn(Cage, u64) -> u32) -> u32:
+	let base = m.held()
+	m.hold(0)
+	let t = m.made()
+	m.hold(mark(t))
+	m.drop(base)
+	let _ = m.run(0)
+	let x = f(m, base + 8)
+	return m.part(x, 0)
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	return k34_work(edit m, k34_get)
+=== refused: id_inline
+inline fn id_inline(at: u64) -> u64: return at
+fn app(edit m: Cage, x: u32, f: fn(u64) -> u64) -> u32:
+	let at = m.held()
+	m.hold(mark(x))
+	m.put_at(f(at), 0)
+	let _ = m.run(0)
+	return m.part(x, 0)
+pub fn go(edit m: Cage, plain what: u32) -> u32: return app(edit m, m.made(), id_inline)
+=== refused: id_any
+fn id_any(at: T) -> T: return at
+fn app(edit m: Cage, x: u32, f: fn(u64) -> u64) -> u32:
+	let at = m.held()
+	m.hold(mark(x))
+	m.put_at(f(at), 0)
+	let _ = m.run(0)
+	return m.part(x, 0)
+pub fn go(edit m: Cage, plain what: u32) -> u32: return app(edit m, m.made(), id_any)
+=== refused: hidden_twice
+fn deep_id(at: u64) -> u64: return at
+fn mid(edit m: Cage, x: u32, f: fn(u64) -> u64) -> u32:
+	let at = m.held()
+	m.hold(mark(x))
+	m.put_at(f(at), 0)
+	let _ = m.run(0)
+	return m.part(x, 0)
+fn top2(edit m: Cage, x: u32, g: fn(u64) -> u64) -> u32: return mid(edit m, x, g)
+pub fn go(edit m: Cage, plain what: u32) -> u32: return top2(edit m, m.made(), deep_id)
+=== refused: undone_other
+fn no_hold(edit m: Cage, x: u64):
+	undone by drop(held)
+	m.hold(0)
+inline fn app_undone(edit m: Cage, x: u32, hold: fn(edit Cage, u64)) -> u32:
+	with m.hold(mark(x)):
+		let _ = m.run(0)
+		return m.part(x, 0)
+pub fn go(edit m: Cage, plain what: u32) -> u32: return app_undone(edit m, m.made(), no_hold)
+=== refused: named_held
+fn zero(m: Cage) -> u64: return 0
+inline fn app(edit m: Cage, x: u32, held: fn(Cage) -> u64) -> u32:
+	let y = m.made()
+	with m.hold(mark(x)):
+		let _ = m.run(held(m))
+	with m.hold(mark(y)):
+		let _ = m.run(0)
+	return m.part(x, 0)
+pub fn go(edit m: Cage, plain what: u32) -> u32: return app(edit m, m.made(), zero)
+=== fine: nothing_given
+fn low() -> u64: return 0
+fn app_n(edit m: Cage, x: u32, f: fn() -> u64) -> u32:
+	m.hold(f())
+	return m.part(x, 0)
+pub fn go(edit m: Cage, plain what: u32) -> u32: return app_n(edit m, m.made(), low)
+=== fine: right_calm
+inline fn app(edit m: Cage, x: u32, f: fn(edit Cage, u32) -> u32) -> u32: return f(edit m, x)
+fn q(edit m: Cage, x: u32) -> u32: return x
+fn c(edit m: Cage, x: u32) -> u32:
+	let _ = m.run(mark(x))
+	return m.part(x, 0)
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let x = m.made()
+	let a = app(edit m, x, q)
+	let b = m.part(a, 0)
+	return app(edit m, x, c)
+=== fine: swap_vars_right
+inline fn app(edit m: Cage, edit a, edit b: u32, f: fn(edit u32, edit u32)): f(edit a, edit b)
+fn sw(edit a, edit b: u32):
+	let c = a
+	a = b
+	b = c
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	var x, y: u32
+	x = m.made()
+	y = m.made()
+	m.hold(mark(x))
+	app(edit m, edit x, edit y, sw)
+	let _ = m.run(0)
+	return m.part(y, 0)
+=== fine: ordinary_param
+inline fn app(edit m: Cage, x: u32, f: fn(edit Cage, u32) -> u32) -> u32: return f(edit m, x)
+fn ord(edit m: Cage, f: fn(Cage, u32) -> u32) -> u32:
+	let x = m.made()
+	let _ = app(edit m, 0, f)
+	return m.part(x, 0)
+fn rd(m: Cage, x: u32) -> u32: return x
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	return ord(edit m, rd)
+=== fine: r_field_edit
+inline fn ap(edit m: Cage, edit t: Two, f: fn(edit Cage, edit u32)): f(edit m, edit t.b)
+fn ed(edit m: Cage, edit x: u32): x = m.made()
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	var t = Two(a: m.made(), b: 0)
+	m.hold(mark(t.a))
+	ap(edit m, edit t, ed)
+	let _ = m.run(0)
+	return m.part(t.a, 0)
+=== fine: r_put_held_by
+inline fn ap(edit m: Cage, x: u32, f: fn(edit Cage, u32) -> u32) -> u32:
+	m.hold(mark(x))
+	let a = m.lead(x, 0) held by x
+	let _ = f(edit m, x)
+	return m.part(a, 0)
+fn cl(edit m: Cage, x: u32) -> u32:
+	let _ = m.run(0)
+	return 0
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	return ap(edit m, m.made(), cl)
+=== fine: r_record_given
+inline fn rg2(edit m: Cage, t: Two, f: fn(edit Cage, Two) -> Two) -> Two: return f(edit m, t)
+fn sw2(edit m: Cage, t: Two) -> Two: return Two(a: t.b, b: t.a)
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let t = Two(a: m.made(), b: m.made())
+	m.hold(mark(t.a))
+	let u = rg2(edit m, t, sw2)
+	let _ = m.run(0)
+	return m.part(u.b, 0)
+=== fine: r_args_list
+fn call(edit m: Cage, f: u32, args: u32[]) -> u32:
+	let base = m.held()
+	m.hold(mark(f))
+	for x in args: m.hold(mark(x))
+	let r = of(m.run(m.place(base)))
+	var s = m.part(f, 0)
+	for x, i in args: s +%= m.part(of(m.place(base + u64(i) * 8 + 8)), 0)
+	m.drop(base)
+	return s
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let xs: u32[2] = [m.made(), m.made()]
+	return call(edit m, m.made(), xs)
+=== fine: held_id_right
+fn id_held(at: u32) -> u32: return at
+fn app(edit m: Cage, x: u32, f: fn(u32) -> u32) -> u32:
+	let y = f(x)
+	m.hold(mark(x))
+	let _ = m.run(0)
+	return m.part(y, 0)
+pub fn go(edit m: Cage, plain what: u32) -> u32: return app(edit m, m.made(), id_held)
+=== fine: args_none
+fn sum_args(edit m: Cage, base: u64, plain n: u32) -> u32:
+	var s: u32 = 0
+	for i in 0..<n: s +%= m.part(of(m.place(base + u64(i) * 8)), 0)
+	return s
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let base = m.held()
+	return sum_args(edit m, base, 0)
+=== fine: args_maybe
+fn sum_args2(edit m: Cage, base: u64, plain n: u32) -> u32:
+	var s: u32 = 0
+	for i in 0..<n: s +%= m.part(of(m.place(base + u64(i) * 8)), 0)
+	return s
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let base = m.held()
+	let n = what & 1
+	if n == 1: m.hold(mark(m.made()))
+	let r = sum_args2(edit m, base, n)
+	m.drop(base)
+	return r
+=== fine: arg_if
+fn first_arg(edit m: Cage, base: u64, plain n: u32, plain i: u32) -> u32:
+	if i >= n: return 0
+	return m.part(of(m.place(base + u64(i) * 8)), 0)
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let base = m.held()
+	return first_arg(edit m, base, 0, what & 3)
+=== fine: r_c_run
+inline fn app(edit m: Cage, x: u64, f: fn(edit Cage, u64) -> u64) -> u64: return f(edit m, x)
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let x = m.made()
+	let _ = app(edit m, mark(x), run)
+	return m.part(x, 0)
+=== fine: r_numbered_loop
+inline fn h(edit m: Cage, x: u32, plain n: u32, f: fn(edit Cage, u64)):
+	for i in 0..<n: f(edit m, mark(x))
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let x = m.made()
+	h(edit m, x, 2, hold)
+	let _ = m.run(0)
+	return m.part(x, 0)
+=== fine: r_frame_locals
+fn setl(edit m: Cage, fp: u64, plain i: u32, x: u32): m.put_at(fp + u64(i) * 8, mark(x))
+fn getl(m: Cage, fp: u64, plain i: u32) -> u32: return of(m.place(fp + u64(i) * 8))
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let fp = m.held()
+	for i in 0..<4: m.hold(0)
+	setl(edit m, fp, 1, m.made())
+	setl(edit m, fp, what & 3, m.made())
+	let _ = m.run(0)
+	let r = m.part(getl(m, fp, 1), 0) +% m.part(getl(m, fp, what & 3), 0)
+	m.drop(fp)
+	return r

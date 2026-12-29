@@ -1,0 +1,240 @@
+// JSON as RFC 8259 says, into a document.
+use text
+use doc
+
+const DEEPEST = 512                                     // arrays and objects in each other
+
+sum Fault: NotUtf8 = 1, NoValue, BadNumber, BadString, BadEscape, HalfPair, NoName, NoColon, NoEnd, TooDeep, MoreBehind, NotAnObject, NotThere
+
+fn peek(text: u8[], at: u32) -> u8:                     // 0 behind the end, and no JSON has a 0 outside of a string
+	return text[at] if at < text.len else 0
+
+fn is_digit(c: u8) -> bool:
+	return c >= '0' and c <= '9'
+
+fn blank(c: u8) -> bool:
+	return c == ' ' or c == '\n' or c == '\r' or c == '\t'
+
+fn skip_space(text: u8[], from: u32) -> u32:            // the first place from there on that is no space, or the end
+	needs from <= text.len
+	gives result >= from and result <= text.len
+	var at = from
+	while at < text.len and blank(text[at]): at += 1
+	return at
+
+fn plain_end(text: u8[], from: u32) -> u32:             // the first quote, backslash or control character, or the end
+	needs from <= text.len
+	gives result >= from and result <= text.len
+	var at = from
+	while text.len - at >= 16:
+		let v = u8x16(text[at..+16])
+		let hit = v.eq(u8x16('"')) | v.eq(u8x16('\\')) | v.lt(u8x16(32))
+		if hit.any(): return at + hit.first()
+		at += 16
+	while at < text.len and text[at] != '"' and text[at] != '\\' and text[at] >= 32: at += 1
+	return at
+
+record Got:                                             // a value that has been read
+	value: u32                                          // its number
+	end: u32                                            // where it ends in the text
+record Name:
+	member: Member                                      // still without its value
+	end: u32
+
+fn digits(text: u8[], from: u32) -> u32 or Fault:       // at least one. Gives their end, like all below
+	needs from <= text.len
+	gives result > from and result <= text.len
+	var at = from
+	while is_digit(peek(text, at)):
+		keep at >= from and at <= text.len
+		at += 1
+	if at == from: return Fault.BadNumber
+	return at
+
+fn number(text: u8[], from: u32) -> u32 or Fault:
+	needs from <= text.len
+	gives result > from and result <= text.len
+	var at = from
+	if peek(text, at) == '-': at += 1
+	if peek(text, at) == '0': at += 1
+	else: at = try digits(text, at)
+	if peek(text, at) == '.': at = try digits(text, at + 1)
+	if peek(text, at) == 'e' or peek(text, at) == 'E':
+		at += 1
+		if peek(text, at) == '+' or peek(text, at) == '-': at += 1
+		at = try digits(text, at)
+	return at
+
+fn hex4(text: u8[], from: u32) -> u32 or Fault:         // the value of four digits
+	needs from <= text.len
+	gives result <= 0xffff and text.len - from >= 4
+	if text.len - from < 4: return Fault.BadEscape
+	var x: u32 = 0
+	for i in 0..<4:
+		keep x >> 4 * i == 0
+		let c = text[from + i]
+		var digit: u32 = 0
+		if is_digit(c): digit = c - '0'
+		else if c >= 'a' and c <= 'f': digit = c - 'a' + 10
+		else if c >= 'A' and c <= 'F': digit = c - 'A' + 10
+		else: return Fault.BadEscape
+		x = x << 4 | digit
+	return x
+
+fn unicode(edit to: u8[+], text: u8[], from: u32) -> u32 or Fault:      // what stands behind \u, and the other half if it is one
+	needs from <= text.len
+	gives result > from and result <= text.len
+	let first = try hex4(text, from)
+	if first < 0xd800 or first > 0xdfff:
+		add_char(edit to, first)
+		return from + 4
+	if first > 0xdbff or peek(text, from + 4) != '\\' or peek(text, from + 5) != 'u': return Fault.HalfPair
+	let second = try hex4(text, from + 6)
+	if second < 0xdc00 or second > 0xdfff: return Fault.HalfPair
+	add_char(edit to, 0x10000 + ((first - 0xd800) << 10) + (second - 0xdc00))
+	return from + 10
+
+fn escape(edit to: u8[+], text: u8[], from: u32) -> u32 or Fault:       // what stands behind a backslash
+	needs from <= text.len
+	gives result > from and result <= text.len
+	let c = peek(text, from)
+	match c:
+		'"', '\\', '/': to.add(c)
+		'b': to.add(8)
+		't': to.add(9)
+		'n': to.add(10)
+		'f': to.add(12)
+		'r': to.add(13)
+		'u': return unicode(edit to, text, from + 1)
+		_: return Fault.BadEscape
+	return from + 1
+
+fn string(edit to: u8[+], text: u8[], from: u32) -> u32 or Fault:       // from its first quote on
+	needs from < text.len and text[from] == '"'
+	gives result > from and result <= text.len
+	var at = from + 1
+	while true:
+		let stop = plain_end(text, at)
+		to.add_all(text[at..<stop])
+		match peek(text, stop):
+			'"': return stop + 1
+			'\\': at = try escape(edit to, text, stop + 1)
+			_: return Fault.BadString
+
+fn word(text: u8[], from: u32, all: u8[]) -> u32 or Fault:
+	needs from <= text.len
+	gives result >= from and result <= text.len and result - from == all.len
+	if text.len - from < all.len or text[from..+all.len] != all: return Fault.NoValue
+	return from + all.len
+
+fn plain_value(edit d: Doc, text: u8[], from: u32) -> Got or Fault:            // whatever is no array and no object
+	needs from <= text.len
+	gives result.value < d.nodes.len and result.end > from and result.end <= text.len
+	let start = d.text.len
+	var kind = Kind.Null
+	var end: u32 = 0
+	let c = peek(text, from)
+	match c:
+		'n': end = try word(text, from, "null")
+		'f':
+			end = try word(text, from, "false")
+			kind = Kind.False
+		't':
+			end = try word(text, from, "true")
+			kind = Kind.True
+		'"':
+			end = try string(edit d.text, text, from)
+			kind = Kind.String
+		_:
+			if c != '-' and not is_digit(c): return Fault.NoValue
+			end = try number(text, from)
+			kind = Kind.Number
+			d.text.add_all(text[from..<end])
+	d.nodes.add(Node(kind:, from: start, to: d.text.len))
+	return Got(value: d.nodes.len - 1, end:)
+
+fn name(edit d: Doc, text: u8[], from: u32) -> Name or Fault:                  // the name of a member and its colon
+	needs from <= text.len
+	gives result.member.from <= result.member.to and result.member.to <= d.text.len
+	gives result.end > from and result.end <= text.len
+	if peek(text, from) != '"': return Fault.NoName
+	let start = d.text.len
+	let behind = try string(edit d.text, text, from)
+	let end = skip_space(text, behind)
+	if peek(text, end) != ':': return Fault.NoColon
+	return Name(member: Member(from: start, to: d.text.len, value: 0), end: end + 1)
+
+fn value(edit d: Doc, text: u8[], from: u32, deep: u32) -> Got or Fault:      // the value that begins there, inside of `deep` others
+	needs from <= text.len and deep <= DEEPEST
+	gives d.open.len >= old(d.open.len) and d.text.len >= old(d.text.len)
+	gives result.value < d.nodes.len and result.end > from and result.end <= text.len
+	let c = peek(text, from)
+	if c != '[' and c != '{': return plain_value(edit d, text, from)
+	if deep == DEEPEST: return Fault.TooDeep
+	let close: u8 = '}' if c == '{' else ']'
+	let first = d.open.len                              // from here on, items and members wait until all are there
+	var at = skip_space(text, from + 1)
+	var more = peek(text, at) != close
+	while more:
+		keep at > from and at <= text.len and first <= d.open.len and d.text.len >= old(d.text.len)
+		var m: Member
+		if c == '{':
+			let named = try name(edit d, text, at)
+			m = named.member
+			at = skip_space(text, named.end)
+		let next = peek(text, at)
+		var got: Got
+		if next == '[' or next == '{': got = try value(edit d, text, at, deep + 1)
+		else: got = try plain_value(edit d, text, at)       // most are, and a call of this function for each would cost more than they do
+		m.value = got.value
+		d.open.add(m)
+		at = skip_space(text, got.end)
+		more = peek(text, at) == ','
+		if more: at = skip_space(text, at + 1)
+	if peek(text, at) != close: return Fault.NoEnd
+	let v = close_object(edit d, first) if c == '{' else close_array(edit d, first)
+	return Got(value: v, end: at + 1)
+
+fn close_array(edit d: Doc, first: u32) -> u32:         // makes an array of all that waits from `first` on, and gives its number
+	needs first <= d.open.len
+	gives result < d.nodes.len and d.open.len == first
+	let from = d.items.len
+	read all = d.open[first..<d.open.len]
+	for m in all: d.items.add(m.value)
+	d.open.cut(first)
+	d.nodes.add(Node(kind: Kind.Array, from:, to: d.items.len))
+	return d.nodes.len - 1
+
+fn may_repeat(d: Doc, some: Member[]) -> bool:          // do two of them have the same name?
+	needs each m in some: m.from <= m.to and m.to <= d.text.len
+	for a, i in some:
+		read name = d.text[a.from..<a.to]
+		for b in some[0..<i]:
+			if d.text[b.from..<b.to] == name: return true
+	return false
+
+fn close_object(edit d: Doc, first: u32) -> u32:        // or an object
+	needs first <= d.open.len
+	gives result < d.nodes.len and d.open.len == first
+	read all = d.open[first..<d.open.len]
+	if all.len > FEW or may_repeat(d, all):
+		d.large.add(with_map(d, all))
+		d.nodes.add(Node(kind: Kind.Large, from: d.large.len - 1, to: 0))
+	else:
+		d.members.add_all(all)
+		d.nodes.add(Node(kind: Kind.Object, from: d.members.len - all.len, to: d.members.len))
+	d.open.cut(first)
+	return d.nodes.len - 1
+
+fn read_doc(text: u8[]) -> Doc or Fault:                // the whole text has to be one value
+	gives result.root < result.nodes.len
+	if not is_utf8(text): return Fault.NotUtf8
+	var d: Doc
+	d.text.room(text.len)                               // no text needs more than that
+	d.nodes.room(text.len / 8 + 1)                      // most need less than these two. What is never used costs nothing
+	d.members.room(text.len / 12)
+	let got = try value(edit d, text, skip_space(text, 0), 0)
+	if skip_space(text, got.end) != text.len: return Fault.MoreBehind
+	d.root = got.value
+	d.open = []
+	return d

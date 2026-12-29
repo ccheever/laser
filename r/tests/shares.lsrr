@@ -1,0 +1,76 @@
+// What a word gives that other threads share is any value. So whatever the prover lets through holds for every other thread that there may be. What is lent as `edit` may be `bytes[1..+8] as u64`, and there a word can't be changed in one step. So lending that on as `shared` may stop.
+record R:
+	n, m: u32
+	items: u32[8]
+	many: u32[64]
+pub fn twice_the_same(shared n: u32):
+	let a = n.load()
+	let b = n.load()
+	assert a == b //! the assert is false
+pub fn stays(shared n: u32):
+	n.store(7)
+	assert n.load() == 7 //! the assert is false
+pub fn into(shared r: R) -> u32:
+	let at = r.m.load(handoff)
+	if at % 2 == 1: return r.items[r.m.load() % 8].load() // looked at again, and yet it fits
+	if at < 64: return r.many[at].load(relaxed)
+	return r.items[r.n.load()].load() //! there is no such element
+pub fn sum(shared r: R) -> u32: return r.n.load() + r.m.load() //! the result does not fit
+fn add_one(shared r: R): r.n.add(1)
+fn only_looks(shared r: R) -> u32: return r.n.load()
+fn mine(edit r: R) -> u32:
+	r.n = 3
+	r.m = 4
+	let a = only_looks(shared r) //! there is no such element
+	assert r.n == 3 and r.m == 4
+	add_one(shared r) //! there is no such element
+	assert r.m == 4
+	assert r.n == 4 //! the assert is false
+	return a
+fn elements(edit xs: u32[], k: u32):
+	needs k < xs.len
+	xs[k] = 5
+	bump(shared xs[k]) //! there is no such element
+	assert xs[k] == 6 //! the assert is false
+fn bump(shared n: u32): n.swap(n.load() +% 1)
+fn others(edit xs: u32[], shared n: u32) -> u32:
+	needs xs.len > 2
+	xs[0] = 5
+	n.store(9)
+	assert xs[0] == 5                                    // nobody else has it
+	return xs[n.load() % xs.len]
+// Alone, each step does what it says.
+law alone(a, b, c: u32):
+	var r: R
+	r.n = a
+	assert r.n == a and only_looks(shared r) == a
+	add_one(shared r)
+	assert r.n == a +% 1
+	let was = swap(shared r.m, b)
+	assert was == 0 and r.m == b
+	assert change(shared r.m, b, c) and r.m == c
+	assert change(shared r.m, c +% 1, a) == false and r.m == c
+	var small: u8 = 250
+	assert more(shared small, 10) == 250 and small == 4
+	var signs: i64 = -3
+	assert below(shared signs) == -3 and signs == -5
+fn swap(shared n: u32, x: u32) -> u32: return n.swap(x, handoff)
+fn change(shared n: u32, old, new: u32) -> bool: return n.swap_if(old, new, relaxed) == old
+fn more(shared n: u8, x: u8) -> u8: return n.add(x)
+fn below(shared n: i64) -> i64: return n.add(-2, handoff)
+// The same word gives another answer the next time, also if a function with a loop looks at it, or if it is only lent on.
+fn looks_on(shared n: u32, xs: u32[]) -> u32:
+	var got: u32 = 0
+	for x in xs: got = n.load() if x > 0 else got
+	return got
+pub fn twice_through(shared n: u32, xs: u32[]):
+	assert looks_on(shared n, xs) == looks_on(shared n, xs) //! the assert is false
+fn lent_on(x: u32, xs: u32[]) -> u32:
+	var n = x
+	return looks_on(shared n, xs)
+fn added(shared n: u32, xs: u32[]) -> u32:
+	var got: u32 = 0
+	for x in xs: got +%= n.load()
+	return got
+pub fn twice_added(shared n: u32, xs: u32[]):
+	assert added(shared n, xs) == added(shared n, xs) //! the assert is false

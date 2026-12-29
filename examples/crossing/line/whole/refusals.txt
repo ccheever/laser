@@ -1,2 +1,0 @@
-fit 128 single-word changes refused at their exact positions
-hit 135 single-word changes refused at their exact positions

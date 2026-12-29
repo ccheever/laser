@@ -9,16 +9,26 @@ before making substantial changes. This repo uses
 the initial rules, checks, skills, and LLP scaffold. Future additions of process
 apparatus need explicit human authorization under the rules.
 
-Laser v0 was archived on 2026-12-11 (git tag `archive/v0-2026-12-11`, working
-tree cleared) to restart Laser from scratch around lessons from `ibex3` and
-`.ibx.ts`. The active design is [LLP 0011](llp/0011-laser-v2-ibex3-systems-partner.rfc.md)
-and [LLP 0011.000](llp/0011.000-laser-v2-core-spec.spec.md): an agent-native,
-cheaply verifiable systems language (Beam syntax) built to pair with `ibex3`
-(replacing Rust as the native lower half of our stack). Phase 1 (`laserc`,
-zero external crates) is implemented in `crates/laser-*`: build with
-`cargo build --release --bin laser`, test with `cargo test --workspace`, and
-try `./target/release/laser test examples/http_head.lsr`. Only implemented
-specs bind.
+**Laser is the language in `r/`**, which documents from before 2026-12-29 call
+Laser S. Charlie Cheever made it what this branch is about on that day. Start
+with [r/README.md](r/README.md) to write it, [r/guide/changing.md](r/guide/changing.md)
+to change a program, and [LLP 0068](llp/0068-laser-s.rfc.md) for why it is as it
+is. [LLP 0068.013](llp/0068.013-getting-better.rfc.md) has the goals and the rules
+for adding something: correctness > top speed > agent effort > the rest, one
+change lands at a time, and what decides if a program is accepted is attacked
+by agents of two model families first. Try
+`python3 -B r/laser.py check r/examples/ring.lsrr`. The tests are
+`cd r && python3 -B tests/test.py [NAME ...]`, and all of them take 20 minutes or
+more on a quiet Mac, so run the nearest ones while you work.
+
+**Publish only `main`, and only when Charlie Cheever says so.** Branches that began
+before that day, and `refs/private/`, stay on the machine where they are: their
+history has things that aren't ours to publish. To go on with such a branch, put
+its changes on top of `main` (`git rebase --onto main OLD-BASE BRANCH`).
+
+Laser K, its compiler and its examples left the tree with that change. They are
+at the tag `archive/k-2026-12-29`, and Laser v0 is at `archive/v0-2026-12-11`.
+Older LLPs point at files that only exist there. Only implemented specs bind.
 
 Run `npm run check` before handing off changes (Node.js 24+ and Python 3).
 It runs caps, their regression tests, issue formatting, and LLP reference and
@@ -38,8 +48,8 @@ decisions. Installing these skills does not require invoking them for every task
 <!-- BEGIN LLP SKILLS MANAGED BLOCK -->
 Start at [LLP 0000](llp/0000-fire.explainer.md). For substantial work, invoke
 `llp-orient`: read `llp/foundation/`, then `llp/current/`, then references in
-scope. The root and original language design are Draft; foundation is empty
-until a human ratifies current truth.
+scope. LLP 0068, the design of the language, is a Draft until a human
+ratifies it.
 
 LLPs live in `llp/NNNN-slug.type.md`, with dotted numbers for refinements.
 Include Type, Status, Systems, Author, and Date metadata; start new documents
@@ -68,7 +78,7 @@ in `.llp/skills-receipt.json`; update through `llp-adopt`, never overwrite forks
 The cdcstack receipt is `.cdcstack/receipt.json`; no upstream installer exists yet.
 <!-- END LLP SKILLS MANAGED BLOCK -->
 
-## Reassess each Laser K port
+## Reassess each port
 
 Charlie Cheever requested this loop on 2026-12-12. After each coherent
 section port, before starting the next, write a short research LLP or
@@ -81,13 +91,13 @@ First establish correctness, including ownership, failure and cleanup
 behavior. Record timing and memory baselines against equivalent Rust
 and note unresolved costs in the port LLP. Once those checks pass and
 the baseline is recorded, proceed to the next experimental section
-even if K is slower or the comparison is inconclusive. Profile and
+even if Laser is slower or the comparison is inconclusive. Profile and
 optimize the integrated subsystem in a separate pass.
 
 Aim to beat optimized Rust. Require evidence of at least parity on every
 primary workload before replacing shipping Rust. Name the workloads and
 timing rule before measuring. Compare
-equivalent optimized Rust and K with the same inputs, outputs, checks,
+equivalent optimized Rust and Laser with the same inputs, outputs, checks,
 ownership, target and build settings. Include the shipping Rust baseline
 if different. Test both the section and the integrated path. Keep raw
 paired timings, uncertainty, a noise control and memory costs. Separate
@@ -98,10 +108,10 @@ equivalent instructions, data layout, allocations and surrounding costs.
 Otherwise target a measurable win. Keep Rust in place on a loss or an
 inconclusive result. Remeasure after changes in the optimization pass.
 Ask every reviewer to challenge the comparison and identify language
-or compiler changes that could make K faster without weakening guarantees.
+or compiler changes that could make Laser faster without weakening guarantees.
 
 Draft a sub-RFC for each distinct language change worth testing. Consider
-library fixes and keeping K unchanged. Send the research, all its RFCs
+library fixes and keeping the language unchanged. Send the research, all its RFCs
 and the same supporting examples independently to Neon
 (`google/gemini-4-neon` through OpenRouter), Astra 6.3 (`gpt-6.3-astra`)
 and Opus 5.6 (Claude CLI, `claude-opus-5-6`). Charlie Cheever dropped

@@ -1,0 +1,3 @@
+law only_this_is_unset():
+	var x: u32[2] = unset
+	assert x[1] == 0

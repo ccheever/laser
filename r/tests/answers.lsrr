@@ -1,0 +1,23 @@
+// Laws whose answers are known.
+fn total(xs: u8[]) -> u8:
+	var sum: u8 = 0
+	for i in 0..<xs.len: sum += xs[i]
+	return sum
+fn clamp(x, most: u32) -> u32:
+	if x > most: return most
+	return x
+fn pick(xs: u32[4], i: u32) -> u32: return xs[i & 3]
+
+law sums_fit(xs: u8[]): let sum = total(xs)
+law clamps(x: u32): assert clamp(x, 10) <= 10
+law small_ones(b: bool, x: u8): assert b or x < 255 or not b
+law rare(x, y: u32): assert x +% y != 0xf0e21567 or x ^ y != 0xcc99e897
+law picks(xs: u32[4], i: u32): let x = pick(xs, i)
+law ends(n: u32):
+	while n > 5: pass
+fn down(n: u32) -> u32:
+	if n == 0: return 0
+	return down(n - 1)
+law deep(n: u32): assert down(n) == 0
+fn middle(x, least, most: u32) -> u32: return clamp(x, most) if x > least else least
+law middles(x: u32): assert middle(x, 3, 10) <= 10

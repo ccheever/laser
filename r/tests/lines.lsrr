@@ -1,0 +1,4 @@
+extern fn line(text: u8[])
+extern fn tries() -> u32
+extern fn t1(n: u32) -> u32
+extern fn now() -> u32

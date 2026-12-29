@@ -1,0 +1,213 @@
+// What the tests and the clock call from JavaScript. One function for each row of the table in LLP 0068.001, and one for each way to stop.
+record Row:
+	id, price, qty: u32
+	active: bool
+record Money:
+	at: f64
+	rate: f32
+	kind: u8
+	step: i16
+	low: i8
+	high: u16
+	left: i32
+	on: bool
+record Inner:
+	a, b: u16
+record Outer:
+	id: u64
+	inner: Inner
+	x: f64
+	back: i64
+const NONE = 0xffffffff
+
+// Only fields, so these read JavaScript's own objects.
+pub fn total(rows: Row[]) -> f64:
+	var sum: u64 = 0
+	for r in rows:
+		if r.active: sum += u64(r.price) * r.qty
+	return f64(sum)
+pub fn total_wrapped(rows: Row[]) -> f64:            // the sum may go round, so there is nothing to look for
+	var sum: u64 = 0
+	for r in rows:
+		if r.active: sum +%= u64(r.price) * r.qty
+	return f64(sum)
+pub fn count(rows: Row[]) -> u32:
+	var sum: u32 = 0
+	for r in rows:
+		if r.active: sum += r.qty
+	return sum
+fn best_of(rows: Row[], from: u32, least: u32) -> u32:
+	var best: u32 = NONE
+	for i in from..<rows.len:
+		if rows[i].price >= least and (best == NONE or rows[i].price > rows[best].price): best = i
+	return best
+pub fn best(rows: Row[], least: u32) -> u32: return best_of(rows, 0, least)
+fn deep_sum(rows: Row[], at: u32) -> u64:
+	if at == rows.len: return 0
+	return deep_sum(rows, at + 1) + rows[at].qty
+pub fn deep(rows: Row[]) -> f64: return f64(deep_sum(rows, 0))
+pub fn pick(rows: Row[], i: u32) -> Row:
+	let r = rows[i]
+	return r
+pub fn money(all: Money[]) -> f64:
+	var sum: f64 = 0
+	for m in all:
+		if m.on: sum += m.at * f64(m.rate) + f64(m.kind) - f64(m.step) * f64(m.low) + f64(m.high) + f64(m.left)
+	return sum
+pub fn both(rows: Row[], more: Money[], text: u8[]) -> f64:
+	var sum: f64 = 0
+	for r in rows: sum += f64(r.id)
+	for m in more: sum += m.at
+	return sum * 1000 + f64(text.len)
+
+// These do more with their list, so they get flat records.
+fn mix(h, x: u64) -> u64: return (rotl(h, 13) ^ x) & 0xffffffffffff
+pub fn hash_rows(rows: Row[], from, to: u32) -> f64:
+	var h: u64 = 7
+	read some = rows[from..<to]
+	for r in some: h = mix(h * 3, u64(r.id) << 1 ^ u64(r.price) << 9 ^ u64(r.qty) << 17 ^ u64(r.active) << 41)
+	return f64(h)
+pub fn hash_money(all: Money[]) -> f64:
+	var h: u64 = 7
+	read some = all[0..<all.len]
+	for m in some:
+		let raw = bits(m.at) ^ u64(bits(m.rate)) << 7
+		h = mix(h * 3, raw & 0xffffffffffff ^ raw >> 48)
+		h = mix(h * 3, u64(m.kind) << 1 ^ u64(m.high) << 9 ^ u64(i64(m.left) + 0x80000000) << 12 ^ u64(i32(m.step) + 0x8000) << 3 ^ u64(i32(m.low) + 0x80) << 5 ^ u64(m.on) << 41)
+	return f64(h)
+pub fn same_rows(a, b: Row[]) -> bool: return a == b
+pub fn total_of(rows: Row[], from, to: u32) -> f64:     // `total` for a piece of the list
+	var sum: u64 = 0
+	read some = rows[from..<to]
+	for r in some:
+		if r.active: sum += u64(r.price) * r.qty
+	return f64(sum)
+
+// One of each.
+pub fn w8(x: u8) -> u8: return x
+pub fn w16(x: u16) -> u16: return x
+pub fn w32(x: u32) -> u32: return x
+pub fn w64(x: u64) -> u64: return x
+pub fn s8(x: i8) -> i8: return x
+pub fn s16(x: i16) -> i16: return x
+pub fn s32(x: i32) -> i32: return x
+pub fn s64(x: i64) -> i64: return x
+pub fn whole_number(x: f64) -> f64: return x
+pub fn half(x: f32) -> f32: return x
+pub fn flag(x: bool) -> bool: return not x
+pub fn nothing(): pass
+pub fn over(x, y: f64) -> f64: return x / y
+pub fn rest(x, y: f64) -> f64: return x % y
+pub fn rest32(x, y: f32) -> f32: return x % y
+pub fn some(row: Row, more: u32) -> Row: return Row(id: row.id, price: row.price + more, qty: row.qty, active: not row.active)
+pub fn outer(x: Outer) -> Outer: return Outer(id: x.id + 1, inner: Inner(a: x.inner.b, b: x.inner.a), x: x.x / 0, back: 0 - x.back)
+pub fn outers(xs: Outer[]) -> u64:
+	var sum: u64 = 0
+	for x in xs: sum += x.id + x.inner.a
+	return sum
+
+// Lists of numbers, as they lie or written out.
+pub fn bytes(xs: u8[]) -> f64:
+	var h: u64 = 7
+	for x in xs: h = mix(h * 3, x)
+	return f64(h)
+pub fn sum_u8(xs: u8[]) -> u64:
+	var sum: u64 = 0
+	for x in xs: sum += x
+	return sum
+pub fn sum_i8(xs: i8[]) -> i64:
+	var sum: i64 = 0
+	for x in xs: sum += x
+	return sum
+pub fn sum_u16(xs: u16[]) -> u64:
+	var sum: u64 = 0
+	for x in xs: sum += x
+	return sum
+pub fn sum_i16(xs: i16[]) -> i64:
+	var sum: i64 = 0
+	for x in xs: sum += x
+	return sum
+pub fn sum_u32(xs: u32[]) -> u64:
+	var sum: u64 = 0
+	for x in xs: sum += x
+	return sum
+pub fn sum_i32(xs: i32[]) -> i64:
+	var sum: i64 = 0
+	for x in xs: sum += x
+	return sum
+pub fn sum_u64(xs: u64[]) -> u64:
+	var sum: u64 = 0
+	for x in xs: sum += x
+	return sum
+pub fn sum_i64(xs: i64[]) -> i64:
+	var sum: i64 = 0
+	for x in xs: sum += x
+	return sum
+pub fn sum_f32(xs: f32[]) -> f64:
+	var sum: f64 = 0
+	for x in xs: sum += f64(x)
+	return sum
+pub fn sum_f64(xs: f64[]) -> f64:
+	var sum: f64 = 0
+	for x in xs: sum += x
+	return sum
+pub fn yes(xs: bool[]) -> u32:
+	var n: u32 = 0
+	for x in xs:
+		if x: n += 1
+	return n
+pub fn at(xs: f64[], i: u32) -> f64: return xs[i]
+pub fn nan_bits(xs: f64[], i: u32) -> f64: return xs[i]
+
+// Ways to stop.
+pub fn divide(a, b: u32) -> u32: return a / b
+fn down(n: u32) -> u32:
+	if n == 0xffffffff: return 0
+	return down(n) + 1
+pub fn endless(n: u32) -> u32: return down(n)
+pub fn squares(n, last: u32) -> f64:                 // a list that grows, and then perhaps an element that is not there
+	var xs: u32[+]
+	for i in 0..<n:
+		let _ = xs.add(i) else: return 0 - 1
+	var sum: u64 = 0
+	for x in xs: sum += u64(x) * x
+	return f64(sum + xs[last])
+
+pub fn framed(n, at: u32) -> u32:                    // an array in its own frame, and then perhaps an element that is not there
+	var xs: u32[1024]
+	for i in 0..<1024: xs[i] = i ^ n
+	return xs[at]
+pub fn product(a, b: u64) -> u64: return a * b       // both need 128 bits to see if the product fits
+pub fn product_i64(a, b: i64) -> i64: return a * b
+
+sum Fault: Missing, Full
+pub fn may_fail(x: u32) -> u32 or Fault:
+	if x == 0: return Fault.Missing
+	return x
+pub fn scale(edit xs: f32[], by: f32):
+	for i in 0..<xs.len: xs[i] = xs[i] * by
+pub fn scale_until(edit xs: f32[], by: f32, i: u32) -> f32:       // and then perhaps an element that is not there
+	for k in 0..<xs.len: xs[k] = xs[k] * by
+	return xs[i]
+pub fn squares_of(n: u32) -> f64[+]:
+	var xs: f64[+]
+	for i in 0..<n:
+		let _ = xs.add(f64(i) * f64(i)) else: return xs
+	return xs
+record Bag:
+	xs: u32[+]
+pub fn put(edit b: Bag, x: u32) -> u32:
+	let _ = b.xs.add(x) else: return 0
+	return b.xs.len
+pub fn take(edit b: Bag, i: u32) -> u32: return b.xs[i]
+pub fn letters(t: text) -> u32: return t.len
+extern fn next(x: u32) -> u32
+pub fn ask_100() -> u32:
+	var x: u32 = 0
+	for _ in 0..<100: x = next(x: x)
+	return x
+pub fn rows_of(n: u32) -> Row[+]:
+	var xs: Row[+]
+	for i in 0..<n:
+		let _ = xs.add(Row(id: i, price: i, qty: i, active: true)) else: return xs
+	return xs

@@ -1,0 +1,110 @@
+// One text for many types: each copy is an ordinary record or function, and every tool sees it as one.
+use map
+use sort
+use text
+
+record Pair[A, B]:
+	first: A
+	second: B
+
+record Stack[T]:
+	items: T[+]
+	most: u32                                       // as long as it ever was
+	places: u32[+]
+	each p in places: p < items.len
+
+fn push(edit s: Stack[T], x: T):
+	gives s.items.len > 0
+	s.items.add(copy(x))
+	s.places.add(s.items.len - 1)
+	s.most = max(s.most, s.items.len)
+
+fn top(s: Stack[T]) -> T:
+	needs s.items.len > 0
+	return copy(s.items[s.items.len - 1])
+
+fn largest(xs: T[], key: fn(T) -> u32) -> u32:          // the number of the first with the largest key
+	needs xs.len > 0
+	gives result < xs.len
+	var best: u32 = 0
+	for i in 0..<xs.len:
+		keep best < xs.len
+		if key(xs[i]) > key(xs[best]): best = i
+	return best
+
+fn swapped(p: Pair[A, B]) -> Pair[B, A]: return Pair(first: p.second, second: p.first)
+
+fn times(x: T, n: u32) -> T:                            // it calls itself, and so does each copy
+	needs n < 100
+	return x if n == 0 else times(x +% x, n - 1)
+
+fn before_last(s: Stack[T]) -> T:
+	let i = s.items.len - 2                         //! the result does not fit
+	return copy(s.items[i])
+fn first_half(xs: T[]) -> u32: return xs.len / 2
+fn middle(xs: T[]) -> T: return copy(xs[first_half(xs)])        //! there is no such element
+
+fn seconds(p: Pair[u32, u8]) -> u32: return u32(p.second)
+fn itself_(x: u32) -> u32: return x
+fn length(x: u8[+]) -> u32: return x.len
+
+pub fn best_of(xs: u32[]) -> u32: return largest(xs, itself_) if xs.len > 0 else 0
+
+pub fn how_many_kinds(xs: u32[]) -> u32:
+	var m: Map[u32, u32]
+	for x in xs: m.set(x, m.get_or(x, 0) +% 1)
+	return m.entries.len
+
+pub fn halves(xs: u32[], ys: u64[]) -> u64:
+	var s: Stack[u32]
+	for x in xs: s.push(x)
+	return middle(ys) if ys.len > 0 else u64(before_last(s) if xs.len > 1 else 0)
+
+fn main() -> u32:                                   // so that it can be run as well
+	var s: Stack[u8[+]]
+	s.push("one")
+	s.push("two")
+	return top(s).len + s.most                      //! the result does not fit
+
+pub fn in_order(edit xs: u64[]): sort(edit xs)
+
+law stacks(xs: u32[], text: u8[]):
+	var a: Stack[u32]
+	var b: Stack[u8[+]]
+	for x in xs: a.push(x)
+	b.push(text)
+	b.push("abc")
+	assert a.most == xs.len and b.top() == "abc" and b.items[0] == text
+	if xs.len > 0: assert a.top() == xs[xs.len - 1]
+
+law pairs(a: u32, b: u8, xs: Pair[u32, u8][]):
+	let p = swapped(Pair(first: a, second: b))
+	assert p.first == b and p.second == a and swapped(p).first == a
+	if xs.len > 0:
+		let i = largest(xs, seconds)
+		for x, j in xs: assert x.second <= xs[i].second and (j >= i or x.second < xs[i].second)
+
+law many_times(x: u8, y: u32, n: u8):
+	assert times(x, n % 8) == x <<% (n % 8) and times(y, n % 8) == y *% (1 << u32(n % 8))
+
+law kinds(xs: u32[]):
+	var n: u32 = 0
+	for x, i in xs:
+		var new = true
+		for y in xs[0..<i]: new = new and x != y
+		if new: n += 1
+	assert how_many_kinds(xs) == n
+
+fn add_number(edit out: u8[+]): out.add('?')        // the library goes on with its own
+fn digits(n: u32) -> u32: return n
+law names_of_its_own(n: u8):
+	var out: u8[+]
+	out.add_fixed(f64(n) / 4, 1)
+	assert out.len >= 3 and out[0] != '?' and digits(n) == n
+	out.add_number()
+	assert out[out.len - 1] == '?'
+
+law too_far(xs: u32[]):                                 // this one is wrong, and says where and for which type
+	var s: Stack[u32]
+	for x in xs: s.push(x)
+	assert s.top() == s.top()

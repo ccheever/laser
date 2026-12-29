@@ -1,0 +1,274 @@
+// What a list holds: facts about all elements, about any two of them, and how often a value is there, for lists of every length. LLP 0068.005.
+// All of these are shown.
+fn fill(edit xs: u32[], v: u32):
+	gives each x in xs: x == v
+	for i in 0..<xs.len: xs[i] = v
+fn uses(edit xs: u32[]):
+	if xs.len < 9: return
+	fill(edit xs, 7)
+	assert xs[3] == 7
+fn copy_it(edit to: u32[], from: u32[]):
+	needs to.len == from.len
+	gives each x, i in to: x == from[i]
+	for i in 0..<to.len: to[i] = from[i]
+fn find(xs: u32[], key: u32) -> u32:
+	needs each a before b in xs: a <= b
+	gives result <= xs.len
+	gives each x in xs[0..<result]: x < key
+	gives each x in xs[result..<xs.len]: x >= key
+	var from: u32 = 0
+	var to = xs.len
+	while from < to:
+		keep from <= to and to <= xs.len
+		keep each x in xs[0..<from]: x < key
+		keep each x in xs[to..<xs.len]: x >= key
+		let mid = from + (to - from) / 2
+		if xs[mid] < key: from = mid + 1
+		else: to = mid
+	return from
+fn reverse(edit xs: u32[]):
+	gives each x, i in xs: x == old(xs)[xs.len - 1 - i]
+	if xs.len == 0: return
+	var a: u32 = 0
+	var b = xs.len - 1
+	while a < b:
+		keep a + b == xs.len - 1
+		keep each x, i in xs[0..<a]: x == old(xs)[xs.len - 1 - i]
+		keep each x, i in xs[b + 1..<xs.len]: x == old(xs)[xs.len - 1 - (b + 1 + i)]
+		keep each x, i in xs[a..<b + 1]: x == old(xs)[a + i]
+		let was = xs[a]
+		xs[a] = xs[b]
+		xs[b] = was
+		a += 1
+		b -= 1
+fn sums(edit to: u32[], a, b: u32[]):
+	needs to.len == a.len and a.len == b.len
+	gives each x, i in to: x == a[i] +% b[i]
+	for i in 0..<to.len:
+		keep each x, k in to[0..<i]: x == a[k] +% b[k]
+		to[i] = a[i] +% b[i]
+fn highest(edit to: u32[], xs: u32[]):
+	needs to.len == xs.len
+	gives each a before b in to: a <= b
+	gives each x, i in to: x >= xs[i]
+	var most: u32 = 0
+	for i in 0..<to.len:
+		keep each a before b in to[0..<i]: a <= b
+		keep each x in to[0..<i]: x <= most
+		keep each x, k in to[0..<i]: x >= xs[k]
+		most = max(most, xs[i])
+		to[i] = most
+fn insert(edit xs: u32[], n: u32):
+	needs n < xs.len
+	needs each a before b in xs[0..<n]: a <= b
+	gives each a before b in xs[0..<n + 1]: a <= b
+	gives same_items(xs, old(xs))
+	var at = n
+	while at > 0 and xs[at - 1] > xs[at]:
+		keep at <= n
+		keep each a before b in xs[0..<at]: a <= b
+		keep each a before b in xs[at..<n + 1]: a <= b
+		keep at == n or at == 0 or xs[at - 1] <= xs[at + 1]
+		keep same_items(xs, old(xs))
+		let was = xs[at]
+		xs[at] = xs[at - 1]
+		xs[at - 1] = was
+		at -= 1
+fn sort(edit xs: u32[]):
+	gives each a before b in xs: a <= b
+	gives same_items(xs, old(xs))
+	for i in 0..<xs.len:
+		keep each a before b in xs[0..<i]: a <= b
+		keep same_items(xs, old(xs))
+		insert(edit xs, i)
+fn parted(edit xs: u32[], v: u32) -> u32:
+	gives result <= xs.len
+	gives each x in xs[0..<result]: x < v
+	gives each x in xs[result..<xs.len]: x >= v
+	gives same_items(xs, old(xs))
+	var low: u32 = 0
+	for i in 0..<xs.len:
+		keep low <= i
+		keep each x in xs[0..<low]: x < v
+		keep each x in xs[low..<i]: x >= v
+		keep same_items(xs, old(xs))
+		let x = xs[i]
+		if x < v:
+			xs[i] = xs[low]
+			xs[low] = x
+			low += 1
+	return low
+fn merged(edit to: u32[], a, b: u32[]):
+	needs u64(to.len) == u64(a.len) + u64(b.len)
+	needs each x before y in a: x <= y
+	needs each x before y in b: x <= y
+	gives each x before y in to: x <= y
+	var i: u32 = 0
+	var j: u32 = 0
+	for k in 0..<to.len:
+		keep i <= a.len and j <= b.len and i + j == k
+		keep each x before y in to[0..<k]: x <= y
+		keep each x in to[0..<k]: (i == a.len or x <= a[i]) and (j == b.len or x <= b[j])
+		if j == b.len or i < a.len and a[i] <= b[j]:
+			to[k] = a[i]
+			i += 1
+		else:
+			to[k] = b[j]
+			j += 1
+fn digit(b: u8) -> u8: return b +% 48 if b < 10 else b +% 87
+fn digits(edit to: u8[], from: u8[]):
+	needs to.len == from.len
+	needs each b in from: b < 16
+	gives each x, i in to: x == digit(from[i])
+	var at: u32 = 0
+	while to.len - at >= 16:
+		keep at <= to.len
+		keep each x, i in to[0..<at]: x == digit(from[i])
+		let v = u8x16(from[at..+16])
+		to[at..+16] = v +% u8x16('0') +% (v.gt(u8x16(9)) & u8x16(39))
+		at += 16
+	for i in at..<to.len:
+		keep each x, k in to[0..<i]: x == digit(from[k])
+		to[i] = digit(from[i])
+fn lines(text: u8[], what: u8) -> u32:
+	gives result == count(text, what)
+	var n: u32 = 0
+	for i in 0..<text.len:
+		keep n == count(text[0..<i], what)
+		if text[i] == what: n += 1
+	return n
+fn turned(edit xs: u32[], a, b: u32):
+	needs a < xs.len and b < xs.len
+	gives same_items(xs, old(xs))
+	let was = xs[a]
+	xs[a] = xs[b]
+	xs[b] = was
+fn strange(b: u8) -> bool: return b < 0x20 or b == '"' or b == '\\'
+fn odd(v: u8x16) -> u8x16: return v.lt(u8x16(0x20)) | v.eq(u8x16('"')) | v.eq(u8x16('\\'))
+fn scan(text: u8[]) -> u32:
+	gives result <= text.len
+	gives each b in text[0..<result]: not strange(b)
+	gives result == text.len or strange(text[result])
+	var at: u32 = 0
+	while text.len - at >= 16:
+		keep at <= text.len
+		keep each b in text[0..<at]: not strange(b)
+		let hit = odd(u8x16(text[at..+16]))
+		if hit.any(): return at + hit.first()
+		at += 16
+	return at + odd(u8x16(text[at..<text.len], 0)).first()
+fn newlines(text: u8[]) -> u32:
+	gives result == count(text, '\n')
+	var n: u32 = 0
+	var i: u32 = 0
+	while text.len - i >= 16:
+		keep i <= text.len and n <= i
+		keep n == count(text[0..<i], '\n')
+		n += u32((u8x16(text[i..+16]).eq(u8x16('\n')) & u8x16(1)).total())
+		i += 16
+	return n + u32((u8x16(text[i..<text.len], 0).eq(u8x16('\n')) & u8x16(1)).total())
+fn masked(text: u8[], what: u8) -> u32:
+	gives result == count(text, what)
+	var n: u32 = 0
+	var i: u32 = 0
+	while text.len - i >= 16:
+		keep i <= text.len and n <= i
+		keep n == count(text[0..<i], what)
+		n += u32((u8x16(text[i..+16]).eq(u8x16(what)) & u8x16(1)).total())
+		i += 16
+	read rest = text[i..<text.len]
+	let none = 16 - rest.len if what == 0 else 0
+	return n + u32((u8x16(rest, 0).eq(u8x16(what)) & u8x16(1)).total()) - none
+
+// And these are not so, each in one place.
+fn all_but_one(edit xs: u32[], v: u32):
+	gives each x in xs: x == v  //! this is not what it gives
+	for i in 1..<xs.len: xs[i] = v
+fn too_many(text: u8[], what: u8) -> u32:
+	gives result == count(text, what)
+	var n: u32 = 0
+	for i in 0..<text.len:
+		keep n == count(text[0..<i], what)  //! this is not kept
+		if text[i] == what or text[i] == 7: n += 1
+	return n
+fn lost(edit xs: u32[], a, b: u32):
+	needs a < xs.len and b < xs.len
+	gives same_items(xs, old(xs))  //! this is not what it gives
+	xs[a] = xs[b]
+fn unmasked(text: u8[], what: u8) -> u32:
+	gives what == 0 or result == count(text, what)
+	gives result == count(text, what)  //! this is not what it gives
+	var n: u32 = 0
+	var i: u32 = 0
+	while text.len - i >= 16:
+		keep i <= text.len and n <= i
+		keep n == count(text[0..<i], what)
+		n += u32((u8x16(text[i..+16]).eq(u8x16(what)) & u8x16(1)).total())
+		i += 16
+	return n + u32((u8x16(text[i..<text.len], 0).eq(u8x16(what)) & u8x16(1)).total())
+fn careless(text: u8[]) -> u32:
+	gives result <= text.len  //! this is not what it gives
+	var at: u32 = 0
+	while text.len - at >= 16:
+		keep at <= text.len
+		let hit = u8x16(text[at..+16]).eq(u8x16('"'))
+		if hit.any(): return at + hit.first()
+		at += 16
+	return at + u8x16(text[at..<text.len], 0).eq(u8x16('"')).first()
+fn nearly_sorted(edit xs: u32[]):
+	gives each a before b in xs: a <= b  //! this is not what it gives
+	if xs.len == 3 and xs[0] > xs[1]: turned(edit xs, 0, 1)
+	if xs.len == 3 and xs[1] > xs[2]: turned(edit xs, 1, 2)
+	if xs.len != 3: sort(edit xs)
+
+law sorts(edit xs: u32[], key: u32):
+	var was: u32[+]
+	was.add_all(xs)
+	sort(edit xs)
+	assert same_items(xs, was)
+	let at = find(xs, key)
+	assert at == xs.len or xs[at] >= key
+	reverse(edit xs)
+	assert each a before b in xs: a >= b
+	let low = parted(edit xs, key)
+	assert low == at and same_items(xs, was)
+law merges(a, b: u32[]):
+	var x, y, z: u32[+]
+	x.add_all(a)
+	y.add_all(b)
+	sort(edit x)
+	sort(edit y)
+	z.add_many(a.len + b.len, 0)
+	merged(edit z, x, y)
+	x.add_all(b)
+	assert same_items(x, z)
+law counts(text: u8[], what: u8):
+	assert lines(text, what) == masked(text, what) and newlines(text) == masked(text, '\n')
+	let end = scan(text)
+	assert end == text.len or strange(text[end])
+law hex(from: u8[]):
+	var a, b: u8[+]
+	for x in from: a.add(x & 15)
+	b.add_many(a.len, 0)
+	digits(edit b, a)
+	for x, i in b: assert x == "0123456789abcdef"[a[i]]
+law runs(edit to: u32[], a: u32[], v: u32):
+	if to.len > a.len: return
+	sums(edit to, a[0..<to.len], a[0..<to.len])
+	highest(edit to, a[0..<to.len])
+	copy_it(edit to, a[0..<to.len])
+	uses(edit to)
+law loses(xs: u32[8], a, b: u32):
+	if a >= 8 or b >= 8: return
+	var ys = xs
+	lost(edit ys, a, b)
+law counts_too_many(text: u8[], what: u8):
+	assert too_many(text, what) == count(text, what)
+law zeros(text: u8[]):
+	assert unmasked(text, 0) == count(text, 0)
+law misses(text: u8[]):
+	assert careless(text) <= text.len
+law fills(edit xs: u32[], v: u32):
+	all_but_one(edit xs, v)
+law sorts_a_few(edit xs: u32[]):
+	nearly_sorted(edit xs)

@@ -1,0 +1,20 @@
+// What only ever fails is looked at by whoever calls it, or that one leaves at once. A build that keeps things has to know that without the other functions. LLP 0068.028.001
+sum Refused: Refused
+record Doors: refused: u32
+fn refuse(edit d: Doors) -> Refused:
+	d.refused +%= 1
+	return Refused.Refused
+fn halved(edit d: Doors, x: u32) -> u32 or Refused:
+	if x & 1 != 0: return refuse(edit d)
+	return x / 2
+law a_door_leaves():
+	var d = Doors()
+	assert half_or_none(edit d, 8) == 4
+	assert half_or_none(edit d, 9) == ~0
+	assert d.refused == 1
+fn half_or_none(edit d: Doors, x: u32) -> u32:
+	if x & 1 != 0:
+		let _ = refuse(edit d)
+		return ~0
+	let y = halved(edit d, x) else: return ~0
+	return y

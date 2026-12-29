@@ -1,0 +1,66 @@
+// Two slots and a selector. A failed stage leaves the old slot current.
+// A crash can keep any subset of the four pending bytes and the selector.
+const STAGE = 0
+const SYNC = 1
+const SELECT = 2
+const READ = 3
+record Store: fd, current, pending, stable, selected, fault, fail: u32
+
+fn persisted(pending, stable, kept: u32) -> u32:
+	var mask: u32
+	for i in 0..<4:
+		if (kept >> i) & 1 != 0: mask |= u32(255) <<% (i * 8)
+	return (pending & mask) | (stable & ~mask)
+
+fn model(s: Store, op, x: u32) -> Store:
+	var d = s
+	match op:
+		STAGE:
+			d.pending = x
+			if s.fault == 1:
+				d.pending &= 65535
+				d.fail = 1
+		SYNC:
+			if s.fault == 2 and s.selected == 0:
+				d.stable = persisted(s.pending, s.stable, x)
+				d.fail = 2
+			else if s.fault == 3 and s.selected == 1:
+				d.fail = 3
+			else:
+				d.stable = s.pending
+				if s.selected == 1: d.current = s.pending
+		SELECT: d.selected = 1
+		_:
+			if s.selected == 1 and x & 16 != 0:
+				d.current = persisted(s.pending, s.stable, x)
+	return d
+
+fn replace(s: Store, x, cut, kept: u32, step: fn(Store, u32, u32) -> Store) -> u64:
+	var d = step(s, STAGE, x)
+	if d.fail != 0 or cut == 0: return (u64(d.fail) << 32) | step(d, READ, kept).current
+	d = step(d, SYNC, kept)
+	if d.fail != 0 or cut == 1: return (u64(d.fail) << 32) | step(d, READ, kept).current
+	d = step(d, SELECT, 0)
+	if cut == 2: return step(d, READ, kept).current
+	d = step(d, SYNC, kept)
+	return (u64(d.fail) << 32) | step(d, READ, kept).current
+
+pub fn replay(old, x, cut, kept, fault: u32) -> u64:
+	ships no memory, no extern
+	let s = Store(fd: 0, current: old, pending: 0, stable: 0, selected: 0, fault:, fail: 0)
+	return replace(s, x, cut, kept, model)
+
+law recovered(old, x, cut, kept, fault: u32):
+	let got = replay(old, x, cut, kept, fault)
+	let early = fault == 1 or (fault == 2 and cut > 0)
+	let late = fault == 3 and cut > 2
+	let committed = (cut > 2 and not late) or (cut >= 2 and kept & 16 != 0)
+	assert got >> 32 == (fault if early or late else 0)
+	assert got & 0xffffffff == (x if committed and not early else old)
+
+// Retry from the recovered value, assuming a fresh inactive slot and no further failure.
+law retry(old, x, cut, kept, fault: u32):
+	let got = replay(old, x, cut, kept, fault)
+	if got >> 32 != 0:
+		let current = u32(got & 0xffffffff)
+		assert replay(current, x, 3, 0, 0) == x

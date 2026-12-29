@@ -1,0 +1,12 @@
+pub fn weigh(xs: u8[]) -> u64:
+	var sum: u64 = 0
+	var j: u16 = 7
+	for i in 0..<xs.len:
+		sum +%= u64(xs[i]) *% j
+		j +%= 3
+	return sum
+fast weigh:
+	var sum: u64 = 0
+	for i in 0..<xs.len:
+		sum +%= u64(xs[i]) *% (u64(i) *% 3 +% 7)
+	return sum

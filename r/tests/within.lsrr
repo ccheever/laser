@@ -1,0 +1,238 @@
+// `with m.hold(x):` lets go on every way out. The laws go through each of them, and look how far the stack goes afterwards.
+sum Bad: Bad, Worse
+record Run: top: u32, stack: u64[16]
+record Cage: run: Run, n: u32
+record Two:
+	at: u32
+	xs: u32[+]
+	each x in xs: x < 9
+
+fn held(m: Cage) -> u32: return m.run.top
+fn hold(edit m: Cage, x: u64):
+	undone by drop(held)
+	assert m.run.top < 16
+	m.run.stack[m.run.top] = x
+	m.run.top += 1
+fn hold_two(edit m: Cage, x, y: u64):
+	needs m.run.top < 15
+	undone by drop(held)
+	m.hold(x)
+	m.hold(y)
+fn drop(edit m: Cage, was: u32): m.run.top = was
+fn enter(edit m: Cage):
+	undone by leave
+	m.n +%= 1
+fn leave(edit m: Cage): m.n -%= 1
+
+fn call(edit m: Cage, x: u64) -> u64 or Bad:
+	gives m.run.top == old(m).run.top
+	fails m.run.top == old(m).run.top
+	if x == 7: return Bad.Bad
+	assert m.run.top > 0 and m.run.stack[m.run.top - 1] == x
+	return x + m.run.top
+fn simple(edit m: Cage, x: u64) -> u64 or Bad:
+	needs m.run.top < 8
+	gives m.run.top == old(m).run.top
+	fails m.run.top == old(m).run.top
+	with m.hold(x): return m.call(x)
+fn both(edit m: Cage, x, y: u64) -> u64 or Bad:
+	var s: u64 = 0
+	with m.hold(x), hold(edit m, y):
+		s = try m.call(y)
+		s += u64(m.run.top)
+	return s + u64(m.run.top)
+fn loops(edit m: Cage, xs: u64[]) -> u64 or Bad:
+	var s: u64 = 0
+	for x in xs:
+		with m.enter(), m.hold(x):
+			if x == 1: continue
+			if x == 2: break
+			if x == 3: return s
+			with m.hold_two(x, x + 1): s += try m.call(x + 1)
+			s += try m.call(x) + u64(m.n)
+	return s
+fn arms(edit m: Cage, x: u64) -> u64:
+	var n: u64 = 0
+	while true:
+		with m.hold(n):
+			match x:
+				0: return n
+				1..<4:
+					if n > 5: break
+				4:
+					let y = m.call(7) else: return n + 100
+					n = y
+				_:
+					n += 1
+					if n < 4: continue
+					return n
+			n += 1
+	return n + 50
+fn kept(edit m: Cage, x: T, y: u64) -> T:            // `m.hold` in a function for many types
+	with m.hold(y): return x
+fn torn(edit m: Cage, edit d: Two, x: u32) -> u32:     // both kinds of blocks, one in the other
+	if d.xs.len == 0: return 0
+	with m.hold(1):
+		change d:
+			d.xs[0] = x
+			if x > 8:
+				d.xs[0] = 0
+				return 1
+			with m.hold(2):
+				if x == 5: return m.run.top
+	return m.run.top
+fn list_of(edit m: Cage, n: u32) -> u32[+]:              // what goes out is ready before the block ends, and a list in there ends
+	with m.hold(1):
+		var gone: u32[+]
+		gone.add(n)
+		var xs: u32[+]
+		xs.add(m.run.top)
+		return xs
+
+fn cage() -> Cage:
+	var m: Cage
+	m.run.top = 1
+	m.n = 3
+	return m
+law ways_out(a, b, c: u64):
+	if a > 9 or b > 9 or c > 9: return
+	var m = cage()
+	let i = m.simple(a) else: 0
+	assert m.run.top == 1 and i == (a + 2 if a != 7 else 0)
+	let k = m.both(a, b) else: 0
+	assert m.run.top == 1 and k == (b + 7 if b != 7 else 0)
+	let j = m.loops([a, b, c]) else: 99
+	assert m.run.top == 1 and m.n == 3
+	if a == 3: assert j == 0
+law in_arms(x: u64):
+	if x > 6: return
+	var m = cage()
+	let n = m.arms(x)
+	assert m.run.top == 1 and n == (0 if x == 0 else 56 if x < 4 else 100 if x == 4 else 4)
+law blocks(x: u32):
+	if x > 12: return
+	var m = cage()
+	var d: Two
+	d.xs.add(1)
+	let r = m.torn(edit d, x)
+	assert m.run.top == 1 and r == (3 if x == 5 else 1)
+	assert m.kept(x, 9) == x and m.run.top == 1
+	let xs = m.list_of(4)
+	assert xs.len == 1 and xs[0] == 2 and m.run.top == 1
+	with m.hold(4): assert m.run.top == 2
+	assert m.run.top == 1
+
+// What a later call is given may fail, and then the earlier ones are undone.
+fn may(x: u64) -> u64 or Bad:
+	if x == 3: return Bad.Bad
+	return x
+fn grab(edit m: Cage, x: u64) -> u32 or Bad:
+	undone by drop(held)
+	if x > 5: return Bad.Worse
+	m.hold(x)
+	return m.run.top
+fn later(edit m: Cage, x, y: u64) -> u32 or Bad:
+	with m.enter(), m.hold(try may(x)), hold(edit m, 1), m.leave_out(): 
+		with try m.grab(y), m.enter(): return m.run.top + 100 * m.n
+fn leave_out(edit m: Cage):
+	undone by back_in
+	m.n -%= 1
+fn back_in(edit m: Cage): m.n +%= 1
+law later_ones(x, y: u64):
+	if x > 9 or y > 9: return
+	var m = cage()
+	let r = m.later(x, y) else: 7
+	assert m.run.top == 1 and m.n == 3 and r == (7 if x == 3 or y > 5 else 404)
+
+// Two kinds of `hold` in one file of a program: which one is meant is known from what it is given.
+record Pen: ink: u32, cage: Cage
+fn dip(edit p: Pen, x: u32):
+	undone by dry
+	p.ink +%= x
+fn dry(edit p: Pen): p.ink = 0
+fn in_parts(edit p: Pen) -> u32:
+	with p.dip(3), p.cage.hold(1), p.cage.run.push(5), p.dip(4): return p.ink + p.cage.run.top
+fn count_of(r: Run) -> u32: return r.top
+fn pop_to(edit r: Run, was: u32): r.top = was
+fn push(edit r: Run, x: u64):
+	undone by pop_to(count_of)
+	r.stack[r.top & 15] = x
+	r.top +%= 1
+law parts():
+	var p: Pen
+	assert p.in_parts() == 9 and p.ink == 0 and p.cage.run.top == 0
+
+// Lists: what the undoing call gives back ends, and what `held` gives, too. Every way out is one more place where that could be forgotten.
+record Long: xs: u32[+]
+fn all_of(m: Long) -> u32[+]: return copy(m.xs)
+fn set_back(edit m: Long, was: u32[]) -> u32[+]:
+	let had = take(edit m.xs)
+	m.xs.add_all(was)
+	return had
+fn more(edit m: Long, x: u32):
+	undone by set_back(all_of)
+	m.xs.add(x)
+fn lists(edit m: Long, n: u32) -> u32 or Bad:
+	var s: u32 = 0
+	for i in 0..<3:
+		with m.more(i):
+			var own: u32[+]
+			own.add(i)
+			if n == 0: continue
+			if n == 1: break
+			if n == 2: return m.xs.len
+			s += u32(try may(u64(n)))
+			with m.more(9), m.more(8): s += m.xs.len
+	return s
+law with_lists(n: u32):
+	if n > 5: return
+	var m: Long
+	m.xs.add(1)
+	let r = m.lists(n) else: 99
+	assert m.xs == [1] and r == (0 if n < 2 else 2 if n == 2 else 99 if n == 3 else 3 * n + 12)
+
+// From the inside out: `change` looks if all is whole while what is around it is still there, and the other way round.
+fn many(xs: u32[+]) -> u32: return xs.len
+fn cut_to(edit xs: u32[+], was: u32): xs.cut(was)
+fn mark(edit xs: u32[+]):
+	undone by cut_to(many)
+	xs.room(4)
+fn spoiled(edit d: Two, early: bool) -> u32:
+	change d:
+		with d.xs.mark():
+			d.xs.add(20)
+			if early: return 1
+	return 2
+law whole_again(early: bool):
+	var d: Two
+	assert d.spoiled(early) == (1 if early else 2) and d.xs.len == 0
+
+// A lock is lent as `shared`, and so is what opens it.
+record Lock: word, many: u64
+fn unlock(shared l: Lock):
+	let _ = l.many.add(1)
+	l.word.store(0, handoff)
+fn lock(shared l: Lock):
+	undone by unlock
+	while l.word.swap(1) != 0: pass
+fn locked(shared l: Lock, x: u64) -> u64:
+	with l.lock():
+		if x > 4: return 1
+	with lock(shared l): return 0
+law locks(x: u64):
+	var l: Lock
+	let r = locked(shared l, x)
+	assert l.word == 0 and l.many == (1 if x > 4 else 2) and r == (1 if x > 4 else 0)
+
+// How far to go back can be something that has to be asked for with `shared`, too.
+fn at(shared l: Lock) -> u64: return l.word.load()
+fn back_to(shared l: Lock, was: u64): l.word.store(was, handoff)
+fn raised(shared l: Lock, by: u64):
+	undone by back_to(at)
+	let _ = l.word.add(by)
+fn up(shared l: Lock) -> u64:
+	with l.raised(3), l.raised(4): return l.word.load()
+law raised_and_back(x: u64):
+	var l: Lock
+	l.word = x
+	assert up(shared l) == x +% 7 and l.word == x

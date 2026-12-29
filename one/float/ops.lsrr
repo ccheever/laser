@@ -1,0 +1,355 @@
+// Every operation on floats, for `check.rs` to hold against `reference.rs`. Written by hand once, then by op.
+const ALL = 0xffffffffffffffff
+// The same bits as a number with or without a sign.
+fn pattern(x: i64) -> u64:
+	if x >= 0: return u64(x)
+	return ALL - u64(-(x + 1))
+fn signed(x: u64) -> i64:
+	if x <= ALL / 2: return i64(x)
+	return -i64(ALL - x) - 1
+
+pub fn op0(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(a[i])
+		let y = of_bits(b[i])
+		stops[i] = false
+		out[i] = bits(x + y)
+pub fn op1(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(a[i])
+		let y = of_bits(b[i])
+		stops[i] = false
+		out[i] = bits(x - y)
+pub fn op2(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(a[i])
+		let y = of_bits(b[i])
+		stops[i] = false
+		out[i] = bits(x * y)
+pub fn op3(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(a[i])
+		let y = of_bits(b[i])
+		stops[i] = false
+		out[i] = bits(x / y)
+pub fn op4(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(a[i])
+		let y = of_bits(b[i])
+		stops[i] = false
+		out[i] = bits(x % y)
+pub fn op5(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(a[i])
+		let y = of_bits(b[i])
+		stops[i] = false
+		out[i] = bits(min(x, y))
+pub fn op6(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(a[i])
+		let y = of_bits(b[i])
+		stops[i] = false
+		out[i] = bits(max(x, y))
+pub fn op7(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(a[i])
+		stops[i] = false
+		out[i] = bits(floor(x))
+pub fn op8(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(a[i])
+		stops[i] = false
+		out[i] = bits(ceil(x))
+pub fn op9(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(a[i])
+		stops[i] = false
+		out[i] = bits(trunc(x))
+pub fn op10(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(a[i])
+		stops[i] = false
+		out[i] = bits(nearest(x))
+pub fn op11(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(a[i])
+		stops[i] = false
+		out[i] = bits(sqrt(x))
+pub fn op12(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(a[i])
+		stops[i] = false
+		out[i] = bits(abs(x))
+pub fn op13(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(a[i])
+		let y = of_bits(b[i])
+		let z = of_bits(c[i])
+		stops[i] = false
+		out[i] = bits(fused(x, y, z))
+pub fn op14(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(a[i])
+		stops[i] = false
+		out[i] = bits(-x)
+pub fn op15(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(a[i])
+		let y = of_bits(b[i])
+		stops[i] = false
+		out[i] = u64(x < y)
+pub fn op16(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(a[i])
+		let y = of_bits(b[i])
+		stops[i] = false
+		out[i] = u64(x <= y)
+pub fn op17(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(a[i])
+		let y = of_bits(b[i])
+		stops[i] = false
+		out[i] = u64(x == y)
+pub fn op18(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(a[i])
+		let y = of_bits(b[i])
+		stops[i] = false
+		out[i] = u64(x != y)
+pub fn op19(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(a[i])
+		let y = of_bits(b[i])
+		stops[i] = false
+		out[i] = u64(alike(x, y))
+pub fn op20(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(a[i])
+		stops[i] = false
+		out[i] = u64(is_nan(x))
+pub fn op21(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(a[i])
+		stops[i] = false
+		out[i] = u64(is_finite(x))
+pub fn op22(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(a[i])
+		stops[i] = true
+		out[i] = 0
+		let w = u8(x) else: continue
+		stops[i] = false
+		out[i] = u64(w)
+pub fn op23(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(a[i])
+		stops[i] = true
+		out[i] = 0
+		let w = u32(x) else: continue
+		stops[i] = false
+		out[i] = u64(w)
+pub fn op24(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(a[i])
+		stops[i] = true
+		out[i] = 0
+		let w = u64(x) else: continue
+		stops[i] = false
+		out[i] = u64(w)
+pub fn op25(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(a[i])
+		stops[i] = true
+		out[i] = 0
+		let w = i8(x) else: continue
+		stops[i] = false
+		out[i] = pattern(i64(w))
+pub fn op26(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(a[i])
+		stops[i] = true
+		out[i] = 0
+		let w = i32(x) else: continue
+		stops[i] = false
+		out[i] = pattern(i64(w))
+pub fn op27(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(a[i])
+		stops[i] = true
+		out[i] = 0
+		let w = i64(x) else: continue
+		stops[i] = false
+		out[i] = pattern(i64(w))
+pub fn op28(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		stops[i] = false
+		out[i] = bits(f64(u32(a[i] & 0xffffffff)))
+pub fn op29(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		stops[i] = true
+		out[i] = 0
+		let w = f64(a[i]) else: continue
+		stops[i] = false
+		out[i] = bits(w)
+pub fn op30(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		stops[i] = true
+		out[i] = 0
+		let w = f64(signed(a[i])) else: continue
+		stops[i] = false
+		out[i] = bits(w)
+pub fn op31(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		stops[i] = false
+		out[i] = bits(rounded(a[i]))
+pub fn op32(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(a[i])
+		stops[i] = false
+		out[i] = u64(bits(f32(x)))
+pub fn op33(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(u32(a[i] & 0xffffffff))
+		stops[i] = false
+		out[i] = bits(f64(x))
+pub fn op34(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(a[i])
+		stops[i] = false
+		out[i] = bits(x)
+pub fn op35(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(u32(a[i] & 0xffffffff))
+		let y = of_bits(u32(b[i] & 0xffffffff))
+		stops[i] = false
+		out[i] = u64(bits(x + y))
+pub fn op36(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(u32(a[i] & 0xffffffff))
+		let y = of_bits(u32(b[i] & 0xffffffff))
+		stops[i] = false
+		out[i] = u64(bits(x - y))
+pub fn op37(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(u32(a[i] & 0xffffffff))
+		let y = of_bits(u32(b[i] & 0xffffffff))
+		stops[i] = false
+		out[i] = u64(bits(x * y))
+pub fn op38(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(u32(a[i] & 0xffffffff))
+		let y = of_bits(u32(b[i] & 0xffffffff))
+		stops[i] = false
+		out[i] = u64(bits(x / y))
+pub fn op39(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(u32(a[i] & 0xffffffff))
+		let y = of_bits(u32(b[i] & 0xffffffff))
+		stops[i] = false
+		out[i] = u64(bits(x % y))
+pub fn op40(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(u32(a[i] & 0xffffffff))
+		let y = of_bits(u32(b[i] & 0xffffffff))
+		stops[i] = false
+		out[i] = u64(bits(min(x, y)))
+pub fn op41(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(u32(a[i] & 0xffffffff))
+		let y = of_bits(u32(b[i] & 0xffffffff))
+		stops[i] = false
+		out[i] = u64(bits(max(x, y)))
+pub fn op42(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(u32(a[i] & 0xffffffff))
+		stops[i] = false
+		out[i] = u64(bits(floor(x)))
+pub fn op43(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(u32(a[i] & 0xffffffff))
+		stops[i] = false
+		out[i] = u64(bits(nearest(x)))
+pub fn op44(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(u32(a[i] & 0xffffffff))
+		stops[i] = false
+		out[i] = u64(bits(sqrt(x)))
+pub fn op45(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(u32(a[i] & 0xffffffff))
+		let y = of_bits(u32(b[i] & 0xffffffff))
+		let z = of_bits(u32(c[i] & 0xffffffff))
+		stops[i] = false
+		out[i] = u64(bits(fused(x, y, z)))
+pub fn op46(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(u32(a[i] & 0xffffffff))
+		let y = of_bits(u32(b[i] & 0xffffffff))
+		stops[i] = false
+		out[i] = u64(x < y)
+pub fn op47(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(u32(a[i] & 0xffffffff))
+		stops[i] = true
+		out[i] = 0
+		let w = u32(x) else: continue
+		stops[i] = false
+		out[i] = u64(w)
+pub fn op48(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(u32(a[i] & 0xffffffff))
+		stops[i] = true
+		out[i] = 0
+		let w = i32(x) else: continue
+		stops[i] = false
+		out[i] = pattern(i64(w))
+pub fn op49(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		stops[i] = true
+		out[i] = 0
+		let w = f32(u32(a[i] & 0xffffffff)) else: continue
+		stops[i] = false
+		out[i] = u64(bits(w))
+pub fn op50(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		stops[i] = false
+		out[i] = u64(bits(f32(rounded(u32(a[i] & 0xffffffff)))))
+pub fn op51(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(a[i])
+		let y = of_bits(b[i])
+		let z = of_bits(c[i])
+		stops[i] = false
+		out[i] = bits(x * y + z)
+pub fn op52(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(u32(a[i] & 0xffffffff))
+		let y = of_bits(u32(b[i] & 0xffffffff))
+		let z = of_bits(u32(c[i] & 0xffffffff))
+		stops[i] = false
+		out[i] = u64(bits(x * y + z))
+pub fn op53(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(a[i])
+		stops[i] = false
+		out[i] = pattern(whole(x))
+pub fn op54(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	for i in 0..<min(min(min(min(a.len, b.len), c.len), out.len), stops.len):
+		let x = of_bits(u32(a[i] & 0xffffffff))
+		stops[i] = false
+		out[i] = pattern(i64(whole(x)))
+// The same two, one number at a time.
+pub fn op55(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	var i = 0
+	while i < min(min(a.len, out.len), stops.len):
+		let x = of_bits(a[i])
+		stops[i] = false
+		out[i] = pattern(whole(x))
+		i += 1
+pub fn op56(a, b, c: u64[], edit out: u64[], edit stops: bool[]):
+	var i = 0
+	while i < min(min(a.len, out.len), stops.len):
+		let x = of_bits(u32(a[i] & 0xffffffff))
+		stops[i] = false
+		out[i] = pattern(i64(whole(x)))
+		i += 1

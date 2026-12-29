@@ -1,0 +1,1670 @@
+Programs that somebody found who was looking for mistakes, and what has to come out. found.py runs them, and says how to read this.
+
+-------- a part of a record is worked out before the calls of a block
+$ laser ask p.lsrr => 2
+= p.lsrr:12: an earlier call may change this
+= p.lsrr:17: an earlier call may change this
+==== p.lsrr
+record Row:
+	a: u32
+	b: u32
+fn wipe(edit xs: u32[], k: u32):
+	for edit x in xs: x = k
+fn id(x: u32) -> u32: return x
+fn both(r: Row) -> u32: return r.a + r.b
+fn two(x: u32) -> u32: return x * 2
+fn by_record(edit xs: u32[]) -> u32:
+	at once:
+		wipe(edit xs, 7)
+		let b = both(Row(a: xs[0], b: 1))
+	return b
+fn by_label(edit xs: u32[]) -> u32:
+	at once:
+		wipe(edit xs, 7)
+		let b = two(id(x: xs[0]))
+	return b
+law eight_and_fourteen():
+	var xs: u32[8]
+	let a = by_record(edit xs)
+	clear(edit xs)
+	let b = by_label(edit xs)
+	assert a == 8 and b == 14
+fn main():
+	var xs: u32[8]
+	let a = by_record(edit xs)
+	clear(edit xs)
+	let b = by_label(edit xs)
+	note "record", a, "label", b
+
+-------- a function with a label is still a function: an order
+$ laser build p.lsrr -o p.dylib => 2
+= p.lsrr:5: what runs at once has no order, so there can't be tick
+= p.lsrr:8: a fact only looks
+==== p.lsrr
+extern fn tick(n: u32) -> u32                           // how many calls there were before this one
+fn next(n: u32) -> u32: return tick(n)
+fn apply(x: u32, f: fn(u32) -> u32) -> u32: return f(x)
+pub fn number(edit xs: u32[]):
+	for edit x in xs at once: x = apply(x, f: next)     // `apply(x, next)` is refused, as it should be
+fn good(x: u32, f: fn(u32) -> u32) -> bool: return f(x) < 0xffffffff
+fn checked(x: u32) -> u32:
+	needs good(x, f: next)                              // `good(x, next)` is refused: a fact only looks
+	return x
+pub fn after_fact() -> u32: return tick(0) *% 0 +% checked(0) +% tick(0)
+law in_order():
+	var xs: u32[400]
+	number(edit xs)
+	for i in 1..<400: assert xs[i] == xs[i - 1] + 1
+law one_more():
+	let a = after_fact()
+	let b = after_fact()
+	assert b - a == 2
+
+-------- a function with a label, and C beside it
+$ laser build p.lsrr -o p.dylib => 2
+= what runs at once has no order, so there can't be ext_step
+==== p.lsrr
+extern fn ext_step(x: u32) -> u32
+
+fn call_ext(x: u32) -> u32:
+	return ext_step(x)
+
+fn apply(x: u32, f: fn(u32) -> u32) -> u32:
+	return f(x)
+
+pub fn sum_once(xs: u32[]) -> u32:
+	var s: u32 = 0
+	for x in xs at once:
+		s +%= apply(x, f: call_ext)
+	return s
+==== p.c
+unsigned ext_step(unsigned x) { return x; }
+
+-------- a label, and then something to change
+$ laser ask p.lsrr
+= three: not found
+==== p.lsrr
+fn put(n: u32, edit xs: u32[]): xs[0] = n
+fn g(edit xs: u32[]) -> u32:
+	put(n: 3, edit xs: xs)
+	return xs[0]
+law three(edit xs: u32[]):
+	if xs.len > 0: assert g(edit xs) == 3
+
+-------- f: for a function that was handed over
+$ laser build p.lsrr -o p.dylib
+$ python3 -c 'import ctypes; print(ctypes.CDLL("./p.dylib").two(5))'
+= ^7$
+==== p.lsrr
+fn apply(x: u32, f: fn(u32) -> u32) -> u32: return f(x)
+fn twice(x: u32, f: fn(u32) -> u32) -> u32: return apply(apply(x, f:), f:)
+fn inc(x: u32) -> u32: return x +% 1
+pub fn two(x: u32) -> u32: return twice(x, inc)
+
+-------- a call as a statement, all of it with labels
+$ laser build p.lsrr -o p.dylib
+==== p.lsrr
+fn look(n: u32):
+	assert n < 1000
+
+pub fn f(x: u32):
+	look(n: x)
+
+-------- labels in a block
+$ laser build --cores p.lsrr -o p.dylib
+==== p.lsrr
+fn fill(edit out: u32[], v: u32):
+	for i in 0..<out.len: out[i] = v
+
+pub fn both(edit a: u32[], edit b: u32[]):
+	at once:
+		fill(edit out: a, v: 1)
+		fill(edit out: b, v: 2)
+
+-------- two that are no numbers are not alike
+$ laser stops p.lsrr => 1
+= checks? may fail
+$ laser check p.lsrr => 1
+= two_nans: the assert is false
+! alike_bytes: proved
+==== p.lsrr
+fn filled(x: f32, n: u32) -> f32[+]:
+	var ys: f32[+]
+	for i in 0..<n: ys.add(x)
+	return ys
+
+fn alike_bytes(p, q: f32):
+	if bits(p) != bits(q): return
+	let a = filled(p, 3)
+	let b = filled(q, 3)
+	read u = a[0..<a.len] as u32[]
+	read v = b[0..<b.len] as u32[]
+	if u.len == 0 or v.len == 0: return
+	assert u[0] == v[0]
+
+law two_nans():
+	let one: u32 = 0x7fc00001
+	let two: u32 = 0x7fc00002
+	alike_bytes(one as f32, two as f32)
+law any_words(one, two: u32):
+	if one < 0x7f800001 or two < 0x7f800001: return
+	alike_bytes(one as f32, two as f32)
+
+-------- nor are they in a vector
+$ laser stops p.lsrr => 1
+= checks? may fail
+$ laser check p.lsrr
+! same_nan_bits: proved
+==== p.lsrr
+fn top_word(v: f32x4) -> u32:
+	var s: u32 = 0
+	for _ in 0..<1:
+		let w = v as u32x4
+		s = w[0]
+	return s
+
+pub fn check_nan(a, b: f32) -> u32:
+	if is_nan(a) and is_nan(b):
+		assert top_word(f32x4(a)) == top_word(f32x4(b))
+	return 0
+
+law same_nan_bits(a, b: f32):
+	if not (is_nan(a) and is_nan(b)): return
+	assert top_word(f32x4(a)) == top_word(f32x4(b))
+
+fn main() -> u32:
+	let a: f32 = of_bits(0x7fc00001)
+	let b: f32 = of_bits(0xffc00001)
+	return check_nan(a, b)
+
+-------- `or` at once with what may never end
+$ laser build p.lsrr -o p.dylib => 2
+= isn't worked out if found already says so, but another core may not know that yet
+==== p.lsrr
+fn slow(x: u32) -> bool:                                // never ends for 999, and is never asked for it: `found` is true from the first turn on
+	var n = x
+	for j in 0..<20000: n = n *% 31 +% j
+	while x == 999: n = n *% 3 +% 1
+	return x == 7 or n == 5
+pub fn finds(xs: u32[]) -> bool:
+	var found = false
+	for x in xs at once: found = found or slow(x)
+	return found
+fn some(n: u32) -> u32[+]:
+	var xs: u32[+]
+	xs.add_many(n, 1)
+	xs[0] = 7
+	for i in n / 2..<n: xs[i] = 999
+	return xs
+law true_at_once(): assert finds(some(4000))
+fn main():
+	let ok = finds(some(4000))
+	note "found", ok
+
+-------- `or` at once with a list
+$ laser build p.lsrr -o p.dylib => 2
+= the lists of its turn are lost
+==== p.lsrr
+// memory of a turn that stops where the plain order never looks
+fn odd(x: u32, k: u32) -> bool:
+	var ys: u32[+]
+	ys.add_many(k, x)
+	var n: u32 = 0
+	for y in ys: n = n *% 31 +% y
+	if x == 999: return ys[k + n % 3] == 5
+	return x == 7 or n == 12345
+fn finds(xs: u32[]) -> bool:
+	var found = false
+	for x in xs at once: found = found or odd(x, 3000)
+	return found
+pub fn times(k: u32) -> u32:
+	var xs: u32[+]
+	xs.add_many(4000, 1)
+	xs[0] = 7
+	for i in 2000..<4000: xs[i] = 999
+	var n: u32 = 0
+	for i in 0..<k:
+		if finds(xs): n += 1
+	return n
+law l():
+	assert times(2) == 2
+
+-------- a list that may find no memory, at once
+$ laser build p.lsrr -o p.dylib => 2
+= p.lsrr:7: what runs at once has no order, so there can't be an `else:` for memory that ran out in alloc_lit
+==== p.lsrr
+fn alloc_lit(x: u32) -> u32:
+	let a: u32[+] = [x, x +% 1] else: return 999
+	return a[0]
+
+pub fn f(xs: u32[]) -> u32:
+	var s: u32 = 0
+	for x in xs at once:
+		s +%= alloc_lit(x)
+	return s
+
+-------- functions for many types at once
+$ laser build --cores p.lsrr -o p.dylib
+$ laser build --cores q.lsrr -o q.dylib
+$ laser ask p.lsrr
+= as_ever: not found
+==== p.lsrr
+fn tally(edit cs: u32[], x: T): cs[u32(x) & 7] +%= 1
+
+pub fn count(xs: u8[], edit cs: u32[]):
+	if cs.len != 8: return
+	for x in xs at once: tally(edit cs, x)
+law as_ever(xs: u8[]):
+	var cs: u32[8]
+	var ds: u32[8]
+	count(xs, edit cs)
+	for x in xs: ds[u32(x) & 7] +%= 1
+	assert cs == ds
+==== q.lsrr
+fn sum(xs: T[]) -> u32:
+	var s: u32 = 0
+	for x in xs: s +%= u32(x)
+	return s
+
+pub fn both(xs: u8[], ys: u16[]) -> u32:
+	at once:
+		let a = sum(xs)
+		let b = sum(ys)
+	return a +% b
+
+-------- the length of a list that a turn adds to
+$ laser ask p.lsrr
+= as_ever: not found
+==== p.lsrr
+pub fn hist(xs: u32[], edit counts: u32[]):
+	for x in xs at once:
+		if x < counts.len:
+			counts[x] +%= 1
+law as_ever(xs: u32[], n: u32):
+	if n > 9: return
+	var cs: u32[9]
+	var ds: u32[9]
+	hist(xs, edit cs[0..<n])
+	for x in xs:
+		if x < n: ds[x] +%= 1
+	assert cs == ds
+
+-------- a function for vectors behind a dot
+$ laser build p.lsrr -o p.dylib
+==== p.lsrr
+fn twice(v: u8x16) -> u8x16: return v +% v
+pub fn t(x: u8) -> u8:
+	return u8x16(x).twice()[0]
+
+-------- a vector has a `first` of its own, whatever a program calls so
+$ laser ask p.lsrr
+= its_own: always
+==== p.lsrr
+fn first(a, b, c, d: u32) -> u32: return a
+fn any(v, x: u32) -> bool: return false
+fn sum(v: u32[]) -> u32: return 7
+law its_own():
+	let xs: u32[4] = [1, 2, 3, 4]
+	let v = u32x4(xs)
+	let hit = v.eq(u32x4(3))
+	assert hit.any() and hit.first() == 2 and v.sum() == 10 and sum(xs) == 7 and first(9, 1, 1, 1) == 9
+-------- the list of a loop, seen as something else
+$ laser ask p.lsrr
+= ten: always
+==== p.lsrr
+record Row:
+	kids: u32[4]
+
+pub fn f(raw: u8[]) -> u32:
+	if raw.len != 16: return 0
+	var s: u32 = 0
+	for k in (raw as Row[])[0].kids:
+		s +%= k
+	return s
+law ten():
+	let xs: u32[4] = [1, 2, 3, 4]
+	assert f(xs as u8[]) == 10
+
+-------- names that Rust would take for something else
+$ laser build p.lsrr -o p.rs => 2
+= p.lsrr:1: Rust takes a parameter x for this constant
+==== p.lsrr
+const x = 5
+
+sum Shade: Dark = 3, Light = 9
+
+record Row:
+	a: u32
+	s: Shade
+
+pub fn go(r: Row, s: Shade) -> u32:
+	if r.s == s: return x
+	return r.a
+
+-------- names that C has already
+$ laser build p.lsrr -o p.h
+$ laser build q.lsrr -o q.h
+$ clang -fsyntax-only -xc p.h
+$ clang -fsyntax-only -xc q.h
+$ clang++ -std=c++17 -fsyntax-only -xc++ q.h
+==== p.lsrr
+const INT32_MAX = 2147483647
+
+pub fn fits(n: u32) -> bool: return n <= INT32_MAX
+==== q.lsrr
+record size_t: a, b: u32
+const INT_LEAST8_MAX = 4
+const SIZE_MAX = 5
+pub fn both(x: size_t) -> u32: return x.a +% x.b +% INT_LEAST8_MAX +% SIZE_MAX
+
+-------- a record with the name of a list
+$ laser build p.lsrr -o p.rs => 2
+= in Rust and C, list_u8 stands for u8\[\+\], so this needs another name
+$ laser build p.lsrr -o p.h => 2
+= in Rust and C, list_u8
+==== p.lsrr
+pub fn f(x: u8[+]) -> u32:
+	return x.len
+
+record list_u8:
+	a: u32
+
+pub fn h(r: list_u8) -> u32:
+	return r.a
+
+-------- a function from outside with a name of ours
+$ laser build p.lsrr -o p.dylib => 2
+= p.lsrr:1: what S makes has a near of its own
+$ laser ask q.lsrr => 2
+= q.lsrr:1: what S makes has a ended_ of its own
+==== p.lsrr
+extern fn near(x: u32) -> u32
+extern fn files(x: u32) -> u32
+
+pub fn f(x: u32) -> u32: return near(x) +% files(x)
+==== q.lsrr
+extern fn ended_(turn: u32)
+
+pub fn f(xs: u32[]) -> u32:
+	var s: u32 = 0
+	for x in xs at once:
+		s +%= x
+	ended_(42)
+	return s
+
+law test_ended():
+	let xs: u32[2] = [1, 2]
+	assert f(xs) == 3
+
+-------- names that JavaScript has too
+$ laser build p.lsrr --wasm out
+$ node a.mjs
+= says 1 4 TypeError: half: x: expected a whole number
+$ laser build q.lsrr --wasm out => 2
+= JavaScript takes a module with a `then` for a promise
+==== p.lsrr
+record Set:
+	ids: u32[+]
+
+pub fn put(edit s: Set, id: u32) -> u32:
+	s.ids.add(id)
+	return s.ids.len
+pub fn CODE(x: u32) -> u32: return x
+pub fn TypeError(x: u32) -> u32: return x
+pub fn half(x: u32) -> u32: return x / 2
+record Object: ids: u32[+]
+pub fn more(edit s: Object) -> u32:
+	s.ids.add(1)
+	return s.ids.len
+==== q.lsrr
+pub fn then(x: u32) -> u32: return x
+==== a.mjs
+import { Set as S, Object as O, CODE, half } from './out/p.mjs'
+const s = new S(), o = new O()
+try { half('a') } catch (e) { console.log('says', s.put(3) + 0 * o.more(), CODE(4), e.name + ':', e.message) }
+s.end(), o.end()
+
+-------- types of TypeScript
+$ laser build p.lsrr --wasm out
+==== p.lsrr
+use shapes
+pub fn f(r: Row, b: B, s: Shape, m: More) -> bool: return r.price > m.price and b == B.z
+==== shapes.ts
+export type Shape = { is: 'Circle'; r: number } | { is: 'Nothing' }
+export type Bad = | { is: 'A'; f?: number } | { is: 'B' }
+export interface Row { _id: string; price: number }
+export interface More extends Row { price: number; n: number }
+export type A = 'x' | 'y'; export type B = 'z' | 'w'
+
+-------- a field that begins with _
+$ laser ask p.lsrr
+= reads: not found
+$ laser build p.lsrr --wasm out
+$ grep _id out/p.d.mts
+$ laser ask q.lsrr => 2
+= _0 is how the compiler calls room that has no name
+==== p.lsrr
+record P:
+	_id: u32
+	_: u32
+	b: u32
+pub fn id(p: P) -> u32: return p._id
+law reads(x: u32): assert id(P(_id: x, b: 1)) == x
+==== q.lsrr
+record P:
+	_0: u32
+	_: u32
+fn f(p: P) -> u32: return p._0
+
+-------- two bodies, and one of them goes on for long
+$ laser same p.lsrr => 1
+! it does not
+= total
+==== p.lsrr
+pub fn total(xs: u32[], n: u32) -> u32:
+	var s: u32 = 0
+	for i in 0..<n:
+		if i < xs.len: s +%= xs[i]
+	return s
+fast total:
+	var s: u32 = 0
+	for i in 0..<min(n, xs.len): s +%= xs[i]
+	return s
+
+-------- two bodies that are given a float
+$ laser same p.lsrr => 1
+= k is a float or a vector, and this only knows whole numbers
+==== p.lsrr
+pub fn put(edit xs: u32[], k: f32):
+	for edit x in xs: x = bits(k)
+fast put:
+	let w = bits(k)
+	for edit x in xs: x = w
+
+-------- WebAssembly without JavaScript
+$ laser build p.lsrr --target wasm32 -o p.wasm
+$ node a.mjs
+= says 15n true 4950 0
+==== p.lsrr
+pub fn area(a: u64) -> u64: return a * 3
+pub fn rest(a: f64, b: f64) -> f64: return a % b
+pub fn rest32(a: f32, b: f32) -> f32: return a % b
+pub fn count(n: u32) -> u32:
+	var xs: u32[+]
+	for i in 0..<n: xs.add(i)
+	var s: u32 = 0
+	for x in xs: s += x
+	return s
+==== a.mjs
+import { readFileSync } from 'node:fs'
+const { instance: { exports: S } } = await WebAssembly.instantiate(readFileSync('p.wasm'))
+const odd = [0, -0, 1, -1, 0.1, 5e-324, -5e-324, 2.2250738585072014e-308, 1.7976931348623157e308, Infinity, -Infinity, NaN, 7.5, 2, 3, 1e300, 1e-300, 0.3, 2 ** 53, 4.9406564584124654e-320]
+const f = new Float64Array(1), u = new BigUint64Array(f.buffer), g = new Float32Array(1), v = new Uint32Array(g.buffer)
+let good = true, seed = 88172645463325252n
+const next = () => { seed ^= seed << 13n & 0xffffffffffffffffn; seed ^= seed >> 7n; seed ^= seed << 17n & 0xffffffffffffffffn; return seed }
+const any = () => (u[0] = next(), f[0]), any32 = () => (v[0] = Number(next() & 0xffffffffn), g[0])
+const look = (a, b) => { if (!Object.is(S.rest(a, b), a % b)) good = false, console.log(a, b, S.rest(a, b), a % b) }
+for (const a of odd) for (const b of odd) look(a, b)
+for (let i = 0; i < 20000; i++) {
+  const a = any(), b = any(), c = any32(), d = any32()
+  look(a, b), look(a, a / 3), look(a, Math.fround(b))
+  if (!Object.is(S.rest32(c, d), Math.fround(c % d))) good = false
+}
+const pages = S.memory.buffer.byteLength
+for (let i = 0; i < 2000; i++) S.count(1000)
+console.log('says', S.area(5n), good, S.count(100), S.memory.buffer.byteLength - pages >> 20)
+
+-------- two arguments that are one place, in columns
+$ laser build p.lsrr --wasm out
+$ node a.mjs
+= flat Error: stopped: two names for one place
+= columns Error: stopped: two names for one place
+= 21
+==== p.lsrr
+record Row:
+	a: u32
+	b: u32
+
+fn add_two(edit x: u32, edit y: u32):
+	x +%= 1
+	y +%= 10
+
+pub fn bump2(edit rs: Row[], other: Row[], i, j: u32) -> u32:
+	add_two(edit rs[i].a, edit rs[j].a)
+	return rs[i].a +% other.len
+fn into(edit x: u32, rs: Row[]):
+	for r in rs: x +%= r.b
+pub fn within(edit rs: Row[], k: u32) -> u32:
+	into(edit rs[k].a, rs[0..<2])
+	return rs[k].a
+==== a.mjs
+import { Row, bump2, within } from './out/p.mjs'
+const rs = Row.columns(4), other = Row.columns(1), said = (f) => { try { return f() } catch (e) { return String(e) } }
+console.log('flat', said(() => bump2(rs, [{ a: 0, b: 0 }], 0, 0)))
+console.log('columns', said(() => bump2(rs, other, 0, 0)))
+rs.b.fill(10), rs.a[3] = 1
+console.log('columns', said(() => within(rs, 1)))
+console.log(within(rs, 3))
+
+-------- columns that were changed and then given back
+$ laser build p.lsrr --wasm out
+$ node a.mjs
+= ^gone gone gone 555
+$
+==== p.lsrr
+record Row:
+	a: u32
+	b: u32
+
+pub fn sum_u32(xs: u32[]) -> u32:
+	var s: u32 = 0
+	for x in xs: s +%= x
+	return s
+
+pub fn fill_u32(edit xs: u32[], v: u32):
+	for edit x in xs: x = v
+
+pub fn sum_rows(rs: Row[]) -> u32:
+	var s: u32 = 0
+	for r in rs: s +%= r.a +% r.b
+	return s
+
+pub fn fill_rows(edit rs: Row[], v: u32):
+	for edit r in rs:
+		r.a = v
+		r.b = v +% 1
+==== a.mjs
+import { Row, sum_u32, fill_u32, sum_rows, memory } from './out/p.mjs'
+const said = (f) => { try { return f() } catch (e) { return /given (this typed array )?back/.test(e.message) ? 'gone' : e.message } }
+const one = Row.columns(4)
+delete one.a
+memory.free(one)
+const two = Row.columns(4), stale = two.a
+Object.defineProperty(two, 'a', { value: new Uint32Array(0), configurable: true })
+memory.free(two)
+const three = Row.columns(4)
+three.a[0] = 555
+console.log(said(() => sum_rows(one)), said(() => sum_u32(stale)), said(() => fill_u32(stale, 9)), three.a[0])
+
+-------- an array and a list with the same items
+$ laser stops p.lsrr
+= 1 of 1 functions fail no check
+$ laser stops q.lsrr => 1
+= 1 of . checks may fail
+==== p.lsrr
+fn f(a: u32[2], b: u32[]):
+	needs same_items(a, b)
+	gives same_items(a, b)
+	pass
+
+law check_f(a: u32[2], b: u32[]):
+	if not same_items(a, b): return
+	f(a, b)
+==== q.lsrr
+fn f(a: u32[3], b: u32[]):
+	needs same_items(a, b)
+	gives b.len == 3 and a[0] == b[0]
+	pass
+
+-------- a constant that is worked out, in a block of instructions
+$ laser build p.lsrr -o p.dylib
+! ships without
+==== p.lsrr
+const NL = 9 + 1
+
+pub fn count(text: u8[]) -> u32:
+	var n: u32 = 0
+	for i in 0..<text.len:
+		if text[i] == NL: n +%= 1
+	return n
+
+fast count 16 * 255 arm64:
+	enter:
+		movi nl.16b, #NL
+		movi a.2d, #0
+	keep a.16b <= done
+	ldr v0.q, [text], #16
+	cmeq v0.16b, v0.16b, nl.16b
+	sub a.16b, a.16b, v0.16b
+	leave:
+		uaddlv v0.h, a.16b
+		fmov t.w, v0.s
+		add n.w, n.w, t.w
+-------- a law about something of 4 GiB
+$ laser ask p.lsrr => 1
+= it_is_there: not found
+= wrong_one: the assert is false, p.lsrr:19
+= h is all zeros, but for
+= w\[\d+\] = 0x1000000000
+= put_never_stops: not found
+$ laser stops p.lsrr
+= 2 of 2 functions fail no check
+$ laser --old q.lsrr ask p.lsrr => 2
+= h is too large to have it twice, so write a law about put
+==== p.lsrr
+record Heap:
+	top: u32
+	w: u64[0x20010100]
+	ends: u32[4]
+pub fn put(edit h: Heap, r: u32, x: u64):
+	h.w[r >> 3] = x
+	h.top = max(h.top, r)
+fn sum_up(h: Heap, n: u32) -> u64:
+	var s: u64 = 0
+	for i in 0..<min(n, 100): s +%= h.w[i]
+	return s
+law it_is_there(edit h: Heap, r: u32, x: u64):
+	put(edit h, r, x)
+	assert h.w[r >> 3] == x and h.top >= r
+law wrong_one(edit h: Heap, r: u32, x: u64):
+	let was = h.w[(r >> 3) + 1]
+	put(edit h, r, x)
+	assert h.w[(r >> 3) + 1] == was
+	assert sum_up(h, 100) < 0x1000000000
+==== q.lsrr
+record Heap:
+	top: u32
+	w: u64[0x20010100]
+	ends: u32[4]
+pub fn put(edit h: Heap, r: u32, x: u64):
+	h.w[r >> 3] = x
+	h.top = r
+fn sum_up(h: Heap, n: u32) -> u64:
+	var s: u64 = 0
+	for i in 0..<min(n, 100): s +%= h.w[i]
+	return s
+law it_is_there(edit h: Heap, r: u32, x: u64):
+	put(edit h, r, x)
+	assert h.w[r >> 3] == x and h.top >= r
+law wrong_one(edit h: Heap, r: u32, x: u64):
+	let was = h.w[(r >> 3) + 1]
+	put(edit h, r, x)
+	assert h.w[(r >> 3) + 1] == was
+	assert sum_up(h, 100) < 0x1000000000
+-------- a law that has no other cases
+$ laser check p.lsrr
+= no_inputs: always: it was given nothing, and it holds
+= few: (always: it holds in all \d+ cases there are|proved)
+! 0 runs
+==== p.lsrr
+fn slow(n: u32) -> u32:
+	var s: u32 = 0
+	for i in 0..<n: s = s *% 31 ^ i
+	return s
+law no_inputs(): assert slow(5000) != 1
+law few(a: bool, b: bool): assert slow(3000 if a else 4000) != 1 or b
+
+-------- a loop that begins below zero, at once
+$ laser build --cores p.lsrr -o p.dylib
+$ LASER_HANDS=4 python3 -c 'import ctypes; L = ctypes.CDLL("./p.dylib"); L.total.restype = ctypes.c_uint64; print(L.total((ctypes.c_uint8 * 80)(), 80), "turns")'
+= ^20000000080 turns
+==== p.lsrr
+fn slow(x: u32) -> u32:
+	var s = x
+	for i in 0..<20000: s = (s ^ i) *% 31
+	return s
+pub fn total(xs: u8[]) -> u64:
+	var n: u64 = 0
+	for part, at in xs by 4 at once:
+		let _ = slow(at)
+		var lo: i64 = -1000000000
+		for i in lo..<part.len: n += 1
+	return n
+
+-------- `or` at once, and a copy that would be lost
+$ laser build p.lsrr -o p.dylib => 2
+= p.lsrr:3: .* the lists of its turn are lost. So write it in front
+= p.lsrr:8: .* the lists of its turn are lost. So write it in front
+$ laser build q.lsrr -o q.dylib
+==== p.lsrr
+pub fn copied(rows: u32[], ys: u32[], many: u32) -> bool:
+	var found = false
+	for i in 0..<many at once:
+		found = found or (copy(rows).len > 3 and (i == 0 or ys[i] == 1))
+	return found
+pub fn before(rows: u32[], ys: u32[], many: u32) -> bool:
+	var found = false
+	for i in 0..<many at once:
+		let mine = copy(rows)
+		found = found or ys[i] == mine.len
+	return found
+==== q.lsrr
+pub fn harmless(rows: u32[], many: u32) -> bool:
+	var found = false
+	for i in 0..<many at once:
+		let mine = copy(rows)
+		found = found or mine.len > 3
+	return found
+pub fn in_front(rows: u32[], ys: u32[], many: u32) -> bool:
+	var found = false
+	for i in 0..<many at once:
+		found = (copy(rows).len > 3 and ys[i] == 1) or found
+	return found
+
+-------- not always: C and `unique` may answer otherwise the next time
+$ laser check p.lsrr => 1
+= first: the assert is false
+= other: not found in
+! always
+==== p.lsrr
+extern fn fourth() -> u32
+law first(): assert fourth() != 7
+law other(): assert unique() == 0x5bd1e99500000001
+==== p.c
+unsigned fourth(void) { static unsigned k; return k++ == 3 ? 7 : 1; }
+
+-------- a function that was handed over with a label, two calls deep
+$ laser build p.lsrr -o p.dylib => 2
+= p.lsrr:6: what runs at once has no order, so there can't be tick
+$ laser build --whole p.lsrr -o p.dylib => 2
+= p.lsrr:6: what runs at once has no order, so there can't be tick
+==== p.lsrr
+extern fn tick(n: u32) -> u32
+fn next(n: u32) -> u32: return tick(n)
+fn apply(x: u32, f: fn(u32) -> u32) -> u32: return f(x)
+fn with_next(x: u32, g: fn(u32, fn(u32) -> u32) -> u32) -> u32: return g(x: x, f: next)
+pub fn number(edit xs: u32[]):
+	for edit x in xs at once:
+		x = with_next(x, apply)
+
+-------- the library doesn't hide what the language has
+$ laser ask p.lsrr
+==== p.lsrr
+use text
+law halves(): assert nearest(2.5) == 2
+
+-------- words of the language as names
+$ laser ask p.lsrr => 2
+= p.lsrr:1: u8 is a type of the language
+= p.lsrr:2: f32x4 is a type of the language
+==== p.lsrr
+sum u8: A, B
+type f32x4 = u32
+law l(): assert true
+
+-------- how many bits has a choice of two numbers?
+$ laser ask p.lsrr => 2
+= p.lsrr:1: nothing here says how many bits
+= p.lsrr:2: nothing here says how many bits
+! p.lsrr:3
+==== p.lsrr
+fn a(n: u32, c: bool) -> u64: return u64((1 if c else 2) <<% n)
+fn b(n: u32) -> u64: return u64(min(1, 2) <<% n)
+fn c(n: u32, x: u64) -> u64: return min(1, x) <<% n
+law l(): assert a(1, true) + b(1) + c(1, 1) == 6
+
+-------- two spaces
+$ laser ask p.lsrr
+==== p.lsrr
+use part as p
+extern  fn five() -> u32
+fn twice(x: u32) -> u32: return x + x
+law same(x: u32):
+	if x < 1000: assert p_twice(x) == twice(x) and five() == 5
+==== part.lsrr
+fn  twice(x: u32) -> u32: return x * 2
+==== p.c
+unsigned five(void) { return 5; }
+
+-------- cases that are called like what Rust writes beside them
+$ laser build p.lsrr -o p.rs && rustc --crate-type lib --edition 2021 -o p.rlib p.rs
+==== p.lsrr
+sum Move: x, y, both(by: i32)
+sum Side: left = 4, right = 9
+record Pair: a, b: Side
+pub fn far(m: Move) -> i32:
+	match m:
+		x: return 1
+		y: return 2
+		both(n): return n
+pub fn is_left(left: Side, None: u32, p: Pair) -> bool: return left == Side.left and None == 1 and p.a == p.b
+
+-------- lists of lists for Rust and C
+$ laser build p.lsrr -o p.rs && rustc --crate-type lib --edition 2021 -o p.rlib p.rs
+$ laser build p.lsrr -o p.h && clang -xc -w -fsyntax-only p.h
+==== p.lsrr
+pub fn f(xs: u8[+][+]) -> u32: return xs.len
+pub fn g(xs: u8[4][+]) -> u32: return xs.len
+
+-------- names that belong to C and to its header
+$ laser build p.lsrr -o p.h && clang -xc -w -fsyntax-only p.h
+$ laser build q.lsrr -o q.h => 2
+= q.lsrr:1: in C, SAt_A is how a case looks in memory
+$ laser build r.lsrr -o r.h && clang -xc -w -fsyntax-only r.h
+==== p.lsrr
+record Flags: _Bool, _Atomic: u32
+pub fn first(f: Flags) -> u32: return f._Bool
+pub fn assert(x: u32) -> u32: return x +% 1
+pub fn FROM_S(x: u32) -> u32: return x
+pub fn class(x: u32) -> u32: return x
+==== q.lsrr
+sum S: A = 5, B = 9
+record R:
+	s: S
+	SAt_A: u32
+pub fn f(r: R) -> u32: return r.SAt_A
+==== r.lsrr
+record int: a: u32
+pub fn int_(x: int) -> u32: return x.a
+
+-------- a function in C with the name of a helper, or of the system
+$ laser ask p.lsrr => 2
+= p.lsrr:1: what S makes has a hash_word_ of its own
+$ laser build --whole p.lsrr -o p.dylib => 2
+= what S makes has a hash_word_ of its own
+$ laser build q.lsrr -o q.dylib => 2
+= the headers of the system have another random
+==== p.lsrr
+extern fn hash_word_(x: u64, s: u64) -> u64
+pub fn call(x: u64) -> u64: return hash(x, 1) ^ hash_word_(x, 1)
+law l(): assert call(1) == call(1)
+==== p.c
+unsigned long long hash_word_(unsigned long long x, unsigned long long s) { return 7; }
+==== q.lsrr
+extern fn random(edit state: u32) -> u32
+pub fn dice(edit state: u32) -> u32: return random(edit state) % 6 + 1
+==== q.c
+unsigned random(unsigned *state) { return *state += 5; }
+
+-------- more names in JavaScript
+$ laser build p.lsrr --wasm out
+$ node -e 'import("./out/p.mjs").then(m => console.log(m.catch(1), m.catch_(1), m.make([1, 2, 3]).constructor.name))'
+= ^2 3 low
+$ laser build q.lsrr --wasm out => 2
+= q.lsrr:2: in TypeScript, FaultError is what is thrown for a Fault
+==== p.lsrr
+record low: xs: u32[+]
+pub fn make(xs: u32[]) -> low: return low(xs: copy(xs))
+pub fn more(edit l: low) -> u32:
+	l.xs.add(1)
+	return l.xs.len
+pub fn catch(x: u32) -> u32: return x + 1
+pub fn catch_(x: u32) -> u32: return x + 2
+==== q.lsrr
+sum Fault: Bad, Worse
+record FaultError: x: f64
+pub fn one(e: FaultError) -> f64 or Fault:
+	if e.x == 7: return Fault.Bad
+	return e.x
+
+-------- types of TypeScript behind brackets that are none
+$ laser build p.lsrr --wasm out
+$ node -e 'import("./out/p.mjs").then(m => console.log(m.f({price: 2.5}) + m.g({price: 2})))'
+= ^4.5
+==== p.lsrr
+use shapes
+pub fn f(r: Row) -> f64: return r.price
+pub fn g(r: Late) -> f64: return r.price
+==== shapes.ts
+export const opening = /[(/]\/{/g, half = (3) / 2, s = (x: string) => `a ${x ? `(${"}"}` : "`"} b`
+export interface Row { price: number }
+const t = `\`{`
+export type Late = { price: number }
+
+-------- types of TypeScript that go on
+$ laser build p.lsrr --wasm out => 2
+= Mixed.*some cases are words and others are objects
+$ laser build q.lsrr --wasm out => 2
+= Inter.*what goes on with `&`
+$ laser build r.lsrr --wasm out => 2
+= Many.*what goes on with `\[`
+==== p.lsrr
+use shapes
+pub fn a(m: Mixed) -> f64: return 1
+==== q.lsrr
+use shapes
+pub fn b(x: Inter) -> f64: return 1
+==== r.lsrr
+use shapes
+pub fn c(x: Many) -> f64: return 1
+==== shapes.ts
+export type Mixed = 'A' | { is: 'B'; x: number }
+export type Inter = { a: number } & { b: number }
+export type Many = { a: number }[]
+
+-------- one place twice for a function of many types, in columns
+$ laser build p.lsrr --wasm out
+$ node -e 'import("./out/p.mjs").then(m => { const c = m.Row.columns(2); try { m.bump(c, 0, 0); console.log("both") } catch (e) { console.log(e.message) } console.log(m.bump(c, 0, 1)) })'
+= two names for one place
+= (?m)^1$
+! both
+==== p.lsrr
+record Row: a, b: u32
+fn add_two(edit x: T, edit y: T):
+	x += 1
+	y += 10
+pub fn bump(edit rs: Row[], i: u32, j: u32) -> u32:
+	add_two(edit rs[i].a, edit rs[j].a)
+	return rs[i].a
+
+-------- a field called x in a large record
+$ laser ask p.lsrr => 1
+= (?m)^    x = 
+==== p.lsrr
+record Heap:
+	w: u64[0x20000000]
+	x: u32
+law l(edit h: Heap): assert h.x == 0
+
+-------- how often, behind a condition
+$ laser stops p.lsrr => 1
+= 2 of 3 functions fail no check
+= p.lsrr:9 wrong
+! a mistake in the tool
+==== p.lsrr
+fn f(a: u32[], b: u32[], flag: bool):
+	needs same_items(a, b) if flag else true
+	gives not flag or same_items(a, b)
+	pass
+fn g(a: u32[], flag: bool) -> u32:
+	needs (count(a, 3) if flag else 0) < 5
+	gives not flag or count(a, 3) < 5
+	return 1
+fn wrong(a: u32[], b: u32[], flag: bool):
+	needs same_items(a, b) if flag else true
+	gives same_items(a, b)
+	pass
+
+-------- what nobody asked about is not proved
+$ laser check p.lsrr --in part
+= rare: not found in .* nobody asked about it
+! rare: proved
+= small: proved
+$ laser check p.lsrr --in part.lsrr,p.lsrr
+= rare: not found in .* Open for every length
+$ laser check p.lsrr --in nothing => 2
+= --in nothing: p.lsrr doesn't use such a file
+$ laser stops p.lsrr --in nothing => 2
+==== p.lsrr
+use part
+law rare(y: u64): assert y *% 3 != 0x1234567890
+==== part.lsrr
+law small(y: u64): assert y & 7 < 8
+
+-------- a record that contains itself
+$ laser ask p.lsrr => 2
+= p.lsrr:1: Ring would contain itself
+! Error
+$ laser build p.lsrr -o p.dylib => 2
+= Ring would contain itself
+! Error
+==== p.lsrr
+record Ring:
+	n: u32
+	next: Ring
+fn f(r: Ring) -> u32: return r.n
+law l(r: Ring): assert f(r) == r.n
+pub fn g(r: Ring) -> u32:
+	var s: Ring
+	return f(r) + s.n
+
+-------- a mistake in a function with a list that is filled in a loop
+$ laser build p.lsrr -o p.dylib => 2
+= p.lsrr:9: text is already the name of something here
+! Error
+==== p.lsrr
+record Row:
+	from, to: u32
+record Doc:
+	text: u8[+]
+	rows: Row[+]
+	each r in rows: r.from <= r.to and r.to <= text.len
+pub fn graft(edit d: Doc, new: Doc):
+	let text = d.text.len
+	let text = d.text.len
+	change d:
+		d.text.add_all(new.text)
+		for n in new.rows:
+			d.rows.add(Row(from: text + n.from, to: text + n.to))
+
+-------- constants with a type are worked out in that type
+$ laser ask p.lsrr sums wides
+$ laser ask p.lsrr overs => 1
+= p.lsrr:11 *\(|the result does not fit
+$ laser stops p.lsrr over => 1
+= p.lsrr:11: the result does not fit
+$ laser build q.lsrr -o q.dylib => 2
+= q.lsrr:3: the result does not fit
+$ laser build r.lsrr -o r.dylib => 2
+= r.lsrr:2: the result of this `\+` does not fit u8
+! C compiler
+$ laser build s.lsrr -o s.dylib
+$ python3 -c 'import ctypes; ctypes.CDLL("./s.dylib").f((ctypes.c_uint8 * 8)(1, 2, 3, 4, 5, 6, 7, 8), ctypes.c_size_t(8))' || echo stopped
+= stopped: the result does not fit, s.lsrr:6
+==== p.lsrr
+const A: u8 = 200
+const B: u8 = 100
+const C: u32 = 10
+const D: u32 = 20
+const S: u32 = C + D
+const T: u32[3] = [C + D, C * D, (1 << C) - 1]
+const F: f64[3] = [f64(C / D), f64(D / C), 1 / 2]
+const N: i32 = -7
+const M: i32 = -N * 2
+const W: u8[(C + D) / 3] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+fn over(xs: u8[300]) -> u8: return xs[(A + B) - 100]
+fn wide(xs: u8[300]) -> u8: return xs[(A + C) - 100]
+law sums():
+	assert S == 30 and T[0] == 30 and T[1] == 200 and T[2] == 1023
+	assert F[0] == 0 and F[1] == 2 and F[2] == 0.5
+	assert M == 14
+	assert 14 == M
+	assert W[9] == 10
+law wides():
+	var xs: u8[300]
+	xs[110] = 7
+	assert wide(xs) == 7
+law overs(xs: u8[300]):
+	let y = over(xs)
+==== q.lsrr
+const A: u32 = 0xffffffff
+const B: u32 = 1
+const T: f64[1] = [f64(A + B)]
+pub fn f() -> f64: return T[0]
+==== r.lsrr
+const A: u8 = 200
+const X: u8 = A + A
+pub fn f() -> u8: return X
+==== s.lsrr
+const A: u8 = 200
+const B: u8 = 100
+pub fn f(xs: u8[]) -> u32:
+	var s: u32 = 0
+	for i in 0..<xs.len:
+		s +%= xs[i + ((A + B) - 300)]
+	return s
+fast f 4:
+	s +%= u32(xs[i]) +% u32(xs[i + 1]) +% u32(xs[i + 2]) +% u32(xs[i + 3])
+
+-------- sums at once: a mask below zero, and one name in two branches
+$ laser build --cores p.lsrr -o p.dylib
+$ LASER_HANDS=4 python3 t.py mask
+= right
+$ LASER_HANDS=4 python3 t.py two
+= right
+$ laser show --cores p.lsrr
+= all turns add to one thing
+==== t.py
+import ctypes, sys
+L, n, z = ctypes.CDLL("./p.dylib"), 1 << 20, ctypes.c_size_t
+L.mask.restype = L.two.restype = ctypes.c_uint64
+if sys.argv[1] == "mask":
+    xs = (ctypes.c_int64 * n)(*[8_000_000_000] * n)
+    print("right" if L.mask(xs, z(n)) == 8_000_000_000 * n else "wrong")
+else:
+    print("right" if L.two((ctypes.c_uint8 * n)(), z(n), ctypes.c_int64(-1_000_000)) == (1_000_010 * (n // 65536)) else "wrong")
+==== p.lsrr
+pub fn mask(xs: i64[]) -> u64:
+	var n: u64 = 0
+	for x in xs at once: n += u64(x & -8)
+	return n
+pub fn two(xs: u8[], low: i64) -> u64:
+	var n: u64 = 0
+	let none: u32 = 0
+	let ten: u8[10] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+	for part, at in xs by 65536 at once:
+		if at < 0xffffffff:
+			read p = low
+			for i in p..<i64(ten.len): n += 1
+		else:
+			read p = none
+			for i in p..<ten.len: n += 1
+	return n
+
+-------- a `try` for a later call, at once
+$ laser build p.lsrr -o p.dylib => 2
+= p.lsrr:10: .* `try` in there would lead out without them
+==== p.lsrr
+sum Fault: Odd
+fn half(x: u32) -> u32 or Fault:
+	if x % 2 == 1: return Fault.Odd
+	return x / 2
+fn fill(edit xs: u32[], v: u32):
+	for edit x in xs: x = v
+fn both(edit xs: u32[], edit ys: u32[], k: u32) -> u32 or Fault:
+	at once:
+		fill(edit xs, 7)
+		fill(edit ys, try half(k))
+	return 1
+pub fn go(edit xs: u32[], edit ys: u32[], k: u32) -> u32:
+	if fine(both(edit xs, edit ys, k)): return 1
+	return 0
+
+-------- a law stands on what it calls by the name of a fast body
+$ laser check p.lsrr
+! l: proved
+= l: .*Open for every length, in a_fast: p.lsrr:7
+$ laser stops p.lsrr => 1
+= a_fast: 1 of
+==== p.lsrr
+fn a(xs: u64[], k: u64) -> u32:
+	var n: u32 = 0
+	for x in xs:
+		if x == k: n +%= 1
+	return n
+fast a:
+	assert k *% 0x9e3779b97f4a7c15 != 0x0123456789abcdef
+	var n: u32 = 0
+	for x in xs:
+		if x == k: n +%= 1
+	return n
+law l(xs: u64[], k: u64):
+	let n = a_fast(xs, k)
+	assert n == n
+
+-------- a law stands on `tidy`, which goes over what it is given
+$ laser ask p.lsrr => 1
+! always
+$ laser check q.lsrr
+! l: proved
+= in tidy: q.lsrr:3
+==== p.c
+unsigned counter(void) { static unsigned k; return ++k; }
+==== p.lsrr
+extern fn counter() -> u32
+record R: x: bool
+fn tidy(edit r: R):
+	if counter() == 5: r.x = true
+	else: r.x = false
+law l(r: R):
+	assert not r.x
+==== q.lsrr
+record R: x: u64
+fn tidy(edit r: R):
+	assert r.x *% 3 != 0x1234567890
+law l(r: R): assert r.x == r.x
+
+-------- how a command ends if the prover breaks a law, or something stays open
+$ laser ask p.lsrr l --prove 4 => 1
+= found by the prover
+$ laser stops p.lsrr f m => 1
+= f: .*Open: p.lsrr:2
+$ laser check p.lsrr --old p.lsrr => 2
+= check has no use for --old
+$ laser build p.lsrr f -o p.dylib => 2
+= takes all of the file
+==== p.lsrr
+law l(x: u64): assert x *% 3 != 0x1234567890
+pub fn f(x: u32) -> u32: return x + 1
+law m(x: u32): assert x == x
+
+-------- a cache that nobody can write to, and an object that was cut off
+$ mkdir none cache && chmod 500 none && LASER_CACHE=none laser check p.lsrr
+= l: proved
+$ LASER_CACHE=none laser build p.lsrr -o p.dylib
+$ LASER_CACHE=cache laser build p.lsrr -o p.dylib && for o in cache/*.o; do head -c 300 $o > x && cat x > $o; done
+$ LASER_CACHE=cache laser build p.lsrr -o p.dylib
+$ python3 -c 'import ctypes; print(ctypes.CDLL("./p.dylib").f(41))'
+= 42
+==== p.lsrr
+pub fn f(x: u32) -> u32: return x +% 1
+law l(x: u32): assert f(x) == x +% 1
+
+-------- lanes with a sign, picked by a mask
+$ laser ask p.lsrr
+$ laser build p.lsrr -o p.dylib
+==== p.lsrr
+fn least(xs: i32[], edit out: i32[]):
+	needs xs.len >= 8 and out.len >= 4
+	let x = i32x4(xs[0..+4])
+	let y = i32x4(xs[4..+4])
+	out[0..+4] = x.lt(y).pick(x, y)
+law l(xs: i32[8]):
+	var out: i32[4]
+	least(xs, edit out)
+	for x, i in out: assert x == min(xs[i], xs[i + 4])
+pub fn bytes(xs: i8[], edit out: i8[]):
+	if xs.len < 16 or out.len < 16: return
+	let x = i8x16(xs[0..+16])
+	out[0..+16] = x.lt(x).pick(x, x)
+
+-------- the version before has a record, and now there is one called old_ and so
+$ laser ask p.lsrr --old was.lsrr => 1
+= f_as_before: .*p.lsrr:6
+==== was.lsrr
+record P:
+	a: u32
+pub fn f(x: u32) -> u32:
+	let p = P(a: x)
+	return p.a
+==== p.lsrr
+record P:
+	a: u32
+	b: u32
+record old_P:
+	a: u8
+pub fn f(x: u32) -> u32:
+	let q = old_P(a: u8(x & 255))
+	let p = P(a: q.a, b: 0)
+	return p.a
+
+-------- names with and without a `_` behind them
+$ laser build p.lsrr -o p.rs && rustc --crate-type lib --edition 2021 -o p.rlib p.rs
+$ laser build p.lsrr -o p.h && clang -xc -w -fsyntax-only p.h
+==== p.lsrr
+pub fn g(None: u32, None_: u32) -> u32: return None +% None_
+pub fn class(x: u32) -> u32: return x
+pub fn class_(x: u32, y: u32) -> u32: return x +% y
+
+-------- bytes that are multiplied and then moved, in WebAssembly
+$ laser build p.lsrr --wasm out
+$ node -e 'import("./out/p.mjs").then(m => { const n = 40, x = new Uint8Array(n).fill(245), y = new Uint8Array(n).fill(2), o = new Uint8Array(n); m.f(x, y, o); console.log(new Set(o)) })'
+= Set\(1\) \{ 30 \}
+==== p.lsrr
+pub fn f(xs: u8[], ys: u8[], edit out: u8[]):
+	for i in 0..<min(xs.len, min(ys.len, out.len)):
+		let z = xs[i] *% xs[i]
+		out[i] = z >> (ys[i] & 7)
+
+-------- records that are called like what our JavaScript writes
+$ laser build p.lsrr --wasm out
+$ node -e 'import("./out/p.mjs").then(m => console.log(m.one(258), m.many(), m.green(), m.two()))'
+= \{ a: 258 \} \{ xs: Uint8Array\(3\) \[ 7, 7, 7 \] \} Green \{ first: 'Red', second: 'Green' \}
+$ laser build q.lsrr --wasm out => 2
+= the language has something called text too
+==== p.lsrr
+record L_u8: a: u32
+record Many: xs: u8[+]
+sum Color: Red, Green
+record Colors: first, second: Color
+pub fn one(x: u32) -> L_u8: return L_u8(a: x)
+pub fn many() -> Many: return Many(xs: [7, 7, 7])
+pub fn green() -> Color: return Color.Green
+pub fn two() -> Colors: return Colors(first: Color.Red, second: Color.Green)
+==== q.lsrr
+record text: size, at: u32
+pub fn size_of(t: text) -> u32: return t.size
+
+-------- one place under two names in columns, and one array twice
+$ laser build p.lsrr --wasm out
+$ node -e 'import("./out/p.mjs").then(m => { try { const c = m.Row.columns(2); m.bump(c, 0, 0); console.log("both") } catch (e) { console.log(e.message) } })'
+= two names for one place
+$ node -e 'import("./out/p.mjs").then(m => { const x = new Uint32Array([10, 20, 30, 40]); for (const f of [m.four, m.some]) try { f(x, x); console.log("both") } catch (e) { console.log(e.message) } })'
+= is the same memory as
+! both
+==== p.lsrr
+record Row: a, b: u32
+fn add_two(edit x: u32, edit y: u32):
+	x += 1
+	y += 10
+pub fn bump(edit rs: Row[], i: u32, j: u32) -> u32:
+	edit x = rs[i].a
+	edit y = rs[j].a
+	add_two(edit x, edit y)
+	return rs[i].a
+pub fn four(edit a: u32[4], b: u32[4]) -> u32:
+	a[0] = b[0] + 1
+	return b[0]
+pub fn some(edit a: u32[], b: u32[4]) -> u32:
+	if a.len > 0: a[0] = b[0] + 1
+	return b[0]
+
+-------- brackets in regular expressions and comments of TypeScript
+$ laser build p.lsrr --wasm out
+==== shapes.ts
+export function f(x: string) {
+  if (!x) return 0
+  else /{/g.test("a")
+  return `${ 1 // it's a ` here
+  }`
+}
+export interface Row { a: number }
+==== p.lsrr
+use shapes
+pub fn f(r: Row) -> f64: return r.a
+-------- `at once` without --cores is the plain loop, for functions of any type too
+$ laser build p.lsrr -o p.c
+= p.lsrr: `at once` runs on one core in 4 places. With --cores it uses all of them
+$ ! grep -n 'once_\|once.h\|adds.h\|pthread' p.c
+$ laser build --cores p.lsrr -o q.c
+! one core
+$ grep -c 'once_(' q.c
+$ laser build p.lsrr -o p.dylib
+$ python3 -c 'import ctypes; L = ctypes.CDLL("./p.dylib"); x = (ctypes.c_uint32 * 5)(7, 1, 9, 9, 2); print(L.all_(x, 5), list(x), "come out")'
+= ^40 .10, 4, 12, 12, 5. come out
+$ laser build --cores --wasm . p.lsrr => 2
+= WebAssembly has one core here
+$ laser ask --cores p.lsrr => 2
+= ask has no use for --cores
+==== p.lsrr
+fn more(edit xs: T[], by_: T):
+	for edit x in xs at once: x = x +% by_
+fn first(xs: T[], y: T) -> u32:
+	for x, i in xs at once:
+		if x == y: return i
+	return xs.len
+fn sum(xs: u32[]) -> u32:
+	var n: u32 = 0
+	for x in xs at once: n +%= x
+	return n
+pub fn all_(edit xs: u32[]) -> u32:
+	at once:
+		let a = first(xs, 9)
+		let b = first(xs, 1000)
+	more(edit xs, 3)
+	return sum(xs) -% (a +% b) +% 4
+-------- a door looks at the lists of a slice of owners, and at a sum with parts
+$ laser build p.lsrr -o p.dylib
+$ python3 d.py apart
+= ^7 7 7
+$ python3 d.py first || echo ended
+= ended\nstopped: C handed over something wrong: two things that overlap, and one may change, p.lsrr
+$ python3 d.py third || echo ended
+= ended\nstopped: C handed over something wrong: two things that overlap, and one may change, p.lsrr
+$ python3 d.py nested || echo ended
+= ended\nstopped: C handed over something wrong: two things that overlap, and one may change, p.lsrr
+$ python3 d.py sum
+= ^1 5
+$ python3 d.py tag || echo ended
+= ended\nstopped: C handed over something wrong: a number that is no case of the sum, p.lsrr:14
+==== p.lsrr
+record Wrap:
+	n: u32
+	xs: u32[+]
+record Two: two: Wrap[2]
+sum Shape: Dot, Line(n: u32)
+pub fn make(edit w: Wrap): w.xs.add_many(4, 7)
+pub fn grow(edit ws: Wrap[], xs: u32[]) -> u32:
+	ws[ws.len - 1].xs.add_many(1000, 1)
+	return xs[0]
+pub fn deep(edit ws: Two[], xs: u32[]) -> u32:
+	ws[ws.len - 1].two[1].xs.add_many(1000, 1)
+	return xs[0]
+pub fn line(edit s: Shape, n: u32): s = Shape.Line(n)
+pub fn shape(s: Shape) -> u32:
+	match s:
+		Dot: return 1
+		Line(n): return n
+==== d.py
+import ctypes as c, sys
+L = c.CDLL("./p.dylib")
+class Wrap(c.Structure): _fields_ = [("n", c.c_uint32), ("p", c.POINTER(c.c_uint32)), ("len", c.c_uint32), ("cap", c.c_uint32)]
+class Shape(c.Structure): _fields_ = [("tag", c.c_uint32), ("n", c.c_uint32)]
+ws, what, xs = (Wrap * 4)(), sys.argv[1], (c.c_uint32 * 4)(7, 7, 7, 7)
+for i in range(4): L.make(c.byref(ws, i * c.sizeof(Wrap)))
+n = c.c_size_t
+if what == "apart": print(L.grow(ws, n(4), xs, n(4)), L.deep(ws, n(2), xs, n(4)), L.grow(ws, n(1), ws[3].p, n(4)))
+if what == "first": L.grow(ws, n(4), ws[0].p, n(4))
+if what == "third": L.grow(ws, n(4), ws[2].p, n(4))
+if what == "nested": L.deep(ws, n(2), ws[3].p, n(4))
+s = Shape()
+if what == "sum":
+    a = L.shape(c.byref(s))
+    L.line(c.byref(s), 5)
+    print(a, L.shape(c.byref(s)))
+if what == "tag":
+    s.tag = 99
+    L.shape(c.byref(s))
+
+-------- a function of C given to one that takes a function
+$ laser run p.lsrr => 0
+$ laser build q.lsrr -o q.c => 2
+= the language has something called floor too, and the same words could mean either. .* Or it goes to a file of its own, and who says `use THAT as c` calls it `c_floor`
+==== p.lsrr
+use math as c
+fn twice(f: fn(f64) -> f64, x: f64) -> f64: return f(f(x) / 2)
+fn main(): assert twice(c_floor, 5.5) == 2 and c_floor(2.5) == 2
+==== math.lsrr
+// What C has. Its floor is the same as ours.
+extern fn floor(x: f64) -> f64
+==== q.lsrr
+extern fn floor(x: f64) -> f64
+pub fn down(x: f64) -> f64: return floor(x)
+
+-------- small fields behind a large array
+$ laser build p.lsrr -o p.o => 0
+= p.lsrr:1: in Far, sp, n stand behind w, which is large, so each use of them takes more instructions. Put what is large last
+==== p.lsrr
+record Far:
+	w: u64[0x10000]
+	sp, n: u32
+record Near:
+	sp, n: u32
+	w: u64[0x10000]
+pub fn far(m: Far) -> u32: return m.sp
+pub fn near(m: Near) -> u32: return m.sp
+
+-------- parts are for an object, and notes are for this machine
+$ laser build p.lsrr -o p.dylib --parts => 2
+= --parts is for `-o NAME.o` on this machine, without --whole and --target
+$ laser build p.lsrr -o p.h --notes => 2
+= --notes is for a program or library in C on this machine
+$ laser run p.lsrr --notes => 2
+= run has no use for --notes
+==== p.lsrr
+pub fn f(x: u32) -> u32: return x
+fn main(): pass
+
+-------- a script asks if a law is proved: 0 is yes, whichever way it was shown, and 1 is anything else
+$ laser stops p.lsrr by_cases => 0
+= by_cases: proved
+$ laser stops p.lsrr by_the_prover => 0
+= by_the_prover: proved
+$ laser stops p.lsrr empty => 1
+= empty: not looked at. No run got to p.lsrr:4
+$ laser stops p.lsrr open => 1
+$ laser stops p.lsrr wrong => 1
+$ laser stops p.lsrr nobody => 2
+==== p.lsrr
+law by_cases(a, b, c: u8): assert (a & b) & c == a & (b & c)
+law by_the_prover(a, b: u32): assert half(a) + half(b) >= half(a)
+law empty(x: u32):
+	if x > 5 and x < 3: assert x == 4
+law open(xs: u8[]):
+	var n: u32 = 0
+	for x in xs: n +%= x
+	assert n <= xs.len *% 255
+law wrong(a: u32): assert half(a) != 77
+fn half(x: u32) -> u32: return x / 2
+
+-------- promises can't be looked at in C, so it is built and says so. Its warnings would only be about style
+$ laser build p.lsrr -o p.c => 0
+= p.lsrr: 2 functions promise something of their machine code, and in C nobody has looked if that holds
+$ laser build p.lsrr -o p.o => 0
+$ clang -std=c11 -Wall -Wextra -Werror -c p.c -o q.o => 0
+$ laser build q.lsrr -o q.c => 0
+= q.lsrr: 1 function promises something of its machine code
+$ laser build q.lsrr -o q.o => 2
+==== p.lsrr
+pub fn low(x: u32) -> bool:
+	ships no check, no call
+	return (x & 7) == 4 and x != 12 or x == 3
+pub fn twice(x: u32) -> u32:
+	ships no check
+	return x *% 2
+pub fn all(xs: f64[], n: u32) -> bool:
+	for x, i in xs:
+		if x == 1.5 and i == n: return true
+	return false
+==== q.lsrr
+pub fn first(xs: u32[], i: u32) -> u32:
+	ships no check
+	return xs[i]
+
+-------- a sum that is skipped if it doesn't fit isn't a sum over all elements
+$ laser check p.lsrr --seconds 5
+= forget: not looked at. Open: p.lsrr:11: the assert is false
+= 2 of 3 functions proved
+==== p.lsrr
+fn total(xs: u64[]) -> u32:                      // the sum of all that fit
+	var n = 0
+	for x in xs:
+		n += u32(x) else: continue
+	return n
+fn forget(edit xs: u64[]) -> u32:
+	needs xs.len > 0 and xs[0] <= 0xffffffff
+	let was = total(xs)
+	let first = u32(xs[0])
+	xs[0] = 0
+	assert total(xs) == was -% first
+	return first
+fn main() -> u32:
+	var xs: u64[2] = [0xffffffff, 5]
+	return forget(edit xs)
+
+-------- what all turns add to has no `else`, on one core or many
+$ laser build p.lsrr -o p.c => 2
+= p.lsrr:4: whether this adds something can depend on which turns are done before it
+= p.lsrr:9: whether this adds something can depend on which turns are done before it
+$ laser build p.lsrr -o p.c --cores => 2
+= p.lsrr:4: whether this adds something can depend on which turns are done before it
+= p.lsrr:9: whether this adds something can depend on which turns are done before it
+==== p.lsrr
+pub fn t(xs: u32[], ys: u32[], edit n: u32) -> bool:
+	var found = false
+	for x in xs at once:
+		found = found or ys[x] == 1 else: continue
+		n += 1
+	return found
+pub fn u(xs: u32[], edit os: u32[], edit cs: u32[]):
+	for edit o, i in os at once:
+		cs[xs[i]] += 1 else: continue
+		o = 1
+
+-------- a name from in front of the loop hides a constant from its block
+$ laser run p.lsrr => 0
+$ laser build p.lsrr -o p.c => 0
+= p.lsrr:7 find: the plain loop ships, without blocks: the core has no place for the name LIMIT
+= p.lsrr:17 find2: the plain loop ships, without blocks: the core has no place for the name LIMIT
+==== p.lsrr
+const LIMIT: u32 = 5
+pub fn find(xs: u32[], lims: u32[]) -> u32:
+	read LIMIT = lims[0] else: return 99
+	for i in 0..<xs.len:
+		if xs[i] == LIMIT: return i
+	return xs.len
+fast find 4:
+	let v = u32x4(xs[i..+4])
+	let hit = v.eq(u32x4(5))
+	if hit.any(): return i + hit.first()
+sum Kind: None, Some(x: u32)
+pub fn find2(xs: u32[], k: Kind) -> u32:
+	let Some(LIMIT) = k else: return 99
+	for i in 0..<xs.len:
+		if xs[i] == LIMIT: return i
+	return xs.len
+fast find2 4:
+	let v = u32x4(xs[i..+4])
+	let hit = v.eq(u32x4(5))
+	if hit.any(): return i + hit.first()
+fn main():
+	let xs: u32[8] = [1, 2, 5, 4, 7, 8, 9, 1]
+	assert find(xs, [7]) == 4 and find(xs, [5]) == 2 and find(xs, [1]) == 0 and find(xs, []) == 99
+	assert find2(xs, Kind.Some(7)) == 4 and find2(xs, Kind.None) == 99
+
+-------- a place without a name with an `else:` behind it, and the lowest number in a function that waits
+$ laser run p.lsrr => 0
+==== p.lsrr
+fn f(xs: u8[], i: u32) -> u8:
+	read _ = xs[i] else: return 0
+	return 1
+fn w(edit xs: i32[], i: u32, y: i32) -> u32:
+	xs[i] = abs(y) else: return 7
+	wait 1
+	xs[i] = abs(xs[i])
+	wait 2
+	return 3
+fn main():
+	var a: u8[2]
+	assert f(a, 1) == 1 and f(a, 2) == 0
+
+-------- a value that is of another type than the place, behind which there is an `else:`, is told where it stands
+$ laser build p.lsrr -o p.c => 2
+= p.lsrr:7: wanted u8, found u32
+==== p.lsrr
+sum Bad: Odd
+fn even(n: u32) -> u32 or Bad:
+	if n & 1 == 1: return Bad.Odd
+	return n / 2
+fn f(edit xs: u8[], i: u32, n: u32) -> bool:
+	xs[i] = (
+		even(n)
+	) else: return false
+	return true
+-------- one file with two settings, and what it compares with is another number each time
+$ laser build main.lsrr -o main.c
+! always
+==== main.lsrr
+use ring as a with N = SMALL
+use ring as b with N = LARGE
+const SMALL = 16
+const LARGE = 256
+pub fn go(x: u8) -> bool: return a_inside(x) and b_inside(x) and not a_last(x) and not b_last(x)
+==== ring.lsrr
+fn inside(x: u8) -> bool: return x < N
+fn last(x: u8) -> bool: return x == N or x != N
+-------- a function is called for what it leads to: C, or an assert
+$ laser build calls.lsrr -o calls.c
+==== calls.lsrr
+extern fn show(c: i32) -> i32
+fn put(c: u8) -> i32: return show(i32(c))
+fn even(x: u32) -> u32:
+	assert x % 2 == 0
+	return x / 2
+fn half(x: u32) -> u32: return even(x)
+pub fn go(x: u32):
+	put('h')
+	half(x)
+-------- what was right before a rule came is something to compare with
+$ laser ask new.lsrr --old old.lsrr
+= not found
+! two ways
+==== new.lsrr
+fn middle(a, b: u32) -> u32: return (a +% b) >> 1
+fn between(a, b: u32) -> bool: return a < b and b < 9
+fn wide(a, b: u32) -> u64: return u64(a *% b)
+law same_as_before(a, b: u32):
+	assert middle(a, b) == old.middle(a, b)
+	assert wide(a, b) == old.wide(a, b)
+==== old.lsrr
+fn middle(a, b: u32) -> u32: return a +% b >> 1
+fn between(a, b: u32) -> bool: return a < b and b < 9
+fn wide(a, b: u32) -> u64: return a *% b
+-------- a loop at once in a law may try anything
+$ laser ask laws.lsrr
+= not found
+==== laws.lsrr
+law bytes(xs: u8[]):
+	var n: u32 = 0
+	for x in xs at once: n += 1 if x < 256 else 0
+	assert n == xs.len
+law shifts(x: u32): assert x <<% 32 == 0
+
+-------- one file under several names is one file: C functions, types, and the same C as without another name
+$ laser ask main.lsrr && laser build main.lsrr -o 1.c && sed -i.x 's/ as k//; s/k_//g' two.lsrr && laser build main.lsrr -o 2.c && cmp 1.c 2.c && laser build main.lsrr -o main.dylib => 0
+==== main.lsrr
+use iter as i
+use two
+pub fn go(x: u32) -> u32: return second(i_Row(a: four() +% x))
+law right(x: u32): assert go(x) == x +% 9
+==== two.lsrr
+use iter as k
+fn second(r: k_Row) -> u32: return k_leave(r) +% k_LOW
+==== iter.lsrr
+extern fn four() -> u32
+const LOW = 5
+record Row: a: u32
+fn leave(r: Row) -> u32: return r.a
+==== iter.c
+unsigned four(void) { return 4; }
+
+-------- two files have a constant with one name, and C says it: it hears where both are
+$ laser build main.lsrr -o m.h --names S_ && clang -c good.c && clang -c use.c => 1
+= use.c:2:.*'S_REPEAT' is unavailable: REPEAT is at one.lsrr:1 and at two.lsrr:1, so here they are S_one__REPEAT and S_two__REPEAT
+==== main.lsrr
+use one
+use two
+pub fn go(x: u32) -> u32: return first(x) +% second(x)
+==== one.lsrr
+const REPEAT = 1
+const ONE = 7
+fn first(x: u32) -> u32: return x *% REPEAT +% ONE
+==== two.lsrr
+const REPEAT = 8
+fn second(x: u32) -> u32: return x *% REPEAT
+==== good.c
+#include "m.h"
+int a[S_ONE + S_one__REPEAT + S_two__REPEAT == 16 ? 1 : -1];
+==== use.c
+#include "m.h"
+unsigned f(void) { return S_REPEAT; }

@@ -1,0 +1,137 @@
+// A small optimizer. Nothing about it has to be proved: what it leaves behind is checked, and that check is what the theorem is about.
+use small
+use checked
+
+fn small(k: u64) -> i32 or Fail:
+	let w = i32(of_bits(k)) else: return Fail.No
+	if number(w) != k: return Fail.No                       // -0 is none, and NaN isn't either
+	return w
+sum Fail: No
+fn word_of(k: u64) -> u64:
+	let w = small(k) else: return 0
+	return u64(w as u32)
+fn is_whole(k: u64) -> bool:
+	let _ = small(k) else: return false
+	return true
+fn power(k: u64) -> u32:                                    // which power of two it is, or 32
+	return trailing(k) if k != 0 and k & k -% 1 == 0 and trailing(k) < 32 else 32
+
+// Which guards and loads can go, with one fact at a time.
+fn forward(p: Ins[], edit q: Ins[], edit know: Known[], edit goes_here: bool[]):
+	needs q.len == p.len and know.len == p.len and goes_here.len == p.len
+	let nothing = Known(kind: NOTHING, a: 0, b: 0, k: 0)
+	for i, n in p: goes_here[n] = false
+	for i, n in p:
+		if may_jump(i.op): goes_here[i.c] = true
+	var now = nothing
+	for i, n in p:
+		if goes_here[n]: now = nothing
+		know[n] = now
+		q[n] = i
+		var new = now
+		match i.op:
+			GUARD:
+				if now.kind == HAS_SHAPE and now.a == i.a and now.k == low(i.k) and now.k != NONE: q[n] = Ins(op: NOP, a: 0, b: 0, c: 0, k: 0)
+				new = Known(kind: HAS_SHAPE, a: i.a, b: 0, k: low(i.k))
+			SHAPE: new = Known(kind: HAS_SHAPE, a: i.a, b: 0, k: low(i.k))
+			STORE: new = Known(kind: HAS_FIELD, a: i.a, b: i.b, k: u32(i.k & 3))
+			LOAD:
+				if now.kind == HAS_FIELD and now.a == i.a and now.k == u32(i.k & 3): q[n] = Ins(op: COPY, a: now.b, b: 0, c: 0, k: 0)
+				else if now.kind != HAS_SHAPE: new = Known(kind: HAS_FIELD, a: i.a, b: n, k: u32(i.k & 3))
+			_: pass
+		now = new if may_go_on(i.op) and follows(now, i, n, new) else now if may_go_on(i.op) and follows(now, i, n, now) else nothing
+// Which values can stay whole numbers: those that are made from whole numbers, and that nobody asks for as anything else.
+fn wholes(p, q: Ins[], edit whole_one: bool[]):
+	needs q.len == p.len and whole_one.len == p.len
+	for i, n in p: whole_one[n] = i.op == K and is_whole(i.k) or i.op == ADD or i.op == COPY
+	for turn in 0..<12:
+		var changed = false
+		for j, n in q:
+			let a = whole_one[j.a]
+			let b = whole_one[j.b]
+			match j.op:
+				ADD:
+					if a and b and whole_one[n]: continue
+					changed = changed or a or b or whole_one[n]
+					whole_one[n] = false
+					whole_one[j.a] = false
+					whole_one[j.b] = false
+				LESS:
+					if a == b: continue
+					changed = true
+					whole_one[j.a] = false
+					whole_one[j.b] = false
+				COPY:
+					if p[n].op != COPY:                     // it was a load, and what is stored is held as it is
+						changed = changed or a or whole_one[n]
+						whole_one[j.a] = false
+						whole_one[n] = false
+					else if whole_one[n] and not a:
+						changed = true
+						whole_one[n] = false
+				_:
+					changed = changed or asks_a(j.op) and a or asks_b(j.op) and b
+					if asks_a(j.op): whole_one[j.a] = false
+					if asks_b(j.op): whole_one[j.b] = false
+		if not changed: return
+	for i, n in p: whole_one[n] = false                     // it takes too long, so without
+fn want(p: Ins[], n: u32, edit wanted: bool[], edit todo: u32[], edit many: u32):
+	if wanted[n]: return
+	wanted[n] = true
+	todo[many] = n
+	many += 1
+fn optimize(p: Ins[], edit q: Ins[], edit how: u8[], edit know: Known[], edit flag, edit wanted: bool[], edit todo: u32[]):
+	needs q.len == p.len and how.len == p.len and know.len == p.len and flag.len == p.len and wanted.len == p.len and todo.len == p.len
+	forward(p, edit q, edit know, edit flag)
+	wholes(p, q, edit flag)
+	for i, n in p:
+		let j = q[n]
+		if j.op == TIMES and p[i.a].op == K and power(p[i.a].k) < 32: q[n] = Ins(op: SHIFT, a: i.b, b: 0, c: 0, k: u64(power(p[i.a].k)))
+		if flag[n] and i.op == K: q[n].k = word_of(i.k)
+		if j.op == ADD and flag[n]: q[n].op = ADDI
+		if j.op == LESS and flag[j.a] and flag[j.b]: q[n].op = LESSI
+		if i.op == COPY and flag[j.a] and not flag[n]: q[n].op = BOX
+	// What nobody asks for can go. The first program may have to go on from anywhere, so what it asks for counts too.
+	var many = 0
+	for i, n in p: wanted[n] = false
+	for i, n in p:
+		if not has_value(i.op) and i.op != K or i.op == CALL: want(p, n, edit wanted, edit todo, edit many)
+	while many > 0:
+		many -= 1
+		let n = todo[many]
+		let i = p[n]
+		let j = q[n]
+		if asks_a(i.op): want(p, i.a, edit wanted, edit todo, edit many)
+		if asks_b(i.op): want(p, i.b, edit wanted, edit todo, edit many)
+		if asks_a(j.op): want(p, j.a, edit wanted, edit todo, edit many)
+		if asks_b(j.op): want(p, j.b, edit wanted, edit todo, edit many)
+	for i, n in p:
+		how[n] = INT if flag[n] else SAME
+		if not has_value(i.op) and i.op != K: how[n] = GONE
+		else if not wanted[n]:
+			how[n] = FIXED if i.op == K else GONE
+			q[n] = Ins(op: NOP, a: 0, b: 0, c: 0, k: 0)
+
+record Dice: x: u64
+fn roll(edit d: Dice, n: u32) -> u32:
+	d.x = d.x *% 6364136223846793005 +% 1442695040888963407
+	return u32((d.x >> 33) % u64(max(n, 1)))
+// Any program, more often with what the rules are about. Its operands are values.
+fn one_before(edit d: Dice, p: Ins[], n: u32) -> u32:
+	needs n <= p.len
+	var at = roll(edit d, n) if n < 12 or roll(edit d, 9) == 0 else n - 1 - roll(edit d, 12)
+	while at > 0 and not has_value(p[at].op) and p[at].op != K: at -= 1
+	return at
+fn any_program(edit d: Dice, edit p: Ins[], objects: u32):
+	for n in 0..<p.len:
+		var i = Ins(op: 1 + roll(edit d, 14), a: 0, b: 0, c: roll(edit d, p.len), k: 0)
+		if n == 0 or roll(edit d, 4) == 0: i.op = K
+		if n > 0:
+			i.a = one_before(edit d, p, n)
+			i.b = one_before(edit d, p, n)
+		match i.op:
+			K, SET: i.k = number(roll(edit d, 9) as i32 - 4) if roll(edit d, 3) > 0 else u64(roll(edit d, objects)) if roll(edit d, 3) > 0 else u64(1) << roll(edit d, 32)
+			GUARD, SHAPE: i.k = u64(roll(edit d, 3))
+			_: i.k = u64(roll(edit d, 4))
+		if n + 1 == p.len: i.op = RETURN
+		p[n] = i

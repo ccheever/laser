@@ -1,0 +1,89 @@
+// As `r-judged`, but `count` has a block of 1,024 turns, which the checker can settle since LLP 0068.010.
+// The functions of the race with blocks that the checker has said yes to: LLP 0068.000, stage A. The rule was set before: at most 1.10 times
+// the same blocks by hand, `r-block2`.
+pub fn find(text: u8[]) -> u32:
+	for i in 0..<text.len:
+		if text[i] == '"' or text[i] == '\\' or text[i] < 32: return i
+	return text.len
+fast find 64:
+	let hit = odd64(u8x64(text[i..+64]))
+	if hit.any(): return i + hit.first()
+fast find 16:
+	let hit = odd16(u8x16(text[i..+16]))
+	if hit.any(): return i + hit.first()
+fast find 8:
+	let hit = odd8(u8x8(text[i..+8]))
+	if hit.any(): return i + hit.first()
+inline fn odd8(v: u8x8) -> u8x8: return v.eq(u8x8('"')) | v.eq(u8x8('\\')) | v.lt(u8x8(32))
+inline fn odd16(v: u8x16) -> u8x16: return v.eq(u8x16('"')) | v.eq(u8x16('\\')) | v.lt(u8x16(32))
+inline fn odd64(v: u8x64) -> u8x64: return v.eq(u8x64('"')) | v.eq(u8x64('\\')) | v.lt(u8x64(32))
+
+pub fn count(text: u8[]) -> u32:
+	var n: u32 = 0
+	for i in 0..<text.len:
+		if text[i] == '\n': n += 1
+	return n
+fast count 1024:
+	var some = u8x64(0)
+	for k in 0..<16: some = some -% u8x64(text[i + k * 64..+64]).eq(u8x64('\n'))
+	n += u32(some.total())
+fast count 64:
+	n += u32((u8x64(0) -% u8x64(text[i..+64]).eq(u8x64('\n'))).total())
+fast count 16:
+	n += u32((u8x16(0) -% u8x16(text[i..+16]).eq(u8x16('\n'))).total())
+
+record Pixel: r, g, b, a: u8
+fn mix(x, y, a: u8) -> u8:                              // x over y, rounded
+	let t = u32(x) * a + u32(y) * (255 - a) + 128
+	return u8((t + (t >> 8)) >> 8)
+pub fn blend(edit to: Pixel[], from: Pixel[]):
+	assert to.len == from.len
+	for i in 0..<to.len:
+		let p = from[i]
+		let q = to[i]
+		to[i] = Pixel(r: mix(p.r, q.r, p.a), g: mix(p.g, q.g, p.a), b: mix(p.b, q.b, p.a), a: mix(255, q.a, p.a))
+fast blend 8: to[i..+8] = some(u32x8(from[i..+8]) as u16x16, u32x8(to[i..+8]) as u16x16) as u32x8
+fast blend 1: to[i] = (few(u32x4(from[i]) as u16x8, u32x4(to[i]) as u16x8) as u32x4)[0]
+
+// Neighbours x and y: red and blue in one vector of 16-bit lanes, green and alpha in another.
+inline fn some(x, y: u16x16) -> u16x16:
+	let low = u16x16(255)
+	let ga = x >> 8
+	let a = ga.odd_pairs(ga)
+	let b = a ^ low
+	let p = (x & low) *% a +% (y & low) *% b +% u16x16(128)
+	let q = (ga | (u32x8(0xff0000) as u16x16)) *% a +% (y >> 8) *% b +% u16x16(128)
+	return ((p +% (p >> 8)) as u8x32).odd_pairs((q +% (q >> 8)) as u8x32) as u16x16
+inline fn few(x, y: u16x8) -> u16x8:
+	let low = u16x8(255)
+	let ga = x >> 8
+	let a = ga.odd_pairs(ga)
+	let b = a ^ low
+	let p = (x & low) *% a +% (y & low) *% b +% u16x8(128)
+	let q = (ga | (u32x4(0xff0000) as u16x8)) *% a +% (y >> 8) *% b +% u16x8(128)
+	return ((p +% (p >> 8)) as u8x16).odd_pairs((q +% (q >> 8)) as u8x16) as u16x8
+
+pub fn total(xs: u32[]) -> u64:
+	var sum: u64 = 0
+	for i in 0..<xs.len: sum += xs[i]
+	return sum
+
+pub fn adds(edit to: u32[], a, b: u32[]):
+	assert to.len == a.len and a.len == b.len
+	for i in 0..<to.len: to[i] = a[i] + b[i]
+fast adds 16:
+	let x = u32x16(a[i..+16])
+	let sum = x +% u32x16(b[i..+16])
+	assert not sum.lt(x).any()
+	to[i..+16] = sum
+
+// The widths of all cells of one kind.
+record Cell:
+	kind, line: u8
+	width: u16
+	start: u32
+pub fn cells(all: Cell[], kind: u8) -> u64:
+	var sum: u64 = 0
+	for i in 0..<all.len:
+		if all[i].kind == kind: sum += all[i].width
+	return sum

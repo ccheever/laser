@@ -1,0 +1,120 @@
+// Eight kernels for somebody who wants all of the machine. The same in C is kernels.c.
+const K: u32[64] = [
+	0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+	0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+	0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+	0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2]
+
+pub fn sha(edit state: u32[8], blocks: u8[64][]):
+	var top = u32x4(state[0..+4])
+	var low = u32x4(state[4..+4])
+	for bytes in blocks:
+		let old0 = top
+		let old1 = low
+		var w0 = reverse_bytes(u8x16(bytes[0..+16]) as u32x4)
+		var w1 = reverse_bytes(u8x16(bytes[16..+16]) as u32x4)
+		var w2 = reverse_bytes(u8x16(bytes[32..+16]) as u32x4)
+		var w3 = reverse_bytes(u8x16(bytes[48..+16]) as u32x4)
+		for i in 0..<16:
+			let k = w0 +% u32x4(K[i * 4..+4])
+			let next = sha256_next(w0, w1, w2, w3)
+			let t = sha256_abcd(top, low, k)
+			low = sha256_efgh(low, top, k)
+			top = t
+			w0 = w1
+			w1 = w2
+			w2 = w3
+			w3 = next
+		top = top +% old0
+		low = low +% old1
+	state[0..+4] = top
+	state[4..+4] = low
+
+pub fn crc(bytes: u8[]) -> u32:
+	read words = bytes[0..<bytes.len & ~7] as u64[]
+	var r: u32 = 0xffffffff
+	for w in words: r = crc32(r, w)
+	for i in bytes.len & ~7..<bytes.len: r = crc32(r, bytes[i])
+	return ~r
+
+inline fn odd(v: u8x16) -> u8x16: return v.eq(u8x16('"')) | v.eq(u8x16('\\')) | v.lt(u8x16(32))
+// Behind the end stand zeros, and those are odd as well, so the last vector needs no question about its length.
+pub fn scan(text: u8[]) -> u32:
+	var at: u32 = 0
+	while text.len - at >= 16:
+		let hit = odd(u8x16(text[at..+16]))
+		if hit.any(): return at + hit.first()
+		at += 16
+	return at + odd(u8x16(text[at..<text.len], 0)).first()
+
+pub fn dot(xs, ys: f32[]) -> f32:
+	assert xs.len == ys.len
+	var a = f32x4(0)
+	var b = f32x4(0)
+	var c = f32x4(0)
+	var d = f32x4(0)
+	var i: u32 = 0
+	while xs.len - i >= 16:
+		a = fused(f32x4(xs[i..+4]), f32x4(ys[i..+4]), a)
+		b = fused(f32x4(xs[i + 4..+4]), f32x4(ys[i + 4..+4]), b)
+		c = fused(f32x4(xs[i + 8..+4]), f32x4(ys[i + 8..+4]), c)
+		d = fused(f32x4(xs[i + 12..+4]), f32x4(ys[i + 12..+4]), d)
+		i += 16
+	var sum = ((a + b) + (c + d)).sum()
+	for k in i..<xs.len: sum = fused(xs[k], ys[k], sum)
+	return sum
+
+// Two sounds, each as loud as its gain says: 32768 is as it was.
+pub fn mix(edit to: i16[], a, b: i16[], gain_a, gain_b: i16):
+	assert to.len == a.len and to.len == b.len
+	let ga = i32x4(i32(gain_a))
+	let gb = i32x4(i32(gain_b))
+	var i: u32 = 0
+	while to.len - i >= 8:
+		let x = i16x8(a[i..+8])
+		let y = i16x8(b[i..+8])
+		let low = (i32x4(x.low()) *% ga +% i32x4(y.low()) *% gb) >> 15
+		let high = (i32x4(x.high()) *% ga +% i32x4(y.high()) *% gb) >> 15
+		to[i..+8] = min(max(low.join(high), i32x8(-32768)), i32x8(32767)).narrow()
+		i += 8
+	for k in i..<to.len: to[k] = i16(min(max((i32(a[k]) *% i32(gain_a) +% i32(b[k]) *% i32(gain_b)) >> 15, -32768), 32767))
+
+const DIGITS: u8[16] = "0123456789abcdef"
+pub fn hex(edit to: u8[], bytes: u8[]):
+	assert bytes.len < 0x40000000 and to.len == bytes.len * 2
+	let digits = u8x16(DIGITS)
+	var i: u32 = 0
+	while bytes.len - i >= 16:
+		let x = u8x16(bytes[i..+16])
+		let top = digits.look(x >> 4)
+		let low = digits.look(x & u8x16(15))
+		to[i * 2..+32] = top.join(low).order(0, 16, 1, 17, 2, 18, 3, 19, 4, 20, 5, 21, 6, 22, 7, 23, 8, 24, 9, 25, 10, 26, 11, 27, 12, 28, 13, 29, 14, 30, 15, 31)
+		i += 16
+	for k in i..<bytes.len:
+		to[k * 2] = DIGITS[bytes[k] >> 4]
+		to[k * 2 + 1] = DIGITS[bytes[k] & 15]
+
+pub fn lines(text: u8[]) -> u32:
+	var n: u32 = 0
+	var i: u32 = 0
+	while text.len - i >= 64:
+		var some = u8x64(0)
+		for turn in 0..<min((text.len - i) / 64, 255):
+			some = some -% u8x64(text[i..+64]).eq(u8x64('\n'))
+			i += 64
+		n +%= u32(some.total())
+	while i < text.len:
+		n +%= u32((u8x16(text[i..<text.len], 0).eq(u8x16('\n')) & u8x16(1)).total())
+		i += 16
+	return n
+
+pub fn mul4(edit to: f32[16][], a: f32[16], xs: f32[16][]):
+	assert to.len == xs.len
+	let a0 = f32x4(a[0..+4])
+	let a1 = f32x4(a[4..+4])
+	let a2 = f32x4(a[8..+4])
+	let a3 = f32x4(a[12..+4])
+	for m in 0..<xs.len:
+		for k in 0..<4:
+			let v = f32x4(xs[m][k * 4..+4])
+			to[m][k * 4..+4] = fused(a3, f32x4(v[3]), fused(a2, f32x4(v[2]), fused(a1, f32x4(v[1]), a0 * f32x4(v[0]))))

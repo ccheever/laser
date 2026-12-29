@@ -1,0 +1,44 @@
+record In:
+	xs: u32[+]
+record Out:
+	inner: In
+record Two:
+	both: In[2]
+record Many:
+	all: In[20]
+record Deep:
+	rows: Many[17]
+sum Box: None, Some(l: u32[+])
+record Boxed:
+	b: Box
+// Each first makes a list of 7, 7, 7, 7. The other function is then lent the owner, and once more the same list as xs, which nobody may change.
+pub fn flat_new(edit r: In): r.xs.add_many(4, 7)
+pub fn flat_grow(edit r: In, xs: u32[]) -> u32:
+	r.xs.add_many(1000, 1)
+	return xs[0]
+pub fn inner_new(edit r: Out): r.inner.xs.add_many(4, 7)
+pub fn inner_grow(edit r: Out, xs: u32[]) -> u32:
+	r.inner.xs.add_many(1000, 1)
+	return xs[0]
+pub fn inner_write(edit r: Out, xs: u32[]) -> u32:
+	r.inner.xs[0] = 9
+	return xs[0]
+pub fn two_new(edit r: Two): r.both[0].xs.add_many(4, 7)
+pub fn two_write(edit r: Two, xs: u32[]) -> u32:
+	r.both[0].xs[0] = 9
+	return xs[0]
+pub fn many_new(edit r: Many): r.all[17].xs.add_many(4, 7)
+pub fn many_write(edit r: Many, xs: u32[]) -> u32:
+	r.all[17].xs[0] = 9
+	return xs[0]
+pub fn deep_new(edit r: Deep): r.rows[16].all[19].xs.add_many(4, 7)
+pub fn deep_write(edit r: Deep, xs: u32[]) -> u32:
+	r.rows[16].all[19].xs[0] = 9
+	return xs[0]
+pub fn many_apart(edit r: Many, edit s: Many) -> u32: return r.all[3].xs.len + s.all[17].xs.len
+pub fn box_new(edit r: Boxed): r.b = Box.Some([7, 7, 7, 7])
+pub fn box_write(edit r: Boxed, xs: u32[]) -> u32:
+	match r.b:
+		None: pass
+		Some(l): l[0] = 9
+	return xs[0]

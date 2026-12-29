@@ -1,0 +1,37 @@
+use small
+use checked
+use sums
+fn sum_right(x, y: u64):
+	needs not no_sum(x, y)
+	gives bits(of_bits(number(signed(x))) + of_bits(number(signed(y)))) == number((low(x) +% low(y)) as i32)
+	whole_sum(signed(x), signed(y))
+fn less_right(x, y: u64):
+	gives (of_bits(number(signed(x))) < of_bits(number(signed(y)))) == (signed(x) < signed(y))
+	pass
+fn shift_right(y, k: u64):
+	needs k < 32
+	gives low(u64(1) << u32(k)) *% low(y) == low(y) <<% u32(k)
+	pass
+// How the two programs hang together at instruction n: a constant is what it says from the beginning, and the second program holds what `how` says.
+fn tied(i: Ins, how: u8, x, y: u64) -> bool: return stands(how, x, y, i.k) and (i.op != K or x == i.k)
+// What both do is the same, but for the new value, which only has to be tied.
+fn same_done(i: Ins, h: u8, d, e: Done, n: u32, old: u64) -> bool:
+	return d.now == e.now and d.object == e.object and d.to == e.to and d.cell == e.cell and d.with == e.with and
+		(d.place == NONE and e.place == NONE or d.place == n and (e.place == n and tied(i, h, d.value, e.value) or e.place == NONE and tied(i, h, d.value, old)))
+// What one instruction sees in both programs hangs together: s is what the first one sees, t the second one, and x and y are what the first one has for the operands of j.
+fn same_sight(i, j, a: Ins, ha, hb: u8, now: Known, s, t: Seen, x, y, ka, kb: u64) -> bool:
+	return stands(ha, x, t.x, ka) and stands(hb, y, t.y, kb) and
+		(j.a != i.a or x == s.x) and (j.a != i.b or x == s.y) and (j.b != i.b or y == s.y) and (j.b != i.a or y == s.x) and
+		(a.op != K or s.x == a.k) and
+		(now.kind != HAS_SHAPE or now.a != i.a or s.shape == now.k) and
+		(now.kind != HAS_FIELD or now.a != i.a or now.k != u32(i.k & 3) or now.b != j.a or s.field == x) and
+		(low(t.x) != low(s.x) or t.shape == s.shape and (j.k != i.k or t.field == s.field and t.cell == s.cell))
+// Then what it does is the same. There is no array in this question.
+fn effect_right(i, j, a: Ins, h, ha, hb: u8, now: Known, s, t: Seen, x, y: u64, r: Now, ka, kb, old: u64):
+	needs rule(i, j, h, ha, hb, now, a) and r.on and not r.left_early
+	needs same_sight(i, j, a, ha, hb, now, s, t, x, y, ka, kb)
+	gives effect(j, t, r).now.left_early or same_done(i, h, effect(i, s, r), effect(j, t, r), r.at, old)
+	gives i != j or effect(i, s, r).now == effect(j, t, r).now
+	if j.op == ADDI and not no_sum(t.x, t.y): sum_right(t.x, t.y)
+	if j.op == LESSI: less_right(t.x, t.y)
+	if j.op == SHIFT: shift_right(s.y, j.k)

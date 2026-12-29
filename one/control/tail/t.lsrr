@@ -1,0 +1,4 @@
+use counts
+pub fn count_any(text: u8[], what: u8) -> u32: return masked(text, what)
+pub fn count_lines(text: u8[]) -> u32: return newlines(text)
+pub fn count_unmasked(text: u8[], what: u8) -> u32: return unmasked(text, what)

@@ -1,0 +1,74 @@
+Fourteen things that an author at the bottom wants to say. How they are written here is a guess: what counts is that there is a way at all. `run.py` tries each of them.
+-------- whole: a whole function in instructions
+pub fn add3(a, b, c: u64) -> u64: return a +% b +% c
+fast add3 arm64:
+	add x0, x0, x1
+	add x0, x0, x2
+-------- noloop: one instruction where there is no loop
+pub fn mulhi(a, b: u64) -> u64: return high(a, b)
+fast mulhi 1 arm64:
+	umulh a.x, a.x, b.x
+-------- while2: instructions for a loop that isn't a `for`
+pub fn find2(xs: u32[], k: u32) -> u32:
+	var lo: u32 = 0
+	var hi = xs.len
+	while lo < hi:
+		let mid = lo + (hi - lo) / 2
+		if xs[mid] < k: lo = mid + 1
+		else: hi = mid
+	return lo
+fast find2 1 arm64:
+	add t.w, lo.w, hi.w
+-------- floats: instructions for floats
+pub fn scale(edit xs: f32[], k: f32):
+	for i in 0..<xs.len: xs[i] = xs[i] * k
+fast scale 4 arm64:
+	ldr v0.q, [xs]
+	fmul v0.4s, v0.4s, k.s[0]
+	str v0.q, [xs], #16
+-------- inline: never put a function into its callers
+fn never(x: u32) -> u32 noinline: return x +% 1
+pub fn f(x: u32) -> u32: return never(x)
+-------- likely: say which way is rare
+pub fn f(x: u32) -> u32:
+	if unlikely(x == 0): return 7
+	return x
+-------- tail: a call that takes the place of its caller
+fn even(n: u32) -> bool:
+	if n == 0: return true
+	return tail odd(n - 1)
+fn odd(n: u32) -> bool:
+	if n == 0: return false
+	return tail even(n - 1)
+pub fn f(n: u32) -> bool: return even(n)
+-------- table: a table of functions
+fn a(x: u32) -> u32: return x +% 1
+fn b(x: u32) -> u32: return x *% 3
+const OPS = [a, b]
+pub fn f(k, x: u32) -> u32: return OPS[k](x)
+-------- align: a record that begins at a multiple of 64
+record Line aligned 64:
+	n: u64
+pub fn f(r: Line) -> u64: return r.n
+-------- bits: fields of a few bits
+record Head:
+	kind: u4
+	mark: u1
+	size: u27
+pub fn f(h: Head) -> u32: return u32(h.size)
+-------- global: memory that is there from the start
+var hits: u64 = 0
+pub fn f(): hits += 1
+-------- addr: read what is at an address
+pub fn f(at: u64) -> u32:
+	let p = at as u32*
+	return p[0]
+-------- sysreg: read a register of the system
+pub fn f() -> u64:
+	arm64:
+		mrs x0, cntvct_el0
+	return 0
+-------- nontemporal: a barrier for a device
+pub fn f(edit to: u8[]):
+	to[0..+16] = u8x16(1)
+	barrier()

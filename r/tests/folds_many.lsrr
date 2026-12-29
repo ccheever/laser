@@ -1,0 +1,70 @@
+// Functions that go once through a list and use what the library stands on: hash, < between texts, unique(), a function that is handed over, and many types. LLP 0068.008.
+record Row:
+	name: u8[+]
+	n: u32
+fn hashed(xs: K[], s: u64) -> u64:
+	var h: u64 = s
+	for x in xs: h = hash(x, h)
+	return h
+fn below(rows: Row[], k: u8[]) -> u32:
+	var n: u32 = 0
+	for r in rows:
+		if r.name < k: n +%= 1
+	return n
+fn some(xs: K[], is: fn(K, K) -> bool, k: K) -> u32:
+	var n: u32 = 0
+	for x in xs:
+		if is(x, k): n +%= 1
+	return n
+fn less(a, b: u32) -> bool: return a < b
+fn other(xs: u32[], k: u32) -> u32:
+	var n: u32 = 0
+	for x in xs:
+		if unique() & 1 == 0: n +%= 1
+	return n
+law a1(xs: u32[], s: u64): assert hashed(xs, s) == hashed(xs, s)                  //! proved
+law a2(edit xs: u32[+], s: u64, x: u32):                                         //! proved
+	let h = hashed(xs, s)
+	xs.add(x)
+	assert xs.len > 0
+	xs.cut(xs.len - 1)
+	assert hashed(xs, s) == h
+law a3(xs: u32[], s: u64): assert hashed(xs, s) == hashed(xs, s + 1)              //! wrong
+law a4(edit rows: Row[+], k: u8[]):                                              //! wrong
+	let n = below(rows, k)
+	rows.add(Row(name: copy("a"), n: 1))
+	assert below(rows, k) == n
+law a5(edit rows: Row[+], k: u8[]):                                              //! wrong
+	let n = below(rows, k)
+	rows.add(Row(name: copy("a"), n: 1))
+	assert below(rows, k) == n + 1
+law a6(edit xs: u32[+], k, x: u32):                                              //! proved
+	let n = some(xs, less, k)
+	xs.add(x)
+	assert some(xs, less, k) == n +% u32(x < k)
+law a7(edit xs: u32[+], k, x: u32):                                              //! wrong
+	let n = some(xs, less, k)
+	xs.add(x)
+	assert some(xs, less, k) == n +% 1
+law a8(xs: u32[], k: u32): assert other(xs, k) == other(xs, k)                   //! wrong
+law a9(edit xs: u32[+], k, x: u32):                                              //! open
+	let n = some(xs, less, k)
+	if xs.len == 0: return
+	let y = xs.remove(xs.len - 1)
+	assert some(xs, less, k) == n -% u32(y < k)
+law a10(edit xs: u32[+], k, x: u32):                                             //! wrong
+	let n = some(xs, less, k)
+	if xs.len < 2: return
+	let y = xs.remove(1)
+	assert some(xs, less, k) == n
+law a11(rows: Row[], k: u8[]): assert below(rows, k) == below(rows, k)            //! proved
+law a12(edit xs: u8[]):                                                          //! proved
+	let was = copy(xs)
+	if xs.len > 1:
+		xs[0] = was[1]
+		xs[1] = was[0]
+	assert same_items(xs, was)
+law a13(edit xs: u8[]):                                                          //! wrong
+	let was = copy(xs)
+	if xs.len > 1: xs[0] = xs[1]
+	assert same_items(xs, was)

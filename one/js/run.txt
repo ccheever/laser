@@ -1,0 +1,57 @@
+lists that are not what the type says: 0:refused 1:refused 2:refused 3:refused 4:refused 5:refused 6:refused 7:refused 8:refused 9:refused 10:refused 11:refused 12:refused 13:refused 14:refused
+
+total, 0 objects: ns per object, median and quartiles of 41 interleaved rounds
+  TypeScript, interpreted                 40.42 [40.12, 40.74]   copying takes   0.2 times as long [0.2, 0.2]
+  copied by serde, then Rust               8.19 [8.14, 8.63]   copying takes   1.0 times as long [1.0, 1.0]
+  Ibex's RecordView                        1.93 [1.93, 1.94]   copying takes   4.2 times as long [4.2, 4.5]
+  read in place, from the one source       4.66 [4.65, 4.67]   copying takes   1.8 times as long [1.7, 1.8]
+    the same again                         4.65 [4.65, 4.66]   copying takes   1.8 times as long [1.7, 1.8]
+
+total, 10 objects: ns per object, median and quartiles of 41 interleaved rounds
+  TypeScript, interpreted                 17.06 [16.71, 17.30]   copying takes   2.5 times as long [2.5, 2.6]
+  copied by serde, then Rust              43.40 [43.01, 43.81]   copying takes   1.0 times as long [1.0, 1.0]
+  Ibex's RecordView                        5.36 [5.28, 5.55]   copying takes   8.1 times as long [7.8, 8.2]
+  read in place, from the one source       2.92 [2.90, 2.94]   copying takes  14.8 times as long [14.8, 15.3]
+    the same again                         2.91 [2.89, 2.93]   copying takes  14.9 times as long [14.8, 15.3]
+
+total, 1000 objects: ns per object, median and quartiles of 41 interleaved rounds
+  TypeScript, interpreted                 12.03 [11.65, 12.48]   copying takes   2.5 times as long [2.5, 2.6]
+  copied by serde, then Rust              30.14 [29.89, 30.65]   copying takes   1.0 times as long [1.0, 1.0]
+  Ibex's RecordView                        5.24 [5.17, 5.38]   copying takes   5.8 times as long [5.6, 5.8]
+  read in place, from the one source       1.55 [1.37, 1.57]   copying takes  19.5 times as long [19.3, 21.6]
+    the same again                         1.55 [1.55, 1.57]   copying takes  19.4 times as long [19.2, 20.6]
+
+total, 20000 objects: ns per object, median and quartiles of 41 interleaved rounds
+  TypeScript, interpreted                 11.78 [11.57, 12.41]   copying takes   2.5 times as long [2.4, 2.6]
+  copied by serde, then Rust              29.74 [29.58, 29.99]   copying takes   1.0 times as long [1.0, 1.0]
+  Ibex's RecordView                        5.27 [5.19, 5.43]   copying takes   5.7 times as long [5.5, 5.7]
+  read in place, from the one source       1.57 [1.56, 1.59]   copying takes  19.0 times as long [18.7, 19.2]
+    the same again                         1.57 [1.54, 1.57]   copying takes  19.0 times as long [18.9, 19.5]
+
+count, 0 objects: ns per object, median and quartiles of 41 interleaved rounds
+  TypeScript, interpreted                 42.09 [41.70, 42.86]   copying takes   0.2 times as long [0.2, 0.2]
+  copied by serde, then Rust               8.50 [8.36, 8.87]   copying takes   1.0 times as long [1.0, 1.0]
+  Ibex's RecordView                        1.93 [1.93, 1.94]   copying takes   4.4 times as long [4.3, 4.9]
+  read in place, from the one source       4.66 [4.65, 4.67]   copying takes   1.8 times as long [1.8, 2.0]
+    the same again                         4.65 [4.65, 4.69]   copying takes   1.8 times as long [1.8, 2.0]
+
+count, 10 objects: ns per object, median and quartiles of 41 interleaved rounds
+  TypeScript, interpreted                 15.00 [14.67, 15.22]   copying takes   2.9 times as long [2.8, 2.9]
+  copied by serde, then Rust              42.59 [42.31, 43.15]   copying takes   1.0 times as long [1.0, 1.0]
+  Ibex's RecordView                        4.73 [4.63, 4.86]   copying takes   9.1 times as long [8.7, 9.3]
+  read in place, from the one source       2.64 [2.43, 2.67]   copying takes  16.2 times as long [16.0, 18.0]
+    the same again                         2.63 [2.37, 2.64]   copying takes  16.4 times as long [16.1, 18.3]
+
+count, 1000 objects: ns per object, median and quartiles of 41 interleaved rounds
+  TypeScript, interpreted                  9.93 [9.65, 9.98]   copying takes   3.1 times as long [3.0, 3.1]
+  copied by serde, then Rust              29.95 [29.84, 30.25]   copying takes   1.0 times as long [1.0, 1.0]
+  Ibex's RecordView                        4.27 [4.22, 4.65]   copying takes   7.0 times as long [6.4, 7.1]
+  read in place, from the one source       1.40 [1.39, 1.41]   copying takes  21.4 times as long [21.3, 21.7]
+    the same again                         1.39 [1.39, 1.40]   copying takes  21.5 times as long [21.4, 21.9]
+
+count, 20000 objects: ns per object, median and quartiles of 41 interleaved rounds
+  TypeScript, interpreted                  9.83 [9.75, 9.94]   copying takes   3.0 times as long [3.0, 3.1]
+  copied by serde, then Rust              29.63 [29.48, 29.83]   copying takes   1.0 times as long [1.0, 1.0]
+  Ibex's RecordView                        4.36 [4.23, 4.57]   copying takes   6.9 times as long [6.4, 7.0]
+  read in place, from the one source       1.43 [1.34, 1.44]   copying takes  20.8 times as long [20.6, 22.1]
+    the same again                         1.42 [1.40, 1.43]   copying takes  20.8 times as long [20.6, 21.6]

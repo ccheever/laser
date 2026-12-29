@@ -1,0 +1,182 @@
+// What a loop over a list works out, for lists of every length: see proofs.py
+record Row:
+	key: u32
+	n: u32
+fn total(rows: Row[]) -> u64:
+	var s: u64 = 0
+	for r in rows: s +%= r.n
+	return s
+fn total_of(rows: Row[], key: u32) -> u64:
+	var s: u64 = 0
+	for r in rows:
+		if r.key == key: s +%= r.n
+	return s
+fn mixed(name: u8[], seed: u32) -> u32:
+	var h = seed
+	for c in name: h = h *% 31 +% c
+	return h
+fn sum1(rows: Row[]) -> u64:
+	gives result == total(rows)
+	var s: u64 = 0
+	for i in 0..<rows.len:
+		keep s == total(rows[0..<i])
+		s +%= rows[i].n
+	return s
+fn hash2(name: u8[]) -> u32:
+	gives result == mixed(name, 7)
+	var h: u32 = 7
+	var i: u32 = 0
+	while i < name.len:
+		keep i <= name.len and h == mixed(name[0..<i], 7)
+		h = h *% 31 +% name[i]
+		i += 1
+	return h
+law added(edit rows: Row[+], r: Row):                                   //! proved
+	let was = total(rows)
+	rows.add(r)
+	assert total(rows) == was +% r.n
+law changed(edit rows: Row[], i, n: u32):                               //! proved
+	if i >= rows.len: return
+	let was = total(rows)
+	let old_ = rows[i].n
+	rows[i].n = n
+	assert total(rows) == was -% old_ +% n
+law changed_of(edit rows: Row[], i, k: u32):                            //! proved
+	if i >= rows.len: return
+	let was = total_of(rows, k)
+	let r = rows[i]
+	rows[i].key = k + 1 if k < 9 else 0
+	assert total_of(rows, k) == (was -% r.n if r.key == k else was)
+law cut_off(edit rows: Row[+]):                                         //! proved
+	let was = total(rows)
+	let r = rows.pop() else: return
+	assert total(rows) +% r.n == was
+law wrong1(edit rows: Row[+], r: Row):                                  //! wrong
+	let was = total(rows)
+	rows.add(r)
+	assert total(rows) == was
+law wrong2(edit rows: Row[], i, n: u32):                                //! wrong
+	if i >= rows.len: return
+	let was = total(rows)
+	rows[i].n = n
+	assert total(rows) == was or n != 5
+law parts(rows: Row[], i: u32):                                         //! proved
+	if i > rows.len: return
+	assert total(rows[0..<i]) +% total(rows[i..<rows.len]) == total(rows)
+law hashes(edit xs: u8[+], c: u8):                                      //! proved
+	let was = mixed(xs, 1)
+	xs.add(c)
+	assert mixed(xs, 1) == was *% 31 +% c
+law none(edit xs: u8[+]): assert mixed(xs[0..<0], 5) == 5                //! proved
+
+sum Fault: Odd, Empty
+sum Way: Up, Down
+record Line:
+	key: u32
+	n: u32
+	name: u8[+]
+record Log:
+	rows: Line[+]
+	bytes: u64
+	text: u8[+]
+fn hash1(name: u8[]) -> u32:
+	var h: u32 = 1
+	for c in name: h = h *% 31 +% c
+	return h
+fn weight(log: Log, by: u32) -> u64:
+	var s: u64 = 5
+	for r in log.rows: s +%= u64(hash1(r.name)) *% by
+	return s
+fn sizes(log: Log) -> u64:
+	var s: u64 = 0
+	for r in log.rows:
+		keep s <= i64max()
+		s = s +% r.name.len
+	return s
+fn i64max() -> u64: return 0x7fffffffffffffff
+fn all_small(xs: u32[], most: u32) -> bool:
+	for x in xs:
+		if x > most: return false
+	return true
+fn ordered(xs: u32[]) -> bool:
+	var last: u32 = 0
+	var way = Way.Up
+	for x in xs:
+		if x < last:
+			way = Way.Down
+			break
+		last = x
+	return way == Way.Up
+fn first_odd(xs: u32[]) -> u32 or Fault:
+	var n: u32 = 0
+	for x in xs:
+		if x % 2 == 1: break
+		n +%= 1
+	if n == xs.len: return Fault.Odd
+	return n
+fn sum_real(xs: f64[]) -> f64:
+	var s: f64 = 0
+	for x in xs: s += x
+	return s
+fn add(edit log: Log, r: Line):
+	needs log.bytes == sizes(log)
+	gives log.bytes == sizes(log)
+	log.rows.add(copy(r))
+	log.bytes +%= r.name.len
+fn number_ok(text: u8[]) -> bool:
+	var at: u8 = 0
+	for c in text:
+		let digit = c >= '0' and c <= '9'
+		match at:
+			0: at = 1 if c == '-' else 2 if digit else 9
+			1: at = 2 if digit else 9
+			2: at = 2 if digit else 9
+			_: return false
+	return at == 2
+law w1(edit log: Log, r: Line, by: u32):                                //! proved
+	let was = weight(log, by)
+	log.rows.add(copy(r))
+	assert weight(log, by) == was +% u64(hash1(r.name)) *% by
+law w2(edit log: Log, r: Line, by: u32):                                //! wrong
+	let was = weight(log, by)
+	log.rows.add(copy(r))
+	assert weight(log, by) == was
+law s1(edit xs: u32[+], x, m: u32):                                     //! proved
+	let was = all_small(xs, m)
+	xs.add(x)
+	assert all_small(xs, m) == (was and x <= m)
+law s2(edit xs: u32[+], x, m: u32):                                     //! wrong
+	let was = all_small(xs, m)
+	xs.add(x)
+	assert all_small(xs, m +% 1) == (was and x <= m)
+law o1(edit xs: u32[+], x: u32):                                        //! open
+	if not ordered(xs): return
+	let last = xs[xs.len - 1] if xs.len > 0 else 0
+	xs.add(x)
+	assert ordered(xs) == (x >= last)
+law r1(edit xs: f64[+], x: f64):                                        //! proved
+	let was = sum_real(xs)
+	xs.add(x)
+	assert sum_real(xs) == was + x or was + x != was + x
+law r2(edit xs: f64[+], x: f64):                                        //! wrong
+	let was = sum_real(xs)
+	xs.add(x)
+	assert sum_real(xs) == was + x
+law f3(edit xs: u32[+], x: u32):                                        //! open
+	match first_odd(xs):
+		Fine(n):
+			xs.add(x)
+			match first_odd(xs):
+				Fine(m): assert n == m
+				Failed(_): assert false
+		Failed(_): pass
+law n1(edit text: u8[+], c: u8):                                        //! proved
+	if not number_ok(text): return
+	text.add(c)
+	assert number_ok(text) == (c >= '0' and c <= '9')
+law n2(text: u8[]):                                                     //! proved
+	if text.len == 1: assert number_ok(text) == (text[0] >= '0' and text[0] <= '9')
+law n3(edit log: Log):                                                  //! proved
+	log.text = []
+	log.text.add('4')
+	assert number_ok(log.text)

@@ -1,0 +1,45 @@
+// What was sent comes out, all of it, once, and in that order, however the turns lie. And no line ever holds more than three times what may wait.
+use line
+
+record Sends: next: u32, most: u32, many: u32
+record Takes: seen: u32[+], hungry: u32
+record Two: a: Sends, b: Takes, l: Line[u32]
+fn give(edit s: Sends, edit to: Sender[u32]) -> Turn:
+	for _ in 0..<s.many:                                // some in one turn
+		if s.next >= s.most: return Turn.Rest
+		var x = s.next
+		to.send(edit x) else: return Turn.Rest
+		s.next += 1
+	return Turn.Again
+fn get(edit t: Takes, edit from: Receiver[u32]) -> Turn:
+	if t.hungry == 0: return Turn.Rest
+	let x = from.next() else: return Turn.Rest
+	t.hungry -= 1
+	t.seen.add(x)
+	return Turn.Again
+fn lies(l: Line[u32]) -> u32: return l.sender.sent.len + l.way.held.len + (l.receiver.come.len - l.receiver.at)
+law in_order(most, many, hungry, room: u8):
+	var v: Two
+	v.a.most = u32(most)
+	v.a.many = 1 + u32(many)                          // a task that does nothing and says Again would go on for ever
+	v.b.hungry = u32(hungry)
+	v.l.sender.most = u32(room)
+	tasks:
+		keep lies(v.l) <= 3 * u32(room) and v.b.seen.len + lies(v.l) == v.a.next
+		give(edit v.a, edit v.l.sender)
+		get(edit v.b, edit v.l.receiver)
+	for x, i in v.b.seen: assert x == i
+	if room > 0 and hungry >= most: assert v.b.seen.len == u32(most) and v.l.is_empty()
+law no_room(room: u8):
+	var s: Sender[u32]
+	s.most = u32(room)
+	for i in 0..<u32(room):
+		var x = i
+		assert s.room()
+		s.send(edit x) else: return
+		assert s.sent.len == i + 1
+	var y: u32 = 7
+	s.send(edit y) else:
+		assert not s.room() and y == 7                  // it is still here
+		return
+	assert false

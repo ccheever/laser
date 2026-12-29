@@ -1,0 +1,69 @@
+// An index into a heap that is a sum is written as two steps in C, `(xs + a)[b]` for `xs[a + b]`. Each function here is once as that and once with a name for the sum, which stays one step.
+record Vast:
+	bytes: u8[0x100000040]
+	words: u32[0x4000000]
+fn reads(v: Vast, i: u32, k: u64) -> u64:
+	read a = v.bytes[u64(i) + k..+8]
+	read long = v.bytes[u64(i) + k..+0x100000010]
+	return (a as u64) +% long[2] +% v.bytes[u64(i) + 3] +% v.bytes[4 + u64(i)] +% v.words[u64(i) + k] +% (v.bytes[u64(i) + 5..+4] as u32) +% v.bytes[k + u64(i)..<u64(i) + k + 2].len
+fn reads_named(v: Vast, i: u32, k: u64) -> u64:
+	let x = u64(i) + k
+	let three = u64(i) + 3
+	let four = u64(i) + 4
+	let five = u64(i) + 5
+	let end = x + 2
+	read a = v.bytes[x..+8]
+	read long = v.bytes[x..+0x100000010]
+	return (a as u64) +% long[2] +% v.bytes[three] +% v.bytes[four] +% v.words[x] +% (v.bytes[five..+4] as u32) +% v.bytes[x..<end].len
+fn writes(edit v: Vast, i, k: u64, x: u32):
+	v.words[i + k] = x
+	v.words[i + 1] +%= x
+	v.words[(i + k) + (k + 1)] ^= x
+	v.bytes[i + 0x100000000] = u8(x & 255)
+	edit w = v.bytes[i + k..+4] as u32
+	w +%= x
+fn writes_named(edit v: Vast, i, k: u64, x: u32):
+	let a = i + k
+	v.words[a] = x
+	let b = i + 1
+	v.words[b] +%= x
+	let c = a + (k + 1)
+	v.words[c] ^= x
+	let d = i + 0x100000000
+	v.bytes[d] = u8(x & 255)
+	edit w = v.bytes[a..+4] as u32
+	w +%= x
+law the_same(edit v: Vast, i, k: u32, x: u32):
+	let a = u64(i & 15)
+	let b = u64(k & 15)
+	for n in 0..<40:
+		v.bytes[n] = u8((n *% x >> 3) & 255)
+		v.words[n] = n *% x
+	assert reads(v, i & 15, b) == reads_named(v, i & 15, b)
+	var was: u32[48]
+	for n in 0..<48: was[n] = v.words[n]
+	writes(edit v, a, b, x)
+	var one: u32[48]
+	for n in 0..<48:
+		one[n] = v.words[n]
+		v.words[n] = was[n]
+	for n in 0..<48: one[n] ^= v.bytes[n]
+	let far = v.bytes[a + 0x100000000]
+	v.bytes[a + 0x100000000] = 0
+	edit w = v.bytes[a + b..+4] as u32
+	w -%= x
+	writes_named(edit v, a, b, x)
+	assert v.bytes[a + 0x100000000] == far
+	for n in 0..<48: assert one[n] == v.words[n] ^ v.bytes[n]
+law no_element(v: Vast, i: u64):              // `i` alone is one
+	if i < 0x100000040 and i > 0x10000003c: assert v.bytes[i + 3] == 0
+law no_sum(v: Vast, i: u64):
+	if i > 0xffffffffffffff00: assert v.bytes[i + 300] == 0
+law no_piece(v: Vast, i: u64):
+	if i < 0x100000040 and i > 0x10000003c: assert v.bytes[i + 1..+4].len == 4
+law no_sum_of_a_piece(v: Vast, i: u64):
+	if i > 0xffffffffffffff00: assert v.bytes[i + 300..+4].len == 4
+law no_long_piece(v: Vast, i: u64):
+	if i < 0x100000040 and i > 8: assert v.bytes[i + 33..+0x100000010].len > 4
+law no_sum_of_a_long_piece(v: Vast, i: u64):
+	if i > 0xffffffffffffff00: assert v.bytes[i + 300..+0x100000010].len > 4

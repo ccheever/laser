@@ -1,0 +1,136 @@
+// Written by example.py
+use checker
+const OLD: Op[12] = [
+	Op(kind: Kind.Load, d: 3, a: 1, b: 0, off: 0, to: 0, c: 0),
+	Op(kind: Kind.Plus, d: 3, a: 3, b: 4, off: 0, to: 0, c: 0),
+	Op(kind: Kind.Store, d: 0, a: 1, b: 3, off: 0, to: 0, c: 0),
+	Op(kind: Kind.Load, d: 5, a: 1, b: 0, off: 0, to: 0, c: 0),
+	Op(kind: Kind.Load, d: 6, a: 1, b: 0, off: 1, to: 0, c: 0),
+	Op(kind: Kind.Store, d: 0, a: 2, b: 5, off: 2, to: 0, c: 0),
+	Op(kind: Kind.Load, d: 6, a: 1, b: 0, off: 1, to: 0, c: 0),
+	Op(kind: Kind.Call, d: 7, a: 5, b: 0, off: 0, to: 0, c: 0),
+	Op(kind: Kind.Set, d: 6, a: 0, b: 0, off: 0, to: 0, c: 18446744073709551615),
+	Op(kind: Kind.Plus, d: 0, a: 0, b: 6, off: 0, to: 0, c: 0),
+	Op(kind: Kind.Branch, d: 0, a: 0, b: 0, off: 0, to: 0, c: 0),
+	Op(kind: Kind.End, d: 0, a: 0, b: 0, off: 0, to: 0, c: 0),
+]
+const NEW: Op[15] = [
+	Op(kind: Kind.Pay, d: 0, a: 0, b: 0, off: 0, to: 0, c: 11),
+	Op(kind: Kind.Guard, d: 0, a: 1, b: 2, off: 0, to: 0, c: 0),
+	Op(kind: Kind.Load, d: 3, a: 1, b: 0, off: 0, to: 0, c: 0),
+	Op(kind: Kind.Plus, d: 3, a: 3, b: 4, off: 0, to: 0, c: 0),
+	Op(kind: Kind.Store, d: 0, a: 1, b: 3, off: 0, to: 0, c: 0),
+	Op(kind: Kind.Load, d: 6, a: 1, b: 0, off: 1, to: 0, c: 0),
+	Op(kind: Kind.Store, d: 0, a: 1, b: 3, off: 2, to: 0, c: 0),
+	Op(kind: Kind.Call, d: 7, a: 3, b: 0, off: 0, to: 0, c: 0),
+	Op(kind: Kind.Set, d: 6, a: 0, b: 0, off: 0, to: 0, c: 18446744073709551615),
+	Op(kind: Kind.Plus, d: 0, a: 0, b: 6, off: 0, to: 0, c: 0),
+	Op(kind: Kind.Copy, d: 5, a: 3, b: 0, off: 0, to: 0, c: 0),
+	Op(kind: Kind.Copy, d: 2, a: 1, b: 0, off: 0, to: 0, c: 0),
+	Op(kind: Kind.Branch, d: 0, a: 0, b: 0, off: 0, to: 0, c: 0),
+	Op(kind: Kind.Pay, d: 0, a: 0, b: 0, off: 0, to: 0, c: 1),
+	Op(kind: Kind.End, d: 0, a: 0, b: 0, off: 0, to: 0, c: 0),
+]
+const NODES: Node[17] = [
+	Node(old: 0, new: 0, next: 1, other: 0, who: Who.New, paid: 0, at: [0, 1, 2, 3, 4, 5, 6, 7], facts: [Fact(base: 255, off: 0, val: 255), Fact(base: 255, off: 0, val: 255)]),
+	Node(old: 0, new: 1, next: 2, other: 0, who: Who.New, paid: 11, at: [0, 1, 2, 3, 4, 5, 6, 7], facts: [Fact(base: 255, off: 0, val: 255), Fact(base: 255, off: 0, val: 255)]),
+	Node(old: 0, new: 2, next: 3, other: 0, who: Who.Both, paid: 11, at: [0, 1, 1, 3, 4, 5, 6, 7], facts: [Fact(base: 255, off: 0, val: 255), Fact(base: 255, off: 0, val: 255)]),
+	Node(old: 1, new: 3, next: 4, other: 0, who: Who.Both, paid: 10, at: [0, 1, 1, 3, 4, 5, 6, 7], facts: [Fact(base: 1, off: 0, val: 3), Fact(base: 255, off: 0, val: 255)]),
+	Node(old: 2, new: 4, next: 5, other: 0, who: Who.Both, paid: 9, at: [0, 1, 1, 3, 4, 5, 6, 7], facts: [Fact(base: 255, off: 0, val: 255), Fact(base: 255, off: 0, val: 255)]),
+	Node(old: 3, new: 5, next: 6, other: 0, who: Who.Old, paid: 8, at: [0, 1, 1, 3, 4, 5, 6, 7], facts: [Fact(base: 1, off: 0, val: 3), Fact(base: 255, off: 0, val: 255)]),
+	Node(old: 4, new: 5, next: 7, other: 0, who: Who.Both, paid: 7, at: [0, 1, 1, 3, 4, 3, 6, 7], facts: [Fact(base: 1, off: 0, val: 3), Fact(base: 255, off: 0, val: 255)]),
+	Node(old: 5, new: 6, next: 8, other: 0, who: Who.Both, paid: 6, at: [0, 1, 1, 3, 4, 3, 6, 7], facts: [Fact(base: 1, off: 0, val: 3), Fact(base: 1, off: 1, val: 6)]),
+	Node(old: 6, new: 7, next: 9, other: 0, who: Who.Old, paid: 5, at: [0, 1, 1, 3, 4, 3, 6, 7], facts: [Fact(base: 1, off: 0, val: 3), Fact(base: 1, off: 1, val: 6)]),
+	Node(old: 7, new: 7, next: 10, other: 0, who: Who.Both, paid: 4, at: [0, 1, 1, 3, 4, 3, 6, 7], facts: [Fact(base: 1, off: 0, val: 3), Fact(base: 1, off: 1, val: 6)]),
+	Node(old: 8, new: 8, next: 11, other: 0, who: Who.Both, paid: 3, at: [0, 1, 1, 3, 4, 3, 6, 7], facts: [Fact(base: 255, off: 0, val: 255), Fact(base: 255, off: 0, val: 255)]),
+	Node(old: 9, new: 9, next: 12, other: 0, who: Who.Both, paid: 2, at: [0, 1, 1, 3, 4, 3, 6, 7], facts: [Fact(base: 255, off: 0, val: 255), Fact(base: 255, off: 0, val: 255)]),
+	Node(old: 10, new: 10, next: 13, other: 0, who: Who.New, paid: 1, at: [0, 1, 1, 3, 4, 3, 6, 7], facts: [Fact(base: 255, off: 0, val: 255), Fact(base: 255, off: 0, val: 255)]),
+	Node(old: 10, new: 11, next: 14, other: 0, who: Who.New, paid: 1, at: [0, 1, 1, 3, 4, 5, 6, 7], facts: [Fact(base: 255, off: 0, val: 255), Fact(base: 255, off: 0, val: 255)]),
+	Node(old: 10, new: 12, next: 15, other: 0, who: Who.Both, paid: 1, at: [0, 1, 2, 3, 4, 5, 6, 7], facts: [Fact(base: 255, off: 0, val: 255), Fact(base: 255, off: 0, val: 255)]),
+	Node(old: 11, new: 13, next: 16, other: 0, who: Who.New, paid: 0, at: [0, 1, 2, 3, 4, 5, 6, 7], facts: [Fact(base: 255, off: 0, val: 255), Fact(base: 255, off: 0, val: 255)]),
+	Node(old: 11, new: 14, next: 16, other: 0, who: Who.Both, paid: 1, at: [0, 1, 2, 3, 4, 5, 6, 7], facts: [Fact(base: 255, off: 0, val: 255), Fact(base: 255, off: 0, val: 255)]),
+]
+fn memory(edit m: u64[+], seed: u64):
+	for i in 0..<1024: m.add(u64(i) *% seed)
+law it_is_accepted():
+	assert accepts(OLD, NEW, NODES)
+// The loop runs `turns` times. With two names for one place it stays in there, and otherwise it leaves at the guard.
+law it_runs(turns: u8, seed: u64, fuel: u8, same: bool):
+	var m, w: u64[+]
+	memory(edit m, seed)
+	memory(edit w, seed)
+	var s: State
+	s.v = [u64(turns & 7) + 1, 40, 40 if same else 50, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+	s.fuel = u64(fuel)
+	var t = s
+	let end = run(OLD, NEW, NODES, edit s, edit t, edit m, edit w, 200)
+	let much = (u64(turns & 7) + 1) * 11 + 1
+	assert (end.how == How.Ended) == (same and u64(fuel) >= much)
+	assert end.how != How.Ended or s.fuel == u64(fuel) - much
+	assert end.how != How.Next
+	assert same or s.pc == 0
+// Each of these is one mistake of a planner.
+law a_wrong_place_for_a_value(): refused_node(5, 5)
+law a_wrong_place_to_go_on(): refused_node(8, 1)
+law wrong_fuel(): refused_node(3, 2)
+law fuel_for_one_step_less():
+	var new = NEW
+	new[0].c = 10
+	assert not accepts(OLD, new, NODES)
+law a_load_left_out_after_a_store_that_may_have_hit_it():
+	var new = NEW                                   // without the guard the two names may be the same place or not
+	new[1].kind = Kind.Set
+	assert not accepts(OLD, new, NODES)
+law a_store_through_the_other_name():
+	var new = NEW
+	new[6].a = 3
+	assert not accepts(OLD, new, NODES)
+fn refused_node(i: u32, what: u32):
+	needs i < 17
+	var nodes = NODES
+	if what == 1: nodes[i].old ^= 1
+	if what == 2: nodes[i].paid += 1
+	if what == 5: nodes[i].at[3] = 4
+	assert not accepts(OLD, NEW, nodes)
+// Any change to one thing at all: it is refused, or both still do the same, which `run` promises and each run looks at.
+law any_change(at: u32, what: u8, to: u8, turns: u8, seed: u64, fuel: u8, same: bool):
+	var old = OLD
+	var new = NEW
+	var nodes = NODES
+	let i = at % 17
+	let p = at % 15
+	match what % 14:
+		0: new[p].d = to & 15
+		1: new[p].a = to & 15
+		2: new[p].b = to & 15
+		3: new[p].off = to & 3
+		4: new[p].c = u64(to)
+		5: new[p].to = u32(to & 15)
+		6: nodes[i].old = u32(to & 15)
+		7: nodes[i].new = u32(to & 15)
+		8: nodes[i].next = u32(to & 15)
+		9: nodes[i].paid = u32(to & 15)
+		10: nodes[i].at[(to >> 4) & 7] = to & 15
+		11: nodes[i].facts[to >> 7].val = to & 15
+		12: nodes[i].facts[to >> 7].base = to & 15
+		_: old[at % 12].off = to & 3
+	if accepts(old, new, nodes):
+		var m, w: u64[+]
+		memory(edit m, seed)
+		memory(edit w, seed)
+		var s: State
+		s.v = [u64(turns & 3) + 1, 40, 40 if same else 50, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+		s.fuel = u64(fuel)
+		var t = s
+		if related(nodes[0], s, t, w):
+			let end = run(old, new, nodes, edit s, edit t, edit m, edit w, 100)
+			assert end.how == How.Next or s.seen == t.seen
+// This checker once said yes to it, and a million random changes didn't show that. The proof did.
+law a_register_that_was_lost_and_is_there_again():
+	let none = Fact(base: NONE, off: 0, val: NONE)
+	let set = Op(kind: Kind.Set, d: 9, a: 0, b: 0, off: 0, to: 0, c: 7)
+	let was = Node(old: 0, new: 0, next: 1, other: 0, who: Who.New, paid: 1, at: [NONE, 1, 2, 3, 4, 5, 6, 7], facts: [none, none])
+	var now = was
+	now.new = 1
+	now.at[0] = 9
+	assert not node_fine(was, OLD[11], set, now, now)

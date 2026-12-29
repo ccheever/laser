@@ -1,0 +1,34 @@
+// What `where` has to find: the time is in one line, the copies in another, and the memory in a third. See where.py.
+record Out:
+	text: u8[+]
+	n: u64
+record Spans:
+	ends: u32[+]
+	n: u32
+	each e in ends: e <= n and n - e < 1000
+fn turn(x: u64) -> u64:
+	var y = x
+	for i in 0..<u32(x & 1) + 4000: y = (y ^ (y >> 13)) *% 0x9e3779b97f4a7c15 // the time
+	return y
+fn below(n: u32, x: u64) -> u64:
+	return turn(x) if n == 0 else below(n - 1, x +% 1) ^ n // through ten calls
+fn asks(n: u32) -> u32:
+	var l: u32[+]
+	l.room(n) // the memory
+	return l.len
+fn copies(o: Out) -> u32:
+	let p = copy(o.text) // the copies
+	return p.len
+pub fn all_of_it(n: u32) -> u64:
+	var o = Out()
+	var k = Spans(ends: [], n: 9)
+	k.ends.add(3)
+	o.text.add_many(200000, 7)
+	var s: u64 = 1
+	for i in 0..<n:
+		s = s +% below(10, s)
+		if i & 63 == 0: s = s +% copies(o)
+		if i & 63 == 1: s = s +% asks(250000)
+	return s +% k.ends.len
+fn main() -> u32:
+	return u32(all_of_it(64000) & 1)

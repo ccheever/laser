@@ -1,0 +1,106 @@
+// A table in the order of its keys, in one list: looked up by halves, and changed in the middle. It is what the laws of LLP 0068.009 are about.
+record Row:
+	key: u64
+	value: u32
+record Table:
+	rows: Row[+]
+	most: u32                                       // so many rows and no more
+	sum: u64                                        // of all values, so that nobody has to go through them
+sum No: Full, There, Missing
+
+fn total(rows: Row[]) -> u64:
+	var sum: u64 = 0
+	for r in rows: sum +%= r.value
+	return sum
+
+// How many rows have a smaller key. If there is a row with this key, that is where it is.
+fn place_of(rows: Row[], key: u64) -> u32:
+	needs each a before b in rows: a.key < b.key
+	gives result <= rows.len
+	gives each r in rows[0..<result]: r.key < key
+	gives each r in rows[result..<rows.len]: r.key >= key
+	var lo: u32 = 0
+	var hi = rows.len
+	while lo < hi:
+		keep lo <= hi and hi <= rows.len
+		keep each r in rows[0..<lo]: r.key < key
+		keep each r in rows[hi..<rows.len]: r.key >= key
+		let mid = lo + (hi - lo) / 2
+		if rows[mid].key < key: lo = mid + 1
+		else: hi = mid
+	return lo
+
+fn find(t: Table, key: u64) -> u32 or No:
+	needs each a before b in t.rows: a.key < b.key
+	gives result < t.rows.len and t.rows[result].key == key
+	fails each r in t.rows: r.key != key
+	let at = place_of(t.rows, key)
+	if at < t.rows.len and t.rows[at].key == key: return at
+	return No.Missing
+
+// Put a row where it belongs. Nothing else goes away, and if this fails, nothing has happened.
+fn put(edit t: Table, key: u64, value: u32) -> u32 or No:
+	needs each a before b in t.rows: a.key < b.key
+	needs t.sum == total(t.rows)
+	gives each a before b in t.rows: a.key < b.key
+	gives t.sum == total(t.rows)
+	gives result < t.rows.len and t.rows[result] == Row(key: key, value: value)
+	gives each r, k in old(t.rows): t.rows[k if k < result else k + 1] == r
+	fails t.rows == old(t.rows) and t.sum == old(t.sum)
+	let at = place_of(t.rows, key)
+	if at < t.rows.len and t.rows[at].key == key: return No.There
+	if t.rows.len >= t.most: return No.Full
+	let new = Row(key: key, value: value)
+	t.rows.add(new)
+	var i = t.rows.len - 1
+	while i > at:
+		keep i >= at and i < t.rows.len and t.rows.len == old(t.rows.len) + 1
+		keep each r, k in t.rows[0..<i]: r == old(t.rows)[k]
+		keep each r, k in t.rows: k <= i or r == old(t.rows)[k - 1]
+		keep total(t.rows) == total(old(t.rows)) +% t.rows[i].value    // the row at `i` is there twice
+		t.rows[i] = t.rows[i - 1]
+		i -= 1
+	t.rows[at] = new
+	t.sum +%= value
+	return at
+
+fn filled(keys: u64[], most: u32) -> Table:             // some table, for the laws
+	gives each a before b in result.rows: a.key < b.key
+	gives result.sum == total(result.rows)
+	var t = Table(rows: [], most: most, sum: 0)
+	for k in keys:
+		keep each a before b in t.rows: a.key < b.key
+		keep t.sum == total(t.rows)
+		let _ = put(edit t, k, u32(k & 0xffff))
+	return t
+
+law what_was_put_in_is_found(keys: u64[], key: u64, value, most: u32):
+	var t = filled(keys, most)
+	match put(edit t, key, value):
+		Fine(at):
+			let i = try find(t, key)
+			assert i == at and t.rows[i].value == value
+		Failed(_): pass
+
+law all_others_stay(keys: u64[], key: u64, value, most: u32):
+	var t = filled(keys, most)
+	let was = copy(t.rows)
+	match put(edit t, key, value):
+		Fine(at): assert each r, k in was: t.rows[k if k < at else k + 1] == r
+		Failed(_): assert t.rows == was
+
+law the_order_stays(keys: u64[], key: u64, value, most: u32):
+	var t = filled(keys, most)
+	let _ = put(edit t, key, value)
+	assert each a before b in t.rows: a.key < b.key
+
+law the_sum_stays_right(keys: u64[], key: u64, value, most: u32):
+	var t = filled(keys, most)
+	let _ = put(edit t, key, value)
+	assert t.sum == total(t.rows)
+
+law what_is_not_there_is_not_found(keys: u64[], key: u64, most: u32):
+	let t = filled(keys, most)
+	match find(t, key):
+		Fine(i): assert t.rows[i].key == key
+		Failed(_): assert each r in t.rows: r.key != key

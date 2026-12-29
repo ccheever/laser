@@ -1,0 +1,20 @@
+const A: u16 = 65535
+const B: u16 = 1
+// Each time the same sum of two u16: from constants, from names in the function, and handed in.
+pub fn consts() -> u32: return u32(A +% B)
+pub fn lets() -> u32:
+	let a: u16 = 65535
+	let b: u16 = 1
+	return u32(a +% b)
+pub fn given(a, b: u16) -> u32: return u32(a +% b)
+// The same with a check: 65535 + 1 does not fit a u16.
+pub fn consts_checked() -> u32: return u32(A + B)
+pub fn lets_checked() -> u32:
+	let a: u16 = 65535
+	let b: u16 = 1
+	return u32(a + b)
+// ~1 is 65534 in a u16.
+pub fn consts_not() -> u32: return u32(~B)
+pub fn lets_not() -> u32:
+	let b: u16 = 1
+	return u32(~b)

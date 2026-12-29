@@ -1,0 +1,26 @@
+// What stops a run if a fact does not hold.
+fn tenth(xs: u32[], i: u32) -> u32:
+	needs xs.len == 10 and i < 10
+	return xs[i]
+fn half(n: u32) -> u32:
+	gives result * 2 == n
+	return n / 2
+fn grown(edit n: u32) or Bad:
+	gives n < 100
+	if n > 200: return Bad.Large
+	n += 1
+sum Bad: Large
+fn kept(n: u32) -> u32:
+	var x: u32 = 0
+	for i in 0..<n:
+		keep x < 5
+		x += 1
+	return x
+law without_what_it_needs(i: u32):
+	var xs: u32[10]
+	let _ = tenth(xs, i)
+law not_what_it_gives(n: u32): let _ = half(n)
+law not_what_it_leaves(n: u32):
+	var x = n
+	let _ = fine(grown(edit x))
+law not_kept(n: u32): let _ = kept(n)

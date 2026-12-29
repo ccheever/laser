@@ -1,0 +1,24 @@
+// Memory that nobody has set. The first two do not depend on it, the others do.
+type Words = u64[8]
+record Pile:
+	used: u64
+	words: u64[8]
+
+fn sum(n: u32, all: bool) -> u64:
+	var xs: Words = unset
+	for i in 0..<n: xs[i] = i
+	var total: u64 = 0
+	for i in 0..<8 if all else n: total = total +% xs[i]
+	return total
+law only_what_was_set(n: u32):
+	if n <= 8: assert sum(n, false) <= 28
+law cleared(at: u32):
+	var pile: Pile = unset
+	clear(edit pile)
+	if at < 8: assert pile.words[at] == 0
+law reads_too_far(n: u32):
+	if n <= 8: assert sum(n, true) <= 28
+law starts_at_zero(x: u64):
+	var pile: Pile = unset
+	if pile.used < 8: pile.words[u32(pile.used)] = x
+	assert pile.used < 8

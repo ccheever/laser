@@ -1,0 +1,135 @@
+// The theorem: if the checker says yes, both programs do the same, however long they are and however long they run.
+use checked
+use small
+use right
+fn sees_right(p, q: Ins[], how: u8[], now: Known, v, w: u64[], shape, shape2: u32[], slot, slot2: u64[], i, j: Ins, s, t: Seen):
+	needs how.len == p.len and v.len == p.len and w.len == p.len
+	needs i.a < p.len and i.b < p.len and j.a < p.len and j.b < p.len
+	needs shape == shape2 and slot == slot2
+	needs each x, n in v: tied(p[n], how[n], x, w[n])
+	needs holds(now, v, shape, slot)
+	needs s == look(i, v, shape, slot) and t == look(j, w, shape2, slot2)
+	gives same_sight(i, j, p[i.a], how[j.a], how[j.b], now, s, t, v[j.a], v[j.b], p[j.a].k, p[j.b].k)
+	let a = p[i.a]
+	assert tied(p[j.a], how[j.a], v[j.a], w[j.a])
+	assert tied(p[j.b], how[j.b], v[j.b], w[j.b])
+	assert tied(a, how[i.a], v[i.a], w[i.a])
+	let o = low(s.x)
+	assert a.op != K or s.x == a.k
+	assert now.kind != HAS_SHAPE or now.a != i.a or s.shape == now.k
+	assert now.kind != HAS_FIELD or now.a != i.a or now.k != u32(i.k & 3) or s.field == at(v, now.b)
+	if low(t.x) == o:
+		assert o >= shape.len or shape[o] == shape2[o]
+		assert t.shape == s.shape
+		if j.k == i.k:
+			assert field(o, i.k) >= slot.len or slot[u32(field(o, i.k))] == slot2[u32(field(o, i.k))]
+			assert t.cell == s.cell
+			assert t.field == s.field
+// The first program does what the effect says, and what is said to be known there is so afterwards.
+fn known_right(p: Ins[], now, later: Known, edit v: u64[], edit shape: u32[], edit slot: u64[], edit r: Now, d: Done):
+	needs r.at < p.len and v.len == p.len and later.a < p.len and later.b < p.len
+	needs d == effect(p[r.at], look(p[r.at], v, shape, slot), r) and not d.now.left_early
+	needs holds(now, v, shape, slot) and (not d.now.on or follows(now, p[r.at], r.at, later))
+	gives r == d.now
+	gives each x, n in v: x == (d.value if n == d.place else old(v)[n])
+	gives each x, n in shape: x == (d.to if n == d.object else old(shape)[n])
+	gives each x, n in slot: x == (d.with if n == d.cell else old(slot)[n])
+	gives not d.now.on or holds(later, v, shape, slot)
+	let i = p[r.at]
+	let n = r.at
+	let was = v[later.a]
+	apply(d, edit v, edit shape, edit slot, edit r)
+	if not d.now.on or not follows(now, i, n, later): return
+	let x = v[later.a]
+	let y = v[later.b]
+	assert later.kind == NOTHING or x == was
+	let o = low(x)
+	if later.kind == HAS_SHAPE: assert shape[o] == later.k
+	if later.kind == HAS_FIELD:
+		if field(o, later.k) < slot.len: assert slot[u32(field(o, later.k))] == y
+		else: assert y == 0
+// Two effects that are the same, but for one value that is tied, leave everything tied. How they came about doesn't matter.
+fn applied_right(p: Ins[], how: u8[], now, later: Known, edit v, edit w: u64[], edit shape, edit shape2: u32[], edit slot, edit slot2: u64[], edit r, edit r2: Now, d, e: Done, at: u32):
+	needs how.len == p.len and v.len == p.len and w.len == p.len and at == r.at and at < p.len and later.a < p.len and later.b < p.len
+	needs shape == shape2 and slot == slot2
+	needs each x, n in v: tied(p[n], how[n], x, w[n])
+	needs same_done(p[at], how[at], d, e, at, w[at])
+	needs d == effect(p[at], look(p[at], v, shape, slot), r) and not e.now.left_early
+	needs holds(now, v, shape, slot) and (not d.now.on or follows(now, p[at], at, later))
+	gives each x, n in v: tied(p[n], how[n], x, w[n])
+	gives shape == shape2 and slot == slot2 and r == d.now and r2 == e.now and d.now == e.now
+	gives not d.now.on or holds(later, v, shape, slot)
+	known_right(p, now, later, edit v, edit shape, edit slot, edit r, d)
+	apply(e, edit w, edit shape2, edit slot2, edit r2)
+// What the checker has said about instruction n.
+fn fit_says(p, q: Ins[], how: u8[], know: Known[], n: u32):
+	needs n < p.len and q.len == p.len and how.len == p.len and know.len == p.len
+	needs each j, m in q: fits(p, q, how, know, m)
+	gives fits(p, q, how, know, n) and p[n].a < p.len and p[n].b < p.len and q[n].a < p.len and q[n].b < p.len
+	gives rule(p[n], q[n], how[n], how[q[n].a], how[q[n].b], know[n], p[p[n].a]) and know[n].a < p.len and know[n].b < p.len
+	let _ = q[n]
+	assert fits(p, q, how, know, n)
+// Where the first program goes on there is an instruction, and what is said to be known there follows.
+fn goes_on(p, q: Ins[], how: u8[], know: Known[], n: u32, s: Seen, r: Now):
+	needs r.on and n == r.at and n < p.len and q.len == p.len and how.len == p.len and know.len == p.len and fits(p, q, how, know, n)
+	gives not effect(p[n], s, r).now.on or effect(p[n], s, r).now.at < p.len
+	gives not effect(p[n], s, r).now.on or follows(know[n], p[n], n, know[effect(p[n], s, r).now.at])
+	pass
+// Who leaves has done nothing, and who goes on has less fuel.
+fn leaves_it(r, r2: Now) -> bool: return not r2.on and r2.left_early and r2.at == r.at and r2.left == r.left and r2.seen == r.seen
+fn leaving(i: Ins, s: Seen, r: Now):
+	needs not r.left_early
+	gives not effect(i, s, r).now.left_early or leaves_it(r, effect(i, s, r).now) and not effect(i, s, r).now.on
+	gives not effect(i, s, r).now.on or effect(i, s, r).now.left < r.left
+	pass
+// What the two programs do at one instruction, as long as everything is tied.
+fn does_right(p, q: Ins[], how: u8[], know: Known[], v, w: u64[], shape, shape2: u32[], slot, slot2: u64[], r: Now, d, e: Done):
+	needs q.len == p.len and how.len == p.len and know.len == p.len and v.len == p.len and w.len == p.len
+	needs each j, n in q: fits(p, q, how, know, n)
+	needs r.on and r.at < p.len and not r.left_early
+	needs shape == shape2 and slot == slot2
+	needs each x, n in v: tied(p[n], how[n], x, w[n])
+	needs holds(know[r.at], v, shape, slot)
+	needs d == effect(p[r.at], look(p[r.at], v, shape, slot), r) and e == effect(q[r.at], look(q[r.at], w, shape2, slot2), r)
+	gives e.now.left_early or same_done(p[r.at], how[r.at], d, e, r.at, w[r.at])
+	gives p[r.at] != q[r.at] or d.now == e.now
+	let n = r.at
+	let i = p[n]
+	let j = q[n]
+	fit_says(p, q, how, know, n)
+	let s = look(i, v, shape, slot)
+	let t = look(j, w, shape2, slot2)
+	sees_right(p, q, how, know[n], v, w, shape, shape2, slot, slot2, i, j, s, t)
+	effect_right(i, j, p[i.a], how[n], how[j.a], how[j.b], know[n], s, t, v[j.a], v[j.b], r, p[j.a].k, p[j.b].k, w[n])
+// One step of both. If only the second program leaves, the first one stays where it was, so that is where to go on.
+fn step_right(p, q: Ins[], how: u8[], know: Known[], edit v, edit w: u64[], edit shape, edit shape2: u32[], edit slot, edit slot2: u64[], edit r, edit r2: Now):
+	needs q.len == p.len and how.len == p.len and know.len == p.len and v.len == p.len and w.len == p.len
+	needs each j, n in q: fits(p, q, how, know, n)
+	needs r == r2 and r.on and r.at < p.len and not r.left_early
+	needs shape == shape2 and slot == slot2
+	needs each x, n in v: tied(p[n], how[n], x, w[n])
+	needs holds(know[r.at], v, shape, slot)
+	gives each x, n in v: tied(p[n], how[n], x, w[n])
+	gives shape == shape2 and slot == slot2
+	gives r == r2 or r == old(r) and leaves_it(r, r2) and p[r.at] != q[r.at]
+	gives not r2.on or r.at < p.len and not r.left_early and r.left < old(r).left
+	gives not r2.on or holds(know[r.at], v, shape, slot)
+	let n = r.at
+	let i = p[n]
+	let j = q[n]
+	fit_says(p, q, how, know, n)
+	let s = look(i, v, shape, slot)
+	let t = look(j, w, shape2, slot2)
+	let d = effect(i, s, r)
+	let e = effect(j, t, r)
+	does_right(p, q, how, know, v, w, shape, shape2, slot, slot2, r, d, e)
+	leaving(j, t, r)
+	leaving(i, s, r)
+	goes_on(p, q, how, know, n, s, r)
+	if e.now.left_early:
+		r2 = e.now
+		if i == j: r = d.now
+		return
+	let to = d.now.at if d.now.at < p.len else n
+	fit_says(p, q, how, know, to)
+	applied_right(p, how, know[n], know[to], edit v, edit w, edit shape, edit shape2, edit slot, edit slot2, edit r, edit r2, d, e, n)

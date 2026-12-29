@@ -1,0 +1,14 @@
+sum Kind: A, B, C
+pub fn cost(xs: u8[], k: Kind) -> u32:
+	var n: u32 = 0
+	for i in 0..<xs.len:
+		if k == Kind.A: n +%= xs[i]
+		else:
+			if k == Kind.B: n +%= 29
+			else: n +%= 37
+	return n
+fast cost:
+	var n: u32 = 0
+	for i in 0..<xs.len:
+		n +%= u32(xs[i]) if k == Kind.A else 29
+	return n

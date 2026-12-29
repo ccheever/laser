@@ -1,0 +1,581 @@
+// Text: numbers to text and back, splitting, joining, trimming, UTF-8. A text is a u8[+], or a u8[] if it is only looked at.
+//	out.add_number(n)                   any number. A float gets the fewest digits that read back as the same one
+//	let n = to_u64(text) else: …        also to_i64, to_f64. The whole text has to be a number
+//	for p in split(text, ", "): text[p.from..<p.to]
+//	said(edit out, "no ", name, " here")    three texts behind each other, `""` for one that isn't needed
+// For others: NotANumber, Absent, Part, digits, shortest, Decimal, ten_to, from_digits, add_number, add_hex, add_fixed, to_u64, to_i64, to_f64, index_of, starts_with, ends_with, split, join, is_space, trim, char_size, is_utf8, add_char, said, EXACT
+
+sum NotANumber: NoNumber, TooLarge
+sum Absent: NotFound
+
+record Part:                                            // text[p.from..<p.to]
+	from, to: u32
+
+const DIGITS: u8[200] = "00010203040506070809101112131415161718192021222324252627282930313233343536373839404142434445464748495051525354555657585960616263646566676869707172737475767778798081828384858687888990919293949596979899"
+
+fn digits(edit to: u8[20], n: u64) -> u32:              // writes them at the end of `to`, and gives the place of the first one
+	gives result < 20
+	var left = n
+	var at: u32 = 20
+	for i in 0..<9:
+		keep at == 20 - 2 * i
+		if left < 100: break
+		let two = u32(left % 100) * 2
+		left /= 100
+		at -= 2
+		to[at] = DIGITS[two]
+		to[at + 1] = DIGITS[two + 1]
+	let two = u32(left % 100) * 2
+	at -= 2
+	to[at] = DIGITS[two]
+	to[at + 1] = DIGITS[two + 1]
+	return at + u32(left < 10)
+
+fn add_number(edit out: u8[+], n: T):
+	if T(1) / T(2) != T(0):                                // only a float has halves
+		add_real(edit out, f64(n), size(T) == 4)
+		return
+	var to: u8[20]
+	if n < T(0): out.add('-')
+	let from = digits(edit to, u64(n) if n >= T(0) else u64(T(0) - (n + T(1))) + 1)
+	out.add_all(to[from..<20])
+
+fn add_hex(edit out: u8[+], n: u64, least: u32):        // with so many digits at least
+	for i in 0..<16:
+		let k = 15 - i
+		if k < least or n >> 4 * k > 0: out.add("0123456789abcdef"[u32(n >> 4 * k & 15)])
+
+// Floats. The shortest digits are found as in Raffaello Giulietti's Schubfach, and read as Daniel Lemire's fast_float does.
+const TENS: u64[3][26] = [                               // 10 to the power of 27 * i - 351, its first 192 bits
+	[0x8049a4ac0c5811ae, 0x205b896d777d6278, 0xac261e9f5141430b],
+	[0xcf42894a5dce35ea, 0x52064cac828675b9, 0x475f2b7d7df1ad7a],
+	[0xa76c582338ed2621, 0xaf2af2b80af6f24e, 0x657c8f4d43323a36],
+	[0x873e4f75e2224e68, 0x5a7744a6e804a291, 0xcc35eddfcf0996d7],
+	[0xda7f5bf590966848, 0xaf39a475506a899e, 0xa30294cc2934e662],
+	[0xb080392cc4349dec, 0xbd8d794d96aacfb3, 0xfe13a5c86af64418],
+	[0x8e938662882af53e, 0x547eb47b7282ee9c, 0x41b0230e1421487d],
+	[0xe65829b3046b0afa, 0xcb4a5a3112a5112, 0xa3b561b1cb208396],
+	[0xba121a4650e4ddeb, 0x92f34d62616ce413, 0x21a0183e10583cd3],
+	[0x964e858c91ba2655, 0x3a6a07f8d510f86f, 0xe9082f25e9c5e9ec],
+	[0xf2d56790ab41c2a2, 0xfae27299423fb9c3, 0x3695dad7e8858901],
+	[0xc428d05aa4751e4c, 0xaa97e14c3c26b886, 0x96842dc95323f5a8],
+	[0x9e74d1b791e07e48, 0x775ea264cf55347d, 0xca49f1c05120c9c7],
+	[0x8000000000000000, 0x0, 0x0],
+	[0xcecb8f27f4200f3a, 0x0, 0x0],
+	[0xa70c3c40a64e6c51, 0x999090b65f67d924, 0x0],
+	[0x86f0ac99b4e8dafd, 0x69a028bb3ded71a3, 0xdf9f915627c04e28],
+	[0xda01ee641a708de9, 0xe80e6f4820cc9495, 0xd74baad03bc1d8d3],
+	[0xb01ae745b101e9e4, 0x5ec05dcff72e7f8f, 0xc04c79ffe324301f],
+	[0x8e41ade9fbebc27d, 0x14588f13be847307, 0x23bd6a2059c002f5],
+	[0xe5d3ef282a242e81, 0x8f1668c8a86da5fa, 0xf0b5ccf5176ecc7c],
+	[0xb9a74a0637ce2ee1, 0x6d953e2bd7173692, 0x88efb0037ac08bde],
+	[0x95f83d0a1fb69cd9, 0x4abdaf101564f98e, 0xd5a4af7b3a98e47],
+	[0xf24a01a73cf2dccf, 0xbc633b39673c8cec, 0x3d9c44cd2f36917c],
+	[0xc3b8358109e84f07, 0xa862f80ec4700c8, 0x2606ea01029dc37],
+	[0x9e19db92b4e31ba9, 0x6c07a2c26a8346d1, 0x4944d9f52cd0dec2]]
+const FIVES: u64[27] = [                                 // 5 to the power of i, moved up to where the highest bit is a 1
+	0x8000000000000000, 0xa000000000000000, 0xc800000000000000, 0xfa00000000000000, 0x9c40000000000000,
+	0xc350000000000000, 0xf424000000000000, 0x9896800000000000, 0xbebc200000000000, 0xee6b280000000000,
+	0x9502f90000000000, 0xba43b74000000000, 0xe8d4a51000000000, 0x9184e72a00000000, 0xb5e620f480000000,
+	0xe35fa931a0000000, 0x8e1bc9bf04000000, 0xb1a2bc2ec5000000, 0xde0b6b3a76400000, 0x8ac7230489e80000,
+	0xad78ebc5ac620000, 0xd8d726b7177a8000, 0x878678326eac9000, 0xa968163f0a57b400, 0xd3c21bcecceda100,
+	0x84595161401484a0, 0xa56fa5b99019a5c8]
+
+record Tens:                                            // hi and lo are the first 128 bits of 10 to some power
+	hi, lo: u64
+
+inline fn ten_to(k: i32) -> Tens:                       // what comes behind them is cut off. Both tables together give each k exactly so: tests/texts.py
+	needs k >= -342 and k <= 324
+	let idx = u32(k +% 351)
+	let i = idx / 27
+	let by = FIVES[idx % 27]
+	read b = TENS[i]
+	let x = b[1] *% by +% high(b[2], by)
+	let y = b[0] *% by +% high(b[1], by)
+	let lo = y +% u64(x < b[1] *% by)
+	let hi = high(b[0], by) +% u64(y < b[0] *% by) +% u64(lo < y)
+	if hi >> 63 == 1: return Tens(hi:, lo:)
+	return Tens(hi: hi <<% 1 | lo >> 63, lo: lo <<% 1 | x >> 63)
+
+fn rounded_up(t: Tens) -> Tens: return Tens(hi: t.hi +% u64(t.lo == 0xffffffffffffffff), lo: t.lo +% 1)
+
+fn log2_of_ten_to(k: i32) -> i32:                       // rounded down
+	needs k >= -400 and k <= 400
+	return k * 1741647 >> 19
+
+fn scaled(g: Tens, x: u64) -> u64:                      // g * x >> 128, and the last bit says too if something was cut off
+	let low = high(g.lo, x)
+	let mid = g.hi *% x +% low
+	return high(g.hi, x) +% u64(mid < low) | u64(mid > 1)
+
+record Decimal:                                         // digits * 10 to the power of `ten`
+	digits: u64
+	ten: i32
+
+fn shortest(x: f64, single: bool) -> Decimal:           // x is not 0, inf or nan. With `single` it is the value of an f32, and has to be read back as one
+	let all = bits(x) & 0x7fffffffffffffff if not single else u64(bits(f32(x)) & 0x7fffffff)
+	let wide: u32 = 52 if not single else 23
+	let part = all & (1 <<% wide) -% 1
+	let e = i32(all >> wide)
+	let c = part | 1 <<% wide if e > 0 else part
+	let q = max(e, 1) - (1075 if not single else 150)
+	if q <= 0 and -q <= i32(wide) and c & (1 <<% u32(-q)) -% 1 == 0: return Decimal(digits: c >> u32(-q), ten: 0)
+	let closer = part == 0 and e > 1                       // the next smaller float is only half as far away
+	let k = (q * 1262611 - (524031 if closer else 0)) >> 22
+	let h = u32(q + log2_of_ten_to(-k) + 1)
+	let g = rounded_up(ten_to(-k)) if k > 0 or k < -55 else ten_to(-k)       // the others have no more bits than 128
+	let odd = c & 1
+	let low = scaled(g, (4 * c -% 2 +% u64(closer)) <<% h) +% odd
+	let middle = scaled(g, 4 * c <<% h)
+	let up = scaled(g, (4 * c +% 2) <<% h) -% odd
+	let s = middle / 4
+	if s >= 10:
+		let t = s / 10
+		let under = low <= 40 *% t
+		let over = 40 *% t +% 40 <= up
+		if under != over: return Decimal(digits: t + u64(over), ten: k + 1)
+	let under = low <= 4 *% s
+	let over = 4 *% s +% 4 <= up
+	if under != over: return Decimal(digits: s + u64(over), ten: k)
+	let half = 4 *% s +% 2
+	return Decimal(digits: s + u64(middle > half or middle == half and s & 1 == 1), ten: k)
+
+fn add_real(edit out: u8[+], x: f64, single: bool):
+	if x != x:
+		out.add_all("nan")
+		return
+	if bits(x) >> 63 == 1: out.add('-')
+	if abs(x) == inf or x == 0:
+		out.add_all("0" if x == 0 else "inf")
+		return
+	var d = shortest(x, single)
+	while d.digits % 100 == 0 and d.digits > 0:
+		d.digits /= 100
+		d.ten +%= 2
+	if d.digits % 10 == 0:
+		d.digits /= 10
+		d.ten +%= 1
+	var to: u8[20]
+	let from = digits(edit to, d.digits)
+	read all = to[from..<20]
+	let point = i32(all.len) +% d.ten                      // so many of them stand before the point
+	if point > 21 or point < -5:
+		out.add(all[0])
+		if all.len > 1:
+			out.add('.')
+			out.add_all(all[1..<all.len])
+		out.add('e')
+		if point < 1: out.add('-')
+		let e = digits(edit to, u64(max(point -% 1 if point > 0 else 1 -% point, 0)))
+		out.add_all(to[e..<20])
+	else if point <= 0:
+		out.add_all("0.")
+		out.add_many(u32(-point), '0')
+		out.add_all(all)
+	else if u32(point) >= all.len:
+		out.add_all(all)
+		out.add_many(u32(point) - all.len, '0')
+	else:
+		out.add_all(all[0..<u32(point)])
+		out.add('.')
+		out.add_all(all[u32(point)..<all.len])
+
+// So many digits behind the point: 0.125 with 2 is 0.12, the nearest, and of two the even one. From 2^64 on it writes what add_number does.
+fn add_fixed(edit out: u8[+], x: f64, places: u32):
+	needs places < 20
+	if not is_finite(x) or abs(x) >= 18446744073709551616: return add_real(edit out, x, false)
+	let y = abs(x)
+	var whole = u64(floor(y))
+	let part = bits(y - floor(y))                   // m / (1 << s), and s is 53 or more
+	let m = part & 0xfffffffffffff | u64(part >> 52 > 0) << 52
+	let s = 1075 - u32(max(part >> 52, 1))
+	var ten: u64 = 1
+	for i in 0..<places: ten *%= 10
+	var over = high(m, ten)                         // m * ten >> s, and what is cut off there, moved up: 1 << 63 is a half
+	var under = m *% ten
+	var all: u64 = 0
+	if s >= 128: under = 0
+	else if s >= 64:
+		let k = s - 64
+		all = over >> k
+		under = (over <<% 1 <<% (63 - k)) | u64(under != 0) if k > 0 else under
+	else:
+		all = over <<% (64 - s) | under >> s
+		under = under <<% (64 - s)
+	if under > 1 << 63 or under == 1 << 63 and (all if places > 0 else whole) & 1 == 1: all += 1
+	if all == ten:
+		all = 0
+		whole += 1
+	if bits(x) >> 63 == 1: out.add('-')
+	out.add_number(whole)
+	if places == 0: return
+	var to: u8[20]
+	let from = digits(edit to, all)
+	out.add('.')
+	if places > 20 - from: out.add_many(places - (20 - from), '0')
+	out.add_all(to[from..<20])
+
+record Found:                                           // a float as it is written: digits * 10 to the power of `ten`, and more digits if there were more than 19
+	digits: u64
+	ten: i64
+	more: bool
+	least: bool                                         // it has a -
+
+const RAMP: u8[16] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+
+inline fn digits16_to_u64(d: u8x16) -> u64:                 // 16 right-aligned decimal digits (0..9) -> u64 via SWAR
+	let w = d as u64x2
+	let hi = w[0]
+	let lo = w[1]
+	let hc = (hi *% 10 +% (hi >> 8)) & 0x00ff00ff00ff00ff
+	let hd = (hc *% 100 +% (hc >> 16)) & 0x0000ffff0000ffff
+	let h = (hd *% 10000 +% (hd >> 32)) & 0xffffffff
+	let lc = (lo *% 10 +% (lo >> 8)) & 0x00ff00ff00ff00ff
+	let ld = (lc *% 100 +% (lc >> 16)) & 0x0000ffff0000ffff
+	let l = (ld *% 10000 +% (ld >> 32)) & 0xffffffff
+	return h *% 100000000 +% l
+
+inline fn mask16(eq: u8x16) -> u64:                         // 4 bits per lane from a u8x16 mask
+	let s = (eq as u16x8 >> 4).narrow() as u32x2
+	return (u64(s[0]) | (u64(s[1]) <<% 32)) & 0x1111111111111111
+
+fn read_digits_long(text: u8[]) -> Found or NotANumber:
+	var f: Found
+	var at: u32 = 0
+	if text.len > 0 and (text[0] == '-' or text[0] == '+'):
+		f.least = text[0] == '-'
+		at = 1
+	var any_ = false
+	var point = false
+	while at < text.len:
+		let c = text[at]
+		if c == '.' and not point: point = true
+		else if c >= '0' and c <= '9':
+			any_ = true
+			if f.digits < 1000000000000000000: f.digits = f.digits *% 10 +% u64(c - '0')
+			else:
+				f.more = f.more or c != '0'
+				f.ten +%= 1
+			if point: f.ten -%= 1
+		else: break
+		at += 1
+	if not any_: return NotANumber.NoNumber
+	if at < text.len:
+		if text[at] | 32 != 'e' or at + 1 == text.len: return NotANumber.NoNumber
+		let less = text[at + 1] == '-'
+		var e: i64 = 0                                     // no text is so long that its digits could make up for more than this
+		var some = false
+		for c in text[at + (2 if less or text[at + 1] == '+' else 1)..<text.len]:
+			if c < '0' or c > '9': return NotANumber.NoNumber
+			some = true
+			e = min(e *% 10 +% i64(c - '0'), 1 << 40)
+		if not some: return NotANumber.NoNumber
+		f.ten = f.ten -% e if less else f.ten +% e
+	return f
+
+fn read_digits(text: u8[]) -> Found or NotANumber:
+	var f: Found
+	var at: u32 = 0
+	if text.len > 0 and (text[0] == '-' or text[0] == '+'):
+		f.least = text[0] == '-'
+		at = 1
+	let rem = text.len - at
+	if rem == 0: return NotANumber.NoNumber
+	if rem <= 22:
+		let n = min(rem, 16)
+		let v = u8x16(text[at..<at + n], 0)
+		let d = v -% u8x16('0')
+		let is_dot = v.eq(u8x16('.'))
+		let bad_m = mask16(d.ge(u8x16(10)) & ~is_dot)
+		let stop = min(n, trailing(bad_m) >> 2) if bad_m != 0 else n
+		if stop == 0: return NotANumber.NoNumber
+		let keep_m = ~u64(0) >> (64 - stop * 4)
+		let dot_m = mask16(is_dot) & keep_m
+		if (dot_m & (dot_m -% 1)) != 0: return NotANumber.NoNumber
+		var digits: u64 = 0
+		var has_dot = dot_m != 0
+		if has_dot:
+			let p = trailing(dot_m) >> 2
+			let base = u8x16(RAMP) -% u8x16(u8(17 - stop))
+			let idx = base -% (base.ge(u8x16(u8(p))) & base.lt(u8x16(16)))
+			digits = digits16_to_u64(d.look(idx))
+			f.ten = -i64(stop -% 1 -% p)
+		else:
+			let idx = u8x16(RAMP) -% u8x16(u8(16 - stop))
+			digits = digits16_to_u64(d.look(idx))
+		at +%= stop
+		var any_ = stop > u32(has_dot)
+		if at < text.len and stop == 16:
+			while at < text.len:
+				let c = text[at] -% '0'
+				if c > 9:
+					if not has_dot and text[at] == '.':
+						has_dot = true
+						at +%= 1
+						continue
+					break
+				any_ = true
+				if digits < 1000000000000000000:
+					digits = digits *% 10 +% u64(c)
+					if has_dot: f.ten -%= 1
+				else:
+					f.more = f.more or c != 0
+					if not has_dot: f.ten +%= 1
+				at +%= 1
+		if not any_: return NotANumber.NoNumber
+		f.digits = digits
+		if at < text.len:
+			if text[at] | 32 != 'e' or at +% 1 == text.len: return NotANumber.NoNumber
+			let less = text[at +% 1] == '-'
+			var e: i64 = 0
+			var some = false
+			for c in text[at +% (2 if less or text[at +% 1] == '+' else 1)..<text.len]:
+				let x = c -% '0'
+				if x > 9: return NotANumber.NoNumber
+				some = true
+				e = min(e *% 10 +% i64(x), 1 << 40)
+			if not some: return NotANumber.NoNumber
+			f.ten = f.ten -% e if less else f.ten +% e
+		return f
+	return read_digits_long(text)
+
+inline fn from_digits(digits: u64, ten: i32) -> f64:        // to digits * 10 to the power of `ten`
+	if digits == 0 or ten < -342: return 0
+	if ten > 308: return inf
+	let up = leading(digits)
+	let w = digits <<% up
+	let g = rounded_up(ten_to(ten)) if ten < 0 else ten_to(ten)
+	var hi = high(w, g.hi)
+	var lo = w *% g.hi
+	if hi & 0x1ff == 0x1ff:                                // what has been left out may matter
+		let more = high(w, g.lo)
+		lo +%= more
+		hi +%= u64(lo < more)
+	let top = u32(hi >> 63)
+	var m = hi >> (top +% 9)
+	var e = (ten *% 217706 >> 16) +% 63 +% i32(top) -% i32(up) +% 1023
+	if e <= 0:                                             // these have fewer bits, down to none
+		if e <= -63: return 0
+		m = m >> u32(1 -% e)
+		m = (m +% (m & 1)) >> 1
+		return of_bits(m)
+	if lo <= 1 and ten >= -4 and ten <= 23 and m & 3 == 1 and m <<% (top +% 9) == hi: m = m & ~u64(1)      // just between two: to the even one
+	m = (m +% (m & 1)) >> 1
+	if m >> 53 == 1:
+		m = m >> 1
+		e +%= 1
+	if e >= 2047: return inf
+	return of_bits(m & 0xfffffffffffff | u64(u32(e)) <<% 52)
+
+fn to_f64(text: u8[]) -> f64 or NotANumber:             // the nearest one. Too large a number is inf
+	if text.len == 0: return NotANumber.NoNumber
+	let f = read_digits(text) else:
+		read name = text[(1 if text[0] == '-' or text[0] == '+' else 0)..<text.len]
+		if name == "inf": return -inf if text[0] == '-' else inf
+		if name == "nan": return nan
+		return NotANumber.NoNumber
+	var x: f64 = 0
+	if f.digits >> 53 == 0 and f.ten >= -22 and f.ten <= 22 and not f.more:        // both are exact
+		x = f64(f.digits) / EXACT[u32(-f.ten)] if f.ten < 0 else f64(f.digits) * EXACT[u32(f.ten)]
+	else:
+		let ten = i32(max(-1000, min(1000, f.ten)))
+		x = from_digits(f.digits, ten)
+		if f.more and from_digits(f.digits +% 1, ten) != x: x = by_all_digits(text, x)
+	return -x if f.least else x
+
+// 10 to the power of i, as far as a float has them exactly.
+const EXACT: f64[23] = [1, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12, 1e13, 1e14, 1e15, 1e16, 1e17, 1e18, 1e19, 1e20, 1e21, 1e22]
+
+const LARGE = 1000000000000000000                       // 10 to the power of 18
+
+fn times(edit xs: u64[+], by, plus: u64):               // xs is a long number, its lowest 64 bits first, and plus is less than by
+	var over = plus
+	for edit x in xs:
+		let low = x *% by
+		let sum = low +% over
+		over = high(x, by) +% u64(sum < low)
+		x = sum
+	if over > 0: xs.add(over)
+
+fn powers(edit xs: u64[+], by, large: u64, many, n: u32):      // times by, n times. As large is `many` of them, it takes few steps
+	needs many > 0
+	for _ in 0..<n / many: times(edit xs, large, 0)
+	for _ in 0..<n % many: times(edit xs, by, 0)
+
+fn is_less(xs, ys: u64[]) -> bool:                      // neither has a 0 at its end
+	if xs.len != ys.len: return xs.len < ys.len
+	for i in 0..<xs.len:
+		let k = xs.len - 1 - i
+		if xs[k] != ys[k]: return xs[k] < ys[k]
+	return false
+
+fn by_all_digits(text: u8[], under: f64) -> f64:        // the text is `under`, or more than that and less than the next float. Which one is nearer?
+	var all: u64[+]
+	var some: u64 = 0                                      // up to 18 digits that aren't in there yet, and 10 to their number
+	var room: u64 = 1
+	var ten: i64 = 0
+	var many: u32 = 0
+	var point = false
+	var rest = false
+	for c, i in text:
+		if c == '.': point = true
+		else if c >= '0' and c <= '9':
+			if many < 800:
+				some = some *% 10 +% u64(c -% '0')
+				room = room *% 10
+				if room == LARGE:
+					times(edit all, room, some)
+					some = 0
+					room = 1
+				if all.len > 0 or some > 0: many += 1
+				if point: ten -%= 1
+			else:
+				rest = rest or c != '0'
+				if not point: ten +%= 1
+		else if c | 32 == 'e':
+			let e = to_i64(text[i + 1..<text.len]) else: return under
+			ten +%= e
+			break
+	if room > 1: times(edit all, room, some)
+	ten = max(-100000, min(100000, ten))
+	let b = bits(under) & 0x7fffffffffffffff
+	let e = max(i32(b >> 52), 1) - 1075
+	let m = b & 0xfffffffffffff | u64(b >> 52 > 0) << 52
+	var half: u64[+]                                       // m and a half, times 2 to the power of e
+	half.add(2 * m + 1)
+	powers(edit all, 10, LARGE, 18, u32(max(ten, 0)))
+	powers(edit half, 10, LARGE, 18, u32(max(0 -% ten, 0)))
+	powers(edit half, 2, 1 << 63, 63, u32(max(e - 1, 0)))
+	powers(edit all, 2, 1 << 63, 63, u32(max(1 - e, 0)))
+	let more = is_less(half, all) or not is_less(all, half) and (rest or m & 1 == 1)
+	return of_bits(b + 1) if more else under
+
+fn to_u64(text: u8[]) -> u64 or NotANumber:
+	if text.len == 0: return NotANumber.NoNumber
+	if text.len <= 16:
+		let v = u8x16(text, 0)
+		let d = v -% u8x16('0')
+		let idx = u8x16(RAMP) -% u8x16(u8(16 - text.len))
+		let aligned = d.look(idx)
+		if aligned.ge(u8x16(10)).any(): return NotANumber.NoNumber
+		return digits16_to_u64(aligned)
+	if text.len <= 19:
+		let d = u8x16(text[0..+16]) -% u8x16('0')
+		if d.ge(u8x16(10)).any(): return NotANumber.NoNumber
+		var n = digits16_to_u64(d)
+		for c in text[16..<text.len]:
+			let x = c -% '0'
+			if x > 9: return NotANumber.NoNumber
+			n = n *% 10 +% u64(x)
+		return n
+	var n: u64 = 0
+	for c in text:
+		let d = c -% '0'
+		if d > 9: return NotANumber.NoNumber
+	for c in text:
+		let d = u64(c -% '0')
+		if n > (0xffffffffffffffff - d) / 10: return NotANumber.TooLarge
+		n = n *% 10 +% d
+	return n
+
+fn to_i64(text: u8[]) -> i64 or NotANumber:
+	let least = text.len > 0 and text[0] == '-'
+	let from: u32 = 1 if least or text.len > 0 and text[0] == '+' else 0
+	let n = try to_u64(text[from..<text.len])
+	if n > 0x7fffffffffffffff + u64(least): return NotANumber.TooLarge
+	if n == 0x8000000000000000: return -0x7fffffffffffffff - 1
+	return -i64(n) if least else i64(n)
+
+// Pieces.
+fn index_of(text, what: u8[]) -> u32 or Absent:         // where it stands for the first time
+	gives result <= text.len and text.len - result >= what.len
+	if what.len > text.len: return Absent.NotFound
+	for i in 0..<text.len - what.len + 1:
+		if text[i..+what.len] == what: return i
+	return Absent.NotFound
+
+fn starts_with(text, with: u8[]) -> bool: return text.len >= with.len and text[0..<with.len] == with
+fn ends_with(text, with: u8[]) -> bool: return text.len >= with.len and text[text.len - with.len..<text.len] == with
+
+fn split(text, by: u8[]) -> Part[+]:                    // what stands between. Always one more than there are of `by`, so "" gives one that is empty
+	needs by.len > 0
+	var out: Part[+]
+	var from: u32 = 0
+	while true:
+		keep from <= text.len
+		let k = index_of(text[from..<text.len], by) else:
+			out.add(Part(from:, to: text.len))
+			return out
+		out.add(Part(from:, to: from + k))
+		from += k + by.len
+
+fn join(all: u8[+][], between: u8[]) -> u8[+]:
+	var out: u8[+]
+	for x, i in all:
+		if i > 0: out.add_all(between)
+		out.add_all(x)
+	return out
+
+fn is_space(c: u8) -> bool: return c == ' ' or c >= 9 and c <= 13
+
+fn trim(text: u8[]) -> Part:                            // without the spaces, tabs and ends of lines around it
+	gives result.from <= result.to and result.to <= text.len
+	var from: u32 = 0
+	var to = text.len
+	while from < to and is_space(text[from]): from += 1
+	while from < to and is_space(text[to - 1]):
+		keep from <= to and to <= text.len
+		to -= 1
+	return Part(from:, to:)
+
+fn char_size(text: u8[]) -> u32:                        // how many bytes the first character has, or 0 if it is none
+	needs text.len > 0
+	gives result <= text.len
+	let a = text[0]
+	if a < 0x80: return 1
+	if a < 0xc2 or a > 0xf4: return 0
+	let size: u32 = 2 if a < 0xe0 else 3 if a < 0xf0 else 4
+	if text.len < size: return 0
+	read rest = text[1..<size]
+	for c in rest:
+		if c & 0xc0 != 0x80: return 0
+	let b = text[1]
+	if a == 0xe0 and b < 0xa0: return 0                 // longer than it has to be
+	if a == 0xed and b >= 0xa0: return 0                // half of a surrogate pair
+	if a == 0xf0 and b < 0x90: return 0                 // longer than it has to be
+	if a == 0xf4 and b >= 0x90: return 0                // beyond the last character
+	return size
+
+fn is_utf8(text: u8[]) -> bool:
+	var at: u32 = 0
+	while at < text.len:
+		if text.len - at >= 16 and not u8x16(text[at..+16]).ge(u8x16(0x80)).any():
+			at += 16
+			continue
+		let size = char_size(text[at..<text.len])
+		if size == 0: return false
+		at += size
+	return true
+
+fn add_char(edit to: u8[+], c: u32):                    // character number c in UTF-8
+	needs c < 0x110000
+	if c < 0x80:
+		to.add(u8(c))
+	else if c < 0x800:
+		to.add(u8(0xc0 | c >> 6))
+		to.add(u8(0x80 | c & 63))
+	else if c < 0x10000:
+		to.add(u8(0xe0 | c >> 12))
+		to.add(u8(0x80 | c >> 6 & 63))
+		to.add(u8(0x80 | c & 63))
+	else:
+		to.add(u8(0xf0 | c >> 18))
+		to.add(u8(0x80 | c >> 12 & 63))
+		to.add(u8(0x80 | c >> 6 & 63))
+		to.add(u8(0x80 | c & 63))
+
+fn said(edit to: u8[+], a, b, c: u8[]):
+	to.room(a.len + b.len + c.len)
+	to.add_all(a)
+	to.add_all(b)
+	to.add_all(c)

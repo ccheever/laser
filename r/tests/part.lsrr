@@ -1,0 +1,12 @@
+sum Fault: None, Part  // a case with the name of a type
+record Part:
+	items: u32[SIZE]
+	n: u32
+const LIMIT = SIZE
+fn put(edit p: Part, x: u32) or Fault:
+	if p.n == LIMIT: return Fault.Part
+	match Fault.None:
+		Part: return Fault.None
+		_: pass
+	p.items[p.n] = x
+	p.n += 1

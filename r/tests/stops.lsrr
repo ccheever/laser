@@ -1,0 +1,259 @@
+// What `stops` has to find. Next to each check that can fail stands what it says. It must not say anything else.
+const TABLE: u32[4] = [2, 3, 5, 7]
+const ROWS = 80
+const ONE: u8[70] = "0123456789012345678901234567890123456789012345678901234567890123456789"
+const OTHER: u8[70] = "0123456789012345678901234567890123456789012345678901234567890123456789"
+sum E: Bad
+sum Shape: Dot, Line(n: u32), Box(a, b: u32)
+sum Shade: Dark, Light
+record P: x, y: u32
+record Two: a, b: P
+record Big:
+	n: u32
+	bytes: u8[256]
+	rows: P[80]
+extern fn clock() -> u32
+
+// Calls: what a function needs, what it gives, and what it may change.
+fn pick(i: u32) -> u32:
+	needs i < 4
+	return TABLE[i]
+fn picks(i: u32) -> u32:
+	return pick(i % 4) + pick(i)  //! this is called without what it needs, stops.lsrr:19
+fn picks_from_c() -> u32: return TABLE[clock()]  //! there is no such element
+fn small(x: u32) -> u32 or E:
+	gives result < 10
+	if x >= 10: return E.Bad
+	return x
+fn not_small(x: u32) -> u32 or E:
+	gives result < 10  //! this is not what it gives
+	if x >= 11: return E.Bad
+	return x
+fn most() -> u32:
+	gives result <= ROWS
+	return 80
+fn relies_on_its_own_name(ROWS: u32) -> u32:  // which is not the one in the fact above
+	if ROWS > 3: return 0
+	return TABLE[most()]  //! there is no such element
+fn relies(x: u32) -> u32 or E: return TABLE[try small(x) / 3]
+fn relies_too_much(x: u32) -> u32 or E: return TABLE[try small(x)]  //! there is no such element
+fn bump(edit p: P): p.x +%= 1
+fn only_that(edit t: Two):
+	if t.a.x != 1 or t.a.y != 3 or t.b.x != 4: return
+	bump(edit t.a)
+	assert t.a.y == 3 and t.b.x == 4
+	assert t.a.x == 2  //! the assert is false
+fn fill(edit xs: u32[]):
+	gives xs.len == 0 or xs[0] < 3
+	if xs.len > 0: xs[0] = 1
+fn filled(edit xs: u32[]) -> u32:
+	if xs.len < 2 or xs[0] != 9 or xs[1] != 0: return 0
+	fill(edit xs)
+	assert xs[0] < 3
+	return TABLE[xs[1]]  //! there is no such element
+
+// Loops.
+fn find(xs: u32[], x: u32) -> u32:
+	gives result <= xs.len
+	var lo: u32 = 0
+	var hi = xs.len
+	while lo < hi:
+		keep lo <= hi and hi <= xs.len
+		let mid = lo + (hi - lo) / 2
+		if xs[mid] < x: lo = mid + 1
+		else: hi = mid
+	return lo
+fn found(xs: u32[], x: u32) -> u32: return xs[find(xs, x)]  //! there is no such element
+fn zeros(xs: u8[]) -> u32:
+	var n: u32 = 0
+	for i in 0..<xs.len:
+		keep n <= i
+		if xs[i] == 0: n += 1
+	return n
+fn zeros_too(xs: u8[]) -> u32:
+	var n: u32 = 0
+	for i in 0..<xs.len:
+		if xs[i] == 0: n += 1  // always fits, because n is never larger than i
+	return n
+fn stays(n: u32):
+	var x: u32 = 0
+	for i in 0..<n:
+		keep x == 0  //! this is not kept
+		x = i
+fn starts_so(n: u32):
+	var x = n
+	while x > 0:
+		keep x < 100  //! this is not kept
+		x -= 1
+fn flips(n: u32):
+	var x = n
+	while x > 5: x = x ^ 1  //! may go on for ever
+fn goes_on(xs: u32[]):
+	var i: u32 = 0
+	while i < xs.len:  //! may go on for ever
+		if xs[i] == 7: continue
+		i += 1
+fn down(n: u32) -> u32:
+	needs n <= 500
+	return 0 if n == 0 else down(n - 1)
+fn far_down(n: u32) -> u32: return 0 if n == 0 else far_down(n - 1)  //! does not end within 1000 calls
+fn ping(a, b: u32) -> u32: return 0 if a > 9 or b > 9 else pong(a + 1, 0)  //! does not end within 1000 calls
+fn pong(a, b: u32) -> u32: return 0 if a > 9 or b > 9 else ping(0, b + 1)  //! does not end within 1000 calls
+
+// Memory: a place under two names, and what is still known after a write.
+fn row(edit big: Big, i, j: u32):
+	if i >= 80 or j >= 80: return
+	edit one = big.rows[i]
+	one.x = 3
+	one.y = 4
+	big.n = 5
+	big.bytes[7] = 1
+	assert one.x == 3 and one.y == 4
+	assert big.bytes[7] == 1 and big.n == 5
+	big.rows[j].x = 9
+	assert big.rows[j].x == 9
+	assert one.y == 4
+	assert one.x == 3  //! the assert is false
+fn through_a_piece(edit big: Big):
+	if big.bytes[3] >= 4: return
+	edit part = big.bytes[2..<9]
+	part[1] = 200
+	assert part[1] == 200
+	let _ = TABLE[big.bytes[3]]  //! there is no such element
+fn through_a_view(edit t: Two):
+	if t.b.x >= 4: return
+	edit words = t as u32[]
+	words[2] = 100
+	let _ = TABLE[t.b.x]  //! there is no such element
+fn turns(edit big: Big):
+	if big.bytes[0] >= 4: return
+	for i in 0..<9:
+		let _ = TABLE[big.bytes[0]]  //! there is no such element
+		big.bytes[i] = 50
+fn exchange(edit a, b: u32):
+	let c = a
+	a = b
+	b = c
+fn exchanges(edit xs: u32[], i, j: u32):
+	if i >= xs.len or j >= xs.len: return
+	exchange(edit xs[i], edit xs[j])  //! two names for one place, and one may change it
+fn sets(edit a: u32[], b: u32[]):
+	if a.len > 0: a[0] = 7
+fn chooses(edit xs: u32[], ys: u32[], c: bool): sets(edit xs, ys if c else xs)  //! two names for one place, and one may change it
+fn next(edit n: u32) -> u32:
+	n +%= 1
+	return n
+fn cannot_be_followed(edit t: Two, edit i: u32): (t as u32[])[next(edit i)] = 9
+fn and_who_calls_it(edit t: Two, edit i: u32):
+	if t.a.x != 1: return
+	cannot_be_followed(edit t, edit i)
+	assert t.a.x == 1  //! the assert is false
+fn unset_yet() -> u32:
+	var a: u32[4] = unset
+	return TABLE[a[0]]  //! there is no such element
+fn alike(): assert ONE != OTHER  //! the assert is false
+fn zero_first(i: u32) -> u32:
+	var a: u32[100]
+	return TABLE[a[i % 100]]
+
+// Single checks, also where nobody looks at the value.
+fn narrow(x: u32) -> u8: return u8(x)  //! the number does not fit
+fn narrow_or_not(x: u32) -> u8 or E:
+	let y = u8(x) else: return E.Bad
+	return y
+fn writes(edit xs: u8[], i: u32): xs[i] = 1  //! there is no such element
+fn drops(t: Big, i: u32) -> u32: return (t.rows[i] as u32[]).len  //! there is no such element
+fn piece(xs: u8[], n: u32) -> u32: return xs[2..<n].len  //! there is no such piece
+fn view(xs: u8[]) -> u32: return (xs as u32[]).len  //! these bytes cannot be seen like that
+fn copy(edit a: u8[], b: u8[]): a = b  //! the lengths differ
+fn longer(xs: u64[]) -> u32: return (xs as u8[]).len  //! these bytes cannot be seen like that
+fn only_written(edit big: Big, i: u32): (big.rows[i] as u32[])[0] = 1  //! there is no such element
+fn parts(s: Shape) -> u32:
+	match s:
+		Dot: return 0
+		Line(n): return n
+		Box(a, b): return a * b  //! the result does not fit
+fn shades(all: Shade[3][2], i, j: u32) -> u32:  // each of them is one or the other
+	if i >= 2 or j >= 3: return 0
+	read _ = all[i]
+	read _ = all[0]
+	match all[i][j]:
+		Dark: return 1
+		Light: return 2
+
+// What must not get lost between the program and the question, wherever it stands.
+extern fn twice(x: u32) -> u32
+const LIMIT: u32[1] = [5]
+fn length(xs: u32[]) -> u32: return xs.len
+fn in_a_list(x: u32) -> u32: return length([x + 1, 2])  //! the result does not fit
+fn in_a_list_to_compare(xs: u32[], x: u32) -> bool: return xs == [x + 1, 2]  //! the result does not fit
+fn in_a_list_to_copy(edit xs: u8[], x: u32):
+	if xs.len == 1: xs = [u8(x)]  //! the number does not fit
+fn in_a_large_list(big: Big, x: u32) -> u32: return [big, Big(n: x + 1, bytes: big.bytes, rows: big.rows)].len  //! the result does not fit
+fn for_c(x: u32) -> u32: return twice(x + 1)  //! the result does not fit
+fn in_a_note(xs: u32[]): note xs[0]  //! there is no such element
+fn draws(edit luck: Luck, x: u32) -> u32: return odd(edit luck, 3) + x  //! the result does not fit
+fn any_luck():
+	var luck: Luck
+	assert odd(edit luck, 0xffffffff) == 0  //! the assert is false
+fn by_name(n: u32) -> u32:
+	gives result < 5
+	return by_name(n: n)  //! does not end within 1000 calls
+fn to(n: u32, m: u32) -> u32:
+	needs n <= 9
+	if m == 0 and n > 0: return to(n - 1, 0)  //! does not end within 1000 calls
+	return fro(9, 1)  //! does not end within 1000 calls
+fn fro(n: u64, m: u32) -> u32:
+	needs n <= 9
+	if m == 0 and n > 0: return fro(n - 1, 0)  //! does not end within 1000 calls
+	return to(9, 1)  //! does not end within 1000 calls
+fn below_zero(n: i32) -> u32:
+	needs n <= 1000
+	return 0 if n < -20000 else below_zero(n - 1)  //! does not end within 1000 calls
+fn hidden() -> u32:
+	gives result < LIMIT[0]  //! this is not what it gives
+	let LIMIT = [100]
+	return LIMIT[0] / 2
+fn nine_first(edit xs: u32[]) -> u32:
+	gives result == 0
+	if xs.len > 0: xs[0] = 9
+	return 0
+fn cannot_be_followed_too(edit xs: u32[], c: bool):
+	if xs.len == 0 or xs[0] != 1: return
+	assert (xs if c else xs)[nine_first(edit xs)] == 1
+fn first(xs, ys: u8[], n: u32) -> u32:
+	needs xs.len > 0
+	gives result == xs[0]
+	return xs[0] if n == 0 or n > 5 else first(xs, ys, n - 1)
+fn one_of_two(c: bool, n: u32):
+	var a: u8[100]
+	var b: u8[100]
+	a[0] = 7
+	assert first(a if c else b, b if c else a, n % 2) == (7 if c else 0)
+
+// The stack of the finished code: one large frame, or many at once.
+fn wide(i: u32, x: u8) -> u8:  //! takes 32.0 MB of stack, and a thread may have only 512 KB
+	var a: u8[33554432] = unset
+	a[i % 33554432] = x
+	return a[x]
+fn nested(n: u32, edit above: u8[4200]) -> u32:  //! takes 4.1 MB of stack, and a thread may have only 512 KB
+	var a: u8[4200]
+	if n == 0 or n > 900: return above[n % 4200]
+	a[n] = above[n]
+	let below = nested(n - 1, edit a)
+	return below ^ a[below % 4200]
+fn list_of(n: u32, deep: u32) -> u32:                   // only the other one counts, and that is enough
+	needs deep <= 300
+	return 0 if n == 0 else thing_of(n / 2, deep)
+fn thing_of(n: u32, deep: u32) -> u32:
+	needs deep <= 300
+	return 0 if deep == 300 else list_of(n, deep + 1)
+fn never_moved(n: u32) -> u32: return 0 if n > 300 else max(handed_on(n), moved(n + 1))  //! does not end within 1000 calls
+fn handed_on(n: u32) -> u32: return 0 if n > 300 else never_moved(n)  //! does not end within 1000 calls
+fn moved(n: u32) -> u32: return 0 if n > 300 else never_moved(n)  //! does not end within 1000 calls
+fn half_to_nothing(n: u32) -> u32:              // from 1 to 0 is half, too
+	if n < 1: return 1
+	return half_to_nothing(n / 2)
+fn half_rounded_up(n: u32) -> u32:
+	if n < 1 or n > 99: return 1
+	return half_rounded_up((n + 1) / 2) //! does not end within 1000 calls

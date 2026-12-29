@@ -1,0 +1,103 @@
+Laser's time as a part of the other's: the median of 41 ratios, and where the true median lies in 97 of 100 cases, for each of three runs.
+
+ibex  a million floats changed in place   C                          1.02  1.008 [1.006, 1.013]     1.004 [1.002, 1.008]     1.006 [1.000, 1.011]     met
+node  a million floats changed in place   WebAssembly by hand         1.1  1.013 [1.000, 1.036]     1.012 [1.003, 1.028]     1.012 [0.994, 1.048]     met
+ibex  total of 1000 rows in columns       C                           1.1  2.111 [2.102, 2.150]     2.229 [2.216, 2.249]     2.272 [2.121, 2.303]     MISSED
+node  total of 1000 rows in columns       JavaScript over objects     1.0  0.483 [0.452, 0.494]     0.487 [0.468, 0.501]     0.481 [0.472, 0.506]     met
+node  total of 1000 objects               JavaScript                   12  5.059 [5.012, 5.368]     5.025 [4.846, 5.108]     4.971 [4.931, 5.070]     met
+
+Ibex: nanoseconds for a call, the median of each run, and what part of that Laser takes
+a million floats changed in place       Laser                                    66066.8     55816.6     56108.4   
+a million floats changed in place       the second copy of Laser                 66050.0     56458.4     56733.4   0.996 [0.988, 1.003]  0.987 [0.985, 0.995]  0.993 [0.985, 1.000]
+a million floats changed in place       C                                        65391.6     55533.2     55991.6   1.008 [1.006, 1.013]  1.004 [1.002, 1.008]  1.006 [1.000, 1.011]
+total of 1000 rows in columns           Laser                                      598.4       438.5       461.3   
+total of 1000 rows in columns           the second copy of Laser                   592.3       438.3       531.8   1.009 [1.003, 1.012]  1.000 [0.997, 1.005]  0.999 [0.989, 1.006]
+total of 1000 rows in columns           C                                          284.9       195.1       204.9   2.111 [2.102, 2.150]  2.229 [2.216, 2.249]  2.272 [2.121, 2.303]
+total of 1000 rows in columns           C that looks if the sum fits               423.9       321.9       323.5   1.417 [1.407, 1.434]  1.392 [1.353, 1.406]  1.423 [1.400, 1.565]
+total of 1000 rows in columns           JavaScript over objects                  11859.1      8622.4      9328.3   0.051 [0.050, 0.051]  0.051 [0.050, 0.052]  0.051 [0.050, 0.052]
+total of 1000 rows in columns           JavaScript over columns                  13458.3      9747.1     10285.7   0.045 [0.044, 0.045]  0.045 [0.044, 0.045]  0.045 [0.044, 0.046]
+the same where the sum may go round     Laser                                      298.2       411.9       299.2   
+the same where the sum may go round     the second copy of Laser                   300.4       409.8       304.2   0.992 [0.989, 0.997]  1.005 [1.003, 1.008]  0.987 [0.983, 0.991]
+the same where the sum may go round     C                                          193.8       285.1       194.1   1.532 [1.519, 1.540]  1.466 [1.449, 1.500]  1.536 [1.527, 1.547]
+total of 10 rows in columns             Laser                                       99.3        97.0       107.1   
+total of 10 rows in columns             the second copy of Laser                   101.8        97.9        96.9   0.975 [0.969, 0.982]  1.003 [0.996, 1.007]  1.062 [1.040, 1.084]
+total of 10 rows in columns             JavaScript over objects                    103.5       108.0       108.5   0.952 [0.934, 0.967]  0.890 [0.858, 0.930]  0.948 [0.913, 0.989]
+total of 1000 objects                   Laser                                     2304.4      2291.0      1617.5   
+total of 1000 objects                   the second copy of Laser                  2336.8      2278.1      1623.0   0.983 [0.975, 1.001]  1.002 [0.980, 1.010]  0.996 [0.984, 1.008]
+total of 1000 objects                   JavaScript                               11938.2     11858.3      9147.7   0.185 [0.181, 0.192]  0.186 [0.182, 0.191]  0.187 [0.181, 0.190]
+total of 10 objects                     Laser                                       78.4        96.2        81.1   
+total of 10 objects                     the second copy of Laser                    81.9        95.8        69.7   0.954 [0.944, 0.973]  1.005 [1.000, 1.023]  1.163 [1.150, 1.173]
+total of 10 objects                     JavaScript                                 106.8       140.8       104.5   0.725 [0.709, 0.737]  0.674 [0.665, 0.688]  0.778 [0.765, 0.788]
+total of no objects                     Laser                                       59.1        46.1        62.3   
+total of no objects                     the second copy of Laser                    57.5        46.4        48.2   1.033 [1.018, 1.050]  1.009 [0.996, 1.025]  1.312 [1.281, 1.335]
+two words                               Laser                                       46.8        58.7        58.2   
+two words                               the second copy of Laser                    47.0        58.3        59.0   0.997 [0.993, 1.002]  1.005 [1.000, 1.012]  0.989 [0.985, 0.993]
+two words                               JavaScript                                  11.9        15.4        15.4   3.912 [3.896, 3.936]  3.821 [3.804, 3.879]  3.792 [3.781, 3.811]
+a method of something held              Laser                                      138.5       126.3       139.0   
+a method of something held              the second copy of Laser                   130.5       126.4       135.3   1.070 [1.059, 1.079]  0.997 [0.990, 1.003]  1.032 [1.027, 1.038]
+a text of 40 letters                    Laser                                       55.9        45.6        45.2   
+a text of 40 letters                    the second copy of Laser                    55.8        45.7        44.8   1.001 [0.996, 1.003]  1.003 [0.997, 1.008]  1.008 [1.002, 1.014]
+a text of 40 letters                    JavaScript                                   5.9         4.2         4.1   9.503 [9.455, 10.737]  10.804 [10.530, 10.880]  10.941 [10.820, 10.992]
+100 calls of a function of JavaScript   Laser                                     4919.8      5492.0      4891.3   
+100 calls of a function of JavaScript   the second copy of Laser                  4893.9      5501.1      4964.2   1.000 [0.994, 1.004]  0.986 [0.974, 0.999]  0.988 [0.984, 0.990]
+1000 floats as a result                 Laser                                     1582.3      1455.1      1492.2   
+1000 floats as a result                 the second copy of Laser                  1534.4      1402.7      1479.2   1.022 [1.010, 1.044]  1.023 [1.005, 1.037]  1.014 [0.993, 1.043]
+1000 floats as a result                 JavaScript                                5989.6      7018.4      5896.5   0.265 [0.259, 0.272]  0.228 [0.121, 0.252]  0.252 [0.248, 0.257]
+100 objects as a result                 Laser                                    11379.1     14589.9     14513.4   
+100 objects as a result                 the second copy of Laser                 11345.9     14500.0     14526.2   1.001 [0.996, 1.006]  1.003 [0.997, 1.005]  1.003 [0.998, 1.007]
+100 objects as a result                 JavaScript                                1663.0      2113.4      2110.4   6.805 [6.682, 6.914]  6.930 [6.896, 6.993]  6.900 [6.863, 6.939]
+a fault                                 Laser                                      857.8       665.6       890.9   
+a fault                                 the second copy of Laser                   830.6       655.1       871.5   1.026 [1.017, 1.036]  1.007 [1.001, 1.017]  1.014 [1.004, 1.021]
+a fault                                 JavaScript                                1106.1       882.6      1150.1   0.774 [0.764, 0.783]  0.749 [0.739, 0.761]  0.771 [0.756, 0.773]
+begin and end one                       Laser                                      295.0       384.3       396.9   
+begin and end one                       the second copy of Laser                   287.1       378.3       392.4   1.016 [0.986, 1.036]  1.029 [0.990, 1.052]  1.019 [1.006, 1.049]
+
+Node: nanoseconds for a call, the median of each run, and what part of that Laser takes
+a million floats changed in place       Laser                                    70062.5     69375.0     70600.0   
+a million floats changed in place       the second copy of Laser                 69287.5     68987.5     70112.5   1.003 [0.990, 1.042]  1.002 [0.982, 1.006]  1.006 [1.001, 1.017]
+a million floats changed in place       WebAssembly by hand                      69525.0     68887.5     69737.5   1.013 [1.000, 1.036]  1.012 [1.003, 1.028]  1.012 [0.994, 1.048]
+a million floats changed in place       Laser with an array from outside        190900.0    195600.0    203450.0   0.362 [0.341, 0.372]  0.347 [0.328, 0.368]  0.345 [0.331, 0.357]
+a million floats changed in place       JavaScript                              565600.0    565900.0    566200.0   0.125 [0.124, 0.128]  0.124 [0.123, 0.128]  0.127 [0.124, 0.129]
+total of 1000 rows in columns           Laser                                      551.4       539.6       550.8   
+total of 1000 rows in columns           the second copy of Laser                   550.0       545.8       540.5   1.003 [0.991, 1.007]  1.001 [0.979, 1.009]  1.003 [0.989, 1.033]
+total of 1000 rows in columns           WebAssembly by hand                        288.7       313.1       299.2   1.769 [1.730, 1.888]  1.733 [1.635, 1.760]  1.737 [1.714, 1.855]
+total of 1000 rows in columns           by hand and it looks if the sum fits       343.0       342.5       338.2   1.605 [1.554, 1.642]  1.612 [1.566, 1.655]  1.608 [1.579, 1.652]
+total of 1000 rows in columns           JavaScript over objects                   1131.6      1100.8      1102.0   0.483 [0.452, 0.494]  0.487 [0.468, 0.501]  0.481 [0.472, 0.506]
+total of 1000 rows in columns           JavaScript over columns                    556.2       557.0       557.4   0.992 [0.952, 0.996]  0.942 [0.873, 0.984]  0.985 [0.966, 0.990]
+total of 1000 rows in columns           Laser with columns from outside           1038.7      1031.2      1015.0   0.530 [0.517, 0.535]  0.520 [0.500, 0.534]  0.537 [0.514, 0.543]
+the same where the sum may go round     Laser                                      445.8       447.6       445.9   
+the same where the sum may go round     the second copy of Laser                   443.4       443.5       409.3   1.006 [0.988, 1.011]  1.009 [1.008, 1.012]  1.009 [1.007, 1.012]
+the same where the sum may go round     WebAssembly by hand                        286.8       291.5       286.3   1.406 [1.260, 1.521]  1.412 [1.347, 1.442]  1.408 [1.178, 1.565]
+total of 10 rows in columns             Laser                                       37.4        37.3        37.3   
+total of 10 rows in columns             the second copy of Laser                    34.3        34.1        34.4   1.092 [1.082, 1.098]  1.096 [1.085, 1.109]  1.083 [1.075, 1.092]
+total of 10 rows in columns             JavaScript over objects                     11.7        11.8        11.7   3.184 [3.149, 3.213]  3.156 [3.131, 3.176]  3.147 [2.929, 3.175]
+total of 1000 objects                   Laser                                     5729.7      5456.2      5706.2   
+total of 1000 objects                   the second copy of Laser                  5401.6      5357.8      5296.9   1.060 [1.058, 1.068]  1.059 [0.982, 1.066]  1.064 [1.060, 1.071]
+total of 1000 objects                   JavaScript                                1088.1      1002.3      1096.3   5.059 [5.012, 5.368]  5.025 [4.846, 5.108]  4.971 [4.931, 5.070]
+total of 10 objects                     Laser                                       75.0        76.8        79.3   
+total of 10 objects                     the second copy of Laser                    67.3        73.3        73.1   1.083 [1.067, 1.190]  1.073 [1.044, 1.080]  1.078 [1.067, 1.088]
+total of 10 objects                     JavaScript                                  11.7        11.7        11.7   6.686 [6.063, 6.764]  6.649 [5.843, 6.727]  6.742 [6.670, 6.773]
+total of no objects                     Laser                                       27.3        27.3        27.5   
+total of no objects                     the second copy of Laser                    25.3        25.3        25.3   1.079 [1.073, 1.090]  1.081 [1.071, 1.118]  1.076 [1.061, 1.088]
+two words                               Laser                                       18.5        18.5        18.6   
+two words                               the second copy of Laser                    18.6        18.9        19.2   0.995 [0.994, 1.004]  0.983 [0.979, 0.991]  0.973 [0.958, 0.975]
+two words                               WebAssembly by hand                          4.9         4.9         4.9   3.745 [3.735, 3.765]  3.762 [3.747, 3.789]  3.799 [3.780, 3.812]
+two words                               JavaScript                                   2.8         2.7         2.8   6.676 [6.660, 6.972]  6.787 [6.739, 6.826]  6.753 [6.724, 6.811]
+a method of something held              Laser                                       19.1        17.7        19.2   
+a method of something held              the second copy of Laser                    19.3        17.7        19.3   0.994 [0.989, 1.002]  0.996 [0.983, 0.999]  0.995 [0.993, 1.001]
+a text of 40 letters                    Laser                                       66.5        65.9        66.3   
+a text of 40 letters                    the second copy of Laser                    65.4        64.9        64.9   1.016 [1.012, 1.017]  1.031 [1.026, 1.042]  1.031 [1.023, 1.052]
+a text of 40 letters                    JavaScript                                   2.8         2.8         2.7   24.166 [24.113, 25.576]  24.454 [24.308, 26.066]  24.485 [24.240, 25.254]
+100 calls of a function of JavaScript   Laser                                     1723.4      1750.0      1735.2   
+100 calls of a function of JavaScript   the second copy of Laser                  1723.0      1753.5      1741.4   0.999 [0.989, 1.008]  0.996 [0.981, 1.002]  0.993 [0.972, 0.998]
+1000 floats as a result                 Laser                                     1760.9      1708.6      1713.7   
+1000 floats as a result                 the second copy of Laser                  1727.3      1706.6      1748.4   1.009 [0.986, 1.074]  1.020 [0.973, 1.074]  0.995 [0.918, 1.038]
+1000 floats as a result                 JavaScript                                 880.1       926.2       915.8   1.955 [1.842, 2.019]  1.790 [1.670, 2.037]  1.803 [1.698, 1.898]
+100 objects as a result                 Laser                                      691.4       685.9       696.9   
+100 objects as a result                 the second copy of Laser                   692.2       695.3       692.6   0.992 [0.979, 1.010]  0.987 [0.974, 1.009]  0.993 [0.982, 1.026]
+100 objects as a result                 JavaScript                                 282.7       276.6       291.3   2.436 [2.407, 2.471]  2.470 [2.416, 2.555]  2.383 [2.335, 2.427]
+a fault                                 Laser                                     6237.5      6115.6      6231.2   
+a fault                                 the second copy of Laser                  6203.1      6107.8      6253.1   1.003 [0.996, 1.010]  0.999 [0.994, 1.007]  1.000 [0.985, 1.010]
+a fault                                 JavaScript                                5170.3      5089.1      5196.9   1.201 [1.161, 1.205]  1.198 [1.153, 1.207]  1.195 [1.175, 1.211]
+begin and end one                       Laser                                      159.5       157.5       159.2   
+begin and end one                       the second copy of Laser                   158.9       155.8       155.6   0.999 [0.955, 1.024]  1.008 [0.975, 1.019]  1.015 [1.002, 1.081]

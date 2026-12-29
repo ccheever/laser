@@ -1,0 +1,335 @@
+// What is written reads back, and the shortest text for a float is one that no shorter one reads back as.
+use text
+
+law words(n: u64, m: i64, k: i8):
+	var out: u8[+]
+	out.add_number(n)
+	assert to_u64(out) == n
+	out = []
+	out.add_number(m)
+	assert to_i64(out) == m
+	out = []
+	add_number(edit out, k)
+	assert to_i64(out) == i64(k)
+
+law reals(x: f64):
+	var out: u8[+]
+	out.add_number(x)
+	let y = to_f64(out) else: assert false
+	assert alike(x, y)
+
+law singles(x: f32):
+	var out: u8[+]
+	out.add_number(x)
+	let y = to_f64(out) else: assert false
+	assert x != x or f32(y) == x
+
+law wrong_numbers(text: u8[], n: u64):
+	var out: u8[+]
+	out.add_number(n)
+	out.add('x')
+	assert to_u64(out) == NotANumber.NoNumber and to_i64(out) == NotANumber.NoNumber and to_f64(out) == NotANumber.NoNumber
+	out.pop()
+	out.add('0')
+	assert (to_u64(out) == NotANumber.TooLarge) == (n > 0x1999999999999999)
+	assert (to_i64(out) == NotANumber.TooLarge) == (n > 0x0ccccccccccccccc)
+	let a = to_u64(text) else:
+		assert text.len == 0 or text.len > 19 or count(text, 'a') > 0 or text[0] < '0' or text[0] > '9' or text.len > 1
+		return
+	assert text.len > 0
+
+law long_numbers(n: u64, zeros: u8, ten: i8):           // more digits than a u64 has, and a point somewhere
+	var out: u8[+]
+	out.add_number(n | 1)
+	let long = copy(out)
+	out.add('.')
+	out.add_many(zeros, '0')
+	let same = to_f64(out) else: assert false
+	assert same == rounded(n | 1)
+	out.add('1')
+	let more = to_f64(out) else: assert false
+	assert more >= same
+	out = []
+	out.add_all("0.")
+	out.add_many(zeros, '0')
+	out.add_all(long)
+	out.add('e')
+	out.add_number(u32(zeros) + long.len)
+	assert to_f64(out) == same
+	assert to_f64("-1.5E+2") == -150 and to_f64("5e-324") == of_bits(u64(1)) and to_f64("2e400") == inf and to_f64("2e-400") == 0
+
+law hexadecimal(n: u64, least: u8):
+	var out: u8[+]
+	out.add_hex(n, least % 20)
+	var x: u64 = 0
+	for c in out: x = x << 4 | u64(c - '0' if c <= '9' else c - 'a' + 10)
+	assert x == n and out.len >= min(least % 20, 16) and (out.len <= least % 20 or out[0] != '0')
+
+law pieces(text: u8[], few: u8):                        // what is split and joined again is as it was
+	var all = copy(text)
+	for edit c in all: c = c % (few % 8 + 1) + 'a'
+	read by = "ab"[0..<1 + few % 2]
+	var parts: u8[+][+]
+	let places = all.split(by)
+	for p in places:
+		parts.add(copy(all[p.from..<p.to]))
+		assert index_of(all[p.from..<p.to], by) == Absent.NotFound
+	assert join(parts, by) == all
+	assert parts.len == 1 or all.index_of(by) == places[0].to
+	assert starts_with(all, parts[0]) and ends_with(all, parts[parts.len - 1])
+	assert not starts_with(parts[0], by) and not all.starts_with("c") or few % 8 > 1
+
+law trims(text: u8[], a, b: u8):
+	var out: u8[+]
+	out.add_many(a % 5, ' ')
+	out.add('x')
+	out.add_all(text)
+	out.add('y')
+	out.add_many(b % 5, '\n')
+	let p = trim(out)
+	assert p.from == a % 5 and p.to == out.len - b % 5
+	let q = trim(text)
+	for c, i in text: assert i >= q.from and i < q.to or is_space(c)
+	assert q.from == q.to or not is_space(text[q.from]) and not is_space(text[q.to - 1])
+
+law utf8(cs: u32[], bad: u8, at: u32):
+	var out: u8[+]
+	for c in cs: out.add_char(c % 0xd800 if c & 1 == 0 else 0xe000 + c % 0x102000)
+	assert is_utf8(out)
+	out.add_char(0x10ffff)
+	assert is_utf8(out) and not is_utf8(out[0..<out.len - 1])
+	out.cut(out.len - 4)
+	var from: u32 = 0
+	while from < out.len:
+		let size = char_size(out[from..<out.len])
+		assert size > 0
+		from += size
+	out.add(bad | 0x80)
+	assert not is_utf8(out)
+	assert not is_utf8([0xed, 0xa0, 0x80]) and not is_utf8([0xc0, 0x80]) and not is_utf8([0xe0, 0x9f, 0x80]) and not is_utf8([0xf0, 0x8f, 0x80, 0x80]) and not is_utf8([0xf4, 0x90, 0x80, 0x80])
+
+law fixed(n: u32, few: u8, places: u8):                 // what is written is the nearest with so many digits
+	let x = f64(n) / f64(1 << u32(few % 32))
+	var out: u8[+]
+	out.add_fixed(x, places % 20)
+	let back = to_f64(out) else: assert false
+	var last: f64 = 1
+	for i in 0..<places % 20: last /= 10
+	assert abs(back - x) <= last * 0.5000001 + x * 1e-15
+	let point = index_of(out, ".") else:
+		assert places % 20 == 0
+		return
+	assert out.len - point - 1 == places % 20
+	out = []
+	out.add_fixed(-0.125, 2)
+	assert out == "-0.12"
+
+fn reads(text: u8[], want: f64):
+	let x = to_f64(text) else: assert false
+	assert bits(x) == bits(want)
+
+law hard_to_read():                                     // just at the middle between two floats, just beside it, at the end of what a float can be, or with a sign or a point at an odd place
+	reads("1e23", 1e23)
+	reads("9007199254740993", 9007199254740992)
+	reads("9007199254740995", 9007199254740996)
+	reads("9007199254740991.75", 9007199254740992)
+	reads("562949953421312.0625", 562949953421312)
+	reads("9999999999999999999e-342", 1e-323)
+	reads("1e-342", 0)
+	reads("1e308", 1e308)
+	reads("1e309", inf)
+	reads("0.00001e313", 1e308)
+	reads("1.7976931348623158e308", 1.7976931348623157e308)
+	reads("1.7976931348623159e308", inf)
+	reads("2.4703282292062327e-324", 0)
+	reads("2.4703282292062328e-324", 5e-324)
+	reads("2.2250738585072011e-308", 2.225073858507201e-308)
+	reads("2.2250738585072014e-308", 2.2250738585072014e-308)
+	reads("8.442911973260991817129e-309", 8.44291197326099e-309)
+	reads("123456789012345678", 123456789012345680)
+	reads("1e22", 1e22)
+	reads("1e-22", 1e-22)
+	reads("12e-23", 1.2e-22)
+	reads("3e22", 3e22)
+	reads("+.5E1", 5)
+	reads("5.", 5)
+	reads("-0", -0.0)
+	reads("+inf", inf)
+	reads("-inf", -inf)
+	reads("1e99999999999999999999", inf)
+	reads("1e-99999999999999999999", 0)
+	reads("1.00000000000000011102230246251565404236316680908203125", 1)             // the even one of two
+	reads("1.00000000000000033306690738754696212708950042724609375", 1.0000000000000004)
+	reads("1.00000000000000011102230246251565404236316680908203124", 1)
+	reads("1.000000000000000111022302462515654042363166809082031250000000000000000000001", 1.0000000000000002)
+	reads("1.00000000000000011102230246251565404236316680908203125E0", 1)
+	reads("149631328187298005123072e5", 1.4963132818729802e+28)
+	reads("149631328187298005123072.00001e5", 1.4963132818729802e+28)
+	reads("-1.00000000000000033306690738754696212708950042724609375", -1.0000000000000004)
+	reads("+1.00000000000000033306690738754696212708950042724609375", 1.0000000000000004)
+	reads("10.0000000000000033306690738754696212708950042724609375E-1", 1.0000000000000004)
+	reads("1e4294967296", inf)
+	reads("1e-4294967295", 0)
+	reads("1.00000000000000033306690738754696212708950042724609375e4294967296", inf)
+	reads("1.00000000000000033306690738754696212708950042724609375e-4294967296", 0)
+	reads("9e308", inf)
+	reads("99999e307", inf)
+	let nan_ = to_f64("nan") else: assert false
+	assert nan_ != nan_
+
+law longer_than_800_digits(zeros: u16, last: u8):       // and what comes behind them still counts
+	var out: u8[+]
+	out.add_all("100000000000000011102230246251565404236316680908203125")
+	out.add_many(zeros % 1000, '0')
+	out.add('0' + last % 2)
+	let ten = 53 + zeros % 1000 + 1
+	let whole = copy(out)
+	out.add_all("e-")
+	out.add_number(ten)
+	reads(out, 1 if last % 2 == 0 else 1.0000000000000002)
+	out = [whole[0], '.']
+	out.add_all(whole[1..<whole.len])
+	reads(out, 1 if last % 2 == 0 else 1.0000000000000002)
+
+fn writes(x: f64, text: u8[]):
+	var out: u8[+]
+	out.add_number(x)
+	assert out == text
+
+law hard_to_write():
+	writes(0.1, "0.1")
+	writes(0.3, "0.3")
+	writes(4.35, "4.35")
+	writes(1e23, "1e23")
+	writes(5e-324, "5e-324")
+	writes(1.7976931348623157e308, "1.7976931348623157e308")
+	writes(2.2250738585072014e-308, "2.2250738585072014e-308")
+	writes(9007199254740992, "9007199254740992")
+	writes(9007199254740994, "9007199254740994")
+	writes(123456789012345680, "123456789012345680")
+	writes(100000000000000000000, "100000000000000000000")
+	writes(1e21, "1e21")
+	writes(123000000000000000000, "123000000000000000000")
+	writes(1.23e21, "1.23e21")
+	writes(0.00001, "0.00001")
+	writes(0.000001, "0.000001")
+	writes(1e-7, "1e-7")
+	writes(1.5e-7, "1.5e-7")
+	writes(0.0000012, "0.0000012")
+	writes(5.684341886080802e-14, "5.684341886080802e-14")
+	writes(9.5367431640625e-7, "9.5367431640625e-7")
+	writes(2.220446049250313e-16, "2.220446049250313e-16")
+	writes(1.1125369292536007e-308, "1.1125369292536007e-308")
+	writes(0.5, "0.5")
+	writes(100, "100")
+	writes(1200, "1200")
+	writes(10, "10")
+	writes(12.5, "12.5")
+	writes(-0.0, "-0")
+	writes(-inf, "-inf")
+	writes(nan, "nan")
+
+law none_is_shorter(x: f64, single: bool):              // no text with a digit less reads back as x, and none with as many digits is nearer
+	let y = f64(f32(x)) if single else x
+	if y == 0 or not is_finite(y): return
+	var d = shortest(y, single)
+	while d.digits % 10 == 0: d = Decimal(digits: d.digits / 10, ten: d.ten + 1)
+	for more in 0..<2:
+		let less = from_digits(d.digits / 10 + more, d.ten + 1)
+		assert d.digits < 10 or (f64(f32(less)) if single else less) != abs(y)
+	let back = from_digits(d.digits, d.ten)
+	assert (f64(f32(back)) if single else back) == abs(y)
+
+fn fixes(x: f64, places: u32, text: u8[]):
+	var out: u8[+]
+	out.add_fixed(x, places)
+	assert out == text
+
+law fixed_ones():
+	fixes(0.5, 0, "0")
+	fixes(1.5, 0, "2")
+	fixes(2.5, 0, "2")
+	fixes(0.125, 2, "0.12")
+	fixes(0.375, 2, "0.38")
+	fixes(0.999, 2, "1.00")
+	fixes(0.05, 1, "0.1")
+	fixes(0.1, 19, "0.1000000000000000056")
+	fixes(0.7, 19, "0.6999999999999999556")
+	fixes(1e-19, 19, "0.0000000000000000001")
+	fixes(6e-20, 19, "0.0000000000000000001")
+	fixes(4e-20, 19, "0.0000000000000000000")
+	fixes(5e-324, 3, "0.000")
+	fixes(18446744073709549568, 1, "18446744073709549568.0")
+	fixes(1.3234889800848443e-23, 19, "0.0000000000000000000")
+	fixes(3e-24, 19, "0.0000000000000000000")
+	fixes(8.131516293641283e-20, 19, "0.0000000000000000001")
+	fixes(0.015625, 5, "0.01562")
+	fixes(0.046875, 5, "0.04688")
+	fixes(9.5, 0, "10")
+	fixes(99.995, 2, "100.00")
+	fixes(0.3333333333333333, 19, "0.3333333333333333148")
+	fixes(18446744073709551616, 2, "18446744073709552000")
+	fixes(inf, 2, "inf")
+	fixes(-inf, 2, "-inf")
+	fixes(nan, 2, "nan")
+
+law too_small_to_see(x: f64, places: u8):               // all of it is behind the last place
+	if not (abs(x) < 1e-21): return
+	var out, none: u8[+]
+	out.add_fixed(abs(x), places % 20)
+	none.add_fixed(0, places % 20)
+	assert out == none
+
+law no_numbers(at: u8):
+	for c in "/:": assert to_f64([c]) == NotANumber.NoNumber and to_u64([c]) == NotANumber.NoNumber and to_i64([c]) == NotANumber.NoNumber and to_f64(['1', 'e', c]) == NotANumber.NoNumber
+	assert to_f64("") == NotANumber.NoNumber and to_f64("-") == NotANumber.NoNumber and to_f64("+") == NotANumber.NoNumber and to_f64(".") == NotANumber.NoNumber and to_f64("e5") == NotANumber.NoNumber
+	assert to_f64("1e") == NotANumber.NoNumber and to_f64("1e+") == NotANumber.NoNumber and to_f64("1e-") == NotANumber.NoNumber and to_f64("1x5") == NotANumber.NoNumber and to_f64("1e5x") == NotANumber.NoNumber
+	assert to_f64("1.2.3") == NotANumber.NoNumber and to_f64("--1") == NotANumber.NoNumber and to_f64("1e5.") == NotANumber.NoNumber and to_f64("5e") == NotANumber.NoNumber
+	assert to_i64("") == NotANumber.NoNumber and to_i64("-") == NotANumber.NoNumber and to_i64("+") == NotANumber.NoNumber and to_u64("") == NotANumber.NoNumber and to_u64("+5") == NotANumber.NoNumber
+	assert to_i64("+5") == 5 and to_i64("-5") == -5 and to_i64("-9223372036854775808") == -9223372036854775807 - 1 and to_i64("-9223372036854775809") == NotANumber.TooLarge
+
+law space(c: u8): assert is_space(c) == (count(" \t\n\r", c) == 1 or c == 11 or c == 12)
+
+law ends(text, end: u8[]):
+	var all = copy(text)
+	all.add_all(end)
+	assert all.starts_with(text) and all.ends_with(end) and (end.len == 0 or not end.ends_with(all) or text.len == 0)
+	all.add('!')
+	assert not all.ends_with(end) or end.len == 0 or end[end.len - 1] == '!'
+	assert not text.ends_with(all) and not text.starts_with(all)
+
+law one_bad_byte(n: u8, at: u8, c: u8):                 // also in the middle of 16 plain ones
+	var all: u8[+]
+	all.add_many(n, 'a')
+	assert is_utf8(all)
+	if n == 0: return
+	all[at % n] = c
+	assert is_utf8(all) == (c < 0x80)
+
+law one_char(c: u32):                                   // against the bits that UTF-8 has them in
+	let x = c % 0x110000
+	for y in [x, x % 0x80, x % 0x800, x % 0x10000, 0x7f, 0x80, 0x7ff, 0x800, 0xffff, 0x10000, 0x10ffff]:
+		if y >= 0xd800 and y < 0xe000: continue
+		var out: u8[+]
+		out.add_char(y)
+		var back: u32 = out[0] if out.len == 1 else u32(out[0]) & 0x7f >> out.len
+		for i in 1..<out.len: back = back << 6 | u32(out[i] & 0x3f)
+		assert back == y and out.len == (1 if y < 0x80 else 2 if y < 0x800 else 3 if y < 0x10000 else 4)
+		assert is_utf8(out) and char_size(out) == out.len
+	assert not is_utf8([0xf5, 0x80, 0x80, 0x80]) and not is_utf8([0xff, 0xbf, 0xbf, 0xbf]) and not is_utf8([0xf8, 0x88, 0x80, 0x80, 0x80])
+
+law three_texts(edit to: u8[+], a, b, c: u8[]):
+	let was = copy(to)
+	said(edit to, a, b, c)
+	assert to.len == was.len + a.len + b.len + c.len and to.starts_with(was) and to.ends_with(c)
+	assert to[was.len..+a.len] == a and to[was.len + a.len..+b.len] == b
+	var one: u8[+]
+	one.said("no ", "a", " here")
+	assert one == "no a here"
+
+law powers_of_ten():
+	var ten: u64 = 1
+	for i in 0..<20:
+		assert u64(EXACT[i]) == ten
+		if i < 19: ten *= 10
+	for i in 20..<23: assert EXACT[i] == EXACT[i - 1] * 10

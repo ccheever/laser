@@ -1,0 +1,101 @@
+// What does a caller still know of a typed array after a call? `call` carries out any list of steps, and shows that
+// whatever `left` lets through is still true. The caller sees no more of the call than `summary`.
+const SIZE = 4096
+record View: buffer, start, count: u32                  // several may be of one buffer
+record Buffer: data, size: u32                          // where its bytes are. The size is 0 once it has been taken away
+sum Does: Read, Write, Take, Poll
+record Act: does: Does, view, at: u32, value: u8
+
+// What the caller has: `what` says which of these it still believes.
+const LENGTH: u8 = 1
+const STORAGE: u8 = 2
+const ITEM: u8 = 4
+record Known: what, item: u8, view, count, from, at: u32
+// What ends with each kind of step. This table is what an engine has to get right.
+fn ends(d: Does) -> u8:
+	match d:
+		Read: return 0
+		Write: return ITEM                              // through whichever view: it may be the same buffer
+		Take: return LENGTH | STORAGE | ITEM
+		Poll: return STORAGE                            // the collector moves the bytes, and what they say stays
+
+fn length(v: View, bs: Buffer[]) -> u32:
+	return v.count if v.buffer < bs.len and bs[v.buffer].size != 0 else 0
+fn place(v: View, bs: Buffer[], at: u32) -> u32:
+	needs v.buffer < bs.len
+	return (bs[v.buffer].data +% v.start +% at) & 4095
+fn so(k: Known, what: u8, v: View, bs: Buffer[], bytes: u8[]) -> bool:
+	needs v.buffer < bs.len and bytes.len == SIZE
+	if what & LENGTH != 0 and length(v, bs) != k.count: return false
+	if what & STORAGE != 0 and (length(v, bs) == 0 or (bs[v.buffer].data +% v.start) & 4095 != k.from): return false
+	return what & ITEM == 0 or k.at < length(v, bs) and bytes[place(v, bs, k.at)] == k.item
+
+// The collector puts everything somewhere else.
+fn move(edit bs: Buffer[], edit bytes: u8[], by: u32):
+	needs bytes.len == SIZE
+	gives each b, i in bs: b.data == old(bs)[i].data +% by and b.size == old(bs)[i].size
+	gives each x, i in bytes: x == old(bytes)[(i -% by) & 4095]
+	for edit b, i in bs:
+		keep each c, j in bs[0..<i]: c.data == old(bs)[j].data +% by and c.size == old(bs)[j].size
+		b.data = b.data +% by
+	var was: u8[4096]
+	was[0..<4096] = bytes
+	for edit x, i in bytes:
+		keep each y, j in bytes[0..<i]: y == was[(j -% by) & 4095]
+		x = was[(i -% by) & 4095]
+
+fn act(a: Act, views: View[], edit bs: Buffer[], edit bytes: u8[], k: Known, what: u8):
+	needs bytes.len == SIZE and k.view < views.len and views[k.view].buffer < bs.len
+	needs so(k, what, views[k.view], bs, bytes)
+	gives so(k, what & ~ends(a.does) & LENGTH, views[k.view], bs, bytes)
+	gives so(k, what & ~ends(a.does) & STORAGE, views[k.view], bs, bytes)
+	gives so(k, what & ~ends(a.does) & ITEM, views[k.view], bs, bytes)
+	if a.view >= views.len or views[a.view].buffer >= bs.len: return
+	let v = views[a.view]
+	match a.does:
+		Read: pass
+		Write:
+			if a.at < length(v, bs): bytes[place(v, bs, a.at)] = a.value
+		Take: bs[v.buffer].size = 0
+		Poll:
+			let was = place(views[k.view], bs, k.at)
+			let x = bytes[was]
+			let n = length(views[k.view], bs)
+			assert what & ITEM == 0 or k.at < n and x == k.item
+			move(edit bs, edit bytes, a.at)
+			let now = place(views[k.view], bs, k.at)
+			assert (now -% a.at) & 4095 == was
+			assert bytes[now] == x                  // moved, and still the same byte
+			assert length(views[k.view], bs) == n
+			assert what & ITEM == 0 or k.at < length(views[k.view], bs) and bytes[now] == k.item
+
+fn summary(acts: Act[]) -> u8:
+	var did: u8 = 0
+	for a in acts: did |= ends(a.does)
+	return did
+// Any call, of any length.
+fn call(acts: Act[], views: View[], edit bs: Buffer[], edit bytes: u8[], k: Known):
+	needs bytes.len == SIZE and k.view < views.len and views[k.view].buffer < bs.len
+	needs so(k, k.what, views[k.view], bs, bytes)
+	gives so(k, k.what & ~summary(acts), views[k.view], bs, bytes)
+	var did: u8 = 0
+	for a, i in acts:
+		keep did == summary(acts[0..<i])
+		keep so(k, k.what & ~did, views[k.view], bs, bytes)
+		act(a, views, edit bs, edit bytes, k, k.what & ~did)
+		did |= ends(a.does)
+
+// How a view is read by the book, and with what is known. Both give the same.
+sum No: Outside
+fn plain(v: View, bs: Buffer[], bytes: u8[], at: u32) -> u8 or No:
+	needs v.buffer < bs.len and bytes.len == SIZE
+	if at >= length(v, bs): return No.Outside
+	return bytes[place(v, bs, at)]
+fn quick(k: Known, bytes: u8[], at: u32, v: View, bs: Buffer[]) -> u8 or No:
+	needs v.buffer < bs.len and bytes.len == SIZE and so(k, k.what, v, bs, bytes)
+	needs k.what & (LENGTH | STORAGE) == LENGTH | STORAGE
+	gives at < length(v, bs) and result == bytes[place(v, bs, at)]
+	fails at >= length(v, bs)
+	if at >= k.count: return No.Outside             // `v` and `bs` are only here to say what this means: it doesn't read them
+	if k.what & ITEM != 0 and at == k.at: return k.item
+	return bytes[(k.from +% at) & 4095]

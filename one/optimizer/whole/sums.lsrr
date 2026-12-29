@@ -1,0 +1,31 @@
+// Numbers that are whole: what an optimizer has to know to add them as whole numbers of 32 bits. One question for each pair of signs, because all four at once are too much for the prover.
+fn both_up(x, y: i32):
+	needs x >= 0 and y >= 0
+	gives f64(x) + f64(y) == f64(i64(x) + i64(y))
+	pass
+fn both_down(x, y: i32):
+	needs x < 0 and y < 0
+	gives f64(x) + f64(y) == f64(i64(x) + i64(y))
+	pass
+fn more_up(x, y: i32):
+	needs x >= 0 and y < 0 and i64(x) + i64(y) >= 0
+	gives f64(x) + f64(y) == f64(i64(x) + i64(y))
+	pass
+fn more_down(x, y: i32):
+	needs x >= 0 and y < 0 and i64(x) + i64(y) < 0
+	gives f64(x) + f64(y) == f64(i64(x) + i64(y))
+	pass
+fn swapped(x, y: f64):
+	gives alike(x + y, y + x)
+	pass
+fn whole_sum(x, y: i32):
+	gives f64(x) + f64(y) == f64(i64(x) + i64(y))
+	if x >= 0 and y >= 0: both_up(x, y)
+	else if x < 0 and y < 0: both_down(x, y)
+	else if x >= 0:
+		if i64(x) + i64(y) >= 0: more_up(x, y)
+		else: more_down(x, y)
+	else:
+		swapped(f64(x), f64(y))
+		if i64(x) + i64(y) >= 0: more_up(y, x)
+		else: more_down(y, x)

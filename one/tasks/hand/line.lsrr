@@ -1,0 +1,23 @@
+// A line of messages from one task to another. Only one task puts in, and only one takes out.
+sum Closed: Full, Empty
+record Line[T]:
+	places: T[+]                                        // as many as may wait
+	put: u32                                            // how many were ever put in. This and `free` belong to who sends
+	free: u32                                           // how many were taken out, as far as the sender has heard
+	took: u32                                           // how many were ever taken out: this belongs to who receives
+fn waits(l: Line[T]) -> u32: return l.put -% l.took
+fn send(edit l: Line[T], edit x: T) or Closed:          // takes x, or leaves it where it is
+	if l.places.len == 0 or l.put -% l.free >= l.places.len: return Closed.Full
+	l.places[l.put % l.places.len] = take(edit x)
+	l.put +%= 1
+fn next(edit l: Line[T]) -> T or Closed:
+	if l.places.len == 0 or l.waits() == 0: return Closed.Empty
+	let i = l.took % l.places.len
+	l.took +%= 1
+	return take(edit l.places[i])
+fn hears(edit l: Line[T]): l.free = l.took              // the sender hears how many places are free again, some time later
+fn tidy(edit l: Line[T]):
+	l.places.cut(min(l.places.len, 4))
+	l.took = 0
+	l.free = 0
+	l.put = 0

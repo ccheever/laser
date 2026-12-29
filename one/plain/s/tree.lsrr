@@ -1,0 +1,35 @@
+use fault
+
+const NONE = 0xffffffff
+record Node:
+	first, next: u32                                    // numbers of other nodes, or NONE
+
+fn tree_build(parents: u32[]) -> Node[+] or Fault:
+	var nodes: Node[+] = []
+	for i in 0..<parents.len:                           // the first one is the root, and its parent does not count
+		nodes.add(Node(first: NONE, next: NONE))
+		if i == 0: continue
+		let parent = parents[i]
+		if parent >= i: return Fault.NoParent
+		nodes[i].next = nodes[parent].first
+		nodes[parent].first = i
+	return nodes
+
+fn tree_walk(nodes: Node[]) -> u64:
+	var total: u64 = 0
+	var stack: u32[+] = []
+	if nodes.len > 0: stack.add(0)
+	while stack.len > 0:
+		let at = stack.pop()
+		total = total *% 31 +% at
+		var child = nodes[at].first
+		while child != NONE:
+			stack.add(child)
+			child = nodes[child].next
+	return total
+
+pub fn tree(parents: u32[], edit total: u64) -> u32:
+	match tree_build(parents):
+		Fine(nodes): total = tree_walk(nodes)
+		Failed(why): return u32(why)
+	return 0

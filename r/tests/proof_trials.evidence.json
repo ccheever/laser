@@ -1,0 +1,367 @@
+{
+  "date": "2026-12-29",
+  "platform": "Apple silicon macOS, shared machine",
+  "source": "temporary S-compatible Ibex copy used in LLP 0068.031; entry ibex.lsrr",
+  "method": "CBMC via stops.answer, 5 CPU seconds per question, three paired wall-time observations, alternating old/new order; no remembered proof result",
+  "rows": [
+    {
+      "name": "until",
+      "seconds": {
+        "old": [
+          0.7231663749999999,
+          0.7280563749999995,
+          0.7219308340000001
+        ],
+        "new": [
+          0.7159077499999995,
+          0.7443624999999994,
+          0.7389636670000002
+        ]
+      },
+      "open": {
+        "old": [],
+        "new": []
+      },
+      "median_ratio": 1.0218446163235952
+    },
+    {
+      "name": "s_more",
+      "seconds": {
+        "old": [
+          1.406365375,
+          1.3726501669999998,
+          1.3500262079999992
+        ],
+        "new": [
+          1.4795690830000012,
+          1.4867467919999982,
+          1.4304678750000015
+        ]
+      },
+      "open": {
+        "old": [
+          [
+            "167903317"
+          ],
+          [
+            "50462806"
+          ],
+          [
+            "50462816"
+          ],
+          [
+            "67240028"
+          ],
+          [
+            "67240036"
+          ],
+          [
+            "67240044"
+          ],
+          [
+            "67240046"
+          ],
+          [
+            "84017260"
+          ],
+          [
+            "84017264"
+          ]
+        ],
+        "new": [
+          [
+            "167903317"
+          ],
+          [
+            "50462806"
+          ],
+          [
+            "50462816"
+          ],
+          [
+            "67240028"
+          ],
+          [
+            "67240036"
+          ],
+          [
+            "67240044"
+          ],
+          [
+            "67240046"
+          ],
+          [
+            "84017260"
+          ],
+          [
+            "84017264"
+          ]
+        ]
+      },
+      "median_ratio": 1.0778923272443688
+    },
+    {
+      "name": "s_drain",
+      "seconds": {
+        "old": [
+          0.5954367499999975,
+          0.620487292,
+          0.6044129999999974
+        ],
+        "new": [
+          0.5833290000000027,
+          0.5967213749999978,
+          0.6252792499999984
+        ]
+      },
+      "open": {
+        "old": [
+          [
+            "167903507"
+          ],
+          [
+            "33685783"
+          ]
+        ],
+        "new": [
+          [
+            "167903507"
+          ],
+          [
+            "33685783"
+          ]
+        ]
+      },
+      "median_ratio": 0.9872742230891797
+    },
+    {
+      "name": "prop_find",
+      "seconds": {
+        "old": [
+          0.7887737080000008,
+          0.8039331670000003,
+          0.8232899170000003
+        ],
+        "new": [
+          0.8130998339999991,
+          0.8215872080000004,
+          0.8253747500000017
+        ]
+      },
+      "open": {
+        "old": [
+          [
+            "167968789"
+          ]
+        ],
+        "new": [
+          [
+            "167968789"
+          ]
+        ]
+      },
+      "median_ratio": 1.021959587842207
+    },
+    {
+      "name": "link",
+      "seconds": {
+        "old": [
+          0.7824966250000003,
+          0.7660052500000063,
+          0.8146182090000025
+        ],
+        "new": [
+          0.7623930830000063,
+          0.7675607920000047,
+          0.8216057910000032
+        ]
+      },
+      "open": {
+        "old": [
+          [
+            "167968799"
+          ]
+        ],
+        "new": [
+          [
+            "167968799"
+          ]
+        ]
+      },
+      "median_ratio": 0.980912591156549
+    },
+    {
+      "name": "s_num_text",
+      "seconds": {
+        "old": [
+          14.178562083000003,
+          14.020816625000009,
+          14.555847
+        ],
+        "new": [
+          13.719209624999998,
+          13.658059250000008,
+          13.615972875000011
+        ]
+      },
+      "open": {
+        "old": [
+          [
+            "67371057"
+          ]
+        ],
+        "new": [
+          [
+            "67371057"
+          ]
+        ]
+      },
+      "median_ratio": 0.9632894485383624
+    },
+    {
+      "name": "long",
+      "seconds": {
+        "old": [
+          0.22423579200000177,
+          0.23123579199999256,
+          0.21273291700001096
+        ],
+        "new": [
+          0.2283689169999974,
+          0.2179877920000024,
+          0.21459620800000323
+        ]
+      },
+      "open": {
+        "old": [
+          [
+            "50856012"
+          ]
+        ],
+        "new": [
+          [
+            "50856012"
+          ]
+        ]
+      },
+      "median_ratio": 0.9721364731996072
+    }
+  ],
+  "source_sha256": "c4d444b2e3b6c92138250b88384e2138a6fd175626a41597aefb9d67adb7cd24",
+  "prover": "CBMC bundled with Kani 0.68.0",
+  "median_of_function_median_ratios": 0.9872742230891797,
+  "focused_suite": {
+    "command": "python3 -B r/tests/proof_trials.py",
+    "wall_seconds": 10.62,
+    "maximum_resident_bytes": 59965440,
+    "scope": "process-tree maximum reported by macOS time -l, not total simultaneous allocation",
+    "outcome": "all required positive, negative, code identity and bound checks passed"
+  },
+  "gate": {
+    "command": "npm run check",
+    "outcome": "Isolated trial branch had 19 current links. Integrated index uses 10 of 15. The 239 historical missing references match the pre-cycle baseline."
+  },
+  "regressions": {
+    "command": "LASER_CACHE=<private> python3 -B r/tests/guesses.py 0 1",
+    "outcome": "12 programs, 21 checks failed in a run, 0 of them not listed. 22 claims, 11 never failed, and `stops` shows 10 of those. 0 functions not asked",
+    "clashes": "python3 -B r/tests/clashes.py: 3 parts share their names with nobody",
+    "diff_check": "git diff --cached --check passed"
+  },
+  "after_review": {
+    "method": "Ordinary stops.look classification with fresh solver calls each time. Three alternating pairs with all seven controls required every time. Compare every open set and require both wrapped probes to stay open.",
+    "rows": {
+      "link": {
+        "median_ratio": 0.9596912174858503,
+        "new": [
+          0.8299162080000002,
+          0.7746826250000005,
+          0.7471210829999961
+        ],
+        "old": [
+          0.8715809999999999,
+          0.8072207089999992,
+          0.7979067500000028
+        ]
+      },
+      "long": {
+        "median_ratio": 0.9794914775177535,
+        "new": [
+          0.25834895799999913,
+          0.26498199999999983,
+          0.24890958299999966
+        ],
+        "old": [
+          0.2677777910000003,
+          0.2637582500000022,
+          0.2404269160000041
+        ]
+      },
+      "prop_find": {
+        "median_ratio": 0.9328447483245801,
+        "new": [
+          0.8675738749999979,
+          0.7974313329999987,
+          0.7911441249999882
+        ],
+        "old": [
+          0.8582490420000006,
+          0.8548382080000039,
+          0.8371965830000008
+        ]
+      },
+      "s_drain": {
+        "median_ratio": 0.9871405473591144,
+        "new": [
+          0.6600371669999987,
+          0.6432582919999987,
+          0.6065185000000071
+        ],
+        "old": [
+          0.6516380000000002,
+          0.6552090409999991,
+          0.6253781669999938
+        ]
+      },
+      "s_more": {
+        "median_ratio": 1.071413497768901,
+        "new": [
+          1.434978333,
+          1.3627377920000008,
+          1.2614460830000098
+        ],
+        "old": [
+          1.20491775,
+          1.2805914999999999,
+          1.2719065
+        ]
+      },
+      "s_num_text": {
+        "median_ratio": 0.9811733026754148,
+        "new": [
+          12.273679000000001,
+          12.310540999999997,
+          12.4450145
+        ],
+        "old": [
+          12.641887459,
+          12.546754958000001,
+          12.071276832999999
+        ]
+      },
+      "until": {
+        "median_ratio": 0.9896485582518887,
+        "new": [
+          0.7575407920000004,
+          0.6996487080000016,
+          0.6915055000000052
+        ],
+        "old": [
+          0.7113012909999998,
+          0.6960480409999974,
+          0.7069668339999993
+        ]
+      }
+    },
+    "wider": "Frozen and integrated stops.look with room, separate caches, 10 s per query. All 171 selected results match, including one timeout. See LLP 0068.031.001."
+  }
+}

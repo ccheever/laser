@@ -1,0 +1,172 @@
+// A document: all its values in one list, and the number of a value is its place there.
+use text
+
+const NONE = 0xffffffff
+const FEW = 8                                           // an object with room for more members than that has an index
+
+sum Kind: Null, False, True, Number, String, Array, Object
+
+record Node:
+	kind: Kind
+	from, to: u32                                       // where it lies in `items` (Array), `members` (Object) or `text` (all others)
+	end: u32                                            // up to here that place is its own, so an object may have room behind `to`
+	index: u32                                          // where the index of an object begins, or NONE
+
+record Member:
+	from, to: u32                                       // its name in `text`
+	hash: u32
+	value: u32                                          // the number of a node
+
+record Doc:
+	root: u32
+	nodes: Node[+]
+	text: u8[+]                                         // strings without their quotes and escapes, and numbers as they were read
+	items: u32[+]                                       // numbers of nodes
+	members: Member[+]
+	index: u32[+]                                       // numbers of members, or NONE
+	open: Member[+]                                     // what belongs to arrays and objects that are still being read
+	each n in nodes: n.from <= n.to and n.to <= n.end
+	each n in nodes: n.end <= (items.len if n.kind == Kind.Array else members.len if n.kind == Kind.Object else text.len)
+	each n in nodes: n.index == NONE or n.from < n.end and n.index <= index.len and 2 * (n.end - n.from) <= index.len - n.index
+	each x in items: x < nodes.len
+	each m in members: m.value < nodes.len and m.from <= m.to and m.to <= text.len
+	each m in open: m.value < nodes.len and m.from <= m.to and m.to <= text.len
+	each x in index: x == NONE or x < members.len
+
+fn is_object(d: Doc, v: u32) -> bool:
+	return v < d.nodes.len and d.nodes[v].kind == Kind.Object
+
+fn slots(n: Node) -> u32:                               // how long its index is: two places for each member that it has room for
+	needs n.from <= n.end and n.end <= 0x7fffffff
+	return 2 * (n.end - n.from)
+
+fn is_named(d: Doc, m: Member, name: u8[], hash: u32) -> bool:
+	needs m.from <= m.to and m.to <= d.text.len
+	return m.hash == hash and d.text[m.from..<m.to] == name
+
+fn find_member(d: Doc, v: u32, name: u8[], hash: u32) -> u32:   // its place in `members`, or NONE
+	needs is_object(d, v)
+	gives result == NONE or result < d.members.len
+	read n = d.nodes[v]
+	if n.index == NONE:
+		for i in n.from..<n.to:
+			if is_named(d, d.members[i], name, hash): return i
+		return NONE
+	read index = d.index[n.index..+slots(n)]
+	var at = hash % index.len
+	for _ in 0..<index.len:
+		let i = index[at]
+		if i == NONE: return NONE
+		if is_named(d, d.members[i], name, hash): return i
+		at = at + 1 if at + 1 < index.len else 0
+	return NONE
+
+fn free_slot(index: u32[], hash: u32) -> u32:           // where a member with this hash can go
+	needs index.len > 0
+	gives result < index.len
+	var at = hash % index.len
+	for _ in 0..<index.len:
+		if index[at] == NONE: break                     // at least half of them are free, so this comes soon
+		at = at + 1 if at + 1 < index.len else 0
+	return at
+
+fn enter(edit d: Doc, v: u32, member: u32):             // puts one of its members into the index of object v, if it has one
+	needs is_object(d, v)
+	needs member < d.members.len
+	gives is_object(d, v)
+	let n = d.nodes[v]
+	if n.index == NONE: return
+	let at = free_slot(d.index[n.index..+slots(n)], d.members[member].hash)
+	d.index[n.index + at] = member
+
+fn copy_members(edit d: Doc, from, count, room: u32) -> u32:    // gives the place of a copy, with room for so many
+	needs d.nodes.len > 0 and from <= d.members.len and count <= d.members.len - from and count <= room
+	gives result <= d.members.len and d.members.len - result == room
+	let to = d.members.len
+	var blank: Member
+	d.members.add_many(room, blank)
+	for i in 0..<count: d.members[to + i] = d.members[from + i]
+	return to
+
+fn move_members(edit d: Doc, v: u32, more: u32):        // gives object v a new place, with room for so many more members
+	needs is_object(d, v) and more <= 0x7fffffff
+	gives is_object(d, v) and d.nodes[v].end - d.nodes[v].to == more
+	let old = d.nodes[v]
+	let count = old.to - old.from
+	let room = count + more
+	let from = copy_members(edit d, old.from, count, room)
+	var index = NONE
+	if room > FEW:
+		index = d.index.len
+		d.index.add_many(2 * room, NONE)
+	d.nodes[v] = Node(kind: Kind.Object, from:, to: from + count, end: from + room, index:)
+	for i in from..<from + count:
+		keep is_object(d, v) and d.nodes[v].end - d.nodes[v].to == more
+		enter(edit d, v, i)
+
+fn add_member(edit d: Doc, v: u32, m: Member) -> u32:   // behind all others, and none may have its name. Gives its place
+	needs is_object(d, v) and m.value < d.nodes.len and m.from <= m.to and m.to <= d.text.len
+	gives is_object(d, v) and result < d.members.len
+	var n = d.nodes[v]
+	if n.to == n.end:
+		move_members(edit d, v, max(4, n.end - n.from))
+		n = d.nodes[v]
+	let at = n.to
+	d.members[at] = m
+	n.to += 1
+	d.nodes[v] = n
+	enter(edit d, v, at)
+	return at
+
+fn member_named(edit d: Doc, v: u32, name: u8[]) -> u32:        // its place in `members`. If there is none yet, it comes behind all others, with value 0 for now
+	needs is_object(d, v)
+	gives result < d.members.len
+	let hash = hash_of(name)
+	let old = find_member(d, v, name, hash)
+	if old != NONE: return old
+	let from = d.text.len
+	d.text.add_all(name)
+	return add_member(edit d, v, Member(from:, to: d.text.len, hash:, value: 0))
+
+fn remove_member(edit d: Doc, v: u32, member: u32):     // the others stay in their order
+	needs is_object(d, v)
+	var n = d.nodes[v]
+	var to = n.from
+	for i in n.from..<n.to:
+		if i == member: continue
+		d.members[to] = d.members[i]
+		to += 1
+	n.to = to
+	d.nodes[v] = n
+	if n.index == NONE: return
+	edit index = d.index[n.index..+slots(n)]
+	for edit x in index: x = NONE
+	for i in n.from..<to:
+		keep is_object(d, v)
+		enter(edit d, v, i)
+
+fn graft(edit d: Doc, new: Doc) -> u32:                 // makes all of another document a part of this one, and gives the number that its root has here
+	needs new.root < new.nodes.len
+	gives result < d.nodes.len
+	let nodes = d.nodes.len
+	let text = d.text.len
+	let items = d.items.len
+	let members = d.members.len
+	let index = d.index.len
+	d.nodes.add_many(new.nodes.len, Node(kind: Kind.Null, from: 0, to: 0, end: 0, index: NONE))     // first, because the others lead there
+	d.text.add_all(new.text)
+	for i in 0..<new.items.len:
+		keep d.items.len == items + i
+		d.items.add(nodes + new.items[i])
+	for i in 0..<new.members.len:
+		keep d.members.len == members + i
+		read m = new.members[i]
+		d.members.add(Member(from: text + m.from, to: text + m.to, hash: m.hash, value: nodes + m.value))
+	for i in 0..<new.index.len:
+		keep d.index.len == index + i
+		let x = new.index[i]
+		d.index.add(members + x if x != NONE else NONE)
+	for n, i in new.nodes:
+		let by = items if n.kind == Kind.Array else members if n.kind == Kind.Object else text
+		d.nodes[nodes + i] = Node(kind: n.kind, from: by + n.from, to: by + n.to, end: by + n.end, index: index + n.index if n.index != NONE else NONE)
+	return nodes + new.root

@@ -37,7 +37,9 @@ SKIP_DIRS = {".git", ".hg", "node_modules", "__pycache__", ".venv", "venv",
              # evidence under raw/ (copies of inputs, logs, review packets)
              # whose bytes and hashes are records; they are data, not live
              # documents, so their refs are not validated.
-             "raw"}
+             # 2026-12-29: so is target/, which Git ignores: build output,
+             # and what experiments on Laser K left there.
+             "raw", "target"}
 REQUIRED_FIELDS = ("Type", "Status", "Systems", "Author", "Date")
 GATED_STATUSES = {"accepted", "active"}
 OVERLAYS = ("current", "foundation")          # symlink overlays under llp/

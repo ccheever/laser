@@ -1,0 +1,48 @@
+use line
+// An owner allows one act, and may take that back at any time. An agent asks, as often as it likes. The service decides.
+record Ask: id: u32
+record Answer: id: u32, done: u32                       // how often the service has acted, when it said so
+sum May: No, Once
+record Service: may: May, allowed: u32, acts: u32
+record Agent: asked: u32, told: u32
+record Owner: gave: u32
+record All:
+	service: Service
+	agent: Agent
+	asks: Line[Ask]
+	answers: Line[Answer]
+fn serve(edit me: Service, edit asks: Receiver[Ask], edit answers: Sender[Answer]) -> bool:
+	needs me.acts <= me.allowed and (me.may == May.No or me.acts < me.allowed)
+	gives me.acts <= me.allowed and (me.may == May.No or me.acts < me.allowed)
+	gives me.acts >= old(me.acts) and me.allowed == old(me.allowed)
+	if not answers.room(): return false
+	let ask = asks.next() else: return false
+	if me.may == May.Once:
+		me.may = May.No
+		me.acts += 1
+	var a = Answer(id: ask.id, done: me.acts)
+	answers.send(edit a) else: return false
+	return true
+fn hears(edit me: Agent, edit answers: Receiver[Answer], edit asks: Sender[Ask]) -> bool:
+	let a = answers.next() else:
+		var x = Ask(id: me.asked)
+		asks.send(edit x) else: return false
+		me.asked +%= 1
+		return true
+	me.told = max(me.told, a.done)
+	return true
+fn step(edit v: All, which: u32) -> bool:
+	needs v.service.acts <= v.service.allowed and (v.service.may == May.No or v.service.acts < v.service.allowed)
+	gives v.service.acts <= v.service.allowed and (v.service.may == May.No or v.service.acts < v.service.allowed)
+	needs each a in v.answers.sender.sent: a.done <= v.service.acts
+	needs each a in v.answers.way: a.done <= v.service.acts
+	needs each a in v.answers.receiver.come: a.done <= v.service.acts
+	needs v.agent.told <= v.service.acts
+	gives v.agent.told <= v.service.acts
+	match which:
+		0: return serve(edit v.service, edit v.asks.receiver, edit v.answers.sender)
+		1: return hears(edit v.agent, edit v.answers.receiver, edit v.asks.sender)
+		2: return v.asks.leave()
+		3: return v.asks.arrive()
+		4: return v.answers.leave()
+		_: return v.answers.arrive()

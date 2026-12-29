@@ -1,0 +1,268 @@
+// A kernel for the Arm board that QEMU calls `virt`: it counts 20 interrupts of the timer, says how long each took, and switches the board off. LLP 0068.004.000.
+//     laser.py build kernel.lsrr --target arm64-bare -o kernel.elf
+//     qemu-system-aarch64 -M virt,gic-version=2 -cpu cortex-a57 -nographic -kernel kernel.elf
+
+// The serial port, a PL011. It has room for `room` bytes. Once full, it is so for `busy` looks, however many that are.
+raw record Serial: room, busy, wait: u32
+
+fn full(edit s: Serial) -> bool:
+	gives result == (s.room == 0)
+	gives s.wait < old(s.wait) or s.room > 0
+	if s.room == 0 and s.wait > 0:
+		s.wait -= 1
+		return true
+	if s.room == 0: s.room = 1
+	return false
+raw full arm64:
+	mov x9, #0x09000000
+	ldr w9, [x9, #0x18]             // the flags, and bit 5 says that it is full
+	ubfx w0, w9, #5, #1
+	ret
+
+fn put(edit s: Serial, c: u8):
+	needs s.room > 0
+	s.room -= 1
+	if s.room == 0: s.wait = s.busy
+raw put arm64:
+	mov x9, #0x09000000
+	str w1, [x9]
+	ret
+
+fn say(edit s: Serial, text: u8[]):
+	for c in text:
+		while full(edit s): pass
+		put(edit s, c)
+
+fn say_number(edit s: Serial, x: u64):
+	var digits: u8[20]
+	var n = x
+	var at: u32 = 20
+	while at > 0:
+		at -= 1
+		digits[at] = u8(48 + n % 10)
+		n = n / 10
+		if n == 0: break
+	say(edit s, digits[at..<20])
+
+// The timer of this core. It interrupts for as long as `now` is at or beyond `due`.
+raw record Timer: now, due, hertz: u64
+
+// @ref LLP 0068.022.004#device-checks — model inputs are no promise about the board's rate or time.
+fn hertz(edit t: Timer) -> u64:
+	gives t.hertz == old(t.hertz)
+	return t.hertz
+raw hertz arm64:
+	mrs x0, cntfrq_el0
+	ret
+fn now(edit t: Timer) -> u64:
+	gives t.now == old(t.now)
+	return t.now
+raw now arm64:
+	isb
+	mrs x0, cntpct_el0
+	ret
+fn set_due(edit t: Timer, at: u64):
+	gives t.due == at and t.now == old(t.now)
+	t.due = at
+raw set_due arm64:
+	msr cntp_cval_el0, x1
+	mov x9, #1
+	msr cntp_ctl_el0, x9
+	isb
+	ret
+
+// Who tells the core which interrupt it is, a GIC of version 2. What was taken has to be ended, with its own number, or nothing like it comes again.
+const TIMER: u32 = 30
+const NOBODY: u32 = 1023
+raw record Gate: waiting, taken: u32
+
+fn take(edit g: Gate) -> u32:
+	needs g.taken == NOBODY
+	gives result == old(g.waiting) and g.taken == (result if result < 1020 else NOBODY)
+	let id = g.waiting
+	g.waiting = NOBODY
+	if id < 1020: g.taken = id
+	return id
+raw take arm64:
+	mov x9, #0x08010000
+	ldr w0, [x9, #0xc]
+	ret
+fn end(edit g: Gate, id: u32):
+	needs id < 1020 and g.taken == id
+	gives g.taken == NOBODY
+	g.taken = NOBODY
+raw end arm64:
+	mov x9, #0x08010000
+	str w1, [x9, #0x10]
+	ret
+fn open(edit g: Gate):                              // for the timer alone
+	pass
+raw open arm64:
+	mov x9, #0x08000000
+	mov w10, #1
+	str w10, [x9]
+	mov w10, #0x40000000
+	str w10, [x9, #0x100]
+	mov x9, #0x08010000
+	mov w10, #0xff
+	str w10, [x9, #4]
+	mov w10, #1
+	str w10, [x9]
+	isb
+	ret
+
+// What the interrupt shares with the program.
+record Clock: ticks, due, step: u64
+
+// The next one is due one step after this one *was*, however late we are.
+fn again(edit t: Timer, due, step: u64) -> u64:
+	gives result == due +% step and t.due == result
+	set_due(edit t, due +% step)
+	return due +% step
+fn tick(edit g: Gate, edit t: Timer, shared c: Clock):
+	needs g.taken == NOBODY
+	gives g.taken == NOBODY                         // whatever was taken is ended
+	let id = g.take()
+	if id >= 1020: return
+	if id == TIMER:
+		c.due.store(again(edit t, c.due.load(), c.step.load()))
+		// Only this non-nesting handler writes ticks. No exclusive retry loop.
+		c.ticks.store(c.ticks.load() +% 1)
+	end(edit g, id)
+pub fn interrupted(shared c: Clock):
+	// @ref LLP 0068.022.003#revised-trial — the public pointer guard precedes these promises.
+	ships no check, no memory, only take, set_due, end
+	var g = Gate(waiting: NOBODY, taken: NOBODY)
+	var t = Timer(now: 0, due: 0, hertz: 1)
+	tick(edit g, edit t, shared c)
+
+fn irq(): pass
+raw irq arm64:
+	sub sp, sp, #192
+	stp x0, x1, [sp]
+	stp x2, x3, [sp, #16]
+	stp x4, x5, [sp, #32]
+	stp x6, x7, [sp, #48]
+	stp x8, x9, [sp, #64]
+	stp x10, x11, [sp, #80]
+	stp x12, x13, [sp, #96]
+	stp x14, x15, [sp, #112]
+	stp x16, x17, [sp, #128]
+	stp x18, x30, [sp, #144]
+	mrs x9, elr_el1
+	mrs x10, spsr_el1
+	stp x9, x10, [sp, #160]
+	mrs x0, tpidr_el1
+	bl interrupted
+	ldp x9, x10, [sp, #160]
+	msr elr_el1, x9
+	msr spsr_el1, x10
+	ldp x18, x30, [sp, #144]
+	ldp x16, x17, [sp, #128]
+	ldp x14, x15, [sp, #112]
+	ldp x12, x13, [sp, #96]
+	ldp x10, x11, [sp, #80]
+	ldp x8, x9, [sp, #64]
+	ldp x6, x7, [sp, #48]
+	ldp x4, x5, [sp, #32]
+	ldp x2, x3, [sp, #16]
+	ldp x0, x1, [sp]
+	add sp, sp, #192
+	eret
+fn unexpected(): pass
+raw unexpected arm64:
+	mrs x0, esr_el1
+	mrs x1, elr_el1
+	bl fault
+	b unexpected
+fn vectors(): pass
+raw vectors 2048 arm64:
+	.rept 5
+	b unexpected
+	.balign 128
+	.endr
+	b irq
+	.balign 128
+	.rept 9
+	b unexpected
+	.balign 128
+	.endr
+	b unexpected
+
+fn listen(shared c: Clock): pass
+raw listen arm64:
+	msr tpidr_el1, x0
+	adr x9, vectors
+	msr vbar_el1, x9
+	isb
+	msr daifclr, #2
+	ret
+// The interrupt still has the address in TPIDR_EL1. Keep its loan live until masked.
+fn silence(shared c: Clock): pass
+raw silence arm64:
+	msr daifset, #2
+	isb
+	ret
+fn sleep(): pass
+raw sleep arm64:
+	wfi
+	ret
+fn off(): pass
+raw off arm64:
+	msr daifset, #2
+	mov w0, #8
+	movk w0, #0x8400, lsl #16
+	hvc #0
+	b off
+
+fn serial() -> Serial: return Serial(room: 0, busy: 1000, wait: 1000)
+pub fn stopped(why: u8[]):
+	var s = serial()
+	say(edit s, why)
+	say(edit s, "\n")
+	off()
+pub fn fault(kind, at: u64):
+	var s = serial()
+	say(edit s, "fault ")
+	say_number(edit s, kind)
+	say(edit s, " at ")
+	say_number(edit s, at)
+	say(edit s, "\n")
+	off()
+
+const TICKS: u64 = 20
+fn count(shared c: Clock, edit s: Serial, edit t: Timer, begin: u64, per: u64):
+	needs per > 0
+	var last = begin
+	for i in 0..<TICKS:
+		while c.ticks.load() <= i: sleep()
+		let at = now(edit t)
+		say(edit s, "tick ")
+		say_number(edit s, i + 1)
+		say(edit s, " after ")
+		say_number(edit s, (at -% last) / per)
+		say(edit s, " us\n")
+		last = at
+	say(edit s, "all in ")
+	say_number(edit s, (last -% begin) / per)
+	say(edit s, " us\n")
+pub fn kernel():
+	var s = serial()
+	var t = Timer(now: 0, due: 0, hertz: 1000000)
+	var g = Gate(waiting: NOBODY, taken: NOBODY)
+	say(edit s, "hello from S\n")
+	let rate = hertz(edit t)
+	let begin = now(edit t)
+	var c = Clock(ticks: 0, due: begin +% rate / 100, step: rate / 100)
+	open(edit g)
+	set_due(edit t, begin +% rate / 100)
+	listen(shared c)
+	count(shared c, edit s, edit t, begin, max(rate / 1000000, 1))
+	silence(shared c)
+	off()
+fn start(): pass
+raw start arm64:
+	mov x9, #0x44000000
+	mov sp, x9
+	bl kernel
+	b off

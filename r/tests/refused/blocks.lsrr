@@ -1,0 +1,15 @@
+pub fn adds(edit to: u32[], a, b: u32[]):
+	assert to.len == a.len and a.len == b.len
+	for i in 0..<to.len: to[i] = a[i] + b[i]
+fast adds:
+	assert to.len == a.len and a.len == b.len
+	var over = false
+	var at: u32 = 0
+	while at < to.len:
+		let turns = 0 if over and a[at] == 0x12345678 else min(to.len - at, 16)
+		for turn in 0..<turns:
+			let sum = a[at] +% b[at]
+			over = over or sum < a[at]
+			to[at] = sum
+			at += 1
+	assert not over

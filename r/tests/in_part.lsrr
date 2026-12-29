@@ -1,0 +1,2 @@
+use in_other
+law never(x: u32): assert mixed(x) != 12345

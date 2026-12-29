@@ -1,0 +1,17 @@
+total of 1000 objects: ns for a call, and how much of the others that is
+  Laser                                     3481.3   1.000 [1.000, 1.000]
+  the second copy of Laser                  3505.6   1.009 [0.991, 1.075]
+  JavaScript                                1017.5   3.698 [3.532, 4.327]
+total of 10 objects: ns for a call, and how much of the others that is
+  Laser                                       59.3   1.000 [1.000, 1.000]
+  the second copy of Laser                    60.7   0.987 [0.979, 1.054]
+  JavaScript                                  11.7   5.262 [5.100, 5.373]
+1000 floats in the memory of the module: ns for a call, and how much of the others that is
+  Laser                                      603.8   1.000 [1.000, 1.000]
+  the second copy of Laser                   604.1   0.999 [0.995, 1.002]
+  Laser with an array from outside           738.8   0.816 [0.806, 0.824]
+  JavaScript                                 500.9   1.208 [1.191, 1.215]
+a call with two words: ns for a call, and how much of the others that is
+  Laser                                       18.6   1.000 [1.000, 1.000]
+  the second copy of Laser                    19.2   0.963 [0.935, 0.972]
+  JavaScript                                   3.3   5.701 [5.582, 6.090]

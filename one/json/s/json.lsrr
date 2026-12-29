@@ -1,0 +1,76 @@
+// A JSON reader for C. SPEC.md says what each function does.
+use text
+use doc
+use read
+use write
+
+record Out:
+	text: u8[+]
+
+pub fn json_parse(edit d: Doc, text: u8[]) -> u32:
+	d = Doc(root: 0)
+	match read_doc(text):
+		Failed(why): return u32(why)
+		Fine(new): d = take(edit new)
+	return 0
+
+pub fn json_root(d: Doc) -> u32:
+	return d.root if d.nodes.len > 0 else NONE
+
+pub fn json_kind(d: Doc, v: u32) -> u32:
+	return u32(d.nodes[v].kind) if v < d.nodes.len else NONE
+
+pub fn json_len(d: Doc, v: u32) -> u32:
+	if v >= d.nodes.len: return 0
+	read n = d.nodes[v]
+	match n.kind:
+		String, Array, Object: return n.to - n.from
+		_: return 0
+
+pub fn json_item(d: Doc, v: u32, i: u32) -> u32:
+	if v >= d.nodes.len: return NONE
+	read n = d.nodes[v]
+	if i >= n.to - n.from: return NONE
+	match n.kind:
+		Array: return d.items[n.from + i]
+		Object: return d.members[n.from + i].value
+		_: return NONE
+
+pub fn json_find(d: Doc, v: u32, name: u8[]) -> u32:
+	if not is_object(d, v): return NONE
+	let at = find_member(d, v, name, hash_of(name))
+	return d.members[at].value if at != NONE else NONE
+
+pub fn json_set(edit d: Doc, v: u32, name: u8[], text: u8[]) -> u32:
+	if not is_object(d, v): return u32(Fault.NotAnObject)
+	if not is_utf8(name): return u32(Fault.NotUtf8)
+	match read_doc(text):
+		Failed(why): return u32(why)
+		Fine(new):
+			let at = member_named(edit d, v, name)
+			let value = graft(edit d, new)
+			d.members[at].value = value
+	return 0
+
+pub fn json_remove(edit d: Doc, v: u32, name: u8[]) -> u32:
+	if not is_object(d, v): return u32(Fault.NotAnObject)
+	let at = find_member(d, v, name, hash_of(name))
+	if at == NONE: return u32(Fault.NotThere)
+	remove_member(edit d, v, at)
+	return 0
+
+pub fn json_write(d: Doc, v: u32, edit out: Out) -> u32:
+	out.text.cut(0)
+	if v < d.nodes.len: write_value(edit out.text, d, v)
+	return out.text.len
+
+pub fn json_copy(out: Out, edit to: u8[]) -> u32:
+	let n = min(out.text.len, to.len)
+	for i in 0..<n: to[i] = out.text[i]
+	return n
+
+pub fn json_end(edit d: Doc):
+	d = Doc(root: 0)
+
+pub fn json_end_out(edit out: Out):
+	out = Out()

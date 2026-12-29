@@ -1,0 +1,153 @@
+// Laws for all lengths, and what is true of them: see proofs.py. First, what a law can say of functions that it only knows by what they give.
+fn fill(edit xs: u32[], v: u32):
+	gives each x in xs: x == v
+	for i in 0..<xs.len: xs[i] = v
+fn bump(edit xs: u32[]):
+	for i in 0..<xs.len: xs[i] +%= 1
+fn risky(xs: u32[], i: u32) -> u32: return xs[i]
+law filled(edit xs: u32[], v: u32):                                     //! proved
+	fill(edit xs, v)
+	assert each x in xs: x == v
+law bumped(edit xs: u32[], i: u32):                                     //! open
+	if i >= xs.len: return
+	let was = xs[i]
+	bump(edit xs)
+	assert xs[i] == was +% 1
+law never(xs: u32[]):                                                   //! nothing
+	if xs.len > 3: return
+	if xs.len < 4: return
+	assert xs.len == 17
+law never2(xs: u32[]):                                                  //! nothing
+	if xs.len > 0: return
+	assert each x in xs: x == 17
+law not_seven(xs: u32[]):                                               //! wrong
+	assert xs.len != 7
+law uses(xs: u32[]):                                                    //! open
+	if xs.len > 2: assert risky(xs, 1) == xs[1]
+law small(a, b: u8): assert u32(a) * b < 0xff00                         //! proved
+
+// A function that changes nothing gives equal answers for equal arguments.
+record P:
+	id, n: u32
+	name: u8[+]
+sum F: Bad
+fn mixed(name: u8[], seed: u32) -> u32:
+	var h = seed
+	for c in name: h = h *% 31 +% c
+	return h
+fn sizes(p: P[]) -> u64:
+	var s: u64 = 0
+	for x in p: s +%= x.n
+	return s
+fn half(x: f64) -> f64:
+	var y = x
+	for _ in 0..<3: y = y / 2.0
+	return y
+fn made(n: u32) -> P:
+	var p = P()
+	for i in 0..<n % 4: p.name.add(u8(i))
+	return p
+fn maybe(n: u32) -> u32 or F:
+	for i in 0..<n % 9:
+		if i * i == n: return i
+	return F.Bad
+fn guessed(edit luck: Luck, n: u32) -> u32:
+	for _ in 0..<2: pass
+	return any(edit luck, n)
+fn seeded(n: u32) -> u64:
+	for _ in 0..<2: pass
+	return secret() ^ n
+fn less(n: u32) -> u32:
+	var xs: u32[+]
+	for _ in 0..<2: pass
+	let _ = xs.add(n) else: return 0
+	return 1
+fn numbered(n: u64) -> u64:
+	for _ in 0..<2: pass
+	return unique() ^ n
+law l1(name: u8[], s: u32): assert mixed(name, s) == mixed(name, s)       //! proved
+law l2(name: u8[], s, t: u32): assert mixed(name, s) == mixed(name, t) or s != t  //! proved
+law l3(name: u8[], s, t: u32): assert mixed(name, s) == mixed(name, t)    //! wrong
+law l4(p: P[]): assert sizes(p) == sizes(p)                             //! proved
+law l5(x: f64): assert half(x) == half(x)                               //! wrong
+law l6(x: f64): assert half(x) == half(x) or x != x or half(x) != half(x)  //! proved
+law l7(x, y: f64): assert not (x == y) or half(x) == half(y)            //! proved
+law l8(n: u32): assert made(n) == made(n)                               //! proved
+law l9(n: u32): assert made(n).name.len == made(n).name.len             //! proved
+law l10(n: u32): assert maybe(n) == maybe(n)                            //! proved
+law l11(edit luck: Luck, n: u32): assert guessed(edit luck, n + 1) == guessed(edit luck, n + 1)  //! wrong
+law l12(n: u32): assert seeded(n) == seeded(n)                          //! wrong
+law l13(n: u32): assert less(n) == less(n)                              //! wrong
+law l13b(n: u64): assert numbered(n) == numbered(n)                     //! wrong
+law l14(edit xs: u8[], s: u32):                                         //! wrong
+	let a = mixed(xs, s)
+	if xs.len > 0: xs[0] = 1
+	assert mixed(xs, s) == a
+law l15(edit xs: u8[+], s: u32):                                        //! proved
+	let a = mixed(xs, s)
+	xs.add(1)
+	xs.cut(xs.len - 1)
+	assert mixed(xs, s) == a
+law l16(xs: u8[], s: u32):                                              //! wrong
+	if xs.len > 2: assert mixed(xs[0..<1], s) == mixed(xs[1..<2], s)
+law l17(xs: u8[]): assert mixed(xs, 1) == mixed(copy(xs), 1)              //! proved
+
+// A record that is not whole for a while.
+record Node:
+	next: u32
+	size: u32
+
+record List:
+	nodes: Node[+]
+	names: u32[+]
+	each n in nodes: n.next < names.len
+	each x in names: x < nodes.len
+
+fn grow(edit d: List):
+	needs d.nodes.len < 1000 and d.names.len < 1000
+	gives d.nodes.len == old(d.nodes.len) + 1
+	change d:
+		d.nodes.add(Node(next: d.names.len, size: 0))
+		d.names.add(d.nodes.len - 1)
+
+fn grow_wrong(edit d: List):
+	needs d.nodes.len < 1000 and d.names.len < 1000
+	change d:
+		d.nodes.add(Node(next: d.names.len, size: 0))
+		d.names.add(d.nodes.len)
+
+fn leaves_early(edit d: List, x: u32):
+	needs d.nodes.len < 1000 and d.names.len < 1000
+	change d:
+		d.nodes.add(Node(next: d.names.len, size: 0))
+		if x == 3: return
+		d.names.add(d.nodes.len - 1)
+
+fn counts_on_it(edit d: List, i: u32) -> u32:
+	needs d.nodes.len < 1000 and d.names.len < 1000 and i < d.nodes.len
+	change d:
+		d.nodes[i].next = d.names.len + 5
+		let at = d.names[d.nodes[i].next]
+		d.nodes[i].next = 0
+		return at
+
+law grows(d: List):                                                     //! proved
+	if d.nodes.len >= 1000 or d.names.len >= 1000: return
+	var e = copy(d)
+	grow(edit e)
+	assert e.nodes.len == d.nodes.len + 1
+
+law grows_wrong(d: List):                                               //! wrong
+	if d.nodes.len >= 1000 or d.names.len >= 1000: return
+	var e = copy(d)
+	grow_wrong(edit e)
+
+law early(d: List, x: u32):                                             //! wrong
+	if d.nodes.len >= 1000 or d.names.len >= 1000: return
+	var e = copy(d)
+	leaves_early(edit e, x % 4)
+
+law counts(d: List, i: u32):                                            //! wrong
+	if d.nodes.len >= 1000 or d.names.len >= 1000 or i >= d.nodes.len: return
+	var e = copy(d)
+	let _ = counts_on_it(edit e, i)

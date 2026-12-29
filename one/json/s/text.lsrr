@@ -1,0 +1,81 @@
+// What the bytes of a text are: characters in UTF-8, spaces, digits, and names in a table.
+
+fn peek(text: u8[], at: u32) -> u8:                     // 0 behind the end, and no JSON has a 0 outside of a string
+	return text[at] if at < text.len else 0
+
+fn is_digit(c: u8) -> bool:
+	return c >= '0' and c <= '9'
+
+fn is_space(c: u8) -> bool:
+	return c == ' ' or c == '\n' or c == '\r' or c == '\t'
+
+fn skip_space(text: u8[], from: u32) -> u32:            // the first place from there on that is no space, or the end
+	needs from <= text.len
+	gives result >= from and result <= text.len
+	var at = from
+	while at < text.len and is_space(text[at]): at += 1
+	return at
+
+fn plain_end(text: u8[], from: u32) -> u32:             // the first quote, backslash or control character, or the end
+	needs from <= text.len
+	gives result >= from and result <= text.len
+	var at = from
+	while text.len - at >= 16:
+		let v = u8x16(text[at..+16])
+		let hit = v.eq(u8x16('"')) | v.eq(u8x16('\\')) | v.lt(u8x16(32))
+		if hit.any(): return at + hit.first()
+		at += 16
+	while at < text.len and text[at] != '"' and text[at] != '\\' and text[at] >= 32: at += 1
+	return at
+
+fn char_size(text: u8[]) -> u32:                        // how many bytes the first character has, or 0 if it is none
+	needs text.len > 0
+	gives result <= text.len
+	let a = text[0]
+	if a < 0x80: return 1
+	if a < 0xc2 or a > 0xf4: return 0
+	let size: u32 = 2 if a < 0xe0 else 3 if a < 0xf0 else 4
+	if text.len < size: return 0
+	read rest = text[1..<size]
+	for c in rest:
+		if c & 0xc0 != 0x80: return 0
+	let b = text[1]
+	if a == 0xe0 and b < 0xa0: return 0                 // longer than it has to be
+	if a == 0xed and b >= 0xa0: return 0                // half of a surrogate pair
+	if a == 0xf0 and b < 0x90: return 0                 // longer than it has to be
+	if a == 0xf4 and b >= 0x90: return 0                // beyond the last character
+	return size
+
+fn is_utf8(text: u8[]) -> bool:
+	var at: u32 = 0
+	while at < text.len:
+		if text.len - at >= 16 and not u8x16(text[at..+16]).ge(u8x16(0x80)).any():
+			at += 16
+			continue
+		let size = char_size(text[at..<text.len])
+		if size == 0: return false
+		at += size
+	return true
+
+fn add_char(edit to: u8[+], c: u32):                    // character number c in UTF-8
+	needs c < 0x110000
+	if c < 0x80:
+		to.add(u8(c))
+	else if c < 0x800:
+		to.add(u8(0xc0 | c >> 6))
+		to.add(u8(0x80 | c & 63))
+	else if c < 0x10000:
+		to.add(u8(0xe0 | c >> 12))
+		to.add(u8(0x80 | c >> 6 & 63))
+		to.add(u8(0x80 | c & 63))
+	else:
+		to.add(u8(0xf0 | c >> 18))
+		to.add(u8(0x80 | c >> 12 & 63))
+		to.add(u8(0x80 | c >> 6 & 63))
+		to.add(u8(0x80 | c & 63))
+
+// FNV-1a. It has no secret in it, so somebody who wants to can choose names that all collide, and then reading takes time with the square of their number.
+fn hash_of(name: u8[]) -> u32:
+	var h: u32 = 0x811c9dc5
+	for c in name: h = (h ^ c) *% 0x01000193
+	return h

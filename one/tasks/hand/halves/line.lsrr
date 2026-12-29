@@ -1,0 +1,34 @@
+// A line of messages between two tasks. Each has a half of its own, and what was sent goes across between two turns, all at once and without a copy.
+sum Line_: Full, Empty
+record To[T]:
+	sent: T[+]
+	most: u32                                           // so many may wait here
+record From[T]:
+	come: T[+]
+	at: u32                                             // the next one that nobody has taken
+record Line[T]:
+	to: To[T]
+	from: From[T]
+	way: T[+]                                           // on its way: this belongs to neither
+fn room(to: To[T]) -> bool: return to.sent.len < to.most
+fn send(edit to: To[T], edit x: T) or Line_:            // takes x, or leaves it where it is
+	if to.sent.len >= to.most: return Line_.Full
+	to.sent.add(take(edit x))
+fn next(edit from: From[T]) -> T or Line_:
+	if from.at >= from.come.len: return Line_.Empty
+	from.at += 1
+	return take(edit from.come[from.at - 1])
+fn leave(edit l: Line[T]) -> bool:
+	if l.way.len > 0 or l.to.sent.len == 0: return false
+	var was = take(edit l.way)
+	l.way = take(edit l.to.sent)
+	l.to.sent = take(edit was)
+	return true
+fn arrive(edit l: Line[T]) -> bool:
+	if l.way.len == 0 or l.from.at < l.from.come.len: return false
+	var was = take(edit l.from.come)
+	l.from.come = take(edit l.way)
+	l.way = take(edit was)
+	l.way.cut(0)
+	l.from.at = 0
+	return true

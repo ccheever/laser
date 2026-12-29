@@ -1,0 +1,181 @@
+// What `stops` once left out, or could not read at all. `//!` stands where a check may fail.
+
+// CBMC works out a wrong quotient of a number that is smaller than 0x1p-126. For 1e-45 this one is 4.67e-16.
+fn tiny_over(x: f32) -> f32:
+	needs x > 0
+	let q = x / 3e-30
+	assert q > 5e-16 //! the assert is false
+	return q
+fn usual_over(x: f32) -> f32:
+	needs x > 1
+	let q = x / 4
+	assert q >= 0.25
+	return q
+
+// Eight bytes from the second one on don't begin where a word can be changed in one step.
+fn bump(shared x: u64):
+	let _ = x.add(1)
+fn odd_begin(edit bytes: u8[]):
+	if bytes.len < 16: return
+	edit w = bytes[1..+8] as u64
+	bump(shared w) //! there is no such element
+fn own_word() -> u64:
+	var x: u64 = 0
+	bump(shared x)
+	return x
+fn own_list(edit xs: u64[+]):
+	if xs.len > 0: bump(shared xs[0])
+fn bump_first(shared xs: u64[]):
+	if xs.len > 0: let _ = xs[0].add(1)
+fn lent_on(edit xs: u64[]):
+	bump_first(shared xs) //! there is no such element
+
+// Lanes of one type beside a count of another, and two folds that take different things.
+fn lanes_and_count(xs: u32[], edit zs: u8[]):
+	if xs.len < 4 or zs.len < 2: return
+	let four = u32x4(xs[0..<4])
+	let was = count(zs, 7)
+	let a = zs[0]
+	zs[0] = zs[zs.len - 1]
+	zs[zs.len - 1] = a
+	assert count(zs, 7) == was
+	assert four[0] == xs[0]
+fn total(xs: u32[]) -> u32:
+	var n: u32 = 0
+	for x in xs: n +%= x
+	return n
+fn above(xs: u32[], than: u32) -> u32:
+	var n: u32 = 0
+	for x in xs:
+		if x > than: n +%= 1
+	return n
+fn both(edit xs: u32[]):
+	if xs.len == 0: return
+	let sum = total(xs)
+	let many = above(xs, 5)
+	xs[0] = 6
+	xs[0] = 7
+	assert above(xs, 5) == many or above(xs, 5) == many +% 1
+
+// One word, seen as a list of one. What is written there isn't known of the word itself.
+fn one_slice(x: u32) -> u32:
+	read xs = x as u32[]
+	return xs[0]
+fn changed(edit x: u32) -> u32:
+	edit xs = x as u32[]
+	xs[0] = 5
+	assert x == 5 //! the assert is false
+	return x
+fn too_far(x: u32) -> u32:
+	read xs = x as u32[]
+	return xs[1] //! there is no such element
+
+// A function that is given as `f`, and a field that is called `f` too.
+record Seen:
+	f: u32
+	g: u32
+fn seen_by(x: u32, f: fn(u32) -> u32) -> Seen: return Seen(f: f(x), g: x)
+fn one_more(x: u32) -> u32: return x +% 1
+fn sees(x: u32):
+	let s = seen_by(x, one_more)
+	assert s.f == x +% 1 and s.g == x
+
+// Of two numbers that it knows, CBMC cuts the quotient off before it rounds: 1 / 1.9999999 is a little more than the middle between 0.5 and the next float.
+fn known_over() -> f32:
+	let q = f32(1) / 1.9999999
+	assert q <= 0.5 //! the assert is false
+	return q
+fn known_over_64() -> f64:
+	let q = f64(1) / 1.9999999999999998
+	assert q <= 0.5 //! the assert is false
+	return q
+fn known_halves():
+	let q = f32(1) / 2
+	assert q == 0.5 and f64(7) / 4 == 1.75
+
+// The same small numbers in constants, in lanes and as an f64. The true quotients are 4.67e-16 and 1.65e-16.
+const TINY_OVER: f32 = 1e-45 / 3e-30
+const TINY: f64 = 5e-324
+const THIRD: f32 = 1 / 3
+fn from_a_constant(): assert TINY_OVER > 5e-16 //! the assert is false
+fn a_third(): assert THIRD > 0.33 and THIRD < 0.34 and TINY_OVER > 4e-16
+fn constant_64(): assert TINY / 3e-308 > 1.7e-16 //! the assert is false
+fn in_lanes(x: f32):
+	needs x > 0
+	let v = f32x4(x) / f32x4(3e-30)
+	assert v[1] > 5e-16 //! the assert is false
+fn wide_one(x: f64):
+	needs x > 0
+	assert x / 3e-308 > 1.7e-16 //! the assert is false
+
+// A function that is filled in keeps its meaning where something else has its name, and the letter of a type is also the name of a field.
+fn plus_one(x: u32) -> u32: return x +% 1
+fn inner_of(x: u32, g: fn(u32) -> u32) -> u32: return g(x)
+fn outer_of(x: u32, f: fn(u32) -> u32) -> u32:
+	let plus_one = 99
+	return inner_of(x, f) +% plus_one
+record Boxed[T]:
+	T: T
+	n: u32
+fn boxed(x: T) -> Boxed[T]: return Boxed(T: x, n: 1)
+fn same_names():
+	assert outer_of(5, plus_one) == 105 and boxed(u8(3)).T == 3
+// A fact about each element that asks a function with `needs` of its own. For a place where those don't hold the fact says nothing, and the question to the prover once was no C.
+fn fits_at(p: u32[], n, j: u32) -> bool:
+	needs n < p.len
+	return j == p[n]
+fn all_fit(p, q: u32[]) -> bool:
+	needs p.len == q.len
+	gives each j, n in q: not result or fits_at(p, n, j)
+	for j, n in q:
+		keep each x, m in q[0..<n]: fits_at(p, m, x)
+		if not fits_at(p, n, j): return false
+	return true
+fn of_a_fit(p, q: u32[], n: u32) -> u32:
+	needs n < q.len
+	needs each j, m in q: m >= p.len or fits_at(p, m, j)
+	gives n >= p.len or result == p[n]
+	gives result == 0 //! this is not what it gives
+	return q[n]
+fn seven_at_five(p: u32[], n, j: u32) -> bool:
+	needs n < p.len and p[n] == 5
+	return j == 7
+fn of_a_five(p, q: u32[], n: u32) -> u32:
+	needs n < q.len and q.len == p.len
+	needs each j, m in q: p[m] != 5 or seven_at_five(p, m, j)
+	gives p[n] != 5 or result == 7
+	gives result == 7 //! this is not what it gives
+	return q[n]
+// A fact about each element that goes through a function which looks at a list itself. It once used up what the prover knows of that function's places, so the same call in the body was not the same.
+record Step:
+	a: u32
+	k: u32
+fn step_of(i: Step, v: u32[]) -> u32:
+	needs i.a < v.len
+	return v[i.a] +% i.k
+fn is_its_step(p: Step[], v: u32[], at: u32) -> bool:
+	needs p.len == v.len and at < p.len
+	needs each i, n in p: i.a < p.len
+	needs each x, n in v: x == step_of(p[n], v)
+	gives result
+	return v[at] == step_of(p[at], v)
+fn is_the_next_step(p: Step[], v: u32[], at: u32) -> bool:
+	needs p.len == v.len and at < p.len
+	needs each i, n in p: i.a < p.len
+	needs each x, n in v: x == step_of(p[n], v)
+	gives result //! this is not what it gives
+	return v[at] == step_of(p[p.len - 1 - at], v)
+fn step_of_another(p: Step[], v, w: u32[], at: u32) -> bool:
+	needs p.len == v.len and w.len == v.len and at < p.len
+	needs each i, n in p: i.a < p.len
+	needs each x, n in w: x == step_of(p[n], v)
+	gives result //! this is not what it gives
+	return w[at] == step_of(p[at], w)
+fn a_step_can_go_round(p: Step[], v: u32[], at: u32) -> bool:
+	needs p.len == v.len and at < p.len
+	needs each i, n in p: i.a < p.len
+	needs each x, n in v: x == step_of(p[n], v)
+	gives result or p[at].k != 0 or p[at].a != at
+	gives p[at].k == 0 or p[at].a != at
+	gives p[at].a < at //! this is not what it gives
+	return v[at] == v[p[at].a]

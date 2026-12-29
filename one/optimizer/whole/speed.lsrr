@@ -1,0 +1,9 @@
+use small
+use checked
+use pass
+pub fn make(edit p: Ins[], seed: u64):
+	var d = Dice(x: seed)
+	any_program(edit d, edit p, 1000)
+pub fn improve(p: Ins[], edit q: Ins[], edit how: u8[], edit know: Known[], edit flag, edit wanted: bool[], edit todo: u32[]):
+	optimize(p, edit q, edit how, edit know, edit flag, edit wanted, edit todo)
+pub fn accept(p, q: Ins[], how: u8[], know: Known[]) -> bool: return all_fit(p, q, how, know)

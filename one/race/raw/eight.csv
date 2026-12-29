@@ -1,0 +1,1561 @@
+process,case,round,version,layout,ns
+1,find long,0,rust-best+nojt,3,1514.9
+1,find long,0,o-fin,0,1512.3
+1,find long,0,rust-best,2,1521.3
+1,find long,0,again,1,1511.7
+1,find long,1,rust-best,3,1511.7
+1,find long,1,again,2,1532.7
+1,find long,1,rust-best+nojt,0,1520.3
+1,find long,1,o-fin,0,1526.1
+1,find long,2,again,1,1511.9
+1,find long,2,rust-best,1,1511.3
+1,find long,2,o-fin,0,1511.5
+1,find long,2,rust-best+nojt,0,1511.6
+1,find long,3,rust-best,2,1511.8
+1,find long,3,rust-best+nojt,1,1512.1
+1,find long,3,again,1,1511.3
+1,find long,3,o-fin,0,1516.6
+1,find long,4,o-fin,1,1515.8
+1,find long,4,rust-best,0,1517.2
+1,find long,4,rust-best+nojt,2,1522.3
+1,find long,4,again,2,1512.6
+1,find long,5,rust-best+nojt,2,1529.3
+1,find long,5,rust-best,0,1512.4
+1,find long,5,again,1,1512.4
+1,find long,5,o-fin,3,1511.6
+1,find long,6,rust-best+nojt,3,1513.1
+1,find long,6,again,0,1513.5
+1,find long,6,rust-best,1,1512.5
+1,find long,6,o-fin,3,1512.4
+1,find long,7,rust-best+nojt,1,1517.0
+1,find long,7,o-fin,3,1511.8
+1,find long,7,again,3,1511.8
+1,find long,7,rust-best,3,1511.5
+1,find long,8,rust-best,1,1511.6
+1,find long,8,again,0,1512.7
+1,find long,8,rust-best+nojt,1,1513.6
+1,find long,8,o-fin,0,1511.4
+1,find long,9,o-fin,0,1513.6
+1,find long,9,rust-best+nojt,2,1513.1
+1,find long,9,again,0,1516.7
+1,find long,9,rust-best,2,1511.9
+1,find long,10,o-fin,2,1512.7
+1,find long,10,rust-best,3,1511.6
+1,find long,10,rust-best+nojt,2,1512.6
+1,find long,10,again,0,1512.4
+1,find long,11,rust-best,0,1512.5
+1,find long,11,rust-best+nojt,0,1512.6
+1,find long,11,again,0,1513.0
+1,find long,11,o-fin,1,1511.8
+1,find long,12,again,2,1512.4
+1,find long,12,o-fin,3,1532.5
+1,find long,12,rust-best,2,1536.1
+1,find long,12,rust-best+nojt,0,1511.8
+1,find short,0,rust-best,3,216489.5
+1,find short,0,o-fin,3,318666.5
+1,find short,0,again,3,234635.5
+1,find short,0,rust-best+nojt,0,293812.5
+1,find short,1,rust-best,3,234479.0
+1,find short,1,again,0,284000.0
+1,find short,1,o-fin,2,289604.2
+1,find short,1,rust-best+nojt,0,239687.5
+1,find short,2,rust-best,3,277531.2
+1,find short,2,o-fin,1,282854.2
+1,find short,2,rust-best+nojt,3,304291.5
+1,find short,2,again,1,297041.5
+1,find short,3,o-fin,1,233156.2
+1,find short,3,rust-best+nojt,2,286229.0
+1,find short,3,rust-best,0,244968.8
+1,find short,3,again,1,275468.8
+1,find short,4,again,0,302666.8
+1,find short,4,rust-best+nojt,2,233041.5
+1,find short,4,o-fin,3,261968.8
+1,find short,4,rust-best,3,236677.2
+1,find short,5,rust-best,3,291031.2
+1,find short,5,again,3,162479.2
+1,find short,5,o-fin,3,324406.2
+1,find short,5,rust-best+nojt,0,260364.5
+1,find short,6,o-fin,3,254312.5
+1,find short,6,again,3,295729.2
+1,find short,6,rust-best+nojt,3,251312.5
+1,find short,6,rust-best,1,322250.0
+1,find short,7,o-fin,2,229104.2
+1,find short,7,again,3,273656.2
+1,find short,7,rust-best+nojt,2,241708.2
+1,find short,7,rust-best,1,286323.0
+1,find short,8,again,3,312739.5
+1,find short,8,o-fin,2,246083.2
+1,find short,8,rust-best+nojt,3,298687.5
+1,find short,8,rust-best,0,253479.2
+1,find short,9,again,0,286625.0
+1,find short,9,rust-best+nojt,0,303698.0
+1,find short,9,o-fin,1,222625.0
+1,find short,9,rust-best,2,273156.2
+1,find short,10,rust-best+nojt,2,294937.5
+1,find short,10,o-fin,0,324614.5
+1,find short,10,rust-best,2,271156.2
+1,find short,10,again,2,169989.5
+1,find short,11,o-fin,1,221854.0
+1,find short,11,again,3,277875.0
+1,find short,11,rust-best+nojt,0,307687.5
+1,find short,11,rust-best,0,249041.8
+1,find short,12,rust-best,3,340177.2
+1,find short,12,again,3,213802.0
+1,find short,12,rust-best+nojt,0,305500.0
+1,find short,12,o-fin,3,276552.0
+1,count long,0,again,1,488.1
+1,count long,0,rust-best+nojt,2,489.5
+1,count long,0,o-fin,2,531.3
+1,count long,0,rust-best,1,488.3
+1,count long,1,o-fin,0,540.8
+1,count long,1,rust-best+nojt,2,489.8
+1,count long,1,again,2,500.1
+1,count long,1,rust-best,1,498.1
+1,count long,2,rust-best,3,492.1
+1,count long,2,again,1,496.8
+1,count long,2,rust-best+nojt,0,488.2
+1,count long,2,o-fin,1,533.3
+1,count long,3,rust-best+nojt,3,488.4
+1,count long,3,again,2,487.8
+1,count long,3,o-fin,2,532.0
+1,count long,3,rust-best,2,489.4
+1,count long,4,again,3,488.5
+1,count long,4,rust-best+nojt,3,488.8
+1,count long,4,o-fin,3,530.7
+1,count long,4,rust-best,2,488.8
+1,count long,5,again,1,487.5
+1,count long,5,rust-best+nojt,3,487.8
+1,count long,5,rust-best,1,498.7
+1,count long,5,o-fin,3,534.1
+1,count long,6,rust-best,0,502.6
+1,count long,6,again,0,491.5
+1,count long,6,rust-best+nojt,3,488.2
+1,count long,6,o-fin,1,531.3
+1,count long,7,rust-best,2,487.9
+1,count long,7,again,3,488.4
+1,count long,7,rust-best+nojt,3,487.8
+1,count long,7,o-fin,3,531.5
+1,count long,8,again,2,488.3
+1,count long,8,o-fin,1,530.9
+1,count long,8,rust-best+nojt,0,488.8
+1,count long,8,rust-best,0,489.1
+1,count long,9,rust-best,1,488.2
+1,count long,9,again,1,490.1
+1,count long,9,rust-best+nojt,1,488.0
+1,count long,9,o-fin,3,530.2
+1,count long,10,again,3,488.2
+1,count long,10,rust-best+nojt,2,488.0
+1,count long,10,o-fin,3,531.1
+1,count long,10,rust-best,2,488.0
+1,count long,11,rust-best+nojt,1,487.8
+1,count long,11,again,1,494.6
+1,count long,11,rust-best,3,490.6
+1,count long,11,o-fin,0,531.6
+1,count long,12,again,1,487.7
+1,count long,12,o-fin,1,530.9
+1,count long,12,rust-best+nojt,2,487.5
+1,count long,12,rust-best,3,488.6
+1,count short,0,o-fin,2,438430.3
+1,count short,0,rust-best+nojt,2,458472.3
+1,count short,0,rust-best,2,480555.7
+1,count short,0,again,3,484722.3
+1,count short,1,again,0,462069.7
+1,count short,1,o-fin,2,458194.3
+1,count short,1,rust-best,0,409277.7
+1,count short,1,rust-best+nojt,3,479694.7
+1,count short,2,again,2,485930.3
+1,count short,2,rust-best+nojt,3,482430.7
+1,count short,2,rust-best,3,463764.0
+1,count short,2,o-fin,1,479208.3
+1,count short,3,o-fin,3,453458.3
+1,count short,3,rust-best+nojt,2,456638.7
+1,count short,3,rust-best,3,502041.7
+1,count short,3,again,0,435666.7
+1,count short,4,o-fin,2,467250.0
+1,count short,4,rust-best+nojt,3,492013.7
+1,count short,4,rust-best,2,454986.0
+1,count short,4,again,3,482527.7
+1,count short,5,rust-best+nojt,2,472041.7
+1,count short,5,again,0,479625.0
+1,count short,5,rust-best,1,445819.3
+1,count short,5,o-fin,3,483916.7
+1,count short,6,o-fin,3,461291.7
+1,count short,6,rust-best,1,446583.3
+1,count short,6,rust-best+nojt,1,487791.7
+1,count short,6,again,1,415403.0
+1,count short,7,rust-best,3,466583.3
+1,count short,7,again,0,474402.7
+1,count short,7,o-fin,2,496361.3
+1,count short,7,rust-best+nojt,3,463125.0
+1,count short,8,o-fin,1,486319.7
+1,count short,8,rust-best+nojt,0,466847.0
+1,count short,8,rust-best,2,486902.7
+1,count short,8,again,2,486139.0
+1,count short,9,rust-best+nojt,0,436833.3
+1,count short,9,o-fin,3,491944.3
+1,count short,9,rust-best,1,414222.0
+1,count short,9,again,2,481014.0
+1,count short,10,rust-best,1,471472.0
+1,count short,10,rust-best+nojt,3,440833.3
+1,count short,10,o-fin,1,493930.7
+1,count short,10,again,2,424291.7
+1,count short,11,rust-best,2,468833.3
+1,count short,11,rust-best+nojt,3,481694.3
+1,count short,11,again,1,471000.0
+1,count short,11,o-fin,2,462458.3
+1,count short,12,rust-best+nojt,3,473805.7
+1,count short,12,again,1,478166.7
+1,count short,12,rust-best,1,477680.7
+1,count short,12,o-fin,2,440083.3
+1,blend long,0,rust-best,2,890.1
+1,blend long,0,rust-best+nojt,0,893.8
+1,blend long,0,o-fin,0,1072.0
+1,blend long,0,again,3,889.9
+1,blend long,1,o-fin,3,974.0
+1,blend long,1,rust-best+nojt,0,894.4
+1,blend long,1,rust-best,1,897.3
+1,blend long,1,again,1,901.5
+1,blend long,2,again,0,890.0
+1,blend long,2,o-fin,2,971.1
+1,blend long,2,rust-best+nojt,0,889.9
+1,blend long,2,rust-best,3,889.7
+1,blend long,3,again,1,889.9
+1,blend long,3,o-fin,1,990.4
+1,blend long,3,rust-best,1,889.8
+1,blend long,3,rust-best+nojt,3,889.7
+1,blend long,4,o-fin,3,971.0
+1,blend long,4,rust-best+nojt,3,889.8
+1,blend long,4,again,3,890.0
+1,blend long,4,rust-best,3,889.9
+1,blend long,5,rust-best,3,889.7
+1,blend long,5,rust-best+nojt,3,889.9
+1,blend long,5,again,1,889.7
+1,blend long,5,o-fin,2,977.7
+1,blend long,6,again,1,893.4
+1,blend long,6,o-fin,0,970.5
+1,blend long,6,rust-best+nojt,2,889.7
+1,blend long,6,rust-best,3,889.7
+1,blend long,7,rust-best+nojt,2,889.8
+1,blend long,7,o-fin,2,971.0
+1,blend long,7,again,2,889.9
+1,blend long,7,rust-best,0,890.9
+1,blend long,8,o-fin,2,970.9
+1,blend long,8,again,1,889.8
+1,blend long,8,rust-best+nojt,2,889.6
+1,blend long,8,rust-best,3,893.1
+1,blend long,9,again,1,889.7
+1,blend long,9,rust-best+nojt,0,889.9
+1,blend long,9,rust-best,0,890.9
+1,blend long,9,o-fin,0,970.7
+1,blend long,10,o-fin,1,971.0
+1,blend long,10,rust-best,1,890.5
+1,blend long,10,again,0,892.2
+1,blend long,10,rust-best+nojt,0,892.1
+1,blend long,11,rust-best,2,890.9
+1,blend long,11,again,3,889.9
+1,blend long,11,o-fin,1,972.5
+1,blend long,11,rust-best+nojt,0,915.8
+1,blend long,12,rust-best,0,891.0
+1,blend long,12,o-fin,3,973.4
+1,blend long,12,again,0,893.0
+1,blend long,12,rust-best+nojt,0,890.0
+1,blend short,0,again,1,54240.4
+1,blend short,0,o-fin,0,45724.3
+1,blend short,0,rust-best,2,54461.5
+1,blend short,0,rust-best+nojt,1,55407.1
+1,blend short,1,o-fin,3,47804.5
+1,blend short,1,rust-best+nojt,2,57865.4
+1,blend short,1,again,1,55083.3
+1,blend short,1,rust-best,0,58339.8
+1,blend short,2,again,1,58532.1
+1,blend short,2,rust-best,3,55003.2
+1,blend short,2,o-fin,3,43493.6
+1,blend short,2,rust-best+nojt,3,56201.9
+1,blend short,3,o-fin,1,48541.7
+1,blend short,3,again,3,57538.5
+1,blend short,3,rust-best+nojt,0,54737.2
+1,blend short,3,rust-best,1,54804.5
+1,blend short,4,o-fin,3,44490.4
+1,blend short,4,rust-best,3,63721.2
+1,blend short,4,rust-best+nojt,2,58471.2
+1,blend short,4,again,3,50259.6
+1,blend short,5,rust-best+nojt,3,63407.1
+1,blend short,5,o-fin,0,42974.4
+1,blend short,5,again,1,58326.9
+1,blend short,5,rust-best,3,55192.3
+1,blend short,6,rust-best,1,57304.5
+1,blend short,6,o-fin,1,44740.4
+1,blend short,6,again,3,57871.8
+1,blend short,6,rust-best+nojt,3,55272.4
+1,blend short,7,again,3,55041.7
+1,blend short,7,rust-best,2,63945.5
+1,blend short,7,rust-best+nojt,0,59208.3
+1,blend short,7,o-fin,3,42647.5
+1,blend short,8,rust-best+nojt,0,55230.8
+1,blend short,8,rust-best,3,57016.0
+1,blend short,8,o-fin,0,46484.0
+1,blend short,8,again,0,60788.5
+1,blend short,9,o-fin,2,42701.9
+1,blend short,9,again,2,57756.5
+1,blend short,9,rust-best,1,57721.2
+1,blend short,9,rust-best+nojt,2,55423.1
+1,blend short,10,rust-best+nojt,1,57000.0
+1,blend short,10,again,3,62400.6
+1,blend short,10,rust-best,3,51025.7
+1,blend short,10,o-fin,1,51230.8
+1,blend short,11,rust-best+nojt,3,55567.3
+1,blend short,11,again,3,54711.5
+1,blend short,11,rust-best,3,50875.0
+1,blend short,11,o-fin,0,43073.7
+1,blend short,12,rust-best,3,58884.6
+1,blend short,12,rust-best+nojt,1,55006.4
+1,blend short,12,o-fin,1,44477.5
+1,blend short,12,again,1,54839.8
+1,total,0,rust-best+nojt,3,704.2
+1,total,0,rust-best,0,704.4
+1,total,0,again,1,721.9
+1,total,0,o-fin,2,728.4
+1,total,1,rust-best,3,704.6
+1,total,1,rust-best+nojt,2,704.5
+1,total,1,o-fin,3,728.5
+1,total,1,again,0,705.9
+1,total,2,again,0,705.1
+1,total,2,o-fin,0,729.1
+1,total,2,rust-best+nojt,2,705.0
+1,total,2,rust-best,1,704.8
+1,total,3,rust-best+nojt,3,705.0
+1,total,3,rust-best,3,705.0
+1,total,3,o-fin,1,729.9
+1,total,3,again,0,717.1
+1,total,4,again,1,704.2
+1,total,4,rust-best+nojt,2,704.8
+1,total,4,o-fin,0,733.3
+1,total,4,rust-best,1,704.3
+1,total,5,o-fin,1,729.9
+1,total,5,rust-best+nojt,3,704.4
+1,total,5,again,3,704.4
+1,total,5,rust-best,0,704.2
+1,total,6,o-fin,2,736.1
+1,total,6,again,0,710.7
+1,total,6,rust-best+nojt,2,704.3
+1,total,6,rust-best,3,715.9
+1,total,7,rust-best+nojt,3,710.8
+1,total,7,rust-best,1,712.9
+1,total,7,again,0,704.4
+1,total,7,o-fin,1,729.2
+1,total,8,o-fin,1,727.8
+1,total,8,again,2,704.2
+1,total,8,rust-best,1,704.1
+1,total,8,rust-best+nojt,1,704.2
+1,total,9,rust-best+nojt,2,704.2
+1,total,9,again,1,705.0
+1,total,9,o-fin,1,729.0
+1,total,9,rust-best,2,704.2
+1,total,10,rust-best+nojt,2,715.8
+1,total,10,o-fin,2,728.3
+1,total,10,again,2,704.3
+1,total,10,rust-best,0,704.2
+1,total,11,rust-best,0,704.3
+1,total,11,o-fin,2,728.7
+1,total,11,again,1,704.2
+1,total,11,rust-best+nojt,1,704.3
+1,total,12,o-fin,0,728.2
+1,total,12,rust-best,2,706.3
+1,total,12,again,0,708.8
+1,total,12,rust-best+nojt,0,707.0
+1,adds,0,rust-best,3,788.2
+1,adds,0,rust-best+nojt,2,778.5
+1,adds,0,again,1,784.9
+1,adds,0,o-fin,2,772.9
+1,adds,1,again,3,776.9
+1,adds,1,rust-best,1,778.8
+1,adds,1,rust-best+nojt,0,784.8
+1,adds,1,o-fin,2,772.8
+1,adds,2,rust-best+nojt,0,790.6
+1,adds,2,again,1,784.1
+1,adds,2,rust-best,3,827.7
+1,adds,2,o-fin,0,785.1
+1,adds,3,rust-best,0,837.8
+1,adds,3,again,2,858.8
+1,adds,3,rust-best+nojt,0,841.0
+1,adds,3,o-fin,0,799.4
+1,adds,4,again,3,838.4
+1,adds,4,rust-best+nojt,1,805.8
+1,adds,4,o-fin,0,814.5
+1,adds,4,rust-best,2,829.5
+1,adds,5,o-fin,3,786.4
+1,adds,5,rust-best+nojt,1,797.1
+1,adds,5,again,0,835.2
+1,adds,5,rust-best,3,824.9
+1,adds,6,again,0,812.3
+1,adds,6,rust-best+nojt,3,840.1
+1,adds,6,rust-best,2,816.8
+1,adds,6,o-fin,2,799.8
+1,adds,7,o-fin,0,803.4
+1,adds,7,rust-best,2,802.7
+1,adds,7,rust-best+nojt,2,833.6
+1,adds,7,again,3,790.7
+1,adds,8,o-fin,0,792.4
+1,adds,8,rust-best+nojt,0,768.3
+1,adds,8,again,2,820.2
+1,adds,8,rust-best,2,831.1
+1,adds,9,rust-best,1,801.0
+1,adds,9,again,3,796.3
+1,adds,9,o-fin,3,785.3
+1,adds,9,rust-best+nojt,1,790.7
+1,adds,10,o-fin,2,799.1
+1,adds,10,again,1,806.2
+1,adds,10,rust-best+nojt,2,794.6
+1,adds,10,rust-best,1,784.7
+1,adds,11,again,0,805.5
+1,adds,11,rust-best,2,824.0
+1,adds,11,o-fin,1,795.3
+1,adds,11,rust-best+nojt,0,774.0
+1,adds,12,rust-best+nojt,2,810.3
+1,adds,12,again,0,829.0
+1,adds,12,rust-best,2,786.3
+1,adds,12,o-fin,0,830.7
+1,cells all,0,o-fin,2,92073.7
+1,cells all,0,again,0,94291.6
+1,cells all,0,rust-best,1,93336.5
+1,cells all,0,rust-best+nojt,1,93070.5
+1,cells all,1,o-fin,1,82750.0
+1,cells all,1,rust-best,1,92506.5
+1,cells all,1,rust-best+nojt,0,99189.1
+1,cells all,1,again,2,91698.7
+1,cells all,2,rust-best,2,92384.6
+1,cells all,2,again,3,91782.0
+1,cells all,2,o-fin,2,81714.8
+1,cells all,2,rust-best+nojt,1,90955.2
+1,cells all,3,again,2,94471.2
+1,cells all,3,rust-best,1,92250.0
+1,cells all,3,o-fin,0,81439.1
+1,cells all,3,rust-best+nojt,3,91285.2
+1,cells all,4,rust-best+nojt,3,91740.4
+1,cells all,4,o-fin,3,81134.6
+1,cells all,4,again,1,90865.4
+1,cells all,4,rust-best,0,92551.2
+1,cells all,5,rust-best,3,101471.2
+1,cells all,5,again,1,93737.2
+1,cells all,5,o-fin,3,85592.9
+1,cells all,5,rust-best+nojt,1,95657.0
+1,cells all,6,rust-best,3,94400.7
+1,cells all,6,again,3,92621.8
+1,cells all,6,o-fin,3,83153.8
+1,cells all,6,rust-best+nojt,0,102192.3
+1,cells all,7,o-fin,0,89089.8
+1,cells all,7,rust-best,0,94022.4
+1,cells all,7,rust-best+nojt,1,92753.2
+1,cells all,7,again,0,91919.9
+1,cells all,8,o-fin,3,82910.2
+1,cells all,8,again,2,95387.8
+1,cells all,8,rust-best,2,101615.4
+1,cells all,8,rust-best+nojt,3,95259.6
+1,cells all,9,o-fin,0,84692.3
+1,cells all,9,rust-best,3,93701.9
+1,cells all,9,rust-best+nojt,0,95218.0
+1,cells all,9,again,2,95054.5
+1,cells all,10,o-fin,3,83859.0
+1,cells all,10,rust-best+nojt,1,93711.5
+1,cells all,10,again,0,97599.3
+1,cells all,10,rust-best,3,98371.8
+1,cells all,11,o-fin,0,82615.4
+1,cells all,11,again,0,92044.8
+1,cells all,11,rust-best,3,92589.7
+1,cells all,11,rust-best+nojt,3,93125.0
+1,cells all,12,again,3,95830.1
+1,cells all,12,o-fin,2,86394.2
+1,cells all,12,rust-best+nojt,3,99778.8
+1,cells all,12,rust-best,0,102211.5
+1,cells few,0,rust-best+nojt,1,85.4
+1,cells few,0,again,1,83.9
+1,cells few,0,rust-best,0,83.8
+1,cells few,0,o-fin,0,75.7
+1,cells few,1,again,3,83.8
+1,cells few,1,rust-best+nojt,2,83.8
+1,cells few,1,o-fin,2,75.8
+1,cells few,1,rust-best,2,83.9
+1,cells few,2,rust-best,1,83.8
+1,cells few,2,o-fin,1,75.7
+1,cells few,2,again,0,83.8
+1,cells few,2,rust-best+nojt,3,83.8
+1,cells few,3,rust-best,3,83.8
+1,cells few,3,again,1,83.8
+1,cells few,3,o-fin,1,75.7
+1,cells few,3,rust-best+nojt,0,83.8
+1,cells few,4,again,1,83.8
+1,cells few,4,rust-best,1,83.7
+1,cells few,4,rust-best+nojt,1,83.9
+1,cells few,4,o-fin,1,75.7
+1,cells few,5,o-fin,2,75.7
+1,cells few,5,rust-best,2,92.4
+1,cells few,5,rust-best+nojt,2,97.0
+1,cells few,5,again,0,83.8
+1,cells few,6,again,3,83.7
+1,cells few,6,o-fin,1,76.0
+1,cells few,6,rust-best+nojt,1,83.8
+1,cells few,6,rust-best,2,83.8
+1,cells few,7,again,2,83.7
+1,cells few,7,rust-best,2,83.6
+1,cells few,7,rust-best+nojt,2,83.8
+1,cells few,7,o-fin,0,76.0
+1,cells few,8,rust-best+nojt,2,83.8
+1,cells few,8,rust-best,2,83.6
+1,cells few,8,again,2,83.7
+1,cells few,8,o-fin,3,77.2
+1,cells few,9,rust-best,1,83.6
+1,cells few,9,rust-best+nojt,2,83.8
+1,cells few,9,o-fin,2,75.9
+1,cells few,9,again,3,83.6
+1,cells few,10,rust-best+nojt,0,83.9
+1,cells few,10,rust-best,1,83.8
+1,cells few,10,o-fin,1,75.9
+1,cells few,10,again,3,83.7
+1,cells few,11,again,2,83.7
+1,cells few,11,o-fin,1,75.6
+1,cells few,11,rust-best+nojt,2,83.8
+1,cells few,11,rust-best,1,83.6
+1,cells few,12,o-fin,1,75.7
+1,cells few,12,again,0,83.7
+1,cells few,12,rust-best+nojt,2,83.7
+1,cells few,12,rust-best,1,83.6
+1,lookup large,0,o-fin,3,13444625.0
+1,lookup large,0,again,2,10293334.0
+1,lookup large,0,rust-best+nojt,3,9989875.0
+1,lookup large,0,rust-best,1,10003916.0
+1,lookup large,1,again,0,10367666.0
+1,lookup large,1,rust-best+nojt,3,10473750.0
+1,lookup large,1,o-fin,3,12944125.0
+1,lookup large,1,rust-best,3,10733667.0
+1,lookup large,2,rust-best,2,10849625.0
+1,lookup large,2,o-fin,1,13356708.0
+1,lookup large,2,again,2,10374042.0
+1,lookup large,2,rust-best+nojt,2,10586208.0
+1,lookup large,3,rust-best+nojt,2,10558500.0
+1,lookup large,3,o-fin,3,13351458.0
+1,lookup large,3,again,3,10245833.0
+1,lookup large,3,rust-best,3,10243959.0
+1,lookup large,4,rust-best,1,10212958.0
+1,lookup large,4,rust-best+nojt,2,10436375.0
+1,lookup large,4,again,0,10238209.0
+1,lookup large,4,o-fin,0,12781292.0
+1,lookup large,5,rust-best+nojt,2,10299833.0
+1,lookup large,5,rust-best,0,10304750.0
+1,lookup large,5,o-fin,2,13187875.0
+1,lookup large,5,again,1,10273458.0
+1,lookup large,6,rust-best,1,10456000.0
+1,lookup large,6,again,1,10388917.0
+1,lookup large,6,o-fin,0,13069458.0
+1,lookup large,6,rust-best+nojt,2,10316167.0
+1,lookup large,7,rust-best,0,10398125.0
+1,lookup large,7,rust-best+nojt,1,10423291.0
+1,lookup large,7,again,1,10158333.0
+1,lookup large,7,o-fin,2,13537708.0
+1,lookup large,8,again,1,10461333.0
+1,lookup large,8,rust-best,2,10369833.0
+1,lookup large,8,o-fin,0,13377583.0
+1,lookup large,8,rust-best+nojt,2,10474709.0
+1,lookup large,9,o-fin,0,13254584.0
+1,lookup large,9,rust-best,0,10670833.0
+1,lookup large,9,again,0,10592500.0
+1,lookup large,9,rust-best+nojt,0,10687458.0
+1,lookup large,10,rust-best+nojt,0,10238750.0
+1,lookup large,10,again,2,10498875.0
+1,lookup large,10,rust-best,2,10556584.0
+1,lookup large,10,o-fin,1,13177292.0
+1,lookup large,11,rust-best,2,10646500.0
+1,lookup large,11,again,3,10396667.0
+1,lookup large,11,o-fin,0,13258750.0
+1,lookup large,11,rust-best+nojt,2,10137084.0
+1,lookup large,12,rust-best,1,9713083.0
+1,lookup large,12,rust-best+nojt,0,10161959.0
+1,lookup large,12,o-fin,2,12673458.0
+1,lookup large,12,again,1,10545416.0
+1,lookup small,0,rust-best,0,605375.0
+1,lookup small,0,again,3,603042.0
+1,lookup small,0,rust-best+nojt,0,608062.5
+1,lookup small,0,o-fin,2,688270.5
+1,lookup small,1,rust-best,3,603354.0
+1,lookup small,1,o-fin,0,713083.5
+1,lookup small,1,rust-best+nojt,3,951833.5
+1,lookup small,1,again,2,949770.5
+1,lookup small,2,rust-best+nojt,2,620187.5
+1,lookup small,2,o-fin,3,694042.0
+1,lookup small,2,again,3,612792.0
+1,lookup small,2,rust-best,0,612104.5
+1,lookup small,3,o-fin,1,686667.0
+1,lookup small,3,rust-best,0,605125.0
+1,lookup small,3,rust-best+nojt,3,679937.5
+1,lookup small,3,again,3,615687.5
+1,lookup small,4,again,3,616146.0
+1,lookup small,4,rust-best+nojt,0,610104.5
+1,lookup small,4,o-fin,1,700479.0
+1,lookup small,4,rust-best,3,610354.0
+1,lookup small,5,o-fin,2,709146.0
+1,lookup small,5,again,3,610187.5
+1,lookup small,5,rust-best+nojt,3,684500.0
+1,lookup small,5,rust-best,0,607917.0
+1,lookup small,6,o-fin,1,689583.0
+1,lookup small,6,rust-best+nojt,0,612291.5
+1,lookup small,6,again,1,611000.0
+1,lookup small,6,rust-best,3,609791.5
+1,lookup small,7,o-fin,0,718542.0
+1,lookup small,7,rust-best,1,604520.5
+1,lookup small,7,rust-best+nojt,1,613125.0
+1,lookup small,7,again,2,608541.5
+1,lookup small,8,again,3,610521.0
+1,lookup small,8,rust-best,2,607125.0
+1,lookup small,8,o-fin,3,685041.5
+1,lookup small,8,rust-best+nojt,1,619270.5
+1,lookup small,9,again,0,612166.5
+1,lookup small,9,rust-best,3,609250.0
+1,lookup small,9,o-fin,1,685937.5
+1,lookup small,9,rust-best+nojt,2,601854.0
+1,lookup small,10,rust-best,2,617583.5
+1,lookup small,10,again,1,609583.5
+1,lookup small,10,o-fin,2,691416.5
+1,lookup small,10,rust-best+nojt,0,606375.0
+1,lookup small,11,rust-best,1,605041.5
+1,lookup small,11,rust-best+nojt,2,614896.0
+1,lookup small,11,again,1,618354.5
+1,lookup small,11,o-fin,0,710791.5
+1,lookup small,12,o-fin,2,689021.0
+1,lookup small,12,rust-best+nojt,3,680458.5
+1,lookup small,12,again,0,627917.0
+1,lookup small,12,rust-best,3,611395.5
+1,machine grid,0,rust-best,1,1424500.0
+1,machine grid,0,rust-best+nojt,3,1164229.0
+1,machine grid,0,o-fin,3,999625.0
+1,machine grid,0,again,0,1863854.0
+1,machine grid,1,rust-best+nojt,2,1123020.5
+1,machine grid,1,o-fin,3,947750.0
+1,machine grid,1,rust-best,2,1457229.0
+1,machine grid,1,again,0,1240771.0
+1,machine grid,2,o-fin,2,824229.0
+1,machine grid,2,again,0,2137583.5
+1,machine grid,2,rust-best,1,1149333.0
+1,machine grid,2,rust-best+nojt,3,1050958.5
+1,machine grid,3,rust-best+nojt,0,1357583.5
+1,machine grid,3,again,3,1434833.5
+1,machine grid,3,o-fin,2,991437.5
+1,machine grid,3,rust-best,1,1329375.0
+1,machine grid,4,rust-best+nojt,2,1339916.5
+1,machine grid,4,rust-best,3,1674875.0
+1,machine grid,4,again,1,1226021.0
+1,machine grid,4,o-fin,3,934125.0
+1,machine grid,5,rust-best+nojt,0,1265750.0
+1,machine grid,5,again,3,1139583.0
+1,machine grid,5,o-fin,1,1349250.0
+1,machine grid,5,rust-best,3,1468292.0
+1,machine grid,6,rust-best+nojt,1,1768667.0
+1,machine grid,6,again,3,1204104.5
+1,machine grid,6,rust-best,2,1222104.0
+1,machine grid,6,o-fin,3,911187.5
+1,machine grid,7,o-fin,2,830062.5
+1,machine grid,7,rust-best+nojt,1,1217167.0
+1,machine grid,7,rust-best,1,1701583.5
+1,machine grid,7,again,2,1372937.5
+1,machine grid,8,o-fin,0,945062.5
+1,machine grid,8,rust-best+nojt,1,962771.0
+1,machine grid,8,rust-best,2,1184458.5
+1,machine grid,8,again,0,1147083.0
+1,machine grid,9,rust-best,3,1587042.0
+1,machine grid,9,o-fin,1,869000.0
+1,machine grid,9,again,0,1802208.5
+1,machine grid,9,rust-best+nojt,0,974958.0
+1,machine grid,10,again,1,1603021.0
+1,machine grid,10,o-fin,0,1132146.0
+1,machine grid,10,rust-best,3,1386104.0
+1,machine grid,10,rust-best+nojt,2,805083.5
+1,machine grid,11,o-fin,1,1050854.0
+1,machine grid,11,again,3,875646.0
+1,machine grid,11,rust-best+nojt,0,1038958.5
+1,machine grid,11,rust-best,0,2040333.5
+1,machine grid,12,rust-best,3,1157416.5
+1,machine grid,12,rust-best+nojt,0,1037771.0
+1,machine grid,12,again,0,1870312.5
+1,machine grid,12,o-fin,3,796041.5
+1,machine sieve,0,rust-best+nojt,1,6293458.0
+1,machine sieve,0,again,1,6879125.0
+1,machine sieve,0,o-fin,0,3664666.0
+1,machine sieve,0,rust-best,2,6810334.0
+1,machine sieve,1,o-fin,0,5417250.0
+1,machine sieve,1,rust-best,0,7034500.0
+1,machine sieve,1,rust-best+nojt,2,5963292.0
+1,machine sieve,1,again,3,6674250.0
+1,machine sieve,2,rust-best+nojt,2,5925750.0
+1,machine sieve,2,again,3,6999917.0
+1,machine sieve,2,rust-best,1,7037458.0
+1,machine sieve,2,o-fin,3,3547042.0
+1,machine sieve,3,again,0,6954042.0
+1,machine sieve,3,rust-best,0,6985209.0
+1,machine sieve,3,o-fin,1,3418417.0
+1,machine sieve,3,rust-best+nojt,0,6117375.0
+1,machine sieve,4,again,3,7100541.0
+1,machine sieve,4,o-fin,3,3563208.0
+1,machine sieve,4,rust-best,2,6736542.0
+1,machine sieve,4,rust-best+nojt,1,6320459.0
+1,machine sieve,5,o-fin,0,3497542.0
+1,machine sieve,5,rust-best+nojt,3,6538667.0
+1,machine sieve,5,again,2,6813250.0
+1,machine sieve,5,rust-best,2,6862666.0
+1,machine sieve,6,rust-best+nojt,2,6209959.0
+1,machine sieve,6,again,0,7113916.0
+1,machine sieve,6,o-fin,1,3748333.0
+1,machine sieve,6,rust-best,1,6950208.0
+1,machine sieve,7,rust-best+nojt,1,6002625.0
+1,machine sieve,7,rust-best,0,7094334.0
+1,machine sieve,7,again,1,6964250.0
+1,machine sieve,7,o-fin,1,3825959.0
+1,machine sieve,8,o-fin,0,3566791.0
+1,machine sieve,8,rust-best+nojt,0,6523750.0
+1,machine sieve,8,again,2,6628083.0
+1,machine sieve,8,rust-best,0,6735375.0
+1,machine sieve,9,o-fin,3,3450000.0
+1,machine sieve,9,again,0,7129792.0
+1,machine sieve,9,rust-best+nojt,2,6489834.0
+1,machine sieve,9,rust-best,0,6802083.0
+1,machine sieve,10,o-fin,1,3712458.0
+1,machine sieve,10,rust-best,0,6710291.0
+1,machine sieve,10,rust-best+nojt,1,6457208.0
+1,machine sieve,10,again,2,6994709.0
+1,machine sieve,11,rust-best,2,6667834.0
+1,machine sieve,11,rust-best+nojt,0,6272750.0
+1,machine sieve,11,again,1,6983083.0
+1,machine sieve,11,o-fin,0,3639417.0
+1,machine sieve,12,rust-best+nojt,3,6593250.0
+1,machine sieve,12,o-fin,2,3640792.0
+1,machine sieve,12,rust-best,1,6728084.0
+1,machine sieve,12,again,0,6951125.0
+1,machine hops,0,rust-best+nojt,1,6760334.0
+1,machine hops,0,again,1,7383750.0
+1,machine hops,0,o-fin,1,3776917.0
+1,machine hops,0,rust-best,0,7358458.0
+1,machine hops,1,o-fin,2,3622292.0
+1,machine hops,1,rust-best,0,7514375.0
+1,machine hops,1,again,2,7353917.0
+1,machine hops,1,rust-best+nojt,1,6750042.0
+1,machine hops,2,rust-best+nojt,0,7060416.0
+1,machine hops,2,again,2,7276708.0
+1,machine hops,2,o-fin,3,3489958.0
+1,machine hops,2,rust-best,1,7555250.0
+1,machine hops,3,rust-best,3,7631541.0
+1,machine hops,3,rust-best+nojt,0,7016000.0
+1,machine hops,3,o-fin,2,4086666.0
+1,machine hops,3,again,0,7551959.0
+1,machine hops,4,o-fin,0,3659458.0
+1,machine hops,4,again,0,7500292.0
+1,machine hops,4,rust-best,0,7412542.0
+1,machine hops,4,rust-best+nojt,1,6715125.0
+1,machine hops,5,rust-best+nojt,0,7052666.0
+1,machine hops,5,rust-best,1,7313792.0
+1,machine hops,5,again,3,7621958.0
+1,machine hops,5,o-fin,1,3891875.0
+1,machine hops,6,o-fin,3,3485625.0
+1,machine hops,6,rust-best+nojt,3,6947667.0
+1,machine hops,6,rust-best,0,7454583.0
+1,machine hops,6,again,1,7212708.0
+1,machine hops,7,rust-best+nojt,1,6894125.0
+1,machine hops,7,again,2,7358666.0
+1,machine hops,7,o-fin,2,3812334.0
+1,machine hops,7,rust-best,0,7380833.0
+1,machine hops,8,rust-best+nojt,3,6969250.0
+1,machine hops,8,o-fin,0,3707916.0
+1,machine hops,8,rust-best,0,7557834.0
+1,machine hops,8,again,2,7522459.0
+1,machine hops,9,rust-best+nojt,3,6968833.0
+1,machine hops,9,o-fin,2,3779917.0
+1,machine hops,9,rust-best,0,7356833.0
+1,machine hops,9,again,2,7468250.0
+1,machine hops,10,rust-best+nojt,1,6545959.0
+1,machine hops,10,rust-best,0,7320209.0
+1,machine hops,10,o-fin,3,3679959.0
+1,machine hops,10,again,3,7613125.0
+1,machine hops,11,rust-best,1,7366833.0
+1,machine hops,11,again,0,7325042.0
+1,machine hops,11,o-fin,1,3823542.0
+1,machine hops,11,rust-best+nojt,1,6949375.0
+1,machine hops,12,o-fin,3,3744959.0
+1,machine hops,12,rust-best,1,7386875.0
+1,machine hops,12,rust-best+nojt,0,6949500.0
+1,machine hops,12,again,1,7595083.0
+2,find long,0,rust-best+nojt,3,1533.9
+2,find long,0,rust-best,2,1540.1
+2,find long,0,o-fin,3,1515.5
+2,find long,0,again,2,1512.3
+2,find long,1,rust-best,0,1514.0
+2,find long,1,rust-best+nojt,1,1512.2
+2,find long,1,again,2,1527.4
+2,find long,1,o-fin,0,1518.8
+2,find long,2,rust-best,2,1535.0
+2,find long,2,again,1,1520.5
+2,find long,2,o-fin,1,1512.1
+2,find long,2,rust-best+nojt,3,1544.5
+2,find long,3,o-fin,0,1525.4
+2,find long,3,again,1,1543.1
+2,find long,3,rust-best,3,1511.8
+2,find long,3,rust-best+nojt,3,1512.0
+2,find long,4,o-fin,2,1512.4
+2,find long,4,rust-best+nojt,2,1512.3
+2,find long,4,rust-best,2,1512.2
+2,find long,4,again,0,1512.3
+2,find long,5,rust-best+nojt,1,1512.8
+2,find long,5,again,2,1746.2
+2,find long,5,rust-best,1,1582.8
+2,find long,5,o-fin,0,1519.1
+2,find long,6,again,2,1513.2
+2,find long,6,rust-best+nojt,2,1512.6
+2,find long,6,o-fin,3,1514.3
+2,find long,6,rust-best,2,1512.3
+2,find long,7,o-fin,2,1513.5
+2,find long,7,rust-best,2,1511.7
+2,find long,7,rust-best+nojt,0,1512.5
+2,find long,7,again,0,1512.9
+2,find long,8,rust-best+nojt,1,1511.9
+2,find long,8,o-fin,3,1528.8
+2,find long,8,again,3,1532.0
+2,find long,8,rust-best,0,1552.3
+2,find long,9,rust-best,1,1527.2
+2,find long,9,rust-best+nojt,1,1512.5
+2,find long,9,again,2,1514.3
+2,find long,9,o-fin,3,1513.6
+2,find long,10,rust-best+nojt,0,1513.5
+2,find long,10,again,1,1513.4
+2,find long,10,rust-best,0,1514.5
+2,find long,10,o-fin,1,1513.8
+2,find long,11,rust-best+nojt,2,1516.9
+2,find long,11,o-fin,3,1513.3
+2,find long,11,again,3,1545.5
+2,find long,11,rust-best,1,1528.4
+2,find long,12,again,3,1513.0
+2,find long,12,rust-best,3,1512.2
+2,find long,12,rust-best+nojt,3,1513.0
+2,find long,12,o-fin,1,1513.0
+2,find short,0,again,0,253927.0
+2,find short,0,rust-best,0,161073.0
+2,find short,0,o-fin,0,275802.0
+2,find short,0,rust-best+nojt,2,290750.0
+2,find short,1,again,1,244447.8
+2,find short,1,rust-best+nojt,3,283937.5
+2,find short,1,o-fin,2,262531.2
+2,find short,1,rust-best,2,261385.5
+2,find short,2,rust-best+nojt,0,311104.0
+2,find short,2,rust-best,3,236458.2
+2,find short,2,again,1,283333.2
+2,find short,2,o-fin,2,268583.2
+2,find short,3,rust-best+nojt,1,254979.2
+2,find short,3,again,1,318958.2
+2,find short,3,rust-best,2,247583.5
+2,find short,3,o-fin,3,222146.0
+2,find short,4,o-fin,3,261854.2
+2,find short,4,rust-best+nojt,1,288552.0
+2,find short,4,rust-best,1,244531.2
+2,find short,4,again,1,154291.8
+2,find short,5,rust-best+nojt,0,256010.5
+2,find short,5,rust-best,2,298864.5
+2,find short,5,again,0,256927.0
+2,find short,5,o-fin,0,254635.5
+2,find short,6,rust-best+nojt,2,286875.0
+2,find short,6,rust-best,1,235302.0
+2,find short,6,again,0,278646.0
+2,find short,6,o-fin,1,225958.2
+2,find short,7,again,1,271687.5
+2,find short,7,o-fin,3,282979.2
+2,find short,7,rust-best+nojt,0,241843.8
+2,find short,7,rust-best,1,254812.5
+2,find short,8,o-fin,2,244718.8
+2,find short,8,rust-best,0,273312.5
+2,find short,8,rust-best+nojt,1,283729.2
+2,find short,8,again,0,200916.8
+2,find short,9,rust-best+nojt,0,349812.5
+2,find short,9,rust-best,1,286520.8
+2,find short,9,again,1,237656.2
+2,find short,9,o-fin,2,242468.8
+2,find short,10,rust-best+nojt,0,280489.5
+2,find short,10,o-fin,2,295343.8
+2,find short,10,rust-best,1,242197.8
+2,find short,10,again,2,352489.5
+2,find short,11,again,2,275781.2
+2,find short,11,rust-best+nojt,1,234552.0
+2,find short,11,rust-best,3,277854.0
+2,find short,11,o-fin,0,287895.8
+2,find short,12,rust-best+nojt,3,359156.2
+2,find short,12,again,1,322031.2
+2,find short,12,o-fin,3,314479.0
+2,find short,12,rust-best,1,240864.5
+2,count long,0,o-fin,3,531.8
+2,count long,0,again,1,487.6
+2,count long,0,rust-best+nojt,1,488.2
+2,count long,0,rust-best,1,488.2
+2,count long,1,o-fin,0,531.2
+2,count long,1,rust-best,1,487.4
+2,count long,1,rust-best+nojt,3,488.5
+2,count long,1,again,0,488.5
+2,count long,2,rust-best,3,488.3
+2,count long,2,again,0,490.2
+2,count long,2,rust-best+nojt,2,488.5
+2,count long,2,o-fin,1,532.3
+2,count long,3,again,2,487.5
+2,count long,3,rust-best,3,488.2
+2,count long,3,rust-best+nojt,3,488.5
+2,count long,3,o-fin,2,531.4
+2,count long,4,again,3,488.1
+2,count long,4,rust-best+nojt,3,488.4
+2,count long,4,o-fin,1,530.7
+2,count long,4,rust-best,0,488.1
+2,count long,5,rust-best+nojt,0,488.2
+2,count long,5,again,3,488.3
+2,count long,5,o-fin,1,530.4
+2,count long,5,rust-best,3,488.7
+2,count long,6,rust-best+nojt,0,488.1
+2,count long,6,rust-best,0,501.7
+2,count long,6,again,3,487.8
+2,count long,6,o-fin,1,530.9
+2,count long,7,rust-best,1,487.9
+2,count long,7,again,1,487.6
+2,count long,7,rust-best+nojt,3,488.3
+2,count long,7,o-fin,1,530.7
+2,count long,8,rust-best,1,487.6
+2,count long,8,rust-best+nojt,0,486.9
+2,count long,8,again,3,487.8
+2,count long,8,o-fin,3,530.1
+2,count long,9,again,1,487.4
+2,count long,9,rust-best+nojt,3,488.5
+2,count long,9,o-fin,3,529.9
+2,count long,9,rust-best,2,498.5
+2,count long,10,again,3,497.0
+2,count long,10,rust-best+nojt,2,488.5
+2,count long,10,rust-best,1,487.3
+2,count long,10,o-fin,1,531.7
+2,count long,11,rust-best,2,488.9
+2,count long,11,again,0,489.4
+2,count long,11,o-fin,2,532.3
+2,count long,11,rust-best+nojt,0,488.6
+2,count long,12,rust-best,0,489.2
+2,count long,12,rust-best+nojt,2,488.3
+2,count long,12,again,2,489.3
+2,count long,12,o-fin,3,531.3
+2,count short,0,again,1,443944.7
+2,count short,0,o-fin,3,514041.7
+2,count short,0,rust-best,0,483097.0
+2,count short,0,rust-best+nojt,0,440500.0
+2,count short,1,o-fin,3,474597.3
+2,count short,1,again,0,479402.7
+2,count short,1,rust-best+nojt,0,496153.0
+2,count short,1,rust-best,3,449653.0
+2,count short,2,o-fin,3,461666.7
+2,count short,2,again,1,443361.0
+2,count short,2,rust-best+nojt,1,477903.0
+2,count short,2,rust-best,1,412972.3
+2,count short,3,rust-best,2,506014.0
+2,count short,3,rust-best+nojt,3,444125.0
+2,count short,3,again,2,443514.0
+2,count short,3,o-fin,1,478569.7
+2,count short,4,rust-best,2,438805.7
+2,count short,4,o-fin,3,475680.7
+2,count short,4,again,1,476458.3
+2,count short,4,rust-best+nojt,0,486208.3
+2,count short,5,rust-best,3,477528.0
+2,count short,5,rust-best+nojt,3,456902.7
+2,count short,5,again,3,439180.3
+2,count short,5,o-fin,1,481555.3
+2,count short,6,again,2,436541.7
+2,count short,6,rust-best+nojt,1,482875.0
+2,count short,6,o-fin,0,499819.7
+2,count short,6,rust-best,3,428972.3
+2,count short,7,o-fin,0,512250.0
+2,count short,7,again,2,484722.3
+2,count short,7,rust-best,3,434694.3
+2,count short,7,rust-best+nojt,0,469138.7
+2,count short,8,again,1,478819.3
+2,count short,8,o-fin,3,458930.7
+2,count short,8,rust-best,0,456180.3
+2,count short,8,rust-best+nojt,0,468055.3
+2,count short,9,again,0,482597.3
+2,count short,9,o-fin,1,469472.3
+2,count short,9,rust-best+nojt,2,436736.0
+2,count short,9,rust-best,1,470847.3
+2,count short,10,rust-best,2,484361.0
+2,count short,10,again,3,484486.0
+2,count short,10,o-fin,1,472194.7
+2,count short,10,rust-best+nojt,0,432083.3
+2,count short,11,rust-best+nojt,1,471291.7
+2,count short,11,rust-best,0,479486.0
+2,count short,11,again,1,506625.0
+2,count short,11,o-fin,2,437847.0
+2,count short,12,again,1,453361.3
+2,count short,12,o-fin,0,483000.0
+2,count short,12,rust-best,1,415486.0
+2,count short,12,rust-best+nojt,2,479750.0
+2,blend long,0,again,2,890.1
+2,blend long,0,rust-best+nojt,0,890.1
+2,blend long,0,o-fin,0,971.8
+2,blend long,0,rust-best,3,890.1
+2,blend long,1,again,0,889.9
+2,blend long,1,rust-best+nojt,2,892.5
+2,blend long,1,o-fin,2,970.6
+2,blend long,1,rust-best,0,889.7
+2,blend long,2,again,1,890.0
+2,blend long,2,rust-best,2,889.8
+2,blend long,2,rust-best+nojt,0,903.6
+2,blend long,2,o-fin,1,970.8
+2,blend long,3,again,3,889.7
+2,blend long,3,rust-best,3,889.8
+2,blend long,3,rust-best+nojt,0,889.9
+2,blend long,3,o-fin,2,970.7
+2,blend long,4,o-fin,2,970.7
+2,blend long,4,again,1,889.7
+2,blend long,4,rust-best+nojt,1,889.8
+2,blend long,4,rust-best,1,889.7
+2,blend long,5,rust-best,3,891.4
+2,blend long,5,rust-best+nojt,0,892.6
+2,blend long,5,o-fin,2,987.0
+2,blend long,5,again,0,890.0
+2,blend long,6,rust-best,1,890.4
+2,blend long,6,rust-best+nojt,0,889.9
+2,blend long,6,o-fin,3,970.7
+2,blend long,6,again,3,889.5
+2,blend long,7,rust-best,2,890.7
+2,blend long,7,rust-best+nojt,2,889.6
+2,blend long,7,again,1,889.7
+2,blend long,7,o-fin,3,970.8
+2,blend long,8,rust-best+nojt,1,889.7
+2,blend long,8,again,0,902.6
+2,blend long,8,o-fin,3,988.8
+2,blend long,8,rust-best,2,891.5
+2,blend long,9,again,1,889.9
+2,blend long,9,rust-best,1,898.6
+2,blend long,9,rust-best+nojt,1,890.2
+2,blend long,9,o-fin,1,971.3
+2,blend long,10,o-fin,3,970.4
+2,blend long,10,rust-best,0,889.9
+2,blend long,10,again,0,889.9
+2,blend long,10,rust-best+nojt,2,889.8
+2,blend long,11,rust-best,2,902.5
+2,blend long,11,rust-best+nojt,2,893.1
+2,blend long,11,o-fin,0,993.9
+2,blend long,11,again,1,890.1
+2,blend long,12,rust-best+nojt,2,889.9
+2,blend long,12,o-fin,3,971.0
+2,blend long,12,again,0,890.0
+2,blend long,12,rust-best,3,890.0
+2,blend short,0,o-fin,2,43346.2
+2,blend short,0,rust-best,1,67253.2
+2,blend short,0,again,2,59307.7
+2,blend short,0,rust-best+nojt,2,54076.9
+2,blend short,1,again,2,53836.5
+2,blend short,1,rust-best,2,50612.2
+2,blend short,1,o-fin,1,48073.7
+2,blend short,1,rust-best+nojt,2,64054.5
+2,blend short,2,again,0,55961.5
+2,blend short,2,o-fin,2,51410.2
+2,blend short,2,rust-best+nojt,3,56012.8
+2,blend short,2,rust-best,2,61737.2
+2,blend short,3,rust-best,1,54474.4
+2,blend short,3,rust-best+nojt,3,74125.0
+2,blend short,3,again,2,57756.4
+2,blend short,3,o-fin,2,52160.3
+2,blend short,4,rust-best,2,63826.9
+2,blend short,4,o-fin,1,51705.2
+2,blend short,4,again,2,63516.1
+2,blend short,4,rust-best+nojt,3,55685.8
+2,blend short,5,again,1,62653.8
+2,blend short,5,rust-best+nojt,1,53996.8
+2,blend short,5,rust-best,1,50211.5
+2,blend short,5,o-fin,0,44198.8
+2,blend short,6,rust-best+nojt,0,56990.4
+2,blend short,6,rust-best,0,72554.5
+2,blend short,6,again,2,54173.1
+2,blend short,6,o-fin,0,42243.5
+2,blend short,7,rust-best,3,57269.2
+2,blend short,7,again,2,55323.7
+2,blend short,7,o-fin,1,48432.7
+2,blend short,7,rust-best+nojt,3,55996.8
+2,blend short,8,o-fin,1,48131.4
+2,blend short,8,rust-best+nojt,2,55343.0
+2,blend short,8,rust-best,0,55855.8
+2,blend short,8,again,0,51016.1
+2,blend short,9,o-fin,0,43718.0
+2,blend short,9,again,0,73125.0
+2,blend short,9,rust-best,2,58035.3
+2,blend short,9,rust-best+nojt,2,53945.5
+2,blend short,10,again,1,56791.6
+2,blend short,10,rust-best,2,55762.8
+2,blend short,10,o-fin,0,43705.1
+2,blend short,10,rust-best+nojt,3,63532.0
+2,blend short,11,again,2,55419.9
+2,blend short,11,o-fin,0,43323.7
+2,blend short,11,rust-best+nojt,3,62179.5
+2,blend short,11,rust-best,0,55871.8
+2,blend short,12,rust-best,3,55326.9
+2,blend short,12,rust-best+nojt,2,71468.0
+2,blend short,12,again,2,62727.5
+2,blend short,12,o-fin,0,43689.2
+2,total,0,again,3,704.7
+2,total,0,rust-best,1,704.4
+2,total,0,o-fin,0,728.0
+2,total,0,rust-best+nojt,3,704.7
+2,total,1,again,0,707.0
+2,total,1,rust-best,2,707.0
+2,total,1,rust-best+nojt,1,706.1
+2,total,1,o-fin,1,731.3
+2,total,2,o-fin,2,729.5
+2,total,2,again,1,718.5
+2,total,2,rust-best+nojt,0,706.9
+2,total,2,rust-best,2,705.6
+2,total,3,o-fin,2,731.5
+2,total,3,rust-best+nojt,3,705.2
+2,total,3,again,1,705.1
+2,total,3,rust-best,1,704.6
+2,total,4,again,0,706.5
+2,total,4,rust-best+nojt,3,705.2
+2,total,4,o-fin,3,729.1
+2,total,4,rust-best,3,704.4
+2,total,5,o-fin,0,740.1
+2,total,5,again,0,704.8
+2,total,5,rust-best+nojt,0,705.8
+2,total,5,rust-best,2,704.8
+2,total,6,rust-best+nojt,0,710.6
+2,total,6,o-fin,2,734.8
+2,total,6,rust-best,2,707.8
+2,total,6,again,1,718.2
+2,total,7,rust-best+nojt,2,713.4
+2,total,7,rust-best,0,704.3
+2,total,7,again,1,712.9
+2,total,7,o-fin,0,727.9
+2,total,8,again,3,717.7
+2,total,8,o-fin,2,728.3
+2,total,8,rust-best,3,704.4
+2,total,8,rust-best+nojt,0,704.8
+2,total,9,rust-best,2,704.7
+2,total,9,again,2,716.2
+2,total,9,o-fin,2,728.0
+2,total,9,rust-best+nojt,2,715.5
+2,total,10,again,1,705.4
+2,total,10,rust-best,3,705.1
+2,total,10,rust-best+nojt,0,704.4
+2,total,10,o-fin,3,728.4
+2,total,11,rust-best+nojt,1,719.1
+2,total,11,again,1,705.1
+2,total,11,rust-best,2,709.1
+2,total,11,o-fin,3,728.5
+2,total,12,rust-best+nojt,2,704.3
+2,total,12,again,0,704.9
+2,total,12,o-fin,3,728.3
+2,total,12,rust-best,2,704.1
+2,adds,0,rust-best+nojt,2,813.2
+2,adds,0,again,0,788.5
+2,adds,0,rust-best,1,793.9
+2,adds,0,o-fin,3,776.8
+2,adds,1,again,1,797.0
+2,adds,1,rust-best,3,857.0
+2,adds,1,rust-best+nojt,2,812.1
+2,adds,1,o-fin,1,793.0
+2,adds,2,o-fin,0,792.4
+2,adds,2,again,2,802.4
+2,adds,2,rust-best+nojt,1,835.3
+2,adds,2,rust-best,3,822.0
+2,adds,3,o-fin,3,819.2
+2,adds,3,rust-best+nojt,3,826.8
+2,adds,3,rust-best,2,836.6
+2,adds,3,again,2,858.6
+2,adds,4,rust-best,2,925.1
+2,adds,4,rust-best+nojt,0,861.3
+2,adds,4,again,2,823.0
+2,adds,4,o-fin,2,822.2
+2,adds,5,o-fin,2,827.2
+2,adds,5,again,0,828.3
+2,adds,5,rust-best,3,830.6
+2,adds,5,rust-best+nojt,2,831.8
+2,adds,6,again,2,826.7
+2,adds,6,rust-best+nojt,1,831.0
+2,adds,6,o-fin,3,838.6
+2,adds,6,rust-best,2,830.9
+2,adds,7,o-fin,0,811.6
+2,adds,7,rust-best+nojt,1,822.5
+2,adds,7,rust-best,2,810.7
+2,adds,7,again,3,809.1
+2,adds,8,o-fin,1,801.4
+2,adds,8,rust-best,1,820.4
+2,adds,8,rust-best+nojt,3,812.1
+2,adds,8,again,3,811.4
+2,adds,9,o-fin,2,811.0
+2,adds,9,rust-best+nojt,1,813.9
+2,adds,9,rust-best,3,807.3
+2,adds,9,again,2,812.2
+2,adds,10,again,1,814.7
+2,adds,10,o-fin,3,782.2
+2,adds,10,rust-best+nojt,2,786.4
+2,adds,10,rust-best,0,795.0
+2,adds,11,o-fin,1,777.9
+2,adds,11,again,3,774.8
+2,adds,11,rust-best,0,775.2
+2,adds,11,rust-best+nojt,3,784.1
+2,adds,12,rust-best+nojt,2,842.1
+2,adds,12,o-fin,0,775.4
+2,adds,12,again,3,756.1
+2,adds,12,rust-best,2,754.2
+2,cells all,0,rust-best,0,102100.7
+2,cells all,0,rust-best+nojt,0,96225.7
+2,cells all,0,o-fin,2,100871.6
+2,cells all,0,again,2,99788.2
+2,cells all,1,rust-best+nojt,2,95354.2
+2,cells all,1,rust-best,0,97684.1
+2,cells all,1,o-fin,3,88416.7
+2,cells all,1,again,1,93892.3
+2,cells all,2,o-fin,0,86281.2
+2,cells all,2,again,1,91802.1
+2,cells all,2,rust-best+nojt,3,93180.5
+2,cells all,2,rust-best,2,92725.8
+2,cells all,3,rust-best+nojt,0,92652.8
+2,cells all,3,again,3,95177.1
+2,cells all,3,o-fin,1,85263.8
+2,cells all,3,rust-best,3,92045.2
+2,cells all,4,rust-best+nojt,1,91239.6
+2,cells all,4,o-fin,3,81465.2
+2,cells all,4,rust-best,3,103145.8
+2,cells all,4,again,1,94121.5
+2,cells all,5,o-fin,0,85204.9
+2,cells all,5,rust-best+nojt,3,95618.1
+2,cells all,5,again,2,98590.2
+2,cells all,5,rust-best,2,101656.2
+2,cells all,6,o-fin,2,87215.2
+2,cells all,6,again,1,96531.2
+2,cells all,6,rust-best+nojt,1,95878.5
+2,cells all,6,rust-best,1,93937.5
+2,cells all,7,rust-best,1,93777.8
+2,cells all,7,rust-best+nojt,3,93673.6
+2,cells all,7,o-fin,3,88958.3
+2,cells all,7,again,2,91413.2
+2,cells all,8,rust-best+nojt,2,92288.2
+2,cells all,8,rust-best,0,93913.2
+2,cells all,8,again,1,94791.7
+2,cells all,8,o-fin,3,94316.0
+2,cells all,9,o-fin,1,86986.2
+2,cells all,9,again,0,96315.9
+2,cells all,9,rust-best+nojt,3,99159.7
+2,cells all,9,rust-best,3,98687.5
+2,cells all,10,rust-best+nojt,0,93729.2
+2,cells all,10,again,2,101010.4
+2,cells all,10,o-fin,3,88659.7
+2,cells all,10,rust-best,3,93520.8
+2,cells all,11,rust-best+nojt,2,94472.2
+2,cells all,11,o-fin,0,85979.2
+2,cells all,11,rust-best,3,97781.2
+2,cells all,11,again,1,94340.2
+2,cells all,12,again,0,92656.2
+2,cells all,12,o-fin,3,87336.8
+2,cells all,12,rust-best+nojt,0,99118.1
+2,cells all,12,rust-best,2,94034.8
+2,cells few,0,rust-best,2,83.9
+2,cells few,0,again,0,84.0
+2,cells few,0,o-fin,2,75.7
+2,cells few,0,rust-best+nojt,1,84.2
+2,cells few,1,o-fin,2,75.8
+2,cells few,1,again,0,83.9
+2,cells few,1,rust-best+nojt,3,83.8
+2,cells few,1,rust-best,0,85.9
+2,cells few,2,again,3,85.4
+2,cells few,2,rust-best,3,83.7
+2,cells few,2,o-fin,0,75.6
+2,cells few,2,rust-best+nojt,2,83.9
+2,cells few,3,again,0,83.7
+2,cells few,3,rust-best+nojt,0,83.7
+2,cells few,3,rust-best,2,83.8
+2,cells few,3,o-fin,0,75.6
+2,cells few,4,rust-best,1,83.7
+2,cells few,4,o-fin,3,75.6
+2,cells few,4,rust-best+nojt,0,83.7
+2,cells few,4,again,0,83.7
+2,cells few,5,o-fin,0,75.6
+2,cells few,5,again,1,83.7
+2,cells few,5,rust-best,1,83.7
+2,cells few,5,rust-best+nojt,2,83.8
+2,cells few,6,o-fin,1,75.6
+2,cells few,6,rust-best+nojt,1,83.9
+2,cells few,6,again,0,83.6
+2,cells few,6,rust-best,2,86.0
+2,cells few,7,rust-best,2,83.8
+2,cells few,7,rust-best+nojt,1,86.3
+2,cells few,7,again,2,84.5
+2,cells few,7,o-fin,3,75.7
+2,cells few,8,rust-best+nojt,0,84.1
+2,cells few,8,rust-best,3,83.8
+2,cells few,8,again,2,83.8
+2,cells few,8,o-fin,3,75.6
+2,cells few,9,o-fin,0,75.7
+2,cells few,9,rust-best+nojt,2,83.9
+2,cells few,9,rust-best,0,83.8
+2,cells few,9,again,0,83.9
+2,cells few,10,rust-best+nojt,1,83.9
+2,cells few,10,rust-best,3,83.8
+2,cells few,10,again,3,83.9
+2,cells few,10,o-fin,3,75.6
+2,cells few,11,o-fin,3,75.6
+2,cells few,11,rust-best+nojt,1,83.9
+2,cells few,11,again,1,83.8
+2,cells few,11,rust-best,3,85.9
+2,cells few,12,rust-best+nojt,0,85.4
+2,cells few,12,o-fin,3,76.4
+2,cells few,12,again,1,83.8
+2,cells few,12,rust-best,0,85.4
+2,lookup large,0,rust-best+nojt,1,11082666.0
+2,lookup large,0,o-fin,0,13935458.0
+2,lookup large,0,again,3,11010500.0
+2,lookup large,0,rust-best,2,10788709.0
+2,lookup large,1,rust-best+nojt,1,10902708.0
+2,lookup large,1,rust-best,3,10582375.0
+2,lookup large,1,o-fin,1,13286875.0
+2,lookup large,1,again,1,10741792.0
+2,lookup large,2,rust-best+nojt,3,10632791.0
+2,lookup large,2,o-fin,2,13497083.0
+2,lookup large,2,again,1,10666375.0
+2,lookup large,2,rust-best,0,10620583.0
+2,lookup large,3,o-fin,2,13325042.0
+2,lookup large,3,rust-best+nojt,0,10944042.0
+2,lookup large,3,again,3,10818875.0
+2,lookup large,3,rust-best,2,10844833.0
+2,lookup large,4,o-fin,1,13344250.0
+2,lookup large,4,rust-best+nojt,2,10985083.0
+2,lookup large,4,again,3,10888667.0
+2,lookup large,4,rust-best,1,10623459.0
+2,lookup large,5,again,1,11017125.0
+2,lookup large,5,o-fin,0,13437000.0
+2,lookup large,5,rust-best+nojt,2,10877042.0
+2,lookup large,5,rust-best,2,10867334.0
+2,lookup large,6,rust-best+nojt,0,10943750.0
+2,lookup large,6,again,2,10769083.0
+2,lookup large,6,o-fin,2,13577041.0
+2,lookup large,6,rust-best,2,10827458.0
+2,lookup large,7,again,1,10698292.0
+2,lookup large,7,rust-best+nojt,0,10748125.0
+2,lookup large,7,o-fin,3,13461625.0
+2,lookup large,7,rust-best,1,10751542.0
+2,lookup large,8,rust-best,0,10385916.0
+2,lookup large,8,again,2,10775333.0
+2,lookup large,8,o-fin,1,13377125.0
+2,lookup large,8,rust-best+nojt,0,10739250.0
+2,lookup large,9,rust-best,0,10820208.0
+2,lookup large,9,again,2,10798917.0
+2,lookup large,9,o-fin,2,13603209.0
+2,lookup large,9,rust-best+nojt,3,10742584.0
+2,lookup large,10,rust-best+nojt,1,11023333.0
+2,lookup large,10,again,3,10872083.0
+2,lookup large,10,rust-best,2,10929750.0
+2,lookup large,10,o-fin,0,13737584.0
+2,lookup large,11,rust-best+nojt,3,10831583.0
+2,lookup large,11,rust-best,1,10885208.0
+2,lookup large,11,o-fin,1,13729917.0
+2,lookup large,11,again,1,11167459.0
+2,lookup large,12,o-fin,1,13810084.0
+2,lookup large,12,rust-best+nojt,0,10670167.0
+2,lookup large,12,rust-best,1,10815375.0
+2,lookup large,12,again,3,10945708.0
+2,lookup small,0,rust-best+nojt,3,680916.5
+2,lookup small,0,again,1,605937.5
+2,lookup small,0,o-fin,1,680958.5
+2,lookup small,0,rust-best,2,622791.5
+2,lookup small,1,again,0,609562.5
+2,lookup small,1,o-fin,2,687396.0
+2,lookup small,1,rust-best+nojt,1,598687.5
+2,lookup small,1,rust-best,2,605583.5
+2,lookup small,2,rust-best,2,618020.5
+2,lookup small,2,o-fin,0,714771.0
+2,lookup small,2,rust-best+nojt,1,602416.5
+2,lookup small,2,again,0,605854.0
+2,lookup small,3,rust-best+nojt,1,600833.5
+2,lookup small,3,o-fin,1,701500.0
+2,lookup small,3,rust-best,1,610479.5
+2,lookup small,3,again,2,617708.5
+2,lookup small,4,rust-best+nojt,1,634396.0
+2,lookup small,4,rust-best,1,609666.5
+2,lookup small,4,o-fin,1,700958.0
+2,lookup small,4,again,1,618000.0
+2,lookup small,5,o-fin,2,688562.5
+2,lookup small,5,rust-best,3,606521.0
+2,lookup small,5,rust-best+nojt,0,606541.5
+2,lookup small,5,again,2,606104.5
+2,lookup small,6,o-fin,1,697375.0
+2,lookup small,6,rust-best+nojt,3,681937.5
+2,lookup small,6,rust-best,3,607729.0
+2,lookup small,6,again,0,605667.0
+2,lookup small,7,rust-best+nojt,1,606937.5
+2,lookup small,7,rust-best,2,612166.5
+2,lookup small,7,again,2,611979.5
+2,lookup small,7,o-fin,3,682583.5
+2,lookup small,8,rust-best+nojt,2,601042.0
+2,lookup small,8,again,1,605604.5
+2,lookup small,8,o-fin,0,718812.5
+2,lookup small,8,rust-best,3,609166.5
+2,lookup small,9,o-fin,2,687229.0
+2,lookup small,9,again,0,597875.0
+2,lookup small,9,rust-best,0,599166.5
+2,lookup small,9,rust-best+nojt,3,681729.0
+2,lookup small,10,again,3,625083.5
+2,lookup small,10,rust-best+nojt,2,624354.0
+2,lookup small,10,o-fin,3,683646.0
+2,lookup small,10,rust-best,1,604729.0
+2,lookup small,11,again,2,604604.0
+2,lookup small,11,rust-best+nojt,0,617333.5
+2,lookup small,11,o-fin,2,690750.0
+2,lookup small,11,rust-best,2,607479.5
+2,lookup small,12,o-fin,3,695021.0
+2,lookup small,12,rust-best+nojt,2,623104.0
+2,lookup small,12,again,3,608791.5
+2,lookup small,12,rust-best,3,611458.5
+2,machine grid,0,rust-best,3,1647562.5
+2,machine grid,0,o-fin,1,1123687.5
+2,machine grid,0,again,1,1136250.0
+2,machine grid,0,rust-best+nojt,1,948937.5
+2,machine grid,1,rust-best+nojt,0,947916.5
+2,machine grid,1,again,1,1152604.0
+2,machine grid,1,rust-best,0,1794604.0
+2,machine grid,1,o-fin,0,736771.0
+2,machine grid,2,rust-best+nojt,3,1515500.0
+2,machine grid,2,again,1,1163187.5
+2,machine grid,2,rust-best,2,1166271.0
+2,machine grid,2,o-fin,2,821812.5
+2,machine grid,3,rust-best+nojt,2,1088500.0
+2,machine grid,3,again,2,1390208.5
+2,machine grid,3,rust-best,0,1794750.0
+2,machine grid,3,o-fin,1,1063583.0
+2,machine grid,4,rust-best+nojt,0,878375.0
+2,machine grid,4,again,3,1686333.0
+2,machine grid,4,rust-best,1,1239937.5
+2,machine grid,4,o-fin,0,1128917.0
+2,machine grid,5,o-fin,1,1184083.0
+2,machine grid,5,rust-best+nojt,0,1249083.5
+2,machine grid,5,again,1,1243187.5
+2,machine grid,5,rust-best,3,1498396.0
+2,machine grid,6,rust-best,3,1792917.0
+2,machine grid,6,rust-best+nojt,3,1066812.5
+2,machine grid,6,o-fin,1,943854.5
+2,machine grid,6,again,2,1176312.5
+2,machine grid,7,again,2,1366166.5
+2,machine grid,7,rust-best+nojt,3,1147854.0
+2,machine grid,7,o-fin,0,823312.5
+2,machine grid,7,rust-best,3,1566187.5
+2,machine grid,8,rust-best,0,1994625.0
+2,machine grid,8,rust-best+nojt,1,1353396.0
+2,machine grid,8,o-fin,1,794479.0
+2,machine grid,8,again,0,1805812.5
+2,machine grid,9,again,2,2065437.5
+2,machine grid,9,rust-best,3,1669771.0
+2,machine grid,9,o-fin,3,1079604.5
+2,machine grid,9,rust-best+nojt,0,1134687.5
+2,machine grid,10,o-fin,2,1783708.5
+2,machine grid,10,rust-best,0,1846354.0
+2,machine grid,10,again,3,1607583.5
+2,machine grid,10,rust-best+nojt,3,1264666.5
+2,machine grid,11,o-fin,0,927250.0
+2,machine grid,11,again,0,1896687.5
+2,machine grid,11,rust-best,3,1623521.0
+2,machine grid,11,rust-best+nojt,0,1263104.0
+2,machine grid,12,rust-best+nojt,2,1123000.0
+2,machine grid,12,o-fin,1,1028750.0
+2,machine grid,12,again,0,2482541.5
+2,machine grid,12,rust-best,3,866146.0
+2,machine sieve,0,rust-best+nojt,0,6484250.0
+2,machine sieve,0,again,0,6989667.0
+2,machine sieve,0,o-fin,3,5315500.0
+2,machine sieve,0,rust-best,2,6890917.0
+2,machine sieve,1,rust-best,3,7011584.0
+2,machine sieve,1,o-fin,2,3678375.0
+2,machine sieve,1,rust-best+nojt,1,6432291.0
+2,machine sieve,1,again,2,6841250.0
+2,machine sieve,2,rust-best+nojt,3,6712625.0
+2,machine sieve,2,again,3,7121125.0
+2,machine sieve,2,o-fin,3,3494209.0
+2,machine sieve,2,rust-best,1,6638791.0
+2,machine sieve,3,o-fin,0,3490584.0
+2,machine sieve,3,rust-best,0,7086875.0
+2,machine sieve,3,rust-best+nojt,1,6483709.0
+2,machine sieve,3,again,2,6750333.0
+2,machine sieve,4,rust-best,1,6986250.0
+2,machine sieve,4,rust-best+nojt,3,6490208.0
+2,machine sieve,4,o-fin,3,3544750.0
+2,machine sieve,4,again,1,6939625.0
+2,machine sieve,5,again,2,6566500.0
+2,machine sieve,5,rust-best,3,7011834.0
+2,machine sieve,5,rust-best+nojt,3,6505000.0
+2,machine sieve,5,o-fin,0,4071333.0
+2,machine sieve,6,rust-best+nojt,0,6546500.0
+2,machine sieve,6,rust-best,1,6935666.0
+2,machine sieve,6,again,3,6987291.0
+2,machine sieve,6,o-fin,0,3800958.0
+2,machine sieve,7,rust-best,1,6924291.0
+2,machine sieve,7,again,1,6946375.0
+2,machine sieve,7,rust-best+nojt,3,6625583.0
+2,machine sieve,7,o-fin,1,3597166.0
+2,machine sieve,8,again,2,6813667.0
+2,machine sieve,8,rust-best,0,6981875.0
+2,machine sieve,8,rust-best+nojt,0,6403625.0
+2,machine sieve,8,o-fin,0,3879583.0
+2,machine sieve,9,o-fin,2,3807000.0
+2,machine sieve,9,again,3,7101375.0
+2,machine sieve,9,rust-best,2,6869417.0
+2,machine sieve,9,rust-best+nojt,0,6442167.0
+2,machine sieve,10,o-fin,1,3576625.0
+2,machine sieve,10,rust-best,3,7106792.0
+2,machine sieve,10,again,2,6873917.0
+2,machine sieve,10,rust-best+nojt,3,6347375.0
+2,machine sieve,11,again,0,6818000.0
+2,machine sieve,11,rust-best,1,6951834.0
+2,machine sieve,11,o-fin,0,3614750.0
+2,machine sieve,11,rust-best+nojt,3,6462500.0
+2,machine sieve,12,rust-best+nojt,3,6447625.0
+2,machine sieve,12,rust-best,2,7029083.0
+2,machine sieve,12,o-fin,0,3819667.0
+2,machine sieve,12,again,1,6948000.0
+2,machine hops,0,rust-best,0,7491583.0
+2,machine hops,0,rust-best+nojt,1,6894125.0
+2,machine hops,0,again,3,7624167.0
+2,machine hops,0,o-fin,1,3757167.0
+2,machine hops,1,rust-best,2,7418959.0
+2,machine hops,1,o-fin,0,3804542.0
+2,machine hops,1,again,2,7533167.0
+2,machine hops,1,rust-best+nojt,1,6927875.0
+2,machine hops,2,rust-best+nojt,0,7025792.0
+2,machine hops,2,rust-best,2,7479666.0
+2,machine hops,2,o-fin,2,3779834.0
+2,machine hops,2,again,3,7628625.0
+2,machine hops,3,rust-best,1,7453416.0
+2,machine hops,3,rust-best+nojt,1,6975375.0
+2,machine hops,3,o-fin,0,3773250.0
+2,machine hops,3,again,2,7644167.0
+2,machine hops,4,rust-best+nojt,1,6909292.0
+2,machine hops,4,rust-best,1,7643291.0
+2,machine hops,4,o-fin,2,3858791.0
+2,machine hops,4,again,0,7483750.0
+2,machine hops,5,o-fin,1,3865333.0
+2,machine hops,5,rust-best,3,7671459.0
+2,machine hops,5,rust-best+nojt,1,7187083.0
+2,machine hops,5,again,1,7635584.0
+2,machine hops,6,o-fin,1,3729584.0
+2,machine hops,6,rust-best,2,7618542.0
+2,machine hops,6,again,3,7592208.0
+2,machine hops,6,rust-best+nojt,3,7130125.0
+2,machine hops,7,o-fin,3,3873000.0
+2,machine hops,7,rust-best,1,7436500.0
+2,machine hops,7,again,0,7364459.0
+2,machine hops,7,rust-best+nojt,3,7083667.0
+2,machine hops,8,again,3,7644625.0
+2,machine hops,8,rust-best,0,7489416.0
+2,machine hops,8,rust-best+nojt,2,7024209.0
+2,machine hops,8,o-fin,0,3796875.0
+2,machine hops,9,rust-best+nojt,3,7099167.0
+2,machine hops,9,again,1,7568875.0
+2,machine hops,9,o-fin,2,3842167.0
+2,machine hops,9,rust-best,0,7618584.0
+2,machine hops,10,rust-best+nojt,1,6841166.0
+2,machine hops,10,o-fin,1,3787500.0
+2,machine hops,10,rust-best,2,7424792.0
+2,machine hops,10,again,2,7708791.0
+2,machine hops,11,rust-best,3,7679375.0
+2,machine hops,11,rust-best+nojt,3,7120250.0
+2,machine hops,11,o-fin,0,4050959.0
+2,machine hops,11,again,0,7330167.0
+2,machine hops,12,again,2,7605917.0
+2,machine hops,12,rust-best+nojt,3,7106250.0
+2,machine hops,12,o-fin,3,3843958.0
+2,machine hops,12,rust-best,2,7612250.0

@@ -1,0 +1,30 @@
+// The same camera and screen on two threads, with what S has today. `shared` is only for words, so a frame can't go through the ring: its number does,
+// and the host in C lends the frame with that number. That nobody else has it then is the host's word.
+record Ring:
+	put: u32
+	gap: u32[31]
+	took: u32
+	gap2: u32[31]
+	places: u32[2]
+record Camera: drawn: u32
+record Screen: shown: u32, wrong: u32, sum: u64
+pub fn send(shared r: Ring, x: u32) -> bool:
+	let put = r.put.load(relaxed)
+	if put -% r.took.load(handoff) >= r.places.len: return false
+	r.places[put % 2].store(x, relaxed)
+	r.put.store(put +% 1, handoff)
+	return true
+pub fn next(shared r: Ring) -> u32:                     // or 0xffffffff
+	let took = r.took.load(relaxed)
+	if took == r.put.load(handoff): return 0xffffffff
+	let x = r.places[took % 2].load(relaxed)
+	r.took.store(took +% 1, handoff)
+	return x
+pub fn shoot(edit me: Camera, edit n: u32, edit pixels: u8[]):
+	me.drawn +%= 1
+	n = me.drawn
+	for edit p in pixels: p = u8(me.drawn & 255)
+pub fn show(edit me: Screen, n: u32, pixels: u8[]):
+	if n != me.shown +% 1: me.wrong +%= 1
+	me.shown = n
+	for p in pixels: me.sum +%= u64(p)

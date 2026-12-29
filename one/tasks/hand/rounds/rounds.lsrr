@@ -1,0 +1,46 @@
+use line
+// The camera and the screen in rounds of `at once`: each does one turn, and then the lines carry. Nothing new is needed for this.
+record Frame: n: u32, pixels: u8[+]
+record Camera: drawn: u32, most: u32
+record Screen: shown: u32, wrong: u32, sum: u64
+record Video:
+	camera: Camera
+	screen: Screen
+	full: Line[Frame]
+	empty: Line[Frame]
+fn film(edit me: Camera, edit empty: Receiver[Frame], edit full: Sender[Frame]) -> bool:
+	if me.drawn >= me.most or not full.room(): return false
+	var f = empty.next() else: return false
+	me.drawn += 1
+	f.n = me.drawn
+	for edit p in f.pixels: p = u8(me.drawn & 255)
+	full.send(edit f) else: return false
+	return true
+fn show(edit me: Screen, edit full: Receiver[Frame], edit empty: Sender[Frame]) -> bool:
+	if not empty.room(): return false
+	var f = full.next() else: return false
+	if f.n != me.shown +% 1: me.wrong +%= 1
+	me.shown = f.n
+	for p in f.pixels: me.sum +%= u64(p)
+	empty.send(edit f) else: return false
+	return true
+pub fn play(edit v: Video, frames, size, most: u32) -> u64:
+	v = Video()
+	v.camera.most = most
+	v.full.sender.most = 2
+	v.empty.sender.most = max(frames, 2)
+	for _ in 0..<frames:
+		var f: Frame
+		f.pixels.add_many(size, 0)
+		v.empty.sender.send(edit f) else: return 0
+	var busy = true
+	while busy:
+		at once:
+			let a = film(edit v.camera, edit v.empty.receiver, edit v.full.sender)
+			let b = show(edit v.screen, edit v.full.receiver, edit v.empty.sender)
+		busy = a or b
+		if v.full.leave(): busy = true
+		if v.empty.leave(): busy = true
+		if v.full.arrive(): busy = true
+		if v.empty.arrive(): busy = true
+	return v.screen.sum if v.screen.shown == most and v.screen.wrong == 0 else 0

@@ -1,0 +1,58 @@
+// memory: a guard on a shape may go if nothing since the last one can have changed that shape
+const GUARD = 0                                     // leave if shape[a] != k
+const STORE = 1                                     // field[a] = k, which no shape can feel
+const CHANGE = 2                                    // shape[a] = k
+const CALL = 3                                      // anybody's code: anything may be different
+const NOTHING = 4
+const LEFT = 0xffffffffffffffff
+record Ins:
+	op, a: u32
+	k: u64
+record World:
+	shape: u64[+]
+	field: u64[+]
+fn feels(i: Ins, a: u32) -> bool: return i.op == CALL or i.op == CHANGE and i.a == a     // can it change that shape?
+fn step(i: Ins, edit w: World) -> bool:             // false: it leaves here
+	gives not result or i.op != GUARD or i.a >= w.shape.len or i.a >= w.field.len or w.shape[i.a] == i.k
+	gives w.shape.len == old(w.shape.len) and w.field.len == old(w.field.len)
+	gives each x, n in w.shape: feels(i, n) or x == old(w.shape)[n]       // its effect: what it doesn't feel stays
+	if i.a >= w.shape.len or i.a >= w.field.len: return true
+	match i.op:
+		CALL: return false
+		GUARD: return w.shape[i.a] == i.k
+		STORE: w.field[i.a] = i.k
+		CHANGE: w.shape[i.a] = i.k
+		_: pass
+	return true
+law a_store_is_no_change(i: Ins, a: u32, edit w: World):
+	if i.op == CALL or a >= w.shape.len or feels(i, a): return
+	let was = w.shape[a]
+	step(i, edit w)
+	assert w.shape[a] == was
+// where the guard at `at` is known already: `from` is an earlier one that is the same, and nothing in between feels it
+fn sure(p: Ins[], from, at: u32) -> bool:
+	needs from < at and at < p.len
+	gives not result or p[from] == p[at] and p[at].op == GUARD
+	gives each i in p[from..<at]: not result or not feels(i, p[at].a)
+	if p[from].op != GUARD or p[at].op != GUARD or p[from].a != p[at].a or p[from].k != p[at].k: return false
+	for i, n in p[from..<at]:
+		keep each j in p[from..<from + n]: not feels(j, p[at].a)
+		if feels(i, p[at].a): return false
+	return true
+// runs it from one guard to the other, and the second one holds
+fn between(p: Ins[], from, at: u32, edit w: World) -> bool:
+	needs from < at and at < p.len and p[at].op == GUARD and p[from] == p[at]
+	needs p[at].a < w.shape.len and p[at].a < w.field.len
+	needs each i in p[from..<at]: not feels(i, p[at].a)
+	gives not result or w.shape[p[at].a] == p[at].k
+	for n in from..<at:
+		keep w.shape.len == old(w.shape.len) and w.field.len == old(w.field.len)
+		keep n == from or w.shape[p[at].a] == p[at].k
+		if not step(p[n], edit w): return false
+	return true
+// so leaving out the second guard changes nothing: it could not have failed
+law the_guard_may_go(p: Ins[], from, at: u32, edit w: World):
+	if at >= p.len or from >= at or p[at].op != GUARD or p[at].a >= w.shape.len or p[at].a >= w.field.len: return
+	for i in p:
+		if i.op == CALL: return
+	if sure(p, from, at) and between(p, from, at, edit w): assert step(p[at], edit w)

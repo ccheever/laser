@@ -1,0 +1,11 @@
+// What the language has no word for with floats.
+// For others: copysign, bits16_of
+
+fn copysign(x, sign: f64) -> f64:                       // `x` with the sign of the other one, also of -0
+	return of_bits(bits(x) & 0x7fffffffffffffff | bits(sign) & 0x8000000000000000)
+
+fn bits16_of(x: f64) -> u16:                            // the nearest float of 16 bits. `bits16(f32(x))` rounds twice, and that is one too far for 1 + 2 ** -11 + 2 ** -36
+	let near = f32(x)
+	if f64(near) == x: return bits16(near)
+	let towards_zero = bits(near) - 1 if abs(f64(near)) > abs(x) else bits(near)
+	return bits16(of_bits(towards_zero | 1))            // and the last bit says that something was cut off, so this is no tie

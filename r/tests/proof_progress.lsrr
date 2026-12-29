@@ -1,0 +1,79 @@
+// @ref LLP 0068.031.001#test — each continuing edge must share a fixed rank.
+fn reset(n, m: u32):
+	var outer = n
+	var inner = m
+	while outer > 0:
+		if inner == 0:
+			outer -= 1
+			inner = m
+			continue
+		inner -= 1
+fn reversed(n: u32):
+	var inner: i32 = -7
+	var outer = n
+	while outer > 0:
+		keep inner >= -7 and inner <= 5
+		if inner == 5:
+			outer -= 1
+			inner = -7
+		else: inner += 1
+fn exits(n, m: u32, stop: bool):
+	var outer = n
+	var inner = m
+	while outer > 0:
+		if stop: return
+		if inner == 0:
+			if outer == 1: break
+			outer -= 1
+			inner = m
+		else: inner -= 1
+fn stutter(n: u32):
+	var a = n
+	var b = n
+	while a > 0:
+		if b > 0: b -= 1
+fn cycle():
+	var a: u32 = 0
+	var b: u32 = 1
+	while true:
+		if a == 0:
+			a = 1
+			b = 0
+			continue
+		a = 0
+		b = 1
+fn one_branch(n: u32, move: bool):
+	var a = n
+	var b = n
+	while a > 0:
+		if move:
+			a -= 1
+			b = n
+		else: continue
+fn wrapped():
+	var a: u8 = 0
+	var b: u8 = 0
+	while true:
+		a +%= 1
+		if a == 0: b +%= 1
+fn single(n: u32):
+	var a = n
+	while a > 0: a -= 1
+fn product(n, m: u32):
+	var a = n
+	var b = m
+	while a > 0 or b > 0:
+		if a > 0: a -= 1
+		else: b -= 1
+pub fn walk(n, m: u32) -> u32:
+	var outer = n
+	var inner = m
+	var count: u32 = 0
+	while outer > 0:
+		if inner == 0:
+			outer -= 1
+			inner = m
+			continue
+		count = count +% outer
+		inner -= 1
+	return count

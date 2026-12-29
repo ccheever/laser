@@ -1,0 +1,63 @@
+// Six plain bodies, and faster ones that are shown to do the same. `fast.py` plants mistakes in them.
+pub fn find(text: u8[]) -> u32:
+	for i in 0..<text.len:
+		if text[i] == '"' or text[i] == '\\' or text[i] < 32: return i
+	return text.len
+inline fn odd8(v: u8x8) -> u8x8: return v.eq(u8x8('"')) | v.eq(u8x8('\\')) | v.lt(u8x8(32))
+inline fn odd16(v: u8x16) -> u8x16: return v.eq(u8x16('"')) | v.eq(u8x16('\\')) | v.lt(u8x16(32))
+inline fn odd64(v: u8x64) -> u8x64: return v.eq(u8x64('"')) | v.eq(u8x64('\\')) | v.lt(u8x64(32))
+
+pub fn count(text: u8[]) -> u32:
+	var n: u32 = 0
+	for i in 0..<text.len:
+		if text[i] == '\n': n += 1
+	return n
+
+record Pixel: r, g, b, a: u8
+fn mix(x, y, a: u8) -> u8:                              // x over y, rounded
+	let t = u32(x) * a + u32(y) * (255 - a) + 128
+	return u8((t + (t >> 8)) >> 8)
+pub fn blend(edit to: Pixel[], from: Pixel[]):
+	assert to.len == from.len
+	for i in 0..<to.len:
+		let p = from[i]
+		let q = to[i]
+		to[i] = Pixel(r: mix(p.r, q.r, p.a), g: mix(p.g, q.g, p.a), b: mix(p.b, q.b, p.a), a: mix(255, q.a, p.a))
+
+// Neighbours x and y: red and blue in one vector of 16-bit lanes, green and alpha in another.
+inline fn some(x, y: u16x16) -> u16x16:
+	let low = u16x16(255)
+	let ga = x >> 8
+	let a = ga.odd_pairs(ga)
+	let b = a ^ low
+	let p = (x & low) *% a +% (y & low) *% b +% u16x16(128)
+	let q = (ga | (u32x8(0xff0000) as u16x16)) *% a +% (y >> 8) *% b +% u16x16(128)
+	return ((p +% (p >> 8)) as u8x32).odd_pairs((q +% (q >> 8)) as u8x32) as u16x16
+inline fn few(x, y: u16x8) -> u16x8:
+	let low = u16x8(255)
+	let ga = x >> 8
+	let a = ga.odd_pairs(ga)
+	let b = a ^ low
+	let p = (x & low) *% a +% (y & low) *% b +% u16x8(128)
+	let q = (ga | (u32x4(0xff0000) as u16x8)) *% a +% (y >> 8) *% b +% u16x8(128)
+	return ((p +% (p >> 8)) as u8x16).odd_pairs((q +% (q >> 8)) as u8x16) as u16x8
+
+pub fn total(xs: u32[]) -> u64:
+	var sum: u64 = 0
+	for i in 0..<xs.len: sum += xs[i]
+	return sum
+
+pub fn adds(edit to: u32[], a, b: u32[]):
+	assert to.len == a.len and a.len == b.len
+	for i in 0..<to.len: to[i] = a[i] + b[i]
+
+// The widths of all cells of one kind.
+record Cell:
+	kind, line: u8
+	width: u16
+	start: u32
+pub fn cells(all: Cell[], kind: u8) -> u64:
+	var sum: u64 = 0
+	for i in 0..<all.len:
+		if all[i].kind == kind: sum += all[i].width
+	return sum

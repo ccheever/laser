@@ -1,0 +1,13 @@
+use rules
+fn both(p, q: Ins[], edit v, edit w: u64[]):
+	needs p.len == q.len and v.len == p.len and w.len == p.len
+	needs v == w
+	gives v == w
+	for i, at in p:
+		keep v == w
+		keep each x, j in v[0..<at]: p[j].op != K or x == p[j].k
+		let x = value(i, v)
+		let j = better(i, p[i.b]) if i.b < at else i
+		let y = value(j, w)
+		v[at] = x
+		w[at] = y

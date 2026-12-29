@@ -1,0 +1,113 @@
+// Eight small programs as anybody would write them. What they are for is in README.md.
+
+// The first quote, backslash or control character of a JSON string.
+pub fn find(text: u8[]) -> u32:
+	for i in 0..<text.len:
+		if text[i] == '"' or text[i] == '\\' or text[i] < 32: return i
+	return text.len
+
+pub fn count(text: u8[]) -> u32:
+	var n: u32 = 0
+	for i in 0..<text.len:
+		if text[i] == '\n': n += 1
+	return n
+
+record Pixel: r, g, b, a: u8
+fn mix(x, y, a: u8) -> u8:                              // x over y, rounded
+	let t = u32(x) * a + u32(y) * (255 - a) + 128
+	return u8((t + (t >> 8)) >> 8)
+pub fn blend(edit to: Pixel[], from: Pixel[]):
+	assert to.len == from.len
+	for i in 0..<to.len:
+		let p = from[i]
+		let q = to[i]
+		to[i] = Pixel(r: mix(p.r, q.r, p.a), g: mix(p.g, q.g, p.a), b: mix(p.b, q.b, p.a), a: mix(255, q.a, p.a))
+
+pub fn total(xs: u32[]) -> u64:
+	var sum: u64 = 0
+	for i in 0..<xs.len: sum += xs[i]
+	return sum
+
+pub fn adds(edit to: u32[], a, b: u32[]):
+	assert to.len == a.len and a.len == b.len
+	for i in 0..<to.len: to[i] = a[i] + b[i]
+
+// The widths of all cells of one kind.
+record Cell:
+	kind, line: u8
+	width: u16
+	start: u32
+pub fn cells(all: Cell[], kind: u8) -> u64:
+	var sum: u64 = 0
+	for i in 0..<all.len:
+		if all[i].kind == kind: sum += all[i].width
+	return sum
+
+// How many keys are smaller, summed over all that are wanted.
+pub fn lookup(keys, wanted: u64[]) -> u64:
+	var sum: u64 = 0
+	for i in 0..<wanted.len: sum += place(keys, wanted[i])
+	return sum
+fn place(keys: u64[], key: u64) -> u32:
+	var lo: u32 = 0
+	var hi = keys.len
+	while lo < hi:
+		let mid = lo + (hi - lo) / 2
+		if keys[mid] < key: lo = mid + 1
+		else: hi = mid
+	return lo
+
+// An instruction is a word: what to do in the lowest byte, then a, b and c. `HALT` answers with register a. Whatever
+// goes wrong answers with a negative number.
+const HALT = 0
+const NUMBER = 1            // a = c:b
+const MOVE = 2              // a = b
+const ADD = 3               // a = b + c, and what does not fit is dropped
+const SUB = 4
+const MUL = 5
+const REM = 6
+const HALF = 7              // a = b >> c
+const LESS = 8              // skip c instructions, or go back, if a < b
+const SAME = 9              // the same if a == b
+const JUMP = 10             // go to c:b
+const LOAD = 11             // a = the memory at b
+const STORE = 12            // the memory at b = a
+const FILL = 13             // the memory from a up to b = c
+pub fn machine(code: u32[], edit memory: i64[]) -> i64:
+	var r: i64[256]
+	var at: u32 = 0
+	while at < code.len:
+		let w = code[at]
+		let a = w >> 8 & 255
+		let b = w >> 16 & 255
+		let c = w >> 24
+		at += 1
+		match w & 255:
+			HALT: return r[a]
+			NUMBER: r[a] = w >> 16
+			MOVE: r[a] = r[b]
+			ADD: r[a] = r[b] +% r[c]
+			SUB: r[a] = r[b] -% r[c]
+			MUL: r[a] = r[b] *% r[c]
+			REM:
+				if r[c] <= 0: return -2
+				r[a] = r[b] % r[c]
+			HALF: r[a] = r[b] >> (c & 63)
+			LESS:
+				if r[a] < r[b]: at = skip(at, c)
+			SAME:
+				if r[a] == r[b]: at = skip(at, c)
+			JUMP: at = w >> 16
+			LOAD:
+				if r[b] < 0 or r[b] >= memory.len: return -3
+				r[a] = memory[u32(r[b])]
+			STORE:
+				if r[b] < 0 or r[b] >= memory.len: return -3
+				memory[u32(r[b])] = r[a]
+			FILL:
+				if r[a] < 0 or r[b] < r[a] or r[b] > memory.len: return -3
+				for i in u32(r[a])..<u32(r[b]): memory[i] = r[c]
+			_: return -4
+	return -1
+// c is a number from -128 to 127, as a byte.
+fn skip(at, c: u32) -> u32: return at +% c if c < 128 else at +% c -% 256

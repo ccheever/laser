@@ -1,0 +1,16 @@
+[package]
+name = "js"
+version = "0.0.0"
+edition = "2024"
+[workspace]
+[dependencies]
+ibex-value = { path = "../../../ibex/crates/ibex-value" }
+ibex-heap = { path = "../../../ibex/crates/ibex-heap" }
+ibex-vm = { path = "../../../ibex/crates/ibex-vm" }
+ibex-seam = { path = "../../../ibex/crates/ibex-seam", features = ["serde"] }
+ibex-compile = { path = "../../../ibex/crates/ibex-compile" }
+serde = { version = "1", features = ["derive"] }
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

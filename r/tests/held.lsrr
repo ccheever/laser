@@ -1,0 +1,16 @@
+// Doors for JavaScript that take and give records with their types filled in.
+use map
+record Both[A, B]:
+	one: A
+	two: B
+pub fn pair(one: u32, two: f64) -> Both[u32, f64]: return Both(one: one, two: two)
+pub fn pairs(xs: u32[]) -> Both[u32, bool][+]:
+	var out: Both[u32, bool][+]
+	for x in xs: out.add(Both(one: x, two: x > 5))
+	return out
+pub fn total(ps: Both[u32, bool][]) -> u32:
+	var n: u32 = 0
+	for p in ps: n +%= p.one if p.two else 0
+	return n
+pub fn keep(edit m: Map[u32, u32], k, v: u32): m.set(k, v)
+pub fn kept(m: Map[u32, u32], k: u32) -> u32: return m.get_or(k, 0)

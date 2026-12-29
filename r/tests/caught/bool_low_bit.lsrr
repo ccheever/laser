@@ -1,0 +1,17 @@
+pub fn odd(xs: u8[]) -> bool:
+	var b: bool = true
+	for i in 0..<xs.len: b = false
+	return b
+fast odd 1 arm64:
+	mov b.w, #2
+pub fn way(xs: u8[]) -> bool:
+	for i in 0..<xs.len:
+		if xs[i] == 7: return false
+	return true
+fast way 1 arm64:
+	ldrb a.w, [xs]
+	cmp a.w, #7
+	b.eq hit
+	hit:
+		mov t.w, #2
+		return t.w

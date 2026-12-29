@@ -1,0 +1,86 @@
+// What a list does all day, against `Vec` in vec.rs. LLP 0068.002, test 4.
+record Rec: a, b, c, d, e, f: u32
+pub fn s_add(xs: u32[]) -> u64:
+	var l: u32[+]
+	for i in 0..<xs.len:
+		if xs[i] % 3 != 0: l.add(xs[i])
+	return some(l)
+pub fn s_add_rec(xs: Rec[]) -> u64:
+	var l: Rec[+]
+	for i in 0..<xs.len:
+		if xs[i].a % 3 != 0: l.add(xs[i])
+	return some_rec(l)
+pub fn s_pop(xs: u32[]) -> u64:
+	var l: u32[+]
+	l.add_all(xs)
+	var sum: u64 = 0
+	while l.len > 0:
+		let x = l.pop()
+		sum +%= x
+	return sum
+pub fn s_pop_rec(xs: Rec[]) -> u64:
+	var l: Rec[+]
+	l.add_all(xs)
+	var sum: u64 = 0
+	while l.len > 0:
+		let x = l.pop()
+		sum = sum +% x.a ^ x.f
+	return sum
+pub fn s_read(xs: u32[]) -> u64:
+	var l: u32[+]
+	l.add_all(xs)
+	var sum: u64 = 0
+	for k in 0..<4:
+		for i in 0..<l.len:
+			sum = sum *% 3 +% l[i]
+	return sum
+pub fn s_read_rec(xs: Rec[]) -> u64:
+	var l: Rec[+]
+	l.add_all(xs)
+	var sum: u64 = 0
+	for k in 0..<4:
+		for i in 0..<l.len:
+			sum = sum *% 3 +% l[i].c
+	return sum
+pub fn s_cut(xs: u32[]) -> u64:
+	var l: u32[+]
+	var sum: u64 = 0
+	for i in 0..<xs.len:
+		l.add(xs[i])
+		if xs[i] % 16 == 0:
+			sum +%= l.len
+			l.cut(l.len / 2)
+	return sum +% some(l)
+pub fn s_cut_once(xs: u32[]) -> u64:
+	var l: u32[+]
+	var sum: u64 = 0
+	for i in 0..<xs.len:
+		let x = xs[i]                               // read once, as `for &x in xs` does
+		l.add(x)
+		if x % 16 == 0:
+			sum +%= l.len
+			l.cut(l.len / 2)
+	return sum +% some(l)
+pub fn s_cut_rec(xs: Rec[]) -> u64:
+	var l: Rec[+]
+	var sum: u64 = 0
+	for i in 0..<xs.len:
+		l.add(xs[i])
+		if xs[i].a % 16 == 0:
+			sum +%= l.len
+			l.cut(l.len / 2)
+	return sum +% some_rec(l)
+fn some(l: u32[]) -> u64:
+	var sum: u64 = l.len
+	var i: u32 = 0
+	while i < l.len:
+		sum +%= l[i]
+		i += 97
+	return sum
+fn some_rec(l: Rec[]) -> u64:
+	var sum: u64 = l.len
+	var i: u32 = 0
+	while i < l.len:
+		sum +%= l[i].e
+		i += 97
+	return sum

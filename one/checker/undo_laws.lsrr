@@ -1,0 +1,65 @@
+use undo
+const NEVER: u32 = 0xffffffff
+// The ordinary engine by itself: it knows of no log. It does steps `from` to `to`, and ends early if there is no fuel.
+fn plain(path: Step[], edit s: State, edit m: u32[], from, to: u32) -> u32:
+	needs m.len == SIZE and from <= to and to <= path.len
+	for k in from..<to:
+		if s.fuel == 0: return k
+		let q = path[k]
+		let here = spot(s.v[at(s, q.a)])
+		let y = u32(s.v[at(s, q.b)] & 0xffffffff)
+		s = after(q, s, m[here])
+		if q.does == Does.Write: m[here] = y
+	return to
+fn start(fuel: u64, x: u64[8]) -> State:
+	var s = State(v: x, inside: false, pc: 0, fuel: fuel, seen: 1)
+	for edit v in s.v: v = v & 7                   // few places, so that two registers often mean the same one
+	return s
+
+// The fast path, made to fail before step `stop`. Then it is where the ordinary engine is after `place` steps, and goes on from there to the same end.
+fn same_end(path: Step[], fuel: u64, x: u64[8], stop: u32) -> bool:
+	let first_ = start(fuel, x)
+	var m: u32[1024]
+	var now_m: u32[1024]
+	var safe_m: u32[1024]
+	var s = first_
+	var now = first_
+	var safe = first_
+	let end = run(path, edit s, edit m, edit now, edit now_m, edit safe, edit safe_m, stop, 0)
+	var t = first_
+	var w: u32[1024]
+	if end.place > path.len or plain(path, edit t, edit w, 0, end.place) != end.place: return false
+	if s != t or not (m[0..<SIZE] == w[0..<SIZE]): return false
+	// A check that fails in the fast path only means that the ordinary engine has to do it
+	let a = plain(path, edit s, edit m, end.place, path.len)
+	let b = plain(path, edit t, edit w, end.place, path.len)
+	return a == b and s == t and m[0..<SIZE] == w[0..<SIZE]
+law always_the_same_end(path: Step[], fuel: u64, x: u64[8], stop: u32): assert same_end(path, fuel % 32, x, stop % 16)
+
+// A caller that writes, a helper that writes the same place through another register, and something seen in between.
+const CALL: Step[8] = [
+	Step(does: Does.Write, d: 0, a: 0, b: 1),       // the caller writes
+	Step(does: Does.Seen, d: 0, a: 1, b: 0),        // somebody sees that
+	Step(does: Does.Write, d: 0, a: 0, b: 2),       // writes there again
+	Step(does: Does.Enter, d: 0, a: 0, b: 3),
+	Step(does: Does.Write, d: 0, a: 0, b: 1),       // the helper writes the same place
+	Step(does: Does.Work, d: 0, a: 0, b: 1),
+	Step(does: Does.Leave, d: 3, a: 0, b: 0),
+	Step(does: Does.Load, d: 1, a: 0, b: 0)]
+law forced_at_each_step_of_a_call():
+	for stop in 0..<9:
+		assert same_end(CALL, 100, [5, 6, 7, 8, 0, 0, 0, 0], stop)
+		assert same_end(CALL, stop, [5, 6, 7, 8, 0, 0, 0, 0], NEVER)      // and with too little fuel for all of it
+law it_goes_on_after_what_was_seen():
+	for stop in 0..<9:
+		let first_ = start(100, [5, 6, 7, 8, 0, 0, 0, 0])
+		var m: u32[1024]
+		var now_m: u32[1024]
+		var safe_m: u32[1024]
+		var s = first_
+		var now = first_
+		var safe = first_
+		let end = run(CALL, edit s, edit m, edit now, edit now_m, edit safe, edit safe_m, stop, 0)
+		assert end.failed == (stop < 8) and end.place == (8 if stop == 8 else 2 if stop >= 2 else 0)
+		assert not s.inside
+		assert m[5] == (0 if stop < 2 else 6 if stop < 8 else 0)

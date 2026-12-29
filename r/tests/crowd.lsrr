@@ -1,0 +1,60 @@
+// Functions for many types whose turns run at once. A part of such a function is a function by itself, and it may be the only one that asks for some copy.
+use map
+record Both[A, B]:
+	one: A
+	two: B
+fn counted(xs: T[], most: T) -> Both[T, u32][+]:
+	var many: u32[16]
+	for x in xs at once:
+		if x < most: many[x & 15] += 1
+	var out: Both[T, u32][+]
+	for i in 0..<16: out.add(Both(one: T(i), two: many[i]))
+	return out
+fn summed(xs: T[]) -> u64:
+	var n: u64 = 0
+	for x in xs at once: n += x & 255
+	return n
+fn first(xs: T[], what: T, how: fn(T, T) -> bool) -> u32:
+	var best: T = 0
+	for x, i in xs at once:
+		if how(x, what): return i
+		best = max(best, x)
+	return xs.len
+fn is(a, b: T) -> bool: return a == b
+fn larger(a, b: T) -> T: return a if a > b else b
+fn grown(edit xs: T[], by: T):
+	for edit x in xs at once: x = larger(x, by)
+pub fn a(xs: u32[], most: u32) -> u64:
+	let w = counted(xs, most)
+	var n = summed(xs) + first(xs, most, is)
+	for p in w: n += p.two * (p.one + 1)
+	return n
+pub fn b(edit xs: u16[], by: u16) -> u64:
+	grown(edit xs, by)
+	let w = counted(xs, by)
+	for p in w: assert p.two == 0
+	return summed(xs) + xs.first(by, is)
+fn keys(xs: T[]) -> u32:
+	var m: Map[T, u32]
+	for x in xs: m.set(x, m.get_or(x, 0) + 1)
+	return m.entries.len
+fn all_keys(xs: Both[u32, T][], edit out: u32[]):
+	for edit k, i in out at once: k = keys([xs[i].one, 5, xs[i].one])
+pub fn c(xs: u32[], edit out: u32[]):
+	if xs.len != out.len: return
+	var both: Both[u32, u8][+]
+	for x in xs: both.add(Both(one: x, two: 1))
+	all_keys(both, edit out)
+law one(xs: u32[], most: u32):
+	var n: u64 = 0
+	var at = xs.len
+	for x, i in xs:
+		if x == most and at == xs.len: at = i
+		n += (x & 255) + ((x & 15) + 1 if x < most else 0)
+	assert a(xs, most) == n + at
+law two(edit xs: u16[], by: u16): assert b(edit xs, by) <= 256 * u64(xs.len)
+law three(xs: u32[]):
+	var out: u32[+]
+	for x in xs: out.add(0)
+	c(xs, edit out)
+	for k, i in out: assert k == (1 if xs[i] == 5 else 2)

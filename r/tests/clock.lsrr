@@ -1,0 +1,9 @@
+// The largest one, and a law that hands over many. Only `time` needs it.
+fn most(xs: u32[]) -> u32:
+	var m: u32 = 0
+	for i in 0..<xs.len: m = xs[i] if xs[i] > m else m
+	return m
+law much(edit luck: Luck):
+	var xs: u32[5000]
+	for i in 0..<xs.len: xs[i] = any(edit luck, 1000000)
+	assert most(xs) < 1000000

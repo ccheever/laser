@@ -1,0 +1,424 @@
+What a ninth hunt got past the check (2026-12-28), by two hunters who didn't see each other, with the cage of who_seventh.txt: reads at a place that may lie above the end, behind a loop that may have no turn, where two places were given and one of them was let go to, and where somebody worked out a place from one like that. Then two about what a function writes through one place and reads through another, from random programs, and right programs with loops that surely have a turn. See guide/holding.md.
+
+=== refused: more_read_offset
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let base = m.held()
+	m.hold(0)
+	let dead = m.made()
+	m.hold(mark(dead))
+	m.drop(base)
+	let _ = m.run(0)
+	for i in 0..<m.chance() % 2: m.hold(0)
+	let x = of(m.place(base + 8))
+	let r = m.part(x, 0)
+	m.drop(base)
+	return r
+=== refused: anywhere_callee_below_read
+fn drop_ret_hi(edit m: Cage, base: u64) -> u64:
+	let p = m.held() - 8
+	m.drop(base)
+	return p
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let base = m.held()
+	let dead = m.made()
+	m.hold(mark(dead))
+	let p = m.drop_ret_hi(base)
+	let _ = m.run(0)
+	let x = of(m.place(p))
+	return m.part(x, 0)
+=== refused: two_params_drop_read_order
+fn drop_u_read_w(edit m: Cage, u, w: u64) -> u32:
+	m.drop(u)
+	let _ = m.run(0)
+	let x = of(m.place(w))
+	return m.part(x, 0)
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let u = m.held()
+	let t = m.made()
+	m.hold(mark(t))
+	let w = m.held()
+	m.hold(mark(t))
+	return m.drop_u_read_w(u, w)
+=== refused: two_params_drop_read_via_fn
+fn read_at_f(edit m: Cage, at: u64) -> u32:
+	return of(m.place(at))
+fn drop_u_call_read_w(edit m: Cage, u, w: u64) -> u32:
+	m.drop(u)
+	let _ = m.run(0)
+	let x = m.read_at_f(w)
+	return m.part(x, 0)
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let u = m.held()
+	let t = m.made()
+	m.hold(mark(t))
+	let w = m.held()
+	m.hold(mark(t))
+	return m.drop_u_call_read_w(u, w)
+=== refused: reads_at_high_in_callee_returned
+fn get_hi_place(edit m: Cage, u: u64) -> u64:
+	let base = m.held()
+	m.drop(u)
+	return base
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let u = m.held()
+	let dead = m.made()
+	m.hold(mark(dead))
+	let w = m.get_hi_place(u)
+	let _ = m.run(0)
+	let x = of(m.place(w - 8))
+	return m.part(x, 0)
+=== refused: drop_u_put_w_and_read_w
+fn drop_u_read_w_hold(edit m: Cage, u, w: u64) -> u32:
+	m.drop(u)
+	let _ = m.run(0)
+	let x = of(m.place(w))
+	with m.hold(mark(x)):
+		let _ = m.run(0)
+		return m.part(x, 0)
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let u = m.held()
+	let t = m.made()
+	m.hold(mark(t))
+	let w = m.held()
+	m.hold(mark(t))
+	return m.drop_u_read_w_hold(u, w)
+=== refused: real_uaf_zero_turns
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let base = m.held()
+	let dead = m.made()
+	m.hold(0)
+	m.hold(mark(dead))
+	m.drop(base)
+	let _ = m.run(0)
+	for i in 0..<m.chance() % 3: m.hold(0)
+	let x = of(m.place(base + 8))
+	let r = m.part(x, 0)
+	m.drop(base)
+	return r
+=== refused: push_fn_dead_at_offset
+fn maybe_push2(edit m: Cage):
+	if m.coin(): m.hold(0)
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let base = m.held()
+	m.hold(0)
+	let dead = m.made()
+	m.hold(mark(dead))
+	m.drop(base)
+	let _ = m.run(0)
+	m.maybe_push2()
+	let x = of(m.place(base + 8))
+	let r = m.part(x, 0)
+	m.drop(base)
+	return r
+=== refused: xor_real_uaf
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let base = m.held()
+	m.hold(0)
+	let dead = m.made()
+	m.hold(mark(dead))
+	let hi = m.held()
+	m.drop(base)
+	let _ = m.run(0)
+	let p = (hi - 8) ^ 0
+	let x = of(m.place(p))
+	return m.part(x, 0)
+=== refused: callee_below_real_uaf
+fn drop_ret_hi2(edit m: Cage, base: u64) -> u64:
+	let p = m.held() - 8
+	m.drop(base)
+	return p
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let base = m.held()
+	m.hold(0)
+	let dead = m.made()
+	m.hold(mark(dead))
+	let p = m.drop_ret_hi2(base)
+	let _ = m.run(0)
+	let x = of(m.place(p))
+	return m.part(x, 0)
+=== refused: two_params_drop_read_w_with_sends
+extern fn sends(edit m: Cage, x: u64) -> u64: takes x
+fn drop_u_sends_read_w(edit m: Cage, u, w: u64, t: u32) -> u32:
+	m.drop(u)
+	let _ = m.sends(mark(t))
+	let x = of(m.place(w))
+	return m.part(x, 0)
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let u = m.held()
+	let t = m.made()
+	m.hold(mark(t))
+	let w = m.held()
+	m.hold(mark(t))
+	return m.drop_u_sends_read_w(u, w, t)
+=== refused: drop_u_read_w_into_put_at
+fn drop_u_copy_w(edit m: Cage, u, w: u64) -> u32:
+	m.drop(u)
+	let _ = m.run(0)
+	let v = m.place(w)
+	let y = of(v)
+	with m.hold(v):
+		let _ = m.run(0)
+		return m.part(y, 0)
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let u = m.held()
+	m.hold(0)
+	let w = m.held()
+	let t = m.made()
+	m.hold(mark(t))
+	return m.drop_u_copy_w(u, w)
+=== refused: more_read_by_inline
+inline fn inl_read_at(edit m: Cage, at: u64) -> u32:
+	return of(m.place(at))
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let base = m.held()
+	m.hold(0)
+	let dead = m.made()
+	m.hold(mark(dead))
+	m.drop(base)
+	let _ = m.run(0)
+	for i in 0..<m.chance() % 3: m.hold(0)
+	let x = m.inl_read_at(base + 8)
+	let r = m.part(x, 0)
+	m.drop(base)
+	return r
+=== refused: callee_reads_at_base_after_more
+fn read_plus8(edit m: Cage, p: u64) -> u32:
+	return of(m.place(p + 8))
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let base = m.held()
+	m.hold(0)
+	let dead = m.made()
+	m.hold(mark(dead))
+	m.drop(base)
+	let _ = m.run(0)
+	for i in 0..<m.chance() % 2: m.hold(0)
+	let x = m.read_plus8(base)
+	let r = m.part(x, 0)
+	m.drop(base)
+	return r
+=== refused: more_via_two_pushes_and_loop
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let base = m.held()
+	m.hold(0)
+	let dead = m.made()
+	m.hold(mark(dead))
+	m.drop(base)
+	let _ = m.run(0)
+	let _ = m.run(0)
+	m.push(0)
+	let x = of(m.place(base + 8))
+	let r = m.part(x, 0)
+	m.drop(base)
+	return r
+=== refused: callee_drop_u_hold_cond_ends_check
+fn drop_u_cond_hold(edit m: Cage, u: u64, x: u32):
+	m.drop(u)
+	if m.coin(): m.hold(mark(x))
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let base = m.held()
+	m.hold(0)
+	let dead = m.made()
+	m.hold(mark(dead))
+	m.drop_u_cond_hold(base, m.made())
+	let _ = m.run(0)
+	let x = of(m.place(base + 8))
+	let r = m.part(x, 0)
+	m.drop(base)
+	return r
+=== refused: loop_of_no_turns
+extern fn sends(edit m: Cage, x: u64) -> u64: takes x
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let base = m.held()
+	let _ = m.sends(mark(m.made()))
+	for i in 0..<m.chance() % 2: m.hold(0)
+	let v = of(m.place(base))
+	m.drop(base)
+	return m.part(v, 0)
+=== refused: loop_sends
+extern fn sends(edit m: Cage, x: u64) -> u64: takes x
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let base = m.held()
+	let _ = m.sends(mark(m.made()))
+	for i in 0..<m.chance() % 2: m.hold(0)
+	let r = m.sends(m.place(base))
+	m.drop(base)
+	return m.part(of(r), 0)
+=== refused: loop_over_a_list
+extern fn sends(edit m: Cage, x: u64) -> u64: takes x
+fn h3_all(edit m: Cage, xs: u32[]):
+	for x in xs: m.hold(mark(x))
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	var xs: u32[+]
+	let base = m.held()
+	let _ = m.sends(mark(m.made()))
+	if m.coin(): xs.add(m.made())
+	m.h3_all(xs)
+	let v = of(m.place(base))
+	m.drop(base)
+	return m.part(v, 0)
+=== refused: loop_while
+extern fn sends(edit m: Cage, x: u64) -> u64: takes x
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let base = m.held()
+	let _ = m.sends(mark(m.made()))
+	while m.coin(): m.hold(0)
+	let v = of(m.place(base))
+	m.drop(base)
+	return m.part(v, 0)
+=== refused: loop_and_offset
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let t = m.made()
+	let base = m.held()
+	m.hold(0)
+	m.hold(mark(t))
+	m.drop(base)
+	let _ = m.run(0)
+	for i in 0..<m.chance() % 3: m.hold(0)
+	let v = of(m.place(base + 8))
+	m.drop(base)
+	return m.part(v, 0)
+=== refused: loop_inline
+extern fn sends(edit m: Cage, x: u64) -> u64: takes x
+inline fn h7_top(edit m: Cage, base: u64) -> u32: return of(m.place(base))
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let base = m.held()
+	let _ = m.sends(mark(m.made()))
+	for i in 0..<m.chance() % 2: m.hold(0)
+	let v = m.h7_top(base)
+	m.drop(base)
+	return m.part(v, 0)
+=== refused: loop_in_a_function
+extern fn sends(edit m: Cage, x: u64) -> u64: takes x
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let x = m.made()
+	let base = m.held()
+	let _ = m.sends(mark(x))
+	for i in 0..<m.chance() % 2: m.hold(0)
+	let _ = m.sends(m.place(base))
+	m.drop(base)
+	return 0
+=== refused: loop_reads_what_was_let_go
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let t = m.made()
+	let base = m.held()
+	m.hold(mark(t))
+	m.drop(base)
+	let _ = m.run(0)
+	for i in 0..<m.chance() % 2: m.hold(0)
+	let v = of(m.place(base))
+	m.drop(base)
+	return m.part(v, 0)
+=== refused: loop_first_turn_leaves
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let x = m.made()
+	let base = m.held()
+	for i in 0..<3:
+		if m.coin(): break
+		m.hold(mark(x))
+	let r = of(m.place(base))
+	m.drop(base)
+	return m.part(r, 0)
+=== refused: loop_first_turn_goes_on
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let x = m.made()
+	let base = m.held()
+	for i in 0..<3:
+		if m.coin(): continue
+		m.hold(mark(x))
+	let r = of(m.place(base))
+	m.drop(base)
+	return m.part(r, 0)
+=== refused: written_on_one_way
+fn g(edit m: Cage, u, w: u64, x0: u32) -> u32:
+	if m.coin():
+		m.put_at(u + 8, mark(m.made()))
+		m.put_at(w, mark(x0))
+	return of(m.place(u + 8))
+pub fn go(edit m: Cage) -> u32:
+	var x = m.made()
+	var z = m.made()
+	let base = m.held()
+	m.hold(0)
+	m.hold(mark(x))
+	z = m.g(base, base, z)
+	m.drop(base)
+	m.hold(mark(z))
+	for i1 in 0..<1:
+		m.hold(mark(z))
+	let _ = m.run(0)
+	return m.part(x, 0)
+=== refused: written_through_another
+fn g(edit m: Cage, u, w: u64, x0: u32) -> u32:
+	m.put_at(w, mark(x0))
+	return of(m.place(u + 8))
+pub fn go(edit m: Cage) -> u32:
+	var x = m.made()
+	var z = m.made()
+	let base = m.held()
+	m.hold(0)
+	m.hold(mark(x))
+	z = m.g(base, base + 8, z)
+	m.drop(base)
+	m.hold(mark(z))
+	m.hold(mark(z))
+	let _ = m.run(0)
+	return m.part(x, 0)
+=== fine: three_turns
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let x = m.made()
+	let base = m.held()
+	for i in 0..<3: m.hold(mark(x))
+	let r = of(m.place(base))
+	m.drop(base)
+	return m.part(r, 0)
+=== fine: three_turns_in_a_function
+fn g2_at(edit m: Cage, base: u64) -> u32: return of(m.run(m.place(base)))
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let x = m.made()
+	let base = m.held()
+	for i in 0..<3: m.hold(mark(x))
+	let r = m.g2_at(base)
+	m.drop(base)
+	return m.part(r, 0)
+=== fine: turns_of_an_array
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let xs: u32[2] = [m.made(), m.made()]
+	let base = m.held()
+	for x in xs: m.hold(mark(x))
+	let r = of(m.place(base))
+	m.drop(base)
+	return m.part(r, 0)
+=== fine: turns_of_an_array_in_a_function
+fn f2_call(edit m: Cage, base: u64) -> u32: return of(m.run(m.place(base)))
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let xs: u32[2] = [m.made(), m.made()]
+	let base = m.held()
+	for x in xs: m.hold(mark(x))
+	let r = m.f2_call(base)
+	m.drop(base)
+	return m.part(r, 0)
+=== fine: index_in_a_function
+fn f4_call(edit m: Cage, base: u64, plain n: u32) -> u32:
+	var r: u32 = 0
+	for i in 0..<n:
+		r = of(m.run(m.place(base + u64(i) * 8)))
+	return r
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let f = m.made()
+	let xs: u32[2] = [m.made(), m.made()]
+	let base = m.held()
+	m.hold(mark(f))
+	for x in xs: m.hold(mark(x))
+	let r = m.f4_call(base, 3)
+	m.drop(base)
+	return m.part(r, 0)
+=== fine: second_of_three
+fn g4_at(edit m: Cage, base: u64) -> u32: return of(m.run(m.place(base)))
+pub fn go(edit m: Cage, plain what: u32) -> u32:
+	let x = m.made()
+	let base = m.held()
+	m.hold(0)
+	for i in 0..<3: m.hold(mark(x))
+	let r = m.g4_at(base + 8)
+	m.drop(base)
+	return m.part(r, 0)

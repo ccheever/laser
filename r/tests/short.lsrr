@@ -1,0 +1,98 @@
+// Facts about an array of fixed length that is short, and what a function is lent of it. The marks say what may fail, and all else is shown.
+record Part:
+	from, to: u32
+record Words:
+	count: u32
+	parts: Part[7]
+fn reads(line: u8[], w: Words) -> u32:
+	needs each p in w.parts: p.from <= p.to and p.to <= line.len
+	read a = line[w.parts[1].from..<w.parts[1].to]
+	return a.len
+fn words_of(line: u8[]) -> Words:                        // without a `keep` about them
+	gives result.count <= 7
+	gives each p in result.parts: p.from <= p.to and p.to <= line.len
+	var w: Words
+	var at: u32 = 0
+	for i in 0..<7:
+		keep at <= line.len
+		while at < line.len and line[at] == ' ': at += 1
+		if at == line.len: return w
+		let from = at
+		while at < line.len and line[at] != ' ': at += 1
+		w.parts[i] = Part(from:, to: at)
+		w.count = i + 1
+	return w
+fn both(line: u8[]) -> u32: return reads(line, words_of(line))
+fn no_words(line: u8[], n: u32) -> Words:
+	gives each p in result.parts: p.from <= p.to and p.to <= line.len //! this is not what it gives
+	var w: Words
+	w.parts[6] = Part(from: 0, to: n)
+	return w
+fn fill(line: u8[], edit parts: Part[]):
+	gives each p in parts: p.from <= p.to and p.to <= line.len
+	clear(edit parts)
+fn fill_one_by_one(edit xs: u32[]):
+	gives each x in xs: x <= 7
+	for edit x in xs: x = 7
+fn fill_too_much(edit xs: u32[]):
+	gives each x in xs: x <= 7 //! this is not what it gives
+	for edit x, i in xs: x = min(i, 8)
+fn is_lent(line: u8[]) -> u32:
+	var parts: Part[7]
+	fill(line, edit parts)
+	read a = line[parts[1].from..<parts[1].to]
+	return a.len
+fn is_changed(line: u8[]) -> u32:                        // after it was filled
+	var parts: Part[7]
+	fill(line, edit parts)
+	parts[2] = Part(from: 1, to: 0)
+	read a = line[parts[1].from..<parts[1].to]
+	read b = line[parts[2].from..<parts[2].to] //! there is no such piece
+	return a.len + b.len
+fn small(xs: u32[]) -> u32:
+	needs each x in xs: x < 9
+	if xs.len == 0: return 0
+	return 9 - xs[0]
+fn hands_on(n: u32) -> u32:
+	var a: u32[5]
+	a[n % 5] = 8
+	return small(a) + small([1, 2, 3]) + small(a[1..<4])
+fn hands_on_too_much(n: u32) -> u32:
+	var a: u32[5]
+	a[3] = n
+	return small(a) //! this is called without what it needs, short.lsrr:53
+fn hands_on_nine() -> u32: return small([1, 9]) //! this is called without what it needs, short.lsrr:53
+fn in_order(a: u32[5]) -> u32:
+	needs each x before y in a: x <= y
+	return a[4] - a[0]
+fn is_in_order(n: u8) -> u32: return in_order([0, 0, n, 255, 256])
+fn is_not_in_order(n: u8) -> u32: return in_order([0, 1, n, 254, 256]) //! this is called without what it needs, short.lsrr:66
+// What a piece shows of a short array goes when the array changes.
+fn by_another_name(n: u32) -> u32:
+	var a: u32[5]
+	edit b = a[1..<4]
+	a[2] = n
+	return 5 - b[1] //! the result does not fit
+fn somewhere_in_it(n: u32) -> u32:
+	var a: u32[5]
+	read b = a[1..<4]
+	let x = b[1]
+	a[n % 5] = 9
+	return x - b[1] //! the result does not fit
+fn set(edit xs: u32[], n: u32):
+	if xs.len > 2: xs[2] = n
+fn by_a_call(n: u32) -> u32:
+	var a: u32[5]
+	edit b = a[1..<4]
+	set(edit b, n)
+	return 5 - b[2] //! the result does not fit
+fn in_a_loop(n: u32) -> u32:
+	var a: u32[5]
+	edit b = a[1..<4]
+	for i in 0..<4: a[i] = n
+	return 5 - b[2] //! the result does not fit
+fn nothing_changes(n: u32) -> u32:
+	var a: u32[5]
+	a[2] = 7
+	read b = a[1..<4]
+	return small(b) + b[1] - 7

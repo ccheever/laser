@@ -1,0 +1,741 @@
+Small programs about who holds what. Each begins with `use cage`, which is what stands before the first line of dashes. `//!` says what is told of its line, several with `|` between them, and of the others nothing is.
+
+// A small heap: an object is a place in it, and what stands in its words are numbers and other objects. `run` runs something of the program, and may collect.
+sum Bad: Bad
+record Cage: sp: u64, b: u8[0x10000]
+fn held(m: Cage) -> u64: return m.sp
+fn hold(edit m: Cage, x: u64):
+	undone by drop(held)
+	holds x
+	edit w = m.b[u32(m.sp & 0xffffffff)..+8] as u64
+	w = x
+	m.sp +%= 8
+fn hold_two(edit m: Cage, x, y: u64):
+	undone by drop(held)
+	holds x, y
+	m.hold(x)
+	m.hold(y)
+fn drop(edit m: Cage, was: u64): m.sp = was
+fn part(m: Cage, r, i: u32) -> u32: return m.b[r +% i *% 8..+4] as u32
+fn put(edit m: Cage, r, i, v: u32):
+	edit w = m.b[r +% i *% 8..+4] as u32
+	w = v
+fn mark(r: u32) -> u64: return 0xfff8 << 48 | u64(r)
+fn place(m: Cage, at: u64, i: u32) -> u64: return m.b[u32(at & 0xffffffff) +% i *% 8..+8] as u64
+fn put_at(edit m: Cage, at, v: u64):
+	edit w = m.b[u32(at & 0xffffffff)..+8] as u64
+	w = v
+extern fn made(edit m: Cage) -> u32: quiet
+extern fn run(edit m: Cage, f: u64) -> u64: holds f
+extern fn strange(edit m: Cage, f: u64) -> u64
+fn tried(edit m: Cage, r: u32) -> u32 or Bad:
+	let x = m.run(mark(r))
+	if x == 0: return Bad.Bad
+	return u32(x)
+--------
+fn lost(edit m: Cage) -> u32:
+	let t = m.made()
+	let x = m.run(0)
+	return m.part(t, 0)  //! `t` is given to part as r, and nobody held it in line 4, where run may collect. Hold it before that, `with m.hold(mark(t)):`, or say who does, `t held by …`. If it is a number, `plain t` where it gets its name says so
+fn needed(edit m: Cage) -> u32:
+	let t = m.made()
+	let f = m.made()
+	let x = m.run(mark(f))
+	let y = m.runs_with(t)  //! `t` is given to runs_with as t, and nobody held it in line 9, where run may collect
+	return m.part(f, 0)  //! `f` is given to part as r, and nobody held it in line 10, where runs_with may collect, as it leads to run in C
+fn runs_with(edit m: Cage, t: u32) -> u32:
+	let x = m.run(0)
+	return m.part(t, 0)
+fn right(edit m: Cage) -> u32:
+	let t = m.made()
+	with m.hold(mark(t)):
+		let y = m.runs_with(t)
+		return m.part(t, 0) + y
+--------
+fn too_early(edit m: Cage) -> u32:
+	let t = m.made()
+	let was = m.held()
+	m.hold(mark(t))
+	let x = m.run(0)
+	m.drop(was)
+	let y = m.run(0)
+	return m.part(t, 0)  //! nobody held it in line 8, where run
+fn late(edit m: Cage) -> u32:
+	let t = m.made()
+	with m.hold(mark(t)):
+		let x = m.run(0)
+	let y = m.run(0)
+	return m.part(t, 0)  //! nobody held it in line 14, where run
+fn only_one(edit m: Cage, c: bool) -> u32:
+	let t = m.made()
+	let was = m.held()
+	if c: m.hold(mark(t))
+	let y = m.run(0)
+	m.drop(was)
+	return m.part(t, 0)  //! nobody held it in line 20, where run
+fn turns(edit m: Cage, n: u32) -> u32:
+	var last = m.made()
+	for i in 0..<n:
+		let y = m.run(mark(last))
+		last = m.made()
+		if y == 7: return m.part(last, 0)
+	return m.part(last, 0)
+fn turns2(edit m: Cage, n: u32) -> u32:
+	var last = m.made()
+	for i in 0..<n:
+		let y = m.run(mark(last))
+		if y == 7: return m.part(last, 1)
+	return m.part(last, 0)
+--------
+fn led(edit m: Cage) -> u32:
+	let t = m.made()
+	let was = m.held()
+	m.hold(mark(t))
+	let x = m.part(t, 1)
+	let a = m.run(mark(x))
+	let y = m.part(t, 2) held by t
+	let b = m.run(0)
+	let c = m.part(y, 0)
+	m.put(t, 2, 0)
+	let d = m.run(0)
+	m.drop(was)
+	return m.part(y, 0) + m.part(x, 0) + c  //! `c` is given back, and nobody held it in line 12, where run|`x` is given to part as r, and nobody held it in line 9, or in 12, where run|`y` is given to part as r, and nobody held it in line 12, where run
+fn chain(edit m: Cage) -> u32:
+	let t = m.made()
+	let u = m.part(t, 1) held by t
+	let x = m.run(0)
+	return m.part(u, 0)  //! `t` is given to part as r, and nobody held it in line 18
+fn no_holder(edit m: Cage, plain n: u32) -> u32:
+	let u = m.part(8, 1) held by n  //! nothing in n is an object, so it holds nothing
+	let v = m.part(8, 1) held by q  //! there is no q here that could hold this
+	let w = m.part(8, 1) held by m
+	let x = m.run(0)
+	return m.part(w, 0)
+--------
+fn bare(edit m: Cage) -> u64:
+	let t = m.made()
+	with m.hold(t): return m.run(0)  //! hold is given a u32 here, which has no mark of a reference, so no collector would take it for one
+fn nobody_asked(edit m: Cage) -> u64:
+	let t = m.made()
+	let at = m.held()
+	m.put_at(at, 5)  //! this is a place of the stack that nobody has asked for, or that was let go. The next one to hold something writes over it
+	with m.hold(mark(t)):
+		let x = m.run(0)
+		return m.place(at, 0)
+fn both_ways(edit m: Cage, what: u32) -> u64:
+	let t = m.made()
+	let was = m.held()
+	let at = was
+	if what == 1: m.hold(0)
+	m.hold(mark(t))
+	if what == 1: m.put_at(at, 5)
+	let x = m.run(0)
+	m.drop(was)
+	return m.place(mark(t), 0)
+fn both_ways2(edit m: Cage, what: u32) -> u64:
+	let t = m.made()
+	let was = m.held()
+	let at = was
+	if what == 1: m.hold(0)
+	m.hold(mark(t))
+	if what == 2: m.put_at(at, 5)
+	let x = m.run(0)
+	m.drop(was)
+	return m.place(mark(t), 0)  //! `t` is given to mark as r, and nobody held it in line 29
+--------
+fn arguments(edit m: Cage) -> u32:
+	let t = m.made()
+	return add(t, u32(m.run(0)), m)  //! `t` is given to add as a, and nobody held it in line 4, where run
+fn add(a, b: u32, m: Cage) -> u32: return m.part(a, 0) + m.part(b, 0)
+fn failing(edit m: Cage) -> u32:
+	let t = m.made()
+	let x = m.tried(t) else: return m.part(t, 0)
+	return x
+fn in_c(edit m: Cage) -> u32:
+	let t = m.made()
+	let x = m.strange(mark(t))  //! nobody holds `t` here: strange is given f, and may collect before it looks at that. If it never collects, `: quiet` behind its line says so, `: holds …` that it holds something itself, and `: takes …` that it does so until it has used it
+	return m.part(t, 0)
+fn stored(edit m: Cage):
+	let t = m.made()
+	let u = m.made()
+	let x = m.run(mark(t))
+	m.put(t, 0, u)  //! `u` is given to put as v, and nobody held it in line 17
+--------
+held self, nobody  //! no `pub fn` in this file is given anything called nobody
+pub fn next(edit m: Cage, self, other: u64, plain n: u32) -> u32:  //! C hands `other` to next, which needs it as long as it runs. See line 5: other is given to part as r, and before that, in line 4, run may collect. If C holds it that long, `held other` as the first line of the function says so, or at the top of the file for each `pub fn` in here that is given an `other`. If it is a number or an address, `plain other` where the function is given it. If neither is so, hold it in here first, `with m.hold(other):`
+	let x = m.run(0)
+	return m.part(u32(self), n) + m.part(u32(other), n)
+pub fn again(edit m: Cage, other: u64) -> u32:
+	let x = m.run(other)
+	return m.part(u32(other), 0)
+--------
+held elsewhere
+fn lost(edit m: Cage) -> u32:
+	let t = m.made()
+	let x = m.run(0)
+	return m.part(t, 0)
+--------
+fn end_at(edit m: Cage, at: u64): m.drop(at)
+fn all_gone(edit m: Cage): m.drop(0)
+fn swap_at(edit m: Cage, plain what: u32, at, v: u64):
+	if what == 1: m.put_at(at, v)
+fn goes_on(edit m: Cage, r: u32) -> u32:
+	let x = m.part(r, 0)
+	return u32(m.run(0) & 1)
+fn half(edit m: Cage, r: u32) -> u32 or Bad:
+	if m.part(r, 0) == 1:
+		let x = m.run(0)
+		return Bad.Bad
+	return 0
+fn first(edit m: Cage, r: u32) -> u32:
+	let x = m.part(r, 1) held by r
+	return x
+fn let_go_by_others(edit m: Cage) -> u32:
+	let t = m.made()
+	let was = m.held()
+	m.hold(mark(t))
+	m.end_at(was)
+	let x = m.run(0)
+	return m.part(t, 0)                                 //! `t` is given to part as r, and nobody held it in line 22
+fn let_go_unseen(edit m: Cage) -> u32:
+	let t = m.made()
+	m.hold(mark(t))
+	m.all_gone()
+	let x = m.run(0)
+	return m.part(t, 0)                                 //! `t` is given to part as r, and nobody held it in line 28
+fn written_by_others(edit m: Cage) -> u32:
+	let t = m.made()
+	let was = m.held()
+	m.hold(mark(t))
+	m.swap_at(1, was, 0)
+	let x = m.run(0)
+	m.drop(was)
+	return m.part(t, 0)                                 //! `t` is given to part as r, and nobody held it in line 35
+fn not_held_in_there(edit m: Cage) -> u32:
+	let t = m.made()
+	let x = m.goes_on(t)
+	return m.part(t, 0)                                 //! `t` is given to part as r, and nobody held it in line 40, where goes_on may collect, as it leads to run in C
+fn only_if_it_fails(edit m: Cage) -> u32:
+	let t = m.made()
+	let x = m.half(t) else: return m.part(t, 0)         //! `t` is given to part as r, and nobody held it in line 44, where half may collect
+	return m.part(t, 0)
+fn led_there(edit m: Cage) -> u32:
+	let t = m.made()
+	let y = m.first(t)
+	let x = m.run(0)
+	return m.part(y, 0)                                 //! `t` is given to part as r, and nobody held it in line 49
+--------
+fn of(x: u64) -> u32: return u32(x & 0xffffffff)
+fn earlier_turn(edit m: Cage, plain n: u32) -> u32:
+	var last = m.made()
+	let was = m.held()
+	m.hold(0)
+	for i in 0..<n:
+		let now = m.made()
+		m.put_at(was, mark(now))
+		let x = m.run(0)
+		if i > 0 and m.part(last, 0) == 7: return 1     //! nobody held it in line 10
+		last = now
+	return 0
+fn left_behind(edit m: Cage, plain n: u32) -> u32:
+	let u = m.made()
+	let at = m.held()
+	for i in 0..<n: m.hold(mark(m.made()))
+	m.hold(mark(u))
+	let first = of(m.place(at, 0))
+	m.drop(at)
+	with m.hold(mark(u)):
+		let x = m.run(0)
+		return m.part(first, 0)                         //! nobody held it in line 22
+fn next_turn(edit m: Cage, plain n: u32) -> u32:
+	var b = m.made()
+	var a = b
+	for i in 0..<n:
+		if m.part(a, 0) == 7: return 1                  //! `b` is given to part as r, and nobody held it in line 31
+		a = b
+		b = m.made()
+		let x = m.run(0)
+	return 0
+fn right(edit m: Cage, plain n: u32) -> u32:
+	var last = m.made()
+	let at = m.held()
+	for i in 0..<n:
+		m.hold(mark(last))
+		let x = m.run(0)
+		m.drop(at)
+		last = m.made()
+	return m.part(last, 0)
+--------
+held self, x
+record At: plain line: u32, obj: u32
+fn number(edit m: Cage) -> plain u32: return m.part(8, 0)
+fn led(edit m: Cage, t: u32) -> u32: return m.part(t, 1) held by t
+fn never(edit m: Cage, t: u32) -> u32:
+	quiet
+	let x = m.run(0)
+	return m.part(t, 0)
+fn both(edit m: Cage, a, b: u32) -> u32:
+	let x = m.run(0)
+	return m.part(a, 0) + m.part(b, 0)
+pub fn words(edit m: Cage, self: u64, plain n: u32, x: u64) -> u32:
+	let t = m.made()
+	let plain count = m.part(t, 0)
+	let it = m.part(t, 1) held by t
+	let always = m.part(8, 1) held by m
+	var p, q: u32
+	p = m.part(t, 2) held by t
+	let i = m.number()
+	let l = m.led(t)
+	let c = m.never(t)
+	let at = At(line: m.part(t, 3), obj: 0)
+	with m.hold(mark(t)):
+		let r = m.both(it, m.part(t, 0) held by t)
+		return m.part(p, n) + m.part(always, count) + m.part(l, i) + at.line + m.part(t, 0) + u32(self & 7) + u32(x & 7) + m.part(it, 0) + r % 8
+pub fn wrong(edit m: Cage, self, other: u64) -> u32:    //! C hands `other` to wrong, which needs it as long as it runs. See line 32
+	let t = m.made()
+	let at = At(line: 0, obj: t)
+	let l = m.led(t)
+	let x = m.run(self)
+	let y = m.part(u32(other), 0) + m.part(u32(self), 0)
+	if y == 1: return m.part(at.obj, 0)                 //! `t` is given to part as r, and nobody held it in line 31
+	return m.part(l, 0)                                 // the same `t`, and it is told once
+--------
+pub fn next(edit m: Cage, other: u32) -> u32:
+	held other
+	let x = m.run(0)
+	return m.part(other, 0)
+pub fn after(edit m: Cage, other: u32) -> u32:  //! C hands `other` to after, which needs it as long as it runs. See line 8: other is given to part as r, and before that, in line 7, run may collect. If C holds it that long, `held other` as the first line of the function says so, or at the top of the file for each `pub fn` in here that is given an `other`. If it is a number or an address, `plain other` where the function is given it. If neither is so, hold it in here first
+	let x = m.run(0)
+	return m.part(other, 0)
+fn inner(edit m: Cage, x: u32) -> u32:  //! inner says that C holds x, but only S calls it, and sees by itself who holds that. `held` is for a `pub fn`
+	held x
+	return m.part(x, 0)
+--------
+pub fn next(edit m: Cage, other: u32) -> u32:  //! next says that C holds another, but it is given nothing called another
+	held another
+	return m.part(other, 0)
+--------
+record Look:
+	what, sort: u32  //! `what` of `Look` is needed in 2 places after something that may collect, and nobody holds it. If it is a number, `plain what` here says so for all of them. The first is line 9 of main.lsrr: `k.what` is given to part as i, and nobody held it in line 8, where run may collect
+	plain deep: u32
+	plain rest: u32
+fn looks(edit m: Cage, r: u32, edit k: Look):
+	k = Look(what: m.part(r, 0), sort: m.part(r, 1), deep: 0, rest: 0)
+	let _ = m.run(mark(r))
+	let _ = m.part(r, k.what)
+pub fn all(edit m: Cage) -> u32:
+	let r = m.made()
+	var k = Look(what: 0, sort: 0, deep: 0, rest: 0)
+	with m.hold(mark(r)):
+		m.looks(r, edit k)
+		let _ = m.run(0)
+		return m.part(k.what, k.deep) +% m.part(k.sort, k.rest)  //! `k.sort` is given to part as r, and nobody held it in line 14, or in 15, where looks may collect, as it leads to run in C, and so may run
+fn once(edit m: Cage) -> u32:
+	let at = Cell(at: m.made())
+	let _ = m.run(0)
+	return m.part(at.at, 0)  //! `at.at` is given to part as r, and nobody held it in line 19, where run may collect
+record Cell: at: u32
+--------
+// What S itself has for a list comes before what the program calls the same.
+fn add_all(edit m: Cage, plain r: u32): let _ = m.run(r)
+pub fn go(edit m: Cage) -> u32:
+	let t = m.made()
+	var plain xs: u32[+]
+	xs.add_all([1, 2, 3])
+	return m.part(t, xs[0])
+pub fn goes(edit m: Cage) -> u32:
+	let t = m.made()
+	m.add_all(1)
+	return m.part(t, 0)  //! `t` is given to part as r, and nobody held it in line 11, where add_all may collect
+--------
+extern fn foreign(edit m: Cage) -> u32
+extern fn unknown(edit m: Cage) -> u32
+fn both(edit m: Cage) -> bool: return m.foreign() == 0 and m.unknown() == 0
+fn lost(edit m: Cage) -> u32:
+	let t = m.made()
+	let x = m.both()
+	return m.part(t, 0)  //! nobody held it in line 7, where both may collect, as it leads to foreign in C and to 1 more there. If none of them ever does that, `: quiet` behind their lines says so. Hold it
+--------
+// What an inline function calls the same is another thing.
+inline fn at_of(m: Cage, at: u32) -> u32: return m.part(at, 0)
+fn next(edit m: Cage, t: u32, edit at: u32) -> u32:
+	let x = m.run(0)
+	at = u32(x & 0xffffffff)
+	return m.part(at, 1)
+pub fn all(edit m: Cage) -> u32:
+	var plain at: u32 = 0
+	let t = m.made()
+	var plain n: u32 = 0
+	while n < 9:
+		let x = at_of(m, t)  //! `t` is given to at_of as at, and nobody held it in line 14, where next may collect
+		n +%= next(edit m, t, edit at) +% x
+	return n
+--------
+// A place of the stack is only as good as what lies below it. `was` is so many above `base`, and nobody knows how many.
+fn again(edit m: Cage, c: bool) -> u32:
+	let base = m.held()
+	if c: m.hold(mark(m.made()))
+	let was = m.held()
+	m.drop(base)
+	let x = m.made()
+	let y = m.made()
+	m.hold(mark(x))
+	m.hold(mark(y))
+	m.drop(was)  //! this may go up to a place above all that is held here
+	let _ = m.run(0)
+	let v = m.part(x, 0)  //! `x` is given to part as r, and nobody held it in line 13, where run may collect
+	m.drop(base)
+	return v
+fn one_of_two(edit m: Cage, c: bool) -> u32:
+	let base = m.held()
+	m.hold(mark(m.made()))
+	let more = m.held()
+	m.drop(base if c else more)
+	let x = m.made()
+	m.hold(mark(x))
+	m.drop(more)
+	let _ = m.run(0)
+	let v = m.part(x, 0)  //! `x` is given to part as r, and nobody held it in line 25, where run may collect
+	m.drop(base)
+	return v
+fn deeper(edit m: Cage, was: u64) -> u64:
+	m.drop(was)
+	return m.held()
+fn from_deeper(edit m: Cage) -> u32:
+	let base = m.held()
+	m.hold(mark(m.made()))
+	let to = m.deeper(base)
+	let x = m.made()
+	m.hold(mark(x))
+	m.drop(to)
+	let _ = m.run(0)
+	let v = m.part(x, 0)  //! `x` is given to part as r, and nobody held it in line 39, where run may collect
+	m.drop(base)
+	return v
+--------
+// And in a loop it is at least above what was held before that.
+fn up(edit m: Cage, x: u32) -> u32:
+	var o = x
+	var first: u32 = 0
+	var was = m.held()
+	while o != 0:
+		let y = m.part(o, 1)
+		m.drop(was)
+		m.hold(mark(y))
+		o = y
+		if first == 0:
+			first = y
+			was = m.held()
+	m.drop(was)
+	return first
+fn caller(edit m: Cage) -> u32:
+	let t = m.made()
+	with m.hold(mark(t)):
+		let _ = m.up(t)
+		let _ = m.run(0)
+		return m.part(t, 0)
+fn twice(edit m: Cage) -> u32:
+	let base = m.held()
+	let a = m.made()
+	m.hold(mark(a))
+	let was = m.held()
+	let b = m.made()
+	m.hold(mark(b))
+	m.drop(was)
+	m.hold(mark(b))
+	let _ = m.run(0)
+	m.drop(was)
+	let _ = m.run(0)
+	let n = m.part(a, 0)
+	m.drop(base)
+	return n
+fn upwards(edit m: Cage) -> u64:
+	let base = m.held()
+	m.hold(mark(m.made()))
+	let more = m.held()
+	m.drop(base)
+	m.drop(more)  //! this goes up to a place above all that is held here. What was held there and let go counts as held again, and a collector would look at it, though it may be gone
+	let x = m.run(0)
+	m.drop(base)
+	return x
+fn either_way(edit m: Cage, plain c: bool) -> u32:
+	let t = m.made()
+	if c:
+		let y = m.run(0)
+	else:
+		let z = m.run(1)
+	return m.part(t, 0)  //! `t` is given to part as r, and nobody held it in line 50, or in 52, where run may collect
+fn one_way(edit m: Cage, plain c: bool) -> u32:
+	let q = m.run(0)
+	let t = m.made()
+	with m.hold(mark(t)):
+		let x = m.run(0)
+	if c:
+		let y = m.run(0)
+		return 0
+	let z = m.run(1)
+	return m.part(t, 0)  //! `t` is given to part as r, and nobody held it in line 62, where run may collect
+record Two:
+	a: u32
+	b: u32
+record Three: a, b: u32
+sum Pair: None, Both(a, b: u32)
+fn both_of(edit m: Cage) -> u32:
+	let p = Two(a: m.made(), b: m.made())
+	let x = m.run(0)
+	return m.part(p.a, 0) +% m.part(p.b, 0)  //! `p.a` is given to part as r, and nobody held it in line 71|`p.b` is given to part as r, and nobody held it in line 71
+fn said_once(edit m: Cage) -> u32:
+	let t = m.made()
+	with m.hold(mark(t)):
+		let p = Three(a: m.part(t, 0) held by t, b: 0)
+		m.put(t, 0, 0)
+		let x = m.run(0)
+		return m.part(p.a, 0)  //! `p.a` is given to part as r, and nobody held it in line 78
+fn first_of(m: Cage, p: Pair) -> u32:
+	match p:
+		Both(a, b): return m.part(a, 0)
+		_: return 0
+fn of_a_sum(edit m: Cage) -> u32:
+	let p = Pair.Both(m.made(), 0)
+	let x = m.run(0)
+	return m.first_of(p)  //! `p.Both.a` is given to first_of as p.Both.a, and nobody held it in line 86, where run may collect
+inline fn nothing(edit m: Cage, at: u64):
+	quiet
+fn nothing_in_it(edit m: Cage) -> u32:
+	let t = m.made()
+	let a = m.held()
+	nothing(edit m, a)
+	let x = m.run(0)
+	return m.part(t, 0)  //! `t` is given to part as r, and nobody held it in line 94, where run may collect
+--------
+extern fn sends(edit m: Cage, f, x: u64) -> u64: takes x
+extern fn starts(edit m: Cage, f, x: u64) -> u64: holds f, takes x
+extern fn starts2(edit m: Cage, f, x: u64) -> u64: takes x, holds f
+fn sent(edit m: Cage) -> u32:
+	let t = m.made()
+	return of(m.sends(0, mark(t)))
+fn sent_and_used(edit m: Cage) -> u32:
+	let t = m.made()
+	let x = m.sends(0, mark(t))
+	return m.part(t, 0)  //! `t` is given to part as r, and nobody held it in line 10, where sends may collect. Hold it before that, `with m.hold(mark(t)):`, or say who does, `t held by …`. If it is a number, `plain t` where it gets its name says so
+fn sent_twice(edit m: Cage) -> u32:
+	let t = m.made()
+	let x = m.sends(0, mark(t))
+	return of(m.sends(0, mark(t)))  //! `t` is given to mark as r, and nobody held it in line 14, where sends may collect
+fn sent_held(edit m: Cage) -> u32:
+	let t = m.made()
+	with m.hold(mark(t)):
+		let x = m.sends(0, mark(t))
+		return m.part(t, 0)
+fn both_ways(edit m: Cage) -> u32:
+	let f = m.made()
+	let t = m.made()
+	let x = m.starts(mark(f), mark(t))
+	let y = m.part(f, 0)
+	return y +% m.part(t, 0)  //! `t` is given to part as r, and nobody held it in line 24, where starts may collect
+fn both_ways2(edit m: Cage) -> u32:
+	let f = m.made()
+	let t = m.made()
+	let x = m.starts2(mark(f), mark(t))
+	let y = m.part(f, 0)
+	return y +% m.part(t, 0)  //! `t` is given to part as r, and nobody held it in line 30, where starts2 may collect
+fn not_the_other(edit m: Cage) -> u32:
+	let t = m.made()
+	return of(m.sends(mark(t), 0))  //! nobody holds `t` here: sends is given f, and may collect before it looks at that
+fn hands_on(edit m: Cage, r: u32) -> u32: return of(m.sends(0, mark(r)))
+fn through(edit m: Cage) -> u32:
+	let t = m.made()
+	let y = m.hands_on(t)
+	return y +% m.part(t, 0)  //! `t` is given to part as r, and nobody held it in line 39, where hands_on may collect, as it leads to sends in C
+fn too_late(edit m: Cage) -> u32:
+	let t = m.made()
+	let y = m.run(0)
+	return of(m.sends(0, mark(t)))  //! `t` is given to mark as r, and nobody held it in line 43, where run may collect
+fn in_turns(edit m: Cage, plain n: u32) -> u32:
+	let t = m.made()
+	var out = 0 as u32
+	for i in 0..<n: out = of(m.sends(0, mark(t)))  //! `t` is given to mark as r, and nobody held it in line 48, where sends may collect
+	return out
+fn of(x: u64) -> u32: return u32(x & 0xffffffff)
+--------
+extern fn sends(edit m: Cage, f, x: u64) -> u64: holds f, takes other  //! sends says that it takes other, but it is given nothing called other
+fn sent(edit m: Cage) -> u32:
+	let t = m.made()
+	return u32(m.sends(0, mark(t)) & 0xffffffff)
+--------
+fn quiet_one(edit m: Cage, k: u32, t: u32) -> bool:
+	m.put(k, 7, t)
+	return m.part(k, 0) == m.part(t, 0)
+fn asks(edit m: Cage, k: u32, t: u32) -> bool: return m.run(0) == 1 and m.part(k, 0) == 3
+fn asks_only(edit m: Cage, k: u32, t: u32) -> bool: return m.run(0) == 1
+inline fn first(edit m: Cage, t: u32, k: u32, same: fn(edit Cage, u32, u32) -> bool) -> u32:
+	for i in 0..<4:
+		let x = m.part(t, i)
+		if same(edit m, x, k): return x
+	return 0
+fn one(edit m: Cage) -> u32:
+	let t = m.made()
+	let k = m.made()
+	let x = first(edit m, t, k, quiet_one)
+	return m.part(t, 0) +% m.part(k, 0) +% x
+fn two(edit m: Cage) -> u32:
+	let t = m.made()
+	let k = m.made()
+	let x = first(edit m, t, k, asks)  //! `t` is given to part as r in first, and nobody held it in line 10, where asks may collect, as it leads to run in C. Hold it before that, `with m.hold(…):` with its mark as a reference, or say who does, `t held by …`. If it is a number, `plain t` where it gets its name says so
+	return x
+fn three(edit m: Cage) -> u32:
+	let t = m.made()
+	let k = m.made()
+	let x = first(edit m, t, k, asks_only)  //! `t` is given to part as r in first, and nobody held it in line 10, where asks_only may collect, as it leads to run in C
+	return m.part(k, 0)  //! `k` is given to part as r, and nobody held it in line 10, where asks_only may collect
+fn four(edit m: Cage) -> u32:
+	let t = m.made()
+	let k = m.made()
+	with m.hold_two(mark(t), mark(k)):
+		let x = first(edit m, t, k, asks_only)
+		return m.part(k, 0)
+inline fn around(edit m: Cage, t: u32, how: fn(edit Cage, u32, u32) -> bool) -> u32: return first(edit m, t, t, how) +% m.part(t, 1)
+fn five(edit m: Cage) -> u32:
+	let t = m.made()
+	return around(edit m, t, quiet_one)
+fn six(edit m: Cage) -> u32:
+	let t = m.made()
+	return around(edit m, t, asks_only)  //! `t` is given to part as r in around, and nobody held it in line 10, where asks_only may collect|what comes from part in line 9 is given back, and nobody held it in line 10, where asks_only may collect
+--------
+fn quiet_one(edit m: Cage, k: u32, t: u32) -> bool:
+	m.put(k, 7, t)
+	return m.part(k, 0) == m.part(t, 0)
+fn asks(edit m: Cage, k: u32, t: u32) -> bool: return m.run(0) == 1 and m.part(k, 0) == 3
+fn asks_only(edit m: Cage, k: u32, t: u32) -> bool: return m.run(0) == 1
+fn new_one(edit m: Cage, k: u32) -> u32: return m.made()
+fn same_one(edit m: Cage, k: u32) -> u32:
+	let _ = m.run(0)
+	return k
+fn lets_go(edit m: Cage, at: u64, k: u32): m.drop(at)
+fn keeps(edit m: Cage, at: u64, k: u32): m.hold(mark(k))
+fn no(edit m: Cage, at: u64, k: u32): pass
+fn changes(edit m: Cage, edit k: u32) -> bool:
+	k = m.made()
+	return m.run(0) == 1
+fn may_fail(edit m: Cage, k: u32) -> u32 or Bad: return m.tried(k)
+extern fn in_c(edit m: Cage, k: u32) -> u32: holds k
+extern fn in_c2(edit m: Cage, k: u32) -> u32: quiet
+inline fn with_all(edit m: Cage, t: u32, f: fn(edit Cage, u32, u32) -> bool) -> bool:
+	let x = m.part(t, 0)
+	with m.hold(mark(t)): return f(edit m, x, t)  //! nobody holds `x` here: asks needs k while it runs, and may collect. Hold it before that, `with m.hold(mark(x)):`, or say who does, `x held by …`. If it is a number, `plain x` where it gets its name says so
+fn a1(edit m: Cage) -> bool:
+	let t = m.made()
+	return with_all(edit m, t, asks)
+fn a2(edit m: Cage) -> bool:
+	let t = m.made()
+	return with_all(edit m, t, asks_only)
+inline fn both(edit m: Cage, t: u32, f: fn(edit Cage, u32) -> u32, g: fn(edit Cage, u32) -> u32) -> u32:
+	let a = f(edit m, t)
+	let b = g(edit m, t)
+	return m.part(a, 0) +% m.part(b, 0)  //! `a` is given to part as r, and nobody held it in line 31, where in_c may collect, and so may same_one
+fn b1(edit m: Cage) -> u32:
+	let t = m.made()
+	return both(edit m, t, new_one, new_one)
+fn b2(edit m: Cage) -> u32:
+	let t = m.made()
+	with m.hold(mark(t)): return both(edit m, t, new_one, same_one)
+fn b3(edit m: Cage) -> u32:
+	let t = m.made()
+	with m.hold(mark(t)): return both(edit m, t, same_one, new_one)
+fn b4(edit m: Cage) -> u32:
+	let t = m.made()
+	with m.hold(mark(t)): return both(edit m, t, in_c2, in_c)
+inline fn swapped(edit m: Cage, t: u32, g: fn(edit Cage, u32) -> u32, f: fn(edit Cage, u32) -> u32) -> u32: return both(edit m, t, g, f)
+fn b5(edit m: Cage) -> u32:
+	let t = m.made()
+	with m.hold(mark(t)): return swapped(edit m, t, new_one, same_one)
+fn b6(edit m: Cage) -> u32:
+	let t = m.made()
+	with m.hold(mark(t)): return swapped(edit m, t, same_one, new_one)
+inline fn at_place(edit m: Cage, t: u32, f: fn(edit Cage, u64, u32)) -> u32:
+	let was = m.held()
+	m.hold(mark(t))
+	f(edit m, was, t)
+	let _ = m.run(0)
+	let x = m.part(t, 0)
+	m.drop(was)
+	return x
+fn c1(edit m: Cage) -> u32: return at_place(edit m, m.made(), lets_go)  //! what comes from made in line 60 is given to part as r in at_place, and nobody held it in line 56, where run may collect
+fn c2(edit m: Cage) -> u32: return at_place(edit m, m.made(), keeps)
+fn c3(edit m: Cage) -> u32: return at_place(edit m, m.made(), no)
+inline fn changed(edit m: Cage, t: u32, f: fn(edit Cage, edit u32) -> bool) -> u32:
+	var x = t
+	let _ = f(edit m, edit x)
+	return m.part(x, 0)  //! `x` is given to part as r, and nobody held it in line 65, where changes may collect, as it leads to run in C
+fn d1(edit m: Cage) -> u32: return changed(edit m, m.made(), changes)
+inline fn tries(edit m: Cage, t: u32, f: fn(edit Cage, u32) -> u32 or Bad) -> u32:
+	let x = f(edit m, t) else: return m.part(t, 0)
+	return x
+fn e1(edit m: Cage) -> u32: return tries(edit m, m.made(), may_fail)
+fn e2(edit m: Cage) -> u32:
+	let t = m.made()
+	with m.hold(mark(t)): return tries(edit m, t, may_fail)
+fn g_new(edit m: Cage, x: T) -> bool: return m.run(0) == 1
+inline fn in_line(edit m: Cage, k: u32, t: u32) -> bool: return m.run(0) == 1
+fn f1(edit m: Cage) -> bool:
+	let t = m.made()
+	return with_all(edit m, t, in_line)
+inline fn read_too(edit m: Cage, t: u32, h: fn(Cage, u32) -> u32, f: fn(edit Cage, u32) -> u32) -> u32:
+	let a = h(m, t)
+	let b = f(edit m, t)
+	return m.part(a, 0) +% b  //! `a` is given to part as r, and nobody held it in line 82, where same_one may collect, as it leads to run in C
+fn first_part(m: Cage, t: u32) -> u32: return m.part(t, 0)
+fn h1(edit m: Cage) -> u32:
+	let t = m.made()
+	with m.hold(mark(t)): return read_too(edit m, t, first_part, same_one)
+fn h2(edit m: Cage) -> u32:
+	let t = m.made()
+	with m.hold(mark(t)): return read_too(edit m, t, first_part, new_one)
+--------
+const NONE: u32 = 0xffffffff
+inline fn first(edit m: Cage, xs: u32, key: u64, same: fn(edit Cage, u64, u64) -> bool or Bad) -> u32 or Bad:
+	for i in 0..<4:
+		if try same(edit m, u64(m.part(xs, i)), key): return i
+	return NONE
+fn by_bits(m: Cage, a, b: u64) -> bool or Bad: return a == b
+fn by_program(edit m: Cage, a, b: u64) -> bool or Bad:
+	let x = m.run(0)
+	if x == 0: return Bad.Bad
+	return x == b
+fn x1(edit m: Cage, xs: u32, key: u64) -> u32 or Bad: return m.first(xs, key, by_bits)
+fn x2(edit m: Cage, key: u64) -> u32 or Bad: return m.first(m.made(), key, by_program)  //! what comes from made in line 13 is given to part as r in first, and nobody held it in line 5, where by_program may collect, as it leads to run in C. Hold it before that, `with m.hold(…):`, or say who does, `… held by …`. If it is a number, `plain …` where it gets its name says so
+fn x3(edit m: Cage, key: u64) -> u32 or Bad:
+	let t = m.made()
+	with m.hold(mark(t)): return m.first(t, key, by_program)
+fn x4(edit m: Cage, key: u64) -> u32 or Bad: return m.first(m.made(), key, by_bits)
+--------
+fn asks_only(edit m: Cage, k: u32, t: u32) -> bool: return m.run(0) == 1
+inline fn named(edit m: Cage, asks_only: u32, f: fn(edit Cage, u32, u32) -> bool) -> u32:
+	let _ = f(edit m, 0, 0)
+	return m.part(asks_only, 0)
+fn n1(edit m: Cage) -> u32: return named(edit m, m.made(), asks_only)  //! what comes from made in line 6 is given to part as r in named, and nobody held it in line 4, where asks_only may collect, as it leads to run in C. Hold it before that, `with m.hold(…):`, or say who does, `… held by …`. If it is a number, `plain …` where it gets its name says so
+fn first_of(edit m: Cage, xs: T[], k: u32) -> bool: return m.run(0) == 1
+fn many(edit m: Cage, x: T, k: u32) -> bool: return m.run(0) == 1
+inline fn generic(edit m: Cage, x: T, t: u32, f: fn(edit Cage, T, u32) -> bool) -> u32:
+	let _ = f(edit m, x, 0)
+	return m.part(t, 0)
+fn n2(edit m: Cage) -> u32: return generic(edit m, true, m.made(), many)  //! what comes from made in line 12 is given to part as r in generic, and nobody held it in line 10, where many may collect, as it leads to run in C
+fn n3(edit m: Cage) -> u32:
+	let t = m.made()
+	with m.hold(mark(t)): return generic(edit m, true, t, many)
+inline fn by_dot(edit m: Cage, t: u32, f: fn(edit Cage, u32, u32) -> bool) -> u32:
+	if f(edit m, 0, t): return 1
+	return m.part(t, 0)
+fn n4(edit m: Cage) -> u32: return m.by_dot(m.made(), asks_only)  //! what comes from made in line 19 is given to part as r in by_dot, and nobody held it in line 17, where asks_only may collect
+fn n5(edit m: Cage) -> u32:
+	let t = m.made()
+	with m.hold(mark(t)): return m.by_dot(t, asks_only)
+fn itself(edit m: Cage, k: u32, t: u32) -> bool:
+	if k == 0: return false
+	return m.by_dot(t, itself) == 1
+fn n6(edit m: Cage) -> bool: return m.itself(1, m.made())
+fn twice(edit m: Cage, k: u32, t: u32) -> bool:
+	return m.by_dot(m.made(), asks_only) == 1 and m.part(t, 0) == 1  //! what comes from made in line 28 is given to part as r in by_dot, and nobody held it in line 17, where asks_only may collect
+fn n7(edit m: Cage) -> u32:
+	let t = m.made()
+	with m.hold(mark(t)): return m.by_dot(t, twice)

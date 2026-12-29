@@ -1,0 +1,54 @@
+What the panel's review of LLP 0068.002 added on 2026-12-22, still before any of it was built. The same records as in old-memory.txt.
+-------- WRONG 21: a loan of a fixed length, and a list in its element grows
+fn first(edit trees: Tree[]): trees[0].nodes.add(Node(id: 1, next: 0))
+fn f(edit w: Forest) -> u32:
+	read a = w.trees[0].nodes[0]
+	first(edit w.trees)
+	return a.id
+-------- WRONG 22: nothing moves, but the last tree ends
+fn f(edit w: Forest) -> u32:
+	read a = w.trees[w.trees.len - 1].nodes[0]
+	let gone = w.trees.pop() else: return 0
+	return a.id
+-------- WRONG 23: a list in an element is written over
+fn f(edit w: Forest) -> u32:
+	read a = w.trees[0].nodes[0]
+	w.trees[0].nodes = Node[+]()
+	return a.id
+-------- WRONG 24: a name that may be one of two places
+fn f(edit t, s: Tree, c: bool) -> u32:
+	read a = (t.nodes if c else s.nodes)[0]
+	grow(edit s)
+	return a.id
+-------- WRONG 25: an owner that was never set
+fn f() -> u32:
+	var t: Tree = unset
+	return t.nodes.len
+-------- WRONG 26: an owner made from bytes
+fn f(t: Tree) -> u32:
+	read bytes = t as u8[32]
+	var b = bytes
+	edit s = b as Tree
+	s.nodes.add(Node(id: 1, next: 0))
+	return s.nodes.len
+-------- WRONG 27: cleared, and what it held is lost (nothing may be left over)
+fn f(edit t: Tree): clear(edit t)
+-------- WRONG 28: a door gets a tree and a view into the same tree
+pub fn f(edit t: Tree, view: Node[]) -> u32:
+	grow(edit t)
+	return view[0].id
+-------- RIGHT 9: what is written comes first, and then the place for it
+fn node(edit t: Tree) -> u32:
+	grow(edit t)
+	return t.nodes.len - 1
+fn f(edit t: Tree): t.nodes[0].next = node(edit t)
+-------- RIGHT 10: from parent to child, with the whole tree in hand
+fn visit(edit t: Tree, at, deep: u32):
+	if deep == 0: return
+	for i in 0..<2: visit(edit t, t.nodes[at].next, deep - 1)
+	grow(edit t)
+-------- RIGHT 11: words are written in place, and nothing moves
+fn f(edit t: Tree) -> u32:
+	read a = t.nodes[0]
+	t.nodes[1].id = a.id +% 1
+	return a.id

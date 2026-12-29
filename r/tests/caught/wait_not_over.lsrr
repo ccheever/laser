@@ -1,0 +1,14 @@
+fn steps(xs: u8[]) -> u32:
+	wait 100
+	for i in 0..<xs.len:
+		if xs[i] == 7: return i
+	wait 200
+	return 300
+// What the last of so many calls gives.
+pub fn last(xs: u8[], calls: u32) -> u32:
+	var r: steps
+	var got: u32 = 0
+	for _ in 0..<calls: got = steps(edit r, xs)
+	return got
+fast steps 1:
+	if xs[i] == 7: return i

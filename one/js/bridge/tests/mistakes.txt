@@ -1,0 +1,95 @@
+ok  nothing: nobody
+ok  -0 passes for a whole number: by_name, records_the_same_both_ways, words
+ok  a small number below 0 passes for a u32: records_the_same_both_ways, records_the_same_while_collecting
+ok  an i8 has a bit too many: records_the_same_while_collecting
+ok  a u8 has a bit too many: records_the_same_while_collecting
+ok  a u16 has a bit too many: every_kind_of_value
+ok  true and false are not all that passes for a bool: numbers_the_same_both_ways, numbers_the_same_while_collecting, records_the_same_both_ways
+ok  the shape of the first object counts for all: every_kind_of_value
+ok  a field outside of the object is read inside: every_kind_of_value
+ok  the same for columns: every_kind_of_value (signal: 6, SIGABRT: process abort signal)
+ok  only the first field is looked at again: by_name, records_the_same_both_ways, records_the_same_while_collecting
+ok  a large u32 is cut at 2^31: records_the_same_both_ways, records_the_same_while_collecting
+ok  where a typed array begins is forgotten: numbers_the_same_both_ways, numbers_the_same_while_collecting, which_way
+ok  a resizable or shared buffer is lent: numbers_the_same_both_ways, records_the_same_both_ways, records_the_same_while_collecting, which_way
+ok  a text passes for a list of i8: numbers_the_same_both_ways, numbers_the_same_while_collecting
+ok  records are written out for 127 of 128: records_the_same_both_ways, records_the_same_while_collecting
+ok  a byte of 2 passes for a bool: every_kind_of_value
+ok  columns may have different lengths: every_kind_of_value (signal: 11, SIGSEGV: invalid memory reference)
+ok  what may change is copied, changed and copied back: which_way
+ok  memory that can only be read is lent for a change: which_way
+ok  a bigint is cut to 64 bits: by_name, words
+ok  a bigint of more than 96 bits is one of 96: every_kind_of_value
+ok  a buffer that is gone is an empty list: memory_that_is_gone, numbers_the_same_both_ways
+ok  shared memory is written and not read: numbers_the_same_both_ways, numbers_the_same_while_collecting
+ok  shared memory may be lent for a change: every_kind_of_value
+ok  a getter of an element is not seen: every_kind_of_value
+ok  what an object inherits is not found: every_kind_of_value
+ok  the fields of one record count for another of the same shape: every_kind_of_value
+ok  half of a letter becomes a question mark: every_kind_of_value, nothing_is_left
+ok  a list with holes is as long as it says: every_kind_of_value
+ok  an array may have any length: every_kind_of_value
+ok  arrays may lie over each other: every_kind_of_value
+ok  columns that were made flat stay as they were: every_kind_of_value
+ok  what was copied for a change stays away: every_kind_of_value
+ok  the names of the parts of a sum begin with the second: every_kind_of_value
+ok  a handle of another class passes: every_kind_of_value
+ok  a handle that has ended is used: every_kind_of_value (signal: 11, SIGSEGV: invalid memory reference)
+ok  somebody makes up a handle: every_kind_of_value
+ok  a handle changes while somebody looks at it: every_kind_of_value
+ok  a handle ends while it is in use: every_kind_of_value
+ok  what nobody holds is never given back: nothing_is_left
+ok  a stop leaves a handle half changed: every_kind_of_value (signal: 11, SIGSEGV: invalid memory reference)
+ok  lists are lent while JavaScript runs: every_kind_of_value
+ok  one thing is changed and read in the same call: every_kind_of_value
+ok  what JavaScript gave back is believed: every_kind_of_value, nothing_is_left
+ok  an error of JavaScript is swallowed: every_kind_of_value, nothing_is_left
+ok  the arguments of a callback are not held: every_kind_of_value (signal: 6, SIGABRT: process abort signal)
+ok  an object is not held while the next is made: records_the_same_while_collecting
+ok  a negative i32 comes out as a large one: every_kind_of_value
+ok  what a library gave is never given back: nothing_is_left
+ok  a stop leaves its lists behind: ten_thousand_stops
+ok  nobody looks how much stack is left: stops_on_many_threads (signal: 6, SIGABRT: process abort signal)
+ok  the library cuts a large u32: by_name, records_the_same_both_ways, records_the_same_while_collecting
+ok  an f64 that is a small number is read as a float: records_the_same_both_ways, records_the_same_while_collecting
+ok  a list that moves is not told to its neighbour: it does not end
+ok  ending something forgets what it owns: js.py (ends)
+ok  a method forgets what it has made: js.py (ends)
+ok  a second list of an owner is not followed: js.py (ends)
+ok  a list of objects is one too short: records_the_same_both_ways (signal: 11, SIGSEGV: invalid memory reference)
+ok  a piece of columns moves all but the last: js.py (WRONG turn_from                          300 values, 100% fine)
+ok  WebAssembly: a product of large words is wrong: node.mjs (WRONG product of 31081 and 22656477941: 667459725536125, and it should be 704185990884221)
+ok  WebAssembly: a list that moves does not take all along: js.py (WRONG Bag                                300 values,  40% fine)
+ok  WebAssembly: a stop leaves its lists behind: js.py (ends)
+ok  WebAssembly: a full stack in another C file: js.py (ends)
+ok  Node: the stack is not set back: node.mjs (return code ? new Error(`stopped: ${WHY[code >>> 24]}, ${FILES[code >>> 16 & 255]}:${code )
+ok  Node: a full stack is an error of the engine: js.py (ends)
+ok  Node: an array that is gone is empty: js.py (gives  throws TypeError: Cannot perform %TypedArray%.prototype.set on a detached ArrayBuff)
+ok  Node: shared memory may be lent for a change: js.py (wanted throws TypeError: turn_flat: x.id: this memory is shared, so somebody else could wr)
+ok  Node: arrays may lie over each other: js.py (wanted throws TypeError: add_to: y is the same memory as x, and one of them may change and)
+ok  Node: half of a letter becomes a question mark: js.py (if (!e || e.name !== name || !e.message.includes(text)) throw new Error(`expected ${name} )
+ok  Node: a list with holes is as long as it says: js.py (wanted throws TypeError: echo_list_Pair: x[1]: expected something in each place, found und)
+ok  Node: a handle of another class passes: js.py (gives  throws TypeError: all: b: expected a Bag, found an object; 1217233; Uint32Array[100)
+ok  Node: a handle that has ended is used: js.py (wanted throws TypeError: take: b: this Bag has ended)
+ok  Node: a handle changes while somebody looks at it: js.py (wanted throws TypeError: put: b: this Bag is in use: a function that was given it is still)
+ok  Node: what nobody holds is never given back: js.py (ends)
+ok  Node: ending twice gives back twice: js.py (if (!e || e.name !== name || !e.message.includes(text)) throw new Error(`expected ${name} )
+ok  Node: columns that were given back are used: node.mjs (WRONG nothing is thrown, and not total: rows: these columns were given back)
+ok  Node: columns are not renewed: node.mjs (WRONG columns: NaN, and it should be 25)
+ok  Node: an array in memory does not begin with zeros: node.mjs (WRONG an array begins with zeros)
+ok  Node: an array is given back twice: node.mjs (WRONG nothing is thrown, and not memory.free: this is no array from memory.array, or it is)
+ok  Node: -0 passes: js.py (wanted throws TypeError: by_place: x[0].low: expected a whole number from -32768 to 32767,)
+ok  Node: a bigint is cut to 64 bits: js.py (wanted throws TypeError: by_place: x[0].big: expected a bigint from 0 to 2n ** 64n - 1n, f)
+ok  Node: a large u32 comes out below 0: js.py (WRONG Bag                                300 values,  40% fine)
+ok  Node: a byte of 2 passes for a bool: js.py (wanted throws TypeError: turn_flat: x.active[10]: expected 0 or 1, found 3)
+ok  Node: columns may have different lengths: js.py (gives  throws TypeError: an array that was lent for a change has lost its memory, or has a)
+ok  Node: what was copied for a change stays away: js.py (WRONG add_to                             300 values,  67% fine)
+ok  Node: a stop leaves a handle half changed: js.py (gives  throws Error: stopped: there is no such element, kinds.lsrr:357)
+ok  Node: room for arguments is never given back: js.py (ends)
+ok  Node: what a library gave is never given back: js.py (ends)
+ok  Node: lists are lent while JavaScript runs: js.py (WRONG map_three                          300 values,  93% fine)
+ok  types: a handle is only a shape: js.py (ends)
+ok  types: what is left out is not said: js.py (ends)
+ok  TypeScript: a field that may be missing is taken: js.py (Maybe should be refused with `m may be missing, and a field of a record never is, at line )
+ok  units: the place of a door is the one of its unit: js.py (and it should be)
+ok  a list that is too long is cut: js.py (and it should be)

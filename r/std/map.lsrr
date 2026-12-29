@@ -1,0 +1,154 @@
+// A map from keys to values that keeps the order in which keys came in: `var ages: Map[u8[+], u32]`. All that `==` can compare is a key, except floats.
+// Go through it with `for e in m.entries`. A key u8[+] is asked for with any u8[].
+// For others: Map, Missing, Entry, half. By a dot: find, has, get, get_or, entry, set, remove, remove_unordered
+
+const FEW = 8                                           // so many entries have no index: it is as fast to look at each of them
+const LOW = 0xffffffff
+
+sum Missing: NotThere
+
+record Entry[K, V]:
+	key: K                                              // don't change it in here, or it won't be found again
+	value: V
+
+record Map[K, V]:
+	entries: Entry[K, V][+]
+	plain index: u64[+]                                 // a slot has half of a hash above, and the number of an entry below, counted from 1. 0 is a free one
+	plain seed: u64
+	each x in index: (x & LOW) <= entries.len
+
+fn half(key: K, seed: u64) -> u32:                      // of the hash. It says where the search begins, and most other keys differ in it
+	return u32(hash(key, seed) >> 32)
+
+fn next(at, len: u32) -> u32:                           // the slot behind that one. There are always 2, 4, 8, … of them
+	needs len > 0
+	gives result < len
+	return at +% 1 & len - 1
+
+fn slot(m: Map[K, V], key: K, h: u32) -> u32:           // where this key is in the index, or the free slot where it would be
+	needs m.index.len > 0
+	gives result < m.index.len
+	var at = h & m.index.len - 1
+	for _ in 0..<m.index.len:
+		let x = m.index[at]
+		if x == 0: break                                // at least a quarter of them is free, so this comes soon
+		if u32(x >> 32) == h and x & LOW > 0 and m.entries[u32(x & LOW) - 1].key == key: break
+		at = next(at, m.index.len)
+	return at
+
+fn slot_free(m: Map[K, V], h: u32) -> u32:              // the first free one from there on
+	needs m.index.len > 0
+	gives result < m.index.len
+	var at = h & m.index.len - 1
+	for _ in 0..<m.index.len:
+		if m.index[at] == 0: break
+		at = next(at, m.index.len)
+	return at
+
+fn find(m: Map[K, V], key: K) -> u32 or Missing:        // its place in `entries`
+	gives result < m.entries.len
+	if m.index.len == 0:
+		for e, i in m.entries:
+			if e.key == key: return i
+		return Missing.NotThere
+	let x = u32(m.index[slot(m, key, half(key, m.seed))] & LOW)
+	if x == 0: return Missing.NotThere
+	return x - 1
+
+fn has(m: Map[K, V], key: K) -> bool:
+	let i = find(m, key) else: return false
+	return true
+
+fn get(m: Map[K, V], key: K) -> V or Missing:           // a copy of it. To look at a long one where it is, or to change it: m.entries[m.find(key)].value
+	return copy(m.entries[try find(m, key)].value)
+
+fn get_or(m: Map[K, V], key: K, other: V) -> V:
+	let i = find(m, key) else: return copy(other)
+	return copy(m.entries[i].value)
+
+fn grow(edit m: Map[K, V]):                             // gives it an index, or one with twice as many slots
+	gives m.entries.len == old(m.entries.len) and m.index.len > 0
+	let was = take(edit m.index)
+	if was.len == 0: m.seed = secret()
+	m.index.add_many(max(4 * FEW, was.len * 2), 0)
+	for x in was:                                       // the hashes are in there, and go to nearly the same order
+		keep m.index.len > 0
+		if x > 0 and x & LOW <= m.entries.len: m.index[slot_free(m, u32(x >> 32))] = x
+	if was.len > 0: return
+	for e, i in m.entries:                              // the first time nobody has any yet
+		keep m.index.len > 0
+		let h = half(e.key, m.seed)
+		m.index[slot_free(m, h)] = u64(h) << 32 | u64(i) + 1
+
+fn entry(edit m: Map[K, V], key: K) -> u32:             // its place in `entries`. If it wasn't there, it is now, with zeros for a value
+	gives result < m.entries.len
+	if m.index.len == 0:
+		let i = find(m, key) else:
+			var new: Entry[K, V]
+			new.key = copy(key)
+			m.entries.add(take(edit new))
+			if m.entries.len > FEW: grow(edit m)
+			return m.entries.len - 1
+		return i
+	if m.entries.len >= m.index.len / 4 * 3: grow(edit m)
+	let h = half(key, m.seed)
+	let at = slot(m, key, h)
+	let x = u32(m.index[at] & LOW)
+	if x > 0: return x - 1
+	var new: Entry[K, V]
+	new.key = copy(key)
+	m.entries.add(take(edit new))
+	m.index[at] = u64(h) << 32 | u64(m.entries.len)
+	return m.entries.len - 1
+
+fn set(edit m: Map[K, V], key: K, value: V):
+	let i = entry(edit m, key)
+	m.entries[i].value = copy(value)
+
+fn way(from, to, len: u32) -> u32:                      // how many slots one goes from there to there
+	needs from < len and to < len
+	return to - from if to >= from else len - from + to
+
+fn leave(edit m: Map[K, V], at: u32):                   // makes a slot free. No search may end there that went on before, so what is behind it moves up
+	needs at < m.index.len
+	gives m.entries.len == old(m.entries.len) and m.index.len == old(m.index.len)
+	var gap = at
+	var from = at
+	for _ in 1..<m.index.len:
+		keep gap < m.index.len and from < m.index.len
+		from = next(from, m.index.len)
+		let x = m.index[from]
+		if x == 0: break
+		if way(u32(x >> 32) & m.index.len - 1, from, m.index.len) >= way(gap, from, m.index.len):
+			m.index[gap] = x
+			gap = from
+	m.index[gap] = 0
+
+fn close_up(edit index: u64[], gone, many: u32):        // the entries behind this one have moved, and nothing leads to it any more
+	needs gone > 0 and gone <= many
+	needs each x in index: x & LOW <= many
+	gives each x in index: x & LOW < many
+	for edit x in index: x = x -% 1 if x & LOW >= gone else x
+
+fn remove(edit m: Map[K, V], key: K) -> bool:           // was it there? The others keep their order, so this takes as long as it takes to move all behind it
+	let i = find(m, key) else: return false
+	if m.index.len > 0: leave(edit m, slot(m, key, half(key, m.seed)))
+	close_up(edit m.index, i + 1, m.entries.len)
+	m.entries.remove(i)
+	return true
+
+fn remove_unordered(edit m: Map[K, V], key: K) -> bool: // the same at once, however many there are: the last one takes its place
+	let i = find(m, key) else: return false
+	let last = m.entries.len - 1
+	if m.index.len > 0:
+		leave(edit m, slot(m, key, half(key, m.seed)))
+		if i < last:
+			let h = half(m.entries[last].key, m.seed)
+			m.index[slot(m, m.entries[last].key, h)] = u64(h) << 32 | u64(i) + 1
+	if i < last: m.entries[i] = take(edit m.entries[last])
+	m.entries.pop()
+	return true
+
+fn tidy(edit m: Map[K, V]):                             // a law is given only maps that lead to all of their keys
+	let was = take(edit m)
+	for e in was.entries: m.set(e.key, e.value)

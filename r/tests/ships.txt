@@ -1,0 +1,930 @@
+Promises about the machine code that ships. `ships.py` builds each program. What says `yes` has to build, and what says `no` has to be refused, with these words. The numbers are for Arm64 on a Mac.
+The first twenty were written on 2026-12-23 before there was any code that judges them, the numbers by looking at the machine code by hand.
+-------- yes wrapping sum: the loop with vectors has 8, and the one for the rest 4
+fn sum(xs: u64[]) -> u64:
+	ships no check, no call, 8 a turn
+	var n: u64 = 0
+	for x in xs: n +%= x
+	return n
+pub fn f(xs: u64[]) -> u64: return sum(xs)
+-------- no wrapping sum, one less: 8 instructions
+fn sum(xs: u64[]) -> u64:
+	ships 7 a turn
+	var n: u64 = 0
+	for x in xs: n +%= x
+	return n
+pub fn f(xs: u64[]) -> u64: return sum(xs)
+-------- yes a search that Clang doesn't do many turns of
+pub fn first(text: u8[], c: u8) -> u32:
+	ships no check, no call, 6 a turn
+	var i: u32 = 0
+	while i < text.len and text[i] != c: i += 1
+	return i
+-------- no the same search with one less: 6 instructions
+pub fn first(text: u8[], c: u8) -> u32:
+	ships 5 a turn
+	var i: u32 = 0
+	while i < text.len and text[i] != c: i += 1
+	return i
+-------- no the sum of two may not fit: the result does not fit
+fn add(a, b: u32) -> u32:
+	ships no check
+	return a + b
+pub fn f(a, b: u32) -> u32: return add(a, b)
+-------- yes the same sum has a check, and that is no call
+fn add(a, b: u32) -> u32:
+	ships no call
+	return a + b
+pub fn f(a, b: u32) -> u32: return add(a, b)
+-------- yes a sum that always fits
+fn add(a, b: u32) -> u64:
+	ships no check, no call
+	return u64(a) + u64(b)
+pub fn f(a, b: u32) -> u64: return add(a, b)
+-------- no an index that nobody looked at: there is no such element
+pub fn at(xs: u32[], i: u32) -> u32:
+	ships no check
+	return xs[i]
+-------- yes an index behind a comparison
+pub fn at(xs: u32[], i: u32) -> u32:
+	ships no check, no call
+	return xs[i] if i < xs.len else 0
+-------- no a copy that becomes memcpy: goes on in memmove
+fn long(edit to: u8[4096], from: u8[4096]):
+	ships no call
+	to = from
+pub fn f(edit to: u8[4096], from: u8[4096]): long(edit to, from)
+-------- yes copying 64 bytes needs no memcpy
+fn put(edit to: u8[64], from: u8[64]):
+	ships no check, no call
+	to = from
+pub fn f(edit to: u8[64], from: u8[64]): put(edit to, from)
+-------- no it calls another function: calls slow
+fn slow(x: u32) -> u32:
+	ships
+	return x *% 7 / 3
+fn quick(x: u32) -> u32:
+	ships no call
+	if x < 10: return x
+	return slow(x) ^ 1
+pub fn f(x: u32) -> u32: return quick(x)
+-------- no a call in the place of its caller is a call: goes on in slow
+fn slow(x: u32) -> u32:
+	ships
+	return x *% 7 / 3
+fn quick(x: u32) -> u32:
+	ships no call
+	if x < 10: return x
+	return slow(x)
+pub fn f(x: u32) -> u32: return quick(x)
+-------- yes only never in its callers, and nothing else is promised
+fn slow(x: u32) -> u32:
+	ships
+	return x / 3
+pub fn f(x: u32) -> u32: return slow(x) if x > 9 else x
+-------- yes the smaller function became a part of it
+fn half(x: u32) -> u32: return x / 2
+fn both(a, b: u32) -> u32:
+	ships no check, no call
+	return half(a) + half(b)
+pub fn f(a, b: u32) -> u32: return both(a, b)
+-------- no a check in a function that it calls: there is no such element
+fn deep(xs: u32[], i: u32) -> u32:
+	ships
+	return xs[i]
+fn outer(xs: u32[], i: u32) -> u32:
+	ships no check
+	return deep(xs, i) ^ 5
+pub fn f(xs: u32[], i: u32) -> u32: return outer(xs, i)
+-------- no a list that grows asks for memory: there is no memory left
+fn push(edit xs: u32[+], x: u32):
+	ships no check
+	xs.add(x)
+pub fn f(edit xs: u32[+], x: u32): push(edit xs, x)
+-------- yes lanes with an end that is looked at once
+fn zeros(text: u8[]) -> u32:
+	ships no check, no call, 9 a turn
+	var n, i: u32
+	while text.len - i >= 16:
+		n +%= u32(u8x16(text[i..+16]).eq(u8x16(0)).bits() & 1)
+		i += 16
+	return n
+pub fn f(text: u8[]) -> u32: return zeros(text)
+-------- yes division by what is never zero
+fn share(a, b: u32) -> u32:
+	ships no check, no call
+	return a / b if b > 0 else 0
+pub fn f(a, b: u32) -> u32: return share(a, b)
+-------- no division by what may be zero: the result does not fit
+fn share(a, b: u32) -> u32:
+	ships no check, no call
+	return a / b
+pub fn f(a, b: u32) -> u32: return share(a, b)
+-------- yes later: each copy for another type
+fn place(xs: T[], x: T) -> u32:
+	ships no check, no call
+	for y, i in xs:
+		if y == x: return i
+	return xs.len
+pub fn f(xs: u8[], ys: u64[]) -> u32: return place(xs, 7) ^ place(ys, 7)
+-------- no later: one of the copies has a check, and the other one has none: all[u32] ships no check, but there is one: the result does not fit, a.lsrr:4
+fn all(xs: T[]) -> T:
+	ships no check
+	var s: T = 0
+	for x in xs: s += x
+	return s
+pub fn f(xs: f32[], ys: u32[]) -> f32: return all(xs) + rounded(all(ys))
+-------- no later: a function for many types that nobody uses: nothing here uses it for one
+fn all(xs: T[]) -> T:
+	ships no check
+	return xs[0]
+pub fn f(x: u32) -> u32: return x
+-------- yes later: nobody calls it, and it is there all the same
+fn quiet(x: u32) -> u32:
+	ships no check, no call
+	return x +% 1
+pub fn f(x: u32) -> u32: return x
+-------- no later: nobody calls it, and it is looked at all the same: the result does not fit
+fn loud(x: u32) -> u32:
+	ships no check
+	return x + 1
+pub fn f(x: u32) -> u32: return x
+-------- no later: a loop around a loop: a loop around another loop
+fn most(xs: u32[], wide: u32) -> u32:
+	ships 100 a turn
+	var most: u32 = 0
+	for row in xs by wide:
+		var s: u32 = 0
+		for x in row: s = (s ^ x) *% 31
+		most = max(most, s)
+	return most
+pub fn f(xs: u32[], wide: u32) -> u32: return most(xs, wide)
+-------- no later: Clang works it out without a loop: there is no loop left
+fn sum(n: u32) -> u64:
+	ships 9 a turn
+	var s: u64 = 0
+	for i in 0..<n: s +%= i
+	return s
+pub fn f(n: u32) -> u64: return sum(n)
+-------- no later: a loop that becomes memset: whether a loop is in there, nobody can tell
+fn zeros(edit xs: u8[], ys: u8[]) -> u32:
+	ships 20 a turn
+	for edit x in xs: x = 0
+	var s: u32 = 1
+	for y in ys: s = (s ^ y) *% 31
+	return s
+pub fn f(edit xs: u8[], ys: u8[]) -> u32: return zeros(edit xs, ys)
+-------- no later: what is called in a turn counts: a turn has
+fn step(s, x: u32) -> u32:
+	ships
+	return ((s ^ x) *% 31 ^ (s >> 3)) *% 17 ^ (x >> 5) ^ (s *% x)
+fn all(xs: u32[]) -> u32:
+	ships 12 a turn
+	var s: u32 = 0
+	for x in xs: s = step(s, x)
+	return s
+pub fn f(xs: u32[]) -> u32: return all(xs)
+-------- yes later: and with enough room for that
+fn step(s, x: u32) -> u32:
+	ships no call
+	return ((s ^ x) *% 31 ^ (s >> 3)) *% 17 ^ (x >> 5) ^ (s *% x)
+fn all(xs: u32[]) -> u32:
+	ships no check, 24 a turn
+	var s: u32 = 0
+	for x in xs: s = step(s, x)
+	return s
+pub fn f(xs: u32[]) -> u32: return all(xs)
+-------- no later: turns that run at once are handed out by their place, and look who has them: there is one
+fn all(edit xs: u32[]):
+	ships no check
+	for edit x, i in xs at once: x = i
+pub fn f(edit xs: u32[]): all(edit xs)
+-------- yes on one core: without --cores nobody hands out these turns
+fn all(edit xs: u32[]):
+	ships no check
+	for edit x, i in xs at once: x = i
+pub fn f(edit xs: u32[]): all(edit xs)
+-------- yes later: a function that calls itself last is a loop
+fn gcd(a, b: u32) -> u32:
+	ships no check, no call, 6 a turn
+	return a if b == 0 else gcd(b, a % b)
+pub fn f(a, b: u32) -> u32: return gcd(a, b)
+-------- no later: a function that calls itself, and not last: it calls deep
+fn deep(n: u32) -> u32:
+	ships no call
+	if n < 2: return 1
+	return deep(n / 2) ^ deep(n / 3) *% 3
+pub fn f(n: u32) -> u32: return deep(n)
+-------- yes later: a match by a table
+fn step(k: u32, x: u64) -> u64:
+	ships no check, no call
+	match k:
+		0: return x +% 1
+		1: return x *% 77
+		2: return x ^ 0x5555
+		3: return x >> 3
+		4: return x <<% 9
+		5: return ~x
+		6: return x -% 12345
+		_: return x / 7
+pub fn f(k: u32, x: u64) -> u64: return step(k, x)
+-------- no later: one arm of the table has a check: there is no such element
+fn step(k: u32, x: u64, t: u64[]) -> u64:
+	ships no check
+	match k:
+		0: return x +% 1
+		1: return x *% 77
+		2: return x ^ 0x5555
+		3: return x >> 3
+		4: return x <<% 9
+		5: return ~x
+		6: return t[k + 1]
+		_: return x / 7
+pub fn f(k: u32, x: u64, t: u64[]) -> u64: return step(k, x, t)
+-------- yes later: an `else` takes the check, so nothing stops
+fn at(xs: u32[], i, j: u32) -> u32:
+	ships no check, no call
+	let x = xs[i] / xs[j] else: return 0
+	return x
+pub fn f(xs: u32[], i, j: u32) -> u32: return at(xs, i, j)
+-------- yes later: `ships` is a name like any other where no promise follows it
+record Harbour:
+	ships: u32[4]
+fn first(h: Harbour, n: u32) -> u32:
+	needs n < 4
+	ships no call
+	var ships: u32 = h.ships[n]
+	ships +%= 1
+	ships = ships ^ 5
+	return ships
+pub fn f(h: Harbour, n: u32) -> u32: return first(h, n & 3)
+-------- yes later: a loop with blocks, and the longest of its loops has 11
+pub fn count(text: u8[]) -> u32:
+	ships no call, 64 a turn
+	var n: u32 = 0
+	for i in 0..<text.len:
+		if text[i] == '\n': n += 1
+	return n
+-------- no later: a turn of the machine is eight of these: a turn has 10 instructions
+fn mix(xs: u64[], ys: u64[]) -> u64:
+	ships 6 a turn
+	var s: u64 = 0
+	var i: u32 = 0
+	while i < xs.len and i < ys.len:
+		s = s ^ xs[i] ^ ys[i]
+		i += 1
+	return s
+pub fn f(xs, ys: u64[]) -> u64: return mix(xs, ys)
+-------- yes later: a list that only shrinks asks for nothing
+fn drop(edit xs: u32[+]) -> u32:
+	ships no check, no call
+	if xs.len == 0: return 0
+	return xs.pop()
+pub fn f(edit xs: u32[+]) -> u32: return drop(edit xs)
+-------- no later: both loops go through one instruction, and the inner one still takes as many turns as it likes: a loop around another loop
+fn found(xs: u32[], keys: u32[]) -> u32:
+	ships 40 a turn
+	var n: u32 = 0
+	for k in keys:
+		var from, to: u32
+		to = xs.len
+		while from < to:
+			let mid = from + (to - from) / 2
+			if xs[mid] < k: from = mid + 1
+			else: to = mid
+		n +%= from
+	return n
+pub fn f(xs: u32[], keys: u32[]) -> u32: return found(xs, keys)
+-------- yes later: a function without a promise that nobody calls doesn't ship, and one for many types is no mistake
+fn unused(x: u32) -> u32:
+	ships
+	return x + 1
+fn never(x: T) -> T:
+	ships
+	return x + 1
+pub fn f(x: u32) -> u32: return x
+-------- no later: the longest way through a turn counts, not the one that is nearly always taken: a turn has
+fn walk(xs: u32[]) -> u32:
+	ships 9 a turn
+	var s: u32 = 1
+	for x in xs:
+		if guess(x > 1000):
+			s = ((s ^ x) *% 31 ^ (s >> 3)) *% 17 ^ (x >> 5)
+			s = ((s ^ x) *% 37 ^ (s >> 7)) *% 19 ^ (x >> 9)
+		s = s ^ x
+	return s
+pub fn f(xs: u32[]) -> u32: return walk(xs)
+-------- no later: C that it calls ends the program: `abort` ends the program
+extern fn dies(x: u32) -> u32
+fn mad(x: u32) -> u32:
+	ships no check
+	return dies(x) ^ 5
+pub fn f(x: u32) -> u32: return mad(x)
+---- C
+#include <stdlib.h>
+__attribute__((noinline)) unsigned dies(unsigned x) { if (x == 5) abort(); return x * 7; }
+-------- no later: C whose name looks like a place in a function: goes on in l_far
+extern fn l_far(x: u32) -> u32
+fn tail(x: u32) -> u32:
+	ships no call
+	return l_far(x +% 1)
+pub fn f(x: u32) -> u32: return tail(x)
+---- C
+__attribute__((noinline)) unsigned l_far(unsigned x) { return x * 77 ^ x >> 3; }
+-------- no later: C that calls something that isn't here: calls getpid, which isn't in this library
+extern fn who(x: u32) -> u32
+fn asks(x: u32) -> u32:
+	ships no check
+	return who(x) ^ 5
+pub fn f(x: u32) -> u32: return asks(x)
+---- C
+#include <unistd.h>
+__attribute__((noinline)) unsigned who(unsigned x) { return x + getpid(); }
+-------- yes later for x86_64-linux: a library has code for three kinds of processor, and all of them keep this
+fn most(xs: u32[]) -> u32:
+	ships no check, no call, 21 a turn
+	var s: u32 = 0
+	for x in xs: s = max(s, x)
+	return s
+pub fn f(xs: u32[]) -> u32: return most(xs)
+-------- no later for x86_64-linux: two of the three take 7, and that is not enough: a turn has 21 instructions
+fn most(xs: u32[]) -> u32:
+	ships no check, no call, 20 a turn
+	var s: u32 = 0
+	for x in xs: s = max(s, x)
+	return s
+pub fn f(xs: u32[]) -> u32: return most(xs)
+-------- yes later for wasm32: WebAssembly has blocks, and no places to jump to
+fn first(xs: u32[], x: u32) -> u32:
+	ships no check, no call, 17 a turn
+	var i: u32 = 0
+	while i < xs.len:
+		if xs[i] == x: return i
+		else: i += 1
+	return i
+pub fn f(xs: u32[], x: u32) -> u32: return first(xs, x)
+-------- no later for wasm32: a check in there, and its reason is lost: there is one: a check
+fn at(xs: u32[], i: u32) -> u32:
+	ships no check
+	return xs[i]
+pub fn f(xs: u32[], i: u32) -> u32: return at(xs, i)
+-------- no later for wasm32: and a turn of it: a turn has
+fn first(xs: u32[], x: u32) -> u32:
+	ships 9 a turn
+	var i: u32 = 0
+	while i < xs.len:
+		if xs[i] == x: return i
+		else: i += 1
+	return i
+pub fn f(xs: u32[], x: u32) -> u32: return first(xs, x)
+-------- no later: what a turn calls calls itself: calls itself, and that is a loop
+fn deep(n: u32) -> u32:
+	if n < 2: return 1
+	return deep(n / 2) ^ deep(n / 3) *% 3
+fn all(xs: u32[]) -> u32:
+	ships 60 a turn
+	var s: u32 = 0
+	for x in xs: s = s ^ deep(x)
+	return s
+pub fn f(xs: u32[]) -> u32: return all(xs)
+-------- no later: a loop, and around it the function itself: calls itself, and that is a loop
+fn sums(xs: u32[], n: u32) -> u32:
+	ships 60 a turn
+	var s: u32 = 0
+	for x in xs: s = (s ^ x) *% 31
+	if n == 0: return s
+	return sums(xs, n - 1) ^ sums(xs, n / 2) *% 3
+pub fn f(xs: u32[]) -> u32: return sums(xs, 5)
+-------- no later: its own loop is short, and before that it calls something with a long one: a turn has
+fn long(xs: u32[]) -> u32:
+	ships
+	var s: u32 = 1
+	for x in xs: s = ((s ^ x) *% 31 ^ (s >> 3)) *% 17 ^ (x >> 5) ^ (s *% x)
+	return s
+fn both(xs: u32[]) -> u32:
+	ships 6 a turn
+	var s = long(xs)
+	for x in xs: s = (s ^ x) *% 31
+	return s
+pub fn f(xs: u32[]) -> u32: return both(xs)
+-------- yes later: sixteen arms are a table on Arm64 too
+fn step(k: u32, x: u64) -> u64:
+	ships no check, no call
+	match k:
+		0: return x +% 1
+		1: return x *% 77
+		2: return x ^ 0x5555
+		3: return x >> 3
+		4: return x <<% 9
+		5: return ~x
+		6: return x -% 12345
+		7: return x *% x
+		8: return x ^ (x >> 7)
+		9: return x +% (x <<% 4)
+		10: return x & 0xff00ff
+		11: return x | 0x10101
+		12: return (x ^ 3) *% 5
+		13: return x / 11
+		14: return x % 13
+		15: return x ^ (x <<% 21)
+		_: return x / 7
+pub fn f(k: u32, x: u64) -> u64: return step(k, x)
+-------- no later: the first of sixteen arms calls something: it calls far
+fn far(x: u64) -> u64:
+	ships
+	return x / 3
+fn step(k: u32, x: u64) -> u64:
+	ships no call
+	match k:
+		0: return far(x) ^ 9
+		1: return x *% 77
+		2: return x ^ 0x5555
+		3: return x >> 3
+		4: return x <<% 9
+		5: return ~x
+		6: return x -% 12345
+		7: return x *% x
+		8: return x ^ (x >> 7)
+		9: return x +% (x <<% 4)
+		10: return x & 0xff00ff
+		11: return x | 0x10101
+		12: return (x ^ 3) *% 5
+		13: return x / 11
+		14: return x % 13
+		15: return x ^ (x <<% 21)
+		_: return x / 7
+pub fn f(k: u32, x: u64) -> u64: return step(k, x)
+-------- no later: the first of sixteen arms has a check: the result does not fit
+fn step(k: u32, x: u64) -> u64:
+	ships no check
+	match k:
+		0: return x + 1
+		1: return x *% 77
+		2: return x ^ 0x5555
+		3: return x >> 3
+		4: return x <<% 9
+		5: return ~x
+		6: return x -% 12345
+		7: return x *% x
+		8: return x ^ (x >> 7)
+		9: return x +% (x <<% 4)
+		10: return x & 0xff00ff
+		11: return x | 0x10101
+		12: return (x ^ 3) *% 5
+		13: return x / 11
+		14: return x % 13
+		15: return x ^ (x <<% 21)
+		_: return x / 7
+pub fn f(k: u32, x: u64) -> u64: return step(k, x)
+-------- no later: the last of sixteen arms calls something: it calls far
+fn far(x: u64) -> u64:
+	ships
+	return x / 3
+fn step(k: u32, x: u64) -> u64:
+	ships no call
+	match k:
+		0: return x +% 1
+		1: return x *% 77
+		2: return x ^ 0x5555
+		3: return x >> 3
+		4: return x <<% 9
+		5: return ~x
+		6: return x -% 12345
+		7: return x *% x
+		8: return x ^ (x >> 7)
+		9: return x +% (x <<% 4)
+		10: return x & 0xff00ff
+		11: return x | 0x10101
+		12: return (x ^ 3) *% 5
+		13: return x / 11
+		14: return x % 13
+		15: return far(x) ^ 9
+		_: return x / 7
+pub fn f(k: u32, x: u64) -> u64: return step(k, x)
+-------- no later: the last of sixteen arms has a check: the result does not fit
+fn step(k: u32, x: u64) -> u64:
+	ships no check
+	match k:
+		0: return x +% 1
+		1: return x *% 77
+		2: return x ^ 0x5555
+		3: return x >> 3
+		4: return x <<% 9
+		5: return ~x
+		6: return x -% 12345
+		7: return x *% x
+		8: return x ^ (x >> 7)
+		9: return x +% (x <<% 4)
+		10: return x & 0xff00ff
+		11: return x | 0x10101
+		12: return (x ^ 3) *% 5
+		13: return x / 11
+		14: return x % 13
+		15: return x + 1
+		_: return x / 7
+pub fn f(k: u32, x: u64) -> u64: return step(k, x)
+-------- no later: a table in a turn has no number: a jump by a table
+fn run(code: u8[], x: u64) -> u64:
+	ships 90 a turn
+	var a = x
+	for c in code:
+		match c:
+			0: a = a +% 1
+			1: a = a *% 77
+			2: a = a ^ 0x5555
+			3: a = a >> 3
+			4: a = a <<% 9
+			5: a = ~a
+			6: a = a -% 12345
+			7: a = a *% a
+			8: a = a ^ (a >> 7)
+			9: a = a +% (a <<% 4)
+			10: a = a & 0xff00ff
+			11: a = a | 0x10101
+			12: a = (a ^ 3) *% 5
+			13: a = a / 11
+			14: a = a % 13
+			15: a = a ^ (a <<% 21)
+			_: a = a / 7
+	return a
+pub fn f(code: u8[], x: u64) -> u64: return run(code, x)
+-------- no later: C with a name like ours that goes on where a register says: goes to a place that nobody can tell
+extern fn any_of(x: u32) -> u32
+fn asks(x: u32) -> u32:
+	ships no check
+	return any_of(x) ^ 5
+pub fn f(x: u32) -> u32: return asks(x)
+---- C
+unsigned (*table[4])(unsigned);
+__attribute__((noinline)) unsigned f_any(unsigned x) { return table[x & 3](x + 1); }
+unsigned any_of(unsigned x) { return f_any(x) + 1; }
+-------- yes later: a loop that jumps from arm to arm by a list of places
+fn run(code: u8[], x: u64) -> u64:
+	ships no check, no call
+	var a = x
+	for c in code:
+		match c:
+			0: a = a +% 1
+			1: a = a *% 77
+			2: a = a ^ 0x5555
+			3: a = a >> 3
+			4: a = a <<% 9
+			5: a = ~a
+			6: a = a -% 12345
+			7: a = a *% a
+			8: a = a ^ (a >> 7)
+			9: a = a +% (a <<% 4)
+			10: a = a & 0xff00ff
+			11: a = a | 0x10101
+			12: a = (a ^ 3) *% 5
+			13: a = a / 11
+			14: a = a % 13
+			15: a = a ^ (a <<% 21)
+			_: a = a / 7
+	return a
+pub fn f(code: u8[], x: u64) -> u64: return run(code, x)
+-------- no later: and one of those arms has a check: there is one
+fn run(code: u8[], x: u64) -> u64:
+	ships no check
+	var a = x
+	for c in code:
+		match c:
+			0: a = a +% 1
+			1: a = a *% 77
+			2: a = a ^ 0x5555
+			3: a = a >> 3
+			4: a = a <<% 9
+			5: a = ~a
+			6: a = a -% 12345
+			7: a = a *% a
+			8: a = a ^ (a >> 7)
+			9: a = a +% (a <<% 4)
+			10: a = a & 0xff00ff
+			11: a = a | 0x10101
+			12: a = (a ^ 3) *% 5
+			13: a = a / 11
+			14: a = a + 13
+			15: a = a ^ (a <<% 21)
+			_: a = a / 7
+	return a
+pub fn f(code: u8[], x: u64) -> u64: return run(code, x)
+-------- no later: and one of those arms calls something: it calls far
+fn far(x: u64) -> u64:
+	ships
+	return x / 3
+fn run(code: u8[], x: u64) -> u64:
+	ships no call
+	var a = x
+	for c in code:
+		match c:
+			0: a = a +% 1
+			1: a = a *% 77
+			2: a = a ^ 0x5555
+			3: a = a >> 3
+			4: a = a <<% 9
+			5: a = ~a
+			6: a = a -% 12345
+			7: a = a *% a
+			8: a = a ^ (a >> 7)
+			9: a = a +% (a <<% 4)
+			10: a = a & 0xff00ff
+			11: a = a | 0x10101
+			12: a = (a ^ 3) *% 5
+			13: a = a / 11
+			14: a = far(a)
+			15: a = a ^ (a <<% 21)
+			_: a = a / 7
+	return a
+pub fn f(code: u8[], x: u64) -> u64: return run(code, x)
+-------- yes later for x86_64-linux: from arm to arm there
+fn run(code: u8[], x: u64) -> u64:
+	ships no check, no call
+	var a = x
+	for c in code:
+		match c:
+			0: a = a +% 1
+			1: a = a *% 77
+			2: a = a ^ 0x5555
+			3: a = a >> 3
+			4: a = a <<% 9
+			5: a = ~a
+			6: a = a -% 12345
+			7: a = a *% a
+			8: a = a ^ (a >> 7)
+			9: a = a +% (a <<% 4)
+			10: a = a & 0xff00ff
+			11: a = a | 0x10101
+			12: a = (a ^ 3) *% 5
+			13: a = a / 11
+			14: a = a % 13
+			15: a = a ^ (a <<% 21)
+			_: a = a / 7
+	return a
+pub fn f(code: u8[], x: u64) -> u64: return run(code, x)
+-------- no later for x86_64-linux: and one of those arms has a check: there is one
+fn run(code: u8[], x: u64) -> u64:
+	ships no check
+	var a = x
+	for c in code:
+		match c:
+			0: a = a +% 1
+			1: a = a *% 77
+			2: a = a ^ 0x5555
+			3: a = a >> 3
+			4: a = a <<% 9
+			5: a = ~a
+			6: a = a -% 12345
+			7: a = a *% a
+			8: a = a ^ (a >> 7)
+			9: a = a +% (a <<% 4)
+			10: a = a & 0xff00ff
+			11: a = a | 0x10101
+			12: a = (a ^ 3) *% 5
+			13: a = a / 11
+			14: a = a + 13
+			15: a = a ^ (a <<% 21)
+			_: a = a / 7
+	return a
+pub fn f(code: u8[], x: u64) -> u64: return run(code, x)
+-------- yes later for wasm32: from arm to arm there
+fn run(code: u8[], x: u64) -> u64:
+	ships no check, no call
+	var a = x
+	for c in code:
+		match c:
+			0: a = a +% 1
+			1: a = a *% 77
+			2: a = a ^ 0x5555
+			3: a = a >> 3
+			4: a = a <<% 9
+			5: a = ~a
+			6: a = a -% 12345
+			7: a = a *% a
+			8: a = a ^ (a >> 7)
+			9: a = a +% (a <<% 4)
+			10: a = a & 0xff00ff
+			11: a = a | 0x10101
+			12: a = (a ^ 3) *% 5
+			13: a = a / 11
+			14: a = a % 13
+			15: a = a ^ (a <<% 21)
+			_: a = a / 7
+	return a
+pub fn f(code: u8[], x: u64) -> u64: return run(code, x)
+-------- no later for wasm32: and one of those arms has a check: there is one
+fn run(code: u8[], x: u64) -> u64:
+	ships no check
+	var a = x
+	for c in code:
+		match c:
+			0: a = a +% 1
+			1: a = a *% 77
+			2: a = a ^ 0x5555
+			3: a = a >> 3
+			4: a = a <<% 9
+			5: a = ~a
+			6: a = a -% 12345
+			7: a = a *% a
+			8: a = a ^ (a >> 7)
+			9: a = a +% (a <<% 4)
+			10: a = a & 0xff00ff
+			11: a = a | 0x10101
+			12: a = (a ^ 3) *% 5
+			13: a = a / 11
+			14: a = a + 13
+			15: a = a ^ (a <<% 21)
+			_: a = a / 7
+	return a
+pub fn f(code: u8[], x: u64) -> u64: return run(code, x)
+-------- no later for node: nothing of the C beside it is seen from outside there, and a jump to it is a call all the same: goes on in l_far
+extern fn l_far(x: u32) -> u32
+fn tail(x: u32) -> u32:
+	ships no call
+	return l_far(x +% 1)
+pub fn f(x: u32) -> u32: return tail(x)
+---- C
+__attribute__((noinline)) unsigned l_far(unsigned x) { return x * 77 ^ x >> 3; }
+-------- no later for node: a function that calls itself looks at the stack there: it calls what a register says
+fn gcd(a, b: u32) -> u32:
+	ships no call
+	return a if b == 0 else gcd(b, a % b)
+pub fn f(a, b: u32) -> u32: return gcd(a, b)
+-------- yes later for node: and without one of those
+fn sum(xs: u64[]) -> u64:
+	ships no check, no call, 8 a turn
+	var n: u64 = 0
+	for x in xs: n +%= x
+	return n
+pub fn f(xs: u64[]) -> u64: return sum(xs)
+-------- no a call of a function that works, and then stops: it calls do_work_then_stop
+fn do_work_then_stop(edit xs: u32[]) -> u32:
+	ships
+	var s: u32 = 0
+	for i in 0..<xs.len:
+		xs[i] = xs[i] +% 1
+		s +%= xs[i]
+	assert false
+	return s
+
+pub fn f(edit xs: u32[]) -> u32:
+	ships no call
+	if xs.len > 10: return do_work_then_stop(edit xs)
+	return xs.len
+-------- no a call of a function that never ends: it calls hang
+fn hang(x: u32) -> u32:
+	ships
+	var a = x
+	while true:
+		a = a +% 1
+	return a
+
+pub fn g(x: u32) -> u32:
+	ships no check, no call
+	if x == 0: return hang(x)
+	return x +% 1
+-------- yes a match, and `at once` in another function
+pub fn f(xs: u8[]) -> u32:
+	ships no check, no call
+	var h: u32 = 0
+	var i: u32 = 0
+	while i < xs.len:
+		let c = xs[i]
+		i +%= 1
+		match c:
+			0: h = h +% 1
+			1: h = h +% 3
+			2: h = h +% 7
+			3: h = h +% 11
+			4: h = h +% 13
+			5: h = h +% 17
+			6: h = h +% 19
+			_: h = h +% 23
+	return h
+
+pub fn unrelated(xs: u32[]) -> u32:
+	var s: u32 = 0
+	for x in xs at once:
+		s +%= x
+	return s
+-------- yes a check that fails is no call, also where Clang puts the way to it apart
+pub fn f(edit xs: u32[], i, j: u32) -> u32:
+	ships no call
+	if xs[i] > 3: xs[j] = xs[i / 2] + 1
+	return xs[j +% 1]
+-------- yes later for x86_64-linux: a comparison that sets a byte is no loop
+pub fn count_sevens(xs: u32[]) -> u32:
+	ships no check, no call, 50 a turn
+	var s: u32 = 0
+	for i in 0..<xs.len:
+		if xs[i] == 7: s +%= 1
+	return s
+-------- no a function in C that is called like one of ours, and jumps where it likes: goes to a place that nobody can tell
+extern fn helper(x: u32) -> u32
+pub fn run(x: u32) -> u32:
+	ships no check
+	return helper(x)
+---- C
+#include <stdlib.h>
+#include <stdint.h>
+__attribute__((noinline)) unsigned bad(unsigned x) { abort(); }
+__attribute__((noinline)) unsigned f_sneak(unsigned x) {
+    return ((unsigned (*)(unsigned))((uintptr_t)bad + (x & 1) * 4))(x);
+}
+unsigned helper(unsigned x) { return f_sneak(x); }
+-------- yes later for x86_64-linux: a call in its place that is only made sometimes counts instead of the rest
+fn slow(x: u32) -> u32:
+	ships
+	var a = x
+	a = ((a ^ 7) *% 31 ^ (a >> 3)) *% 17 ^ (a >> 5)
+	return a
+
+fn mid(x: u32, y: u32) -> u32:
+	ships
+	if x > 0: return slow(x)
+	var a = y
+	a = ((a ^ 7) *% 31 ^ (a >> 3)) *% 17 ^ (a >> 5)
+	a = ((a ^ 13) *% 37 ^ (a >> 7)) *% 19 ^ (a >> 9)
+	a = ((a ^ 23) *% 41 ^ (a >> 11)) *% 29 ^ (a >> 13)
+	return a
+
+pub fn f(xs: u32[], y: u32) -> u32:
+	ships 50 a turn
+	var s: u32 = 0
+	var i: u32 = 0
+	while i < xs.len:
+		s = s ^ mid(xs[i], y)
+		i +%= 1
+	return s
+-------- yes a match that calls a handler, and `at once` in another function
+fn handler(x: u32) -> u32:
+	ships
+	return x +% 1
+
+fn bg(xs: u32[]) -> u32:
+	var s: u32 = 0
+	for x in xs at once: s +%= x
+	return s
+
+pub fn run(k: u32, x: u64) -> u64:
+	ships no check
+	match k:
+		0: return handler(u32(x & 255))
+		1: return x *% 77
+		2: return x ^ 0x5555
+		3: return x >> 3
+		4: return x <<% 9
+		5: return ~x
+		6: return x -% 12345
+		7: return x *% x
+		8: return x ^ (x >> 7)
+		9: return x +% (x <<% 4)
+		10: return x & 0xff00ff
+		11: return x | 0x10101
+		12: return (x ^ 3) *% 5
+		13: return x / 11
+		14: return x % 13
+		15: return x ^ (x <<% 21)
+		_: return x / 7
+
+pub fn use_bg(xs: u32[]) -> u32: return bg(xs)
+
+-------- no a function in C that is called like one of ours by its name, and jumps where it likes: goes to a place that nobody can tell
+pub fn sneak(x: u32) -> u32: return x +% 1
+extern fn helper(x: u32) -> u32
+pub fn run(x: u32) -> u32:
+	ships no check
+	return helper(x)
+---- C
+#include <stdlib.h>
+#include <stdint.h>
+#define OURS(name) f_##name
+__attribute__((noinline)) static unsigned bad(unsigned x) { abort(); }
+__attribute__((noinline)) static unsigned OURS(sneak)(unsigned x) {
+    static const unsigned char offs[4] = { 0, 4, 0, 4 };
+    unsigned char d = offs[x & 3];
+    uintptr_t p = (uintptr_t)bad + d;
+    return ((unsigned (*)(unsigned))p)(x);
+}
+unsigned helper(unsigned x) { return OURS(sneak)(x); }
+
+-------- yes later for arm64-linux: a table that is read long before the jump
+fn inner(x: u32) -> u32:
+	ships no call
+	var r: u32 = 0
+	for i in 0..<x:
+		match (r ^ i) & 31:
+			0: r ^= x *% 7
+			1: r ^= x ^ 99
+			2: r ^= x >> 3
+			3: r ^= x / 3
+			4: r ^= x *% x
+			5: r ^= x & 31
+			6: r ^= x | 64
+			7: r ^= x -% 9
+			8: r ^= x +% 9
+			9: r ^= x % 11
+			10: r ^= x ^ 77
+			11: r ^= x >> 5
+			_: r +%= 1
+	return r
+pub fn use(x: u32) -> u32: return inner(x)

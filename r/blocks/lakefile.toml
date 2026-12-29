@@ -1,0 +1,7 @@
+name = "blocks"
+defaultTargets = ["Blocks", "blocks"]
+[[lean_lib]]
+name = "Blocks"
+[[lean_exe]]
+name = "blocks"
+root = "Main"

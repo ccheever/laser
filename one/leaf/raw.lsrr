@@ -1,0 +1,9 @@
+fn mix(a, b: u64) -> u64:
+	return (a +% b) -% 7
+raw mix arm64:
+	sub x9, x1, #7
+	add x0, x9, x0
+	ret
+
+pub fn caller(a, b: u64) -> u64:
+	return mix(a, b)

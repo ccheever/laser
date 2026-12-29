@@ -1,0 +1,103 @@
+// What a processor has one instruction for: known answers, and what each of them means in other words.
+fn same_as_known():
+	assert ones(u8(0xf1)) == 5 and ones(u64(0xffffffffffffffff)) == 64 and ones(u32(0)) == 0
+	assert leading(u32(1)) == 31 and leading(u8(0)) == 8 and trailing(u64(0)) == 64 and trailing(u16(8)) == 3
+	assert reverse_bits(u8(1)) == 128 and reverse_bytes(u32(0x11223344)) == 0x44332211
+	assert high(u64(0xffffffffffffffff), 0xffffffffffffffff) == 0xfffffffffffffffe and high(u32(0x80000000), 6) == 3
+	var a: u32 = 0xffffffff
+	var b: u32 = 0xffffffff
+	let text: u8[9] = "123456789"
+	for x in text:
+		a = crc32(a, x)
+		b = crc32c(b, x)
+	assert ~a == 0xcbf43926 and ~b == 0xe3069283
+	assert js_i32(4294967297.5) == 1 and js_i32(-1.9) == -1 and js_i32(2147483648) == -2147483648 and js_i32(nan) == 0 and js_i32(1e300) == 0
+
+const SIXTY_FOUR: u32[64] = [
+	0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+	0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+	0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+	0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2]
+
+// SHA-256 of 64 bytes, on top of what came before.
+pub fn sha_block(edit state: u32[8], bytes: u8[64]):
+	let old0 = u32x4(state[0..+4])
+	let old1 = u32x4(state[4..+4])
+	var top = old0
+	var low = old1
+	var w0 = reverse_bytes(u8x16(bytes[0..+16]) as u32x4)
+	var w1 = reverse_bytes(u8x16(bytes[16..+16]) as u32x4)
+	var w2 = reverse_bytes(u8x16(bytes[32..+16]) as u32x4)
+	var w3 = reverse_bytes(u8x16(bytes[48..+16]) as u32x4)
+	for i in 0..<16:
+		let k = w0 +% u32x4(SIXTY_FOUR[i * 4..+4])
+		let next = sha256_next(w0, w1, w2, w3)
+		let t = sha256_abcd(top, low, k)
+		low = sha256_efgh(low, top, k)
+		top = t
+		w0 = w1
+		w1 = w2
+		w2 = w3
+		w3 = next
+	state[0..+4] = top +% old0
+	state[4..+4] = low +% old1
+
+fn sha_of_abc():
+	var state: u32[8] = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]
+	var bytes: u8[64]
+	bytes[0..+3] = "abc"
+	bytes[3] = 0x80
+	bytes[63] = 24
+	sha_block(edit state, bytes)
+	assert state == [0xba7816bf, 0x8f01cfea, 0x414140de, 0x5dae2223, 0xb00361a3, 0x96177a9c, 0xb410ff61, 0xf20015ad]
+
+// AES-128 as its standard shows it: the text 00 11 22 ... and the key 00 01 02 ...
+fn aes_as_known():
+	var keys: u8x16 = u8x16([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15])
+	let text = u8x16([0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff])
+	var x = text ^ keys
+	var all: u8[176]
+	all[0..+16] = keys
+	var round: u32 = 1
+	var plus: u8 = 1
+	while round <= 10:
+		keys = next_key(keys, plus)
+		plus = 0x1b if plus == 128 else plus <<% 1
+		x = aes_last(x, keys) if round == 10 else aes(x, keys)
+		all[round * 16..+16] = keys
+		round += 1
+	assert x.eq(u8x16([0x69, 0xc4, 0xe0, 0xd8, 0x6a, 0x7b, 0x04, 0x30, 0xd8, 0xcd, 0xb7, 0x80, 0x70, 0xb4, 0xc5, 0x5a])).all()
+	x = x ^ keys
+	for i in 1..<10: x = aes_back(x, aes_back_key(u8x16(all[(10 - i) * 16..+16])))
+	assert aes_back_last(x, u8x16(all[0..+16])).eq(text).all()
+
+fn next_key(k: u8x16, plus: u8) -> u8x16:
+	let same = u8x16([13, 14, 15, 12, 13, 14, 15, 12, 13, 14, 15, 12, 13, 14, 15, 12])       // the last word turned by a byte, four times, so that its rows stay where they are
+	let turned = aes_last(k.look(same).order(0, 13, 10, 7, 4, 1, 14, 11, 8, 5, 2, 15, 12, 9, 6, 3), u8x16(0))
+	var w = k as u32x4
+	let first = (turned as u32x4)[0] ^ plus
+	let a = w[0] ^ first
+	let b = w[1] ^ a
+	let c = w[2] ^ b
+	return u32x4([a, b, c, w[3] ^ c]) as u8x16
+
+law known():
+	same_as_known()
+	sha_of_abc()
+	aes_as_known()
+law words(x: u64, y: u64, n: u32):
+	assert ones(x) + ones(~x) == 64
+	assert x == 0 or x >> trailing(x) & 1 == 1 and x >> (63 - leading(x)) == 1
+	assert reverse_bits(reverse_bits(x)) == x and reverse_bytes(reverse_bytes(x)) == x
+	let v = u64x2(x)
+	assert reverse_bits(x) == (reverse_bytes(reverse_bits(v as u8x16) as u64x2))[1] and ones(v)[0] == ones(x)
+	assert high(x, y) == high(y, x)
+	assert high(x, 1 << (n % 64)) == (0 if n % 64 == 0 else x >> (64 - n % 64))
+	let p = carryless(x, y)
+	assert (carryless(y, x) ^ p).any() == false
+	assert (carryless(x, 1 << (n % 64)))[0] == x <<% (n % 64)
+law soon_is_nothing(xs: u32[], i: u32): soon(xs, i)
+law by_hand(x: u32, a: u8[4]):
+	let whole = u32(a[0]) | u32(a[1]) << 8 | u32(a[2]) << 16 | u32(a[3]) << 24
+	assert crc32(x, whole) == crc32(crc32(crc32(crc32(x, a[0]), a[1]), a[2]), a[3])
+	assert crc32c(x, whole) == crc32c(crc32c(x, u16(whole & 0xffff)), u16(whole >> 16))

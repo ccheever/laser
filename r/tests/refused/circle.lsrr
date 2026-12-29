@@ -1,0 +1,13 @@
+pub fn sum(xs: u32[]) -> u32:
+	var n: u32 = 0
+	for i in 0..<xs.len: n +%= xs[i]
+	return n
+fast sum:
+	return add(xs)
+
+pub fn add(xs: u32[]) -> u32:
+	var n: u32 = 0
+	for i in 0..<xs.len: n +%= xs[i]
+	return n
+fast add:
+	return sum(xs)

@@ -1,0 +1,29 @@
+// A tree that C, or JavaScript, holds by a handle. It gives 48 zeros, never looks inside, and calls `end_Tree` when it is done with it.
+record Node:
+	id, next: u32
+record Tree:
+	nodes: Node[+]
+	names: u8[+]
+	kids: u32[+]
+fn grow(edit t: Tree): t.nodes.add(Node(id: 1, next: 0))
+pub fn first_after(edit t: Tree, view: Node[]) -> u32:
+	grow(edit t)
+	return view[0].id
+pub fn put(edit t: Tree, id: u32, name: u8[]):
+	t.nodes.add(Node(id: id, next: t.names.len))
+	t.names.add_all(name)
+pub fn sum(t: Tree) -> u32:
+	var sum: u32 = 0
+	for i in 0..<t.nodes.len: sum +%= t.nodes[i].id
+	return sum
+pub fn swap(edit t, s: Tree):
+	var x = take(edit t)
+	t = take(edit s)
+	s = take(edit x)
+pub fn drop_last(edit t: Tree) -> u32:
+	let last = t.nodes.pop() else: return 0
+	t.names.cut(last.next)
+	return last.id
+pub fn stops_late(edit t: Tree, at: u32) -> u32:
+	put(edit t, 5, "late")
+	return t.nodes[at].id

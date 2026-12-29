@@ -1,0 +1,26 @@
+use fault
+
+fn varint_decode(bytes: u8[], edit out: u32[]) -> u32 or Fault:
+	var at: u32 = 0
+	var count: u32 = 0
+	while at < bytes.len:
+		var value: u32 = 0
+		var shift: u32 = 0
+		while true:
+			if at == bytes.len: return Fault.Cut
+			let b = bytes[at]
+			at += 1
+			if shift == 28 and b > 15: return Fault.TooLarge
+			value = value | u32(b & 127) << shift
+			if b < 128: break
+			shift += 7
+		if count == out.len: return Fault.Full
+		out[count] = value
+		count += 1
+	return count
+
+pub fn varint(bytes: u8[], edit out: u32[], edit count: u32) -> u32:
+	match varint_decode(bytes, edit out):
+		Fine(n): count = n
+		Failed(why): return u32(why)
+	return 0

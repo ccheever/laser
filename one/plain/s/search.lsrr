@@ -1,0 +1,14 @@
+fn find(xs: u64[], key: u64) -> u32:
+	var from: u32 = 0
+	var to = xs.len
+	while from < to:
+		let mid = from + (to - from) / 2
+		if xs[mid] < key: from = mid + 1
+		else: to = mid
+	if from < xs.len and xs[from] == key: return from
+	return xs.len
+
+pub fn search(xs: u64[], keys: u64[]) -> u64:
+	var total: u64 = 0
+	for i in 0..<keys.len: total += find(xs, keys[i])
+	return total

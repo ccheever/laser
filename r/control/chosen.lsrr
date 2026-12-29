@@ -1,0 +1,198 @@
+// Two loops from the middle of a JavaScript engine. A session that knew neither R nor what else is timed here chose and
+// described them: LLP 0065.002.008. This is how anybody would write them.
+
+// 1. The loop that runs bytecode. A register is a fraction, a reference to a cell of the heap, or something else.
+extern fn plus(a, b: u64) -> u64
+extern fn minus(a, b: u64) -> u64
+extern fn times(a, b: u64) -> u64
+extern fn below(a, b: u64) -> bool
+extern fn number(x: i32) -> u64
+const RET = 0x00            // what follows each of them: a
+const MOV = 0x02            // d a
+const LOAD_I8 = 0x08        // d number
+const ADD = 0x11            // d a b
+const SUB = 0x13
+const MUL = 0x15
+const ADD_IMM = 0x23        // d a number
+const AND_IMM = 0x24
+const JMP = 0x30            // how far, from the start of this one, in two bytes
+const JLESS = 0x35          // a b how far
+const INC_JLESS = 0x39      // the same, after a += 1
+const GET_PROP = 0x42       // d object _ _ cache
+const GET_ELEM = 0x46       // d array index
+const FINE = 0
+const NO_FUEL = 1
+const WRONG = 2
+const UNKNOWN = 3
+sum Wrong: Kind
+
+pub fn run(code: u8[], edit regs: u64[], heap, ics: u32[], fuel: u32, edit out: u64[]) -> u32:
+	var at: u32 = 0
+	var left = fuel
+	while true:
+		let op = code[at]
+		match op:
+			RET: return over(edit out, FINE, regs[code[at + 1]], at, left)
+			MOV:
+				regs[code[at + 1]] = regs[code[at + 2]]
+				at += 3
+			LOAD_I8:
+				regs[code[at + 1]] = number(signed(code[at + 2]))
+				at += 3
+			ADD, SUB, MUL:
+				let a = regs[code[at + 2]]
+				let b = regs[code[at + 3]]
+				if not (counts(a) and counts(b)): return over(edit out, WRONG, 0, at, left)
+				regs[code[at + 1]] = plus(a, b) if op == ADD else minus(a, b) if op == SUB else times(a, b)
+				at += 4
+			ADD_IMM:
+				let a = regs[code[at + 2]]
+				if not counts(a): return over(edit out, WRONG, 0, at, left)
+				regs[code[at + 1]] = plus(a, number(signed(code[at + 3])))
+				at += 4
+			AND_IMM:
+				let a = regs[code[at + 2]]
+				if not counts(a): return over(edit out, WRONG, 0, at, left)
+				let mask = u32(code[at + 3]) | (0xffffff00 if code[at + 3] >= 128 else 0)
+				regs[code[at + 1]] = number(with_sign(lowest(a) & mask))
+				at += 4
+			JMP:
+				at = jumped(code, at, at + 1, edit left)
+				if left == 0: return over(edit out, NO_FUEL, 0, at, left)
+			JLESS:
+				let a = regs[code[at + 1]]
+				let b = regs[code[at + 2]]
+				if not (counts(a) and counts(b)): return over(edit out, WRONG, 0, at, left)
+				at = jumped(code, at, at + 3, edit left) if below(a, b) else at + 5
+				if left == 0: return over(edit out, NO_FUEL, 0, at, left)
+			INC_JLESS:
+				let a = regs[code[at + 1]]
+				let b = regs[code[at + 2]]
+				if not (counts(a) and counts(b)): return over(edit out, WRONG, 0, at, left)
+				let next = plus(a, number(1))
+				regs[code[at + 1]] = next
+				at = jumped(code, at, at + 3, edit left) if below(next, b) else at + 5
+				if left == 0: return over(edit out, NO_FUEL, 0, at, left)
+			GET_PROP:
+				let v = property(heap, ics, regs[code[at + 2]], code[at + 5]) else: return over(edit out, WRONG, 0, at, left)
+				regs[code[at + 1]] = v
+				at += 6
+			GET_ELEM:
+				let v = element(heap, regs[code[at + 2]], regs[code[at + 3]]) else: return over(edit out, WRONG, 0, at, left)
+				regs[code[at + 1]] = v
+				at += 4
+			_: return over(edit out, UNKNOWN, 0, at, left)
+fn over(edit out: u64[], status: u32, value: u64, at, left: u32) -> u32:
+	out[0] = value
+	out[1] = at
+	out[2] = left
+	return status
+fn counts(x: u64) -> bool: return x < 0xfff9000000000000
+fn signed(b: u8) -> i32: return i32(b) if b < 128 else i32(b) - 256
+fn with_sign(w: u32) -> i32: return i32(w) if w < 0x80000000 else i32(i64(w) - 0x100000000)
+
+// Whoever goes back pays for it.
+fn jumped(code: u8[], at, from: u32, edit left: u32) -> u32:
+	let far = u32(code[from]) | u32(code[from + 1]) << 8
+	let to = at + far if far < 32768 else at + far - 65536
+	if to <= at: left -= 1
+	return to
+
+// The lowest 32 bits of a fraction, once it has none any more.
+fn lowest(x: u64) -> u32:
+	let e = u32(x >> 52 & 2047)
+	if e < 1023 or e > 1075 + 31: return 0
+	let m = x & 0xfffffffffffff | 0x10000000000000
+	let w = u32((m >> (1075 - e) if e <= 1075 else m <<% (e - 1075)) & 0xffffffff)
+	return w if x >> 63 == 0 else 0 -% w
+
+// A fraction as an index.
+fn whole_number(x: u64) -> u32 or Wrong:
+	if x == 0: return 0
+	let e = u32(x >> 52)
+	if e < 1023 or e >= 1023 + 31: return Wrong.Kind         // less than 1, too large, or below 0
+	let m = x & 0xfffffffffffff | 0x10000000000000
+	if m & ((u64(1) << (1075 - e)) - 1) != 0: return Wrong.Kind
+	return u32(m >> (1075 - e))
+
+fn cell(heap: u32[], x: u64, kind: u32) -> u32 or Wrong:
+	if x >> 48 != 0xfffe: return Wrong.Kind
+	let at = u32(x & 0xffffffff) / 4
+	if heap[at] & 255 != kind: return Wrong.Kind
+	return at
+fn property(heap, ics: u32[], x: u64, cache: u8) -> u64 or Wrong:
+	let at = try cell(heap, x, 2)
+	for i in 0..<4:
+		let e = 16 * u32(cache) + 4 * i
+		if ics[e] == heap[at + 1]:
+			if ics[e + 3] & 255 != 1 or ics[e + 2] >= heap[at] >> 16: return Wrong.Kind
+			return try unpacked(heap[at + 4 + ics[e + 2]])
+	return Wrong.Kind
+fn element(heap: u32[], x, index: u64) -> u64 or Wrong:
+	let at = try cell(heap, x, 5)
+	if heap[at] >> 16 == 0 or not counts(index): return Wrong.Kind
+	let k = try whole_number(index)
+	let store = heap[at + 3] / 4
+	if k >= heap[at + 1] or k >= heap[store + 2]: return Wrong.Kind
+	return try unpacked(heap[store + 4 + k])
+fn unpacked(w: u32) -> u64 or Wrong:
+	if w & 7 == 4: return number(with_sign(w) >> 3)
+	if w & 7 == 0: return 0xfffe000000000000 | w
+	return Wrong.Kind
+
+// 2. The loop that moves what is still alive out of the nursery, and tells whoever points to it.
+sum Full: No_room
+record Space: nursery_start, nursery_end, free, limit: u32
+pub fn collect(edit mem: u32[], nursery_start, nursery_end, old_start, old_limit: u32, edit roots: u32[], remembered: u32[]) -> u32:
+	var s = Space(nursery_start:, nursery_end:, free: old_start, limit: old_limit)
+	for i in 0..<roots.len:
+		let w = moved(edit mem, edit s, roots[i]) else: return 0
+		roots[i] = w
+	for i in 0..<remembered.len:
+		let at = remembered[i] / 4
+		mem[at] &= 0xffffbfff
+		if not fine(visited(edit mem, edit s, at)): return 0
+	var scan = old_start
+	while scan < s.free:
+		if not fine(visited(edit mem, edit s, scan / 4)): return 0
+		scan += size_of(mem, scan / 4)
+	return s.free
+
+// Where this word points to from now on.
+fn moved(edit mem: u32[], edit s: Space, w: u32) -> u32 or Full:
+	let tag = w & 7
+	let a = w - tag
+	if tag == 4 or tag >= 6 or a == 0 or a < s.nursery_start or a >= s.nursery_end: return w
+	let from = a / 4
+	if mem[from] & 256 != 0: return mem[from + 1] | tag          // it has moved already, and left its address
+	let size = size_of(mem, from)
+	if u64(s.free) + size > s.limit: return Full.No_room
+	let to = s.free
+	mem[to / 4..+size / 4] = mem[from..+size / 4]
+	mem[from] |= 256
+	mem[from + 1] = to
+	s.free += size
+	return to | tag
+
+// All words of a cell that may point to another one.
+fn visited(edit mem: u32[], edit s: Space, at: u32) or Full:
+	let head = mem[at]
+	var from = at + 2
+	var to = from
+	match head & 255:
+		2: to = at + 4 + (head >> 16)
+		3:
+			from = at + 4
+			to = from + mem[at + 2]
+		5: to = at + 5
+		_: pass
+	for i in from..<to: mem[i] = try moved(edit mem, edit s, mem[i])
+
+fn size_of(mem: u32[], at: u32) -> u32:
+	match mem[at] & 255:
+		1: return 16
+		2: return (16 + 4 * (mem[at] >> 16) + 7) / 8 * 8
+		3: return (16 + 4 * mem[at + 1] + 7) / 8 * 8
+		4: return 16 + 8 * mem[at + 1]
+		5: return 24
+		_: return (16 + mem[at + 3] + 7) / 8 * 8

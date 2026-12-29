@@ -1,0 +1,24 @@
+// What a rare arm costs the others, and the same with the arm in a function of its own. `show` tells them apart.
+record M: w: u64[64]
+extern fn c_slow(edit m: M, a: u64) -> u64
+
+pub fn one(edit m: M, t, a: u64) -> u64:
+	var x = m.w[t % 64]
+	if x == a:
+		x = c_slow(edit m, a)
+		m.w[t % 64] = x +% t
+	return x +% a
+
+fn slow(edit m: M, t, a: u64) -> u64:
+	ships
+	let x = c_slow(edit m, a)
+	m.w[t % 64] = x +% t
+	return x +% a
+
+pub fn split(edit m: M, t, a: u64) -> u64:
+	let x = m.w[t % 64]
+	if x == a: return slow(edit m, t, a)
+	return x +% a
+
+// Each way calls, so there is nothing to win.
+pub fn always(edit m: M, t, a: u64) -> u64: return c_slow(edit m, a) +% t

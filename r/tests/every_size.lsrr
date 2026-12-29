@@ -1,0 +1,47 @@
+// What `check` says of functions for many types: the same as of those that somebody wrote for u32. test.py makes them from this one. LLP 0068.008.
+sum No: Missing
+record Row[K]:
+	key: K
+	many: u32
+record Table[K]:
+	rows: Row[K][+]
+	all: u64
+	links: Link[+]
+	each x in links: x.next < links.len
+record Link: next: u32
+fn total(rows: Row[K][]) -> u64:
+	var s: u64 = 0
+	for r in rows: s +%= r.many
+	return s
+fn find(t: Table[K], key: K) -> u32 or No:
+	gives t.rows[result].key == key
+	fails each r in t.rows: r.key != key
+	for r, i in t.rows:
+		keep each x in t.rows[0..<i]: x.key != key
+		if r.key == key: return i
+	return No.Missing
+fn put(edit t: Table[K], key: K, many: u32):
+	gives t.rows.len == old(t.rows.len) + 1
+	gives total(t.rows) == total(old(t.rows)) +% many
+	change t:
+		t.links.add(Link(next: t.links.len + 1))
+		t.links.add(Link(next: 0))
+	t.rows.add(Row(key:, many:))
+	t.all +%= many
+fn put_wrongly(edit t: Table[K], key: K, many: u32):
+	change t: //! an element would not be as its record says, every_size.lsrr:10
+		t.links.add(Link(next: t.links.len + 1))
+	t.rows.add(Row(key:, many:))
+law what_is_added_counts(edit t: Table[u32], key: u32, many: u32):
+	let was = total(t.rows)
+	t.put(key, many)
+	assert total(t.rows) == was +% many
+law what_is_found_is_it(t: Table[u32], key: u32):
+	let at = t.find(key) else: return
+	assert t.rows[at].key == key
+law what_is_there_is_found(t: Table[u32], n: u32):
+	if n >= t.rows.len: return
+	let _ = t.find(t.rows[n].key) else: assert false
+law not_so(edit t: Table[u32], many: u32):
+	t.put_wrongly(1, many)
+	assert t.all != 7

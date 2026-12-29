@@ -1,0 +1,230 @@
+// What a float lies as in memory, and more that the prover once saw in another way than the processor. `//!` stands where a check may fail.
+
+// No bit of a NaN is known, for the processor and what a constant is worked out by do not choose the same.
+record Real:
+	x: f64
+	n: u32
+fn plus() -> u8:
+	let a: f32 = -nan
+	let b = a + 1
+	read s = b as u8[4]
+	assert s[3] == 0x7f //! the assert is false
+	return s[3]
+fn times(k: f32) -> u8:
+	needs is_nan(k)
+	let b = k * 2
+	read s = b as u8[4]
+	assert s[3] == 0x7f //! the assert is false
+	return s[3]
+fn root() -> u8:
+	let b = sqrt(f32(0) - 4)
+	read s = b as u8[4]
+	assert s[3] == 0x7f //! the assert is false
+	return s[3]
+fn listed_(edit xs: f32[]) -> u8:
+	needs xs.len == 1
+	let a: f32 = -nan
+	xs[0] = a + 1
+	read s = xs as u8[]
+	assert s[3] == 0x7f //! the assert is false
+	return s[3]
+fn array_() -> u8:
+	var xs: f32[2]
+	xs[1] = -nan + 1
+	read s = xs as u8[]
+	assert s[7] == 0x7f //! the assert is false
+	return s[7]
+fn in_record() -> u8:
+	let r = Real(x: sqrt(-1.0), n: 1)
+	read s = r as u8[12]
+	assert s[7] == 0x7f //! the assert is false
+	return s[7]
+fn lanes_() -> u32:
+	let v = f32x4(0) / f32x4(0)
+	let w = v as u32x4
+	assert w[0] >> 31 == 0 //! the assert is false
+	return w[0]
+fn halves_() -> u16:
+	let h = of_bits16(u16x4(0xfe01))
+	let w = h as u32x4
+	assert w[0] == 0x7fc00000 //! the assert is false
+	return 0
+fn in_list(k: f32, edit xs: f32[]) -> u8:
+	needs is_nan(k) and xs.len == 1
+	xs[0] = k * 2
+	read s = xs as u8[]
+	assert s[3] == 0x7f //! the assert is false
+	return s[3]
+fn grown(k: f64) -> u8:
+	needs is_nan(k)
+	var xs: f64[+]
+	xs.add(k * 2)
+	read s = xs[0..<1] as u8[]
+	assert s[7] == 0x7f //! the assert is false
+	return s[7]
+fn fine_(x: f32) -> u8:
+	needs x == 1
+	read s = x as u8[4]
+	assert s[3] == 0x3f and s[2] == 0x80
+	return s[3]
+fn wrote(edit r: Real):
+	r.x = 2
+	edit s = r as u8[12]
+	s[8] = 7
+	s[9] = 0
+	s[10] = 0
+	s[11] = 0
+	assert r.n == 7 and r.x == 2
+fn twins(a, b: f32[]):
+	needs a.len == 1 and b.len == 1 and alike(a, b)
+	read s = a as u8[]
+	read t = b as u8[]
+	assert s[3] == t[3] //! the assert is false
+fn twice(a: f32[]):
+	needs a.len == 1
+	read s = a as u8[]
+	read t = a as u8[]
+	assert s[3] == t[3]
+fn list_of(x: f64) -> f64[+]:
+	var xs: f64[+]
+	for _ in 0..<2: xs.add(x)
+	return xs
+fn lists():
+	let a = list_of(nan)
+	let b = list_of(-nan)
+	assert a.len == 2 and b.len == 2 //! the assert is false
+	read s = a[0..<2] as u8[]
+	read t = b[0..<2] as u8[]
+	assert s[7] == t[7] //! the assert is false
+record Four:
+	xs: f32[64]
+fn big(k: f32) -> u8:
+	needs is_nan(k)
+	var r: Four
+	r.xs[0] = k * 2
+	read s = r as u8[256]
+	assert s[3] == 0x7f //! the assert is false
+	return s[3]
+
+// Lanes seen as other lanes keep their bits.
+fn seen_as_words() -> u32:
+	let w = f32x4(1) as u32x4
+	assert w[0] == 0x3f800000
+	return w[0]
+fn seen_as_a_number() -> u32:
+	let w = f32x4(1) as u32x4
+	assert w[0] == 1 //! the assert is false
+	return w[0]
+fn seen_as_floats() -> f32:
+	let w = u32x4(0x3f800000) as f32x4
+	assert w[0] == 1
+	return w[0]
+fn seen_narrower() -> u32:
+	let w = u32x4(0x01020304) as u8x16
+	assert w[0] == 4 and w[3] == 1
+	return u32(w[0])
+fn seen_as_doubles() -> u64:
+	let w = f64x2(1) as u64x2
+	assert w[0] == 0x3ff0000000000000
+	return w[0]
+fn seen_as_halves() -> u32:
+	let w = f64x2(1) as u32x4
+	assert w[0] == 0 and w[1] == 0x3ff00000
+	return w[0]
+fn read_(xs: f32[]) -> u32:
+	needs xs.len == 4 and xs[0] == 1
+	let w = f32x4(xs[0..+4]) as u32x4
+	assert w[0] == 0x3f800000
+	return w[0]
+
+// A word to the memory is nothing to prove.
+record Eight:
+	w: u8[8]
+fn soon_one(xs: u32[], i: u32):
+	soon(xs, i)
+fn soon_far(xs: u64[], i: u32):
+	soon(xs, i <<% 3)
+fn soon_big(xs: Eight[], i: u32):
+	soon(xs, i)
+fn soon_owned(xs: Eight[+], i: u32) -> u32:
+	soon(xs, i)
+	return xs.len
+law soon_law(xs: Eight[+], i: u32): assert soon_owned(xs, i) == xs.len
+
+// `len` may be an ordinary field.
+record Limit:
+	len: u32
+record Below:
+	q: Limit
+	most: u32
+	ys: u32[+]
+	each y in ys: y < most
+fn add_below(edit f: Below, y: u32):
+	if y < f.most and f.q.len < 9: f.ys.add(y)
+fn less(edit f: Below): f.q.len = 0
+
+// Two looks at one count, in two branches and in two calls.
+fn sevens(xs: u32[], flag: bool) -> u32:
+	if flag:
+		return count(xs, 7)
+	else:
+		return count(xs, 7)
+fn counted_twice(xs: u32[]):
+	if xs.len < 2: return
+	if xs[0] != 7 or xs[1] != 7: return
+	let a = sevens(xs[0..<2], true)
+	let b = sevens(xs[0..<1], false)
+	assert a == b //! the assert is false
+
+// A record of nothing but words may begin anywhere, also in one where C leaves gaps.
+record Tight:
+	a: u64
+	b: u8
+record Gappy:
+	xs: u32[+]
+	c: u8
+	r: Tight
+	d: u64
+fn step_(shared x: u64) -> u64: return x.add(1)
+fn odd_place(edit o: Gappy) -> u64: return step_(shared o.r.a) //! there is no such element
+fn even_place(edit o: Gappy) -> u64: return step_(shared o.d)
+record Rows:
+	ok: bool
+	r: Tight
+fn odd_row(edit xs: Rows[]) -> u64:
+	needs xs.len > 1
+	return step_(shared xs[1].r.a) //! there is no such element
+fn even_row(edit xs: Gappy[]) -> u64:
+	needs xs.len > 1
+	return step_(shared xs[1].d)
+
+// `soon` can't fail, but what works out its number can.
+record Slots:
+	xs: u32[+]
+fn soon_there(m: Slots, h: u32):
+	if m.xs.len > 0: soon(m.xs, h & m.xs.len - 1)
+fn soon_nowhere(m: Slots, h: u32):
+	soon(m.xs, h & m.xs.len - 1) //! the result does not fit
+
+// A small array in an element whose record has a rule, lent as a piece.
+record Ruled:
+	n: u32
+	ls: Row2[+]
+	each x in ls: x.v < n
+record Row2:
+	v: u32
+	own: u32[2]
+record Ruled2:
+	n: u32
+	ls: Row2[+]
+	each x in ls: x.own[0] < n
+fn puts_77(edit xs: u32[]):
+	if xs.len > 0: xs[0] = 77
+fn beside(edit y: Ruled, i: u32) -> u32:
+	if i >= y.ls.len: return 0
+	puts_77(edit y.ls[i].own)
+	assert y.ls[i].v < y.n
+	return y.ls[i].own[1]
+fn against(edit y: Ruled2):
+	if y.ls.len > 0: puts_77(edit y.ls[0].own) //! an element would not be as its record says, looks.lsrr:220
+

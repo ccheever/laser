@@ -1,0 +1,12 @@
+// Names that C's headers, macros or the runtime have, too.
+pub fn index(xs: u8[], x: u8) -> u32:
+	for v, i in xs:
+		if v == x: return i
+	return xs.len
+pub fn era(x: u32) -> u32: return x - 1
+pub fn apart(x: u32) -> u32: return x + MOST(x)
+pub fn MOST(x: u32) -> u32: return x * 2
+pub fn f32(x, more: u32) -> u32: return x + more
+pub fn signal(edit xs: u32[+], x: u32) -> u32:
+	xs.add(x)
+	return index([1, 2, 3], u8(x))

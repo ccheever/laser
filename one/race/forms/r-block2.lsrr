@@ -1,0 +1,148 @@
+// The six functions as LLP 0068.000 would make them from blocks: each `while` does some turns of the plain loop at once and gives
+// up where one of them would stop or lose something. As `r-block`, but a block may leave the loop as the plain one would, the last
+// block of a loop that carries nothing may start early, and `count` has a smaller block. Written by hand here, nothing is proved.
+pub fn find(text: u8[]) -> u32:
+	var i: u32 = 0
+	while text.len - i >= 64:
+		let hit = odd64(u8x64(text[i..+64]))
+		if hit.any(): return i + hit.first()
+		i += 64
+	while text.len - i >= 16:
+		let hit = odd16(u8x16(text[i..+16]))
+		if hit.any(): return i + hit.first()
+		i += 16
+	while text.len - i >= 8:
+		let hit = odd8(u8x8(text[i..+8]))
+		if hit.any(): return i + hit.first()
+		i += 8
+	if i < text.len and text.len >= 8:
+		let hit = odd8(u8x8(text[text.len - 8..<text.len]))
+		if hit.any(): return text.len - 8 + hit.first()
+		i = text.len
+	for j in i..<text.len:
+		if text[j] == '"' or text[j] == '\\' or text[j] < 32: return j
+	return text.len
+inline fn odd8(v: u8x8) -> u8x8: return v.eq(u8x8('"')) | v.eq(u8x8('\\')) | v.lt(u8x8(32))
+inline fn odd16(v: u8x16) -> u8x16: return v.eq(u8x16('"')) | v.eq(u8x16('\\')) | v.lt(u8x16(32))
+inline fn odd64(v: u8x64) -> u8x64: return v.eq(u8x64('"')) | v.eq(u8x64('\\')) | v.lt(u8x64(32))
+
+pub fn count(text: u8[]) -> u32:
+	var n: u32 = 0
+	var i: u32 = 0
+	while text.len - i >= 1024:
+		var some = u8x64(0)
+		for turn in 0..<16: some = some -% u8x64(text[i + turn * 64..+64]).eq(u8x64('\n'))
+		let more = n +% u32(some.total())
+		if more < n: break
+		n = more
+		i += 1024
+	while text.len - i >= 16:
+		let more = n +% u32((u8x16(0) -% u8x16(text[i..+16]).eq(u8x16('\n'))).total())
+		if more < n: break
+		n = more
+		i += 16
+	while text.len - i >= 8:
+		let more = n +% u32((u8x8(0) -% u8x8(text[i..+8]).eq(u8x8('\n'))).total())
+		if more < n: break
+		n = more
+		i += 8
+	for j in i..<text.len:
+		if text[j] == '\n': n += 1
+	return n
+
+record Pixel: r, g, b, a: u8
+fn mix(x, y, a: u8) -> u8:                              // x over y, rounded
+	let t = u32(x) * a + u32(y) * (255 - a) + 128
+	return u8((t + (t >> 8)) >> 8)
+pub fn blend(edit to: Pixel[], from: Pixel[]):
+	assert to.len == from.len
+	var i: u32 = 0
+	if true:
+		edit out = to as u32[]
+		read top = from as u32[]
+		while out.len - i >= 8:
+			out[i..+8] = some(u32x8(top[i..+8]) as u16x16, u32x8(out[i..+8]) as u16x16) as u32x8
+			i += 8
+		while out.len - i >= 1:
+			out[i] = (few(u32x4(top[i]) as u16x8, u32x4(out[i]) as u16x8) as u32x4)[0]
+			i += 1
+	for j in i..<to.len:
+		let p = from[j]
+		let q = to[j]
+		to[j] = Pixel(r: mix(p.r, q.r, p.a), g: mix(p.g, q.g, p.a), b: mix(p.b, q.b, p.a), a: mix(255, q.a, p.a))
+// Neighbours x and y: red and blue in one vector of 16-bit lanes, green and alpha in another.
+inline fn some(x, y: u16x16) -> u16x16:
+	let low = u16x16(255)
+	let ga = x >> 8
+	let a = ga.odd_pairs(ga)
+	let b = a ^ low
+	let p = (x & low) *% a +% (y & low) *% b +% u16x16(128)
+	let q = (ga | (u32x8(0xff0000) as u16x16)) *% a +% (y >> 8) *% b +% u16x16(128)
+	return ((p +% (p >> 8)) as u8x32).odd_pairs((q +% (q >> 8)) as u8x32) as u16x16
+inline fn few(x, y: u16x8) -> u16x8:
+	let low = u16x8(255)
+	let ga = x >> 8
+	let a = ga.odd_pairs(ga)
+	let b = a ^ low
+	let p = (x & low) *% a +% (y & low) *% b +% u16x8(128)
+	let q = (ga | (u32x4(0xff0000) as u16x8)) *% a +% (y >> 8) *% b +% u16x8(128)
+	return ((p +% (p >> 8)) as u8x16).odd_pairs((q +% (q >> 8)) as u8x16) as u16x8
+
+pub fn total(xs: u32[]) -> u64:
+	var sum: u64 = 0
+	var i: u32 = 0
+	while xs.len - i >= 256:
+		var low = u32x16(0)
+		var high = u32x16(0)
+		for turn in 0..<16:
+			let v = u32x16(xs[i + turn * 16..+16])
+			low = low +% (v & u32x16(0xffff))
+			high = high +% (v >> 16)
+		let more = sum +% low.total() +% (high.total() << 16)
+		if more < sum: break
+		sum = more
+		i += 256
+	for j in i..<xs.len: sum += xs[j]
+	return sum
+
+pub fn adds(edit to: u32[], a, b: u32[]):
+	assert to.len == a.len and a.len == b.len
+	var i: u32 = 0
+	while to.len - i >= 16:
+		let x = u32x16(a[i..+16])
+		let sum = x +% u32x16(b[i..+16])
+		if sum.lt(x).any(): break
+		to[i..+16] = sum
+		i += 16
+	for j in i..<to.len: to[j] = a[j] + b[j]
+
+// The widths of all cells of one kind.
+record Cell:
+	kind, line: u8
+	width: u16
+	start: u32
+pub fn cells(all: Cell[], kind: u8) -> u64:
+	read words = all as u64[]
+	let k = u16x16(kind)
+	var sum: u64 = 0
+	var i: u32 = 0
+	while words.len - i >= 256:
+		var some = u32x8(0)
+		for turn in 0..<16: some = some +% wide(words[i + turn * 16..+16], k)
+		let more = sum +% some.total()
+		if more < sum: break
+		sum = more
+		i += 256
+	while words.len - i >= 16:
+		let more = sum +% wide(words[i..+16], k).total()
+		if more < sum: break
+		sum = more
+		i += 16
+	for j in i..<all.len:
+		if all[j].kind == kind: sum += all[j].width
+	return sum
+inline fn wide(at: u64[], k: u16x16) -> u32x8:
+	let x = (u64x4(at[0..+4]) as u32x8).evens(u64x4(at[4..+4]) as u32x8) as u16x16
+	let y = (u64x4(at[8..+4]) as u32x8).evens(u64x4(at[12..+4]) as u32x8) as u16x16
+	let some = (x.odds(y) & (x.evens(y) & u16x16(255)).eq(k)) as u32x8
+	return (some & u32x8(0xffff)) +% (some >> 16)

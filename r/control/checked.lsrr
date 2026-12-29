@@ -1,0 +1,173 @@
+// The same eight, as fast as I can make them in the R of today with every check. Where a check would keep C from using
+// vectors, a loop gathers what went wrong and asserts afterwards that nothing did, or it is short enough for C to see that
+// a sum fits. `find` wraps because the trick with the borrowed bit is made of that.
+
+fn stops_at(c: u8) -> u8: return u8(c == '"') | u8(c == '\\') | u8(c < 32)
+pub fn find(text: u8[]) -> u32:
+	var at: u32 = 0
+	while text.len - at >= 64:                          // `|` and a fixed count, or C does not use vectors
+		read block = text[at..+64] as u8[64]
+		var hit: u8 = 0
+		for k in 0..<64: hit |= stops_at(block[k])
+		if hit != 0: break
+		at += 64
+	while text.len - at >= 8:                           // a byte borrows from its top bit if it was too small
+		let w = text[at..+8] as u64
+		let q = w ^ 0x2222222222222222
+		let b = w ^ 0x5c5c5c5c5c5c5c5c
+		let hit = (q -% 0x0101010101010101) & ~q | (b -% 0x0101010101010101) & ~b | (w -% 0x2020202020202020) & ~w
+		if hit & 0x8080808080808080 != 0: break
+		at += 8
+	for i in at..<text.len:
+		if stops_at(text[i]) != 0: return i
+	return text.len
+
+pub fn count(text: u8[]) -> u32:
+	var n: u32 = 0
+	var at: u32 = 0
+	while text.len - at >= 128:
+		read block = text[at..+128] as u8[128]
+		var some: u8 = 0
+		for k in 0..<128: some +%= u8(block[k] == '\n')
+		assert some <= 128
+		n += some
+		at += 128
+	for i in at..<text.len: n += u32(text[i] == '\n')
+	return n
+
+record Pixel: r, g, b, a: u8
+fn mix(x, y, a: u8) -> u32:
+	let t = u32(x) * a + u32(y) * (255 - a) + 128
+	return (t + (t >> 8)) >> 8
+pub fn blend(edit to: Pixel[], from: Pixel[]):
+	assert to.len == from.len
+	var most: u32 = 0
+	for i in 0..<to.len:
+		let p = from[i]
+		let q = to[i]
+		let r = mix(p.r, q.r, p.a)
+		let g = mix(p.g, q.g, p.a)
+		let b = mix(p.b, q.b, p.a)
+		let a = mix(255, q.a, p.a)
+		most |= r | g | b | a
+		to[i] = Pixel(r: u8(r & 255), g: u8(g & 255), b: u8(b & 255), a: u8(a & 255))
+	assert most <= 255
+
+pub fn total(xs: u32[]) -> u64:
+	var sum: u64 = 0
+	var at: u32 = 0
+	while xs.len - at >= 16:
+		read block = xs[at..+16] as u32[16]
+		var some: u64 = 0
+		for k in 0..<16: some += block[k]
+		sum += some
+		at += 16
+	for i in at..<xs.len: sum += xs[i]
+	return sum
+
+pub fn adds(edit to: u32[], a, b: u32[]):
+	assert to.len == a.len and a.len == b.len
+	var bad: u32 = 0
+	for i in 0..<to.len:
+		let sum = a[i] +% b[i]
+		bad |= u32(sum < a[i])
+		to[i] = sum
+	assert bad == 0
+
+record Cell:
+	kind, line: u8
+	width: u16
+	start: u32
+pub fn cells(all: Cell[], kind: u8) -> u64:
+	var sum: u64 = 0
+	var at: u32 = 0
+	while all.len - at >= 16:                           // as words, or C does not use vectors
+		read block = all[at..+16] as u64[16]
+		var some: u64 = 0
+		for k in 0..<16: some += block[k] >> 16 & 0xffff if block[k] & 255 == kind else 0
+		sum += some
+		at += 16
+	for i in at..<all.len: sum += all[i].width if all[i].kind == kind else 0
+	return sum
+
+// Sixteen searches at a time, so that the processor waits for sixteen places in memory at once.
+pub fn lookup(keys, wanted: u64[]) -> u64:
+	var sum: u64 = 0
+	var from: u32 = 0
+	while wanted.len - from >= 16:
+		read some = wanted[from..+16] as u64[16]
+		var at: u32[16]
+		var n = keys.len
+		while n > 1:
+			let half = n / 2
+			for k in 0..<16: at[k] += half if keys[at[k] + half - 1] < some[k] else 0
+			n -= half
+		if n == 1:
+			for k in 0..<16: sum += at[k] + u32(keys[at[k]] < some[k])
+		from += 16
+	for i in from..<wanted.len: sum += place(keys, wanted[i])
+	return sum
+fn place(keys: u64[], key: u64) -> u32:
+	var at: u32 = 0
+	var n = keys.len
+	if n == 0: return 0
+	while n > 1:
+		let half = n / 2
+		at += half if keys[at + half - 1] < key else 0
+		n -= half
+	return at + u32(keys[at] < key)
+
+const HALT = 0
+const NUMBER = 1
+const MOVE = 2
+const ADD = 3
+const SUB = 4
+const MUL = 5
+const REM = 6
+const HALF = 7
+const LESS = 8
+const SAME = 9
+const JUMP = 10
+const LOAD = 11
+const STORE = 12
+const FILL = 13
+pub fn machine(code: u32[], edit memory: i64[]) -> i64:
+	var r: i64[256]
+	var at: u32 = 0
+	while at < code.len:
+		let w = code[at]
+		let a = w >> 8 & 255
+		let b = w >> 16 & 255
+		let c = w >> 24
+		at += 1
+		match w & 255:
+			HALT: return r[a]
+			NUMBER: r[a] = w >> 16
+			MOVE: r[a] = r[b]
+			ADD: r[a] = r[b] +% r[c]
+			SUB: r[a] = r[b] -% r[c]
+			MUL: r[a] = r[b] *% r[c]
+			REM:
+				if r[c] <= 0: return -2
+				r[a] = r[b] % r[c]
+			HALF: r[a] = r[b] >> (c & 63)
+			LESS: at = skip(at, c) if r[a] < r[b] else at
+			SAME: at = skip(at, c) if r[a] == r[b] else at
+			JUMP: at = w >> 16
+			LOAD:
+				let from = u64(r[b]) if r[b] >= 0 else memory.len
+				if from >= memory.len: return -3
+				r[a] = memory[from]
+			STORE:
+				let to = u64(r[b]) if r[b] >= 0 else memory.len
+				if to >= memory.len: return -3
+				memory[to] = r[a]
+			FILL:
+				if not fill(edit memory, r[a], r[b], r[c]): return -3
+			_: return -4
+	return -1
+fn skip(at, c: u32) -> u32: return at +% c if c < 128 else at +% c -% 256
+fn fill(edit memory: i64[], from, to, x: i64) -> bool:
+	if from < 0 or to < from or to > memory.len: return false
+	for i in u32(from)..<u32(to): memory[i] = x
+	return true

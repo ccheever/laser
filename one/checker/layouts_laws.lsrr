@@ -1,0 +1,71 @@
+use layouts
+const A: u8 = 0
+const B: u8 = 1
+const C: u8 = 2
+const FREE: u8 = 255
+// 0: a and b, a is a bare number. 1: the same, but a may be anything. 2: with c. 3: a is gone, and b is where a was. 4: something else
+const LS: Layout[5] = [
+	Layout(names: [A, B, FREE, FREE], bare: [true, false, false, false]),
+	Layout(names: [A, B, FREE, FREE], bare: [false, false, false, false]),
+	Layout(names: [A, B, C, FREE], bare: [true, false, false, false]),
+	Layout(names: [B, FREE, FREE, FREE], bare: [false, false, false, false]),
+	Layout(names: [C, A, FREE, FREE], bare: [false, true, false, false])]
+const REFS: u32[3] = [0, 0, 1]                          // the first two are the same object
+fn world() -> Object[2]: return [Object(layout: 0, slots: [21, 8, 0, 0]), Object(layout: 4, slots: [6, 50, 0, 0])]
+
+// Each way in which it may change, and what is still so then: just what the summary says.
+law it_ends_just_what_it_should():
+	let change = Does.Change
+	for a in [Act(does: Does.Read, ref: 1, from: 0, to: 0, name: A, value: 0),
+			Act(does: Does.Put, ref: 1, from: 0, to: 0, name: A, value: 5),        // another number
+			Act(does: Does.Put, ref: 1, from: 0, to: 0, name: B, value: 5),
+			Act(does: change, ref: 1, from: 0, to: 1, name: A, value: 70),         // no number, so `a` can't be bare any more
+			Act(does: change, ref: 1, from: 0, to: 2, name: C, value: 70),         // one name more
+			Act(does: change, ref: 1, from: 0, to: 3, name: A, value: 0)]:         // one less
+		var os = world()
+		let k = Known(ref: 0, layout: 0, name: A, value: get(os[0], LS, A))
+		assert k.value == 43
+		call([a], REFS, edit os, LS, k)
+		assert (os[0].layout == 0) == (ends(a).from & bit(0) == 0)
+		assert (get(os[0], LS, A) == 43) == (ends(a).names & bit(u32(A)) == 0)
+		assert get(os[0], LS, B) == (5 if a.name == B else 8)
+
+// What goes wrong if somebody reads the old slot after that.
+law the_old_slot_after_another_representation():
+	var os = world()
+	let k = Known(ref: 0, layout: 0, name: A, value: 43)
+	call([Act(does: Does.Change, ref: 1, from: 0, to: 1, name: A, value: 70)], REFS, edit os, LS, k)
+	assert get(os[0], LS, A) == 70 and quick(os[0], 0, true) == 141
+law the_old_slot_after_a_name_is_gone():
+	var os = world()
+	let k = Known(ref: 0, layout: 0, name: A, value: 43)
+	call([Act(does: Does.Change, ref: 1, from: 0, to: 3, name: A, value: 0)], REFS, edit os, LS, k)
+	assert get(os[0], LS, A) == NOTHING and quick(os[0], 0, true) == 17
+
+// A callback that is only for objects of other layouts ends nothing, however long it is.
+law others_dont_matter(acts: Act[]):
+	var os = world()
+	let k = Known(ref: 0, layout: 0, name: A, value: 43)
+	var mine: Act[+]
+	for a in acts:
+		var b = a
+		b.from = 1 + a.from % 4
+		b.name = a.name % 4
+		if b.name != A: mine.add(b)
+	call(mine, REFS, edit os, LS, k)
+	assert summary(mine).from & bit(0) == 0 and os[0] == world()[0]
+law after_any_callback(acts: Act[], ref: u32, name: u8):
+	var os = world()
+	var mine: Act[+]
+	for a in acts:
+		var b = a
+		b.ref = a.ref % 3
+		b.from = a.from % 5
+		b.to = a.to % 5
+		b.name = a.name % 3
+		mine.add(b)
+	let k = Known(ref: ref % 3, layout: os[REFS[ref % 3]].layout, name: name % 3, value: get(os[REFS[ref % 3]], LS, name % 3))
+	call(mine, REFS, edit os, LS, k)
+	let e = summary(mine)
+	assert layout_so(k, e, REFS, os) and value_so(k, e, REFS, os, LS)
+	for n in 0..<4: assert read(k, e, REFS, os, LS, u8(n)) == get(os[REFS[k.ref]], LS, u8(n))

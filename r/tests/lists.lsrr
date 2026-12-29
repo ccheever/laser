@@ -1,0 +1,181 @@
+// Lists that grow, and who owns them. After each run of each law nothing may be left over.
+record Node:
+	id, next: u32
+record Tree:
+	nodes: Node[+]
+	names: u8[+]
+record Forest:
+	trees: Tree[+]
+	best: Tree
+sum Item: None, One(tree: Tree), Word(x: u32)
+sum Fault: Full, Odd
+fn grow(edit t: Tree): t.nodes.add(Node(id: 1, next: 0))
+fn made(n: u32) -> Tree:
+	var t: Tree
+	for i in 0..<n: t.nodes.add(Node(id: i, next: i))
+	t.names.add_all("abc")
+	return t
+fn perhaps(n: u32) -> Tree or Fault:
+	if n == 3: return Fault.Odd
+	let t = made(n)
+	if n == 5: return Fault.Odd
+	return made(n + u32(t.nodes.len))
+fn both(n: u32) -> Forest or Fault:
+	let first = try perhaps(n)
+	var f = Forest(best: made(1))
+	f.trees.add(copy(first))
+	for i in 0..<4:
+		var t = try perhaps(n + i)
+		if i == 2: continue
+		if t.nodes.len == 7: break
+		f.trees.add(take(edit t))
+	return f
+law pushes(n: u32):
+	if n > 50: return
+	let t = made(n)
+	assert t.nodes.len == n
+	for i in 0..<n: assert t.nodes[i].id == i
+	assert t.names == "abc"
+law forests(n: u32):
+	if n > 20: return
+	let f = both(n) else: return
+	assert f.trees[0].nodes.len == 2 * n
+law copies(edit t: Tree):
+	let before = copy(t)
+	assert before == t
+	grow(edit t)
+	assert before != t
+	let last = t.nodes.pop() else: return
+	assert before == t and last.id == 1
+law items(n: u32, edit i: Item):
+	match i:
+		One(tree):
+			let mine = take(edit tree)
+			assert tree.nodes.len == 0
+			if n == 5: return
+			assert mine.nodes.len < 100
+		Word(x): assert x == x
+		None: i = Item.One(made(3))
+	i = Item.Word(4)
+law cuts(edit xs: u32[+], n: u32):
+	let was = copy(xs)
+	if n > xs.len: return
+	xs.cut(n)
+	assert xs == was[0..<n]
+	let _ = xs.add_all(was[n..<was.len]) else: return
+	assert xs == was
+law literal():
+	let xs: u32[+] = [1, 2, 3]
+	assert xs == [1, 2, 3] and xs.len == 3
+	var ys: Tree[+] = [made(1), made(2)]
+	ys = []
+	assert ys.len == 0
+law seven(edit xs: u32[+]): assert xs.len < 7
+law lent(edit ts: Tree[], n: u32):
+	if ts.len == 0: return
+	let before = ts[0].nodes.len
+	all(edit ts, n)
+	assert ts[0].nodes.len == before + 1 and ts[0].nodes[before].id == n
+	ts[0] = Tree()
+fn all(edit ts: Tree[], n: u32):
+	for i in 0..<ts.len: ts[i].nodes.add(Node(id: n, next: 0))
+// `k` is a name for a length, and so another number once the list has grown. The element comes from the list that was found first.
+law its_own_length(edit a: Tree, edit ts: Tree[]):
+	read k = a.nodes.len
+	if k >= ts.len or ts[k].nodes.len == 0: return
+	let id = ts[k].nodes[0].id
+	read n = ts[k].nodes[grown(edit a)]
+	assert n.id == id
+fn grown(edit t: Tree) -> u32:
+	grow(edit t)
+	return 0
+law strings(name: u8[], edit t: Tree):
+	t.names = copy(name)
+	t.names.add_all(" and more")
+	assert t.names[0..<name.len] == name and t.names[name.len..+4] == " and"
+// Memory runs out here only because somebody is waiting for that.
+law short(edit xs: u32[+]):
+	let n = xs.len
+	let _ = xs.add(5) else:
+		assert xs.len == n
+		return
+	assert xs[n] == 5
+law never_short(edit xs: u32[+]):
+	let _ = xs.add(5) else: assert false
+// What a line used to need a second one for.
+fn more(edit xs: u32[+], x: u32) -> u32:
+	xs.add(x)
+	return xs.len - 1
+fn squares(n: u32) -> u32[+]:
+	var out: u32[+]
+	for i in 0..<n: out.add(i * i)
+	return out
+fn put(edit out: u32[+], n: u32):
+	if n == 7: return out.add(1)                    // both give nothing
+	out.add(n)
+law number_first(xs: u32[+]):                           // the call that gives the number is over before anybody looks for the element
+	var t = copy(xs)
+	t[more(edit t, 3)] +%= 4
+	t[t.more(5)] = t.len                            // and the value comes before both
+	assert t[t.more(9)] + t.len == 9 + xs.len + 3
+	assert t[xs.len] == 7 and t[xs.len + 1] == xs.len + 1
+law through_a_call(n: u8):
+	var sum: u32 = 0
+	for x, i in squares(n): sum += x - i * i
+	for x in [1, 2, 3]: sum += x
+	for x in squares(n)[0..<n / 2]: sum += x - x
+	for row in squares(n) by 7: sum += min(row.len, 0)
+	assert sum == 6
+
+law through_a_text():                                   // and so may a text that stands there
+	var sum, places: u32
+	for c, i in "abc":
+		sum += c
+		places += i
+	assert sum == 294 and places == 3
+
+law gives_nothing(n: u32):
+	var out: u32[+]
+	put(edit out, n)
+	assert out[0] == (n if n != 7 else 1) and out.len == 1
+law absolute(a: i8):                                    // it stops for the lowest number, as -a does
+	if a > -128: assert abs(a) == (a if a > 0 else -a)
+law removes(xs: u32[+], names: u8[+][+], i: u32):       // from the middle, also what has an owner
+	var a = copy(xs)
+	var b = copy(names)
+	if i < a.len:
+		assert a.remove(i) == xs[i] and a.len == xs.len - 1
+		assert a[0..<i] == xs[0..<i] and a[i..<a.len] == xs[i + 1..<xs.len]
+	if i < b.len:
+		let gone = b.remove(i)
+		assert gone == names[i] and b.len == names.len - 1
+		for x, k in b: assert x == names[k if k < i else k + 1]
+	let _ = b.remove(b.len) else: return
+	assert false
+record Lined:                                           // each knows where it stands
+	of: u32[+]
+	each x, i in of: x == i
+	sorted: u32[+]
+	most: u32
+	each x in sorted: x <= most
+law keeps_what_is_said(edit t: Lined, i: u32):
+	if i < t.sorted.len:
+		let gone = t.sorted.remove(i)
+		assert gone <= t.most
+	if t.of.len > 0: t.of.remove(t.of.len - 1)
+// An empty piece may stand where one is only read.
+fn how_many(x: u32[], y: Words[]) -> u32: return x.len + y.len
+record Words:
+	w: u32[+]
+fn all_of_none(x: u32[]) -> u32:
+	var s: u32 = 0
+	for y in x: s += y
+	return s
+law empty_pieces(x: u32[], n: u32):
+	assert how_many([], []) == 0 and all_of_none([]) == 0
+	assert how_many(x, []) == x.len
+	var l: u32[+]
+	l.add_all([])
+	l.add_all(x)
+	l.add_all([])
+	assert l == x

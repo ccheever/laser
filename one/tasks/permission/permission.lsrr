@@ -1,0 +1,65 @@
+use line
+// An agent may act until its owner takes that back. Both run at the same time, and what is said between them needs its time.
+// Proved for every order: once the owner has been told that the permission is gone, the service never acts again, also if there was still a grant on its way when that was said.
+record Asked: revoke: bool                              // to the service: act once more, or never again
+record Told: acts: u32                                  // from the service: the permission is gone, and so often it had acted
+record Service: over: bool, acts: u32
+record Owner: told: bool, acts: u32, grants: u32, revokes: bool
+record All:
+	service: Service
+	owner: Owner
+	asks: Line[Asked]
+	tells: Line[Told]
+fn fits(s: Service, x: Told) -> bool: return s.over and x.acts == s.acts
+fn serve(edit s: Service, edit asks: Receiver[Asked], edit tells: Sender[Told]) -> Turn:
+	needs each x in tells.sent: fits(s, x)
+	gives each x in tells.sent: fits(s, x)
+	gives not old(s.over) or s.over and s.acts == old(s.acts)               // this is what matters
+	if asks.at >= asks.come.len or not tells.room(): return Turn.Rest
+	let m = asks.come[asks.at]
+	asks.at += 1
+	if s.over: return Turn.Again                        // a grant that was still on its way counts for nothing
+	if m.revoke:
+		s.over = true
+		tells.sent.add(Told(acts: s.acts))
+	else if s.acts < 1000000: s.acts += 1
+	return Turn.Again
+fn own(edit o: Owner, edit asks: Sender[Asked], edit tells: Receiver[Told]) -> Turn:
+	gives o.told == old(o.told) and o.acts == old(o.acts) or old(tells.at) < tells.come.len and o.acts == tells.come[old(tells.at)].acts
+	gives tells.come.len == old(tells.come.len)
+	if tells.at < tells.come.len:
+		o.told = true
+		o.acts = tells.come[tells.at].acts
+		tells.at += 1
+		return Turn.Again
+	if not asks.room(): return Turn.Rest
+	if o.grants > 0:
+		o.grants -= 1
+		asks.sent.add(Asked(revoke: false))
+		return Turn.Again
+	if o.revokes:
+		o.revokes = false
+		asks.sent.add(Asked(revoke: true))
+	return Turn.Rest
+pub fn run(edit v: All, grants, room: u8, revokes: bool):
+	v = All()
+	v.owner.grants = u32(grants)
+	v.owner.revokes = revokes
+	v.asks.sender.most = 1 + u32(room)
+	v.tells.sender.most = 1
+	tasks:
+		keep each x in v.tells.sender.sent: fits(v.service, x)
+		keep each x in v.tells.way.held: fits(v.service, x)
+		keep each x in v.tells.receiver.come: fits(v.service, x)
+		keep not v.owner.told or v.service.over and v.owner.acts == v.service.acts
+		serve(edit v.service, edit v.asks.receiver, edit v.tells.sender)
+		own(edit v.owner, edit v.asks.sender, edit v.tells.receiver)
+	assert not v.owner.told or v.service.over and v.owner.acts == v.service.acts
+law it_can_be_used(grants, room: u8):                   // and it isn't that nothing ever happens
+	var v: All
+	run(edit v, grants, room, true)
+	assert v.service.acts == u32(grants) and v.owner.told and v.asks.is_empty() and v.tells.is_empty()
+law and_without_a_revocation(grants, room: u8):
+	var v: All
+	run(edit v, grants, room, false)
+	assert v.service.acts == u32(grants) and not v.owner.told

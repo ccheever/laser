@@ -1,0 +1,9 @@
+sum Fault: Low
+fn known(x: f32) -> f32 or Fault:
+	if x < 0: return Fault.Low
+	return x
+pub fn tenths(xs: f32[]) -> u32:
+	var n: u32 = 0
+	for i in 0..<xs.len:
+		if known(xs[i]) == 0.1: n += 1
+	return n

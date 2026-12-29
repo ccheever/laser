@@ -1,0 +1,36 @@
+// A line of messages from one task to another, for `tasks:` in guide/threads.md. Each side has a half of its own, and nothing is copied on the way.
+//	v.asks.sender.most = 64             so many may wait to leave: at first there is room for none
+//	asks.send(edit m) else: …           takes m, or leaves it where it is
+//	let m = asks.next() else: return Turn.Rest
+// For others: Line, Sender, Receiver, Way, Turn, Unsent, Untaken. By a dot: send, room, has_left, next, any_left, is_empty
+
+sum Turn: Again, Rest                                   // what a task gives: may there be more to do, or nothing until something comes, or leaves?
+sum Unsent: Full
+sum Untaken: Empty
+
+record Sender[T]:
+	sent: T[+]
+	most: u32
+record Way[T]:                                          // this belongs to neither, and `tasks:` moves what lies in it
+	held: T[+]
+	there: bool
+record Receiver[T]:
+	come: T[+]
+	at: u32                                             // the next one in there that nobody has taken
+record Line[T]:
+	sender: Sender[T]
+	way: Way[T]
+	receiver: Receiver[T]
+
+fn room(from: Sender[T]) -> bool: return from.sent.len < from.most
+fn has_left(from: Sender[T]) -> bool: return from.sent.len == 0      // is all that was sent on its way? Look at it before a wait in C for an answer
+fn send(edit from: Sender[T], edit x: T) or Unsent:
+	if from.sent.len >= from.most: return Unsent.Full
+	from.sent.add(take(edit x))
+fn any_left(to: Receiver[T]) -> bool: return to.at < to.come.len
+fn next(edit to: Receiver[T]) -> T or Untaken:
+	if to.at >= to.come.len: return Untaken.Empty
+	to.at += 1
+	return take(edit to.come[to.at - 1])
+fn is_empty(l: Line[T]) -> bool:                        // was everything taken that was ever sent?
+	return l.sender.sent.len == 0 and not l.way.there and l.receiver.at >= l.receiver.come.len

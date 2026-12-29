@@ -1,0 +1,13 @@
+// An explicitly padded bytecode cell lent by an Ibex-style caller.
+record Span:
+	from, len: u32
+record Cell:
+	kind: u8
+	pad: u8[3]
+	span: Span
+	flags: u32
+	value: u64
+pub fn cell_value(c: Cell) -> u64:
+	return c.value ^ u64(c.span.from) ^ u64(c.kind)
+pub fn budget_mix(x, y: u64) -> u64:
+	return x +% y

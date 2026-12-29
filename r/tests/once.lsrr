@@ -1,0 +1,41 @@
+// Several cores. Proofs, laws and `same` see the plain order.
+fn sum(xs: u32[]) -> u64:
+	if xs.len < 4:
+		var n: u64 = 0
+		for x in xs: n +%= u64(x)
+		return n
+	let half = xs.len / 2
+	at once:
+		let a = sum(xs[0..<half])
+		let b = sum(xs[half..<xs.len])
+	return a +% b
+fn twice(edit to: u32[], from: u32[], n: u32):
+	needs to.len == from.len
+	gives each x, i in to: x == from[i] +% n
+	for edit x, i in to at once:
+		keep each y, k in to[0..<i]: y == from[k] +% n
+		x = from[i] +% n
+fn rows(edit to: u8[], from: u8[], wide: u32):
+	if wide == 0 or to.len != from.len: return
+	for edit row, at in to by wide at once:
+		read old = from[at..+row.len]
+		for edit b, x in row: b = old[x] ^ from[at]
+fn careless(edit to: u8[], from: u8[], wide: u32):
+	for edit row, at in to by wide at once: //! the assert is false
+		row[0] = 1
+		row[wide - 1] = 2 //! there is no such element
+fn starts(edit to: u32[], n: u32):
+	if n == 0: return
+	for edit part, at in to by n: part[0] = at
+law sums(xs: u32[]):
+	var n: u64 = 0
+	for x in xs: n +%= u64(x)
+	assert sum(xs) == n
+law begins(edit to: u32[], n: u32):
+	clear(edit to)
+	starts(edit to, n)
+	for i in 0..<to.len: assert to[i] == (i if n > 0 and i % n == 0 else 0)
+law rowed(edit to: u8[], from: u8[], wide: u32):
+	if wide == 0 or from.len != to.len: return
+	rows(edit to, from, wide)
+	for i in 0..<to.len: assert to[i] == from[i] ^ from[i / wide * wide]

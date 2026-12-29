@@ -1,0 +1,39 @@
+// How often a byte is in a text, 16 at a time. The last vector is filled up with zeros, which count only if nobody looks for zeros.
+fn unmasked(text: u8[], what: u8) -> u32:
+	gives result == count(text, what)
+	var n: u32 = 0
+	var i: u32 = 0
+	while text.len - i >= 16:
+		keep i <= text.len and n <= i
+		keep n == count(text[0..<i], what)
+		n += u32((u8x16(text[i..+16]).eq(u8x16(what)) & u8x16(1)).total())
+		i += 16
+	return n + u32((u8x16(text[i..<text.len], 0).eq(u8x16(what)) & u8x16(1)).total())
+fn newlines(text: u8[]) -> u32:
+	gives result == count(text, '\n')
+	var n: u32 = 0
+	var i: u32 = 0
+	while text.len - i >= 16:
+		keep i <= text.len and n <= i
+		keep n == count(text[0..<i], '\n')
+		n += u32((u8x16(text[i..+16]).eq(u8x16('\n')) & u8x16(1)).total())
+		i += 16
+	return n + u32((u8x16(text[i..<text.len], 0).eq(u8x16('\n')) & u8x16(1)).total())
+fn masked(text: u8[], what: u8) -> u32:
+	gives result == count(text, what)
+	var n: u32 = 0
+	var i: u32 = 0
+	while text.len - i >= 16:
+		keep i <= text.len and n <= i
+		keep n == count(text[0..<i], what)
+		n += u32((u8x16(text[i..+16]).eq(u8x16(what)) & u8x16(1)).total())
+		i += 16
+	read rest = text[i..<text.len]
+	let none = 16 - rest.len if what == 0 else 0
+	return n + u32((u8x16(rest, 0).eq(u8x16(what)) & u8x16(1)).total()) - none
+law newline(text: u8[]):
+	assert newlines(text) == unmasked(text, '\n')
+law all(text: u8[], what: u8):
+	assert masked(text, what) == count(text, what)
+law zeros(text: u8[]):
+	assert unmasked(text, 0) == count(text, 0)

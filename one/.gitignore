@@ -1,0 +1,10 @@
+try/
+js/target/
+js/obj/
+js/build.out
+__pycache__/
+trial/harness/target
+trial/work
+trial/k-tool
+trial/r-tool
+trial/*/work

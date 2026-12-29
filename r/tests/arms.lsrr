@@ -1,0 +1,192 @@
+// Arms that take a piece of the numbers, and `return f()` where neither gives anything
+sum Class: Bad, Letter, Digit, Space, Sign, High
+sum Fault: Odd, Large
+
+const FROM: u8 = 128
+const UP: u16 = 0xd800
+
+fn class(c: u8) -> Class:
+	match c:
+		'a'..+26, 'A'..+26, '_', '$': return Class.Letter
+		'0'..+10: return Class.Digit
+		' ', 9..<14: return Class.Space
+		0..<9, 127, 14..<32: return Class.Bad
+		FROM..+128: return Class.High
+		_: return Class.Sign
+
+fn by_hand(c: u8) -> Class:
+	if c >= 'a' and c <= 'z' or c >= 'A' and c <= 'Z' or c == '_' or c == '$': return Class.Letter
+	if c >= '0' and c <= '9': return Class.Digit
+	if c == ' ' or c >= 9 and c <= 13: return Class.Space
+	if c < 32 or c == 127: return Class.Bad
+	if c >= 128: return Class.High
+	return Class.Sign
+
+law classes(c: u8): assert class(c) == by_hand(c)
+
+fn signs(x: i32) -> u32:
+	match x:
+		-3..<4: return 1
+		-0x80000000..+1, 0x7fffffff: return 2
+		4..+3: return 3
+		_: return 4
+law with_a_sign(x: i32):
+	let want: u32 = 1 if x >= -3 and x < 4 else 2 if x == -0x80000000 or x == 0x7fffffff else 3 if x >= 4 and x < 7 else 4
+	assert signs(x) == want
+
+fn top(x: u64) -> u32:
+	match x:
+		0..<0x100000000: return 1
+		0xffffffffffffff00..+256: return 2
+		_: return 3
+law up_to_the_last(x: u64):
+	let want: u32 = 1 if x < 0x100000000 else 2 if x >= 0xffffffffffffff00 else 3
+	assert top(x) == want
+
+fn half(x: u16) -> u32:                                 // half of a letter beyond 16 bits
+	match x:
+		UP..<0xdc00: return 1
+		0xdc00..+0x400: return 2
+		_: return 0
+law halves(x: u16):
+	assert half(x) == (1 if x >> 10 == 54 else 2 if x >> 10 == 55 else 0)
+
+// A machine whose arms are pieces: what ships jumps from one to the next.
+fn runs(code: u8[], edit out: u32[4]):
+	var at: u32
+	while at < code.len:
+		let c = code[at]
+		at += 1
+		match c:
+			0..<4: out[c] +%= 1
+			4..+4: out[c - 4] *%= 3
+			8: out[0] = out[1]
+			9..<200: out[1] ^= u32(c)
+			200..+56:
+				if out[2] > 1000: return
+				out[2] +%= u32(c)
+fn runs_slowly(code: u8[], edit out: u32[4]):
+	for c in code:
+		if c < 4: out[c] +%= 1
+		else if c < 8: out[c - 4] *%= 3
+		else if c == 8: out[0] = out[1]
+		else if c < 200: out[1] ^= u32(c)
+		else if out[2] > 1000: return
+		else: out[2] +%= u32(c)
+law the_same_machine(code: u8[]):
+	var a, b: u32[4]
+	runs(code, edit a)
+	runs_slowly(code, edit b)
+	assert a == b
+
+fn bump(edit n: u32): n +%= 1
+fn may(edit n: u32) or Fault:
+	if n & 1 == 1: return Fault.Odd
+	if n > 1000: return Fault.Large
+	return bump(edit n)
+fn passes(edit n: u32) or Fault: return may(edit n)
+law gives_nothing_back(n: u32):
+	var m = n
+	match passes(edit m):
+		Fine: assert m == n + 1 and n & 1 == 0 and n <= 1000
+		Failed(why): assert m == n and (why == Fault.Odd) == (n & 1 == 1)
+
+// Arrays that are made for a call, some in one arm of many, and one that a run chooses.
+fn total(xs: u64[]) -> u64:
+	var s: u64
+	for x in xs: s +%= x
+	return s
+fn some(xs: u64[]) -> u64 or Fault:
+	if xs.len > 3: return Fault.Large
+	return total(xs)
+law made_for_a_call(a, b: u64, k: u8):
+	var got: u64
+	match k & 7:
+		0: got = total([a, b])
+		1: got = total([b, a, b]) +% total([a])
+		2: got = total([a, b] if a < b else [b, a])
+		3: got = total([total([a, b]), total([b, total([a])])])
+		4: got = total([a, b, 5][0..<2])
+		5: got = 1 if fine(some([a, b, a, b])) else 2
+		6:
+			let s = some([a, b]) else: return
+			got = s
+		_: got = total([a]) if a > b else total([b, b])
+	let ab = a +% b
+	let want = [ab, ab +% ab, ab, ab +% ab, ab, 2, ab, a if a > b else b +% b]
+	assert got == want[k & 7]
+
+fn main() -> u32:
+	assert u32(class('q')) == 1
+	return 0
+
+// A sum without parts takes one byte in memory, and two if it has more than 256 cases.
+sum What: Name, Number, Call, Block
+record Node:
+	what, op: What
+	flags: u16
+	next: u32
+record Table:
+	kinds: What[7]
+	odd: Fault
+fn calls(nodes: Node[]) -> u32:
+	var n: u32
+	for x in nodes:
+		if x.what == What.Call: n += 1
+	return n
+law kinds_in_memory(edit nodes: Node[], edit t: Table, i, j: u32, what: What):
+	if i >= nodes.len or j >= 7: return
+	let was = nodes[i]
+	nodes[i].what = what
+	assert nodes[i].op == was.op and nodes[i].flags == was.flags and nodes[i].next == was.next
+	let table = t
+	t.kinds[j] = what
+	for k in 0..<7: assert t.kinds[k] == (what if k == j else table.kinds[k])
+	assert t.odd == table.odd
+	assert u32(what) < 4
+law counted_in_memory(edit nodes: Node[], i: u32, what: What):
+	if i >= nodes.len: return
+	let was = nodes[i].what
+	let before = calls(nodes)
+	nodes[i].what = what
+	assert calls(nodes) + (1 if was == What.Call else 0) == before + (1 if what == What.Call else 0)
+
+// No bit is left, so one arm takes all. And names of whoever calls hide no constant of whoever is called.
+const LOW_END = 100
+const THREE = 3
+fn no_bits(x: u32) -> u32:
+	match x & 0:
+		0: return 7
+fn from_there(x: u8) -> u32:
+	match x:
+		LOW_END..+50: return 1
+		THREE: return 5
+		_: return 0
+fn hides(xs: u8[], LOW_END, THREE: u8) -> u32:
+	var n: u32
+	for x in xs: n +%= from_there(x) +% (1 if x == LOW_END or x == THREE else 0)
+	return n
+law nobody_hides(xs: u8[], a, b: u8):
+	var n: u32
+	for x in xs: n +%= (5 if x == 3 else 1 if x >= 100 and x < 150 else 0) + (1 if x == a or x == b else 0)
+	assert hides(xs, a, b) == n and no_bits(a) == 7
+
+// One lane, seen as something else. A `try` that gives nothing, handed on. And a name of one's own in a cut, called like a constant.
+const WIDE = 3
+fn tries(edit n: u32) or Fault: return try may(edit n)
+fn seen(xs: u8[16], ys: u32[4]) -> u32:
+	let v = u8x16(xs)
+	let w = u32x4(ys)
+	return u32(u8(v[2] as i8 & 0x7f)) + (w[1] as u8[4])[2] + (1 if w[3] as f32 > 1.0 else 0)
+fn even_ones(xs: u8[], WIDE: u32) -> u32:
+	if WIDE > xs.len or WIDE % 2 != 0: return 0
+	read ys = xs[0..<WIDE] as u16[]
+	return ys.len
+law lanes_and_tries(xs: u8[16], ys: u32[4], zs: u8[], n: u32):
+	assert seen(xs, ys) == u32(xs[2] & 0x7f) + (ys[1] >> 16 & 255) + (1 if ys[3] as f32 > 1.0 else 0)
+	assert even_ones(zs, n) == (n / 2 if n <= zs.len and n % 2 == 0 else 0)
+	var a = n
+	var b = n
+	let x = tries(edit a)
+	let y = may(edit b)
+	assert a == b and x == y

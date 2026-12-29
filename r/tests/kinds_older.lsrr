@@ -1,0 +1,63 @@
+// As kinds.lsrr was before, with another answer if two are equally large.
+use map
+use sort
+use text
+
+record Pair[A, B]:
+	first: A
+	second: B
+
+record Stack[T]:
+	items: T[+]
+	most: u32                                       // as long as it ever was
+	places: u32[+]
+	each p in places: p < items.len
+
+fn push(edit s: Stack[T], x: T):
+	gives s.items.len > 0
+	s.items.add(copy(x))
+	s.places.add(s.items.len - 1)
+	s.most = max(s.most, s.items.len)
+
+fn top(s: Stack[T]) -> T:
+	needs s.items.len > 0
+	return copy(s.items[s.items.len - 1])
+
+fn largest(xs: T[], key: fn(T) -> u32) -> u32:          // the number of the first with the largest key
+	needs xs.len > 0
+	gives result < xs.len
+	var best: u32 = 0
+	for i in 0..<xs.len:
+		keep best < xs.len
+		if key(xs[i]) >= key(xs[best]): best = i
+	return best
+
+fn swapped(p: Pair[A, B]) -> Pair[B, A]: return Pair(first: p.second, second: p.first)
+
+fn times(x: T, n: u32) -> T:                            // it calls itself, and so does each copy
+	needs n < 100
+	return x if n == 0 else times(x +% x, n - 1)
+
+fn before_last(s: Stack[T]) -> T:
+	let i = s.items.len - 2                         //! the result does not fit
+	return copy(s.items[i])
+fn first_half(xs: T[]) -> u32: return xs.len / 2
+fn middle(xs: T[]) -> T: return copy(xs[first_half(xs)])        //! there is no such element
+
+fn seconds(p: Pair[u32, u8]) -> u32: return u32(p.second)
+fn itself_(x: u32) -> u32: return x
+fn length(x: u8[+]) -> u32: return x.len
+
+pub fn best_of(xs: u32[]) -> u32: return largest(xs, itself_) if xs.len > 0 else 0
+
+pub fn how_many_kinds(xs: u32[]) -> u32:
+	var m: Map[u32, u32]
+	for x in xs: m.set(x, m.get_or(x, 0) +% 1)
+	return m.entries.len
+
+pub fn halves(xs: u32[], ys: u64[]) -> u64:
+	var s: Stack[u32]
+	for x in xs: s.push(x)
+	return middle(ys) if ys.len > 0 else u64(before_last(s) if xs.len > 1 else 0)
+
+pub fn in_order(edit xs: u64[]): sort(edit xs)

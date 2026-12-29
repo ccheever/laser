@@ -1,0 +1,47 @@
+use line
+// A camera fills frames and a screen shows them. The two frames go round and are never copied.
+record Frame: n: u32, pixels: u8[+]
+record Camera:
+	drawn: u32
+record Screen:
+	shown: u32
+	sum: u64
+record Video:
+	camera: Camera
+	screen: Screen
+	full: Line[Frame]
+	empty: Line[Frame]
+fn started(size: u32) -> Video:
+	var v: Video
+	for _ in 0..<2:
+		var a, b, f: Frame
+		v.full.places.add(take(edit a))
+		v.empty.places.add(take(edit b))
+		f.pixels.add_many(size, 0)
+		v.empty.send(edit f) else: return v
+	return v
+fn shoot(edit me: Camera, edit f: Frame):
+	me.drawn +%= 1
+	f.n = me.drawn
+	for edit p in f.pixels: p = u8(me.drawn & 255)
+fn show(edit me: Screen, f: Frame):
+	assert f.n == me.shown +% 1                         // in order, and none is lost
+	me.shown = f.n
+	for p in f.pixels: me.sum +%= u64(p)
+fn turn(edit v: Video, who: u32) -> bool:
+	if who == 0:
+		var f = v.empty.next() else: return false
+		v.full.hears()
+		shoot(edit v.camera, edit f)
+		v.full.send(edit f) else: assert false          // there are two frames and two places
+		return true
+	var f = v.full.next() else: return false
+	v.empty.hears()
+	show(edit v.screen, f)
+	v.empty.send(edit f) else: assert false
+	return true
+law in_any_order(edit luck: Luck, n: u8):
+	var v = started(4)
+	for _ in 0..<n: v.turn(any(edit luck, 2))
+	assert v.camera.drawn -% v.screen.shown <= 2
+	assert v.full.waits() + v.empty.waits() == 2

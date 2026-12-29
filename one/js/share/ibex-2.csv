@@ -1,0 +1,1805 @@
+workload,way,round,calls,ns_per_call
+a million floats changed in place,Laser,0,5,55508.200
+a million floats changed in place,the second copy of Laser,0,5,57716.600
+a million floats changed in place,C,0,5,56333.400
+a million floats changed in place,the second copy of Laser,1,5,56766.800
+a million floats changed in place,C,1,5,56033.200
+a million floats changed in place,Laser,1,5,55941.600
+a million floats changed in place,C,2,5,55416.600
+a million floats changed in place,Laser,2,5,55766.600
+a million floats changed in place,the second copy of Laser,2,5,56550.000
+a million floats changed in place,Laser,3,5,56091.600
+a million floats changed in place,the second copy of Laser,3,5,56400.000
+a million floats changed in place,C,3,5,55566.600
+a million floats changed in place,the second copy of Laser,4,5,55716.800
+a million floats changed in place,C,4,5,55208.200
+a million floats changed in place,Laser,4,5,55091.600
+a million floats changed in place,C,5,5,54500.000
+a million floats changed in place,Laser,5,5,56116.600
+a million floats changed in place,the second copy of Laser,5,5,56983.200
+a million floats changed in place,Laser,6,5,56391.800
+a million floats changed in place,the second copy of Laser,6,5,56458.400
+a million floats changed in place,C,6,5,55866.600
+a million floats changed in place,the second copy of Laser,7,5,56341.600
+a million floats changed in place,C,7,5,55450.000
+a million floats changed in place,Laser,7,5,55575.000
+a million floats changed in place,C,8,5,57025.000
+a million floats changed in place,Laser,8,5,57550.000
+a million floats changed in place,the second copy of Laser,8,5,57558.400
+a million floats changed in place,Laser,9,5,55925.000
+a million floats changed in place,the second copy of Laser,9,5,55625.000
+a million floats changed in place,C,9,5,55683.200
+a million floats changed in place,the second copy of Laser,10,5,56550.000
+a million floats changed in place,C,10,5,55533.200
+a million floats changed in place,Laser,10,5,55366.600
+a million floats changed in place,C,11,5,55008.400
+a million floats changed in place,Laser,11,5,55225.000
+a million floats changed in place,the second copy of Laser,11,5,56566.800
+a million floats changed in place,Laser,12,5,55708.400
+a million floats changed in place,the second copy of Laser,12,5,56041.800
+a million floats changed in place,C,12,5,55800.000
+a million floats changed in place,the second copy of Laser,13,5,56616.800
+a million floats changed in place,C,13,5,55908.200
+a million floats changed in place,Laser,13,5,55250.000
+a million floats changed in place,C,14,5,55275.000
+a million floats changed in place,Laser,14,5,55516.800
+a million floats changed in place,the second copy of Laser,14,5,56383.400
+a million floats changed in place,Laser,15,5,55350.000
+a million floats changed in place,the second copy of Laser,15,5,55383.200
+a million floats changed in place,C,15,5,55233.400
+a million floats changed in place,the second copy of Laser,16,5,55491.600
+a million floats changed in place,C,16,5,55191.600
+a million floats changed in place,Laser,16,5,55225.000
+a million floats changed in place,C,17,5,55200.000
+a million floats changed in place,Laser,17,5,55458.200
+a million floats changed in place,the second copy of Laser,17,5,56291.800
+a million floats changed in place,Laser,18,5,55558.200
+a million floats changed in place,the second copy of Laser,18,5,55141.800
+a million floats changed in place,C,18,5,54875.000
+a million floats changed in place,the second copy of Laser,19,5,55358.200
+a million floats changed in place,C,19,5,56308.400
+a million floats changed in place,Laser,19,5,56450.000
+a million floats changed in place,C,20,5,55133.200
+a million floats changed in place,Laser,20,5,55791.600
+a million floats changed in place,the second copy of Laser,20,5,56375.000
+a million floats changed in place,Laser,21,5,56050.000
+a million floats changed in place,the second copy of Laser,21,5,56083.400
+a million floats changed in place,C,21,5,55958.400
+a million floats changed in place,the second copy of Laser,22,5,56033.200
+a million floats changed in place,C,22,5,55258.400
+a million floats changed in place,Laser,22,5,56133.400
+a million floats changed in place,C,23,5,55658.400
+a million floats changed in place,Laser,23,5,56275.000
+a million floats changed in place,the second copy of Laser,23,5,56833.400
+a million floats changed in place,Laser,24,5,55816.600
+a million floats changed in place,the second copy of Laser,24,5,56800.000
+a million floats changed in place,C,24,5,56691.600
+a million floats changed in place,the second copy of Laser,25,5,58116.600
+a million floats changed in place,C,25,5,56108.400
+a million floats changed in place,Laser,25,5,56258.200
+a million floats changed in place,C,26,5,55500.000
+a million floats changed in place,Laser,26,5,58791.600
+a million floats changed in place,the second copy of Laser,26,5,57808.400
+a million floats changed in place,Laser,27,5,56516.800
+a million floats changed in place,the second copy of Laser,27,5,57241.800
+a million floats changed in place,C,27,5,56116.600
+a million floats changed in place,the second copy of Laser,28,5,57383.400
+a million floats changed in place,C,28,5,55675.000
+a million floats changed in place,Laser,28,5,56016.800
+a million floats changed in place,C,29,5,55566.800
+a million floats changed in place,Laser,29,5,55366.600
+a million floats changed in place,the second copy of Laser,29,5,57108.400
+a million floats changed in place,Laser,30,5,56141.600
+a million floats changed in place,the second copy of Laser,30,5,71608.400
+a million floats changed in place,C,30,5,67791.600
+a million floats changed in place,the second copy of Laser,31,5,69508.400
+a million floats changed in place,C,31,5,56958.400
+a million floats changed in place,Laser,31,5,60225.000
+a million floats changed in place,C,32,5,56116.600
+a million floats changed in place,Laser,32,5,55825.000
+a million floats changed in place,the second copy of Laser,32,5,58366.800
+a million floats changed in place,Laser,33,5,55716.600
+a million floats changed in place,the second copy of Laser,33,5,56416.800
+a million floats changed in place,C,33,5,55458.200
+a million floats changed in place,the second copy of Laser,34,5,55991.600
+a million floats changed in place,C,34,5,54783.200
+a million floats changed in place,Laser,34,5,55200.000
+a million floats changed in place,C,35,5,54625.000
+a million floats changed in place,Laser,35,5,56100.000
+a million floats changed in place,the second copy of Laser,35,5,56133.400
+a million floats changed in place,Laser,36,5,55483.400
+a million floats changed in place,the second copy of Laser,36,5,55641.600
+a million floats changed in place,C,36,5,55225.000
+a million floats changed in place,the second copy of Laser,37,5,55766.800
+a million floats changed in place,C,37,5,55183.400
+a million floats changed in place,Laser,37,5,56100.000
+a million floats changed in place,C,38,5,55258.400
+a million floats changed in place,Laser,38,5,55450.000
+a million floats changed in place,the second copy of Laser,38,5,56866.800
+a million floats changed in place,Laser,39,5,56541.600
+a million floats changed in place,the second copy of Laser,39,5,56258.200
+a million floats changed in place,C,39,5,55091.800
+a million floats changed in place,the second copy of Laser,40,5,56575.000
+a million floats changed in place,C,40,5,56808.200
+a million floats changed in place,Laser,40,5,55558.400
+total of 1000 rows in columns,Laser,0,615,439.159
+total of 1000 rows in columns,the second copy of Laser,0,642,438.474
+total of 1000 rows in columns,C,0,1358,198.300
+total of 1000 rows in columns,C that looks if the sum fits,0,867,322.616
+total of 1000 rows in columns,JavaScript over objects,0,32,8437.500
+total of 1000 rows in columns,JavaScript over columns,0,29,9798.828
+total of 1000 rows in columns,the second copy of Laser,1,642,438.279
+total of 1000 rows in columns,C,1,1358,195.538
+total of 1000 rows in columns,C that looks if the sum fits,1,867,322.329
+total of 1000 rows in columns,JavaScript over objects,1,32,8093.750
+total of 1000 rows in columns,JavaScript over columns,1,29,9747.138
+total of 1000 rows in columns,Laser,1,615,435.163
+total of 1000 rows in columns,C,2,1358,192.900
+total of 1000 rows in columns,C that looks if the sum fits,2,867,321.655
+total of 1000 rows in columns,JavaScript over objects,2,32,8342.438
+total of 1000 rows in columns,JavaScript over columns,2,29,9770.103
+total of 1000 rows in columns,Laser,2,615,433.740
+total of 1000 rows in columns,the second copy of Laser,2,642,437.369
+total of 1000 rows in columns,C that looks if the sum fits,3,867,321.799
+total of 1000 rows in columns,JavaScript over objects,3,32,8312.500
+total of 1000 rows in columns,JavaScript over columns,3,29,12946.862
+total of 1000 rows in columns,Laser,3,615,668.293
+total of 1000 rows in columns,the second copy of Laser,3,642,443.796
+total of 1000 rows in columns,C,3,1358,194.281
+total of 1000 rows in columns,JavaScript over objects,4,32,9070.312
+total of 1000 rows in columns,JavaScript over columns,4,29,9900.862
+total of 1000 rows in columns,Laser,4,615,436.517
+total of 1000 rows in columns,the second copy of Laser,4,642,436.201
+total of 1000 rows in columns,C,4,1358,193.361
+total of 1000 rows in columns,C that looks if the sum fits,4,867,299.164
+total of 1000 rows in columns,JavaScript over columns,5,29,9682.483
+total of 1000 rows in columns,Laser,5,615,440.311
+total of 1000 rows in columns,the second copy of Laser,5,642,437.435
+total of 1000 rows in columns,C,5,1358,194.557
+total of 1000 rows in columns,C that looks if the sum fits,5,867,281.767
+total of 1000 rows in columns,JavaScript over objects,5,32,8102.875
+total of 1000 rows in columns,Laser,6,615,436.246
+total of 1000 rows in columns,the second copy of Laser,6,642,437.695
+total of 1000 rows in columns,C,6,1358,193.330
+total of 1000 rows in columns,C that looks if the sum fits,6,867,281.814
+total of 1000 rows in columns,JavaScript over objects,6,32,8334.656
+total of 1000 rows in columns,JavaScript over columns,6,29,9689.655
+total of 1000 rows in columns,the second copy of Laser,7,642,439.383
+total of 1000 rows in columns,C,7,1358,227.878
+total of 1000 rows in columns,C that looks if the sum fits,7,867,428.392
+total of 1000 rows in columns,JavaScript over objects,7,32,12723.969
+total of 1000 rows in columns,JavaScript over columns,7,29,13550.310
+total of 1000 rows in columns,Laser,7,615,605.556
+total of 1000 rows in columns,C,8,1358,285.530
+total of 1000 rows in columns,C that looks if the sum fits,8,867,423.587
+total of 1000 rows in columns,JavaScript over objects,8,32,11766.938
+total of 1000 rows in columns,JavaScript over columns,8,29,13465.517
+total of 1000 rows in columns,Laser,8,615,593.089
+total of 1000 rows in columns,the second copy of Laser,8,642,592.939
+total of 1000 rows in columns,C that looks if the sum fits,9,867,434.112
+total of 1000 rows in columns,JavaScript over objects,9,32,11813.812
+total of 1000 rows in columns,JavaScript over columns,9,29,13439.655
+total of 1000 rows in columns,Laser,9,615,595.325
+total of 1000 rows in columns,the second copy of Laser,9,642,589.174
+total of 1000 rows in columns,C,9,1358,285.162
+total of 1000 rows in columns,JavaScript over objects,10,32,11891.906
+total of 1000 rows in columns,JavaScript over columns,10,29,13469.828
+total of 1000 rows in columns,Laser,10,615,591.260
+total of 1000 rows in columns,the second copy of Laser,10,642,591.511
+total of 1000 rows in columns,C,10,1358,285.591
+total of 1000 rows in columns,C that looks if the sum fits,10,867,424.211
+total of 1000 rows in columns,JavaScript over columns,11,29,13801.724
+total of 1000 rows in columns,Laser,11,615,593.428
+total of 1000 rows in columns,the second copy of Laser,11,642,588.721
+total of 1000 rows in columns,C,11,1358,285.040
+total of 1000 rows in columns,C that looks if the sum fits,11,867,424.067
+total of 1000 rows in columns,JavaScript over objects,11,32,12493.500
+total of 1000 rows in columns,Laser,12,615,592.073
+total of 1000 rows in columns,the second copy of Laser,12,642,588.849
+total of 1000 rows in columns,C,12,1358,285.315
+total of 1000 rows in columns,C that looks if the sum fits,12,867,425.125
+total of 1000 rows in columns,JavaScript over objects,12,32,11897.156
+total of 1000 rows in columns,JavaScript over columns,12,29,13478.448
+total of 1000 rows in columns,the second copy of Laser,13,642,500.519
+total of 1000 rows in columns,C,13,1358,197.196
+total of 1000 rows in columns,C that looks if the sum fits,13,867,321.943
+total of 1000 rows in columns,JavaScript over objects,13,32,9097.656
+total of 1000 rows in columns,JavaScript over columns,13,29,10423.828
+total of 1000 rows in columns,Laser,13,615,440.244
+total of 1000 rows in columns,C,14,1358,194.864
+total of 1000 rows in columns,C that looks if the sum fits,14,867,321.895
+total of 1000 rows in columns,JavaScript over objects,14,32,8565.094
+total of 1000 rows in columns,JavaScript over columns,14,29,9706.897
+total of 1000 rows in columns,Laser,14,615,433.672
+total of 1000 rows in columns,the second copy of Laser,14,642,437.371
+total of 1000 rows in columns,C that looks if the sum fits,15,867,321.559
+total of 1000 rows in columns,JavaScript over objects,15,32,8515.625
+total of 1000 rows in columns,JavaScript over columns,15,29,9719.828
+total of 1000 rows in columns,Laser,15,615,434.078
+total of 1000 rows in columns,the second copy of Laser,15,642,436.202
+total of 1000 rows in columns,C,15,1358,193.943
+total of 1000 rows in columns,JavaScript over objects,16,32,8528.656
+total of 1000 rows in columns,JavaScript over columns,16,29,9739.966
+total of 1000 rows in columns,Laser,16,615,435.094
+total of 1000 rows in columns,the second copy of Laser,16,642,441.847
+total of 1000 rows in columns,C,16,1358,194.649
+total of 1000 rows in columns,C that looks if the sum fits,16,867,321.511
+total of 1000 rows in columns,JavaScript over columns,17,29,9602.000
+total of 1000 rows in columns,Laser,17,615,435.163
+total of 1000 rows in columns,the second copy of Laser,17,642,435.618
+total of 1000 rows in columns,C,17,1358,193.514
+total of 1000 rows in columns,C that looks if the sum fits,17,867,321.558
+total of 1000 rows in columns,JavaScript over objects,17,32,8399.750
+total of 1000 rows in columns,Laser,18,615,433.537
+total of 1000 rows in columns,the second copy of Laser,18,642,435.682
+total of 1000 rows in columns,C,18,1358,195.662
+total of 1000 rows in columns,C that looks if the sum fits,18,867,321.655
+total of 1000 rows in columns,JavaScript over objects,18,32,8647.156
+total of 1000 rows in columns,JavaScript over columns,18,29,9587.621
+total of 1000 rows in columns,the second copy of Laser,19,642,437.435
+total of 1000 rows in columns,C,19,1358,196.091
+total of 1000 rows in columns,C that looks if the sum fits,19,867,321.607
+total of 1000 rows in columns,JavaScript over objects,19,32,8488.281
+total of 1000 rows in columns,JavaScript over columns,19,29,9683.897
+total of 1000 rows in columns,Laser,19,615,434.959
+total of 1000 rows in columns,C,20,1358,193.575
+total of 1000 rows in columns,C that looks if the sum fits,20,867,321.559
+total of 1000 rows in columns,JavaScript over objects,20,32,8622.406
+total of 1000 rows in columns,JavaScript over columns,20,29,9711.207
+total of 1000 rows in columns,Laser,20,615,434.281
+total of 1000 rows in columns,the second copy of Laser,20,642,438.279
+total of 1000 rows in columns,C that looks if the sum fits,21,867,321.608
+total of 1000 rows in columns,JavaScript over objects,21,32,8570.312
+total of 1000 rows in columns,JavaScript over columns,21,29,9655.172
+total of 1000 rows in columns,Laser,21,615,434.959
+total of 1000 rows in columns,the second copy of Laser,21,642,436.266
+total of 1000 rows in columns,C,21,1358,193.329
+total of 1000 rows in columns,JavaScript over objects,22,32,8425.781
+total of 1000 rows in columns,JavaScript over columns,22,29,9741.379
+total of 1000 rows in columns,Laser,22,615,433.605
+total of 1000 rows in columns,the second copy of Laser,22,642,434.255
+total of 1000 rows in columns,C,22,1358,194.618
+total of 1000 rows in columns,C that looks if the sum fits,22,867,321.558
+total of 1000 rows in columns,JavaScript over columns,23,29,9765.793
+total of 1000 rows in columns,Laser,23,615,432.655
+total of 1000 rows in columns,the second copy of Laser,23,642,437.824
+total of 1000 rows in columns,C,23,1358,194.250
+total of 1000 rows in columns,C that looks if the sum fits,23,867,321.896
+total of 1000 rows in columns,JavaScript over objects,23,32,8746.094
+total of 1000 rows in columns,Laser,24,615,436.112
+total of 1000 rows in columns,the second copy of Laser,24,642,439.058
+total of 1000 rows in columns,C,24,1358,194.127
+total of 1000 rows in columns,C that looks if the sum fits,24,867,321.559
+total of 1000 rows in columns,JavaScript over objects,24,32,8421.875
+total of 1000 rows in columns,JavaScript over columns,24,29,9655.172
+total of 1000 rows in columns,the second copy of Laser,25,642,437.047
+total of 1000 rows in columns,C,25,1358,195.477
+total of 1000 rows in columns,C that looks if the sum fits,25,867,322.039
+total of 1000 rows in columns,JavaScript over objects,25,32,8485.688
+total of 1000 rows in columns,JavaScript over columns,25,29,9669.517
+total of 1000 rows in columns,Laser,25,615,435.636
+total of 1000 rows in columns,C,26,1358,193.820
+total of 1000 rows in columns,C that looks if the sum fits,26,867,321.559
+total of 1000 rows in columns,JavaScript over objects,26,32,8472.656
+total of 1000 rows in columns,JavaScript over columns,26,29,9679.586
+total of 1000 rows in columns,Laser,26,615,436.585
+total of 1000 rows in columns,the second copy of Laser,26,642,436.266
+total of 1000 rows in columns,C that looks if the sum fits,27,867,322.135
+total of 1000 rows in columns,JavaScript over objects,27,32,8395.812
+total of 1000 rows in columns,JavaScript over columns,27,29,9632.172
+total of 1000 rows in columns,Laser,27,615,433.603
+total of 1000 rows in columns,the second copy of Laser,27,642,437.564
+total of 1000 rows in columns,C,27,1358,195.078
+total of 1000 rows in columns,JavaScript over objects,28,32,8727.875
+total of 1000 rows in columns,JavaScript over columns,28,29,9635.034
+total of 1000 rows in columns,Laser,28,615,468.496
+total of 1000 rows in columns,the second copy of Laser,28,642,445.417
+total of 1000 rows in columns,C,28,1358,193.698
+total of 1000 rows in columns,C that looks if the sum fits,28,867,322.088
+total of 1000 rows in columns,JavaScript over columns,29,29,10037.345
+total of 1000 rows in columns,Laser,29,615,438.753
+total of 1000 rows in columns,the second copy of Laser,29,642,437.629
+total of 1000 rows in columns,C,29,1358,193.176
+total of 1000 rows in columns,C that looks if the sum fits,29,867,280.998
+total of 1000 rows in columns,JavaScript over objects,29,32,8149.719
+total of 1000 rows in columns,Laser,30,615,437.872
+total of 1000 rows in columns,the second copy of Laser,30,642,437.760
+total of 1000 rows in columns,C,30,1358,195.109
+total of 1000 rows in columns,C that looks if the sum fits,30,867,280.902
+total of 1000 rows in columns,JavaScript over objects,30,32,8660.156
+total of 1000 rows in columns,JavaScript over columns,30,29,9699.724
+total of 1000 rows in columns,the second copy of Laser,31,642,436.461
+total of 1000 rows in columns,C,31,1358,192.869
+total of 1000 rows in columns,C that looks if the sum fits,31,867,281.046
+total of 1000 rows in columns,JavaScript over objects,31,32,8671.875
+total of 1000 rows in columns,JavaScript over columns,31,29,9622.138
+total of 1000 rows in columns,Laser,31,615,438.550
+total of 1000 rows in columns,C,32,1358,193.974
+total of 1000 rows in columns,C that looks if the sum fits,32,867,280.998
+total of 1000 rows in columns,JavaScript over objects,32,32,8333.344
+total of 1000 rows in columns,JavaScript over columns,32,29,9724.138
+total of 1000 rows in columns,Laser,32,615,438.143
+total of 1000 rows in columns,the second copy of Laser,32,642,439.318
+total of 1000 rows in columns,C that looks if the sum fits,33,867,281.046
+total of 1000 rows in columns,JavaScript over objects,33,32,8483.094
+total of 1000 rows in columns,JavaScript over columns,33,29,9669.517
+total of 1000 rows in columns,Laser,33,615,438.481
+total of 1000 rows in columns,the second copy of Laser,33,642,436.850
+total of 1000 rows in columns,C,33,1358,206.769
+total of 1000 rows in columns,JavaScript over objects,34,32,12795.594
+total of 1000 rows in columns,JavaScript over columns,34,29,13760.069
+total of 1000 rows in columns,Laser,34,615,608.198
+total of 1000 rows in columns,the second copy of Laser,34,642,596.184
+total of 1000 rows in columns,C,34,1358,285.131
+total of 1000 rows in columns,C that looks if the sum fits,34,867,424.164
+total of 1000 rows in columns,JavaScript over columns,35,29,13623.552
+total of 1000 rows in columns,Laser,35,615,595.732
+total of 1000 rows in columns,the second copy of Laser,35,642,587.551
+total of 1000 rows in columns,C,35,1358,285.346
+total of 1000 rows in columns,C that looks if the sum fits,35,867,423.780
+total of 1000 rows in columns,JavaScript over objects,35,32,12020.812
+total of 1000 rows in columns,Laser,36,615,593.089
+total of 1000 rows in columns,the second copy of Laser,36,642,587.682
+total of 1000 rows in columns,C,36,1358,285.009
+total of 1000 rows in columns,C that looks if the sum fits,36,867,424.020
+total of 1000 rows in columns,JavaScript over objects,36,32,11850.250
+total of 1000 rows in columns,JavaScript over columns,36,29,13589.069
+total of 1000 rows in columns,the second copy of Laser,37,642,586.773
+total of 1000 rows in columns,C,37,1358,285.346
+total of 1000 rows in columns,C that looks if the sum fits,37,867,425.173
+total of 1000 rows in columns,JavaScript over objects,37,32,11829.406
+total of 1000 rows in columns,JavaScript over columns,37,29,13702.586
+total of 1000 rows in columns,Laser,37,615,591.803
+total of 1000 rows in columns,C,38,1358,284.764
+total of 1000 rows in columns,C that looks if the sum fits,38,867,423.540
+total of 1000 rows in columns,JavaScript over objects,38,32,9272.125
+total of 1000 rows in columns,JavaScript over columns,38,29,10248.552
+total of 1000 rows in columns,Laser,38,615,460.502
+total of 1000 rows in columns,the second copy of Laser,38,642,446.782
+total of 1000 rows in columns,C that looks if the sum fits,39,867,323.338
+total of 1000 rows in columns,JavaScript over objects,39,32,9649.719
+total of 1000 rows in columns,JavaScript over columns,39,29,14196.828
+total of 1000 rows in columns,Laser,39,615,647.899
+total of 1000 rows in columns,the second copy of Laser,39,642,652.389
+total of 1000 rows in columns,C,39,1358,285.959
+total of 1000 rows in columns,JavaScript over objects,40,32,12713.562
+total of 1000 rows in columns,JavaScript over columns,40,29,13729.862
+total of 1000 rows in columns,Laser,40,615,595.663
+total of 1000 rows in columns,the second copy of Laser,40,642,592.095
+total of 1000 rows in columns,C,40,1358,285.254
+total of 1000 rows in columns,C that looks if the sum fits,40,867,424.645
+the same where the sum may go round,Laser,0,626,413.072
+the same where the sum may go round,the second copy of Laser,0,672,410.838
+the same where the sum may go round,C,0,986,286.172
+the same where the sum may go round,the second copy of Laser,1,672,415.985
+the same where the sum may go round,C,1,986,285.413
+the same where the sum may go round,Laser,1,626,414.871
+the same where the sum may go round,C,2,986,285.329
+the same where the sum may go round,Laser,2,626,417.465
+the same where the sum may go round,the second copy of Laser,2,672,411.521
+the same where the sum may go round,Laser,3,626,413.404
+the same where the sum may go round,the second copy of Laser,3,672,410.900
+the same where the sum may go round,C,3,986,285.328
+the same where the sum may go round,the second copy of Laser,4,672,464.348
+the same where the sum may go round,C,4,986,286.469
+the same where the sum may go round,Laser,4,626,423.989
+the same where the sum may go round,C,5,986,285.666
+the same where the sum may go round,Laser,5,626,418.730
+the same where the sum may go round,the second copy of Laser,5,672,418.403
+the same where the sum may go round,Laser,6,626,519.369
+the same where the sum may go round,the second copy of Laser,6,672,422.619
+the same where the sum may go round,C,6,986,285.835
+the same where the sum may go round,the second copy of Laser,7,672,413.442
+the same where the sum may go round,C,7,986,285.539
+the same where the sum may go round,Laser,7,626,420.460
+the same where the sum may go round,C,8,986,285.075
+the same where the sum may go round,Laser,8,626,412.874
+the same where the sum may go round,the second copy of Laser,8,672,409.845
+the same where the sum may go round,Laser,9,626,413.538
+the same where the sum may go round,the second copy of Laser,9,672,409.845
+the same where the sum may go round,C,9,986,285.328
+the same where the sum may go round,the second copy of Laser,10,672,410.653
+the same where the sum may go round,C,10,986,285.413
+the same where the sum may go round,Laser,10,626,415.470
+the same where the sum may go round,C,11,986,285.075
+the same where the sum may go round,Laser,11,626,411.741
+the same where the sum may go round,the second copy of Laser,11,672,411.458
+the same where the sum may go round,Laser,12,626,411.010
+the same where the sum may go round,the second copy of Laser,12,672,410.777
+the same where the sum may go round,C,12,986,285.117
+the same where the sum may go round,the second copy of Laser,13,672,409.722
+the same where the sum may go round,C,13,986,284.906
+the same where the sum may go round,Laser,13,626,411.674
+the same where the sum may go round,C,14,986,284.779
+the same where the sum may go round,Laser,14,626,316.428
+the same where the sum may go round,the second copy of Laser,14,672,294.394
+the same where the sum may go round,Laser,15,626,287.340
+the same where the sum may go round,the second copy of Laser,15,672,288.938
+the same where the sum may go round,C,15,986,193.796
+the same where the sum may go round,the second copy of Laser,16,672,288.876
+the same where the sum may go round,C,16,986,192.909
+the same where the sum may go round,Laser,16,626,289.736
+the same where the sum may go round,C,17,986,192.782
+the same where the sum may go round,Laser,17,626,290.069
+the same where the sum may go round,the second copy of Laser,17,672,292.039
+the same where the sum may go round,Laser,18,626,287.673
+the same where the sum may go round,the second copy of Laser,18,672,289.125
+the same where the sum may go round,C,18,986,191.768
+the same where the sum may go round,the second copy of Laser,19,672,287.079
+the same where the sum may go round,C,19,986,192.613
+the same where the sum may go round,Laser,19,626,290.602
+the same where the sum may go round,C,20,986,191.937
+the same where the sum may go round,Laser,20,626,292.465
+the same where the sum may go round,the second copy of Laser,20,672,289.993
+the same where the sum may go round,Laser,21,626,290.735
+the same where the sum may go round,the second copy of Laser,21,672,451.451
+the same where the sum may go round,C,21,986,288.497
+the same where the sum may go round,the second copy of Laser,22,672,463.851
+the same where the sum may go round,C,22,986,289.089
+the same where the sum may go round,Laser,22,626,427.650
+the same where the sum may go round,C,23,986,285.919
+the same where the sum may go round,Laser,23,626,422.390
+the same where the sum may go round,the second copy of Laser,23,672,420.821
+the same where the sum may go round,Laser,24,626,416.334
+the same where the sum may go round,the second copy of Laser,24,672,414.062
+the same where the sum may go round,C,24,986,285.497
+the same where the sum may go round,the second copy of Laser,25,672,414.560
+the same where the sum may go round,C,25,986,285.751
+the same where the sum may go round,Laser,25,626,415.602
+the same where the sum may go round,C,26,986,285.370
+the same where the sum may go round,Laser,26,626,415.003
+the same where the sum may go round,the second copy of Laser,26,672,414.993
+the same where the sum may go round,Laser,27,626,412.673
+the same where the sum may go round,the second copy of Laser,27,672,410.403
+the same where the sum may go round,C,27,986,285.286
+the same where the sum may go round,the second copy of Laser,28,672,408.854
+the same where the sum may go round,C,28,986,285.159
+the same where the sum may go round,Laser,28,626,410.942
+the same where the sum may go round,C,29,986,285.074
+the same where the sum may go round,Laser,29,626,411.941
+the same where the sum may go round,the second copy of Laser,29,672,410.466
+the same where the sum may go round,Laser,30,626,411.941
+the same where the sum may go round,the second copy of Laser,30,672,408.482
+the same where the sum may go round,C,30,986,286.427
+the same where the sum may go round,the second copy of Laser,31,672,410.714
+the same where the sum may go round,C,31,986,286.638
+the same where the sum may go round,Laser,31,626,414.203
+the same where the sum may go round,C,32,986,285.074
+the same where the sum may go round,Laser,32,626,423.788
+the same where the sum may go round,the second copy of Laser,32,672,409.722
+the same where the sum may go round,Laser,33,626,412.540
+the same where the sum may go round,the second copy of Laser,33,672,409.412
+the same where the sum may go round,C,33,986,212.855
+the same where the sum may go round,the second copy of Laser,34,672,317.150
+the same where the sum may go round,C,34,986,194.473
+the same where the sum may go round,Laser,34,626,301.850
+the same where the sum may go round,C,35,986,192.021
+the same where the sum may go round,Laser,35,626,297.856
+the same where the sum may go round,the second copy of Laser,35,672,296.750
+the same where the sum may go round,Laser,36,626,296.326
+the same where the sum may go round,the second copy of Laser,36,672,294.457
+the same where the sum may go round,C,36,986,193.501
+the same where the sum may go round,the second copy of Laser,37,672,291.356
+the same where the sum may go round,C,37,986,192.994
+the same where the sum may go round,Laser,37,626,292.997
+the same where the sum may go round,C,38,986,194.346
+the same where the sum may go round,Laser,38,626,292.998
+the same where the sum may go round,the second copy of Laser,38,672,290.737
+the same where the sum may go round,Laser,39,626,295.660
+the same where the sum may go round,the second copy of Laser,39,672,292.908
+the same where the sum may go round,C,39,986,193.332
+the same where the sum may go round,the second copy of Laser,40,672,291.606
+the same where the sum may go round,C,40,986,193.585
+the same where the sum may go round,Laser,40,626,292.797
+total of 10 rows in columns,Laser,0,2321,95.685
+total of 10 rows in columns,the second copy of Laser,0,2481,95.408
+total of 10 rows in columns,JavaScript over objects,0,1945,107.541
+total of 10 rows in columns,the second copy of Laser,1,2481,96.114
+total of 10 rows in columns,JavaScript over objects,1,1945,105.699
+total of 10 rows in columns,Laser,1,2321,95.774
+total of 10 rows in columns,JavaScript over objects,2,1945,108.012
+total of 10 rows in columns,Laser,2,2321,95.523
+total of 10 rows in columns,the second copy of Laser,2,2481,96.449
+total of 10 rows in columns,Laser,3,2321,109.112
+total of 10 rows in columns,the second copy of Laser,3,2481,100.514
+total of 10 rows in columns,JavaScript over objects,3,1945,105.677
+total of 10 rows in columns,the second copy of Laser,4,2481,95.576
+total of 10 rows in columns,JavaScript over objects,4,1945,103.599
+total of 10 rows in columns,Laser,4,2321,94.805
+total of 10 rows in columns,JavaScript over objects,5,1945,98.972
+total of 10 rows in columns,Laser,5,2321,94.948
+total of 10 rows in columns,the second copy of Laser,5,2481,94.351
+total of 10 rows in columns,Laser,6,2321,94.194
+total of 10 rows in columns,the second copy of Laser,6,2481,93.830
+total of 10 rows in columns,JavaScript over objects,6,1945,100.471
+total of 10 rows in columns,the second copy of Laser,7,2481,107.903
+total of 10 rows in columns,JavaScript over objects,7,1945,147.943
+total of 10 rows in columns,Laser,7,2321,119.184
+total of 10 rows in columns,JavaScript over objects,8,1945,144.815
+total of 10 rows in columns,Laser,8,2321,119.076
+total of 10 rows in columns,the second copy of Laser,8,2481,123.270
+total of 10 rows in columns,Laser,9,2321,124.641
+total of 10 rows in columns,the second copy of Laser,9,2481,117.577
+total of 10 rows in columns,JavaScript over objects,9,1945,141.067
+total of 10 rows in columns,the second copy of Laser,10,2481,125.655
+total of 10 rows in columns,JavaScript over objects,10,1945,142.245
+total of 10 rows in columns,Laser,10,2321,122.110
+total of 10 rows in columns,JavaScript over objects,11,1945,142.952
+total of 10 rows in columns,Laser,11,2321,118.897
+total of 10 rows in columns,the second copy of Laser,11,2481,119.357
+total of 10 rows in columns,Laser,12,2321,120.315
+total of 10 rows in columns,the second copy of Laser,12,2481,117.913
+total of 10 rows in columns,JavaScript over objects,12,1945,143.916
+total of 10 rows in columns,the second copy of Laser,13,2481,117.779
+total of 10 rows in columns,JavaScript over objects,13,1945,144.859
+total of 10 rows in columns,Laser,13,2321,127.154
+total of 10 rows in columns,JavaScript over objects,14,1945,147.279
+total of 10 rows in columns,Laser,14,2321,103.511
+total of 10 rows in columns,the second copy of Laser,14,2481,98.381
+total of 10 rows in columns,Laser,15,2321,97.013
+total of 10 rows in columns,the second copy of Laser,15,2481,97.441
+total of 10 rows in columns,JavaScript over objects,15,1945,109.533
+total of 10 rows in columns,the second copy of Laser,16,2481,95.022
+total of 10 rows in columns,JavaScript over objects,16,1945,100.750
+total of 10 rows in columns,Laser,16,2321,93.925
+total of 10 rows in columns,JavaScript over objects,17,1945,101.178
+total of 10 rows in columns,Laser,17,2321,95.092
+total of 10 rows in columns,the second copy of Laser,17,2481,94.871
+total of 10 rows in columns,Laser,18,2321,94.679
+total of 10 rows in columns,the second copy of Laser,18,2481,94.216
+total of 10 rows in columns,JavaScript over objects,18,1945,103.878
+total of 10 rows in columns,the second copy of Laser,19,2481,93.427
+total of 10 rows in columns,JavaScript over objects,19,1945,99.614
+total of 10 rows in columns,Laser,19,2321,94.177
+total of 10 rows in columns,JavaScript over objects,20,1945,101.542
+total of 10 rows in columns,Laser,20,2321,93.692
+total of 10 rows in columns,the second copy of Laser,20,2481,94.585
+total of 10 rows in columns,Laser,21,2321,94.087
+total of 10 rows in columns,the second copy of Laser,21,2481,94.115
+total of 10 rows in columns,JavaScript over objects,21,1945,100.621
+total of 10 rows in columns,the second copy of Laser,22,2481,94.031
+total of 10 rows in columns,JavaScript over objects,22,1945,100.600
+total of 10 rows in columns,Laser,22,2321,94.284
+total of 10 rows in columns,JavaScript over objects,23,1945,102.978
+total of 10 rows in columns,Laser,23,2321,93.817
+total of 10 rows in columns,the second copy of Laser,23,2481,101.253
+total of 10 rows in columns,Laser,24,2321,98.628
+total of 10 rows in columns,the second copy of Laser,24,2481,97.911
+total of 10 rows in columns,JavaScript over objects,24,1945,105.613
+total of 10 rows in columns,the second copy of Laser,25,2481,95.694
+total of 10 rows in columns,JavaScript over objects,25,1945,100.793
+total of 10 rows in columns,Laser,25,2321,94.499
+total of 10 rows in columns,JavaScript over objects,26,1945,101.671
+total of 10 rows in columns,Laser,26,2321,95.038
+total of 10 rows in columns,the second copy of Laser,26,2481,94.754
+total of 10 rows in columns,Laser,27,2321,96.654
+total of 10 rows in columns,the second copy of Laser,27,2481,95.593
+total of 10 rows in columns,JavaScript over objects,27,1945,104.049
+total of 10 rows in columns,the second copy of Laser,28,2481,93.813
+total of 10 rows in columns,JavaScript over objects,28,1945,101.586
+total of 10 rows in columns,Laser,28,2321,94.427
+total of 10 rows in columns,JavaScript over objects,29,1945,101.093
+total of 10 rows in columns,Laser,29,2321,94.679
+total of 10 rows in columns,the second copy of Laser,29,2481,94.720
+total of 10 rows in columns,Laser,30,2321,94.231
+total of 10 rows in columns,the second copy of Laser,30,2481,94.434
+total of 10 rows in columns,JavaScript over objects,30,1945,132.991
+total of 10 rows in columns,the second copy of Laser,31,2481,124.899
+total of 10 rows in columns,JavaScript over objects,31,1945,147.836
+total of 10 rows in columns,Laser,31,2321,131.121
+total of 10 rows in columns,JavaScript over objects,32,1945,141.774
+total of 10 rows in columns,Laser,32,2321,132.163
+total of 10 rows in columns,the second copy of Laser,32,2481,120.919
+total of 10 rows in columns,Laser,33,2321,118.717
+total of 10 rows in columns,the second copy of Laser,33,2481,121.104
+total of 10 rows in columns,JavaScript over objects,33,1945,144.087
+total of 10 rows in columns,the second copy of Laser,34,2481,118.198
+total of 10 rows in columns,JavaScript over objects,34,1945,143.402
+total of 10 rows in columns,Laser,34,2321,117.155
+total of 10 rows in columns,JavaScript over objects,35,1945,143.316
+total of 10 rows in columns,Laser,35,2321,119.614
+total of 10 rows in columns,the second copy of Laser,35,2481,118.047
+total of 10 rows in columns,Laser,36,2321,116.257
+total of 10 rows in columns,the second copy of Laser,36,2481,116.603
+total of 10 rows in columns,JavaScript over objects,36,1945,137.939
+total of 10 rows in columns,the second copy of Laser,37,2481,117.846
+total of 10 rows in columns,JavaScript over objects,37,1945,137.040
+total of 10 rows in columns,Laser,37,2321,117.783
+total of 10 rows in columns,JavaScript over objects,38,1945,138.132
+total of 10 rows in columns,Laser,38,2321,117.281
+total of 10 rows in columns,the second copy of Laser,38,2481,119.827
+total of 10 rows in columns,Laser,39,2321,118.214
+total of 10 rows in columns,the second copy of Laser,39,2481,117.644
+total of 10 rows in columns,JavaScript over objects,39,1945,143.873
+total of 10 rows in columns,the second copy of Laser,40,2481,117.090
+total of 10 rows in columns,JavaScript over objects,40,1945,142.866
+total of 10 rows in columns,Laser,40,2321,119.417
+total of 1000 objects,Laser,0,188,1573.138
+total of 1000 objects,the second copy of Laser,0,188,1541.223
+total of 1000 objects,JavaScript,0,30,8691.667
+total of 1000 objects,the second copy of Laser,1,188,1577.346
+total of 1000 objects,JavaScript,1,30,8409.700
+total of 1000 objects,Laser,1,188,1479.612
+total of 1000 objects,JavaScript,2,30,8576.400
+total of 1000 objects,Laser,2,188,1561.835
+total of 1000 objects,the second copy of Laser,2,188,1602.170
+total of 1000 objects,Laser,3,188,1571.367
+total of 1000 objects,the second copy of Laser,3,188,1554.968
+total of 1000 objects,JavaScript,3,30,8362.500
+total of 1000 objects,the second copy of Laser,4,188,1615.027
+total of 1000 objects,JavaScript,4,30,8881.933
+total of 1000 objects,Laser,4,188,1520.388
+total of 1000 objects,JavaScript,5,30,8790.267
+total of 1000 objects,Laser,5,188,1563.388
+total of 1000 objects,the second copy of Laser,5,188,1608.378
+total of 1000 objects,Laser,6,188,1576.904
+total of 1000 objects,the second copy of Laser,6,188,1537.681
+total of 1000 objects,JavaScript,6,30,8711.133
+total of 1000 objects,the second copy of Laser,7,188,1600.617
+total of 1000 objects,JavaScript,7,30,8738.900
+total of 1000 objects,Laser,7,188,1545.878
+total of 1000 objects,JavaScript,8,30,8727.767
+total of 1000 objects,Laser,8,188,1594.638
+total of 1000 objects,the second copy of Laser,8,188,1632.979
+total of 1000 objects,Laser,9,188,1581.782
+total of 1000 objects,the second copy of Laser,9,188,1566.707
+total of 1000 objects,JavaScript,9,30,8784.733
+total of 1000 objects,the second copy of Laser,10,188,1549.202
+total of 1000 objects,JavaScript,10,30,8740.267
+total of 1000 objects,Laser,10,188,1584.218
+total of 1000 objects,JavaScript,11,30,8741.667
+total of 1000 objects,Laser,11,188,1549.420
+total of 1000 objects,the second copy of Laser,11,188,1573.138
+total of 1000 objects,Laser,12,188,1592.644
+total of 1000 objects,the second copy of Laser,12,188,1545.878
+total of 1000 objects,JavaScript,12,30,8630.567
+total of 1000 objects,the second copy of Laser,13,188,1631.426
+total of 1000 objects,JavaScript,13,30,8647.200
+total of 1000 objects,Laser,13,188,1599.293
+total of 1000 objects,JavaScript,14,30,8737.500
+total of 1000 objects,Laser,14,188,1869.016
+total of 1000 objects,the second copy of Laser,14,188,1587.101
+total of 1000 objects,Laser,15,188,1560.059
+total of 1000 objects,the second copy of Laser,15,188,2368.793
+total of 1000 objects,JavaScript,15,30,12804.167
+total of 1000 objects,the second copy of Laser,16,188,2493.351
+total of 1000 objects,JavaScript,16,30,12005.567
+total of 1000 objects,Laser,16,188,2313.388
+total of 1000 objects,JavaScript,17,30,12643.033
+total of 1000 objects,Laser,17,188,2333.777
+total of 1000 objects,the second copy of Laser,17,188,2328.239
+total of 1000 objects,Laser,18,188,2291.888
+total of 1000 objects,the second copy of Laser,18,188,2340.202
+total of 1000 objects,JavaScript,18,30,12100.000
+total of 1000 objects,the second copy of Laser,19,188,2450.798
+total of 1000 objects,JavaScript,19,30,12206.933
+total of 1000 objects,Laser,19,188,2296.761
+total of 1000 objects,JavaScript,20,30,11962.500
+total of 1000 objects,Laser,20,188,2354.388
+total of 1000 objects,the second copy of Laser,20,188,2272.165
+total of 1000 objects,Laser,21,188,2297.207
+total of 1000 objects,the second copy of Laser,21,188,2275.489
+total of 1000 objects,JavaScript,21,30,12538.867
+total of 1000 objects,the second copy of Laser,22,188,2298.755
+total of 1000 objects,JavaScript,22,30,11884.733
+total of 1000 objects,Laser,22,188,2291.000
+total of 1000 objects,JavaScript,23,30,11718.067
+total of 1000 objects,Laser,23,188,2346.191
+total of 1000 objects,the second copy of Laser,23,188,2268.617
+total of 1000 objects,Laser,24,188,2284.798
+total of 1000 objects,the second copy of Laser,24,188,2281.691
+total of 1000 objects,JavaScript,24,30,11769.433
+total of 1000 objects,the second copy of Laser,25,188,2259.750
+total of 1000 objects,JavaScript,25,30,12543.067
+total of 1000 objects,Laser,25,188,2282.580
+total of 1000 objects,JavaScript,26,30,11993.033
+total of 1000 objects,Laser,26,188,2296.101
+total of 1000 objects,the second copy of Laser,26,188,2244.457
+total of 1000 objects,Laser,27,188,2277.702
+total of 1000 objects,the second copy of Laser,27,188,2278.144
+total of 1000 objects,JavaScript,27,30,12541.667
+total of 1000 objects,the second copy of Laser,28,188,2285.904
+total of 1000 objects,JavaScript,28,30,11822.233
+total of 1000 objects,Laser,28,188,2331.564
+total of 1000 objects,JavaScript,29,30,12502.767
+total of 1000 objects,Laser,29,188,2344.862
+total of 1000 objects,the second copy of Laser,29,188,2331.782
+total of 1000 objects,Laser,30,188,2339.537
+total of 1000 objects,the second copy of Laser,30,188,2281.250
+total of 1000 objects,JavaScript,30,30,12554.167
+total of 1000 objects,the second copy of Laser,31,188,2329.564
+total of 1000 objects,JavaScript,31,30,11872.200
+total of 1000 objects,Laser,31,188,2337.984
+total of 1000 objects,JavaScript,32,30,12508.333
+total of 1000 objects,Laser,32,188,2354.170
+total of 1000 objects,the second copy of Laser,32,188,2349.069
+total of 1000 objects,Laser,33,188,2320.702
+total of 1000 objects,the second copy of Laser,33,188,2352.612
+total of 1000 objects,JavaScript,33,30,11859.700
+total of 1000 objects,the second copy of Laser,34,188,2429.303
+total of 1000 objects,JavaScript,34,30,11858.333
+total of 1000 objects,Laser,34,188,2349.069
+total of 1000 objects,JavaScript,35,30,12586.133
+total of 1000 objects,Laser,35,188,2425.309
+total of 1000 objects,the second copy of Laser,35,188,2406.915
+total of 1000 objects,Laser,36,188,2379.213
+total of 1000 objects,the second copy of Laser,36,188,2334.223
+total of 1000 objects,JavaScript,36,30,12043.067
+total of 1000 objects,the second copy of Laser,37,188,2568.931
+total of 1000 objects,JavaScript,37,30,12573.600
+total of 1000 objects,Laser,37,188,2351.729
+total of 1000 objects,JavaScript,38,30,11852.767
+total of 1000 objects,Laser,38,188,2348.628
+total of 1000 objects,the second copy of Laser,38,188,2336.218
+total of 1000 objects,Laser,39,188,2317.819
+total of 1000 objects,the second copy of Laser,39,188,2293.883
+total of 1000 objects,JavaScript,39,30,12598.600
+total of 1000 objects,the second copy of Laser,40,188,2307.399
+total of 1000 objects,JavaScript,40,30,11845.833
+total of 1000 objects,Laser,40,188,1591.090
+total of 10 objects,Laser,0,2666,69.002
+total of 10 objects,the second copy of Laser,0,2881,68.263
+total of 10 objects,JavaScript,0,2000,104.855
+total of 10 objects,the second copy of Laser,1,2881,68.842
+total of 10 objects,JavaScript,1,2000,103.520
+total of 10 objects,Laser,1,2666,68.486
+total of 10 objects,JavaScript,2,2000,101.625
+total of 10 objects,Laser,2,2666,69.142
+total of 10 objects,the second copy of Laser,2,2881,68.538
+total of 10 objects,Laser,3,2666,68.236
+total of 10 objects,the second copy of Laser,3,2881,68.162
+total of 10 objects,JavaScript,3,2000,104.812
+total of 10 objects,the second copy of Laser,4,2881,69.174
+total of 10 objects,JavaScript,4,2000,105.730
+total of 10 objects,Laser,4,2666,69.408
+total of 10 objects,JavaScript,5,2000,103.438
+total of 10 objects,Laser,5,2666,70.002
+total of 10 objects,the second copy of Laser,5,2881,69.941
+total of 10 objects,Laser,6,2666,70.033
+total of 10 objects,the second copy of Laser,6,2881,69.117
+total of 10 objects,JavaScript,6,2000,101.938
+total of 10 objects,the second copy of Laser,7,2881,68.697
+total of 10 objects,JavaScript,7,2000,159.500
+total of 10 objects,Laser,7,2666,101.432
+total of 10 objects,JavaScript,8,2000,155.270
+total of 10 objects,Laser,8,2666,122.656
+total of 10 objects,the second copy of Laser,8,2881,117.552
+total of 10 objects,Laser,9,2666,98.650
+total of 10 objects,the second copy of Laser,9,2881,100.558
+total of 10 objects,JavaScript,9,2000,144.375
+total of 10 objects,the second copy of Laser,10,2881,95.742
+total of 10 objects,JavaScript,10,2000,145.542
+total of 10 objects,Laser,10,2666,97.978
+total of 10 objects,JavaScript,11,2000,145.417
+total of 10 objects,Laser,11,2666,111.153
+total of 10 objects,the second copy of Laser,11,2881,99.575
+total of 10 objects,Laser,12,2666,99.525
+total of 10 objects,the second copy of Laser,12,2881,95.829
+total of 10 objects,JavaScript,12,2000,148.375
+total of 10 objects,the second copy of Laser,13,2881,96.335
+total of 10 objects,JavaScript,13,2000,144.395
+total of 10 objects,Laser,13,2666,104.104
+total of 10 objects,JavaScript,14,2000,146.646
+total of 10 objects,Laser,14,2666,96.618
+total of 10 objects,the second copy of Laser,14,2881,99.994
+total of 10 objects,Laser,15,2666,100.713
+total of 10 objects,the second copy of Laser,15,2881,96.292
+total of 10 objects,JavaScript,15,2000,142.480
+total of 10 objects,the second copy of Laser,16,2881,95.944
+total of 10 objects,JavaScript,16,2000,147.854
+total of 10 objects,Laser,16,2666,99.713
+total of 10 objects,JavaScript,17,2000,145.208
+total of 10 objects,Laser,17,2666,98.509
+total of 10 objects,the second copy of Laser,17,2881,97.188
+total of 10 objects,Laser,18,2666,95.586
+total of 10 objects,the second copy of Laser,18,2881,95.106
+total of 10 objects,JavaScript,18,2000,150.771
+total of 10 objects,the second copy of Laser,19,2881,95.786
+total of 10 objects,JavaScript,19,2000,151.500
+total of 10 objects,Laser,19,2666,108.418
+total of 10 objects,JavaScript,20,2000,159.792
+total of 10 objects,Laser,20,2666,76.035
+total of 10 objects,the second copy of Laser,20,2881,73.152
+total of 10 objects,Laser,21,2666,72.659
+total of 10 objects,the second copy of Laser,21,2881,72.617
+total of 10 objects,JavaScript,21,2000,108.959
+total of 10 objects,the second copy of Laser,22,2881,74.714
+total of 10 objects,JavaScript,22,2000,106.750
+total of 10 objects,Laser,22,2666,71.065
+total of 10 objects,JavaScript,23,2000,106.042
+total of 10 objects,Laser,23,2666,69.283
+total of 10 objects,the second copy of Laser,23,2881,69.334
+total of 10 objects,Laser,24,2666,70.189
+total of 10 objects,the second copy of Laser,24,2881,69.825
+total of 10 objects,JavaScript,24,2000,104.479
+total of 10 objects,the second copy of Laser,25,2881,68.712
+total of 10 objects,JavaScript,25,2000,105.209
+total of 10 objects,Laser,25,2666,70.127
+total of 10 objects,JavaScript,26,2000,104.604
+total of 10 objects,Laser,26,2666,69.502
+total of 10 objects,the second copy of Laser,26,2881,96.885
+total of 10 objects,Laser,27,2666,99.415
+total of 10 objects,the second copy of Laser,27,2881,96.176
+total of 10 objects,JavaScript,27,2000,140.792
+total of 10 objects,the second copy of Laser,28,2881,96.740
+total of 10 objects,JavaScript,28,2000,137.979
+total of 10 objects,Laser,28,2666,96.165
+total of 10 objects,JavaScript,29,2000,138.667
+total of 10 objects,Laser,29,2666,97.462
+total of 10 objects,the second copy of Laser,29,2881,98.027
+total of 10 objects,Laser,30,2666,96.884
+total of 10 objects,the second copy of Laser,30,2881,96.856
+total of 10 objects,JavaScript,30,2000,140.792
+total of 10 objects,the second copy of Laser,31,2881,95.843
+total of 10 objects,JavaScript,31,2000,138.458
+total of 10 objects,Laser,31,2666,96.102
+total of 10 objects,JavaScript,32,2000,142.958
+total of 10 objects,Laser,32,2666,95.086
+total of 10 objects,the second copy of Laser,32,2881,95.163
+total of 10 objects,Laser,33,2666,95.305
+total of 10 objects,the second copy of Laser,33,2881,95.092
+total of 10 objects,JavaScript,33,2000,144.708
+total of 10 objects,the second copy of Laser,34,2881,96.972
+total of 10 objects,JavaScript,34,2000,145.895
+total of 10 objects,Laser,34,2666,101.682
+total of 10 objects,JavaScript,35,2000,140.938
+total of 10 objects,Laser,35,2666,98.900
+total of 10 objects,the second copy of Laser,35,2881,100.356
+total of 10 objects,Laser,36,2666,100.072
+total of 10 objects,the second copy of Laser,36,2881,97.680
+total of 10 objects,JavaScript,36,2000,145.979
+total of 10 objects,the second copy of Laser,37,2881,85.864
+total of 10 objects,JavaScript,37,2000,104.333
+total of 10 objects,Laser,37,2666,75.925
+total of 10 objects,JavaScript,38,2000,113.500
+total of 10 objects,Laser,38,2666,72.956
+total of 10 objects,the second copy of Laser,38,2881,103.191
+total of 10 objects,Laser,39,2666,101.135
+total of 10 objects,the second copy of Laser,39,2881,96.610
+total of 10 objects,JavaScript,39,2000,155.375
+total of 10 objects,the second copy of Laser,40,2881,100.501
+total of 10 objects,JavaScript,40,2000,140.083
+total of 10 objects,Laser,40,2666,96.477
+total of no objects,Laser,0,2666,65.626
+total of no objects,the second copy of Laser,0,3000,67.583
+total of no objects,the second copy of Laser,1,3000,51.500
+total of no objects,Laser,1,2666,51.466
+total of no objects,Laser,2,2666,53.310
+total of no objects,the second copy of Laser,2,3000,48.695
+total of no objects,the second copy of Laser,3,3000,48.361
+total of no objects,Laser,3,2666,49.841
+total of no objects,Laser,4,2666,48.934
+total of no objects,the second copy of Laser,4,3000,49.000
+total of no objects,the second copy of Laser,5,3000,48.500
+total of no objects,Laser,5,2666,59.281
+total of no objects,Laser,6,2666,48.168
+total of no objects,the second copy of Laser,6,3000,49.694
+total of no objects,the second copy of Laser,7,3000,51.486
+total of no objects,Laser,7,2666,48.309
+total of no objects,Laser,8,2666,48.824
+total of no objects,the second copy of Laser,8,3000,49.319
+total of no objects,the second copy of Laser,9,3000,48.139
+total of no objects,Laser,9,2666,48.450
+total of no objects,Laser,10,2666,57.499
+total of no objects,the second copy of Laser,10,3000,44.583
+total of no objects,the second copy of Laser,11,3000,44.000
+total of no objects,Laser,11,2666,63.813
+total of no objects,Laser,12,2666,53.154
+total of no objects,the second copy of Laser,12,3000,48.222
+total of no objects,the second copy of Laser,13,3000,63.861
+total of no objects,Laser,13,2666,62.437
+total of no objects,Laser,14,2666,62.390
+total of no objects,the second copy of Laser,14,3000,49.778
+total of no objects,the second copy of Laser,15,3000,47.694
+total of no objects,Laser,15,2666,46.605
+total of no objects,Laser,16,2666,46.324
+total of no objects,the second copy of Laser,16,3000,46.431
+total of no objects,the second copy of Laser,17,3000,46.083
+total of no objects,Laser,17,2666,45.965
+total of no objects,Laser,18,2666,44.558
+total of no objects,the second copy of Laser,18,3000,61.806
+total of no objects,the second copy of Laser,19,3000,61.569
+total of no objects,Laser,19,2666,48.059
+total of no objects,Laser,20,2666,47.778
+total of no objects,the second copy of Laser,20,3000,44.583
+total of no objects,the second copy of Laser,21,3000,44.403
+total of no objects,Laser,21,2666,45.543
+total of no objects,Laser,22,2666,45.574
+total of no objects,the second copy of Laser,22,3000,49.556
+total of no objects,the second copy of Laser,23,3000,47.958
+total of no objects,Laser,23,2666,46.012
+total of no objects,Laser,24,2666,45.089
+total of no objects,the second copy of Laser,24,3000,44.667
+total of no objects,the second copy of Laser,25,3000,43.625
+total of no objects,Laser,25,2666,44.886
+total of no objects,Laser,26,2666,44.636
+total of no objects,the second copy of Laser,26,3000,44.695
+total of no objects,the second copy of Laser,27,3000,44.486
+total of no objects,Laser,27,2666,45.464
+total of no objects,Laser,28,2666,44.949
+total of no objects,the second copy of Laser,28,3000,43.847
+total of no objects,the second copy of Laser,29,3000,44.750
+total of no objects,Laser,29,2666,45.495
+total of no objects,Laser,30,2666,45.246
+total of no objects,the second copy of Laser,30,3000,46.944
+total of no objects,the second copy of Laser,31,3000,45.139
+total of no objects,Laser,31,2666,46.027
+total of no objects,Laser,32,2666,46.137
+total of no objects,the second copy of Laser,32,3000,44.458
+total of no objects,the second copy of Laser,33,3000,45.167
+total of no objects,Laser,33,2666,44.980
+total of no objects,Laser,34,2666,45.996
+total of no objects,the second copy of Laser,34,3000,45.000
+total of no objects,the second copy of Laser,35,3000,44.458
+total of no objects,Laser,35,2666,46.074
+total of no objects,Laser,36,2666,45.668
+total of no objects,the second copy of Laser,36,3000,44.445
+total of no objects,the second copy of Laser,37,3000,45.139
+total of no objects,Laser,37,2666,44.746
+total of no objects,Laser,38,2666,45.605
+total of no objects,the second copy of Laser,38,3000,44.736
+total of no objects,the second copy of Laser,39,3000,44.306
+total of no objects,Laser,39,2666,45.215
+total of no objects,Laser,40,2666,45.449
+total of no objects,the second copy of Laser,40,3000,46.542
+two words,Laser,0,3787,48.917
+two words,the second copy of Laser,0,3787,48.334
+two words,JavaScript,0,7194,12.099
+two words,the second copy of Laser,1,3787,47.641
+two words,JavaScript,1,7194,11.624
+two words,Laser,1,3787,47.828
+two words,JavaScript,2,7194,11.630
+two words,Laser,2,3787,47.619
+two words,the second copy of Laser,2,3787,46.673
+two words,Laser,3,3787,46.607
+two words,the second copy of Laser,3,3787,46.805
+two words,JavaScript,3,7194,11.404
+two words,the second copy of Laser,4,3787,46.805
+two words,JavaScript,4,7194,11.393
+two words,Laser,4,3787,47.223
+two words,JavaScript,5,7194,11.381
+two words,Laser,5,3787,47.553
+two words,the second copy of Laser,5,3787,61.999
+two words,Laser,6,3787,59.975
+two words,the second copy of Laser,6,3787,58.754
+two words,JavaScript,6,7194,15.916
+two words,the second copy of Laser,7,3787,58.985
+two words,JavaScript,7,7194,15.522
+two words,Laser,7,3787,59.304
+two words,JavaScript,8,7194,15.470
+two words,Laser,8,3787,58.853
+two words,the second copy of Laser,8,3787,58.391
+two words,Laser,9,3787,58.743
+two words,the second copy of Laser,9,3787,58.776
+two words,JavaScript,9,7194,15.476
+two words,the second copy of Laser,10,3787,58.467
+two words,JavaScript,10,7194,15.412
+two words,Laser,10,3787,58.677
+two words,JavaScript,11,7194,15.441
+two words,Laser,11,3787,58.215
+two words,the second copy of Laser,11,3787,61.427
+two words,Laser,12,3787,58.512
+two words,the second copy of Laser,12,3787,58.533
+two words,JavaScript,12,7194,15.516
+two words,the second copy of Laser,13,3787,58.159
+two words,JavaScript,13,7194,15.418
+two words,Laser,13,3787,58.908
+two words,JavaScript,14,7194,15.453
+two words,Laser,14,3787,58.886
+two words,the second copy of Laser,14,3787,58.523
+two words,Laser,15,3787,58.677
+two words,the second copy of Laser,15,3787,58.126
+two words,JavaScript,15,7194,15.464
+two words,the second copy of Laser,16,3787,58.424
+two words,JavaScript,16,7194,15.389
+two words,Laser,16,3787,58.335
+two words,JavaScript,17,7194,15.424
+two words,Laser,17,3787,58.060
+two words,the second copy of Laser,17,3787,58.699
+two words,Laser,18,3787,59.579
+two words,the second copy of Laser,18,3787,58.259
+two words,JavaScript,18,7194,15.458
+two words,the second copy of Laser,19,3787,58.665
+two words,JavaScript,19,7194,15.366
+two words,Laser,19,3787,59.601
+two words,JavaScript,20,7194,15.366
+two words,Laser,20,3787,59.436
+two words,the second copy of Laser,20,3787,60.272
+two words,Laser,21,3787,58.468
+two words,the second copy of Laser,21,3787,58.281
+two words,JavaScript,21,7194,15.430
+two words,the second copy of Laser,22,3787,58.303
+two words,JavaScript,22,7194,15.412
+two words,Laser,22,3787,59.557
+two words,JavaScript,23,7194,15.476
+two words,Laser,23,3787,59.260
+two words,the second copy of Laser,23,3787,58.391
+two words,Laser,24,3787,58.468
+two words,the second copy of Laser,24,3787,58.347
+two words,JavaScript,24,7194,15.470
+two words,the second copy of Laser,25,3787,58.313
+two words,JavaScript,25,7194,15.447
+two words,Laser,25,3787,59.029
+two words,JavaScript,26,7194,15.476
+two words,Laser,26,3787,58.599
+two words,the second copy of Laser,26,3787,59.436
+two words,Laser,27,3787,58.280
+two words,the second copy of Laser,27,3787,58.303
+two words,JavaScript,27,7194,15.522
+two words,the second copy of Laser,28,3787,58.677
+two words,JavaScript,28,7194,15.435
+two words,Laser,28,3787,58.919
+two words,JavaScript,29,7194,15.424
+two words,Laser,29,3787,60.899
+two words,the second copy of Laser,29,3787,58.897
+two words,Laser,30,3787,58.996
+two words,the second copy of Laser,30,3787,58.281
+two words,JavaScript,30,7194,15.430
+two words,the second copy of Laser,31,3787,58.292
+two words,JavaScript,31,7194,15.383
+two words,Laser,31,3787,59.029
+two words,JavaScript,32,7194,15.470
+two words,Laser,32,3787,58.710
+two words,the second copy of Laser,32,3787,58.325
+two words,Laser,33,3787,58.698
+two words,the second copy of Laser,33,3787,58.896
+two words,JavaScript,33,7194,15.430
+two words,the second copy of Laser,34,3787,59.117
+two words,JavaScript,34,7194,15.424
+two words,Laser,34,3787,72.870
+two words,JavaScript,35,7194,16.113
+two words,Laser,35,3787,58.886
+two words,the second copy of Laser,35,3787,58.908
+two words,Laser,36,3787,48.983
+two words,the second copy of Laser,36,3787,47.036
+two words,JavaScript,36,7194,12.093
+two words,the second copy of Laser,37,3787,46.585
+two words,JavaScript,37,7194,11.398
+two words,Laser,37,3787,46.992
+two words,JavaScript,38,7194,11.387
+two words,Laser,38,3787,46.596
+two words,the second copy of Laser,38,3787,47.663
+two words,Laser,39,3787,46.585
+two words,the second copy of Laser,39,3787,46.992
+two words,JavaScript,39,7194,11.387
+two words,the second copy of Laser,40,3787,46.695
+two words,JavaScript,40,7194,11.398
+two words,Laser,40,3787,46.794
+a method of something held,Laser,0,1635,129.383
+a method of something held,the second copy of Laser,0,1846,129.334
+a method of something held,the second copy of Laser,1,1846,126.061
+a method of something held,Laser,1,1635,127.421
+a method of something held,Laser,2,1635,122.961
+a method of something held,the second copy of Laser,2,1846,126.061
+a method of something held,the second copy of Laser,3,1846,124.661
+a method of something held,Laser,3,1635,127.472
+a method of something held,Laser,4,1635,126.248
+a method of something held,the second copy of Laser,4,1846,125.903
+a method of something held,the second copy of Laser,5,1846,124.932
+a method of something held,Laser,5,1635,126.300
+a method of something held,Laser,6,1635,126.962
+a method of something held,the second copy of Laser,6,1846,128.295
+a method of something held,the second copy of Laser,7,1846,134.187
+a method of something held,Laser,7,1635,131.549
+a method of something held,Laser,8,1635,128.440
+a method of something held,the second copy of Laser,8,1846,126.106
+a method of something held,the second copy of Laser,9,1846,143.192
+a method of something held,Laser,9,1635,130.963
+a method of something held,Laser,10,1635,125.281
+a method of something held,the second copy of Laser,10,1846,126.467
+a method of something held,the second copy of Laser,11,1846,123.691
+a method of something held,Laser,11,1635,126.350
+a method of something held,Laser,12,1635,124.974
+a method of something held,the second copy of Laser,12,1846,125.971
+a method of something held,the second copy of Laser,13,1846,126.761
+a method of something held,Laser,13,1635,123.242
+a method of something held,Laser,14,1635,122.273
+a method of something held,the second copy of Laser,14,1846,123.601
+a method of something held,the second copy of Laser,15,1846,123.510
+a method of something held,Laser,15,1635,125.254
+a method of something held,Laser,16,1635,124.643
+a method of something held,the second copy of Laser,16,1846,125.948
+a method of something held,the second copy of Laser,17,1846,127.505
+a method of something held,Laser,17,1635,126.402
+a method of something held,Laser,18,1635,125.535
+a method of something held,the second copy of Laser,18,1846,127.054
+a method of something held,the second copy of Laser,19,1846,122.720
+a method of something held,Laser,19,1635,124.338
+a method of something held,Laser,20,1635,124.796
+a method of something held,the second copy of Laser,20,1846,125.158
+a method of something held,the second copy of Laser,21,1846,124.232
+a method of something held,Laser,21,1635,125.587
+a method of something held,Laser,22,1635,124.108
+a method of something held,the second copy of Laser,22,1846,125.880
+a method of something held,the second copy of Laser,23,1846,124.007
+a method of something held,Laser,23,1635,124.618
+a method of something held,Laser,24,1635,123.420
+a method of something held,the second copy of Laser,24,1846,123.781
+a method of something held,the second copy of Laser,25,1846,124.165
+a method of something held,Laser,25,1635,126.554
+a method of something held,Laser,26,1635,126.580
+a method of something held,the second copy of Laser,26,1846,126.354
+a method of something held,the second copy of Laser,27,1846,123.849
+a method of something held,Laser,27,1635,123.547
+a method of something held,Laser,28,1635,123.420
+a method of something held,the second copy of Laser,28,1846,126.376
+a method of something held,the second copy of Laser,29,1846,126.174
+a method of something held,Laser,29,1635,123.573
+a method of something held,Laser,30,1635,122.630
+a method of something held,the second copy of Laser,30,1846,152.469
+a method of something held,the second copy of Laser,31,1846,171.881
+a method of something held,Laser,31,1635,165.877
+a method of something held,Laser,32,1635,163.023
+a method of something held,the second copy of Laser,32,1846,165.358
+a method of something held,the second copy of Laser,33,1846,163.010
+a method of something held,Laser,33,1635,163.812
+a method of something held,Laser,34,1635,163.022
+a method of something held,the second copy of Laser,34,1846,163.597
+a method of something held,the second copy of Laser,35,1846,161.633
+a method of something held,Laser,35,1635,163.303
+a method of something held,Laser,36,1635,164.297
+a method of something held,the second copy of Laser,36,1846,165.041
+a method of something held,the second copy of Laser,37,1846,161.701
+a method of something held,Laser,37,1635,163.048
+a method of something held,Laser,38,1635,162.181
+a method of something held,the second copy of Laser,38,1846,162.107
+a method of something held,the second copy of Laser,39,1846,161.679
+a method of something held,Laser,39,1635,161.977
+a method of something held,Laser,40,1635,161.544
+a method of something held,the second copy of Laser,40,1846,162.085
+a text of 40 letters,Laser,0,2881,56.737
+a text of 40 letters,the second copy of Laser,0,3271,57.093
+a text of 40 letters,JavaScript,0,9009,5.952
+a text of 40 letters,the second copy of Laser,1,3271,56.902
+a text of 40 letters,JavaScript,1,9009,5.897
+a text of 40 letters,Laser,1,2881,57.228
+a text of 40 letters,JavaScript,2,9009,5.906
+a text of 40 letters,Laser,2,2881,57.286
+a text of 40 letters,the second copy of Laser,2,3271,56.978
+a text of 40 letters,Laser,3,2881,57.460
+a text of 40 letters,the second copy of Laser,3,3271,57.016
+a text of 40 letters,JavaScript,3,9009,5.925
+a text of 40 letters,the second copy of Laser,4,3271,57.526
+a text of 40 letters,JavaScript,4,9009,6.017
+a text of 40 letters,Laser,4,2881,57.040
+a text of 40 letters,JavaScript,5,9009,5.920
+a text of 40 letters,Laser,5,2881,57.055
+a text of 40 letters,the second copy of Laser,5,3271,73.665
+a text of 40 letters,Laser,6,2881,49.896
+a text of 40 letters,the second copy of Laser,6,3271,47.131
+a text of 40 letters,JavaScript,6,9009,4.412
+a text of 40 letters,the second copy of Laser,7,3271,46.673
+a text of 40 letters,JavaScript,7,9009,4.181
+a text of 40 letters,Laser,7,2881,46.859
+a text of 40 letters,JavaScript,8,9009,4.107
+a text of 40 letters,Laser,8,2881,47.567
+a text of 40 letters,the second copy of Laser,8,3271,46.839
+a text of 40 letters,Laser,9,2881,45.890
+a text of 40 letters,the second copy of Laser,9,3271,45.654
+a text of 40 letters,JavaScript,9,9009,4.218
+a text of 40 letters,the second copy of Laser,10,3271,43.425
+a text of 40 letters,JavaScript,10,9009,4.181
+a text of 40 letters,Laser,10,2881,43.561
+a text of 40 letters,JavaScript,11,9009,4.209
+a text of 40 letters,Laser,11,2881,43.460
+a text of 40 letters,the second copy of Laser,11,3271,43.756
+a text of 40 letters,Laser,12,2881,44.053
+a text of 40 letters,the second copy of Laser,12,3271,44.100
+a text of 40 letters,JavaScript,12,9009,4.116
+a text of 40 letters,the second copy of Laser,13,3271,44.138
+a text of 40 letters,JavaScript,13,9009,4.112
+a text of 40 letters,Laser,13,2881,44.472
+a text of 40 letters,JavaScript,14,9009,4.088
+a text of 40 letters,Laser,14,2881,44.299
+a text of 40 letters,the second copy of Laser,14,3271,44.507
+a text of 40 letters,Laser,15,2881,44.096
+a text of 40 letters,the second copy of Laser,15,3271,43.972
+a text of 40 letters,JavaScript,15,9009,4.190
+a text of 40 letters,the second copy of Laser,16,3271,43.934
+a text of 40 letters,JavaScript,16,9009,4.167
+a text of 40 letters,Laser,16,2881,43.879
+a text of 40 letters,JavaScript,17,9009,4.153
+a text of 40 letters,Laser,17,2881,43.706
+a text of 40 letters,the second copy of Laser,17,3271,44.087
+a text of 40 letters,Laser,18,2881,44.024
+a text of 40 letters,the second copy of Laser,18,3271,44.380
+a text of 40 letters,JavaScript,18,9009,4.163
+a text of 40 letters,the second copy of Laser,19,3271,43.526
+a text of 40 letters,JavaScript,19,9009,4.107
+a text of 40 letters,Laser,19,2881,44.154
+a text of 40 letters,JavaScript,20,9009,4.084
+a text of 40 letters,Laser,20,2881,43.894
+a text of 40 letters,the second copy of Laser,20,3271,43.883
+a text of 40 letters,Laser,21,2881,43.764
+a text of 40 letters,the second copy of Laser,21,3271,50.189
+a text of 40 letters,JavaScript,21,9009,4.264
+a text of 40 letters,the second copy of Laser,22,3271,47.959
+a text of 40 letters,JavaScript,22,9009,4.126
+a text of 40 letters,Laser,22,2881,48.623
+a text of 40 letters,JavaScript,23,9009,4.098
+a text of 40 letters,Laser,23,2881,47.683
+a text of 40 letters,the second copy of Laser,23,3271,47.845
+a text of 40 letters,Laser,24,2881,47.003
+a text of 40 letters,the second copy of Laser,24,3271,44.686
+a text of 40 letters,JavaScript,24,9009,4.107
+a text of 40 letters,the second copy of Laser,25,3271,44.189
+a text of 40 letters,JavaScript,25,9009,4.112
+a text of 40 letters,Laser,25,2881,44.719
+a text of 40 letters,JavaScript,26,9009,4.098
+a text of 40 letters,Laser,26,2881,44.805
+a text of 40 letters,the second copy of Laser,26,3271,44.507
+a text of 40 letters,Laser,27,2881,44.675
+a text of 40 letters,the second copy of Laser,27,3271,44.673
+a text of 40 letters,JavaScript,27,9009,4.135
+a text of 40 letters,the second copy of Laser,28,3271,45.157
+a text of 40 letters,JavaScript,28,9009,4.102
+a text of 40 letters,Laser,28,2881,44.530
+a text of 40 letters,JavaScript,29,9009,4.088
+a text of 40 letters,Laser,29,2881,44.227
+a text of 40 letters,the second copy of Laser,29,3271,44.520
+a text of 40 letters,Laser,30,2881,44.400
+a text of 40 letters,the second copy of Laser,30,3271,44.660
+a text of 40 letters,JavaScript,30,9009,4.158
+a text of 40 letters,the second copy of Laser,31,3271,52.876
+a text of 40 letters,JavaScript,31,9009,6.729
+a text of 40 letters,Laser,31,2881,58.342
+a text of 40 letters,JavaScript,32,9009,6.776
+a text of 40 letters,Laser,32,2881,50.677
+a text of 40 letters,the second copy of Laser,32,3271,47.564
+a text of 40 letters,Laser,33,2881,45.253
+a text of 40 letters,the second copy of Laser,33,3271,45.806
+a text of 40 letters,JavaScript,33,9009,4.260
+a text of 40 letters,the second copy of Laser,34,3271,45.475
+a text of 40 letters,JavaScript,34,9009,4.167
+a text of 40 letters,Laser,34,2881,45.629
+a text of 40 letters,JavaScript,35,9009,4.084
+a text of 40 letters,Laser,35,2881,76.825
+a text of 40 letters,the second copy of Laser,35,3271,76.098
+a text of 40 letters,Laser,36,2881,45.456
+a text of 40 letters,the second copy of Laser,36,3271,44.049
+a text of 40 letters,JavaScript,36,9009,4.186
+a text of 40 letters,the second copy of Laser,37,3271,74.022
+a text of 40 letters,JavaScript,37,9009,4.126
+a text of 40 letters,Laser,37,2881,75.813
+a text of 40 letters,JavaScript,38,9009,4.065
+a text of 40 letters,Laser,38,2881,76.030
+a text of 40 letters,the second copy of Laser,38,3271,74.824
+a text of 40 letters,Laser,39,2881,76.334
+a text of 40 letters,the second copy of Laser,39,3271,75.105
+a text of 40 letters,JavaScript,39,9009,4.107
+a text of 40 letters,the second copy of Laser,40,3271,74.850
+a text of 40 letters,JavaScript,40,9009,4.126
+a text of 40 letters,Laser,40,2881,74.309
+100 calls of a function of JavaScript,Laser,0,47,5473.404
+100 calls of a function of JavaScript,the second copy of Laser,0,37,5509.000
+100 calls of a function of JavaScript,the second copy of Laser,1,37,5518.000
+100 calls of a function of JavaScript,Laser,1,47,5512.426
+100 calls of a function of JavaScript,Laser,2,47,5492.021
+100 calls of a function of JavaScript,the second copy of Laser,2,37,5470.703
+100 calls of a function of JavaScript,the second copy of Laser,3,37,5484.216
+100 calls of a function of JavaScript,Laser,3,47,5465.426
+100 calls of a function of JavaScript,Laser,4,47,5466.319
+100 calls of a function of JavaScript,the second copy of Laser,4,37,5550.676
+100 calls of a function of JavaScript,the second copy of Laser,5,37,5459.459
+100 calls of a function of JavaScript,Laser,5,47,5481.383
+100 calls of a function of JavaScript,Laser,6,47,5475.191
+100 calls of a function of JavaScript,the second copy of Laser,6,37,5482.000
+100 calls of a function of JavaScript,the second copy of Laser,7,37,5512.378
+100 calls of a function of JavaScript,Laser,7,47,5554.957
+100 calls of a function of JavaScript,Laser,8,47,5523.936
+100 calls of a function of JavaScript,the second copy of Laser,8,37,5504.486
+100 calls of a function of JavaScript,the second copy of Laser,9,37,5493.243
+100 calls of a function of JavaScript,Laser,9,47,5461.872
+100 calls of a function of JavaScript,Laser,10,47,5516.830
+100 calls of a function of JavaScript,the second copy of Laser,10,37,5509.000
+100 calls of a function of JavaScript,the second copy of Laser,11,37,5462.838
+100 calls of a function of JavaScript,Laser,11,47,5466.298
+100 calls of a function of JavaScript,Laser,12,47,5472.532
+100 calls of a function of JavaScript,the second copy of Laser,12,37,5497.757
+100 calls of a function of JavaScript,the second copy of Laser,13,37,5501.108
+100 calls of a function of JavaScript,Laser,13,47,5546.085
+100 calls of a function of JavaScript,Laser,14,47,5525.702
+100 calls of a function of JavaScript,the second copy of Laser,14,37,5510.135
+100 calls of a function of JavaScript,the second copy of Laser,15,37,5450.432
+100 calls of a function of JavaScript,Laser,15,47,5505.319
+100 calls of a function of JavaScript,Laser,16,47,5538.128
+100 calls of a function of JavaScript,the second copy of Laser,16,37,5634.000
+100 calls of a function of JavaScript,the second copy of Laser,17,37,7363.757
+100 calls of a function of JavaScript,Laser,17,47,6000.000
+100 calls of a function of JavaScript,Laser,18,47,6546.979
+100 calls of a function of JavaScript,the second copy of Laser,18,37,6641.892
+100 calls of a function of JavaScript,the second copy of Laser,19,37,6503.378
+100 calls of a function of JavaScript,Laser,19,47,6398.043
+100 calls of a function of JavaScript,Laser,20,47,6775.702
+100 calls of a function of JavaScript,the second copy of Laser,20,37,7146.378
+100 calls of a function of JavaScript,the second copy of Laser,21,37,6940.324
+100 calls of a function of JavaScript,Laser,21,47,6992.021
+100 calls of a function of JavaScript,Laser,22,47,6507.085
+100 calls of a function of JavaScript,the second copy of Laser,22,37,7231.973
+100 calls of a function of JavaScript,the second copy of Laser,23,37,5759.027
+100 calls of a function of JavaScript,Laser,23,47,4939.723
+100 calls of a function of JavaScript,Laser,24,47,4805.851
+100 calls of a function of JavaScript,the second copy of Laser,24,37,4918.919
+100 calls of a function of JavaScript,the second copy of Laser,25,37,4903.162
+100 calls of a function of JavaScript,Laser,25,47,4752.660
+100 calls of a function of JavaScript,Laser,26,47,4775.702
+100 calls of a function of JavaScript,the second copy of Laser,26,37,4898.649
+100 calls of a function of JavaScript,the second copy of Laser,27,37,4907.676
+100 calls of a function of JavaScript,Laser,27,47,4777.489
+100 calls of a function of JavaScript,Laser,28,47,4744.681
+100 calls of a function of JavaScript,the second copy of Laser,28,37,4950.432
+100 calls of a function of JavaScript,the second copy of Laser,29,37,4927.919
+100 calls of a function of JavaScript,Laser,29,47,4748.213
+100 calls of a function of JavaScript,Laser,30,47,4724.298
+100 calls of a function of JavaScript,the second copy of Laser,30,37,4878.378
+100 calls of a function of JavaScript,the second copy of Laser,31,37,4879.514
+100 calls of a function of JavaScript,Laser,31,47,5024.830
+100 calls of a function of JavaScript,Laser,32,47,4982.255
+100 calls of a function of JavaScript,the second copy of Laser,32,37,5117.108
+100 calls of a function of JavaScript,the second copy of Laser,33,37,5059.676
+100 calls of a function of JavaScript,Laser,33,47,4851.936
+100 calls of a function of JavaScript,Laser,34,47,4829.787
+100 calls of a function of JavaScript,the second copy of Laser,34,37,4959.459
+100 calls of a function of JavaScript,the second copy of Laser,35,37,5106.973
+100 calls of a function of JavaScript,Laser,35,47,6729.596
+100 calls of a function of JavaScript,Laser,36,47,6749.128
+100 calls of a function of JavaScript,the second copy of Laser,36,37,7127.243
+100 calls of a function of JavaScript,the second copy of Laser,37,37,6710.595
+100 calls of a function of JavaScript,Laser,37,47,6417.553
+100 calls of a function of JavaScript,Laser,38,47,6389.170
+100 calls of a function of JavaScript,the second copy of Laser,38,37,6511.270
+100 calls of a function of JavaScript,the second copy of Laser,39,37,6423.432
+100 calls of a function of JavaScript,Laser,39,47,6409.574
+100 calls of a function of JavaScript,Laser,40,47,6412.234
+100 calls of a function of JavaScript,the second copy of Laser,40,37,6474.081
+1000 floats as a result,Laser,0,130,2186.862
+1000 floats as a result,the second copy of Laser,0,125,2548.672
+1000 floats as a result,JavaScript,0,43,6790.698
+1000 floats as a result,the second copy of Laser,1,125,2225.000
+1000 floats as a result,JavaScript,1,43,7018.419
+1000 floats as a result,Laser,1,130,2114.423
+1000 floats as a result,JavaScript,2,43,6617.256
+1000 floats as a result,Laser,2,130,2600.315
+1000 floats as a result,the second copy of Laser,2,125,2309.000
+1000 floats as a result,Laser,3,130,2861.538
+1000 floats as a result,the second copy of Laser,3,125,1516.328
+1000 floats as a result,JavaScript,3,43,5966.093
+1000 floats as a result,the second copy of Laser,4,125,1532.664
+1000 floats as a result,JavaScript,4,43,5906.977
+1000 floats as a result,Laser,4,130,1583.338
+1000 floats as a result,JavaScript,5,43,5860.465
+1000 floats as a result,Laser,5,130,1508.977
+1000 floats as a result,the second copy of Laser,5,125,1506.664
+1000 floats as a result,Laser,6,130,1546.792
+1000 floats as a result,the second copy of Laser,6,125,2058.664
+1000 floats as a result,JavaScript,6,43,5880.814
+1000 floats as a result,the second copy of Laser,7,125,1605.336
+1000 floats as a result,JavaScript,7,43,6013.558
+1000 floats as a result,Laser,7,130,1508.969
+1000 floats as a result,JavaScript,8,43,5849.791
+1000 floats as a result,Laser,8,130,1552.238
+1000 floats as a result,the second copy of Laser,8,125,1527.336
+1000 floats as a result,Laser,9,130,1467.946
+1000 floats as a result,the second copy of Laser,9,125,1673.000
+1000 floats as a result,JavaScript,9,43,11020.349
+1000 floats as a result,the second copy of Laser,10,125,1089.000
+1000 floats as a result,JavaScript,10,43,7455.419
+1000 floats as a result,Laser,10,130,1698.723
+1000 floats as a result,JavaScript,11,43,6191.860
+1000 floats as a result,Laser,11,130,1625.000
+1000 floats as a result,the second copy of Laser,11,125,1615.000
+1000 floats as a result,Laser,12,130,1517.631
+1000 floats as a result,the second copy of Laser,12,125,1465.328
+1000 floats as a result,JavaScript,12,43,5844.000
+1000 floats as a result,the second copy of Laser,13,125,2066.000
+1000 floats as a result,JavaScript,13,43,9348.837
+1000 floats as a result,Laser,13,130,1129.169
+1000 floats as a result,JavaScript,14,43,9343.023
+1000 floats as a result,Laser,14,130,1071.792
+1000 floats as a result,the second copy of Laser,14,125,1074.336
+1000 floats as a result,Laser,15,130,1061.538
+1000 floats as a result,the second copy of Laser,15,125,1027.664
+1000 floats as a result,JavaScript,15,43,9378.860
+1000 floats as a result,the second copy of Laser,16,125,1043.664
+1000 floats as a result,JavaScript,16,43,9414.721
+1000 floats as a result,Laser,16,130,1315.385
+1000 floats as a result,JavaScript,17,43,9419.581
+1000 floats as a result,Laser,17,130,1031.731
+1000 floats as a result,the second copy of Laser,17,125,1030.000
+1000 floats as a result,Laser,18,130,1035.892
+1000 floats as a result,the second copy of Laser,18,125,1021.664
+1000 floats as a result,JavaScript,18,43,9132.744
+1000 floats as a result,the second copy of Laser,19,125,1036.336
+1000 floats as a result,JavaScript,19,43,6657.953
+1000 floats as a result,Laser,19,130,2283.331
+1000 floats as a result,JavaScript,20,43,7884.698
+1000 floats as a result,Laser,20,130,1571.792
+1000 floats as a result,the second copy of Laser,20,125,1489.000
+1000 floats as a result,Laser,21,130,1455.123
+1000 floats as a result,the second copy of Laser,21,125,1444.336
+1000 floats as a result,JavaScript,21,43,5836.233
+1000 floats as a result,the second copy of Laser,22,125,1420.000
+1000 floats as a result,JavaScript,22,43,5838.163
+1000 floats as a result,Laser,22,130,1472.438
+1000 floats as a result,JavaScript,23,43,5822.674
+1000 floats as a result,Laser,23,130,2100.638
+1000 floats as a result,the second copy of Laser,23,125,1428.664
+1000 floats as a result,Laser,24,130,1465.385
+1000 floats as a result,the second copy of Laser,24,125,1400.336
+1000 floats as a result,JavaScript,24,43,5991.279
+1000 floats as a result,the second copy of Laser,25,125,1418.000
+1000 floats as a result,JavaScript,25,43,5858.512
+1000 floats as a result,Laser,25,130,1456.092
+1000 floats as a result,JavaScript,26,43,5812.977
+1000 floats as a result,Laser,26,130,1900.000
+1000 floats as a result,the second copy of Laser,26,125,1413.664
+1000 floats as a result,Laser,27,130,1375.962
+1000 floats as a result,the second copy of Laser,27,125,1402.664
+1000 floats as a result,JavaScript,27,43,5865.326
+1000 floats as a result,the second copy of Laser,28,125,1394.336
+1000 floats as a result,JavaScript,28,43,5848.837
+1000 floats as a result,Laser,28,130,1419.231
+1000 floats as a result,JavaScript,29,43,5713.186
+1000 floats as a result,Laser,29,130,1208.008
+1000 floats as a result,the second copy of Laser,29,125,1417.328
+1000 floats as a result,Laser,30,130,1040.062
+1000 floats as a result,the second copy of Laser,30,125,1002.664
+1000 floats as a result,JavaScript,30,43,9778.093
+1000 floats as a result,the second copy of Laser,31,125,1042.328
+1000 floats as a result,JavaScript,31,43,10084.302
+1000 floats as a result,Laser,31,130,1083.015
+1000 floats as a result,JavaScript,32,43,9755.814
+1000 floats as a result,Laser,32,130,1062.177
+1000 floats as a result,the second copy of Laser,32,125,1048.000
+1000 floats as a result,Laser,33,130,1324.362
+1000 floats as a result,the second copy of Laser,33,125,960.000
+1000 floats as a result,JavaScript,33,43,8637.581
+1000 floats as a result,the second copy of Laser,34,125,1025.664
+1000 floats as a result,JavaScript,34,43,9124.023
+1000 floats as a result,Laser,34,130,1058.015
+1000 floats as a result,JavaScript,35,43,9178.302
+1000 floats as a result,Laser,35,130,1113.462
+1000 floats as a result,the second copy of Laser,35,125,1039.664
+1000 floats as a result,Laser,36,130,1189.746
+1000 floats as a result,the second copy of Laser,36,125,1400.336
+1000 floats as a result,JavaScript,36,43,8724.814
+1000 floats as a result,the second copy of Laser,37,125,1024.664
+1000 floats as a result,JavaScript,37,43,8994.186
+1000 floats as a result,Laser,37,130,1080.769
+1000 floats as a result,JavaScript,38,43,9149.233
+1000 floats as a result,Laser,38,130,1083.331
+1000 floats as a result,the second copy of Laser,38,125,1059.000
+1000 floats as a result,Laser,39,130,1074.685
+1000 floats as a result,the second copy of Laser,39,125,1305.328
+1000 floats as a result,JavaScript,39,43,8997.093
+1000 floats as a result,the second copy of Laser,40,125,1049.328
+1000 floats as a result,JavaScript,40,43,9239.349
+1000 floats as a result,Laser,40,130,1054.808
+100 objects as a result,Laser,0,19,15436.421
+100 objects as a result,the second copy of Laser,0,20,14837.500
+100 objects as a result,JavaScript,0,136,2144.301
+100 objects as a result,the second copy of Laser,1,20,14902.100
+100 objects as a result,JavaScript,1,136,2113.971
+100 objects as a result,Laser,1,19,14771.947
+100 objects as a result,JavaScript,2,136,2113.353
+100 objects as a result,Laser,2,19,14666.684
+100 objects as a result,the second copy of Laser,2,20,15012.500
+100 objects as a result,Laser,3,19,14563.632
+100 objects as a result,the second copy of Laser,3,20,15491.650
+100 objects as a result,JavaScript,3,136,2162.993
+100 objects as a result,the second copy of Laser,4,20,14752.050
+100 objects as a result,JavaScript,4,136,2116.110
+100 objects as a result,Laser,4,19,14708.368
+100 objects as a result,JavaScript,5,136,1920.647
+100 objects as a result,Laser,5,19,12460.526
+100 objects as a result,the second copy of Laser,5,20,11877.050
+100 objects as a result,Laser,6,19,11677.632
+100 objects as a result,the second copy of Laser,6,20,11154.200
+100 objects as a result,JavaScript,6,136,1629.904
+100 objects as a result,the second copy of Laser,7,20,11308.300
+100 objects as a result,JavaScript,7,136,1618.257
+100 objects as a result,Laser,7,19,11350.842
+100 objects as a result,JavaScript,8,136,1617.956
+100 objects as a result,Laser,8,19,11342.105
+100 objects as a result,the second copy of Laser,8,20,11306.250
+100 objects as a result,Laser,9,19,11267.526
+100 objects as a result,the second copy of Laser,9,20,11279.200
+100 objects as a result,JavaScript,9,136,1627.757
+100 objects as a result,the second copy of Laser,10,20,14216.650
+100 objects as a result,JavaScript,10,136,2170.956
+100 objects as a result,Laser,10,19,15212.737
+100 objects as a result,JavaScript,11,136,2350.493
+100 objects as a result,Laser,11,19,15267.526
+100 objects as a result,the second copy of Laser,11,20,15060.450
+100 objects as a result,Laser,12,19,14570.158
+100 objects as a result,the second copy of Laser,12,20,14650.000
+100 objects as a result,JavaScript,12,136,1650.426
+100 objects as a result,the second copy of Laser,13,20,12366.700
+100 objects as a result,JavaScript,13,136,1587.618
+100 objects as a result,Laser,13,19,11541.684
+100 objects as a result,JavaScript,14,136,1575.676
+100 objects as a result,Laser,14,19,11350.895
+100 objects as a result,the second copy of Laser,14,20,11620.800
+100 objects as a result,Laser,15,19,11611.842
+100 objects as a result,the second copy of Laser,15,20,11560.450
+100 objects as a result,JavaScript,15,136,1572.301
+100 objects as a result,the second copy of Laser,16,20,11318.750
+100 objects as a result,JavaScript,16,136,1648.279
+100 objects as a result,Laser,16,19,11346.474
+100 objects as a result,JavaScript,17,136,1571.390
+100 objects as a result,Laser,17,19,11285.105
+100 objects as a result,the second copy of Laser,17,20,12245.800
+100 objects as a result,Laser,18,19,11754.368
+100 objects as a result,the second copy of Laser,18,20,11764.550
+100 objects as a result,JavaScript,18,136,1613.353
+100 objects as a result,the second copy of Laser,19,20,14583.350
+100 objects as a result,JavaScript,19,136,2172.493
+100 objects as a result,Laser,19,19,15024.158
+100 objects as a result,JavaScript,20,136,2116.110
+100 objects as a result,Laser,20,19,15298.263
+100 objects as a result,the second copy of Laser,20,20,14600.000
+100 objects as a result,Laser,21,19,14456.158
+100 objects as a result,the second copy of Laser,21,20,14435.450
+100 objects as a result,JavaScript,21,136,2123.162
+100 objects as a result,the second copy of Laser,22,20,14514.600
+100 objects as a result,JavaScript,22,136,2258.581
+100 objects as a result,Laser,22,19,14589.895
+100 objects as a result,JavaScript,23,136,2109.985
+100 objects as a result,Laser,23,19,14622.789
+100 objects as a result,the second copy of Laser,23,20,14631.250
+100 objects as a result,Laser,24,19,14833.316
+100 objects as a result,the second copy of Laser,24,20,14495.800
+100 objects as a result,JavaScript,24,136,2121.015
+100 objects as a result,the second copy of Laser,25,20,14672.950
+100 objects as a result,JavaScript,25,136,2113.662
+100 objects as a result,Laser,25,19,14600.895
+100 objects as a result,JavaScript,26,136,2252.449
+100 objects as a result,Laser,26,19,20800.421
+100 objects as a result,the second copy of Laser,26,20,14912.500
+100 objects as a result,Laser,27,19,14660.105
+100 objects as a result,the second copy of Laser,27,20,14581.250
+100 objects as a result,JavaScript,27,136,2154.110
+100 objects as a result,the second copy of Laser,28,20,14583.350
+100 objects as a result,JavaScript,28,136,2199.140
+100 objects as a result,Laser,28,19,14622.789
+100 objects as a result,JavaScript,29,136,2111.831
+100 objects as a result,Laser,29,19,14596.474
+100 objects as a result,the second copy of Laser,29,20,14581.250
+100 objects as a result,Laser,30,19,14771.947
+100 objects as a result,the second copy of Laser,30,20,14479.150
+100 objects as a result,JavaScript,30,136,2113.669
+100 objects as a result,the second copy of Laser,31,20,14439.600
+100 objects as a result,JavaScript,31,136,2111.515
+100 objects as a result,Laser,31,19,14633.737
+100 objects as a result,JavaScript,32,136,2113.971
+100 objects as a result,Laser,32,19,14578.947
+100 objects as a result,the second copy of Laser,32,20,14643.750
+100 objects as a result,Laser,33,19,14603.105
+100 objects as a result,the second copy of Laser,33,20,14533.300
+100 objects as a result,JavaScript,33,136,2291.059
+100 objects as a result,the second copy of Laser,34,20,14839.600
+100 objects as a result,JavaScript,34,136,2113.669
+100 objects as a result,Laser,34,19,14679.789
+100 objects as a result,JavaScript,35,136,2109.684
+100 objects as a result,Laser,35,19,14418.895
+100 objects as a result,the second copy of Laser,35,20,14500.000
+100 objects as a result,Laser,36,19,14440.789
+100 objects as a result,the second copy of Laser,36,20,14379.150
+100 objects as a result,JavaScript,36,136,2105.081
+100 objects as a result,the second copy of Laser,37,20,14429.150
+100 objects as a result,JavaScript,37,136,2105.390
+100 objects as a result,Laser,37,19,14524.105
+100 objects as a result,JavaScript,38,136,2096.816
+100 objects as a result,Laser,38,19,14436.368
+100 objects as a result,the second copy of Laser,38,20,14485.450
+100 objects as a result,Laser,39,19,14372.789
+100 objects as a result,the second copy of Laser,39,20,14456.250
+100 objects as a result,JavaScript,39,136,2188.110
+100 objects as a result,the second copy of Laser,40,20,14539.550
+100 objects as a result,JavaScript,40,136,2109.676
+100 objects as a result,Laser,40,19,14625.000
+a fault,Laser,0,305,876.230
+a fault,the second copy of Laser,0,321,876.816
+a fault,JavaScript,0,242,1180.785
+a fault,the second copy of Laser,1,321,892.913
+a fault,JavaScript,1,242,1161.504
+a fault,Laser,1,305,893.580
+a fault,JavaScript,2,242,1157.025
+a fault,Laser,2,305,897.407
+a fault,the second copy of Laser,2,321,903.685
+a fault,Laser,3,305,908.607
+a fault,the second copy of Laser,3,321,902.389
+a fault,JavaScript,3,242,1185.607
+a fault,the second copy of Laser,4,321,894.081
+a fault,JavaScript,4,242,1161.331
+a fault,Laser,4,305,915.164
+a fault,JavaScript,5,242,1162.880
+a fault,Laser,5,305,886.885
+a fault,the second copy of Laser,5,321,880.193
+a fault,Laser,6,305,762.295
+a fault,the second copy of Laser,6,321,691.850
+a fault,JavaScript,6,242,1037.707
+a fault,the second copy of Laser,7,321,713.268
+a fault,JavaScript,7,242,884.298
+a fault,Laser,7,305,670.764
+a fault,JavaScript,8,242,874.657
+a fault,Laser,8,305,651.364
+a fault,the second copy of Laser,8,321,645.900
+a fault,Laser,9,305,682.649
+a fault,the second copy of Laser,9,321,645.900
+a fault,JavaScript,9,242,859.504
+a fault,the second copy of Laser,10,321,655.112
+a fault,JavaScript,10,242,874.826
+a fault,Laser,10,305,666.393
+a fault,JavaScript,11,242,880.339
+a fault,Laser,11,305,662.567
+a fault,the second copy of Laser,11,321,644.340
+a fault,Laser,12,305,649.452
+a fault,the second copy of Laser,12,321,655.763
+a fault,JavaScript,12,242,869.835
+a fault,the second copy of Laser,13,321,651.090
+a fault,JavaScript,13,242,874.826
+a fault,Laser,13,305,665.574
+a fault,JavaScript,14,242,886.880
+a fault,Laser,14,305,664.616
+a fault,the second copy of Laser,14,321,663.679
+a fault,Laser,15,305,669.672
+a fault,the second copy of Laser,15,321,654.854
+a fault,JavaScript,15,242,880.335
+a fault,the second copy of Laser,16,321,669.782
+a fault,JavaScript,16,242,871.901
+a fault,Laser,16,305,651.502
+a fault,JavaScript,17,242,851.070
+a fault,Laser,17,305,654.233
+a fault,the second copy of Laser,17,321,643.433
+a fault,Laser,18,305,648.361
+a fault,the second copy of Laser,18,321,653.816
+a fault,JavaScript,18,242,844.008
+a fault,the second copy of Laser,19,321,634.866
+a fault,JavaScript,19,242,841.942
+a fault,Laser,19,305,639.482
+a fault,JavaScript,20,242,828.339
+a fault,Laser,20,305,630.190
+a fault,the second copy of Laser,20,321,626.816
+a fault,Laser,21,305,1015.574
+a fault,the second copy of Laser,21,321,936.265
+a fault,JavaScript,21,242,1200.413
+a fault,the second copy of Laser,22,321,873.442
+a fault,JavaScript,22,242,1169.074
+a fault,Laser,22,305,890.574
+a fault,JavaScript,23,242,1187.669
+a fault,Laser,23,305,877.731
+a fault,the second copy of Laser,23,321,851.766
+a fault,Laser,24,305,868.033
+a fault,the second copy of Laser,24,321,859.813
+a fault,JavaScript,24,242,1168.219
+a fault,the second copy of Laser,25,321,694.315
+a fault,JavaScript,25,242,1695.764
+a fault,Laser,25,305,959.564
+a fault,JavaScript,26,242,1399.446
+a fault,Laser,26,305,961.748
+a fault,the second copy of Laser,26,321,991.044
+a fault,Laser,27,305,881.420
+a fault,the second copy of Laser,27,321,998.832
+a fault,JavaScript,27,242,1231.752
+a fault,the second copy of Laser,28,321,883.826
+a fault,JavaScript,28,242,1182.335
+a fault,Laser,28,305,694.534
+a fault,JavaScript,29,242,872.764
+a fault,Laser,29,305,656.695
+a fault,the second copy of Laser,29,321,653.427
+a fault,Laser,30,305,646.721
+a fault,the second copy of Laser,30,321,646.676
+a fault,JavaScript,30,242,882.574
+a fault,the second copy of Laser,31,321,910.695
+a fault,JavaScript,31,242,1197.145
+a fault,Laser,31,305,740.164
+a fault,JavaScript,32,242,908.058
+a fault,Laser,32,305,659.974
+a fault,the second copy of Laser,32,321,645.897
+a fault,Laser,33,305,650.544
+a fault,the second copy of Laser,33,321,619.031
+a fault,JavaScript,33,242,887.223
+a fault,the second copy of Laser,34,321,626.168
+a fault,JavaScript,34,242,831.438
+a fault,Laser,34,305,621.997
+a fault,JavaScript,35,242,839.533
+a fault,Laser,35,305,613.525
+a fault,the second copy of Laser,35,321,609.424
+a fault,Laser,36,305,609.289
+a fault,the second copy of Laser,36,321,606.050
+a fault,JavaScript,36,242,847.107
+a fault,the second copy of Laser,37,321,615.523
+a fault,JavaScript,37,242,858.988
+a fault,Laser,37,305,607.652
+a fault,JavaScript,38,242,827.479
+a fault,Laser,38,305,619.810
+a fault,the second copy of Laser,38,321,606.829
+a fault,Laser,39,305,615.984
+a fault,the second copy of Laser,39,321,607.477
+a fault,JavaScript,39,242,840.050
+a fault,the second copy of Laser,40,321,606.826
+a fault,JavaScript,40,242,819.041
+a fault,Laser,40,305,614.889
+begin and end one,Laser,0,666,308.183
+begin and end one,the second copy of Laser,0,857,290.160
+begin and end one,the second copy of Laser,1,857,304.161
+begin and end one,Laser,1,666,292.605
+begin and end one,Laser,2,666,293.544
+begin and end one,the second copy of Laser,2,857,518.573
+begin and end one,the second copy of Laser,3,857,291.861
+begin and end one,Laser,3,666,304.492
+begin and end one,Laser,4,666,283.845
+begin and end one,the second copy of Laser,4,857,285.298
+begin and end one,the second copy of Laser,5,857,451.672
+begin and end one,Laser,5,666,307.245
+begin and end one,Laser,6,666,287.413
+begin and end one,the second copy of Laser,6,857,287.048
+begin and end one,the second copy of Laser,7,857,280.825
+begin and end one,Laser,7,666,473.848
+begin and end one,Laser,8,666,295.107
+begin and end one,the second copy of Laser,8,857,286.756
+begin and end one,the second copy of Laser,9,857,276.546
+begin and end one,Laser,9,666,290.477
+begin and end one,Laser,10,666,284.159
+begin and end one,the second copy of Laser,10,857,578.326
+begin and end one,the second copy of Laser,11,857,383.800
+begin and end one,Laser,11,666,403.841
+begin and end one,Laser,12,666,392.018
+begin and end one,the second copy of Laser,12,857,373.979
+begin and end one,the second copy of Laser,13,857,558.684
+begin and end one,Laser,13,666,391.766
+begin and end one,Laser,14,666,375.689
+begin and end one,the second copy of Laser,14,857,378.258
+begin and end one,the second copy of Laser,15,857,372.375
+begin and end one,Laser,15,666,561.312
+begin and end one,Laser,16,666,453.141
+begin and end one,the second copy of Laser,16,857,381.320
+begin and end one,the second copy of Laser,17,857,371.693
+begin and end one,Laser,17,666,409.659
+begin and end one,Laser,18,666,390.453
+begin and end one,the second copy of Laser,18,857,556.057
+begin and end one,the second copy of Laser,19,857,384.433
+begin and end one,Laser,19,666,403.402
+begin and end one,Laser,20,666,386.386
+begin and end one,the second copy of Laser,20,857,390.218
+begin and end one,the second copy of Laser,21,857,544.341
+begin and end one,Laser,21,666,391.517
+begin and end one,Laser,22,666,420.296
+begin and end one,the second copy of Laser,22,857,308.975
+begin and end one,the second copy of Laser,23,857,293.223
+begin and end one,Laser,23,666,472.347
+begin and end one,Laser,24,666,344.468
+begin and end one,the second copy of Laser,24,857,286.950
+begin and end one,the second copy of Laser,25,857,279.804
+begin and end one,Laser,25,666,292.417
+begin and end one,Laser,26,666,290.853
+begin and end one,the second copy of Laser,26,857,445.110
+begin and end one,the second copy of Laser,27,857,292.299
+begin and end one,Laser,27,666,376.628
+begin and end one,Laser,28,666,385.447
+begin and end one,the second copy of Laser,28,857,418.709
+begin and end one,the second copy of Laser,29,857,481.476
+begin and end one,Laser,29,666,308.371
+begin and end one,Laser,30,666,307.934
+begin and end one,the second copy of Laser,30,857,296.140
+begin and end one,the second copy of Laser,31,857,293.708
+begin and end one,Laser,31,666,312.875
+begin and end one,Laser,32,666,592.905
+begin and end one,the second copy of Laser,32,857,398.142
+begin and end one,the second copy of Laser,33,857,457.215
+begin and end one,Laser,33,666,401.715
+begin and end one,Laser,34,666,400.213
+begin and end one,the second copy of Laser,34,857,579.347
+begin and end one,the second copy of Laser,35,857,383.897
+begin and end one,Laser,35,666,386.700
+begin and end one,Laser,36,666,400.589
+begin and end one,the second copy of Laser,36,857,371.450
+begin and end one,the second copy of Laser,37,857,546.674
+begin and end one,Laser,37,666,377.252
+begin and end one,Laser,38,666,384.009
+begin and end one,the second copy of Laser,38,857,384.384
+begin and end one,the second copy of Laser,39,857,380.008
+begin and end one,Laser,39,666,384.260
+begin and end one,Laser,40,666,628.692
+begin and end one,the second copy of Laser,40,857,375.485

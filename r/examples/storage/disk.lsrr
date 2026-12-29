@@ -1,0 +1,13 @@
+use journal
+extern fn file_step(fd, op, x: u32) -> u32
+fn host(s: Store, op, x: u32) -> Store:
+	var d = s
+	let result = file_step(s.fd, op, x)
+	if op == STAGE or op == SYNC: d.fail = result
+	if op == READ: d.current = result
+	return d
+pub fn live(fd, x, cut, kept: u32) -> u64:
+	ships only file_step
+	var s: Store
+	s.fd = fd
+	return replace(s, x, cut, kept, host)

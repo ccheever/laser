@@ -1,0 +1,128 @@
+// The characters of a text into a list of bytes, all at once, if nothing can go wrong on the way. If it says no, nothing has happened.
+const MOST = 256
+
+// Does each of them take one byte?
+fn ascii(p: u8[]) -> bool:
+	needs p.len >= 16
+	gives each b in p: not result or b < 128
+	var i: u32 = 0
+	while p.len - i > 16:
+		keep i < p.len
+		keep each b in p[0..<i]: b < 128
+		if u8x16(p[i..+16]).most() >= 128: return false
+		i += 16
+	return u8x16(p[p.len - 16..+16]).most() < 128      // some of these for the second time
+
+// A short one is taken in pieces that may overlap, and only stored if all of them are fine. So is a longer one, with a look at all of it first.
+inline fn up_to_3(text: u8[], edit out: u8[], at: u32) -> bool:
+	needs text.len >= 1 and text.len <= 3 and at <= out.len and out.len - at >= text.len
+	gives each b, i in text: not result or b < 128
+	gives each b, i in out: b == (text[i - at] if result and i >= at and i - at < text.len else old(out)[i])
+	let n = text.len
+	let a = text[0]
+	let b = text[n / 2]
+	let c = text[n - 1]
+	if a | b | c >= 128: return false
+	out[at] = a
+	out[at + n / 2] = b
+	out[at + (n - 1)] = c
+	return true
+inline fn up_to_8(text: u8[], edit out: u8[], at: u32) -> bool:
+	needs text.len >= 4 and text.len <= 8 and at <= out.len and out.len - at >= text.len
+	gives each b, i in text: not result or b < 128
+	gives each b, i in out: b == (text[i - at] if result and i >= at and i - at < text.len else old(out)[i])
+	let n = text.len
+	let a: u8[4] = [text[0], text[1], text[2], text[3]]
+	let b: u8[4] = [text[n - 4], text[n - 3], text[n - 2], text[n - 1]]
+	if a[0] | a[1] | a[2] | a[3] | b[0] | b[1] | b[2] | b[3] >= 128: return false
+	out[at..+4] = a
+	out[at + (n - 4)..+4] = b
+	return true
+inline fn up_to_16(text: u8[], edit out: u8[], at: u32) -> bool:
+	needs text.len >= 8 and text.len <= 16 and at <= out.len and out.len - at >= text.len
+	gives each b, i in text: not result or b < 128
+	gives each b, i in out: b == (text[i - at] if result and i >= at and i - at < text.len else old(out)[i])
+	let n = text.len
+	let a = u8x8(text[0..+8])
+	let b = u8x8(text[n - 8..+8])
+	if (a | b).most() >= 128: return false
+	out[at..+8] = a
+	out[at + (n - 8)..+8] = b
+	return true
+inline fn up_to_32(text: u8[], edit out: u8[], at: u32) -> bool:
+	needs text.len >= 16 and text.len <= 32 and at <= out.len and out.len - at >= text.len
+	gives each b, i in text: not result or b < 128
+	gives each b, i in out: b == (text[i - at] if result and i >= at and i - at < text.len else old(out)[i])
+	let n = text.len
+	let a = u8x16(text[0..+16])
+	let b = u8x16(text[n - 16..+16])
+	if (a | b).most() >= 128: return false
+	out[at..+16] = a
+	out[at + (n - 16)..+16] = b
+	return true
+inline fn longer(text: u8[], edit out: u8[], at: u32) -> bool:
+	needs text.len >= 16 and at <= out.len and out.len - at >= text.len
+	gives each b, i in text: not result or b < 128
+	gives each b, i in out: b == (text[i - at] if result and i >= at and i - at < text.len else old(out)[i])
+	let n = text.len
+	if not ascii(text): return false
+	out[at..+n] = text
+	return true
+inline fn store(text: u8[], edit out: u8[], at: u32) -> bool:
+	needs text.len >= 1 and at <= out.len and out.len - at >= text.len
+	gives each b, i in text: not result or b < 128
+	gives each b, i in out: b == (text[i - at] if result and i >= at and i - at < text.len else old(out)[i])
+	let n = text.len
+	if n <= 3: return up_to_3(text, edit out, at)
+	if n < 8: return up_to_8(text, edit out, at)
+	if n <= 16: return up_to_16(text, edit out, at)
+	if n <= 32: return up_to_32(text, edit out, at)
+	return longer(text, edit out, at)
+
+// It costs what the loop does: one for each character, and one to begin with.
+inline fn text_bytes(text: u8[], edit out: u8[], at: u32, edit fuel: u64) -> bool:
+	gives result or fuel == old(fuel)
+	gives not result or fuel == old(fuel) -% text.len -% 1
+	gives not result or text.len > 0 and text.len <= MOST and fuel < old(fuel) and u64(at) + u64(text.len) <= u64(out.len)
+	gives each b, i in text: not result or b < 128
+	gives each b, i in out: b == (text[i - at] if result and i >= at and i - at < text.len else old(out)[i])
+	let n = text.len
+	if n == 0 or n > MOST or fuel <= u64(n) or at > out.len or out.len - at < n: return false
+	if not store(text, edit out, at): return false
+	fuel -= u64(n) + 1
+	return true
+
+// How many bytes does a text take? If it says yes, one for each character. That loop costs the same.
+inline fn one_byte_each(p: u8[]) -> bool:
+	gives each b in p: not result or b < 128
+	let n = p.len
+	if n >= 16: return ascii(p)
+	if n >= 8: return (u8x8(p[0..+8]) | u8x8(p[n - 8..+8])).most() < 128
+	if n >= 4: return p[0] | p[1] | p[2] | p[3] | p[n - 4] | p[n - 3] | p[n - 2] | p[n - 1] < 128
+	return n == 0 or p[0] | p[n / 2] | p[n - 1] < 128
+inline fn text_length(text: u8[], edit fuel: u64) -> bool:
+	gives fuel == (old(fuel) -% text.len -% 1 if result else old(fuel))
+	gives not result or text.len > 0 and text.len <= MOST and fuel < old(fuel)
+	gives each b in text: not result or b < 128
+	let n = text.len
+	if n == 0 or n > MOST or fuel <= u64(n) or not one_byte_each(text): return false
+	fuel -= u64(n) + 1
+	return true
+
+// The loop itself, as the engine does it: one character, one byte, one of the fuel. It stops in the middle if that is used up.
+sum Stop: Fuel, Wide, Outside
+fn plain(text: u8[], edit out: u8[], at: u32, edit fuel: u64) -> bool or Stop:
+	gives each b, i in out: b == (text[i - at] if i >= at and i - at < text.len else old(out)[i])
+	gives fuel == old(fuel) -% text.len -% 1
+	if fuel == 0: return Stop.Fuel
+	fuel -= 1
+	for c, i in text:
+		keep fuel == old(fuel) -% 1 -% i
+		keep u64(at) + u64(i) <= u64(out.len) or i == 0
+		keep each b, j in out: b == (text[j - at] if j >= at and j - at < i else old(out)[j])
+		if c >= 128: return Stop.Wide
+		if u64(at) + u64(i) >= u64(out.len): return Stop.Outside
+		if fuel == 0: return Stop.Fuel
+		fuel -= 1
+		out[at + i] = c
+	return true

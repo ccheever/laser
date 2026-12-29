@@ -1,0 +1,26 @@
+use rows                                        // rows.ts, because there is no rows.lsrr
+sum Fault: Empty
+
+pub fn total(rows: Row[]) -> f64:
+	var sum = 0.0
+	for r in rows: sum += r.price * f64(r.qty)
+	return sum
+
+pub fn brighten(edit pixels: f32[], by: f32):
+	for edit p in pixels: p = p * by
+
+record Words:                                   // a `pub fn` changes one, so JavaScript holds it
+	count: u32
+	longest: text
+pub fn add(edit w: Words, word: text):
+	w.count += 1
+	if word.len > w.longest.len: w.longest = copy(word)
+pub fn best(w: Words) -> text or Fault:
+	if w.count == 0: return Fault.Empty
+	return copy(w.longest)
+
+extern fn seen(i: u32, price: f64) -> bool      // whoever calls `first` brings this along
+pub fn first(rows: Row[]) -> i32:
+	for r, i in rows:
+		if seen(i, r.price): return i32(i)
+	return 0 - 1

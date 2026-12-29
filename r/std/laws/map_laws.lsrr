@@ -1,0 +1,100 @@
+// What a map does, against a plain list of keys and values that is searched from the front.
+use map
+
+record Pair:
+	key: u8[+]
+	value: u32
+
+fn place(all: Pair[], key: u8[]) -> u32:
+	for p, i in all:
+		if p.key == key: return i
+	return all.len
+
+fn name(edit luck: Luck) -> u8[+]:                      // few of them, so that they come again
+	var out: u8[+]
+	out.add_many(any(edit luck, 3), 'a')
+	out.add('a' + u8(any(edit luck, 26)))
+	return out
+
+fn same(m: Map[u8[+], u32], all: Pair[], edit luck: Luck) -> bool:
+	if m.entries.len != all.len: return false
+	for p in all:
+		if m.get_or(p.key, 0xffffffff) != p.value or not m.has(p.key): return false
+	let other = name(edit luck)
+	return m.has(other) == (place(all, other) < all.len)
+
+fn in_order(m: Map[u8[+], u32], all: Pair[]) -> bool:
+	for p, i in all:
+		if m.entries[i].key != p.key or m.entries[i].value != p.value: return false
+	return true
+
+law like_a_list(edit luck: Luck):
+	var m: Map[u8[+], u32]
+	var all: Pair[+]
+	var ordered = true
+	for _ in 0..<any(edit luck, 200):
+		let key = name(edit luck)
+		let i = place(all, key)
+		match any(edit luck, 8):
+			0:
+				assert m.remove(key) == (i < all.len)
+				if i < all.len:
+					for j in i + 1..<all.len: all[j - 1] = take(edit all[j])
+					all.pop()
+			1:
+				assert m.remove_unordered(key) == (i < all.len)
+				if i < all.len:
+					if i + 1 < all.len: all[i] = take(edit all[all.len - 1])
+					all.pop()
+			2:
+				let e = m.entry(key)
+				if i == all.len:
+					assert e == i and m.entries[e].value == 0
+					all.add(Pair(key: copy(key), value: 0))
+				assert e == i
+			_:
+				let v = u32(any(edit luck, 1000))
+				m.set(key, v)
+				if i == all.len: all.add(Pair(key: copy(key), value: v))
+				else: all[i].value = v
+		assert in_order(m, all)
+	assert same(m, all, edit luck)
+
+law numbers(xs: u64[], ys: u64[]):                      // also keys that are not there
+	var m = Map[u64, u32]()
+	for x, i in xs: m.set(x & 1023, i)
+	for y in ys:
+		var last: u32 = 0xffffffff
+		for x, i in xs: last = i if x & 1023 == y & 1023 else last
+		assert m.get_or(y & 1023, 0xffffffff) == last
+
+record Point:
+	x, y: i16
+	names: u8[+][+]
+
+law records_are_keys(p, q: Point):
+	var m: Map[Point, bool]
+	m.set(p, true)
+	assert m.has(p) and m.has(q) == (p == q)
+	assert not m.get_or(q, false) or p == q
+	assert m.find(p) == 0
+
+law values_are_copies(edit value: u8[+], key: u32):     // what is kept is its own
+	var m: Map[u32, u8[+]]
+	m.set(key, value)
+	value.add(1)
+	let got = m.get(key) else: assert false
+	assert got.len + 1 == value.len and got == value[0..<got.len]
+	assert m.get_or(key ^ 1, "none") == "none"
+	assert m.get(key ^ 1) == Missing.NotThere
+
+law the_same_hash(a, b: u32):                           // is no reason to take one key for another
+	if a == b: return
+	var m: Map[u32, u32]
+	m.set(a, 1)
+	m.grow()
+	let h = half(b, m.seed)
+	m.index[m.slot(b, h)] = u64(h) << 32 | 1           // as if a had the hash of b
+	assert m.find(a) == 0 and m.find(b) == Missing.NotThere
+	m.set(b, 2)
+	assert m.get_or(a, 0) == 1 and m.get_or(b, 0) == 2 and m.entries.len == 2

@@ -1,0 +1,156 @@
+// What `stops` knows about lists: how long they are, and what was put into them last. Only marked lines may fail.
+record Node:
+	id, next: u32
+record Tree:
+	nodes: Node[+]
+	names: u8[+]
+record Forest:
+	trees: Tree[+]
+	best: Tree
+sum Fault: Empty
+fn add_reads(edit t: Tree) -> u32:
+	t.nodes.add(Node(id: 7, next: 3))
+	assert t.nodes[t.nodes.len - 1].id == 7
+	return t.nodes[t.nodes.len - 1].next
+fn add_wrong(edit t: Tree):
+	t.nodes.add(Node(id: 7, next: 3))
+	assert t.nodes[t.nodes.len - 1].id == 8 //! the assert is false
+fn pops(edit t: Tree) -> u32 or Fault:
+	if t.nodes.len == 0: return Fault.Empty
+	let last = t.nodes.pop()
+	return last.id
+fn pops_blind(edit t: Tree) -> u32:
+	let last = t.nodes.pop() //! there is no such element
+	return last.id
+fn pops_all(edit t: Tree) -> u32:
+	var n: u32 = 0
+	while t.nodes.len > 0:
+		let last = t.nodes.pop()
+		n +%= last.id
+	assert t.nodes.len == 0
+	return n
+fn never_ends(edit t: Tree):
+	while t.nodes.len > 0: //! may go on for ever
+		t.nodes.room(4)
+fn sums(t: Tree) -> u32:
+	var n: u32 = 0
+	for i in 0..<t.nodes.len: n +%= t.nodes[i].id
+	return n
+fn cuts(edit t: Tree, n: u32):
+	if n < t.nodes.len:
+		let before = t.nodes[0]
+		t.nodes.cut(n)
+		assert t.nodes.len == n
+		if n > 0: assert t.nodes[0].id == before.id
+fn cuts_blind(edit t: Tree, n: u32): t.nodes.cut(n) //! there is no such piece
+fn no_memory(edit t: Tree) -> bool:
+	let _ = t.nodes.add(Node(id: 7, next: 3)) else: return false
+	return true
+fn takes(edit t: Tree) -> Tree:
+	let n = t.nodes.len
+	let x = take(edit t)
+	assert t.nodes.len == 0 and x.nodes.len == n
+	return x
+fn copies(t: Tree):
+	let x = copy(t)
+	assert x.nodes.len == t.nodes.len
+	if t.nodes.len > 3: assert x.nodes[2].id == t.nodes[2].id
+fn literals():
+	let xs: u32[+] = [4, 5, 6]
+	assert xs.len == 3 and xs[1] == 5
+	assert xs[2] == 5 //! the assert is false
+fn calls(edit t: Tree):
+	if t.names.len < 2: return
+	let n = t.nodes.len
+	add_only(edit t)
+	assert t.names.len >= 2
+	let more = n + 1 // always fits: nothing has more than 0x7fffffff elements
+	assert t.nodes.len == more //! the assert is false
+fn add_only(edit t: Tree): t.nodes.add(Node(id: 1, next: 1))
+fn deep(edit w: Forest):
+	if w.trees.len == 0: return
+	let n = w.trees[0].nodes.len
+	w.trees[0].nodes.add(Node(id: 5, next: 1))
+	assert w.trees[0].nodes.len == n + 1
+	assert w.trees[0].nodes[n].id == 5
+	assert w.trees[0].nodes[n].next == 2 //! the assert is false
+fn deep_pop(edit w: Forest):
+	let last = w.trees.pop() else: return
+	let n = last.nodes.len
+	w.best = copy(last)
+fn pokes(edit t: Tree):
+	let n = t.nodes.len
+	poke(edit t.nodes)
+	assert t.nodes.len == n
+fn poke(edit nodes: Node[]):
+	for i in 0..<nodes.len: nodes[i].id = 0
+fn loop_adds(edit t: Tree, n: u32):
+	t.nodes.cut(0)
+	for i in 0..<n:
+		keep t.nodes.len == i
+		t.nodes.add(Node(id: i, next: i))
+	assert t.nodes.len == n
+fn alias(edit t: Tree):
+	edit ns = t.nodes
+	ns.add(Node(id: 1, next: 1))
+	assert t.nodes.len > 0
+	assert ns.len == t.nodes.len
+	assert ns.len < 9 //! the assert is false
+// If all that happens to a list is that it grows, a number that led into it still does. Nobody has to write that down.
+record Pair: xs, ys: u32[+]
+record Two: a, b: Pair
+fn only_adds(edit t: Pair): t.xs.add(1)
+fn adds_twice(edit w: Two):
+	only_adds(edit w.a)
+	only_adds(edit w.b)
+fn in_a_loop(edit t: Pair, n: u32) -> u32:
+	if t.xs.len < 3 or t.ys.len < 2: return 0
+	for i in 0..<n:
+		only_adds(edit t)
+		if i % 3 == 0: t.xs.add(i)
+	return t.xs[2] ^ t.ys[1]
+fn may_cut(edit t: Pair, c: bool):
+	if c: t.xs.cut(0)
+	else: t.xs.add(1)
+fn after(edit t: Pair) -> u32:
+	if t.xs.len == 0: return 0
+	may_cut(edit t, false)
+	return t.xs[0] //! there is no such element
+fn after_two(edit w: Two) -> u32:
+	if w.a.xs.len == 0: return 0
+	adds_twice(edit w)
+	return w.a.xs[0]
+fn replaced(edit t: Pair):
+	t.xs.add(1)
+	t = Pair()
+	t.xs.add(2)
+fn after_replaced(edit t: Pair) -> u32:
+	if t.xs.len < 2: return 0
+	replaced(edit t)
+	return t.xs[1] //! there is no such element
+fn grows_until(edit t: Pair, n: u32):
+	while t.xs.len < n: t.xs.add(0)
+	assert t.xs.len >= n
+fn goes_and_comes(edit t: Pair):
+	for i in 0..<9:
+		t.xs.add(1)
+		let last = t.xs.pop() else: return
+	assert t.xs.len != 0xffffffff
+fn lent_deeper(edit w: Two) -> u32:
+	if w.b.ys.len == 0: return 0
+	edit t = w.b
+	only_adds(edit t)
+	t.ys.add(3)
+	return w.b.ys[0]
+fn removes(edit t: Tree, i: u32) -> u32:
+	let n = t.nodes.len
+	if i >= n: return 0
+	let gone = t.nodes.remove(i)
+	assert t.nodes.len == n - 1
+	return gone.id
+fn removes_blind(edit t: Tree, i: u32): t.nodes.remove(i) //! there is no such element
+fn removes_and_knows(edit t: Tree):
+	if t.nodes.len < 2: return
+	let second = t.nodes[1].id
+	t.nodes.remove(0)
+	assert t.nodes[0].id == second //! the assert is false

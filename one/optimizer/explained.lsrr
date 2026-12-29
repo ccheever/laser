@@ -1,0 +1,20 @@
+use rules
+fn by_rule(p: Ins[], n: u32, j: Ins) -> bool:
+	needs n < p.len
+	return j == p[n] or p[n].b < n and j == better(p[n], p[p[n].b])
+fn means_the_same(p, q: Ins[], edit v, edit w: u64[]):
+	needs p.len == q.len and v.len == p.len and w.len == p.len
+	needs v == w
+	needs each j, n in q: by_rule(p, n, j)
+	gives v == w
+	for i, at in p:
+		keep v == w
+		keep each x, j in v[0..<at]: p[j].op != K or x == p[j].k
+		let j = q[at]
+		let b = p[i.b] if i.b < at else i
+		assert j == i or i.b < at and j == better(i, b)
+		let x = value(i, v)
+		let y = value(j, w)
+		assert x == y
+		v[at] = x
+		w[at] = y

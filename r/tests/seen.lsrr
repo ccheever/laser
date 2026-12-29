@@ -1,0 +1,8 @@
+// Small functions for `show` to look at.
+pub fn total(xs: u32[]) -> u64:
+	var sum: u64 = 0
+	for i in 0..<xs.len: sum += xs[i]
+	return sum
+pub fn fill(edit xs: u8[]):                 // C makes vectors of this, as no check is left in it
+	for i in 0..<xs.len: xs[i] = half(xs[i])
+fn half(x: u8) -> u8: return x / 2

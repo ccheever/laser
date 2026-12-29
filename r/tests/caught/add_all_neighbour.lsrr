@@ -1,0 +1,25 @@
+record Row:
+	xs: u32[+]
+record Rows:
+	all: Row[+]
+fn rows(many, size: u32) -> Rows:
+	var r = Rows()
+	for k in 0..<many:
+		r.all.add(Row())
+		r.all[k].xs.add_many(size, k)
+	return r
+fn others(r: Rows, i, j, size: u32) -> u32:
+	var n: u32 = 0
+	for x in r.all[i].xs[size..<r.all[i].xs.len]:
+		if x != j: n += 1
+	return n
+// Row i takes on the elements of row j, which are all j. How many of the new ones are something else? It has to be 0.
+pub fn wrong(many, i, j, size: u32) -> u32:
+	var r = rows(many, size)
+	r.all[i].xs.add_all(r.all[j].xs)
+	return others(r, i, j, size)
+pub fn wrong_with_copy(many, i, j, size: u32) -> u32:
+	var r = rows(many, size)
+	let mine = copy(r.all[j].xs)
+	r.all[i].xs.add_all(mine)
+	return others(r, i, j, size)

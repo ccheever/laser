@@ -1,0 +1,67 @@
+// A name that shares the `edit` before it, characters by their number, constants that count themselves, and the last lane: LLP 0068.029.012.
+record Point: a, b: u32
+const LOST = "\u{fffd}"
+const EURO: u8[] = "a\u{20ac}\u{1f600}\0"
+const EDGES = "\u{0}\u{7f}\u{80}\u{7ff}\u{800}\u{ffff}\u{10000}\u{10FFFF}"
+const SIZES: u16[] = [1, 2, 300,
+	4,
+]
+const ROWS: u8[2][] = [[1, 2], [3, 4], [5, 6]]
+const POINTS: Point[] = [Point(a: 1, b: 2), Point(a: 3, b: 4)]
+const TWICE = SIZES.len * 2
+
+fn swap(edit a, b: u32):
+	let t = a
+	a = b
+	b = t
+fn mixed(x, edit a, b: u32, edit c: u32) -> u32:
+	a = b
+	b = c
+	c = x
+	return a
+fn at_last(xs: u16[4]) -> u16: return xs[3]
+fn ends(x: u8x16) -> u32:
+	let ones = x.eq(u8x16(1))
+	return ones.first() * 100 + ones.last()
+fn ends_plain(x: u8[16]) -> u32:
+	var from: u32 = 16
+	var to: u32 = 16
+	for i in 0..<16:
+		if x[i] == 1:
+			if from == 16: from = i
+			to = i
+	return from * 100 + to
+
+pub fn all_of_it(x: u32, y: u8[16]) -> u32:
+	var seen: u8[SIZES.len + 1]
+	var a = x
+	var b: u32 = 7
+	swap(edit a, edit b)
+	seen[SIZES.len] = 1
+	var c = x
+	return mixed(x, edit a, edit b, edit c) +% b +% seen[4] +% ROWS[x % ROWS.len][1] +% POINTS[x & 1].b +% ends(u8x16(y))
+
+law both_change(x, y: u32):
+	var a = x
+	var b = y
+	swap(edit a, edit b)
+	assert a == y and b == x
+	var c = x ^ y
+	let was = c
+	assert mixed(5, edit a, edit b, edit c) == x and a == x and b == was and c == 5
+law characters():
+	assert LOST == [0xef, 0xbf, 0xbd]
+	assert EURO == ['a', 0xe2, 0x82, 0xac, 0xf0, 0x9f, 0x98, 0x80, 0]
+	assert EDGES == [0, 0x7f, 0xc2, 0x80, 0xdf, 0xbf, 0xe0, 0xa0, 0x80, 0xef, 0xbf, 0xbf, 0xf0, 0x90, 0x80, 0x80, 0xf4, 0x8f, 0xbf, 0xbf]
+law lengths():
+	assert LOST.len == 3 and EURO.len == 9 and SIZES.len == 4 and ROWS.len == 3 and POINTS.len == 2 and TWICE == 8
+	assert at_last(SIZES) == 4 and ROWS[2][1] == 6
+law first_and_last(x: u8[16]): assert ends(u8x16(x)) == ends_plain(x)
+law last_of_others(x: u32[8], y: u16[4], z: u8[64]):
+	let a = u32x8(x).last()
+	assert a == 8 and u32x8(x).first() == 8 or x[a] != 0 and u32x8(x).first() <= a
+	for i in 0..<8: assert x[i] == 0 or i <= a and a < 8
+	let b = u16x4(y).last()
+	for i in 0..<4: assert y[i] == 0 or i <= b and b < 4
+	let c = u8x64(z).last()
+	for i in 0..<64: assert z[i] == 0 or i <= c and c < 64

@@ -1,0 +1,57 @@
+// The interpreter of best.lsrr. The two steps that compare keep their jump, so what comes next need not wait for them.
+const HALT = 0
+const NUMBER = 1
+const MOVE = 2
+const ADD = 3
+const SUB = 4
+const MUL = 5
+const REM = 6
+const HALF = 7
+const LESS = 8
+const SAME = 9
+const JUMP = 10
+const LOAD = 11
+const STORE = 12
+const FILL = 13
+pub fn machine(code: u32[], edit memory: i64[]) -> i64:
+	var r: i64[256]
+	var at: u32 = 0
+	while at < code.len:
+		let w = code[at]
+		let a = w >> 8 & 255
+		let b = w >> 16 & 255
+		let c = w >> 24
+		at +%= 1
+		match w & 255:
+			HALT: return r[a]
+			NUMBER: r[a] = w >> 16
+			MOVE: r[a] = r[b]
+			ADD: r[a] = r[b] +% r[c]
+			SUB: r[a] = r[b] -% r[c]
+			MUL: r[a] = r[b] *% r[c]
+			REM:
+				if r[c] <= 0: return -2
+				r[a] = r[b] % r[c]
+			HALF: r[a] = r[b] >> (c & 63)
+			LESS:
+				if guess(r[a] < r[b]): at = skip(at, c)
+			SAME:
+				if guess(r[a] == r[b]): at = skip(at, c)
+			JUMP: at = w >> 16
+			LOAD:
+				let from = u64(r[b]) if r[b] >= 0 else memory.len
+				if from >= memory.len: return -3
+				r[a] = memory[from]
+			STORE:
+				let to = u64(r[b]) if r[b] >= 0 else memory.len
+				if to >= memory.len: return -3
+				memory[to] = r[a]
+			FILL:
+				if not fill(edit memory, r[a], r[b], r[c]): return -3
+			_: return -4
+	return -1
+fn skip(at, c: u32) -> u32: return at +% c if c < 128 else at +% c -% 256
+fn fill(edit memory: i64[], from, to, x: i64) -> bool:
+	if from < 0 or to < from or to > memory.len: return false
+	for i in u32(from)..<u32(to): memory[i] = x
+	return true

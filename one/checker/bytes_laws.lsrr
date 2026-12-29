@@ -1,0 +1,45 @@
+use bytes
+// Each length, with room for just that many or one too few, something wide at each place, and fuel around what it takes: the same as the loop, or nothing at all.
+fn same_as_the_loop(n, wide, room, at: u32, fuel: u64) -> bool:
+	needs n <= 300 and room <= 400
+	var text: u8[+]
+	for i in 0..<n: text.add(u8(200 if i == wide else (i *% 7) & 127))
+	var a: u8[+]
+	a.add_many(room, 9)
+	var b: u8[+]
+	b.add_many(room, 9)
+	var f = fuel
+	var g = fuel
+	if not text_bytes(text, edit a, at, edit f): return f == fuel and all_are(a, 9)
+	return fine(plain(text, edit b, at, edit g)) and f == g and a[0..<a.len] == b[0..<b.len]
+fn all_are(xs: u8[], x: u8) -> bool:
+	for y in xs:
+		if y != x: return false
+	return true
+law lengths():
+	for n in 0..<258:
+		for at in 0..<3:
+			for f in 0..<3: assert same_as_the_loop(n, 999, n + at, at, u64(n) + u64(f))
+			assert n == 0 or not text_bytes_fits(n, n + at - 1, at)
+fn text_bytes_fits(n, room, at: u32) -> bool:
+	var text: u8[+]
+	text.add_many(n, 65)
+	var out: u8[+]
+	out.add_many(room, 9)
+	var fuel: u64 = 1000
+	return text_bytes(text, edit out, at, edit fuel)
+law it_says_yes_when_it_can():
+	for n in 1..<257: assert text_bytes_fits(n, n + 3, 3)
+	assert not text_bytes_fits(257, 300, 0)
+law something_wide_at_each_place():
+	for n in 1..<70:
+		for wide in 0..<n: assert same_as_the_loop(n, wide, n, 0, 1000)
+law anything(n, wide, room, at: u32, fuel: u64): assert same_as_the_loop(n % 300, wide % 400, room % 400, at % 300, fuel % 400)
+law the_length():
+	for n in 0..<258:
+		for wide in [0, n / 2, n - 1 if n > 0 else 0, 999]:
+			var text: u8[+]
+			for i in 0..<n: text.add(u8(200 if i == wide else 65))
+			var fuel: u64 = 257
+			let yes = text_length(text, edit fuel)
+			assert yes == (n > 0 and n <= 256 and wide >= n) and fuel == (257 - u64(n) - 1 if yes else 257)

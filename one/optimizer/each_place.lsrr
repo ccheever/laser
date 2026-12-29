@@ -1,0 +1,16 @@
+use rules
+// what `improve` gives, said of each place
+fn improved(p: Ins[], edit q: Ins[]):
+	needs p.len == q.len
+	gives each j, n in q: n >= p.len or j == (better(p[n], p[p[n].b]) if p[n].b < n else p[n])
+	for i, at in p:
+		keep each j, n in q[0..<at]: j == (better(p[n], p[p[n].b]) if p[n].b < n else p[n])
+		q[at] = better(i, p[i.b]) if i.b < at else i
+// what `eval` gives, said of each place, for a program that only looks back
+fn meaning(p: Ins[], edit v: u64[]):
+	needs p.len == v.len
+	needs each i, n in p: i.a < n and i.b < n
+	gives each x, n in v: x == value(p[n], v)
+	for i, at in p:
+		keep each x, n in v[0..<at]: x == value(p[n], v)
+		v[at] = value(i, v)

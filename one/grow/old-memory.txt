@@ -1,0 +1,163 @@
+Programs for LLP 0068.002, written on 2026-12-22 before any of it was built. Each WRONG one would reach memory that is no longer its own, or own it twice.
+All have to be refused, or stopped where they run, and none may run on. Each RIGHT one has to be accepted. All begin with
+
+record Node:
+	id, next: u32
+record Tree:
+	nodes: Node[+]
+	names: u8[+]
+record Forest:
+	trees: Tree[+]
+	best: Tree
+sum Item: None, One(tree: Tree), Word(x: u32)
+fn grow(edit t: Tree): t.nodes.add(Node(id: 1, next: 0))
+fn poke(edit nodes: Node[]): nodes[0].id = 7
+-------- WRONG 1: a name, and then the list grows
+fn f(edit t: Tree) -> u32:
+	read a = t.nodes[0]
+	t.nodes.add(Node(id: 1, next: 0))
+	return a.id
+-------- WRONG 2: the same through a call
+fn f(edit t: Tree) -> u32:
+	read a = t.nodes[0]
+	grow(edit t)
+	return a.id
+-------- WRONG 3: in a loop, the name is used before the line that grows
+fn f(edit t: Tree) -> u32:
+	var sum: u32 = 0
+	read a = t.nodes[0]
+	for i in 0..<9:
+		sum +%= a.id
+		grow(edit t)
+	return sum
+-------- WRONG 4: a record in a record
+fn f(edit w: Forest) -> u32:
+	read a = w.trees[0].nodes[0]
+	w.trees.add(Tree())
+	return a.id
+-------- WRONG 5: a piece
+fn f(edit t: Tree) -> u32:
+	read some = t.nodes[0..<2]
+	grow(edit t)
+	return some[1].id
+-------- WRONG 6: a name for part of a name
+fn f(edit t: Tree) -> u32:
+	read some = t.nodes[0..<4]
+	read a = some[2]
+	grow(edit t)
+	return a.id
+-------- WRONG 7: only one arm grows
+fn f(edit t: Tree, more: bool) -> u32:
+	read a = t.nodes[0]
+	if more: grow(edit t)
+	return a.id
+-------- WRONG 8: an element lent beside the list
+fn both(edit t: Tree, n: Node) -> u32:
+	grow(edit t)
+	return n.id
+fn f(edit t: Tree) -> u32: return both(edit t, t.nodes[0])
+-------- WRONG 9: the number of the element is worked out by something that grows the list
+fn next(edit t: Tree) -> u32:
+	grow(edit t)
+	return 0
+fn f(edit t: Tree): t.nodes[next(edit t)].id = 5
+-------- WRONG 10: what is written is worked out by something that grows the list
+fn next(edit t: Tree) -> u32:
+	grow(edit t)
+	return 0
+fn f(edit t: Tree):
+	edit a = t.nodes[0]
+	a.id = next(edit t)
+-------- WRONG 11: taken away
+fn f(edit t: Tree) -> u32:
+	read a = t.nodes[0]
+	let other = take(edit t.nodes)
+	return a.id + other.len
+-------- WRONG 12: another value in its place
+fn f(edit t: Tree) -> u32:
+	read a = t.nodes[0]
+	t = Tree()
+	return a.id
+-------- WRONG 13: the last one goes, and the name is for something in it
+fn f(edit w: Forest) -> u32:
+	read a = w.trees[w.trees.len - 1].nodes[0]
+	w.trees.cut(0)
+	return a.id
+-------- WRONG 14: the same bytes, seen as something else
+fn f(edit t: Tree) -> u64:
+	read a = t.nodes[0] as u64
+	grow(edit t)
+	return a
+-------- WRONG 15: one owner becomes two by `let`
+fn f(t: Tree) -> u32:
+	let b = t
+	return b.nodes.len
+-------- WRONG 16: one owner becomes two by `match`
+fn f(edit i: Item) -> u32:
+	match i:
+		One(tree):
+			let mine = tree
+			return mine.nodes.len
+		_: return 0
+-------- WRONG 17: the case changes while its part has a name
+fn f(edit i: Item) -> u32:
+	match i:
+		One(tree):
+			i = Item.Word(5)
+			return tree.nodes.len
+		_: return 0
+-------- WRONG 18: one owner becomes two by making a record of it
+fn f(t: Tree) -> Forest: return Forest(trees: Tree[+](), best: t)
+-------- WRONG 19: it is lent to a caller that keeps it over a `wait`
+fn f(edit t: Tree) -> u32:
+	read a = t.nodes[0]
+	wait
+	return a.id
+-------- WRONG 20: a list seen as bytes, and so its address
+fn f(edit t: Tree): edit t as u8[16] = [0; 16]
+-------- RIGHT 1: the name is not used again
+fn f(edit t: Tree) -> u32:
+	read a = t.nodes[0]
+	let id = a.id
+	grow(edit t)
+	return id
+-------- RIGHT 2: a name for the place where it is now
+fn f(edit t: Tree) -> u32:
+	read a = t.nodes[0]
+	let id = a.id
+	grow(edit t)
+	read b = t.nodes[0]
+	return id + b.id
+-------- RIGHT 3: another list grows
+fn f(edit t: Tree) -> u32:
+	read a = t.nodes[0]
+	t.names.add(65)
+	return a.id
+-------- RIGHT 4: a loan of elements can't grow them
+fn f(edit t: Tree) -> u32:
+	read a = t.nodes[1]
+	poke(edit t.nodes[0..<1])
+	return a.id
+-------- RIGHT 5: whoever grows it leaves
+fn f(edit t: Tree, more: bool) -> u32:
+	read a = t.nodes[0]
+	if more:
+		grow(edit t)
+		return 0
+	return a.id
+-------- RIGHT 6: the list grows while the loop goes over what was there before
+fn f(edit t: Tree):
+	for i in 0..<t.nodes.len: t.nodes.add(Node(id: t.nodes[i].id, next: i))
+-------- RIGHT 7: a name inside a loop
+fn f(edit t: Tree) -> u32:
+	var sum: u32 = 0
+	for i in 0..<9:
+		read a = t.nodes[i]
+		sum +%= a.id
+		grow(edit t)
+	return sum
+-------- RIGHT 8: taken, changed and put back
+fn f(edit w: Forest):
+	var t = take(edit w.trees[0])
+	grow(edit t)
+	w.trees[0] = take(edit t)

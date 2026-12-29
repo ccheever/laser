@@ -1,0 +1,615 @@
+// A matching engine: `run` reads commands, one on each line, and writes their answers.
+//
+// It reads all commands before it does the first one. So it knows every id, price and name that will ever come up, and gives each a place in a list:
+// an order, a level or an owner. From then on nothing has to be searched, and the memory for the next commands can be asked for ahead of time.
+// Place 0 is nobody in each of these lists.
+use map
+use sort
+use text
+
+sum Side: Buy, Sell
+sum Fault: Command, Words, Number, Name, Side, Zero, Used, Unknown
+sum Kind: New(side: Side), Now(side: Side), Cancel, Change, Leave, Best, Depth, Owner, Wrong(why: Fault)
+
+record Command:                                         // what its kind doesn't have is 0
+	kind: Kind
+	id: u32
+	order, owner, level: u32                            // places, for the id, the name and the price
+	count: u32                                          // QTY, or N of `depth`
+
+record Mention:                                         // of an id or a price
+	value: u32
+	command: u32
+
+record Name:                                            // 16 letters, or zeros behind the last one
+	low, high: u64
+
+record Program:
+	commands: Command[+]
+	ids, prices: Mention[+]
+	names: Map[Name, u32]                               // only the keys matter
+
+record Order:
+	id: u32
+	owner: u32                                          // 0 until an order with this id is accepted
+	left: u32                                           // 0 if it doesn't rest
+	level: u32
+	ahead, behind: u32                                  // its neighbors at the same price, or 0
+	older, newer: u32                                   // its neighbors among the resting orders of the owner, by when their ids came, or 0
+
+record Level:                                           // all resting orders with one price
+	price: u32
+	orders: u32
+	first, last: u32
+	quantity: u64
+
+record Owner:
+	name: Name
+	oldest, newest: u32
+	orders: u32                                         // that rest
+	_: u32
+	bought, sold: u64
+	cash_low, cash_high: u64                            // together a number of 128 bits with a sign
+
+// All buyers are at lower levels than all sellers, because whoever could trade has done so.
+record Market:
+	orders: Order[+]
+	owners: Owner[+]
+	levels: Level[+]                                    // by price, the lowest first. The one at each end has no price and never an order
+	filled: Tree                                        // the levels with orders, and both ends
+	best_buy, best_sell: u32                            // levels, or an end if there is nobody
+
+const AHEAD = 16                                        // commands. A clock chose it
+
+pub fn run(text: u8[], edit out: u8[]) -> u32:
+	var program = parse(text)
+	var m = market(edit program)
+	var at: u64 = 0
+	for c, i in program.commands:
+		fetch(m, program.commands, i + AHEAD)
+		match do(edit m, c, edit out, edit at):
+			Fine: pass
+			Failed(why): say_fault(edit out, edit at, why)
+	return u32(min(at, 0xffffffff))
+
+// ---- Reading ----
+
+record Gaps:                                            // the spaces and ends of lines
+	block: u32                                          // where the 64 bytes begin that `bits` is about
+	bits: u64                                           // one for each gap in there that wasn't taken yet
+
+fn gaps_at(text: u8[], block: u32) -> Gaps:
+	needs block < text.len
+	let v = u8x64(text[block..<min(block + 64, text.len)], 0)
+	return Gaps(block:, bits: (v.eq(u8x64(' ')) | v.eq(u8x64('\n'))).bits())
+
+fn next_gap(edit gaps: Gaps, text: u8[]) -> u32:        // or the end of the text
+	while gaps.bits == 0:
+		if text.len - gaps.block <= 64: return text.len
+		gaps = gaps_at(text, gaps.block + 64)
+	let at = gaps.block + trailing(gaps.bits)
+	gaps.bits &= gaps.bits - 1
+	return at
+
+fn parse(text: u8[]) -> Program:
+	var p = Program()
+	if text.len == 0: return p
+	p.commands.room(text.len / 16)                      // most lines are longer
+	p.ids.room(text.len / 16)
+	p.prices.room(text.len / 16)
+	var gaps = gaps_at(text, 0)
+	var words: Part[5]                                  // no command has more
+	var many: u32 = 0
+	var from: u32 = 0
+	while from <= text.len:
+		let to = next_gap(edit gaps, text)
+		if to > from:
+			if many < words.len: words[many] = Part(from:, to:)
+			many += 1
+		from = to + 1
+		if many == 0 or to < text.len and text[to] == ' ': continue
+		match parse_line(edit p, text, words, many):
+			Fine(c): p.commands.add(c)
+			Failed(why): p.commands.add(Command(kind: Kind.Wrong(why:), id: 0, order: 0, owner: 0, level: 0, count: 0))
+		many = 0
+	return p
+
+fn parse_line(edit p: Program, text: u8[], words: Part[5], many: u32) -> Command or Fault:
+	needs many > 0
+	let command = p.commands.len
+	read verb = text[words[0].from..<words[0].to]
+	var c = Command()
+	if verb == "buy" or verb == "sell":
+		if many != 5: return Fault.Words
+		c.kind = Kind.New(side: Side.Buy if verb == "buy" else Side.Sell)
+		c.id = try number(text, words[1])
+		let owner = try name(text, words[2])
+		let price = try number(text, words[3])
+		c.count = try quantity(text, words[4])
+		c.owner = p.names.entry(owner) + 1
+		p.ids.add(Mention(value: c.id, command:))
+		p.prices.add(Mention(value: price, command:))
+	else if verb == "cancel":
+		if many != 2: return Fault.Words
+		c.kind = Kind.Cancel
+		c.id = try number(text, words[1])
+		p.ids.add(Mention(value: c.id, command:))
+	else if verb == "change":
+		if many != 4: return Fault.Words
+		c.kind = Kind.Change
+		c.id = try number(text, words[1])
+		let price = try number(text, words[2])
+		c.count = try quantity(text, words[3])
+		p.ids.add(Mention(value: c.id, command:))
+		p.prices.add(Mention(value: price, command:))
+	else if verb == "now":
+		if many != 5: return Fault.Words
+		c.id = try number(text, words[1])
+		let owner = try name(text, words[2])
+		read side = text[words[3].from..<words[3].to]
+		if side != "buy" and side != "sell": return Fault.Side
+		c.kind = Kind.Now(side: Side.Buy if side == "buy" else Side.Sell)
+		c.count = try quantity(text, words[4])
+		c.owner = p.names.entry(owner) + 1
+		p.ids.add(Mention(value: c.id, command:))
+	else if verb == "best":
+		if many != 1: return Fault.Words
+		c.kind = Kind.Best
+	else if verb == "depth":
+		if many != 2: return Fault.Words
+		c.kind = Kind.Depth
+		c.count = try number(text, words[1])
+	else if verb == "owner" or verb == "leave":
+		if many != 2: return Fault.Words
+		c.kind = Kind.Owner if verb == "owner" else Kind.Leave
+		c.owner = p.names.entry(try name(text, words[1])) + 1
+	else: return Fault.Command
+	return c
+
+fn number(text: u8[], word: Part) -> u32 or Fault:
+	let len = word.to - word.from
+	if len > 10: return Fault.Number
+	let v = u8x16(text[word.from..<word.to], 0) -% u8x16('0')
+	let digits = v.look(u8x16([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]) -% u8x16(u8(16 - len)))      // at the end now, behind zeros
+	if digits.gt(u8x16(9)).any(): return Fault.Number
+	let twos = ((digits.evens(digits) *% u8x16(10) +% digits.odds(digits)) as u64x2)[0]        // eight numbers below 100, then four and two larger ones
+	let fours = (twos & 0x00ff00ff00ff00ff) *% 100 +% (twos >> 8 & 0x00ff00ff00ff00ff)
+	let eights = (fours & 0x0000ffff0000ffff) *% 10000 +% (fours >> 16 & 0x0000ffff0000ffff)
+	let n = (eights & 0xffffffff) * GROUP + (eights >> 32)
+	if n > 0xffffffff: return Fault.Number
+	return u32(n)
+
+law numbers_are_read(word: u8[]):
+	if word.len == 0: return                            // there are no such words
+	let whole = Part(from: 0, to: word.len)
+	let want = to_u64(word) else:
+		assert number(word, whole) == Fault.Number
+		return
+	if word.len > 10 or want > 0xffffffff: assert number(word, whole) == Fault.Number
+	else: assert number(word, whole) == u32(want)
+
+fn quantity(text: u8[], word: Part) -> u32 or Fault:
+	let n = try number(text, word)
+	if n == 0: return Fault.Zero
+	return n
+
+fn name(text: u8[], word: Part) -> Name or Fault:
+	let len = word.to - word.from
+	if len > 16: return Fault.Name
+	let v = u8x16(text[word.from..<word.to], 0)
+	let small = v | u8x16(0x20)
+	let good = small.ge(u8x16('a')) & small.le(u8x16('z')) | v.ge(u8x16('0')) & v.le(u8x16('9')) | v.eq(u8x16('_'))
+	if (~good).first() != len: return Fault.Name
+	let halves = v as u64x2
+	return Name(low: halves[0], high: halves[1])
+
+// ---- Places ----
+
+fn value(m: Mention) -> u64: return m.value
+
+fn market(edit p: Program) -> Market:
+	var m = Market()
+	by_digits(edit p.ids, value)                        // equal ones stay in the order of their commands
+	m.orders.add_many(p.commands.len + 1, Order())      // the one for an id lies where its first command does, so orders that come together lie together
+	var first: u32 = 0
+	for x, i in p.ids:
+		if i == 0 or x.value != p.ids[i - 1].value: first = x.command
+		p.commands[x.command].order = first + 1
+
+	by_digits(edit p.prices, value)
+	m.levels.add(Level())
+	for x, i in p.prices:
+		if i == 0 or x.value != p.prices[i - 1].value: m.levels.add(Level(price: x.value, orders: 0, first: 0, last: 0, quantity: 0))
+		p.commands[x.command].level = m.levels.len - 1
+	m.levels.add(Level())
+	m.best_buy = 0
+	m.best_sell = m.levels.len - 1
+	m.filled = tree(m.levels.len)
+	m.filled.add(m.best_buy)
+	m.filled.add(m.best_sell)
+
+	m.owners.add(Owner())
+	for e in p.names.entries:
+		var owner = Owner()
+		owner.name = e.key
+		m.owners.add(owner)
+	return m
+
+// ---- Commands ----
+
+fn fetch(m: Market, commands: Command[], i: u32):       // asks for the memory that command i needs, some time before it is done
+	if i >= commands.len: return
+	soon(m.orders, commands[i].order)
+	soon(m.owners, commands[i].owner)
+	soon(m.levels, commands[i].level)
+
+fn do(edit m: Market, c: Command, edit out: u8[], edit at: u64) or Fault:
+	match c.kind:
+		New(side):
+			let taker = try accept(edit m, c, edit out, edit at)
+			let left = trade(edit m, taker, side, c.level, edit out, edit at)
+			if left == 0: return
+			join_level(edit m, c.order, side, c.level, left)
+			join_owner(edit m, c.order)
+		Now(side):
+			let taker = try accept(edit m, c, edit out, edit at)
+			let any_price = m.levels.len - 2 if side == Side.Buy else 1
+			let left = trade(edit m, taker, side, any_price, edit out, edit at)
+			if left > 0: say_order(edit out, edit at, "unfilled ", c.id, left)
+		Cancel:
+			if m.orders[c.order].left == 0: return Fault.Unknown
+			cancel(edit m, c.order, edit out, edit at)
+		Change:
+			if m.orders[c.order].left == 0: return Fault.Unknown
+			change(edit m, c, edit out, edit at)
+		Leave: leave(edit m, c.owner, edit out, edit at)
+		Best: best(m, edit out, edit at)
+		Depth: depth(m, c.count, edit out, edit at)
+		Owner: owner(m.owners[c.owner], edit out, edit at)
+		Wrong(why): return why
+
+fn accept(edit m: Market, c: Command, edit out: u8[], edit at: u64) -> Order or Fault:
+	edit order = m.orders[c.order]
+	if order.owner != 0: return Fault.Used
+	order.id = c.id
+	order.owner = c.owner
+	say_id(edit out, edit at, "ok ", c.id)
+	var taker = order
+	taker.left = c.count
+	return taker
+
+fn cancel(edit m: Market, order: u32, edit out: u8[], edit at: u64):
+	say_order(edit out, edit at, "cancelled ", m.orders[order].id, m.orders[order].left)
+	leave_level(edit m, order)
+	leave_owner(edit m, order)
+
+fn change(edit m: Market, c: Command, edit out: u8[], edit at: u64):
+	say_id(edit out, edit at, "changed ", c.id)
+	var taker = m.orders[c.order]
+	if c.level == taker.level and c.count <= taker.left:
+		m.levels[c.level].quantity -= taker.left - c.count
+		m.orders[c.order].left = c.count
+		return
+	let side = Side.Buy if taker.level <= m.best_buy else Side.Sell
+	leave_level(edit m, c.order)
+	taker.left = c.count
+	let left = trade(edit m, taker, side, c.level, edit out, edit at)
+	if left > 0: join_level(edit m, c.order, side, c.level, left)
+	else: leave_owner(edit m, c.order)
+
+// Trades with the other side, best first, as far as the level `limit`, and gives what is left.
+fn trade(edit m: Market, taker: Order, side: Side, limit: u32, edit out: u8[], edit at: u64) -> u32:
+	var left = taker.left
+	while left > 0:
+		let level = m.best_sell if side == Side.Buy else m.best_buy
+		let too_far = level > limit if side == Side.Buy else level < limit
+		if too_far: break
+		let first = m.levels[level].first
+		let resting = m.orders[first]
+		if resting.owner == taker.owner:
+			cancel(edit m, first, edit out, edit at)
+			continue
+		let price = m.levels[level].price
+		let count = min(left, resting.left)
+		say(edit out, edit at, "trade ")
+		say_number(edit out, edit at, taker.id, ' ')
+		say_number(edit out, edit at, resting.id, ' ')
+		say_number(edit out, edit at, price, ' ')
+		say_number(edit out, edit at, count, '\n')
+		buys(edit m.owners[taker.owner if side == Side.Buy else resting.owner], price, count)
+		sells(edit m.owners[resting.owner if side == Side.Buy else taker.owner], price, count)
+		left -= count
+		if count < resting.left:
+			m.orders[first].left -= count
+			m.levels[level].quantity -= count
+		else:
+			leave_level(edit m, first)
+			leave_owner(edit m, first)
+	return left
+
+fn buys(edit o: Owner, price, count: u32):
+	let cash = u64(price) * count
+	o.bought += count
+	o.cash_high -%= u64(o.cash_low < cash)
+	o.cash_low -%= cash
+
+fn sells(edit o: Owner, price, count: u32):
+	let cash = u64(price) * count
+	o.sold += count
+	o.cash_low +%= cash
+	o.cash_high +%= u64(o.cash_low < cash)
+
+fn join_level(edit m: Market, id: u32, side: Side, at, left: u32):         // behind all others there
+	edit order = m.orders[id]
+	edit level = m.levels[at]
+	order.left = left
+	order.level = at
+	order.ahead = level.last
+	order.behind = 0
+	level.quantity += left
+	level.orders += 1
+	level.last = id
+	if order.ahead != 0:
+		m.orders[order.ahead].behind = id
+		return
+	level.first = id
+	m.filled.add(at)
+	if side == Side.Buy: m.best_buy = max(m.best_buy, at)
+	else: m.best_sell = min(m.best_sell, at)
+
+fn leave_level(edit m: Market, id: u32):
+	edit order = m.orders[id]
+	edit level = m.levels[order.level]
+	level.quantity -= order.left
+	level.orders -= 1
+	order.left = 0
+	let at = order.level
+	let ahead = order.ahead
+	let behind = order.behind
+	m.orders[ahead].behind = behind                     // or a note to nobody, which nobody reads
+	m.orders[behind].ahead = ahead
+	if ahead == 0: level.first = behind
+	if behind == 0: level.last = ahead
+	if level.orders > 0: return
+	m.filled.remove(at)
+	if at == m.best_buy: m.best_buy = m.filled.previous(at)
+	if at == m.best_sell: m.best_sell = m.filled.next(at)
+
+fn join_owner(edit m: Market, id: u32):                 // as the newest one. It keeps this place when it changes
+	edit order = m.orders[id]
+	edit owner = m.owners[order.owner]
+	owner.orders += 1
+	order.older = owner.newest
+	order.newer = 0
+	owner.newest = id
+	if order.older == 0: owner.oldest = id
+	m.orders[order.older].newer = id
+
+fn leave_owner(edit m: Market, id: u32):
+	let order = m.orders[id]
+	edit owner = m.owners[order.owner]
+	owner.orders -= 1
+	m.orders[order.older].newer = order.newer
+	m.orders[order.newer].older = order.older
+	if order.older == 0: owner.oldest = order.newer
+	if order.newer == 0: owner.newest = order.older
+
+fn leave(edit m: Market, owner: u32, edit out: u8[], edit at: u64):
+	let count = m.owners[owner].orders
+	for _ in 0..<count: cancel(edit m, m.owners[owner].oldest, edit out, edit at)
+	say(edit out, edit at, "left ")
+	say_name(edit out, edit at, m.owners[owner].name)
+	say_number(edit out, edit at, count, '\n')
+
+fn best(m: Market, edit out: u8[], edit at: u64):
+	say(edit out, edit at, "best ")
+	say_best(edit out, edit at, m.levels[m.best_buy], ' ')
+	say_best(edit out, edit at, m.levels[m.best_sell], '\n')
+
+fn say_best(edit out: u8[], edit at: u64, level: Level, then: u8):
+	if level.orders == 0:
+		say(edit out, edit at, "- -")
+		say_letter(edit out, edit at, then)
+		return
+	say_number(edit out, edit at, level.price, ' ')
+	say_number(edit out, edit at, level.quantity, then)
+
+fn depth(m: Market, most: u32, edit out: u8[], edit at: u64):
+	var level = m.best_buy
+	for _ in 0..<most:
+		if level == 0: break
+		say_level(edit out, edit at, "B ", m.levels[level])
+		level = m.filled.previous(level)
+	level = m.best_sell
+	for _ in 0..<most:
+		if level == m.levels.len - 1: break
+		say_level(edit out, edit at, "S ", m.levels[level])
+		level = m.filled.next(level)
+	say(edit out, edit at, "end\n")
+
+fn say_level(edit out: u8[], edit at: u64, side: u8[], level: Level):
+	say(edit out, edit at, side)
+	say_number(edit out, edit at, level.price, ' ')
+	say_number(edit out, edit at, level.quantity, ' ')
+	say_number(edit out, edit at, level.orders, '\n')
+
+fn owner(o: Owner, edit out: u8[], edit at: u64):
+	say(edit out, edit at, "owner ")
+	say_name(edit out, edit at, o.name)
+	say_number(edit out, edit at, o.orders, ' ')
+	say_number(edit out, edit at, o.bought, ' ')
+	say_number(edit out, edit at, o.sold, ' ')
+	if o.cash_high >> 63 == 0: say_wide(edit out, edit at, o.cash_high, o.cash_low)
+	else:
+		say_letter(edit out, edit at, '-')
+		say_wide(edit out, edit at, ~o.cash_high +% u64(o.cash_low == 0), 0 -% o.cash_low)
+	say_letter(edit out, edit at, '\n')
+
+// ---- Writing ----
+// `at` is how long the whole answer is so far. What doesn't fit into `out` is only counted.
+
+inline fn say(edit out: u8[], edit at: u64, words: u8[]):
+	if at + words.len <= out.len: out[u32(at)..+words.len] = words
+	at += words.len
+
+inline fn say_letter(edit out: u8[], edit at: u64, letter: u8):
+	if at < out.len: out[u32(at)] = letter
+	at += 1
+
+fn say_id(edit out: u8[], edit at: u64, what: u8[], id: u32):
+	say(edit out, edit at, what)
+	say_number(edit out, edit at, id, '\n')
+
+fn say_order(edit out: u8[], edit at: u64, what: u8[], id, count: u32):
+	say(edit out, edit at, what)
+	say_number(edit out, edit at, id, ' ')
+	say_number(edit out, edit at, count, '\n')
+
+fn say_name(edit out: u8[], edit at: u64, name: Name):  // and a space
+	let halves: u64[2] = [name.low, name.high]
+	read letters = halves as u8[16]
+	for letter in letters:
+		if letter != 0: say_letter(edit out, edit at, letter)
+	say_letter(edit out, edit at, ' ')
+
+const GROUP = 100000000                                 // numbers are written eight digits at a time
+
+inline fn say_number(edit out: u8[], edit at: u64, n: u64, then: u8):
+	if n < GROUP: say_group(edit out, edit at, u32(n), 1)
+	else: say_wide(edit out, edit at, 0, n)
+	say_letter(edit out, edit at, then)
+
+fn say_wide(edit out: u8[], edit at: u64, high, low: u64):                 // high * 2^64 + low
+	if high == 0 and low < GROUP:
+		say_group(edit out, edit at, u32(low), 1)
+		return
+	let upper = (high % GROUP) << 32 | low >> 32
+	let lower = (upper % GROUP) << 32 | low & 0xffffffff
+	say_wide(edit out, edit at, high / GROUP, (upper / GROUP) << 32 | lower / GROUP)
+	say_group(edit out, edit at, u32(lower % GROUP), 8)
+
+inline fn say_group(edit out: u8[], edit at: u64, n, least: u32):                 // with so many digits at least
+	let digits = eight_digits(n)
+	let zeros = min(trailing(digits) / 8, 8 - least)
+	let letters = (digits | 0x3030303030303030) >> 8 * zeros
+	let len = 8 - zeros
+	if at + 8 <= out.len:
+		edit there = out[u32(at)..+8] as u64            // also the bytes behind the number, but the next words come there
+		there = letters
+	else:
+		for i in 0..<len:
+			if at + i < out.len: out[u32(at + i)] = u8(letters >> 8 * i & 0xff)
+	at += len
+
+fn eight_digits(n: u32) -> u64:                         // one in each byte, the first one in the lowest
+	needs n < GROUP
+	let fours = u64(n / 10000) | u64(n % 10000) << 32
+	let hundreds = fours *% 10486 >> 20 & 0x0000007f0000007f               // both divided by 100
+	let twos = hundreds | (fours -% 100 *% hundreds) << 16
+	let tens = twos *% 103 >> 10 & 0x000f000f000f000f                      // all four divided by 10
+	return tens | (twos -% 10 *% tens) << 8
+
+law numbers_are_written(n: u64, luck: u32):
+	var out: u8[30]
+	var at: u64 = 0
+	let room = min(luck, out.len)
+	say_number(edit out[0..<room], edit at, n, '.')
+	var want: u8[+]
+	want.add_number(n)
+	want.add('.')
+	assert at == want.len
+	if at <= room: assert out[0..<want.len] == want
+
+law wide_numbers_are_written(high, low: u64):
+	var out: u8[60]
+	var at: u64 = 0
+	say_wide(edit out, edit at, high, low)
+	var rest: u64 = 0                                   // read back: modulo 2^64, and modulo a prime
+	var other: u64 = 0
+	for letter in out[0..<u32(at)]:
+		rest = rest *% 10 +% (letter - '0')
+		other = (other * 10 + (letter - '0')) % 1000000007
+	assert rest == low and other == (high % 1000000007 * (0xffffffffffffffff % 1000000007 + 1) + low % 1000000007) % 1000000007
+	assert out[0] != '0' or at == 1
+
+fn say_fault(edit out: u8[], edit at: u64, why: Fault):
+	match why:
+		Command: say(edit out, edit at, "error command\n")
+		Words: say(edit out, edit at, "error words\n")
+		Number: say(edit out, edit at, "error number\n")
+		Name: say(edit out, edit at, "error name\n")
+		Side: say(edit out, edit at, "error side\n")
+		Zero: say(edit out, edit at, "error zero\n")
+		Used: say(edit out, edit at, "error used\n")
+		Unknown: say(edit out, edit at, "error unknown\n")
+
+// ---- A set of numbers that finds neighbors ----
+
+// Each word has a bit for each of 64 words below it, which says if there is anything in that one. The words at the bottom have the numbers.
+// Word w has the words from 64 * w + 1 on below it, so bit b, counted through all words, leads to word b + 1.
+record Tree:
+	words: u64[+]
+	bottom: u32                                         // the first bit there
+
+fn tree(size: u32) -> Tree:                             // for numbers below `size`
+	var row: u32 = 1
+	var above: u32 = 0
+	while row * 64 < size:
+		above += row
+		row *= 64
+	var t = Tree()
+	t.words.add_many(above + size / 64 + 1, 0)
+	t.bottom = 64 * above
+	return t
+
+fn add(edit t: Tree, n: u32):
+	var bit = t.bottom + n
+	while true:
+		let was = t.words[bit / 64]
+		t.words[bit / 64] = was | u64(1) << bit % 64
+		if was != 0 or bit < 64: return
+		bit = bit / 64 - 1
+
+fn remove(edit t: Tree, n: u32):
+	var bit = t.bottom + n
+	while true:
+		t.words[bit / 64] &= ~(u64(1) << bit % 64)
+		if t.words[bit / 64] != 0 or bit < 64: return
+		bit = bit / 64 - 1
+
+fn next(t: Tree, n: u32) -> u32:                        // the smallest one above n. There has to be one
+	var bit = t.bottom + n
+	while t.words[bit / 64] >> bit % 64 >> 1 == 0: bit = bit / 64 - 1
+	bit += 1 + trailing(t.words[bit / 64] >> bit % 64 >> 1)
+	while bit < t.bottom: bit = 64 * (bit + 1) + trailing(t.words[bit + 1])
+	return bit - t.bottom
+
+fn previous(t: Tree, n: u32) -> u32:                    // the largest one below n. There has to be one
+	var bit = t.bottom + n
+	while t.words[bit / 64] <<% (63 - bit % 64) <<% 1 == 0: bit = bit / 64 - 1
+	bit -= 1 + leading(t.words[bit / 64] <<% (63 - bit % 64) <<% 1)
+	while bit < t.bottom: bit = 64 * (bit + 1) + 63 - leading(t.words[bit + 1])
+	return bit - t.bottom
+
+law the_tree_knows_neighbors(edit luck: Luck):
+	let size = 2 + any(edit luck, 100) * (1 + any(edit luck, 60))
+	var t = tree(size)
+	var row: bool[+]
+	row.add_many(size, false)
+	for n in [0, size - 1]:
+		t.add(n)
+		row[n] = true
+	for _ in 0..<any(edit luck, 50):
+		let n = any(edit luck, size)
+		if n > 0 and n < size - 1:
+			row[n] = not row[n]
+			if row[n]: t.add(n)
+			else: t.remove(n)
+		if n < size - 1:
+			var up = n + 1
+			while not row[up]: up += 1
+			assert t.next(n) == up
+		if n > 0:
+			var down = n - 1
+			while not row[down]: down -= 1
+			assert t.previous(n) == down

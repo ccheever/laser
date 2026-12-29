@@ -1,0 +1,44 @@
+// A program of pure instructions, each one a value that later ones may use.
+const K = 0
+const ARG = 1
+const ADD = 2
+const MUL = 3
+const SHL = 4
+const SUB = 5
+const COPY = 6
+record Ins:
+	op, a, b: u32
+	_: u32
+	k: u64
+fn value(i: Ins, v: u64[]) -> u64:
+	let a = v[i.a] if i.a < v.len else 0
+	let b = v[i.b] if i.b < v.len else 0
+	match i.op:
+		K: return i.k
+		ADD: return a +% b
+		MUL: return a *% b
+		SHL: return a <<% u32(b & 63)
+		SUB: return a -% b
+		COPY: return a
+		_: return i.k *% 7
+fn eval(p: Ins[], edit v: u64[]):
+	needs p.len <= v.len
+	for i, at in p: v[at] = value(i, v)
+
+// one rule: x * 2^k is x << k, x + 0 is x. `b` is what the second one is, if it is a constant
+fn better(i: Ins, b: Ins) -> Ins:
+	if i.op == ADD and b.op == K and b.k == 0: return Ins(op: COPY, a: i.a, b: i.b, k: 0)
+	if i.op == SUB and i.a == i.b: return Ins(op: K, a: 0, b: 0, k: 0)
+	return i
+
+// the rule, for each value there is
+law rule(i, b: Ins, v: u64[]):
+	if i.a >= v.len or i.b >= v.len: return
+	if b.op == K and v[i.b] != b.k: return
+	assert value(better(i, b), v) == value(i, v)
+
+// the pass
+fn improve(p: Ins[], edit q: Ins[]):
+	needs p.len == q.len
+	for i, at in p: q[at] = better(i, p[i.b]) if i.b < at else i
+

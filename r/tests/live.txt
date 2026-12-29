@@ -1,0 +1,542 @@
+A name for a place in a list, and a call between the line that gives the name and one that uses it: LLP 0068.024.001. `tests/live.py` reads this.
+`over` programs are refused at the line with `// here`, because the name is over, and `on` programs are accepted. `no` programs are refused with the words after the last colon.
+Of `stops` programs the command `stops` says what is after the colon behind the title.
+Each is told whole and with --parts. Then once more with --parts after `act` did nothing at first, so that only a function has changed that isn't the one with the name.
+All have the records of HEAD in front, and those up to the line of = have STEP behind them, which names an element, calls `act` and uses the name.
+-------- on: the call adds to another list
+fn act(edit a: State, x: u32):
+	a.seen.add(x)
+-------- on: the call only reads
+fn act(edit a: State, x: u32):
+	if a.objs.len > x: a.n = a.objs[x].kind
+-------- on: the call writes a word in the element
+fn act(edit a: State, x: u32):
+	if x < a.objs.len: a.objs[x].kind += 1
+-------- on: the call makes a list in an element longer, and the name is of the element
+fn act(edit a: State, x: u32):
+	if x < a.objs.len: a.objs[x].subs.add(x)
+-------- on: two calls down, another list
+fn act(edit a: State, x: u32):
+	next(edit a, x + 1)
+
+fn next(edit a: State, x: u32):
+	a.seen.add(x)
+	a.other.objs.add(Obj(kind: x, subs: []))
+-------- on: a ring that touches another list
+fn act(edit a: State, x: u32):
+	a.seen.add(x)
+	if x > 0: back(edit a, x - 1)
+
+fn back(edit a: State, x: u32):
+	if x > 3: act(edit a, x - 1)
+-------- on: only the other list is lent
+fn act(edit a: State, x: u32):
+	note_it(edit a.seen, x)
+
+fn note_it(edit xs: u32[+], x: u32):
+	xs.add(x)
+-------- over: the call adds
+fn act(edit a: State, x: u32):
+	a.objs.add(Obj(kind: x, subs: []))
+-------- over: the call takes the last one away
+fn act(edit a: State, x: u32):
+	if a.objs.len > x: a.objs.pop()
+-------- over: the call cuts it
+fn act(edit a: State, x: u32):
+	a.objs.cut(x)
+-------- over: the call makes room
+fn act(edit a: State, x: u32):
+	a.objs.room(x)
+-------- over: the call puts another list there
+fn act(edit a: State, x: u32):
+	a.objs = []
+-------- over: the call takes the list
+fn act(edit a: State, x: u32):
+	let mine = take(edit a.objs)
+	a.n = mine.len
+-------- over: the call puts another whole there
+fn act(edit a: State, x: u32):
+	a = State()
+-------- over: the call takes the whole
+fn act(edit a: State, x: u32):
+	let mine = take(edit a)
+	a.n = mine.n
+-------- on: the call writes over the element, and the name sees the new one
+fn act(edit a: State, x: u32):
+	if x < a.objs.len: a.objs[x] = Obj(kind: x, subs: [])
+-------- over: only on one way
+fn act(edit a: State, x: u32):
+	if x == 77: a.objs.add(Obj(kind: x, subs: []))
+	else: a.n = x
+-------- over: only in a loop
+fn act(edit a: State, x: u32):
+	for i in 0..<x: a.objs.add(Obj(kind: i, subs: []))
+-------- over: two calls down
+fn act(edit a: State, x: u32):
+	next(edit a, x)
+
+fn next(edit a: State, x: u32):
+	last(edit a, x)
+
+fn last(edit a: State, x: u32):
+	a.objs.add(Obj(kind: x, subs: []))
+-------- over: the list itself is lent two calls down
+fn act(edit a: State, x: u32):
+	more(edit a.objs, x)
+
+fn more(edit xs: Obj[+], x: u32):
+	xs.add(Obj(kind: x, subs: []))
+-------- over: the parameter has another name there
+fn act(edit a: State, x: u32):
+	next(x, edit a)
+
+fn next(a: u32, edit b: State):
+	b.objs.add(Obj(kind: a, subs: []))
+-------- over: a ring, and the last one in it adds
+fn act(edit a: State, x: u32):
+	a.seen.add(x)
+	if x > 0: back(edit a, x - 1)
+
+fn back(edit a: State, x: u32):
+	if x > 3: act(edit a, x - 1)
+	a.objs.add(Obj(kind: x, subs: []))
+-------- over: a ring, and the first one in it adds
+fn act(edit a: State, x: u32):
+	if x > 0: back(edit a, x - 1)
+	a.objs.add(Obj(kind: x, subs: []))
+
+fn back(edit a: State, x: u32):
+	if x > 3: act(edit a, x - 1)
+-------- over: a ring in a ring
+fn act(edit a: State, x: u32):
+	if x > 9: back(edit a, x - 1)
+
+fn back(edit a: State, x: u32):
+	if x > 3: act(edit a, x - 1)
+	if x > 5: deep(edit a, x - 1)
+
+fn deep(edit a: State, x: u32):
+	if x > 4: back(edit a, x - 1)
+	if x == 5: a.objs.add(Obj(kind: x, subs: []))
+-------- over: it calls itself, and adds after that
+fn act(edit a: State, x: u32):
+	if x > 0: act(edit a, x - 1)
+	else: a.objs.add(Obj(kind: x, subs: []))
+-------- over: a name in the called function hides the parameter
+fn act(edit a: State, x: u32):
+	if x >= a.objs.len: return
+	read ob = a.objs[x]
+	a.n = ob.kind
+	next(edit a, x)
+
+fn next(edit a: State, x: u32):
+	read a_ = a.objs
+	a.n = a_.len
+	a.objs.add(Obj(kind: x, subs: []))
+-------- over: through a name for the list
+fn act(edit a: State, x: u32):
+	edit xs = a.objs
+	xs.add(Obj(kind: x, subs: []))
+-------- over: a function for any type
+fn act(edit a: State, x: u32):
+	var o = Obj(kind: x, subs: [])
+	grow(edit a.objs, edit o)
+
+fn grow(edit xs: T[+], edit x: T):
+	xs.add(take(edit x))
+-------- over: a function for any owner
+fn act(edit a: State, x: u32):
+	empty(edit a)
+
+fn empty(edit x: T):
+	let was: T = take(edit x)
+-------- over: a function that becomes part of its caller
+inline fn act(edit a: State, x: u32):
+	a.objs.add(Obj(kind: x, subs: []))
+-------- over: only the fast body does it
+fn act(edit a: State, x: u32):
+	a.n = x
+
+fast act:
+	a.objs.add(Obj(kind: x, subs: []))
+	a.objs.pop()
+	a.n = x
+-------- on: each element is written over
+fn act(edit a: State, x: u32):
+	for edit o in a.objs: o = Obj(kind: x, subs: [])
+-------- over: three owners change places in a ring, and only the first one grows
+fn act(edit a: State, x: u32):
+	var b, c: State
+	turn(edit b, edit c, edit a, x)
+
+fn turn(edit a, edit b, edit c: State, n: u32):
+	if n == 0: a.objs.add(Obj(kind: n, subs: []))
+	else: turn(edit b, edit c, edit a, n - 1)
+-------- on: three owners in a ring, and only another list of the first one grows
+fn act(edit a: State, x: u32):
+	var b, c: State
+	turn(edit b, edit c, edit a, x)
+
+fn turn(edit a, edit b, edit c: State, n: u32):
+	if n == 0: a.seen.add(n)
+	else: turn(edit b, edit c, edit a, n - 1)
+-------- over: a list in an owner that is a field, two calls down
+fn act(edit a: State, x: u32):
+	swap(edit a, x)
+
+fn swap(edit a: State, x: u32):
+	a.other.objs = take(edit a.objs)
+-------- over: three functions down in a chain, where the one between has no name
+fn act(edit a: State, x: u32):
+	between(edit a, x)
+
+fn between(edit a: State, x: u32):
+	a.n = x
+	deepest(edit a, x)
+
+fn deepest(edit a: State, x: u32):
+	a.objs.add(Obj(kind: x, subs: []))
+-------- over: another one like it lies there, and the whole is written over
+fn act(edit a: State, x: u32):
+	a.other = Small()
+	let was = take(edit a)
+	a.n = was.n
+========
+-------- over: a list in the element, written over by the call
+fn act(edit a: State, x: u32):
+	if x < a.objs.len: a.objs[x].subs = []
+
+pub fn step(edit a: State, o: u32) -> u32:
+	if o >= a.objs.len or a.objs[o].subs.len == 0: return 0
+	read s = a.objs[o].subs[0..<1]
+	act(edit a, o)
+	return s[0]                                 // here
+-------- over: a list in the element, longer after the call
+fn act(edit a: State, x: u32):
+	if x < a.objs.len: a.objs[x].subs.add(x)
+
+pub fn step(edit a: State, o: u32) -> u32:
+	if o >= a.objs.len or a.objs[o].subs.len == 0: return 0
+	read s = a.objs[o].subs[0..<1]
+	act(edit a, o)
+	return s[0]                                 // here
+-------- over: in the next turn
+fn act(edit a: State, x: u32):
+	a.objs.add(Obj(kind: x, subs: []))
+
+pub fn step(edit a: State, o: u32) -> u32:
+	if o >= a.objs.len: return 0
+	read ob = a.objs[o]
+	var n = 0
+	for i in 0..<3:
+		n +%= ob.kind                             // here
+		act(edit a, i)
+	return n
+-------- over: on one way before
+fn act(edit a: State, x: u32):
+	a.objs.add(Obj(kind: x, subs: []))
+
+pub fn step(edit a: State, o: u32) -> u32:
+	if o >= a.objs.len: return 0
+	read ob = a.objs[o]
+	if o > 4: act(edit a, o)
+	return ob.kind                              // here
+-------- over: the owner is a field of another
+fn act(edit a: State, x: u32):
+	a.objs.add(Obj(kind: x, subs: []))
+
+record Two:
+	one: State
+	two: State
+
+pub fn step(edit t: Two, o: u32) -> u32:
+	if o >= t.one.objs.len: return 0
+	read ob = t.one.objs[o]
+	act(edit t.one, o)
+	return ob.kind                              // here
+-------- on: the owner is a field of another, and the call gets its neighbour
+fn act(edit a: State, x: u32):
+	a.objs.add(Obj(kind: x, subs: []))
+
+record Two:
+	one: State
+	two: State
+
+pub fn step(edit t: Two, o: u32) -> u32:
+	if o >= t.one.objs.len: return 0
+	read ob = t.one.objs[o]
+	act(edit t.two, o)
+	return ob.kind
+-------- over: the owner is an element, and any element may be meant
+fn act(edit a: State, x: u32):
+	a.objs.add(Obj(kind: x, subs: []))
+
+pub fn step(edit all: State[+], i, j, o: u32) -> u32:
+	if i >= all.len or j >= all.len: return 0
+	if o >= all[i].objs.len: return 0
+	read ob = all[i].objs[o]
+	act(edit all[j], o)
+	return ob.kind                              // here
+-------- over: (always) elements are lent as a piece, and a list in one of them grows
+fn act(edit all: State[], x: u32):
+	if all.len > 0: all[0].objs.add(Obj(kind: x, subs: []))
+
+pub fn step(edit all: State[+], o: u32) -> u32:
+	if all.len == 0 or o >= all[0].objs.len: return 0
+	read ob = all[0].objs[o]
+	act(edit all, o)
+	return ob.kind                              // here
+-------- over: an `edit` name
+fn act(edit a: State, x: u32):
+	a.objs.add(Obj(kind: x, subs: []))
+
+pub fn step(edit a: State, o: u32) -> u32:
+	if o >= a.objs.len: return 0
+	edit ob = a.objs[o]
+	act(edit a, o)
+	ob.kind = 3                                 // here
+	return 0
+-------- no: the name goes into the call as well: are the same thing
+fn act(edit a: State, ob: Obj):
+	a.n = ob.kind
+
+pub fn step(edit a: State, o: u32) -> u32:
+	if o >= a.objs.len: return 0
+	read ob = a.objs[o]
+	act(edit a, ob)
+	return ob.kind
+-------- over: a name for the list itself, and a piece of it
+fn act(edit a: State, x: u32):
+	a.objs.add(Obj(kind: x, subs: []))
+
+pub fn step(edit a: State, o: u32) -> u32:
+	if a.objs.len < 3: return 0
+	read some = a.objs[1..<3]
+	act(edit a, o)
+	return some[1].kind                         // here
+-------- over: a `match` that names a list in a case
+sum Tree:
+	Leaf(n: u32)
+	Many(xs: u32[+])
+
+record Wood:
+	trees: Tree[+]
+
+fn act(edit w: Wood, x: u32):
+	if x < w.trees.len: w.trees[x] = Tree.Leaf(n: x)
+
+pub fn step(edit w: Wood, o: u32) -> u32:
+	if o >= w.trees.len: return 0
+	match w.trees[o]:
+		Leaf(n): return n
+		Many(xs):
+			if xs.len == 0: return 0
+			act(edit w, o)
+			return xs[0]                          // here
+-------- over: only a law has the name
+fn act(edit a: State, x: u32):
+	a.objs.add(Obj(kind: x, subs: []))
+
+pub fn step(edit a: State, o: u32):
+	act(edit a, o)
+
+law it_is_there(o: u32):
+	var a: State
+	a.objs.add(Obj(kind: o, subs: []))
+	read ob = a.objs[0]
+	act(edit a, o)
+	assert ob.kind == o                         // here
+-------- over: a list in one element grows, and it may be the same one
+fn act(edit a: State, x: u32):
+	if x < a.objs.len: a.objs[x].subs.add(x)
+
+pub fn step(edit a: State, o, k: u32) -> u32:
+	if o >= a.objs.len or a.objs[o].subs.len == 0: return 0
+	read s = a.objs[o].subs[0..<a.objs[o].subs.len]
+	act(edit a, k)
+	return s[0]                                 // here
+-------- over: the element above a list is written over, and nobody speaks of the list
+fn act(edit a: State, x: u32):
+	if x < a.objs.len: a.objs[x] = Obj(kind: x, subs: [])
+
+pub fn step(edit a: State, o, k: u32) -> u32:
+	if o >= a.objs.len or a.objs[o].subs.len == 0: return 0
+	read s = a.objs[o].subs[0..<1]
+	act(edit a, k)
+	return s[0]                                 // here
+-------- over: the field above a list is written over
+fn act(edit a: State, x: u32):
+	a.other = Small()
+
+pub fn step(edit a: State, o: u32) -> u32:
+	if o >= a.other.objs.len: return 0
+	read ob = a.other.objs[o]
+	act(edit a, o)
+	return ob.kind                              // here
+-------- over: the elements above are taken away
+fn act(edit a: State, x: u32):
+	if a.objs.len > 0: a.objs.pop()
+
+pub fn step(edit a: State, o: u32) -> u32:
+	if o >= a.objs.len or a.objs[o].subs.len == 0: return 0
+	read s = a.objs[o].subs[0..<1]
+	act(edit a, o)
+	return s[0]                                 // here
+-------- over: two owners change places in a ring, and the name stands in the ring itself
+fn act(edit x, edit y: State, n: u32):
+	if n > 3: step2(edit y, edit x, n - 1)
+	else: y.objs.add(Obj(kind: n, subs: []))
+
+fn step2(edit x, edit y: State, n: u32):
+	if x.objs.len == 0: return
+	read ob = x.objs[0]
+	act(edit x, edit y, n)
+	x.n = ob.kind                               // here
+
+pub fn step(edit a, edit b: State, n: u32):
+	step2(edit a, edit b, n)
+-------- over: a map gets another entry
+use map
+
+record Names:
+	ids: Map[u32, u32]
+	n: u32
+
+fn act(edit t: Names, x: u32):
+	t.ids.set(x, x)
+
+pub fn step(edit t: Names, o: u32) -> u32:
+	if t.ids.entries.len == 0: return 0
+	read e = t.ids.entries[0]
+	act(edit t, o)
+	return e.key                                // here
+-------- on: a map is only asked
+use map
+
+record Names:
+	ids: Map[u32, u32]
+	n: u32
+
+fn act(edit t: Names, x: u32):
+	t.n = t.ids.get_or(x, 0)
+
+pub fn step(edit t: Names, o: u32) -> u32:
+	if t.ids.entries.len == 0: return 0
+	read e = t.ids.entries[0]
+	act(edit t, o)
+	return e.key
+-------- over: a name made from another name
+fn act(edit a: State, x: u32):
+	a.objs.add(Obj(kind: x, subs: []))
+
+pub fn step(edit a: State, o: u32) -> u32:
+	if o >= a.objs.len or a.objs[o].subs.len == 0: return 0
+	read ob = a.objs[o]
+	read s = ob.subs
+	act(edit a, o)
+	return s[0]                                 // here
+-------- over: the head of a loop moves it, and the body never comes back
+fn act(edit a: State, x: u32) -> u32:
+	a.objs.add(Obj(kind: x, subs: []))
+	return 0
+
+pub fn step(edit a: State, o: u32) -> u32:
+	if o >= a.objs.len: return 0
+	read ob = a.objs[o]
+	while act(edit a, o) == 1: return 7
+	return ob.kind                              // here
+-------- over: the same with a loop that counts
+fn act(edit a: State, x: u32) -> u32:
+	a.objs.add(Obj(kind: x, subs: []))
+	return 0
+
+pub fn step(edit a: State, o: u32) -> u32:
+	if o >= a.objs.len: return 0
+	read ob = a.objs[o]
+	for i in 0..<act(edit a, o): return 7
+	return ob.kind                              // here
+-------- over: the same without a call
+fn act(edit a: State, x: u32) -> u32:
+	a.objs.add(Obj(kind: x, subs: []))
+	return 0
+
+pub fn step(edit a: State, o: u32) -> u32:
+	if o >= a.objs.len: return 0
+	read ob = a.objs[o]
+	while a.objs.pop().kind == 1: return 7
+	return ob.kind                              // here
+-------- over: the length of a list that was chosen from two, and the second one moves
+fn act(edit a: State, x: u32):
+	for i in 0..<100: a.objs.add(Obj(kind: i, subs: []))
+
+pub fn step(edit a, edit b: State, c: bool) -> u32:
+	read p = a.objs if c else b.objs
+	if p.len == 0: return 0
+	read n = p[0].subs.len
+	act(edit b, 1)
+	return n                                    // here
+-------- over: the same without a call
+pub fn step(edit a, edit b: State, c: bool) -> u32:
+	read p = a.objs if c else b.objs
+	if p.len == 0: return 0
+	read n = p[0].subs.len
+	b.objs.add(Obj(kind: 1, subs: []))
+	return n                                    // here
+-------- on: a name for the length of an array, which is no place
+pub fn step(edit a: State, x: u32) -> u32:
+	var few: u32[4]
+	read n = few.len
+	a.objs.add(Obj(kind: 1, subs: []))
+	few[n - 1] = x
+	return few[3]
+-------- stops: the prover doesn't believe in the old element after a call: step: 1 of 3 checks may fail
+fn act(edit a: State, x: u32):
+	if x < a.objs.len: a.objs[x] = Obj(kind: 77, subs: [])
+
+pub fn step(edit a: State, o: u32):
+	if o >= a.objs.len: return
+	read ob = a.objs[o]
+	let was = ob.kind
+	act(edit a, o)
+	assert ob.kind == was
+-------- stops: the length of a chosen list isn't the same after a call: claim: 1 of 3 checks may fail
+fn act(edit a: State, x: u32):
+	if a.objs.len > 0: a.objs[0].subs.add(x)
+
+fn claim(edit a, edit b: State, c: bool):
+	if a.objs.len == 0 or b.objs.len == 0: return
+	read p = a.objs if c else b.objs
+	read n = p[0].subs.len
+	let was = n
+	act(edit b, 1)
+	assert n == was
+-------- on: the end of a `for` is worked out once, before its first turn
+fn act(edit a: State, x: u32):
+	a.objs.add(Obj(kind: x, subs: []))
+
+pub fn step(edit a: State, o: u32) -> u32:
+	if o >= a.objs.len: return 0
+	read ob = a.objs[o]
+	for i in 0..<ob.kind: act(edit a, i)
+	return a.objs.len
+-------- over: and once in each turn of the loop around it
+fn act(edit a: State, x: u32):
+	a.objs.add(Obj(kind: x, subs: []))
+
+pub fn step(edit a: State, o: u32) -> u32:
+	if o >= a.objs.len: return 0
+	read ob = a.objs[o]
+	for k in 0..<3:
+		for i in 0..<ob.kind: act(edit a, i)      // here
+	return a.objs.len
+-------- over: what stands behind a `for` whose end is a call that moves it
+fn act(edit a: State, x: u32) -> u32:
+	a.objs.add(Obj(kind: x, subs: []))
+	return x
+
+pub fn step(edit a: State, o: u32) -> u32:
+	if o >= a.objs.len: return 0
+	read ob = a.objs[o]
+	var n = 0
+	for i in ob.kind..<act(edit a, 9): n +%= i
+	return n +% ob.kind                         // here

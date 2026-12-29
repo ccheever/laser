@@ -1,0 +1,47 @@
+use line
+record Frame: n: u32, pixels: u8[+]
+record Camera: drawn: u32
+record Screen: shown: u32, sum: u64
+record Video:
+	camera: Camera
+	screen: Screen
+	full: Line[Frame]
+	empty: Line[Frame]
+fn film(edit me: Camera, edit empty: From[Frame], edit full: To[Frame], most: u32) -> bool:
+	if me.drawn >= most or not full.room(): return false
+	var f = empty.next() else: return false
+	me.drawn += 1
+	f.n = me.drawn
+	for edit p in f.pixels: p = u8(me.drawn & 255)
+	full.send(edit f) else: return false
+	return true
+fn show(edit me: Screen, edit full: From[Frame], edit empty: To[Frame]) -> bool:
+	if not empty.room(): return false
+	var f = full.next() else: return false
+	assert f.n == me.shown +% 1
+	me.shown = f.n
+	for p in f.pixels: me.sum +%= u64(p)
+	empty.send(edit f) else: return false
+	return true
+fn play(edit v: Video, most: u32):
+	var idle: u32 = 0
+	while idle != 63:
+		match u32(secret() % 6):
+			0:
+				idle = idle & ~(1 | 4 | 32) | (0 if film(edit v.camera, edit v.empty.from, edit v.full.to, most) else 1)
+			1:
+				idle = idle & ~(2 | 8 | 16) | (0 if show(edit v.screen, edit v.full.from, edit v.empty.to) else 2)
+			2: idle = idle & ~(1 | 8 | 4) if v.full.leave() else idle | 4
+			3: idle = idle & ~(2 | 4 | 8) if v.full.arrive() else idle | 8
+			4: idle = idle & ~(2 | 32 | 16) if v.empty.leave() else idle | 16
+			_: idle = idle & ~(1 | 16 | 32) if v.empty.arrive() else idle | 32
+law plays(n: u8):
+	var v: Video
+	v.full.to.most = 2
+	v.empty.to.most = 2
+	for k in 0..<2:
+		var f: Frame
+		f.pixels.add_many(4, 0)
+		v.empty.to.send(edit f) else: return
+	play(edit v, n)
+	assert v.screen.shown == n and v.camera.drawn == n
