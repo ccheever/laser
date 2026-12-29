@@ -18,15 +18,15 @@ from names import LONG
 
 
 def questions(path, old=False, selected=()):
-    guesses, distances = progress.Progress.guesses, progress.Progress.distances
+    phases, distances = progress.Progress.guesses_and_phases, progress.Progress.distances
     if old:
-        progress.Progress.guesses = lambda self, *args, **kw: super(progress.Progress, self).guesses(*args, **kw)
+        progress.Progress.guesses_and_phases = lambda self, *args, **kw: self.guesses(*args, **kw)
         progress.Progress.distances = lambda *args: []
     try:
         model = stops.Model(path)
         return {d[2]: stops.question(model, d) for d in model.fns("fn", "pub") if not selected or d[2] in selected}
     finally:
-        progress.Progress.guesses, progress.Progress.distances = guesses, distances
+        progress.Progress.guesses_and_phases, progress.Progress.distances = phases, distances
 
 
 def solve(text):

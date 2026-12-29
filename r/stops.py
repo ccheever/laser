@@ -1058,7 +1058,7 @@ class Proof(Progress, Guess, Content, EachShown, ChangesShown, CountsShown, Fold
         now, mine, end = self.turn(s[3], head, lambda: None)
         mark = len(self.out)
         self.kept(s[3], NO)
-        now += self.content_guesses(start, mark, s, mine) + self.guesses(start, s, self.words(mine))       # in this order, because `mark` counts lines, and what goes in at `start` moves them
+        now += self.content_guesses(start, mark, s, mine) + self.guesses_and_phases(start, s, self.words(mine))       # in this order, because `mark` counts lines, and what goes in at `start` moves them
         # @ref LLP 0068.031.001#trial — one fixed finite rank must progress on every continuing path.
         up, words = f'"ends {self.code(LONG, s[1])}"', []
         words += [(c, self.hold(t, c)) for t, c in self.words(mine) + self.words_inside(mine)]
@@ -1094,7 +1094,7 @@ class Proof(Progress, Guess, Content, EachShown, ChangesShown, CountsShown, Fold
         self.put(f"{i} = any_{t}(); __CPROVER_assume({i} == {first} || {first} < {i} && {i} <= {last});")
         mark = len(self.out)
         self.kept(body, NO)
-        now += self.content_guesses(start, mark, s, mine, (t, i, first)) + self.guesses(start, s, self.words(mine), (t, i, first))
+        now += self.content_guesses(start, mark, s, mine, (t, i, first)) + self.guesses_and_phases(start, s, self.words(mine), (t, i, first))
         self.out += now
         self.put(f"{NO}; {end}:;")
         self.path.pop()

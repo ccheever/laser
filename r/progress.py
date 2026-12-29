@@ -30,8 +30,8 @@ class Progress:
                     out.append((t, c, b, step[0]))
         return out
 
-    def guesses(self, start, s, changed, turn=None):
-        tail = super().guesses(start, s, changed, turn)
+    def guesses_and_phases(self, start, s, changed, turn=None):
+        tail = self.guesses(start, s, changed, turn)
         if turn:
             return tail
         # @ref LLP 0068.032.001#trial — residue facts are obligations, never assumptions by syntax alone.
