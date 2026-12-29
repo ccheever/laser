@@ -1752,7 +1752,7 @@ pub fn f5(x: u32) -> f64:
 	needs x > 7 and x < PAGES * 3    // as everybody knows                          //! nobody makes sure of what C or a law brings along. So say what happens if it isn't there: `if not (x > 7 and x < PAGES * 3): return …`
 	return 1
 --------
-const E = "caf\u00e9" //! `\u{00e9}` is this character in UTF-8, and `\xe9` one byte
+const E = "caf\u00e9" //! `\u{e9}` is this character in UTF-8, and `\xe9` one byte
 pub fn go() -> u32: return E.len
 --------
 const E = "a\d" //! there is no `\d` in a text. A backslash itself is `\\`, one byte is `\x1b` and a character `\u{20ac}`
@@ -1763,6 +1763,31 @@ pub fn go() -> u32: return E.len
 --------
 const E = "\u{d83d}" //! there is no character d83d. Half of a pair is no character, and each `\x` is one byte, whichever that is
 pub fn go() -> u32: return E.len
+--------
+const E = "\ud83d\ude00 and more" //! `\u{1f600}` is this character in UTF-8
+pub fn go() -> u32: return E.len
+--------
+const E = "\ud83d" //! there is no character d83d. Half of a pair is no character, and each `\x` is one byte, whichever that is
+pub fn go() -> u32: return E.len
+--------
+pub fn go(x: u32) -> bool: return x == '\u00e9' //! `'…'` is made of single bytes, and a character like this one can have several in UTF-8. Its number is 0xe9
+--------
+sum Gone: Empty
+pub fn go(x: u32) -> u8[+] or Gone:             //! C and Rust get one u8[+] from this and no `or Gone`. Lend it a place for the rest: `edit to: u8[+]`
+	if x == 0: return Gone.Empty
+	return []
+--------
+fn load(shared x: u64) -> u64: return 99
+fn add(shared x: u32, n: u32) -> u32: return 99
+pub fn go(shared x: u64, n: u64) -> u64: return x.load() + x.add(n) //! each shared u64 has load, and there is a function of that name at wrong.lsrr:1. `load(…)` without the dot is the function
+--------
+fn remove(edit xs: u32[+], x: u32): xs.cut(x)
+fn add(edit xs: T[+], x: T): xs.cut(0)
+fn cut(n: u32) -> u32: return n
+pub fn go(edit xs: u32[+]):
+	xs.remove(0) //! each u32[+] has remove, and there is a function of that name at wrong.lsrr:1. `remove(…)` without the dot is the function
+	xs.cut(0)
+	xs.add(1) else: return //! each u32[+] has add, and there is a function of that name at wrong.lsrr:2. `add(…)` without the dot is the function
 --------
 pub fn go(x: u32) -> bool: return x == '\u{e9}' //! `'…'` is made of single bytes, and a character like this one can have several in UTF-8. Its number is 0xe9
 --------

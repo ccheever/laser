@@ -71,7 +71,7 @@ assert v.full.is_empty()                            // or somebody rested too ea
 
 ## Words that threads share
 
-If the threads are somebody else's, in C, Rust or Swift, they come in through `pub` functions, and each is on its own. `shared` lends something that others may change meanwhile:
+If the threads are somebody else's, in C, Rust or Swift, they come in through `pub` functions, and each is on its own. `shared` lends something that others may change meanwhile, and `shared a, b: T` lends both:
 
 ```text
 pub fn count(shared n: u64) -> u64: return n.add(1)         // what it was before

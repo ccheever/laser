@@ -20,6 +20,8 @@ CASES = [
       "two": "record Box: w: u32[4]\nfn look(w: u32[4], n: u32) -> u32: return w[n % 4]\nfn more(edit b: Box) -> u32:\n\tb.w[0] +%= 1\n\treturn b.w[0]\n"}),
     ("another one of that name fits", "main.lsrr:3: main.enter takes 4, not 3. The enter at world.lsrr:1 takes 3, and this one hides it. After `use world as x` that one is `x_enter`",
      {"main": "use world\nfn enter(a, b, c, d: u32) -> u32: return a +% b +% c +% d\npub fn go() -> u32: return enter(1, 2, 3)\n", "world": "fn enter(a, b, c: u32) -> u32: return a +% b +% c\n"}),
+    ("a vector has one of its own, and so does a file that is used", "main.lsrr:2: each u8x16 has last, and there is a function of that name at two.lsrr:1. `last(…)` without the dot is the function",
+     {"main": "use two\npub fn go(a: u8[16]) -> u32: return u8x16(a).last()\n", "two": "fn last(x: u8x16) -> u32: return 99\n"}),
     ("a file doesn't have it", "main.lsrr:2: world.lsrr has no LATER", {"main": "use world as w\nconst A: u32 = w_LATER\npub fn go() -> u32: return A\n", "world": "const NOW: u32 = 3\n"}),
     ("nor in a function", "main.lsrr:2: world.lsrr has no LATER", {"main": "use world as w\npub fn go() -> u32: return w_LATER\n", "world": "const NOW: u32 = 3\n"}),
 ]

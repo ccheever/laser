@@ -233,7 +233,7 @@ law longest(a, b: u8[]):
 
 ## The library
 
-`use map` takes `map.lsrr` beside your file, or the one in `r/std` if there is none. Its names are only yours if you don't have your own.
+`use map` takes `map.lsrr` beside your file, or the one in `r/std` if there is none. If one of yours could mean the same, S says so.
 
 ```lsrr
 use map

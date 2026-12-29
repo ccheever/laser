@@ -38,6 +38,8 @@ class Wrong(Exception):
 class TwoWays(Wrong):
     """It is one, but it can be read in two ways. What `--old` compares with may be older than this rule."""
 
+SINGLE = "`'…'` is made of single bytes, and a character like this one can have several in UTF-8"
+
 
 def letters(word, at):
     """The bytes of a text: UTF-8, but `\\x` is one byte, whichever that is."""
@@ -47,7 +49,13 @@ def letters(word, at):
             return ESCAPES[x] if x in ESCAPES else bytes([n])
         if m[2] and n < 0x110000 and n >> 11 != 27:
             return chr(n).encode()
-        raise Wrong(at, f"there is no character {x[2:-1]}" + ". Half of a pair is no character, and each `\\x` is one byte, whichever that is" * (n >> 11 == 27) if m[2] else f"`\\u{{{x[1:]}}}` is this character in UTF-8" + f", and `\\x{x[3:]}` one byte" * (n < 256) if m[3]
+        low = re.match(r"\\u([dD][c-fC-F][\da-fA-F]{2})", word[1:-1][m.end():]) if m[3] and n >> 10 == 54 else None      # as JSON writes what has no room in four digits
+        n = 0x10000 + (n - 0xd800 << 10) + int(low[1], 16) - 0xdc00 if low else n
+        if m[2] or n >> 11 == 27:
+            raise Wrong(at, f"there is no character {n:x}" + ". Half of a pair is no character, and each `\\x` is one byte, whichever that is" * (n >> 11 == 27))
+        if m[3] and word[0] == "'":
+            raise Wrong(at, f"{SINGLE}. Its number is 0x{n:x}")
+        raise Wrong(at, f"`\\u{{{n:x}}}` is this character in UTF-8" + f", and `\\x{n:02x}` one byte" * (n < 256) if m[3]
                     else {"x": "`\\x` takes two digits, `\\x1b`", "u": "a character is `\\u{20ac}`, with its number in braces"}.get(x[0], f"there is no `\\{x}` in a text. A backslash itself is `\\\\`, one byte is `\\x1b` and a character `\\u{{20ac}}`"))
     return b"".join(one(m) if m[0][0] == "\\" else m[0].encode() for m in re.finditer(r"\\(?:x([\da-fA-F]{2})|u\{([\da-fA-F]{1,6})\}|u([\da-fA-F]{4})|0\d+|.)|[^\\]+", word[1:-1]))
 
@@ -345,7 +353,7 @@ class Parser:
         group = [(self.lent(), self.named_plain(True))]
         while self.take(","):
             mode = self.lent()
-            group.append(("edit" if (mode, group[-1][0]) == ("read", "edit") else mode, self.named_plain(True)))
+            group.append((group[-1][0] if mode == "read" else mode, self.named_plain(True)))
         self.need(":")
         t = self.type()
         return [(mode, name, t) for mode, name in group]
@@ -935,7 +943,7 @@ class Parser:
                 b = letters(word, at)
                 if not word.isascii() or "\\u{" in word:
                     one = b.decode("utf8", "replace")
-                    raise Wrong(at, "`'…'` is made of single bytes, and a character like this one can have several in UTF-8" + (f". Its number is 0x{ord(one):x}" if len(one) == 1 else ""))
+                    raise Wrong(at, SINGLE + (f". Its number is 0x{ord(one):x}" if len(one) == 1 else ""))
                 if len(b) > 8:
                     raise Wrong(at, "a word has room for eight letters")
                 return "num", at, int.from_bytes(b, "big")

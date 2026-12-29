@@ -18,6 +18,7 @@ A file is there once, whatever those who use it call it: `use iter as i` puts an
 there once for each thing that it is given, and those copies need names of their own in C. LLP 0068.029.000."""
 import re
 from difflib import get_close_matches
+from functools import lru_cache
 from pathlib import Path
 
 from syntax import TYPES, Far, Wrong, lex
@@ -135,7 +136,7 @@ class Unit:
         self.offers, self.dots = (self.words & set(re.findall(r"\w+", x or "")) for x in said.groups()) if said else (self.words, self.words)      # what others can mean, and as `x.f()`
         self.dots |= self.offers
         self.hides, self.letters, self.special = {}, set(), None       # see `settle` in Names, and `told`
-        self.called, self.inside, self.own, self.far, self.wrong = {}, set(), {}, None, []        # what its declarations are called inside, all words that have another name there, and what is wrong in which line
+        self.called, self.inside, self.own, self.far, self.wrong, self.beside = {}, set(), {}, None, [], {}       # what its declarations are called inside, all words that have another name there, what is wrong in which line, and see `behind_dots`
 
     def takes(self, w, records):
         """What the function takes, as far as words can tell: whether it is lent to change it, and what kind it is, or None if that isn't sure. `records` says of a word whether it is only ever a record or only a sum."""
@@ -356,6 +357,7 @@ class Names:
         if never.words:
             u.far = never
         u.own = {w: n for w, (x, mine) in means.items() if (n := x.called[mine]) != w}
+        u.beside = {w: x.called[mine] for w, (x, mine) in means.items() if w in behind_dots() and x.has[mine][1] in CALLED and (x is u or w in near)}
         u.letters = letters & means.keys()
         u.hides = {w: near[w][0][0].at(near[w][0][1]) if w in near else "the one of the language" for w in (near.keys() | language) & u.words}
         u.hides.update((w, xs[0][0].at(xs[0][1])) for w in u.words - u.hides.keys() if len(w) > 1 and len(xs := only(w)) == 1)
@@ -439,6 +441,15 @@ def could_be(w, got, records):
     if w in ("count", "same_items", "soon", "poison", "unpoison"):
         return kind == "many"
     return w in ANY and kind != "enum" or kind == "number" or kind in TYPES
+
+
+@lru_cache(None)
+def behind_dots():
+    """What vectors, lists and `shared` words can do by themselves, `x.last()`. A function that is called the same, here or in a file that this one uses, is never meant there: see `by_dot`."""
+    import lanes                                            # not above, because that file needs this one
+    from lists import MOVES
+    from share import STEPS
+    return {*lanes.LANEWISE, *lanes.COMPARE, *lanes.MIX, *lanes.NONE, *lanes.OTHER, "pick", "order", *MOVES, *STEPS}
 
 
 def alike(a, v, b, w, records):

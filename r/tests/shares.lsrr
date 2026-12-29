@@ -46,7 +46,7 @@ law alone(a, b, c: u32):
 	assert r.n == a and only_looks(shared r) == a
 	add_one(shared r)
 	assert r.n == a +% 1
-	let was = swap(shared r.m, b)
+	let was = put_in(shared r.m, b)
 	assert was == 0 and r.m == b
 	assert change(shared r.m, b, c) and r.m == c
 	assert change(shared r.m, c +% 1, a) == false and r.m == c
@@ -54,7 +54,7 @@ law alone(a, b, c: u32):
 	assert more(shared small, 10) == 250 and small == 4
 	var signs: i64 = -3
 	assert below(shared signs) == -3 and signs == -5
-fn swap(shared n: u32, x: u32) -> u32: return n.swap(x, handoff)
+fn put_in(shared n: u32, x: u32) -> u32: return n.swap(x, handoff)
 fn change(shared n: u32, old, new: u32) -> bool: return n.swap_if(old, new, relaxed) == old
 fn more(shared n: u8, x: u8) -> u8: return n.add(x)
 fn below(shared n: i64) -> i64: return n.add(-2, handoff)

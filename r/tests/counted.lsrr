@@ -56,6 +56,26 @@ law characters():
 law lengths():
 	assert LOST.len == 3 and EURO.len == 9 and SIZES.len == 4 and ROWS.len == 3 and POINTS.len == 2 and TWICE == 8
 	assert at_last(SIZES) == 4 and ROWS[2][1] == 6
+const BELOW: i32 = 1 - SIZES.len                        // a number without a type, as in a function
+const FEWER = 1 - SIZES.len
+const AROUND: i32[2] = [2 - SIZES.len, -SIZES.len]
+law below(): assert BELOW == -3 and FEWER == 1 - i32(SIZES.len) and AROUND == [-2, -4] and 2 * SIZES.len - 9 + 5 == 4
+
+fn step_both(shared a, b: u64):
+	let _ = a.add(1)
+	let _ = b.add(2)
+fn swap_if(shared n: u32, old, new: u32) -> bool: return n.swap_if(old, new) == old      // in itself only the language's own can be meant
+fn remove(edit xs: T[+], i: u32): xs.remove(i)
+law shared_goes_on(x: u32, y: u32):
+	var a, b = u64(x)
+	b = y
+	step_both(shared a, shared b)
+	assert a == u64(x) + 1 and b == u64(y) + 2
+	var c = x
+	assert swap_if(shared c, x, y) and c == y
+	var xs: u32[+] = [x, y, x]
+	remove(edit xs, 0)
+	assert xs == [y, x]
 law first_and_last(x: u8[16]): assert ends(u8x16(x)) == ends_plain(x)
 law last_of_others(x: u32[8], y: u16[4], z: u8[64]):
 	let a = u32x8(x).last()

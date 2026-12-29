@@ -469,7 +469,7 @@ class Program:
         if kind == "dot" and e[3] == "len" and e[2][0] == "name" and not here(e[2][2]) and self.decls.get(e[2][2], " ")[0] == "const":
             d = self.decls[e[2][2]]
             t = self.once(d, lambda: self.type(d[3], d[1]))     # as many as stand there
-            return (t[2], "u32") if t and t[0] == "array" and t[2] < 1 << 32 else (None, None)
+            return (t[2] if t and t[0] == "array" and t[2] < 1 << 32 else None), None       # a number without a type, as in a function
         if kind == "size":
             got = self.size(self.type(e[2], e[1], here))
             if not got:
@@ -1251,7 +1251,8 @@ class Program:
             return "bool", "!got_.why"
         name, what = say(gives[2]), say(gives[1])
         if len(self.decls[gives[2][1]]) < 5:
-            raise Wrong(d[1], f"C and Rust get one {what} from this and no `or {name}`. Say at the sum what they get instead, `sum {name} for C {what}(1): …`, or lend it a place for the rest: `edit to: {what}`")
+            instead = f"Say at the sum what they get instead, `sum {name} for C {what}(1): …`, or lend" if word(gives[1]) else "Lend"
+            raise Wrong(d[1], f"C and Rust get one {what} from this and no `or {name}`. {instead} it a place for the rest: `edit to: {what}`")
         (t, e), at = self.decls[gives[2][1]][4], self.decls[gives[2][1]][1]
         t = self.type(t, at)
         if not word(t) or (n := self.const(e, want=t)) is None:
