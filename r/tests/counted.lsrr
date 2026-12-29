@@ -65,7 +65,8 @@ fn step_both(shared a, b: u64):
 	let _ = a.add(1)
 	let _ = b.add(2)
 fn swap_if(shared n: u32, old, new: u32) -> bool: return n.swap_if(old, new) == old      // in itself only the language's own can be meant
-fn remove(edit xs: T[+], i: u32): xs.remove(i)
+fn remove(edit xs: T[+], i: u32):
+	if i < xs.len: xs.remove(i)
 law shared_goes_on(x: u32, y: u32):
 	var a, b = u64(x)
 	b = y

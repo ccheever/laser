@@ -22,16 +22,25 @@ CASES = [
      {"main": "use world\nfn enter(a, b, c, d: u32) -> u32: return a +% b +% c +% d\npub fn go() -> u32: return enter(1, 2, 3)\n", "world": "fn enter(a, b, c: u32) -> u32: return a +% b +% c\n"}),
     ("a vector has one of its own, and so does a file that is used", "main.lsrr:2: each u8x16 has last, and there is a function of that name at two.lsrr:1. `last(…)` without the dot is the function",
      {"main": "use two\npub fn go(a: u8[16]) -> u32: return u8x16(a).last()\n", "two": "fn last(x: u8x16) -> u32: return 99\n"}),
+    ("open for what the file is given", "part.lsrr:1: this file is given N by the one that uses it, so N is known here without `open`",
+     {"main": "use part with T = u32, N = 3\nconst CAP = 7\npub fn go(a: u32) -> u32: return best(a)\n", "part": "open CAP, N\nfn best(a: T) -> u32: return CAP +% N +% a\n"}),
     ("a file doesn't have it", "main.lsrr:2: world.lsrr has no LATER", {"main": "use world as w\nconst A: u32 = w_LATER\npub fn go() -> u32: return A\n", "world": "const NOW: u32 = 3\n"}),
     ("nor in a function", "main.lsrr:2: world.lsrr has no LATER", {"main": "use world as w\npub fn go() -> u32: return w_LATER\n", "world": "const NOW: u32 = 3\n"}),
 ]
 WIDE = "extern fn clock_now() -> u64\nfn wide(n: u64) -> f64: return f64(n)\nlaw exact(n: u64): assert wide(n) >= 0\npub fn go() -> f64:\n\tlet t = clock_now()\n\treturn "
 FAR = "main.lsrr:6: `f64(…)` of what clock_now gives stops once that is over 9,007,199,254,740,992 and no float is equal to it. `rounded(…)` takes the nearest one"
+AWAY = "extern fn far_away(x: u32) -> u32\nfn less(how, a, b: u32) -> bool: return a < b if how == 1 else far_away(a) < b\nlaw near(a, b: u32): assert less(1, a, b) == (a < b)\nlaw far(a, b: u32): assert less(a, a, b) or b <= a\n" \
+    "pub fn go(how, a, b: u32) -> bool: return less(how, a, b)\n"
 RUNS = [                                                    # what is said, or not, of a program that builds, by a command that ends with this
     ("build tells of a clock in a float", "build main.lsrr -o x.c", 0, FAR, True, WIDE + "f64(t) / 1000\n"),
     ("not if it is rounded", "build main.lsrr -o x.c", 0, FAR, False, WIDE + "rounded(t) / 1000\n"),
     ("not if somebody has looked", "build main.lsrr -o x.c", 0, FAR, False, WIDE.replace("return ", "if t > 7: return 0\n\treturn ", 2).replace("if t > 7: return 0\n\treturn f64(n)", "return f64(n)") + "f64(t)\n"),
     ("stops says why no float is right", "stops main.lsrr wide", 1, "    main.lsrr:2: no f64 is equal to this number: `rounded(…)` takes the nearest", True, WIDE + "0\n"),
+    ("a door that gives a list or fails", "build main.lsrr -o x.c", 2, "main.lsrr:2: C and Rust get one u8[+] from this and no `or Gone`. Lend it a place for the rest: `edit to: u8[+]`", True,
+     "sum Gone: Empty\npub fn go(x: u32) -> u8[+] or Gone:\n\tif x == 0: return Gone.Empty\n\treturn []\n"),
+    ("a law that gets to C that isn't here", "ask main.lsrr far", 1, "far: this is a function of C, and nobody has it here, main.lsrr:1 (", True, AWAY),
+    ("one that doesn't get there", "ask main.lsrr near", 0, "near: not found in ", True, AWAY),
+    ("a library needs it", "build main.lsrr -o x.dylib", 2, "nobody has far_away. What is `extern` is written in C, in the file of the same name with `.c`", True, AWAY),
     ("ask says it too", "ask main.lsrr exact", 1, "exact: no f64 is equal to this number: `rounded(…)` takes the nearest, main.lsrr:2 (", True, WIDE + "0\n"),
 ]
 

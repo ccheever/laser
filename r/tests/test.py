@@ -114,8 +114,8 @@ COMMANDS = [
     ("doubt kinds.lsrr stacks pairs --in kinds", 0, ["Nothing gets here:", "No law notices:", r"\d+ of \d+ small mistakes are noticed"], ["__", "map.lsrr", "a is read as"]),
     ("run kinds.lsrr", 5, [], ["stopped"]),
     ("ask counted.lsrr", 0, ["both_change: not found", "characters: always", "lengths: always", "first_and_last: not found", "last_of_others: not found"], ["false", "stopped"]),
-    ("stops counted.lsrr", 0, ["6 of 6 functions fail no check"], []),
-    ("check counted.lsrr", 0, ["both_change: proved", "lengths: proved", "first_and_last: proved", "last_of_others: proved", "6 of 6 functions proved"], []),
+    ("stops counted.lsrr", 0, ["9 of 9 functions fail no check"], []),
+    ("check counted.lsrr", 0, ["both_change: proved", "lengths: proved", "first_and_last: proved", "last_of_others: proved", "9 of 9 functions proved"], []),
     ("run states.lsrr", 0, [], ["stopped"]),
     *((f"ask ../std/laws/{x}_laws.lsrr", 0, [f"{law}: "], ["false", "stop", "is not"]) for x, law in (("map", "like_a_list"), ("sort", "numbers"), ("text", "words"), ("pool", "strangers"), ("line", "in_order"), ("bits", "like_a_row"), ("heap", "comes_out_sorted"), ("floats", "nearest_where_it_counts"))),
 ]

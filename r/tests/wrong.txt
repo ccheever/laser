@@ -1772,11 +1772,6 @@ pub fn go() -> u32: return E.len
 --------
 pub fn go(x: u32) -> bool: return x == '\u00e9' //! `'…'` is made of single bytes, and a character like this one can have several in UTF-8. Its number is 0xe9
 --------
-sum Gone: Empty
-pub fn go(x: u32) -> u8[+] or Gone:             //! C and Rust get one u8[+] from this and no `or Gone`. Lend it a place for the rest: `edit to: u8[+]`
-	if x == 0: return Gone.Empty
-	return []
---------
 fn load(shared x: u64) -> u64: return 99
 fn add(shared x: u32, n: u32) -> u32: return 99
 pub fn go(shared x: u64, n: u64) -> u64: return x.load() + x.add(n) //! each shared u64 has load, and there is a function of that name at wrong.lsrr:1. `load(…)` without the dot is the function

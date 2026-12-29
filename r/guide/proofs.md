@@ -121,6 +121,8 @@ fn insert(edit xs: u32[], n: u32):                         // xs[0..<n] is sorte
   is as before, and that is found without you.
 - Lanes count as well: after `let v = u8x16(text[at..+16])` the proof knows how often a value is among them. `tests/elements.lsrr` has a merge, a partition, a reversal, hex digits and counts by lanes.
 - `ask` looks at a few elements of a long list in each turn of a loop, and at all of them in `assert`, `needs` and `gives` as long as there are not many.
+- **Give a law what it needs, and not the whole world.** Each run fills all that a law takes. A record as large as a heap gave 260 runs in five seconds, and with only the part that counted it was 33,000.
+- **A law may pass by C that isn't here.** If a piece belongs to a larger program, `ask` runs without that C. A law that does come to such a function breaks there and says which one it is.
 
 ## What holds for every element
 

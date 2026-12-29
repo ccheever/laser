@@ -484,6 +484,7 @@ def listed(path):
                 print(f"  {g.where(at)}: {g.texts[at >> 16].splitlines()[line_in(g, at) - 1].strip()}")
     if not lines:
         print("nothing is said here about who holds what")
+    sys.stdout.flush()                                      # in a large program the rest takes a minute or more
     with suppress(NotKept, Wrong):
         if words := needless(path):
             print("Without these words the same is said, so all of them can go. Nobody would notice if one of them was wrong:")

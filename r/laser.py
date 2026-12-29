@@ -47,7 +47,7 @@ from laws import ROOM, all_of, law, library, look_at_all, never_stops, source, t
 from names import ANEW, AT_ONCE, CORES, NOTES, TRIED, by_cores, line_in
 from program import Program, waits, word
 from show import BYTES, counted, show
-from telling import exact, far_from_c
+from telling import exact, far_from_c, missing as not_found, stood_in
 from units import TooMuch, compiled, one, units
 from syntax import Wrong
 
@@ -255,6 +255,8 @@ def disliked(said):
     taken = re.search(r"error: (?:conflicting types for|redefinition of|static declaration of|non-static declaration of) '(\w+)'", said)
     if taken:
         return f"the headers of the system have another {taken[1]}, so this one needs another name. A function in C can have one and call it"
+    if names := sorted(not_found(said)):
+        return f"nobody has {' and '.join([', '.join(names[:-1])] * (len(names) > 1) + names[-1:])}. What is `extern` is written in C, in the file of the same name with `.c`"
     if "No space left on device" in said:
         raise OSError(errno.ENOSPC, "")
     return "the C compiler does not like what Laser S wrote:\n" + "\n".join(x for x in said.splitlines() if "error" in x or "Undefined" in x or "_" in x)[:1500]
@@ -305,17 +307,28 @@ def ask(path, only=(), old=None, seconds=1.0, seed=0, most=0, blocks=False, keep
         if keep:
             keep.write_text(c.read_text())
         read = time.perf_counter()
-        better = compiling(["-O1", "-o", exe, c, *objects(path), *STACK])
+
+        def done(job, how):
+            """Once more with a body for each function of C that isn't here."""
+            said = job.communicate()[1]
+            if job.returncode:
+                text = stood_in(g, c.read_text(), said)
+                if not text:
+                    raise Mistakes(disliked(said))
+                c.write_text(text)
+                compile_(how)
+        fast, soon = (["-O1", "-o", exe, c, *objects(path), *STACK], ["-O0", "-o", exe + "0", c, *objects(path), *STACK])
+        better = compiling(fast)
         try:
             jobs = []
             if seconds > QUICK:
-                compile_(["-O0", "-o", exe + "0", c, *objects(path), *STACK])
+                done(compiling(soon), soon)
                 first = time.perf_counter()
                 jobs, texts, reached = search(exe + "0", laws, QUICK, seed, blocks)
             if any(j.returncode for j in jobs):
                 exe += "0"
             else:
-                compile_((), better)
+                done(better, fast)
                 first = first if jobs else time.perf_counter()
                 jobs, texts, reached = search(exe, laws, seconds, seed, blocks)
         finally:

@@ -57,6 +57,26 @@ def far_from_c(g):
                     yield f"{g.where(x[1])}: `f64(…)` of what {said(n)} gives stops once that is over 9,007,199,254,740,992 and no float is equal to it. `rounded(…)` takes the nearest one"
 
 
+def stood_in(g, text, said):
+    """The C of `ask` with a body for each function of C that nobody brought, or None if something else is wrong. Whoever writes a piece of a larger program has that C elsewhere, and most laws never
+    get there. One that does breaks, with the values that led there, and the prover sees the same. `said` is what the linker says."""
+    outside, names = {d[2]: d[1] for d in map(plainly, g.fns("extern"))}, sorted(missing(said))
+    heads = {n: m[1] for n in names if (m := re.search(rf"^extern (.*\b{n}\(.*\));$", text, re.M))}
+    if not names or not {*names} <= outside.keys() & heads.keys():
+        return None
+    if new := [n for n in names if f"{heads[n]} {{" not in text]:
+        table = re.search(r"\bkinds\[\] = \{(.*?)\}", text, re.S)
+        many = len(re.findall(r'"[^"]*"', table[1]))
+        text = text[:table.end() - 1] + ', "this is a function of C, and nobody has it here"' * ("nobody has it here" not in table[1]) + text[table.end() - 1:]
+        text += "".join(f"\n{heads[n]} {{ stops({(many - ('nobody has it here' in table[1]) << 24) + outside[n]}); }}" for n in new) + "\n"
+    return text
+
+
+def missing(said):
+    """The functions that the linker doesn't find."""
+    return {n for x in re.findall(r"\"_(\w+)\", referenced from|undefined (?:reference to|symbol:?) [`']?(\w+)", said) for n in x if n}
+
+
 def one_root(args):
     """The first two of these that lie in the same thing, if one may change it."""
     def root(e):

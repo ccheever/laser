@@ -279,6 +279,9 @@ class Program:
             return
         self.views[first] = unit
         self.errors += [Wrong((first << 16) + line, what) for line, what in unit.wrong]
+        if known := [(unit.line(start), w) for w, start in unit.open.items() if w in given]:
+            self.errors += [Wrong((first << 16) + line, f"this file is given {w} by the one that uses it, so {w} is known here without `open`") for line, w in known]
+            return
         try:
             p = js_ts.parser(path, Parser)(text, first, given, unit)
         except Wrong as e:
