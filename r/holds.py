@@ -24,10 +24,11 @@ from generic import Given, home, meant_in, of_lanes, plainly, said
 from generic import function as is_function
 from insides import Insides
 from kept import Asking
+from lanes import gives as of_vector
 from lawful import calls
 from lists import MOVES
 from names import PLACES, facts, nodes
-from program import BITS, named, real, vec
+from program import BITS, lanes, named, real, vec
 from readings import written
 from syntax import Wrong
 from traces import ANYWHERE, CASTS, DEEP, FAR, HIGH, INDEX, MORE, NONE, NOTHING, REACH, SMALL, Known, Parts, State, Traces, ZERO, as_number, at_no_line, is_top, meant, names_in, no, places, somewhere, steps, under, wider
@@ -665,6 +666,8 @@ class Walk(Traces):
             return self.v_make(("make", at, name, [(a[2], a[3]) for a in args if a[0] == "label"]))
         got = self.all([a[3] if a[0] == "label" else a for a in args], True)
         vs = frozenset().union(*(v for v, _ in got))
+        if dot and self.of_its_own(f) and vec(t := got[0][1]):    # with its type, or else `x.low()` would be taken for a function of the program further on
+            return vs, of_vector(t, name, [u for _, u in got[1:]])
         if dot and got:                                     # `xs.add(x)`: what is put in there is in there
             w = self.way(f[2]) if f[2][0] in PLACES else Way(None)
             if w.root is not None and self.p.wordy(w.t):
@@ -672,6 +675,8 @@ class Walk(Traces):
             elif w.own is not None and vs:
                 self.to_cage(f[2], w, vs)
             return self.one_of(vs, at, shown(f[2]) + "'s"), None
+        if lanes(name):
+            return vs, lanes(name)
         if name in CASTS:
             return (vs if name in ("u32", "u64") and got and not real(got[0][1]) else NONE), name
         if name in ("clear", "copy", "swap"):               # these write to where they are given

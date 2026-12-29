@@ -32,6 +32,22 @@ def mask(t):
     return "vec", {"f32": "u32", "f64": "u64"}.get(t[1], t[1]), t[2]
 
 
+def gives(t, name, others):
+    """The type of `x.name(…)` for a vector of type t, from the types of what it is given. None if those are not known and it hangs on them."""
+    _, w, n = t
+    if name in COMPARE:
+        return mask(t)
+    if name in ("low", "high", "join", "order"):
+        return "vec", w, {"low": n // 2, "high": n // 2, "join": n * 2}.get(name, len(others))
+    if name in ("pick", "look"):
+        return next((u for u in others if vec(u)), None)
+    if name in ("narrow", "rounded", "whole", "dot"):
+        return ("vec", w[0] + "32", n // 4) if name == "dot" else ("vec", NARROW.get(w), n) if name == "narrow" else ("vec", ("f" if name == "rounded" else "i") + w[1:], n)
+    if name in NONE:
+        return ONE.get(name) or (w[0] + "64" if name == "total" else w)
+    return t
+
+
 def fits(w, n):
     return n > 1 and wide(w) * n in (64, 128, 256, 512)
 
@@ -444,5 +460,4 @@ class Lanes:
             return to, f"{helper(g, 'look', t, to)}({x}, {y})"
         if name == "total" and BITS[w] == 64:
             self.fail(at, "no word has room for that: `sum` drops what does not fit")
-        gives = ONE.get(name) or (w[0] + "64" if name == "total" else w)
-        return gives, f"{helper(g, name, t)}({x})"
+        return gives(t, name, ()), f"{helper(g, name, t)}({x})"

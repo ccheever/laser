@@ -739,3 +739,41 @@ fn twice(edit m: Cage, k: u32, t: u32) -> bool:
 fn n7(edit m: Cage) -> u32:
 	let t = m.made()
 	with m.hold(mark(t)): return m.by_dot(t, twice)
+--------
+fn pick(edit m: Cage, r, plain i: u32) -> u32:
+	let _ = m.run(0)
+	return m.part(r, i)
+fn join(edit m: Cage, r: u32) -> u32: return pick(edit m, r, 0)
+fn low(edit m: Cage, r: u32) -> u32: return pick(edit m, r, 1)
+// What a vector has of its own comes before these, wherever it comes from. So nothing collects here
+fn v1(edit m: Cage) -> u32:
+	let t = m.made()
+	let a = u8x16(m.b[0..+16])
+	let two = a.ge(u8x16(0xc0)) & a.lt(u8x16(0xe0))
+	var low = two.pick(a <<% 6 | u8x16(1), a)
+	let high = low.join(two.pick(u8x16(2), low)).order(0, 16, 1, 17, 2, 18, 3, 19, 4, 20, 5, 21, 6, 22, 7, 23)
+	low = low.look(high).join(low).low()
+	return m.part(t, u32(low.first()))
+// And an object in a vector is one that somebody has to hold
+fn v2(edit m: Cage) -> u32:
+	let v = u32x4(m.made())
+	let _ = m.run(0)
+	return m.part(v[0], 0)  //! `v` is given to part as r, and nobody held it in line 19, where run may collect
+fn v3(edit m: Cage) -> u32:
+	let a = u32x4(m.made())
+	let v = a.join(u32x4(0)).order(4, 5, 0, 1).low()
+	let _ = m.run(0)
+	return m.part(v[1], 0)  //! `a` is given to part as r, and nobody held it in line 24, where run may collect
+fn v4(edit m: Cage) -> u32:
+	let a = u32x4(m.made())
+	let v = a.eq(u32x4(7)).pick(u32x4(0), a +% u32x4(8))
+	let _ = m.run(0)
+	return m.part(v.most(), 0)  //! `a` is given to part as r, and nobody held it in line 29, where run may collect
+fn v5(edit m: Cage) -> u32:
+	let t = m.made()
+	let v = u32x4(t)
+	with m.hold(mark(t)):
+		let _ = m.run(0)
+		return m.part(v.low()[0], 0)
+fn v6(edit m: Cage) -> u32: return low(edit m, m.made())  //! nobody holds what comes from made in line 37 here: low needs r while it runs, and may collect
+fn v7(edit m: Cage) -> u32: return m.join(m.made())  //! nobody holds what comes from made in line 38 here: join needs r while it runs, and may collect
