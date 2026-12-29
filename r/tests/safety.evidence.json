@@ -1,0 +1,138 @@
+{
+  "date": "2026-12-29",
+  "revision": "9216ee6f4298e53810f7b17f587995b5c47650fe",
+  "command": "python3 -B r/tests/safety.py",
+  "scope": "Public source-level local partial-correctness controls; not private Ibex, not an optimized executable certificate",
+  "results": [
+    {
+      "line": 3,
+      "function": "dispatch",
+      "result": "local safety obligations closed"
+    },
+    {
+      "line": 15,
+      "function": "repeating",
+      "result": "local safety obligations closed"
+    },
+    {
+      "line": 20,
+      "function": "late_failure",
+      "result": "open or unknown"
+    },
+    {
+      "line": 25,
+      "function": "bad_invariant",
+      "result": "open or unknown"
+    },
+    {
+      "line": 31,
+      "function": "entry_invariant",
+      "result": "open or unknown"
+    },
+    {
+      "line": 36,
+      "function": "bad_nonprogress",
+      "result": "open or unknown"
+    },
+    {
+      "line": 45,
+      "function": "condition_continue",
+      "result": "open or unknown"
+    },
+    {
+      "line": 51,
+      "function": "checked_sum",
+      "result": "open or unknown"
+    },
+    {
+      "line": 54,
+      "function": "wrapping_sum",
+      "result": "local safety obligations closed"
+    },
+    {
+      "line": 57,
+      "function": "exits",
+      "result": "local safety obligations closed"
+    },
+    {
+      "line": 65,
+      "function": "maybe",
+      "result": "local safety obligations closed"
+    },
+    {
+      "line": 70,
+      "function": "conditional_caller",
+      "result": "local safety obligations closed"
+    },
+    {
+      "line": 71,
+      "function": "wrong_post",
+      "result": "open or unknown"
+    },
+    {
+      "line": 76,
+      "function": "unreachable",
+      "result": "local safety obligations closed"
+    },
+    {
+      "line": 79,
+      "function": "recursion",
+      "result": "open or unknown"
+    },
+    {
+      "line": 80,
+      "function": "contradictory",
+      "result": "local safety obligations closed"
+    },
+    {
+      "line": 84,
+      "function": "opaque",
+      "result": "local safety obligations closed"
+    },
+    {
+      "line": 85,
+      "function": "opaque_bad",
+      "result": "open or unknown"
+    },
+    {
+      "line": 86,
+      "function": "allocation",
+      "result": "open or unknown"
+    },
+    {
+      "line": 93,
+      "function": "modular",
+      "result": "local safety obligations closed"
+    },
+    {
+      "line": 97,
+      "function": "step",
+      "result": "local safety obligations closed"
+    },
+    {
+      "line": 100,
+      "function": "scalar_shadow",
+      "result": "local safety obligations closed"
+    }
+  ],
+  "additional_checks": [
+    "Exact invariant-preservation KEEP location with initially satisfied invariant",
+    "Specific failure reasons for all deterministic negative controls",
+    "A real eligible modular loop contains phase candidates only in total mode",
+    "Local scalar cast argument step does not refer to the unrelated looping function step",
+    "Direct, indirect and higher-order partial logical helpers rejected",
+    "Native finite dispatch witness passed on two fixed halting inputs",
+    "Safety-first and total-first runs preserve ordinary classifications; no safety proof-cache entries written",
+    "Selected single-function physical stack violation retained",
+    "Measured stack violation retained on unknown or timed-out solver result",
+    "Missing solver, failed check coverage and unsupported combinations fail closed",
+    "Uncached progress output makes no persistence promise"
+  ],
+  "reachability": "Always unknown in the safety report; native witness is separate and limited to fixed halting inputs",
+  "limitations": [
+    "Closed contradictory-precondition and unreachable-assert controls are deliberately vacuous and do not claim execution",
+    "Opaque callee summaries and foreign/raw/device behavior remain assumptions",
+    "Physical stack bound is unknown where the ordinary stack model supplies no entry",
+    "Erased logic accepts only transparent source helpers with no loop, recursion, opaque contract, waiting, edit parameters or foreign/raw dependency"
+  ]
+}

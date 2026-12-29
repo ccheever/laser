@@ -76,6 +76,41 @@ fn place_of(keys: u64[], key: u64) -> u32:
   your `pub` functions, it does not see that circle.
 - A function without an answer in `--seconds` is on the list as well.
 
+## Safety without a termination claim
+
+`python3 -B r/laser.py safety FILE [FUNCTION ...] --seconds 10` asks a separate,
+opt-in local partial-correctness question. A repeating interpreter can have no
+failing checks even when it need not return. Exit zero means that the retained
+local obligations close, including assertions, contracts, invariant entry and
+preservation, failure paths and recursive-depth concerns. Allocation exhaustion
+remains an open obligation. Stack analysis still runs for selected functions;
+missing physical stack bounds are reported separately.
+
+The report always says **reachability unknown**. It does not show that a function
+entry or dispatch case was executed. An unreachable assertion or contradictory
+precondition is not execution evidence. Actual native tests or exact bounded
+witnesses are separate evidence. Results assume opaque callees and foreign code
+honor their contracts; they do not certify the optimized executable.
+
+The mode retains arbitrary-turn safety induction and omits loop ranking, its
+progress-specific candidates and its extra next-condition pruning. A continuing
+turn stops in the proof after invariant preservation. Runtime condition checks
+remain in the next arbitrary turn's head. `continue`, `break` and return retain
+their ordinary checks. Erased facts that depend on loops, recursion, waiting,
+foreign/raw code or opaque contracts are unsupported in this bounded mode; a logical value must not be
+obtained from a partial computation. Record-element facts already forbid calls.
+
+Function-typed parameters are compile-time substitutions, not runtime function
+values. Specialized erased calls still have to satisfy the transparent-helper
+restriction. Local, returned and record-stored function values are unsupported;
+`python3 -B r/tests/safety.py --callbacks` checks that boundary without a solver.
+
+Safety reads and writes no remembered proof result. Ordinary `stops` and `check`
+keep their total-correctness meanings and labels. Unsupported questions, missing
+solvers, incomplete coverage and solver failures exit nonzero. See
+[the trial](../../llp/0068.034.000-local-safety-question.rfc.md) and run
+`python3 -B r/tests/safety.py` for the finite dispatch and negative controls.
+
 ## What all elements have in common
 
 `each` says something about every element, about any two of them, or about every element of a piece. It works in `needs`, `gives`, `keep` and `assert`:

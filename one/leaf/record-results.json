@@ -1,0 +1,177 @@
+{
+  "base_revision": "a48b83926d62647fa2e9f685342f32ef5440f080",
+  "platform": "macOS-27.3.1-arm64-arm-64bit",
+  "python": "3.9.6",
+  "source": "one/json/tuned/json.lsr",
+  "source_sha256": "5c1f76cbc554b0960fa1e26355a46cf8f557aa6e441856c07cee494bf0dcd8cb",
+  "ordinary_object_bytes": 65992,
+  "ordinary_object_sha256": "5b8a52bb353d2e72844f1b59f965907f8ba7a877f64bfe30d72479951ff5fcf6",
+  "defined_symbols": 378,
+  "public_roots": [
+    "json_copy",
+    "json_end",
+    "json_end_out",
+    "json_find",
+    "json_item",
+    "json_kind",
+    "json_len",
+    "json_parse",
+    "json_remove",
+    "json_root",
+    "json_set",
+    "json_write"
+  ],
+  "public_root_count": 12,
+  "retained_public_roots": [
+    "json_copy",
+    "json_end",
+    "json_end_out",
+    "json_find",
+    "json_item",
+    "json_kind",
+    "json_len",
+    "json_parse",
+    "json_remove",
+    "json_root",
+    "json_set",
+    "json_write"
+  ],
+  "source_admitted": [
+    "json_root"
+  ],
+  "source_inconclusive": [
+    "json_copy",
+    "json_end",
+    "json_end_out",
+    "json_find",
+    "json_item",
+    "json_kind",
+    "json_len",
+    "json_parse",
+    "json_remove",
+    "json_set",
+    "json_write"
+  ],
+  "setup_ms": 4586.812208,
+  "no_added_exports": true,
+  "exposed_inline_functions": 0,
+  "model_sha256": {
+    "records.py": "66dc3de27ea887fa7ecc2559d499c968df62da45f1c45188a16a67e15ead5a81",
+    "verify.py": "5d460dfaf32cb551cd9f85f570a054d03dda30577eb8e25ed0974b52218b94c4",
+    "bitcheck.py": "ed49a2916bc554d4e71791a09888a57839d349469d415f4f7c6ebcae2c65d647"
+  },
+  "comparison": {
+    "answer": "equivalent",
+    "returning_paths": 2,
+    "reachable": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "excluded_entries": [
+      7
+    ],
+    "unreachable_words": [
+      7,
+      8,
+      9
+    ],
+    "loads": [
+      [
+        1,
+        24,
+        4,
+        0
+      ],
+      [
+        3,
+        0,
+        4,
+        0
+      ]
+    ],
+    "data_branches": [
+      2
+    ],
+    "pointer_guards": [
+      0
+    ],
+    "nodes": 2706,
+    "symbol_address": 2560,
+    "symbol_words": 10,
+    "record_bytes": 128,
+    "record_alignment": 8,
+    "source_fields": [
+      "nodes.len",
+      "root"
+    ],
+    "relocation_ranges": [
+      [
+        36,
+        4
+      ]
+    ]
+  },
+  "validation_ms": [
+    92.298833,
+    31.104125,
+    32.289375,
+    47.458459,
+    31.529459
+  ],
+  "timing_limit": "Descriptive repeated validations on shared host; no compiler/runtime speed comparison.",
+  "adversarial_tests": {
+    "passed": 10,
+    "names": [
+      "test_actual_hardware_valid_documents",
+      "test_concrete_differences",
+      "test_declared_counterexamples_match_hardware",
+      "test_full_path_admission_lr_and_exact_budget",
+      "test_layout_cross_check",
+      "test_narrow_return_abi_is_not_admitted",
+      "test_ordinary_qualification",
+      "test_rejection_boundaries",
+      "test_semantics_preserving_mutations",
+      "test_source_changes_fixed_object"
+    ]
+  },
+  "native_valid_documents": 73,
+  "native_empty_results_checked": 74,
+  "native_layout": {
+    "public_opaque_size": 128,
+    "public_alignment": 8,
+    "internal_offsets": {
+      "nodes.len": 24,
+      "root": 0
+    },
+    "basis": "Separate native public-header and ordinary generated-C type probes; source offsets calculated independently."
+  },
+  "assumptions": [
+    "One non-null naturally aligned readable 128-byte record with no address wrap.",
+    "Record remains live, fault-free and unchanged by other agents throughout the call.",
+    "Native C layout/list-header ABI, source parsing/types, symbol metadata and Python decision procedure trusted.",
+    "Valid unchanged return address and ordinary instruction fetch; no asynchronous exceptions."
+  ],
+  "preservation": [
+    "All memory",
+    "SP",
+    "x18..x30 including LR",
+    "NZCV",
+    "SIMD/FP state"
+  ],
+  "not_admitted": [
+    "Flag-based branches",
+    "Conditional select",
+    "Reachable calls or unresolved relocations",
+    "Stores",
+    "Indirect memory via loaded pointers",
+    "Stack spills",
+    "Loops",
+    "Arbitrary callers/final linked programs"
+  ],
+  "assessment": "Keep only narrowly revised opt-in research: one actual ordinary symbol with fixed data loads and a data-dependent CBZ; null-only failure path explicitly excluded. No backend adoption or general compiler theorem."
+}

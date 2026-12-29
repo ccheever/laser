@@ -1,5 +1,8 @@
 # Whole arithmetic leaves
 
+The [ordinary record observer](RECORDS.md) separately tests one actual
+retained JSON symbol with fixed memory loads and a data-dependent branch.
+
 The [real-leaf follow-up](REAL.md) adds a separate bounded bit-function
 experiment. Its inline-exposure and ordinary-artifact results are reported
 separately; the original affine trial below remains unchanged.

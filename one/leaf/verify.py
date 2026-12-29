@@ -84,11 +84,12 @@ def source(path, name):
     return admit_declaration(d)
 
 
-def symbol(path, name):
+def symbol_image(path, name):
     """Read one exact Mach-O MH_OBJECT symbol interval, including any padding.
 
-    Returns (section address, words). The next section symbol or section end
-    bounds the interval. No ignored tail bytes or relocations. Same-address
+    Returns (section address, words, relocation ranges). The next symbol or section end
+    bounds the interval. Returns relocation ranges rather than resolving them.
+    Same-address
     labels (including the assembler's ltmp0 section label) share that interval.
     This trusts Mach-O symbol metadata to describe the intended function.
     """
@@ -138,14 +139,22 @@ def symbol(path, name):
     require(base <= start < base + extent and offset + extent <= len(data), 'symbol outside section')
     stop = min([b for _, a, b in symbols if a == sect and start < b <= base + extent] + [base + extent])
     require(start % 4 == 0 and (stop - start) % 4 == 0 and stop > start, 'unaligned or empty symbol')
+    relocations = []
     for i in range(nreloc):
         address, info = unpack('<II', reloff + 8 * i)
         require(not address & 0x80000000, 'scattered relocation unsupported')
         width = 1 << (info >> 25 & 3)
         require(address + width <= extent, 'relocation outside section')
-        require(not (address < stop - base and address + width > start - base), 'relocation intersects symbol')
+        if address < stop - base and address + width > start - base:
+            relocations.append((address - (start - base), width))
     raw = data[offset + start - base:offset + stop - base]
-    return start, struct.unpack('<' + 'I' * (len(raw) // 4), raw)
+    return start, struct.unpack('<' + 'I' * (len(raw) // 4), raw), tuple(relocations)
+
+
+def symbol(path, name):
+    start, words, relocations = symbol_image(path, name)
+    require(not relocations, 'relocation intersects symbol')
+    return start, words
 
 
 def read_symbol(path, name):

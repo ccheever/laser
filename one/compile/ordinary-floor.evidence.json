@@ -1,0 +1,431 @@
+{
+  "scope": "Initial native-free look-ahead diagnostics only; no predictor or speed qualification; main native unit compiles supplied before timing",
+  "compiler_baseline": "27867a4bf7",
+  "cases": "additive arithmetic, changed predicate, index-dependent helper; eight per family, not the later mixed-operator cohort",
+  "limitations": [
+    "Initial diagnostic precedes final harness/privacy/environment revisions; working trees had an owner-only ancestor",
+    "Fixed SDK and installed toolchain assumption",
+    "Ordinary oracle cache was separate but warm; this is a timing floor control, not an independent compiler/cache proof",
+    "Historical effective optimization fallback observations were not captured"
+  ],
+  "profiles": {
+    "ordinary": {
+      "rows": [
+        {
+          "family": "arithmetic",
+          "variant": 0,
+          "ms": 127.81,
+          "native_compiles": 0,
+          "sha256": "81380a674a4e289f76329856235a45b387318bea8fe3b505a20d6e6cd50c1999"
+        },
+        {
+          "family": "arithmetic",
+          "variant": 1,
+          "ms": 123.771,
+          "native_compiles": 0,
+          "sha256": "51ea5cb0cb48e60dab1cf1f41be44affea36c5f871b4fa94fb20faae9ba1e90a"
+        },
+        {
+          "family": "arithmetic",
+          "variant": 2,
+          "ms": 121.897,
+          "native_compiles": 0,
+          "sha256": "bffdb467b5627a148df3e6880776af42fe5d0e3777638de4accd29abee51416c"
+        },
+        {
+          "family": "arithmetic",
+          "variant": 3,
+          "ms": 120.627,
+          "native_compiles": 0,
+          "sha256": "baf7f791fdb2015bc1f1de87cc72897e959f6bfc8a5eb910151bc241ae43da73"
+        },
+        {
+          "family": "arithmetic",
+          "variant": 4,
+          "ms": 120.57,
+          "native_compiles": 0,
+          "sha256": "f119f625263a5ac4db8e4b392814f49c0d55092d8fc50dfe5fbc889a1e7fb3d7"
+        },
+        {
+          "family": "arithmetic",
+          "variant": 5,
+          "ms": 120.815,
+          "native_compiles": 0,
+          "sha256": "422d3434dbd4b2cefc266ab2a4cceba5db7150fb53d43e248bdf6560aec2cdf7"
+        },
+        {
+          "family": "arithmetic",
+          "variant": 6,
+          "ms": 119.636,
+          "native_compiles": 0,
+          "sha256": "4cb603097ebd21e856b21ff0cd12e5c81398f48668b83cb122fddc5a38e77060"
+        },
+        {
+          "family": "arithmetic",
+          "variant": 7,
+          "ms": 118.155,
+          "native_compiles": 0,
+          "sha256": "d7b7e382b2b0fac4f3cffce53a198262a44bd839f40165a2c6a37ffb8a519139"
+        },
+        {
+          "family": "predicate",
+          "variant": 0,
+          "ms": 111.505,
+          "native_compiles": 0,
+          "sha256": "8e18703bc5de59749e5d03ea1eb63e56dda378a9a35a73a0a750f8ec06ba9ad5"
+        },
+        {
+          "family": "predicate",
+          "variant": 1,
+          "ms": 106.484,
+          "native_compiles": 0,
+          "sha256": "5ab2804d796fca5fcfa9a25c3c84f57eb7361173ecc64359bad5b6c3608d3168"
+        },
+        {
+          "family": "predicate",
+          "variant": 2,
+          "ms": 108.553,
+          "native_compiles": 0,
+          "sha256": "5a758e5ac5e3847c04136aa8aab606a5c733eed82e228260653bda6d4570ccd3"
+        },
+        {
+          "family": "predicate",
+          "variant": 3,
+          "ms": 118.439,
+          "native_compiles": 0,
+          "sha256": "2b21319f6b70eebcad30e7d4187bd25f71085ad050b8d5fc063bae8873932b37"
+        },
+        {
+          "family": "predicate",
+          "variant": 4,
+          "ms": 117.742,
+          "native_compiles": 0,
+          "sha256": "a53ac33b5034a2d62dd495bec77eaa6a954145a5dcc32d620e1901e4ad3821d2"
+        },
+        {
+          "family": "predicate",
+          "variant": 5,
+          "ms": 117.498,
+          "native_compiles": 0,
+          "sha256": "1c9b22660d444fc735ad5db3782485d93e68b1d918c99aabce334a8c17e21769"
+        },
+        {
+          "family": "predicate",
+          "variant": 6,
+          "ms": 116.391,
+          "native_compiles": 0,
+          "sha256": "7d58afe1e5a2559bbf4a4ab0d1949a161aa592c7ba4cd827d9787e324d8d43ff"
+        },
+        {
+          "family": "predicate",
+          "variant": 7,
+          "ms": 125.613,
+          "native_compiles": 0,
+          "sha256": "a0ef3130f37d2bf4b993f3c36cfe6fa8fe10b5a4d86cc1314c11612790947035"
+        },
+        {
+          "family": "helper",
+          "variant": 0,
+          "ms": 133.668,
+          "native_compiles": 0,
+          "sha256": "87705ed495a4b2059aa599dcff55a09705e8f6dcefee5a14ead3b44249bf6261"
+        },
+        {
+          "family": "helper",
+          "variant": 1,
+          "ms": 123.08,
+          "native_compiles": 0,
+          "sha256": "d4ea6fa2fae5cd43788546f43a18cbd8ec20044cf1aa0a7cb25de766060ce698"
+        },
+        {
+          "family": "helper",
+          "variant": 2,
+          "ms": 114.287,
+          "native_compiles": 0,
+          "sha256": "d6cbb24e0b07f504e6e44c2355784df5cee4483c5276b6d08d5a30dcea4efe75"
+        },
+        {
+          "family": "helper",
+          "variant": 3,
+          "ms": 118.089,
+          "native_compiles": 0,
+          "sha256": "4a2ecd16c54dc2745193e9cdc600891ff81bccca9a46430004613cefdfea5f69"
+        },
+        {
+          "family": "helper",
+          "variant": 4,
+          "ms": 112.84,
+          "native_compiles": 0,
+          "sha256": "eb27abc0a5fb5b8f4155bebd485f71f4b8678f6bd4164ae0aa529bb19087790e"
+        },
+        {
+          "family": "helper",
+          "variant": 5,
+          "ms": 112.301,
+          "native_compiles": 0,
+          "sha256": "eeed970d910f6a0ff51a09298c3043cab3cad342bcee24d92f56758d5e59e46f"
+        },
+        {
+          "family": "helper",
+          "variant": 6,
+          "ms": 130.588,
+          "native_compiles": 0,
+          "sha256": "e7a214098a8ed256d4434668ea1a032f1ac486942db18a0ce05d4e0626ddbcdd"
+        },
+        {
+          "family": "helper",
+          "variant": 7,
+          "ms": 117.891,
+          "native_compiles": 0,
+          "sha256": "0df23da714d2dc0f47650d207d305681399303eabd3e09a1c8dc0c750c558aae"
+        }
+      ],
+      "summaries": [
+        {
+          "summary": "arithmetic",
+          "median_ms": 120.721,
+          "p90_ms": 127.81,
+          "maximum_ms": 127.81,
+          "at_least_100_ms": 8
+        },
+        {
+          "summary": "predicate",
+          "median_ms": 116.9445,
+          "p90_ms": 125.613,
+          "maximum_ms": 125.613,
+          "at_least_100_ms": 8
+        },
+        {
+          "summary": "helper",
+          "median_ms": 117.99000000000001,
+          "p90_ms": 133.668,
+          "maximum_ms": 133.668,
+          "at_least_100_ms": 8
+        }
+      ],
+      "controls": {
+        "no_change_ms": [
+          110.719,
+          104.694,
+          107.992,
+          97.821,
+          105.401,
+          103.579,
+          104.324,
+          106.078
+        ],
+        "first_ms": 1423.413
+      },
+      "no_change_median_ms": 105.0475
+    },
+    "single": {
+      "rows": [
+        {
+          "family": "arithmetic",
+          "variant": 0,
+          "ms": 193.198,
+          "native_compiles": 0,
+          "sha256": "5f1cece971a8bae2427462ed5caf29a174bf6c0d47d1512d1951d66626aaffcd"
+        },
+        {
+          "family": "arithmetic",
+          "variant": 1,
+          "ms": 195.369,
+          "native_compiles": 0,
+          "sha256": "dd70b3bd847218ff3c404dc0f3dad4ad6386cce0a59a3c57f31e6b8c92953c82"
+        },
+        {
+          "family": "arithmetic",
+          "variant": 2,
+          "ms": 191.583,
+          "native_compiles": 0,
+          "sha256": "e4f01d27f9a4a559a0091aa3e17f96f0086afe80bf8f42e4f75c5c876646dd5a"
+        },
+        {
+          "family": "arithmetic",
+          "variant": 3,
+          "ms": 201.53,
+          "native_compiles": 0,
+          "sha256": "5ad1b904e7397ff26bffe32aa2374047cbe2f28acddc3a210327f1365259db43"
+        },
+        {
+          "family": "arithmetic",
+          "variant": 4,
+          "ms": 202.936,
+          "native_compiles": 0,
+          "sha256": "f4e6cf4ed6835f19c6d441d99af76a3ecb104ab682eb1f1ddae9ee88d0035bf9"
+        },
+        {
+          "family": "arithmetic",
+          "variant": 5,
+          "ms": 197.503,
+          "native_compiles": 0,
+          "sha256": "cea31a9f3ef6dc5964f5de55b263ab633b62937a6c94e18a56288a917682178c"
+        },
+        {
+          "family": "arithmetic",
+          "variant": 6,
+          "ms": 196.05,
+          "native_compiles": 0,
+          "sha256": "f5ac11a7da982dbe50eead647d06e128b0ef4da1703111564c267ad10c1baae3"
+        },
+        {
+          "family": "arithmetic",
+          "variant": 7,
+          "ms": 192.596,
+          "native_compiles": 0,
+          "sha256": "d950e480b5b53236427447aff304ef13d21760dc8fcd96a13236075eb41cabab"
+        },
+        {
+          "family": "predicate",
+          "variant": 0,
+          "ms": 283.503,
+          "native_compiles": 0,
+          "sha256": "279695438cd083fb2ec79fa5a7dc06b76c6b8d0e13bbcad2e2c32241c2991a4e"
+        },
+        {
+          "family": "predicate",
+          "variant": 1,
+          "ms": 228.788,
+          "native_compiles": 0,
+          "sha256": "45cd370923a8925659b12d54f6ea214d9b988dd99d0ad111a0a5344845e63313"
+        },
+        {
+          "family": "predicate",
+          "variant": 2,
+          "ms": 255.129,
+          "native_compiles": 0,
+          "sha256": "0317b58ca03f2aab940a4d92df4ec2f298bf46ed791b7c3fd9c71e8c0b4e15b9"
+        },
+        {
+          "family": "predicate",
+          "variant": 3,
+          "ms": 249.74,
+          "native_compiles": 0,
+          "sha256": "c5e4e649ca312a139fa427b7ff85accee6be04569a12fddb7556bde5e176dd6f"
+        },
+        {
+          "family": "predicate",
+          "variant": 4,
+          "ms": 277.179,
+          "native_compiles": 0,
+          "sha256": "d7405675993cd327ad62730d5058e2e07c333e660a4930a4dbc917f192674f72"
+        },
+        {
+          "family": "predicate",
+          "variant": 5,
+          "ms": 330.409,
+          "native_compiles": 0,
+          "sha256": "76d1b63177b4ef8f42ae59e7b9eba4690bde705aea1976f900e63e358cd148fb"
+        },
+        {
+          "family": "predicate",
+          "variant": 6,
+          "ms": 253.844,
+          "native_compiles": 0,
+          "sha256": "7e9db42dd3a167d318df741fdcc8c697486bb0c9ebe4333f61d41428589435c3"
+        },
+        {
+          "family": "predicate",
+          "variant": 7,
+          "ms": 303.117,
+          "native_compiles": 0,
+          "sha256": "a9bedec2effb1f8d2da7d771990aae9c2bee9bf7e80285803e60a13ce970d49f"
+        },
+        {
+          "family": "helper",
+          "variant": 0,
+          "ms": 238.447,
+          "native_compiles": 0,
+          "sha256": "05e55ddc00cb23effb4844fec51546c6d4983e30554fc6c2f9f07b6b711a1a04"
+        },
+        {
+          "family": "helper",
+          "variant": 1,
+          "ms": 247.371,
+          "native_compiles": 0,
+          "sha256": "95029b5f52c1a11e065f96aa534783d062a3cd5d45e778891a9fe6147d977714"
+        },
+        {
+          "family": "helper",
+          "variant": 2,
+          "ms": 276.519,
+          "native_compiles": 0,
+          "sha256": "ac902c9f11673475730ea4e3d00231f0647fb7f9464c80fd985c0986bd3a32cc"
+        },
+        {
+          "family": "helper",
+          "variant": 3,
+          "ms": 346.197,
+          "native_compiles": 0,
+          "sha256": "57b0c5e8a1eec33f87352ee14bb2df9c481831c2d0793a42ace6b0fd07374bcd"
+        },
+        {
+          "family": "helper",
+          "variant": 4,
+          "ms": 223.051,
+          "native_compiles": 0,
+          "sha256": "925da1a6132a3423009af46d27fabed975e5dfaff8c7184527f89a9ab4030e78"
+        },
+        {
+          "family": "helper",
+          "variant": 5,
+          "ms": 233.231,
+          "native_compiles": 0,
+          "sha256": "9ee5c5758266e254fb55c24d6893d6c4e3dcea09e5ddedc88394377483171d76"
+        },
+        {
+          "family": "helper",
+          "variant": 6,
+          "ms": 196.455,
+          "native_compiles": 0,
+          "sha256": "60031b820bf3d7437bffc5e28cc5ed230a69c275e38f54adc91acbe5e28bb19b"
+        },
+        {
+          "family": "helper",
+          "variant": 7,
+          "ms": 194.175,
+          "native_compiles": 0,
+          "sha256": "a34cd3b433d98b2c088d8e1fa0fb48ff382cab4747f855bef31fcb5e4f5c3d57"
+        }
+      ],
+      "summaries": [
+        {
+          "summary": "arithmetic",
+          "median_ms": 195.7095,
+          "p90_ms": 202.936,
+          "maximum_ms": 202.936,
+          "at_least_100_ms": 8
+        },
+        {
+          "summary": "predicate",
+          "median_ms": 266.154,
+          "p90_ms": 330.409,
+          "maximum_ms": 330.409,
+          "at_least_100_ms": 8
+        },
+        {
+          "summary": "helper",
+          "median_ms": 235.839,
+          "p90_ms": 346.197,
+          "maximum_ms": 346.197,
+          "at_least_100_ms": 8
+        }
+      ],
+      "controls": {
+        "no_change_ms": [
+          189.53,
+          210.811,
+          188.225,
+          227.204,
+          189.768,
+          194.292,
+          181.453,
+          174.143
+        ],
+        "first_ms": 2583.234
+      },
+      "no_change_median_ms": 189.649
+    }
+  }
+}

@@ -1059,6 +1059,12 @@ class Proof(Progress, Guess, Content, EachShown, ChangesShown, CountsShown, Fold
         mark = len(self.out)
         self.kept(s[3], NO)
         now += self.content_guesses(start, mark, s, mine) + self.guesses_and_phases(start, s, self.words(mine))       # in this order, because `mark` counts lines, and what goes in at `start` moves them
+        # @ref LLP 0068.034.000#trial — partial correctness cuts only after the inductive safety obligations.
+        if getattr(self.g, "partial", False):
+            self.out += now
+            self.put(f"{NO}; {end}:;")
+            self.path.pop()
+            return
         # @ref LLP 0068.031.001#trial — one fixed finite rank must progress on every continuing path.
         up, words = f'"ends {self.code(LONG, s[1])}"', []
         words += [(c, self.hold(t, c)) for t, c in self.words(mine) + self.words_inside(mine)]
@@ -1371,9 +1377,9 @@ def nearly(g, ring, got):
         yield f"    `{name}` stays as it is from " + ", ".join(f"{said(a)} to {said(b)} ({line(on[a][b])})" for a, b in zip(path, [*path[1:], path[0]]))
 
 
-def look(cbmc, path, only, names, seconds, keep=None, room=None, laws=(), explain=None):
+def look(cbmc, path, only, names, seconds, keep=None, room=None, laws=(), explain=None, model=None, query=None):
     """Ask about these functions, or about all of them, and tell what stays open. `room` tells how much stack they take, and `laws` are asked about as well."""
-    g, start = Model(path), time.perf_counter()
+    g, start = (model or Model)(path), time.perf_counter()
     if explain is not None:
         g.proof_edges = {}
     if laws:
@@ -1395,11 +1401,12 @@ def look(cbmc, path, only, names, seconds, keep=None, room=None, laws=(), explai
                 keep.mkdir(exist_ok=True)
                 (keep / f"{d[2]}.c").write_text(asked[d[2]])
         these, late = [d[2] for d in these if d[2] in asked], time.perf_counter() + PATIENT
-        for k, (n, x) in enumerate(zip(these, pool.map(lambda n: known(cbmc, asked[n], seconds), these))):
+        for k, (n, x) in enumerate(zip(these, pool.map(lambda n: (query or known)(cbmc, asked[n], seconds), these))):
             got[n] = x
             if time.perf_counter() > late:
                 late = time.perf_counter() + PATIENT
-                print(f"{k + 1} of {len(these)} functions have an answer after {time.perf_counter() - start:.0f} s. What is known is kept, also if this is stopped", file=sys.stderr, flush=True)
+                saved = " What is known is kept, also if this is stopped" if query is None else ""
+                print(f"{k + 1} of {len(these)} functions have an answer after {time.perf_counter() - start:.0f} s.{saved}", file=sys.stderr, flush=True)
     with ThreadPoolExecutor(min(8, AT_ONCE[0])) as pool:
         stack = pool.submit(room or dict)
         ask(pool, fns)

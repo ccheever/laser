@@ -32,7 +32,7 @@ class Progress:
 
     def guesses_and_phases(self, start, s, changed, turn=None):
         tail = self.guesses(start, s, changed, turn)
-        if turn:
+        if turn or getattr(self.g, "partial", False):
             return tail
         # @ref LLP 0068.032.001#trial — residue facts are obligations, never assumptions by syntax alone.
         for t, c, step in dict.fromkeys((t, c, step) for t, c, _, step in self.modular_words(s, changed)):

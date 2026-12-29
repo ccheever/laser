@@ -1,0 +1,73 @@
+{
+  "date": "2026-12-29",
+  "baseline": "27867a4bf75175dc8422548dad2d3cdcd4cc48ca",
+  "reviewed_compiler": "ef363f6784",
+  "purpose": "Compare total questions separately from uncached partial-correctness obligations. Stack checks on. No change to consumer sources within each comparison.",
+  "object_comparison": {
+    "input": "prepared",
+    "command": "build --parts --jobs 2",
+    "bytes": 92104,
+    "equal": true,
+    "sha256": "bf195c02d2391337a9bf1ced201ef363047cc50807222f1533354fc802a560cc"
+  },
+  "inputs": {
+    "ibex": {
+      "pin": "f3e78e5 with edits.prepare",
+      "checked": 158,
+      "total_10s": {
+        "equal_answers_and_obligations": true,
+        "closed": 135,
+        "timeouts": [
+          "s_run"
+        ]
+      },
+      "safety_10s": {
+        "questions": {
+          "closed": 132,
+          "other checks": 14,
+          "allocation only": 10,
+          "allocation and other": 1,
+          "timeout": 1
+        },
+        "missing_physical_stack_bounds": 146,
+        "timeout": "s_run",
+        "jobs": 3
+      },
+      "safety_30s_selected": {
+        "name": "s_run",
+        "closed": true,
+        "jobs": 2,
+        "wall_seconds": 62.3
+      },
+      "earlier_partial_run": "The initial draft closed s_run at 10s per query. The later comparison did not. No latency or throughput inference."
+    },
+    "ibex-guarded": {
+      "pin": "local a90c90e (includes a helper and altered contracts)",
+      "checked": 159,
+      "total_10s": {
+        "equal_answers_and_obligations": true,
+        "closed": 158,
+        "timeouts": [
+          "s_run"
+        ]
+      },
+      "safety_10s": {
+        "questions": {
+          "closed": 147,
+          "allocation only": 11,
+          "timeout": 1
+        },
+        "missing_physical_stack_bounds": 147,
+        "timeout": "s_run",
+        "jobs": 3
+      },
+      "safety_30s_selected": {
+        "name": "s_run",
+        "closed": true,
+        "jobs": 2,
+        "wall_seconds": 58.7
+      },
+      "earlier_partial_run": "The initial draft closed s_run at 10s per query. The later comparison did not. No latency or throughput inference."
+    }
+  }
+}

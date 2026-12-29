@@ -1,0 +1,7 @@
+Environment overrides, stale reference outputs, missing publication and transient unchanged outputs were rejected
+Bounds, null, overflow, helper edits, fresh objects, rejected unused code, machine promises, flags and recovery passed
+Isolated native traps retained matching signal outcomes; qualification rejected them
+A native loop on NaN failed validation within the probe timeout
+Forced native fallback recorded its failure and effective -O1 flags
+Inherited optimization override was removed before the actual compiler ran
+Permissive-umask invalid input stayed private; distinct-variant and optimization gates passed

@@ -1,0 +1,38 @@
+// @ref LLP 0068.034.001#test-before-implementation — compare both shapes on the same source.
+fn route(op: u8, bad: u8) -> u8:
+	assert bad != 4
+	match op:
+		1:
+			assert bad != 1
+			return 1
+		254:
+			assert bad != 2
+			return 2
+		_:
+			assert bad != 3
+			return 3
+
+fn changing():
+	var op: u8 = 0
+	while true:
+		match op:
+			0:
+				op = 1
+				continue
+			1:
+				assert op == 0
+				return
+			_:
+				return
+
+fn steady(op: u8) -> u32:
+	match op:
+		0:
+			assert op == 0
+			return 33
+		254:
+			assert op == 254
+			return 77
+		_:
+			assert op != 0 and op != 254
+			return 100

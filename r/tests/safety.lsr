@@ -1,0 +1,105 @@
+// @ref LLP 0068.034.000#predeclared-tests — finite prefixes, not a termination claim.
+record State: pc, value: u32
+pub fn dispatch(code: u8[], initial: State) -> u32:
+	var pc = initial.pc
+	var value = initial.value
+	while pc < code.len:
+		match code[pc]:
+			0: return value
+			1:
+				value +%= 1
+				pc += 1
+			2: pc = 0
+			_: return value
+	return value
+fn repeating():
+	var pc: u32 = 0
+	while true:
+		pc = pc +% 1 & 3
+		assert pc < 4
+fn late_failure():
+	var count: u32 = 0
+	while true:
+		count +%= 1
+		assert count != 4
+fn bad_invariant(start: u32):
+	needs start < 4
+	var n = start
+	while true:
+		keep n < 4
+		n +%= 1
+fn entry_invariant(start: u32):
+	var n = start
+	while n < 4:
+		keep n == 0
+		n = 0
+fn bad_nonprogress(xs: u8[], freeze: bool):
+	var i: u32 = 0
+	while true:
+		keep i <= xs.len
+		if freeze:
+			let value = xs[i]
+			continue
+		if i < xs.len: i += 1
+		else: break
+fn condition_continue(xs: u8[]):
+	needs xs.len > 0
+	var i: u32 = 0
+	while xs[i] != 0:
+		i += 1
+		continue
+fn checked_sum(start: u32):
+	var n = start
+	while true: n += 1
+fn wrapping_sum(start: u32):
+	var n = start
+	while true: n +%= 1
+fn exits(n: u32, stop: bool) -> u32:
+	var i: u32 = 0
+	while true:
+		if stop: return i
+		if i == n: break
+		i += 1
+		continue
+	return i
+fn maybe(n: u32) -> u32:
+	gives result == n
+	if n == 0:
+		while true: pass
+	return n
+fn conditional_caller(n: u32): assert maybe(n) == n
+fn wrong_post(n: u32) -> u32:
+	gives result == 7
+	if n == 0:
+		while true: pass
+	return n
+fn unreachable():
+	while true: pass
+	assert false
+fn recursion(n: u32) -> u32: return recursion(n +% 1) +% n
+fn contradictory(n: u32):
+	needs n *% n & 3 == 2
+	while true: pass
+extern fn foreign() -> u32
+fn opaque(): let value = foreign()
+fn opaque_bad(): assert foreign() == 7
+fn allocation():
+	var xs: u32[+]
+	xs.add(1)
+law finite_execution():
+	assert dispatch([1, 1, 0], State(pc: 0, value: 7)) == 9
+	assert dispatch([0], State(pc: 0, value: 3)) == 3
+
+fn modular(start: u32, count: u16):
+	var p = start
+	let end = start +% u32(count) *% 2
+	while p != end: p +%= 2
+fn step() -> u32:
+	while true: pass
+	return 0
+fn scalar_shadow(step: u32):
+	needs step < 3
+	var i: u32 = 0
+	while i < step:
+		keep i32(step) >= 0
+		i += 1

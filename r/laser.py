@@ -3,6 +3,7 @@
     python3 -B laser.py ask   FILE [LAW ...] [--old FILE] [--prove N]   look for an input that breaks a law
     python3 -B laser.py doubt FILE [FILE ...] --in NAME,NAME ...          plant small mistakes, and tell which ones no law notices
     python3 -B laser.py stops FILE [FUNCTION ...] [--in NAME,NAME]      ask the prover which checks can fail, function by function
+    python3 -B laser.py safety FILE [FUNCTION ...]                   local safety without a termination claim
     python3 -B laser.py check FILE [LAW or FUNCTION ...]                both at once, for laws too: what is proved, and what to repair first
     python3 -B laser.py same  FILE [FUNCTION ...]                       show that a `fast` body always does what the plain one does
     python3 -B laser.py run   FILE                                      run its `main`
@@ -660,8 +661,8 @@ def run(path):
         return sp.run([exe], env=outside()).returncode
 
 
-TAKEN = {"explain": ("stops",), "old": ("ask", "time"), "prove": ("ask",), "names": ("check", "stops", "doubt", "show"), "blocks": ("ask",), "keep": ("ask", "stops"), "flags": ("build", "show", "time", "where"), "ran": ("show", "where"), "runs": ("show",),
-         "whole": ("build",), "parts": ("build",), "notes": ("build",), "tried": ("build",), "cores": ("build", "run", "show", "time", "stops", "check"), "js": ("build",), "wasm": ("build",), "target": ("build",), "before": ("build",), "o": ("build",)}       # what somebody asks for and nobody does would look as if it had been done
+TAKEN = {"explain": ("stops",), "old": ("ask", "time"), "prove": ("ask",), "names": ("check", "stops", "safety", "doubt", "show"), "blocks": ("ask",), "keep": ("ask", "stops", "safety"), "flags": ("build", "show", "time", "where"), "ran": ("show", "where"), "runs": ("show",),
+         "whole": ("build",), "parts": ("build",), "notes": ("build",), "tried": ("build",), "cores": ("build", "run", "show", "time", "stops", "safety", "check"), "js": ("build",), "wasm": ("build",), "target": ("build",), "before": ("build",), "o": ("build",)}       # what somebody asks for and nobody does would look as if it had been done
 
 
 def no(what):
@@ -690,7 +691,7 @@ def main():
         return from_c(sys.argv[2:])
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("--believe-same", action="store_true", help="ship a fast body if `same` finds it the same")
-    a.add_argument("what", choices=["run", "ask", "doubt", "stops", "check", "same", "build", "show", "time", "where", "held", "effects"])
+    a.add_argument("what", choices=["run", "ask", "doubt", "stops", "safety", "check", "same", "build", "show", "time", "where", "held", "effects"])
     limits = a.add_mutually_exclusive_group()
     limits.add_argument("--no-extern", action="append", metavar="ENTRY", help="require ships no extern for this public function")
     limits.add_argument("--allow", choices=["none"], help="with build: exclude foreign code, devices, assembly and system randomness from S input")
@@ -702,9 +703,9 @@ def main():
     a.add_argument("--jobs", type=int, default=AT_ONCE[0], metavar="N", help="how many laws or questions at the same time")
     a.add_argument("--explain", metavar="ENTRY", help="with stops: show one public function's proof assumptions and open calls")
     a.add_argument("--prove", type=int, default=0, metavar="N", help="also ask the prover, for arrays of up to N elements")
-    a.add_argument("--in", dest="names", default="", metavar="NAME,NAME", help="with doubt, stops and show --runs: only these files")
+    a.add_argument("--in", dest="names", default="", metavar="NAME,NAME", help="with doubt, stops, safety and show --runs: only these files")
     a.add_argument("--blocks", action="store_true", help="name the blocks that no law reached")
-    a.add_argument("--keep", type=Path, metavar="FILE.c", help="keep the C that was asked. With stops a folder")
+    a.add_argument("--keep", type=Path, metavar="FILE.c", help="keep the C that was asked. With stops or safety a folder")
     a.add_argument("--flags", default="", help="for the C compiler, with build, show and where")
     a.add_argument("--ran", default="", metavar="COMMAND", help="with show and where: run this with {} as the library, and tell how often each part ran, or where the time goes")
     a.add_argument("--runs", type=Path, metavar="FOLDER", help="with show: what programs built with --tried left in that folder, which they do if LASER_RUNS=FOLDER is in their environment: sums that went round, and arms that nobody took")
@@ -731,7 +732,7 @@ def main():
 
 def looked(a):
     """Does it, and looks meanwhile if anybody holds what has to be held: see held.py. If nobody does, nothing stays of what was built."""
-    if a.what not in ("build", "run", "check", "stops") or not a.file.is_file():
+    if a.what not in ("build", "run", "check", "stops", "safety") or not a.file.is_file():
         return does(a)
     if a.o and not a.o.parent.is_dir():
         return no(f"there is no folder {a.o.parent}")
@@ -808,6 +809,9 @@ def does(a):
                 raise Mistakes("--explain is for stops on functions, without laws")
             from check import check as all_
             return all_(sys.modules[__name__], a.file, a.law, only_in(a.file, a.names), a.seconds, seed=a.seed, strict=a.what == "stops")
+        if a.what == "safety":
+            from safety import report
+            return report(sys.modules[__name__], a.file, a.law, only_in(a.file, a.names), 10 if a.seconds is None else a.seconds, a.keep)
         if a.what == "stops":
             return which(a.file, a.law, only_in(a.file, a.names), a.seconds or 10, a.keep, a.explain)
         if a.what == "held":
