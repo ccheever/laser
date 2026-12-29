@@ -1,0 +1,171 @@
+{
+  "pin": "f3e78e5204c19f3693653874c3f87e844485a865",
+  "checked_revision": "f3e78e5204c19f3693653874c3f87e844485a865",
+  "original_source_matches_head": true,
+  "prepared": true,
+  "source_hashes": {
+    "cage.lsrr": "c1384831bde611550ab2f538d6aaa7ce6a53d8f8c699cd1c552275041d42fe21",
+    "dict.lsrr": "d9877c6432378283aabfd3dd2f2483ee5609db5c31f9cb8393a5caeba48d69c3",
+    "digits.lsrr": "d85445a9f93b7f267bc9985f1a315ef53a1be5afb437b1235537f9d9bae5d831",
+    "forms.lsrr": "2632e68606d77581db6861b542ee64aaac29b3b4930888f0dd95f5f8f46d5af7",
+    "heap.lsrr": "65bdf78a8fa94c3e13b9bbddfdd1bcbe30b8ec2aabab5979ff3d14bc51a94ac2",
+    "ibex.lsrr": "81961e761d77c987e6120cd667d5a3991a7fc935cd9a4c172d2a8042930c1e80",
+    "loop.lsrr": "864ad99d9d24a3533fb7c972df42e31131a4b1366b4330b811bfe671cfa4ed64",
+    "ops.lsrr": "e9ea10b20ea0d0d335352cfc83a75c0d71c53ae5dc5f3f2f5b4bf366a94853b9",
+    "props.lsrr": "a64160731b7c5d50cd3a46f9bd51d7c1baf9c4f5417a56cf34386d2edd9821cf",
+    "with.lsrr": "f03cdfbd03e1fd09f7082ff3a0372aab7fc5b638929517c39a174b82ad473bf2"
+  },
+  "files": [
+    {
+      "path": "cage.lsrr",
+      "functions": 6,
+      "parse_error_count": 0
+    },
+    {
+      "path": "dict.lsrr",
+      "functions": 5,
+      "parse_error_count": 0
+    },
+    {
+      "path": "digits.lsrr",
+      "functions": 4,
+      "parse_error_count": 0
+    },
+    {
+      "path": "forms.lsrr",
+      "functions": 2,
+      "parse_error_count": 0
+    },
+    {
+      "path": "heap.lsrr",
+      "functions": 13,
+      "parse_error_count": 0
+    },
+    {
+      "path": "ibex.lsrr",
+      "functions": 0,
+      "parse_error_count": 0
+    },
+    {
+      "path": "loop.lsrr",
+      "functions": 65,
+      "parse_error_count": 0
+    },
+    {
+      "path": "ops.lsrr",
+      "functions": 0,
+      "parse_error_count": 0
+    },
+    {
+      "path": "props.lsrr",
+      "functions": 16,
+      "parse_error_count": 0
+    },
+    {
+      "path": "with.lsrr",
+      "functions": 73,
+      "parse_error_count": 1
+    }
+  ],
+  "declarations": 184,
+  "old_source_admitted": [],
+  "new_source_admitted": [
+    "cage.lsrr:ref",
+    "cage.lsrr:up8",
+    "loop.lsrr:at_of"
+  ],
+  "source_failures": [
+    {
+      "declaration": "dict.lsrr:hash_of",
+      "category": "Unsupported"
+    },
+    {
+      "declaration": "with.lsrr:there",
+      "category": "Unsupported"
+    },
+    {
+      "declaration": "with.lsrr:ref_of",
+      "category": "Unsupported"
+    }
+  ],
+  "builds": {
+    "ordinary": {
+      "status": 0,
+      "ms": 1453.535958,
+      "target_symbols": {
+        "up8": "absent",
+        "f_up8": "absent",
+        "ref": "absent",
+        "f_ref": "absent",
+        "at_of": "absent",
+        "f_at_of": "absent"
+      },
+      "object_bytes": 89552,
+      "inspection": "listed defined symbols",
+      "diagnostic_lines": 0
+    },
+    "parts": {
+      "status": 0,
+      "ms": 859.700375,
+      "target_symbols": {
+        "up8": "absent",
+        "f_up8": "absent",
+        "ref": "absent",
+        "f_ref": "absent",
+        "at_of": "absent",
+        "f_at_of": "absent"
+      },
+      "object_bytes": 92104,
+      "inspection": "listed defined symbols",
+      "diagnostic_lines": 0
+    },
+    "exposed": {
+      "status": 0,
+      "ms": 322.8315,
+      "diagnostic_lines": 0
+    },
+    "exposed_link": {
+      "status": 0,
+      "ms": 40.443417,
+      "diagnostic_lines": 0
+    }
+  },
+  "ordinary_artifact_verified": [],
+  "exposed": [
+    {
+      "source": "cage.lsrr:up8",
+      "symbol": "probe_up8",
+      "answer": "equivalent",
+      "admission": "original module",
+      "instruction_count": 3,
+      "nodes": 6085,
+      "validation_ms": 13.246292,
+      "native_cases": 1008
+    },
+    {
+      "source": "cage.lsrr:ref",
+      "symbol": "probe_ref",
+      "answer": "equivalent",
+      "admission": "original module",
+      "instruction_count": 1,
+      "nodes": 1986,
+      "validation_ms": 1.976292,
+      "native_cases": 1008
+    },
+    {
+      "source": "loop.lsrr:at_of",
+      "symbol": "probe_at_of",
+      "answer": "equivalent",
+      "admission": "original module",
+      "instruction_count": 1,
+      "nodes": 1986,
+      "validation_ms": 108.942875,
+      "native_cases": 1008
+    }
+  ],
+  "assessment": {
+    "exposed_verified": 3,
+    "exposed_beyond_ret": 1,
+    "ordinary_verified": 0
+  }
+}

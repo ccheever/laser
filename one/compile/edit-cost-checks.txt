@@ -1,0 +1,9 @@
+Dependency edit, clean comparison, rejection, recovery, compiler change and EOF passed
+helper.lsrr:1: cannot read ' ?'
+Shared constant edit invalidated caller units, clean bytes and native result agree; bad input/recovery passed
+Equal-size equal-time native compiler wrapper replacement refused
+PCH WITHDRAW: adding earlier nested header leaves a stale AST; ordinary compiler never uses this trial
+Smaller-unit session invalidations and PCH dependency-edit checks passed
+
+Units regression:
+the same answers and the same 188 lines

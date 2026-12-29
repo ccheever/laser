@@ -725,12 +725,13 @@ def main():
                      "show rare.lsrr": lambda: command("show rare.lsrr", 0, ["one: .*, saves 4 registers also where nothing is called", "split: ", "always: "], ["the shortest way"]) + command("show rare.lsrr one split always", 0, [r"  the shortest way without a call has 1\d instructions. The calls: c_slow \(rare.lsrr:8\)$", "    if they are rare"], ["split: .*saves", "always: .*saves"]),
                      "show seen.lsrr": seen, "time clock.lsrr": lambda: command("time clock.lsrr most much --old clock.lsrr", 0, [r"most in much: [\d,]+ ns a call, and [\d,]+ in clock.lsrr. That is \d\.\d\d \["], []),
                      "time clock.lsrr (2)": lambda: command("time clock.lsrr most nothing --old clock.lsrr", 2, ["there is no function most or no law nothing in clock.lsrr"], [])})
-    for test in ("explanations.py", "proof_trials.py"):
+    for test in ("explanations.py", "proof_trials.py", "modular_progress.py"):
         jobs[test] = lambda test=test: script(test)
     if hasattr(os, "fork"):
         jobs["edits.py"] = lambda: script("edits.py")
     if sys.platform == "darwin" and platform.machine() == "arm64":
         jobs["leaf validation"] = lambda: script("../../one/leaf/test_leaf.py")
+        jobs["word validation"] = lambda: script("../../one/leaf/test_bits.py")
         jobs["machine budgets"] = lambda: script("../../one/budgets/test.py")
     jobs = {n: f for n, f in jobs.items() if not sys.argv[1:] or any(x in n for x in sys.argv[1:])}
     def told(f):                                            # one that breaks is wrong, and the rest is run all the same

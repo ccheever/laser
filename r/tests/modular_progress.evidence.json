@@ -1,0 +1,574 @@
+{
+  "date": "2026-12-29",
+  "scope": "Unchanged frozen Ibex, same checks, 5 CPU seconds per prover query, one paired observation per function; shared machine, not a speed comparison",
+  "baseline": "a91ab64a8b",
+  "exhaustive_cases": 458752,
+  "focused_log": [
+    "458752 exhaustive 8-bit start/end/stride cases agree with concrete orbit termination",
+    "stride32 proved 0.536",
+    "stride64 proved 0.979",
+    "continuing proved 0.442",
+    "wrong_parity open as required 0.425",
+    "stutter open as required 0.486",
+    "moving open as required 0.447",
+    "aliased open as required 0.556",
+    "varying_step open as required 0.315",
+    "false_head open as required 0.338",
+    "false_entry open as required 0.406",
+    "full_table open as required 0.307",
+    "fourteen proved 0.389",
+    "fifteen open as required 0.512"
+  ],
+  "rows": [
+    {
+      "name": "until",
+      "old_seconds": 0.6741295829999991,
+      "new_seconds": 0.6516985829999999,
+      "old": [],
+      "new": []
+    },
+    {
+      "name": "s_drain",
+      "old_seconds": 0.5444800000000001,
+      "new_seconds": 0.5665600410000007,
+      "old": [
+        [
+          "167903507"
+        ],
+        [
+          "33685783"
+        ]
+      ],
+      "new": [
+        [
+          "167903507"
+        ],
+        [
+          "33685783"
+        ]
+      ]
+    },
+    {
+      "name": "prop_find",
+      "old_seconds": 0.7375816249999989,
+      "new_seconds": 0.793500250000001,
+      "old": [
+        [
+          "167968789"
+        ]
+      ],
+      "new": [
+        [
+          "167968789"
+        ]
+      ]
+    },
+    {
+      "name": "link",
+      "old_seconds": 0.7195986660000013,
+      "new_seconds": 0.7368793749999991,
+      "old": [
+        [
+          "167968799"
+        ]
+      ],
+      "new": [
+        [
+          "167968799"
+        ]
+      ]
+    },
+    {
+      "name": "enter",
+      "old_seconds": 1.6733065409999988,
+      "new_seconds": 2.4297781249999986,
+      "old": [
+        [
+          "168296583"
+        ],
+        [
+          "168296587"
+        ]
+      ],
+      "new": [
+        [
+          "168296587"
+        ]
+      ]
+    },
+    {
+      "name": "enter_via",
+      "old_seconds": 3.916907040999998,
+      "new_seconds": 6.003251917,
+      "old": [
+        [
+          "168296625"
+        ],
+        [
+          "168296629"
+        ],
+        [
+          "168296663"
+        ]
+      ],
+      "new": [
+        [
+          "168296629"
+        ],
+        [
+          "168296663"
+        ]
+      ]
+    },
+    {
+      "name": "call_native",
+      "old_seconds": 1.865855125000003,
+      "new_seconds": 2.1692998340000003,
+      "old": [
+        [
+          "168296748"
+        ]
+      ],
+      "new": []
+    }
+  ],
+  "regressions": {
+    "guesses": "12 programs, 21 checks failed in a run, 0 of them not listed. 22 claims, 11 never failed, and `stops` shows 10 of those. 0 functions not asked",
+    "clashes": "3 parts share their names with nobody"
+  },
+  "repository_check": "The initial isolated run lacked two references to the parent RFC. The integrated npm run check resolved both references and passed all checks.",
+  "whole_program": {
+    "seconds_per_question": 10,
+    "stack_checks": true,
+    "method": "stops.look, all functions, fresh caches, Laser 344a686368 (same outcome as a91ab64a8b), Ibex f3e78e5 with edits.prepare",
+    "reviewed_laser": "3f7a286779 (local review revision, code included in the integrated main commit)",
+    "consumer_experiment": "local 68e5c43, guarded sources and changed caller obligations, not a compiler result",
+    "input_hashes": {
+      "cage.lsrr": "c1384831bde611550ab2f538d6aaa7ce6a53d8f8c699cd1c552275041d42fe21",
+      "dict.lsrr": "d9877c6432378283aabfd3dd2f2483ee5609db5c31f9cb8393a5caeba48d69c3",
+      "digits.lsrr": "d85445a9f93b7f267bc9985f1a315ef53a1be5afb437b1235537f9d9bae5d831",
+      "forms.lsrr": "2632e68606d77581db6861b542ee64aaac29b3b4930888f0dd95f5f8f46d5af7",
+      "heap.lsrr": "65bdf78a8fa94c3e13b9bbddfdd1bcbe30b8ec2aabab5979ff3d14bc51a94ac2",
+      "ibex.lsrr": "81961e761d77c987e6120cd667d5a3991a7fc935cd9a4c172d2a8042930c1e80",
+      "loop.lsrr": "864ad99d9d24a3533fb7c972df42e31131a4b1366b4330b811bfe671cfa4ed64",
+      "ops.lsrr": "e9ea10b20ea0d0d335352cfc83a75c0d71c53ae5dc5f3f2f5b4bf366a94853b9",
+      "props.lsrr": "a64160731b7c5d50cd3a46f9bd51d7c1baf9c4f5417a56cf34386d2edd9821cf",
+      "with.lsrr": "f03cdfbd03e1fd09f7082ff3a0372aab7fc5b638929517c39a174b82ad473bf2"
+    },
+    "summary": {
+      "frozen": {
+        "checked": 158,
+        "clear": 133,
+        "open_checks_with_answer": 75,
+        "gains": [],
+        "losses": [],
+        "extra": [],
+        "timeout": [
+          "s_run"
+        ]
+      },
+      "rank_only": {
+        "checked": 158,
+        "clear": 134,
+        "open_checks_with_answer": 72,
+        "gains": [
+          "call_native"
+        ],
+        "losses": [],
+        "extra": [],
+        "timeout": [
+          "s_run"
+        ]
+      },
+      "integrated": {
+        "checked": 158,
+        "clear": 135,
+        "open_checks_with_answer": 71,
+        "gains": [
+          "call_native",
+          "std_text_said"
+        ],
+        "losses": [],
+        "extra": [],
+        "timeout": [
+          "s_run"
+        ]
+      },
+      "separate_consumer_trial": {
+        "checked": 159,
+        "clear": 158,
+        "open_checks_with_answer": 0,
+        "gains": [
+          "call_native",
+          "enter",
+          "enter_via",
+          "form_new",
+          "form_next",
+          "grow",
+          "grown",
+          "led",
+          "link",
+          "long",
+          "map_at",
+          "mark",
+          "prop_find",
+          "prop_get",
+          "prop_set",
+          "quick_map",
+          "s_collect",
+          "s_drain",
+          "s_more",
+          "s_num_text",
+          "std_text_said",
+          "text_of",
+          "trace",
+          "use_lines"
+        ],
+        "losses": [],
+        "extra": [
+          "finish_collection"
+        ],
+        "timeout": [
+          "s_run"
+        ]
+      }
+    },
+    "baseline_names": [
+      "alike_",
+      "and_",
+      "at_of",
+      "bare_off",
+      "broken",
+      "built",
+      "call_native",
+      "compare__least",
+      "compare__less",
+      "compare__more",
+      "compare__most",
+      "dictionary",
+      "done",
+      "element",
+      "element_far",
+      "enter",
+      "enter_via",
+      "entry",
+      "epoch",
+      "form_new",
+      "form_next",
+      "getter",
+      "given",
+      "grow",
+      "grown",
+      "hash_of",
+      "here",
+      "high_of",
+      "holds",
+      "is_obj",
+      "is_ref",
+      "js_max2",
+      "js_min2",
+      "jump",
+      "least",
+      "leave",
+      "led",
+      "left",
+      "less",
+      "link",
+      "link_of",
+      "long",
+      "loop__odd",
+      "loop__take",
+      "low",
+      "map_at",
+      "map_bytes",
+      "mark",
+      "mark_all",
+      "mark_root",
+      "mark_value",
+      "math__minus",
+      "math__over",
+      "math__plus",
+      "math__times",
+      "minus",
+      "more",
+      "most",
+      "noted",
+      "noted_at",
+      "number",
+      "of_each",
+      "or_",
+      "order__least",
+      "order__less",
+      "order__more",
+      "order__most",
+      "outermost",
+      "over",
+      "own_of",
+      "place_in",
+      "plain",
+      "plain_name",
+      "plus",
+      "prop_add",
+      "prop_atom",
+      "prop_find",
+      "prop_get",
+      "prop_has",
+      "prop_set",
+      "proto_of",
+      "put",
+      "quick",
+      "quick_map",
+      "rare",
+      "raw",
+      "ref",
+      "rest",
+      "right",
+      "right_",
+      "room",
+      "s_collect",
+      "s_drain",
+      "s_more",
+      "s_num_text",
+      "s_run",
+      "same",
+      "same_str",
+      "save",
+      "set",
+      "signed",
+      "std_text_add_char",
+      "std_text_add_fixed",
+      "std_text_add_hex",
+      "std_text_add_number__u64",
+      "std_text_add_real",
+      "std_text_by_all_digits",
+      "std_text_char_size",
+      "std_text_digits",
+      "std_text_digits16_to_u64",
+      "std_text_ends_with",
+      "std_text_from_digits",
+      "std_text_index_of",
+      "std_text_is_less",
+      "std_text_is_space",
+      "std_text_is_utf8",
+      "std_text_join",
+      "std_text_log2_of_ten_to",
+      "std_text_mask16",
+      "std_text_powers",
+      "std_text_read_digits",
+      "std_text_read_digits_long",
+      "std_text_rounded_up",
+      "std_text_said",
+      "std_text_scaled",
+      "std_text_shortest",
+      "std_text_split",
+      "std_text_starts_with",
+      "std_text_ten_to",
+      "std_text_times",
+      "std_text_to_f64",
+      "std_text_to_i64",
+      "std_text_to_u64",
+      "std_text_trim",
+      "step",
+      "store",
+      "text_of",
+      "times",
+      "trace",
+      "truth",
+      "type_of",
+      "unhurried",
+      "unit",
+      "until",
+      "unwind",
+      "up8",
+      "use_lines",
+      "wide",
+      "word",
+      "word16",
+      "words__and_",
+      "words__left",
+      "words__or_",
+      "words__right",
+      "words__right_",
+      "words__xor_",
+      "xor_",
+      "zeros"
+    ],
+    "open_check_columns": [
+      "frozen",
+      "rank_only",
+      "integrated",
+      "separate_consumer_trial"
+    ],
+    "open_checks": {
+      "call_native": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "enter": [
+        2,
+        1,
+        1,
+        0
+      ],
+      "enter_via": [
+        3,
+        2,
+        2,
+        0
+      ],
+      "form_new": [
+        5,
+        5,
+        5,
+        0
+      ],
+      "form_next": [
+        10,
+        10,
+        10,
+        0
+      ],
+      "grow": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "grown": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "led": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "link": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "long": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "map_at": [
+        2,
+        2,
+        2,
+        0
+      ],
+      "mark": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "prop_find": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "prop_get": [
+        4,
+        4,
+        4,
+        0
+      ],
+      "prop_set": [
+        3,
+        3,
+        3,
+        0
+      ],
+      "quick_map": [
+        3,
+        3,
+        3,
+        0
+      ],
+      "s_collect": [
+        9,
+        9,
+        9,
+        0
+      ],
+      "s_drain": [
+        2,
+        2,
+        2,
+        0
+      ],
+      "s_more": [
+        9,
+        9,
+        9,
+        0
+      ],
+      "s_num_text": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "s_run": [
+        "timeout",
+        "timeout",
+        "timeout",
+        "timeout"
+      ],
+      "std_text_said": [
+        1,
+        1,
+        0,
+        0
+      ],
+      "text_of": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "trace": [
+        10,
+        10,
+        10,
+        0
+      ],
+      "use_lines": [
+        2,
+        2,
+        2,
+        0
+      ]
+    },
+    "rerun": "Same answers for every original and guarded function as at f6b3eecbd3. All 28 manual Laser checks and 12 guarded consumer port examples passed."
+  },
+  "final_focused_log": [
+    "458752 exhaustive 8-bit start/end/stride cases agree with concrete orbit termination",
+    "a module-only edit invalidates front-end and proof cache identities",
+    "stride32 proved 0.655",
+    "stride64 proved 0.883",
+    "continuing proved 0.44",
+    "wrong_parity open as required 0.437",
+    "stutter open as required 0.552",
+    "moving open as required 0.466",
+    "aliased open as required 0.546",
+    "varying_step open as required 0.321",
+    "false_head open as required 0.309",
+    "false_entry open as required 0.4",
+    "full_table open as required 0.309",
+    "fourteen proved 0.426",
+    "fifteen open as required 0.535",
+    "loses_phase open as required 0.618"
+  ]
+}

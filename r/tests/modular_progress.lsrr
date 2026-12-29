@@ -1,0 +1,80 @@
+// @ref LLP 0068.032.001#trial — finite modular distances, never an assumed exit.
+fn stride32(start: u32, count: u16) -> u32:
+	var p = start
+	let end = start +% u32(count) *% 2
+	while p != end: p +%= 2
+	return p
+fn stride64(start: u64, count: u8) -> u64:
+	var p = start
+	let end = start +% u64(count) *% 8
+	while p != end: p +%= 8
+	return p
+fn continuing(start: u8, stop: bool):
+	var p = start
+	let end = start +% 6
+	while p != end:
+		if stop: return
+		p +%= 2
+		continue
+fn wrong_parity(start: u8):
+	var p = start
+	let end = start +% 3
+	while p != end: p +%= 2
+fn stutter(start: u8, skip: bool):
+	var p = start
+	let end = start +% 6
+	while p != end:
+		if skip: continue
+		p +%= 2
+fn moving(start: u8):
+	var p = start
+	var end = start +% 2
+	while p != end:
+		p +%= 2
+		end +%= 2
+record Cursor: p, end: u8
+fn aliased(start: u8):
+	var p = start
+	var c = Cursor(p: 0, end: start +% 2)
+	read last = c.end
+	edit other = c
+	while p != last:
+		p +%= 2
+		other.end +%= 2
+fn varying_step(start: u8, twice: bool):
+	var p = start
+	let end = start +% 6
+	while p != end:
+		if twice: p +%= 4
+		else: p +%= 2
+fn false_head(start: u8):
+	var p = start
+	let end = start +% 6
+	while p != end:
+		keep false
+		p +%= 2
+fn false_entry(start: u8):
+	var p = start
+	let end = start +% 3
+	while p != end:
+		keep p & 1 == 0
+		p +%= 2
+fn full_table(xs: u8[16]):
+	var p: u32 = 0
+	while xs[p] != 0: p = p +% 1 & 15
+fn fourteen():
+	var p: u8 = 14
+	let end: u8 = 0
+	while p != end: p +%= 2
+fn fifteen():
+	var p: u8 = 15
+	let end: u8 = 0
+	while p != end: p +%= 2
+
+// The first step destroys the even phase. All further values are odd.
+fn loses_phase():
+	var p: u8 = 0
+	let end: u8 = 6
+	while p != end:
+		if p == 0: p +%= 1
+		p +%= 2

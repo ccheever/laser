@@ -113,6 +113,7 @@ record Decimal:                                         // digits * 10 to the po
 	ten: i32
 
 fn shortest(x: f64, single: bool) -> Decimal:           // x is not 0, inf or nan. With `single` it is the value of an f32, and has to be read back as one
+	gives result.ten >= -400 and result.ten <= 400
 	let all = bits(x) & 0x7fffffffffffffff if not single else u64(bits(f32(x)) & 0x7fffffff)
 	let wide: u32 = 52 if not single else 23
 	let part = all & (1 <<% wide) -% 1
@@ -575,7 +576,9 @@ fn add_char(edit to: u8[+], c: u32):                    // character number c in
 		to.add(u8(0x80 | c & 63))
 
 fn said(edit to: u8[+], a, b, c: u8[]):
-	to.room(a.len + b.len + c.len)
+	let n = u64(a.len) + b.len + c.len
+	// Even an impossible request must stop before writing a prefix. One above the list limit always fails.
+	to.room(u32(min(n, 0x80000000)))
 	to.add_all(a)
 	to.add_all(b)
 	to.add_all(c)

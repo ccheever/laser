@@ -52,9 +52,9 @@ def feasibility(folder):
                     admitted.append(f'{path.relative_to(folder)}:{s.name}')
                 except Unsupported:
                     pass
-            errors.extend(str(e) for e in p.errors)
+            errors.extend(type(e).__name__ for e in p.errors)
         except Exception as e:
-            errors.append(f'{path.name}: {type(e).__name__}: {e}')
+            errors.append(f'{path.name}: {type(e).__name__}')
     return dict(folder=str(folder), functions=count, admitted=admitted, parse_errors=errors,
                 limitation='Syntax candidates only; actual fixtures also pass production type checking. No rejected function is claimed equivalent.')
 

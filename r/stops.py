@@ -37,6 +37,7 @@ from points import At, Points
 from race import NUMBERS, UNSEEN, Race
 from remember import CODE, Said, place, remembered, run
 from products import C as PRODUCTS, Products
+from progress import Progress, rankings
 from program import BITS, CHECKED, REALS, Program, called, cid, listed, loan, long_, number, real, say, vec, waits, word
 from pure import Pure
 from raw import begun, on_word
@@ -54,15 +55,6 @@ NO = "__CPROVER_assume(0)"
 
 def loops(body):
     return isinstance(body, (tuple, list)) and (body[:1] in (("while",), ("for",)) or any(loops(x) for x in body))
-
-
-def rankings(words):
-    """A bounded set of fixed orders on finite words, checked separately across every back edge."""
-    ways = ["0"] + [f"{c} {way} {x}" for c, x in words for way in "><"]
-    # Both priorities matter when a later cursor resets. Do not OR the candidates: switching orders permits a cycle.
-    ways += [f"({c} {one} {x} || ({c} == {x} && {c2} {two} {x2}))"
-             for c, x in words[:8] for c2, x2 in words[:8] if c != c2 for one in "><" for two in "><"]
-    return ways
 
 
 class Marked(Body):
@@ -287,7 +279,7 @@ class Model(Points, Pure, Folds, Program):
         return name
 
 
-class Proof(Guess, Content, EachShown, ChangesShown, CountsShown, FoldsShown, KeysShown, SharesShown, Products, Body):
+class Proof(Progress, Guess, Content, EachShown, ChangesShown, CountsShown, FoldsShown, KeysShown, SharesShown, Products, Body):
     """What a function does, as a proof sees it.
 
     A place is `exact` if its C text is where it really is. Everything in a large array is not. `near` is the number of the
@@ -1070,7 +1062,7 @@ class Proof(Guess, Content, EachShown, ChangesShown, CountsShown, FoldsShown, Ke
         # @ref LLP 0068.031.001#trial — one fixed finite rank must progress on every continuing path.
         up, words = f'"ends {self.code(LONG, s[1])}"', []
         words += [(c, self.hold(t, c)) for t, c in self.words(mine) + self.words_inside(mine)]
-        ways = rankings(words)
+        ways = rankings(words) + self.distances(s, self.words(mine))
         self.out += now
         # The last turn may do what it likes: a walk that ends at NONE moves up there.
         edits, wrote = len(self.edits), len(self.wrote)
@@ -1276,7 +1268,7 @@ def asked(cbmc, text, seconds, jobs=()):
             "calls": [[whom, code, sorted(ways)] for (whom, code), ways in deep.items()], "again": [CODE.findall(x) for x in failed if x.startswith("deep 0")]}
 
 
-BY = "stops.py", "race.py", "guess.py", "points.py", "content.py", "counts.py"         # what makes many questions of one
+BY = "stops.py", "progress.py", "race.py", "guess.py", "points.py", "content.py", "counts.py"         # what makes many questions of one
 
 
 def known(cbmc, text, seconds):

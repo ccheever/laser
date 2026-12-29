@@ -104,10 +104,49 @@ FAR = [("0." + "0" * 100002 + "1234e100003", 1.234), ("0." + "0" * 100002 + "123
        ("1e4294967296", float("inf")), ("1e18446744073709551617", float("inf")), ("0e99999999999", 0.0), ("0." + "0" * 400 + "1e401", 1.0)]
 
 
+def reservation(folder):
+    """Observe the first reservation without allocating or copying a giant string."""
+    source, c, lib = (Path(folder, "join." + ext) for ext in ("lsrr", "c", "dylib"))
+    source.write_text("""use text
+pub fn combined(a, b, c: u8[]) -> u32:
+	var out: u8[+]
+	said(edit out, a, b, c)
+	return out.len
+""")
+    sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", source, "-o", c], check=True)
+    # End the probe at the first request. In particular, an implementation
+    # that skips room() and starts appending would report just a.len.
+    text = c.read_text()
+    start = text.rindex('#include ')
+    pos = text.index('\n', start)
+    c.write_text(text[:pos] + """
+#include <setjmp.h>
+static jmp_buf done;
+static u32 request;
+#undef FULL
+#define FULL(list,n) (request = (n), longjmp(done, 1), 0)
+""" + text[pos:] + """
+u32 first_request(u32 a, u32 b, u32 c) {
+    if (setjmp(done)) return request;
+    u8 unused = 0;
+    f_combined((S_u8){&unused,a}, (S_u8){&unused,b}, (S_u8){&unused,c});
+    abort();
+}
+""")
+    sp.run(["clang", "-w", "-O2", "-fPIC", "-shared", c, "-o", lib], check=True)
+    test = ctypes.CDLL(str(lib)).first_request
+    test.argtypes, test.restype = (ctypes.c_uint32,) * 3, ctypes.c_uint32
+    for args in [(0, 0, 0), (2, 3, 5), (0x7ffffffe, 1, 0), (0x7fffffff, 0, 1), (0x60000000,) * 3]:
+        n = test(*args)
+        if n != min(sum(args), 0x80000000):
+            raise AssertionError((args, n))
+
+
 def main():
     seed, many = int((sys.argv + ["1"])[1]), int((sys.argv + ["", "60000"])[2] or 60000) if len(sys.argv) > 2 else 60000
     rnd, bad = random.Random(seed), []
     with tempfile.TemporaryDirectory() as d:
+        reservation(d)
         Path(d, "door.lsrr").write_text(SOURCE)
         sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", Path(d, "door.lsrr"), "-o", Path(d, "t.dylib")], check=True)
         lib = ctypes.CDLL(str(Path(d, "t.dylib")))

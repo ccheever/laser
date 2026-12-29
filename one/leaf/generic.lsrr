@@ -1,0 +1,7 @@
+// Independently authored public controls; no consumer source is copied here.
+inline fn bucket(x: u64) -> u32: return u32(x & 0x3fffffff)
+inline fn align32(n: u64) -> u64: return n +% 31 & 0xffffffffffffffe0
+inline fn tag(x: u64) -> u32: return u32(x & 0x7fffffff)
+pub fn probe_bucket(x: u64) -> u32: return bucket(x)
+pub fn probe_align32(x: u64) -> u64: return align32(x)
+pub fn probe_tag(x: u64) -> u32: return tag(x)

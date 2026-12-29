@@ -142,9 +142,10 @@
     "functions": 184,
     "admitted": [],
     "parse_errors": [
-      "a sum beside a shift can be read in two ways. This is `(sp -% ROOTS -% MARKS_SIZE) >> 2`. Write that, or `sp -% ROOTS -% (MARKS_SIZE >> 2)`"
+      "TwoWays"
     ],
-    "limitation": "Syntax candidates only; actual fixtures also pass production type checking. No rejected function is claimed equivalent."
+    "limitation": "Syntax candidates only; actual fixtures also pass production type checking. No rejected function is claimed equivalent.",
+    "diagnostic_redaction": "Consumer source quoted by the original diagnostic was removed; category and count retained."
   },
   "medians_ms": {
     "ordinary": 438.216458,

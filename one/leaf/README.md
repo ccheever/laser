@@ -1,5 +1,9 @@
 # Whole arithmetic leaves
 
+The [real-leaf follow-up](REAL.md) adds a separate bounded bit-function
+experiment. Its inline-exposure and ordinary-artifact results are reported
+separately; the original affine trial below remains unchanged.
+
 This is the explicit experiment for LLP 0068.031.006, .007 and .008. It does
 not participate in ordinary builds, authorize raw code, or prove the compiler.
 
