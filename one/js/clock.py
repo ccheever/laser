@@ -25,7 +25,7 @@ def measure():
     with tempfile.TemporaryDirectory() as d:
         libs = [Path(d, f"rows_{k}.dylib") for k in "ab"]
         for lib in libs:
-            subprocess.run([sys.executable, "-B", HERE.parents[1] / "r/laser.py", "build", crate / "rows.lsrr", "--js", "-o", lib], check=True)
+            subprocess.run([sys.executable, "-B", HERE.parents[1] / "r/laser.py", "build", crate / "rows.lsr", "--js", "-o", lib], check=True)
         for out in RUNS:
             subprocess.run([Path(os.environ.get("CARGO_TARGET_DIR", crate / "target"), "release/examples/clock"), *libs, out], check=True, stdout=subprocess.DEVNULL)
 

@@ -1,5 +1,5 @@
 // A kernel for the Arm board that QEMU calls `virt`: it counts 20 interrupts of the timer, says how long each took, and switches the board off. LLP 0068.004.000.
-//     laser.py build kernel.lsrr --target arm64-bare -o kernel.elf
+//     laser.py build kernel.lsr --target arm64-bare -o kernel.elf
 //     qemu-system-aarch64 -M virt,gic-version=2 -cpu cortex-a57 -nographic -kernel kernel.elf
 
 // The serial port, a PL011. It has room for `room` bytes. Once full, it is so for `busy` looks, however many that are.

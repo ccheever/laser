@@ -1,4 +1,4 @@
-// `lookup` of best.lsrr in C, with the same sixteen at once, and each step asks early for the place that the next one reads.
+// `lookup` of best.lsr in C, with the same sixteen at once, and each step asks early for the place that the next one reads.
 #include "../forms.h"
 static u32 place(const u64 *keys, u32 n, u64 key) {
     u32 at = 0;

@@ -24,7 +24,7 @@ fn blocks() -> Blocks {
 }
 
 fn line(of: &str) -> usize {
-    1 + include_str!("../rows.lsrr").lines().position(|l| l.contains(of)).unwrap()
+    1 + include_str!("../rows.lsr").lines().position(|l| l.contains(of)).unwrap()
 }
 
 #[test]
@@ -44,11 +44,11 @@ fn ten_thousand_stops() {
     let turn = |vm: &mut ibex_vm::Vm, k: usize| {
         let list = vm.root_at(rows);
         let (got, want) = match k % 5 {
-            0 => (call(vm, f("squares"), &[n(100_000.0), n(100_000.0)]), format!("there is no such element, rows.lsrr:{}", line("xs[last]"))),
-            1 => (call(vm, f("divide"), &[n(1.0), n(0.0)]), format!("the result does not fit, rows.lsrr:{}", line("pub fn divide"))),
-            2 => (call(vm, f("endless"), &[n(1.0)]), format!("does not end, rows.lsrr:{}", line("return down(n) + 1"))),
-            3 => (call(vm, f("pick"), &[list, n(50.0)]), format!("there is no such element, rows.lsrr:{}", line("let r = rows[i]"))),
-            _ => (call(vm, f("hash_rows"), &[list, n(3.0), n(51.0)]), format!("there is no such piece, rows.lsrr:{}", line("read some = rows"))),
+            0 => (call(vm, f("squares"), &[n(100_000.0), n(100_000.0)]), format!("there is no such element, rows.lsr:{}", line("xs[last]"))),
+            1 => (call(vm, f("divide"), &[n(1.0), n(0.0)]), format!("the result does not fit, rows.lsr:{}", line("pub fn divide"))),
+            2 => (call(vm, f("endless"), &[n(1.0)]), format!("does not end, rows.lsr:{}", line("return down(n) + 1"))),
+            3 => (call(vm, f("pick"), &[list, n(50.0)]), format!("there is no such element, rows.lsr:{}", line("let r = rows[i]"))),
+            _ => (call(vm, f("hash_rows"), &[list, n(3.0), n(51.0)]), format!("there is no such piece, rows.lsr:{}", line("read some = rows"))),
         };
         assert_eq!(way(), Way { in_place: k % 5 > 2, slow: 0 });
         assert_eq!(said(vm, got), format!("throws Error stopped: {want}"));

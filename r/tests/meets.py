@@ -1,4 +1,4 @@
-"""Two pieces of one array, handed to one function: `stops` has to list every pair that may meet, and none of which the cuts show that it doesn't. First those of `meets.lsrr`.
+"""Two pieces of one array, handed to one function: `stops` has to list every pair that may meet, and none of which the cuts show that it doesn't. First those of `meets.lsr`.
 
     python3 meets.py [SEED] [HOW MANY]
 
@@ -103,10 +103,10 @@ def listed(p):
 
 
 def main(seed=1, many=150):
-    fixed = HERE / "meets.lsrr"
+    fixed = HERE / "meets.lsr"
     want, got = set(re.findall(r"^fn (\w+_(?:bad|open))\(", fixed.read_text(), re.M)), listed(fixed)[0]
     if want != got:
-        print("meets.lsrr: not listed:", *sorted(want - got), "and listed though they are fine:", *sorted(got - want))
+        print("meets.lsr: not listed:", *sorted(want - got), "and listed though they are fine:", *sorted(got - want))
         return 1
     rng, text, want = random.Random(seed), HEAD, {}
     for k in range(many):
@@ -118,7 +118,7 @@ def main(seed=1, many=150):
                  + "".join(f"\t{x}\n" for x in one.lines) + f"\tlet _ = {call}\n\tlet _ = 1 / at\n")
         want[k] = meet, clear, call
     with tempfile.TemporaryDirectory() as d:
-        p = Path(d, "meets.lsrr")
+        p = Path(d, "meets.lsr")
         p.write_text(FIELDS)
         blind = {"of_one", "of_a_piece", "beside"} - listed(p)[1]
         p.write_text(text)

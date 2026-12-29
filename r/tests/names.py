@@ -87,24 +87,24 @@ def tried(job):
     function, word, answer = job
     text = PROGRAM.replace("FUNCTION", function).replace("WORD", word).replace("ANSWER", str(answer))
     with tempfile.TemporaryDirectory() as d:
-        Path(d, "p.lsrr").write_text(text)
+        Path(d, "p.lsr").write_text(text)
         laser = lambda *a: sp.run([sys.executable, "-B", HERE.parent / "laser.py", *a], cwd=d, capture_output=True, text=True)
-        done = laser("build", "p.lsrr", "-o", "p.dylib")
+        done = laser("build", "p.lsr", "-o", "p.dylib")
         if done.returncode:
             said = done.stdout + done.stderr
-            fine = said.startswith("p.lsrr:") and "Traceback" not in said and "error:" not in said
+            fine = said.startswith("p.lsr:") and "Traceback" not in said and "error:" not in said
             return (said.splitlines()[0],) if fine else said[-600:]
         ran = sp.run([sys.executable, "-c", CALL, Path(d, "p.dylib")], capture_output=True, text=True)      # a stop ends the whole process
         if ran.returncode:
             return f"it ended with {ran.returncode}: {ran.stderr[-300:]}"
         got = [int(x) for x in ran.stdout.split()]
-        return got if not answer or (said := laser("--seconds", "0.1", "ask", "p.lsrr", "same_as_ever").stdout).startswith(("same_as_ever: always", "same_as_ever: not found")) else said[-600:]
+        return got if not answer or (said := laser("--seconds", "0.1", "ask", "p.lsr", "same_as_ever").stdout).startswith(("same_as_ever: always", "same_as_ever: not found")) else said[-600:]
 
 
 def made_c():
     with tempfile.TemporaryDirectory() as d:
-        Path(d, "p.lsrr").write_text(PROGRAM.replace("FUNCTION", "zebra").replace("WORD", "yellow").replace("ANSWER", "0"))
-        sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", "--cores", "p.lsrr", "-o", "p.c"], cwd=d, check=True, capture_output=True)
+        Path(d, "p.lsr").write_text(PROGRAM.replace("FUNCTION", "zebra").replace("WORD", "yellow").replace("ANSWER", "0"))
+        sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", "--cores", "p.lsr", "-o", "p.c"], cwd=d, check=True, capture_output=True)
         return re.sub(r'"[^"\n]*"|//.*', "", Path(d, "p.c").read_text())
 
 
@@ -117,11 +117,11 @@ def outside():
     rest = sorted(n for n in ours - set(re.findall(r"\w+", system)) - C_WORDS if not own_in_c().fullmatch(n) and not n.startswith("__") and n not in WORDS)
     with tempfile.TemporaryDirectory() as d:
         law = "\n".join(f"\tassert {n}(x) == x ^ {k}" for k, n in enumerate(rest))
-        Path(d, "p.lsrr").write_text("".join(f"extern fn {n}(x: u32) -> u32\n" for n in rest) + f"pub fn all_there(x: u32):\n{law}\nlaw right(x: u32): all_there(x)\n")
+        Path(d, "p.lsr").write_text("".join(f"extern fn {n}(x: u32) -> u32\n" for n in rest) + f"pub fn all_there(x: u32):\n{law}\nlaw right(x: u32): all_there(x)\n")
         Path(d, "p.c").write_text("".join(f"unsigned {n}(unsigned x) {{ return x ^ {k}; }}\n" for k, n in enumerate(rest)))
         laser = lambda *a: sp.run([sys.executable, "-B", HERE.parent / "laser.py", *a], cwd=d, capture_output=True, text=True)
-        said = laser("--seconds", "0.1", "ask", "p.lsrr", "right")
-        built = laser("build", "p.lsrr", "-o", "p.dylib")
+        said = laser("--seconds", "0.1", "ask", "p.lsr", "right")
+        built = laser("build", "p.lsr", "-o", "p.dylib")
         ran = sp.run([sys.executable, "-c", "import ctypes, sys; ctypes.CDLL(sys.argv[1]).all_there(7)", Path(d, "p.dylib")], capture_output=True, text=True)
         good = not said.returncode and not built.returncode and not ran.returncode
         print(f"{len(rest)} words of our C are the names of functions from outside, and {len(ours) - len(rest)} aren't tried" if good else (said.stdout + said.stderr + built.stderr + ran.stderr)[-3000:])
@@ -158,9 +158,9 @@ def taken_in():
     bad = 0
     with tempfile.TemporaryDirectory() as d:
         at = lambda n: str(Path(d, n))
-        Path(d, "p.lsrr").write_text("extern fn help(x: u32) -> u32\npub fn two(x: u32) -> u32: return help(x) *% 3\npub fn index(x: u32) -> u32: return x +% 1\npub fn rows(xs: u32[]) -> u32: return xs[0]\n")
+        Path(d, "p.lsr").write_text("extern fn help(x: u32) -> u32\npub fn two(x: u32) -> u32: return help(x) *% 3\npub fn index(x: u32) -> u32: return x +% 1\npub fn rows(xs: u32[]) -> u32: return xs[0]\n")
         for out in "p.c", "p.h":
-            sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", at("p.lsrr"), "-o", at(out)], check=True, capture_output=True)
+            sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", at("p.lsr"), "-o", at(out)], check=True, capture_output=True)
         rest = '__attribute__((visibility("hidden"))) unsigned help(unsigned x) { return x + 5; }\nint main(int n, char **v) { unsigned a[3] = {n, 2, 3}; return two(n) + rows(a, 3); }\n'
         Path(d, "said.c").write_text("#include <stddef.h>\nunsigned two(unsigned), rows(const unsigned *, size_t);\n" + rest)
         Path(d, "read.c").write_text('#include "p.h"\n' + rest)

@@ -42,7 +42,7 @@ def build(name, out):
         link = lambda lib, *more: run("clang", "-O3", "-w", "-shared", "-fPIC", *(["-fno-jump-tables"] if "nojt" in file else []), *more, "-o", lib, HERE / f"forms/{file}.c")
         order = "-Wl,-order_file,"
     else:
-        source = next(p for p in (HERE / f"{file}.lsrr", HERE / f"forms/{file}.lsrr") if p.exists())
+        source = next(p for p in (HERE / f"{file}.lsr", HERE / f"forms/{file}.lsr") if p.exists())
         link = lambda lib, *more: run("env", *(["LASER_TURNS=1"] if how == "written" else []), sys.executable, "-B", HERE.parents[1] / "r/laser.py", "build", source, "-o", lib, "--believe-same", *(["--flags", f"-O3 -fno-stack-protector {more[0]}"] if more else []))
         order = "-Wl,-order_file,"
     link(libs[0])

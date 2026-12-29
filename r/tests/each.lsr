@@ -35,19 +35,19 @@ fn word_of(t: Tree, at: u32) -> u32:
 	read n = t.nodes[at]
 	return t.text[n.from..<n.to].len
 fn bad_link(edit t: Tree, a: u32, b: u32):
-	if a < t.nodes.len and b < t.nodes.len: t.nodes[a].next = b //! an element would not be as its record says, each.lsrr:10
+	if a < t.nodes.len and b < t.nodes.len: t.nodes[a].next = b //! an element would not be as its record says, each.lsr:10
 fn good_link(edit t: Tree, a: u32, b: u32):
 	if a < t.nodes.len and b < a: t.nodes[a].next = b
 fn cuts(edit t: Tree, n: u32):
 	if n < t.nodes.len: t.nodes.cut(n)
 fn cuts_text(edit t: Tree, n: u32):
-	if n < t.text.len: t.text.cut(n) //! an element would not be as its record says, each.lsrr:11
+	if n < t.text.len: t.text.cut(n) //! an element would not be as its record says, each.lsr:11
 fn grows_text(edit t: Tree): t.text.add_all("abc")
 fn empties(edit t: Tree):
 	t.nodes.cut(0)
 	t.text.cut(0)
 fn empties_wrong(edit t: Tree):
-	t.text.cut(0) //! an element would not be as its record says, each.lsrr:11
+	t.text.cut(0) //! an element would not be as its record says, each.lsr:11
 	t.nodes.cut(0)
 fn by_name(edit t: Tree, a: u32):
 	if a >= t.nodes.len: return
@@ -59,7 +59,7 @@ fn by_list(edit t: Tree):
 	ns.add(Node(first: NONE, next: NONE, from: 0, to: 0))
 fn lent(edit t: Tree, a: u32):
 	if a >= t.nodes.len: return
-	spoil(edit t.nodes[a]) //! an element would not be as its record says, each.lsrr:9
+	spoil(edit t.nodes[a]) //! an element would not be as its record says, each.lsr:9
 fn spoil(edit n: Node): n.first = n.from
 law walks(edit t: Tree, word: u8[]):
 	let a = leaf(edit t, word, NONE)
@@ -80,13 +80,13 @@ fn push(edit w: Work, n: Node):
 	if n.from <= w.most:
 		w.nodes.add(n)
 		w.todo.add(w.nodes.len - 1)
-fn less(edit w: Work): w.most /= 2 //! an element would not be as its record says, each.lsrr:75
+fn less(edit w: Work): w.most /= 2 //! an element would not be as its record says, each.lsr:75
 fn no_more(edit w: Work):
-	w.nodes.cut(w.nodes.len / 2) //! an element would not be as its record says, each.lsrr:74
+	w.nodes.cut(w.nodes.len / 2) //! an element would not be as its record says, each.lsr:74
 fn again(edit w: Work, nodes: Node[]):
 	w = Work(nodes: copy(nodes), most: 0xffffffff)
 fn wrong_again(edit w: Work, nodes: Node[]):
-	w = Work(nodes: copy(nodes), most: 7) //! an element would not be as its record says, each.lsrr:75
+	w = Work(nodes: copy(nodes), most: 7) //! an element would not be as its record says, each.lsr:75
 law pushed(edit w: Work, n: Node):
 	push(edit w, n)
 	if n.from <= w.most: assert next(edit w) == n.from
@@ -102,7 +102,7 @@ fn set_both(edit flag: u32, edit n: Node):
 	n.first = 1
 fn two_at_once(edit f: Flags):
 	if f.ns.len != 1 or f.flag != 0 or f.ns[0].first != 0: return
-	set_both(edit f.flag, edit f.ns[0]) //! an element would not be as its record says, each.lsrr:98
+	set_both(edit f.flag, edit f.ns[0]) //! an element would not be as its record says, each.lsr:98
 law both_at_once(edit f: Flags): two_at_once(edit f)
 // What goes away in the middle gives those behind it another number.
 record Lines:
@@ -111,7 +111,7 @@ record Lines:
 	each x, i in low: x <= i
 	each x in any: x <= most
 fn out_of_line(edit t: Lines):
-	if t.low.len > 1: t.low.remove(0) //! an element would not be as its record says, each.lsrr:111
+	if t.low.len > 1: t.low.remove(0) //! an element would not be as its record says, each.lsr:111
 fn out_of_any(edit t: Lines, i: u32) -> u32:
 	if i >= t.any.len: return 0
 	let gone = t.any.remove(i)

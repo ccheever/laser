@@ -131,7 +131,7 @@ def fold(r, k):
 
 def one(job):
     seed, plant = job
-    if plant and seed == 1 and (bad := proves.fixed(plant, PLANTS, "equal.lsrr")):
+    if plant and seed == 1 and (bad := proves.fixed(plant, PLANTS, "equal.lsr")):
         return seed, bad, (0,) * 6
     r = random.Random(seed * 7919)
     made = [fold(r, k) for k in range(5)]

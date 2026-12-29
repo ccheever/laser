@@ -7,7 +7,7 @@ Run from the repository root, with a private cache:
 
 ```sh
 LASER_CACHE="$(mktemp -d)" python3 -B one/budgets/test.py
-LASER_CACHE="$(mktemp -d)" python3 -B one/budgets/layout.py one/budgets/cell.lsrr Cell one/budgets/cell.json
+LASER_CACHE="$(mktemp -d)" python3 -B one/budgets/layout.py one/budgets/cell.lsr Cell one/budgets/cell.json
 ```
 
 `cell.json` contains independent author-written literals: exact size, consumer alignment,
@@ -35,7 +35,7 @@ bitfields, linker addresses or unaligned typed-reference feature is introduced.
 After building an ARM64 object, inspect the exported scalar wrapper:
 
 ```sh
-LASER_CACHE="$(mktemp -d)" python3 -B r/laser.py build one/budgets/cell.lsrr -o /tmp/cell.c
+LASER_CACHE="$(mktemp -d)" python3 -B r/laser.py build one/budgets/cell.lsr -o /tmp/cell.c
 clang -O3 -I r -c /tmp/cell.c -o /tmp/cell.o
 python3 -B one/budgets/machine.py /tmp/cell.o budget_mix --bytes 8
 ```

@@ -29,18 +29,18 @@ class Trials(unittest.TestCase):
 
     def test_layout_and_consumer(self):
         pin = json.loads((HERE / 'cell.json').read_text())
-        self.assertEqual(layout.check(HERE / 'cell.lsrr', 'Cell', pin), pin)
+        self.assertEqual(layout.check(HERE / 'cell.lsr', 'Cell', pin), pin)
         with self.assertRaisesRegex(ValueError, 'pinned alignment'):
-            layout.check(HERE / 'cell.lsrr', 'Cell', pin, ['-fpack-struct=1'])
+            layout.check(HERE / 'cell.lsr', 'Cell', pin, ['-fpack-struct=1'])
         with tempfile.TemporaryDirectory(prefix='laser-layout-test-') as tmp:
             d = Path(tmp)
-            src = (HERE / 'cell.lsrr').read_text()
+            src = (HERE / 'cell.lsr').read_text()
             for name, changed in [
                 ('order', src.replace('kind: u8\n\tpad: u8[3]', 'pad: u8[3]\n\tkind: u8')),
                 ('width', src.replace('value: u64', 'value: u32')),
                 ('narrow_same_layout', src.replace('from, len: u32', 'from: u16\n\tspare: u16\n\tlen: u32')),
             ]:
-                f = d / (name + '.lsrr')
+                f = d / (name + '.lsr')
                 f.write_text(changed)
                 with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'interpretation differs'):
                     layout.check(f, 'Cell', pin)
@@ -48,11 +48,11 @@ class Trials(unittest.TestCase):
             narrowed = json.loads(json.dumps(pin))
             narrowed['widths']['value'] = 4
             with self.assertRaisesRegex(ValueError, 'interpretation differs'):
-                layout.check(HERE / 'cell.lsrr', 'Cell', narrowed)
+                layout.check(HERE / 'cell.lsr', 'Cell', narrowed)
             def run(*args):
                 done = subprocess.run(args, capture_output=True, text=True)
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-            run(sys.executable, '-B', str(ROOT / 'r/laser.py'), 'build', str(HERE / 'cell.lsrr'), '-o', str(d / 'api.c'), '-o', str(d / 'api.h'))
+            run(sys.executable, '-B', str(ROOT / 'r/laser.py'), 'build', str(HERE / 'cell.lsr'), '-o', str(d / 'api.c'), '-o', str(d / 'api.h'))
             run('clang', '-O3', '-I', str(ROOT / 'r'), '-I', str(d), str(d / 'api.c'), str(HERE / 'caller.c'), '-o', str(d / 'caller'))
             run(str(d / 'caller'))
             run('clang', '-O3', '-I', str(ROOT / 'r'), '-c', str(d / 'api.c'), '-o', str(d / 'api.o'))

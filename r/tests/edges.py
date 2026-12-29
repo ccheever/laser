@@ -123,7 +123,7 @@ fn mixed(xs: u32[]) -> u32:
 
 
 def one(folder, k, text):
-    path, said = Path(folder, f"{k}.lsrr"), []
+    path, said = Path(folder, f"{k}.lsr"), []
     path.write_text(text)
     for turns in {"LASER_TURNS": "1"}, {}:
         env = {**{x: y for x, y in os.environ.items() if x != "LASER_TURNS"}, "LASER_CACHE": f"{folder}/{k}{len(turns)}", **turns}
@@ -150,7 +150,7 @@ def reals():
         text += f"const K{k}: {t} = {minus}{a} {o} ({b} {p} {c})\n"
         law += f"\tassert alike(K{k}, {minus}seen_{t}({a}) {o} (seen_{t}({b}) {p} seen_{t}({c})))\n"
     with tempfile.TemporaryDirectory() as d:
-        path = Path(d, "p.lsrr")
+        path = Path(d, "p.lsr")
         path.write_text(text + "".join(f"fn seen_{t}(x: {t}) -> {t}:\n\tvar y = [x, 1]\n\treturn y[u32(is_nan(y[1]))]\n" for t in ("f32", "f64")) + "fn main():\n" + law + "\tlet done: u32 = 1\n\tnote \"all\", done\n")
         done = sp.run([sys.executable, "-B", LASER, "run", path], capture_output=True, text=True)
     return "" if done.returncode == 0 and "all" in done.stdout + done.stderr else f"constants with a fraction: {(done.stdout + done.stderr)[-300:]}\n"
@@ -161,7 +161,7 @@ def alone():
     sys.path.insert(0, str(LASER.parent))
     import laser, laws, own
     with tempfile.TemporaryDirectory() as d:
-        path = Path(d, "p.lsrr")
+        path = Path(d, "p.lsr")
         path.write_text("".join(f"pub fn f{k}(xs: u32[], edit ys: u32[]):\n\tassert xs.len == ys.len\n\tfor i in 0..<xs.len: ys[i] = xs[i] *% {k} +% 9\n" for k in range(3, 6)))
         g = laser.program(path)
         laws.library(g)

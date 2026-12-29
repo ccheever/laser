@@ -1,4 +1,4 @@
-//! The same as share.lsrr with Rayon, each in the fastest way that I found. In a release build Rust checks no sum.
+//! The same as share.lsr with Rayon, each in the fastest way that I found. In a release build Rust checks no sum.
 use rayon::prelude::*;
 use std::slice::{from_raw_parts as r, from_raw_parts_mut as w};
 const PART: usize = 65536;

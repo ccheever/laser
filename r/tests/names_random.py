@@ -120,8 +120,8 @@ def write(folder, files, without=()):
             if k not in without:
                 for line in FORMS[form].format(w=w, k=k, f=f).replace("P\t", f"pub fn probe_{k}() -> u32:\n\t").split("\n"):
                     out.append(line)
-                    lines[f + ".lsrr", len(out)] = k
-        (folder / f"{f}.lsrr").write_text("\n".join(out) + "\n")
+                    lines[f + ".lsr", len(out)] = k
+        (folder / f"{f}.lsr").write_text("\n".join(out) + "\n")
     return lines
 
 
@@ -133,7 +133,7 @@ def one(seed):
     while some := {(f, w) for f, x in files.items() for w in x.has if clash(files, f, w)}:      # all of them are refused, and then the program goes on without them
         with tempfile.TemporaryDirectory() as d:
             write(Path(d), files, {k for x in files.values() for k, _, _ in x.probes})
-            g = Program(Path(d, "main.lsrr"))
+            g = Program(Path(d, "main.lsr"))
             got = {(g.where(e.at).split(".")[0], next(w for w in files[g.where(e.at).split(".")[0]].has if re.search(rf"\b{w}\b", e.what))) for e in g.errors if "the same words could mean either" in e.what}
         if got != some:
             return [f"seed {seed}: these have to be refused, and only one way says so: {sorted(got ^ some)}"]
@@ -146,7 +146,7 @@ def one(seed):
 
         def refused(without=()):
             lines, out = write(d, files, without), {}
-            g = Program(d / "main.lsrr")
+            g = Program(d / "main.lsr")
             for x in g.fns("fn", "pub"):
                 g.function(x)
             for e in g.errors:
@@ -155,12 +155,12 @@ def one(seed):
             return out
         no = refused()
         bad = [f"seed {seed}: {k}: {what}" for k, what in no.items() if type(k) is str]
-        bad += [f"seed {seed}: {f}.lsrr says {w} ({form}). That is {want}, and it was refused: {no[k]}" for k, (f, w, form, want) in uses.items() if k in no and type(want) is int]
+        bad += [f"seed {seed}: {f}.lsr says {w} ({form}). That is {want}, and it was refused: {no[k]}" for k, (f, w, form, want) in uses.items() if k in no and type(want) is int]
         if bad:
             return bad
         if no := refused(no):
             return [f"seed {seed}: {k}: {what}" for k, what in no.items()]
-        done = sp.run([sys.executable, "-B", LASER / "laser.py", "build", "main.lsrr", "-o", "o.c"], cwd=d, capture_output=True, text=True)
+        done = sp.run([sys.executable, "-B", LASER / "laser.py", "build", "main.lsr", "-o", "o.c"], cwd=d, capture_output=True, text=True)
         if done.returncode:
             return [f"seed {seed}: {done.stderr[-300:]}"]
         there = [k for k in uses if f"probe_{k}(" in (d / "o.c").read_text()]
@@ -173,7 +173,7 @@ def one(seed):
     for k, n in got.items():
         f, w, form, want = uses[k]
         if want != "?" and n != want:
-            bad.append(f"seed {seed}: {f}.lsrr says {w} ({form}), which gives {n}, and " + ("it has to be refused" if want is None else f"{want} is right"))
+            bad.append(f"seed {seed}: {f}.lsr says {w} ({form}), which gives {n}, and " + ("it has to be refused" if want is None else f"{want} is right"))
     return bad or len(got) + clashes
 
 

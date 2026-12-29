@@ -25,7 +25,7 @@ def run(d):
     for path in R.iterdir():
         if path.suffix in (".py", ".h", ".txt"):
             shutil.copy2(path, tool)
-    source, other, obj = d / "app.lsrr", d / "part.lsrr", d / "app.o"
+    source, other, obj = d / "app.lsr", d / "part.lsr", d / "app.o"
     source.write_text("use part\npub fn answer(n: u32) -> u32: return value(n)\n")
     definition = "fn value(n: u32) -> u32: return n +% 3\n"
     other.write_text(definition)

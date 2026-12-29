@@ -127,7 +127,7 @@ fn place(xs: T[], x: T) -> u32:
 		if y == x: return i
 	return xs.len
 pub fn f(xs: u8[], ys: u64[]) -> u32: return place(xs, 7) ^ place(ys, 7)
--------- no later: one of the copies has a check, and the other one has none: all[u32] ships no check, but there is one: the result does not fit, a.lsrr:4
+-------- no later: one of the copies has a check, and the other one has none: all[u32] ships no check, but there is one: the result does not fit, a.lsr:4
 fn all(xs: T[]) -> T:
 	ships no check
 	var s: T = 0

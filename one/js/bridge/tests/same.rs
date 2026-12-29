@@ -241,10 +241,10 @@ throws(() => lib.w32(-0), 'TypeError', 'w32: x: expected a whole number from 0 t
 throws(() => lib.w64(5), 'TypeError', 'w64: x: expected a bigint from 0 to 2n ** 64n - 1n, found 5')
 throws(() => lib.w64(-1n), 'TypeError', 'w64: x: expected a bigint from 0 to 2n ** 64n - 1n, found -1n')
 throws(() => lib.sum_u8(new Int8Array(1)), 'TypeError', 'sum_u8: xs: expected an array of whole numbers, or a Uint8Array or a string, found Int8Array')
-throws(() => lib.divide(1, 0), 'Error', 'stopped: the result does not fit, rows.lsrr:' + LINE)
+throws(() => lib.divide(1, 0), 'Error', 'stopped: the result does not fit, rows.lsr:' + LINE)
 throws(() => new lib.divide(1, 1), 'TypeError', 'value is not a constructor')
 globalThis.wrong_things = wrong.join('\n')
-"#.replace("LINE", &format!("{}", 1 + include_str!("../rows.lsrr").lines().position(|l| l.starts_with("pub fn divide")).unwrap())).as_str());
+"#.replace("LINE", &format!("{}", 1 + include_str!("../rows.lsr").lines().position(|l| l.starts_with("pub fn divide")).unwrap())).as_str());
     let wrong = vm.get_global("wrong_things");
     assert_eq!(said(&mut vm, Ok(wrong)), "");
 }

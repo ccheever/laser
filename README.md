@@ -22,16 +22,16 @@ law push_adds_at_the_end(edit r: Ring, x: u32):         // is given anything at 
 	assert r.len == n + 1 and r.items[(r.from + n) % 4] == x
 ```
 
-`python3 -B r/laser.py ask ring.lsrr` runs the law with input after input and shows the smallest one that breaks it:
+`python3 -B r/laser.py ask ring.lsr` runs the law with input after input and shows the smallest one that breaks it:
 
 ```
-push_adds_at_the_end: there is no such element, ring.lsrr:6 (14 runs, 0.000 s)
+push_adds_at_the_end: there is no such element, ring.lsr:6 (14 runs, 0.000 s)
   r = Ring(items: [0, 0, 0, 0], from: 1, len: 3)
   x = 0
-  in push, called at ring.lsrr:19
+  in push, called at ring.lsr:19
 ```
 
-With `(r.from + r.len) % 4` in that line, `check` says `push_adds_at_the_end: proved`, for every ring and every `x`. `build ring.lsrr -o ring.c` writes C, or a library with what C, Rust or JavaScript need to call it. The checks stay in what ships.
+With `(r.from + r.len) % 4` in that line, `check` says `push_adds_at_the_end: proved`, for every ring and every `x`. `build ring.lsr -o ring.c` writes C, or a library with what C, Rust or JavaScript need to call it. The checks stay in what ships.
 
 ## Start here
 
@@ -60,4 +60,4 @@ It is an experiment, and it changes without notice. Nothing ships with it yet.
 | `llp/` | why things are as they are. [What an LLP is](https://github.com/ccheever/llp) |
 | `issues/`, `rules/`, `scripts/` | open problems, how we work, and `npm run check` |
 
-**Names.** Documents from before 29 December 2026 call this language Laser S, and its files end in `.lsrr`. Laser K, which stood here until then, is at the tag `archive/k-2026-12-29`, and the first Laser at `archive/v0-2026-12-11`. Older LLPs point at files that only exist there. The name stands for the beam of light and for the sailing dinghy.
+**Names.** Documents from before 29 December 2026 call this language Laser S, and files with its code ended in `.lsrr`. Laser K, which stood here until then, is at the tag `archive/k-2026-12-29`, and the first Laser at `archive/v0-2026-12-11`. Older LLPs point at files that only exist there. The name stands for the beam of light and for the sailing dinghy.

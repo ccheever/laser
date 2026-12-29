@@ -71,7 +71,7 @@ PLANTS = {
 def handed_on():
     """Is this refused still?"""
     with tempfile.TemporaryDirectory() as d:
-        path = Path(d, "p.lsrr")
+        path = Path(d, "p.lsr")
         path.write_text("record Node: next: u32\nrecord Ring:\n\tnodes: Node[+]\n\teach n in nodes: n.next < nodes.len\nfn first(r: Ring) -> u32: return r.nodes.len\n"
                         "fn f(edit r: Ring) -> u32:\n\tvar n: u32 = 0\n\tchange r: n = first(r)\n\treturn n\n")
         try:
@@ -84,7 +84,7 @@ def handed_on():
 
 
 def one(job):
-    if job[1] and job[0] == 1 and (bad := proves.fixed(job[1], PLANTS, "changed.lsrr") or handed_on()):
+    if job[1] and job[0] == 1 and (bad := proves.fixed(job[1], PLANTS, "changed.lsr") or handed_on()):
         return 1, bad, (0,) * 6
     return proves.one(job, Torn, PLANTS)
 

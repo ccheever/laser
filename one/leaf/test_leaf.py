@@ -27,9 +27,9 @@ class Leaf(unittest.TestCase):
         cls.folder = Path(cls.temp.name)
         cls.env = dict(os.environ, LASER_CACHE=str(cls.folder / 'cache'))
         for name in ('plain', 'raw'):
-            run(sys.executable, '-B', ROOT / 'r/laser.py', 'build', HERE / f'{name}.lsrr', '--target', 'arm64-macos', '-o', cls.folder / f'{name}.o', env=cls.env)
-        cls.mix = source(HERE / 'plain.lsrr', 'mix')
-        cls.delta = source(HERE / 'plain.lsrr', 'delta')
+            run(sys.executable, '-B', ROOT / 'r/laser.py', 'build', HERE / f'{name}.lsr', '--target', 'arm64-macos', '-o', cls.folder / f'{name}.o', env=cls.env)
+        cls.mix = source(HERE / 'plain.lsr', 'mix')
+        cls.delta = source(HERE / 'plain.lsr', 'delta')
 
     @classmethod
     def tearDownClass(cls):
@@ -43,8 +43,8 @@ class Leaf(unittest.TestCase):
         self.assertIn('ret', dump)
 
     def test_source_operator_holding_words_fixed(self):
-        text = (HERE / 'plain.lsrr').read_text().replace('a +% b', 'a -% b')
-        path = self.folder / 'changed.lsrr'
+        text = (HERE / 'plain.lsr').read_text().replace('a +% b', 'a -% b')
+        path = self.folder / 'changed.lsr'
         path.write_text(text)
         self.assertEqual(validate(source(path, 'mix'), read_symbol(self.folder / 'plain.o', 'mix')), 'different')
 
@@ -77,7 +77,7 @@ class Leaf(unittest.TestCase):
 
     def test_source_rejection(self):
         for typ, body in [('u32', 'a +% b'), ('i64', 'a +% b'), ('f64', 'a + b'), ('u64', 'a + b'), ('u64', 'a *% b'), ('u64', 'a / b')]:
-            p = self.folder / 'no.lsrr'
+            p = self.folder / 'no.lsr'
             p.write_text(f'pub fn no(a, b: {typ}) -> {typ}:\n\treturn {body}\n')
             with self.assertRaises(Unsupported):
                 source(p, 'no')

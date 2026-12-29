@@ -42,7 +42,7 @@ base:
 type Word = u32
 other:
 const NOTHING = 0""", """core: use other
-record Box[T]: part: T, other: Word""", "Word is at base.lsrr:1"),
+record Box[T]: part: T, other: Word""", "Word is at base.lsr:1"),
     "a letter that is a type now": ("""main: use core
 pub fn go(x: u32) -> u32: return x
 law right(x: u32): assert go(x) == x
@@ -53,7 +53,7 @@ const NOTHING = 0""", """core: use other, tee
 fn same(x: T) -> T: return copy(x)
 tee:
 record T: a: u32
-fn odd(x: u32) -> u32: return x""", "core.lsrr"),
+fn odd(x: u32) -> u32: return x""", "core.lsr"),
     "a function called T is no type": ("""main: use one, two
 pub fn go(x: u32) -> u32: return first(x)
 law right(x: u32): assert go(x) == x
@@ -76,7 +76,7 @@ use part as p with N = MOST
 pub fn go(x: u32) -> u32: return p_first(x)
 law right(x: u32): assert go(x) == x +% 3
 other: use base
-const NOTHING = 0""", "MOST is at base.lsrr:1"),
+const NOTHING = 0""", "MOST is at base.lsr:1"),
     "a mistake behind `open`": ("""main: use core
 const LIMIT = 9
 pub fn go() -> u32: return most()
@@ -103,7 +103,7 @@ fn first(x: u32) -> u32: return clamp(x)
 two:
 fn clamp(x: u32) -> u32: return x +% 1""", """one: use two
 fn first(x: u32) -> u32: return clamp(x)
-fn clamp(x: u32) -> u32: return x +% 1""", "one.lsrr:3: clamp is at two.lsrr:1 too, which this file uses, and the same words could mean either"),
+fn clamp(x: u32) -> u32: return x +% 1""", "one.lsr:3: clamp is at two.lsr:1 too, which this file uses, and the same words could mean either"),
     "what C calls to end a record, where another one is ended too": ("""main: use one, two as t
 record Out: text: u8[+]
 record Doc: text: u8[+]
@@ -125,7 +125,7 @@ fn first(x: u32) -> u32: return max(x, 9)
 two:
 fn second(x: u32) -> u32: return x""", """two:
 fn max(a, b, c: u32) -> u32: return a
-fn second(x: u32) -> u32: return max(x, 9, 0)""", "two.lsrr:1: in this file max means this one from now on, and not the one of the language"),
+fn second(x: u32) -> u32: return max(x, 9, 0)""", "two.lsr:1: in this file max means this one from now on, and not the one of the language"),
     "somebody else begins to use the library": ("""main: use ring, log
 pub fn go(x: u32) -> u32: return after(x)
 fn next(x: u32) -> u32: return x +% 5
@@ -143,7 +143,7 @@ fn first(x: u32) -> u32: return clamp(x)
 two:
 fn clamp(x: u32) -> u32: return x +% 5""", """one:
 fn first(x: u32) -> u32: return clamp(x)
-fn clamp(x: u32) -> u32: return x +% 50""", "one.lsrr:2: in this file clamp means this one from now on, and not two.lsrr:1"),
+fn clamp(x: u32) -> u32: return x +% 50""", "one.lsr:2: in this file clamp means this one from now on, and not two.lsr:1"),
 }
 STEPS = "main: use one, two\npub fn go(x: u32) -> u32: return first(x) +% second(x)\none:\npub fn step(x: u32) -> u32: return x +% 1\nfn first(x: u32) -> u32: return step(x)\n" \
     "two:\nfn step(x: u32) -> u32: return x +% 2\nfn second(x: u32) -> u32: return step(x)"
@@ -165,40 +165,40 @@ ITER = "main: use iter, two\npub fn go(x: u32) -> u32: return leave(x) +% other(
 LOW = "main:\nconst LOW = {}\npub fn go(x: u32) -> u32:\n\tmatch x:\n\t\tLOW: return 10\n\t\t_: return 0"
 MOVED = "main: use one, two\none:\n{}fn leave(x: u32) -> u32: return x +% 1\ntwo:\n{}fn leave(x: u32) -> u32: return x +% {}"
 ASKED = [
-    (LOW.format(2), LOW.format(1), "ask main.lsrr --old old/main.lsrr --seconds 0.05", 1, ["go_as_before: the assert is false"], []),
-    (MOVED.format("", "pub ", 1), MOVED.format("pub ", "", 2), "ask main.lsrr --old old/main.lsrr --seconds 0.05", 1, ["\nleave_as_before: the assert is false"], []),
-    (STEPS.replace("use one, two", "use one, two, three") + "\nthree:\nlaw same(x: u32): assert old.step(x) == x +% 1", STEPS, "ask main.lsrr same --old old/main.lsrr --seconds 0.05", 2,
-     ["three.lsrr:1: before there were several, step and two.step"], []),
-    (FAILS, None, "stops main.lsrr step", 1, ["one.lsrr:1 step: ", "of 2 functions"], []),
-    (FAILS, None, "stops main.lsrr one.step", 1, ["one.lsrr:1 step: "], ["two"]),
-    (FAILS, None, "stops main.lsrr two.step", 0, [], ["one.lsrr"]),
-    (FAILS, None, "ask main.lsrr one.step_never_stops --seconds 0.05", 1, ["step_never_stops: the result does not fit, one.lsrr:1"], []),
-    (PICK, None, "stops main.lsrr pick", 0, ["2 of 2"], []),
-    (PICK, None, "show main.lsrr one.pick", None, [], ["two.pick"]),
-    (LEAVE.format(2), LEAVE.format(1), "ask main.lsrr leave_as_before --old old/main.lsrr --seconds 0.05", 1, ["main.leave_as_before: ", "b.leave_as_before: "], []),
-    (LEAVE.format(2), ALONE, "ask main.lsrr leave_as_before --old old/main.lsrr --seconds 0.05", 1, ["main.leave_as_before: ", "b.leave: not compared, because the version before has none"], []),
-    (LEAVE.format(2), {"before.lsrr": ALONE}, "ask main.lsrr leave_as_before --old old/before.lsrr --seconds 0.05", 1, ["main.leave_as_before: "], []),
-    (LEAVE.format(2).replace("fn leave(x: u32) -> u32: return x", "pub fn leave(x: u32) -> u32: return x"), LEAVE.format(1), "ask main.lsrr leave_as_before --old old/main.lsrr --seconds 0.05", 1,
+    (LOW.format(2), LOW.format(1), "ask main.lsr --old old/main.lsr --seconds 0.05", 1, ["go_as_before: the assert is false"], []),
+    (MOVED.format("", "pub ", 1), MOVED.format("pub ", "", 2), "ask main.lsr --old old/main.lsr --seconds 0.05", 1, ["\nleave_as_before: the assert is false"], []),
+    (STEPS.replace("use one, two", "use one, two, three") + "\nthree:\nlaw same(x: u32): assert old.step(x) == x +% 1", STEPS, "ask main.lsr same --old old/main.lsr --seconds 0.05", 2,
+     ["three.lsr:1: before there were several, step and two.step"], []),
+    (FAILS, None, "stops main.lsr step", 1, ["one.lsr:1 step: ", "of 2 functions"], []),
+    (FAILS, None, "stops main.lsr one.step", 1, ["one.lsr:1 step: "], ["two"]),
+    (FAILS, None, "stops main.lsr two.step", 0, [], ["one.lsr"]),
+    (FAILS, None, "ask main.lsr one.step_never_stops --seconds 0.05", 1, ["step_never_stops: the result does not fit, one.lsr:1"], []),
+    (PICK, None, "stops main.lsr pick", 0, ["2 of 2"], []),
+    (PICK, None, "show main.lsr one.pick", None, [], ["two.pick"]),
+    (LEAVE.format(2), LEAVE.format(1), "ask main.lsr leave_as_before --old old/main.lsr --seconds 0.05", 1, ["main.leave_as_before: ", "b.leave_as_before: "], []),
+    (LEAVE.format(2), ALONE, "ask main.lsr leave_as_before --old old/main.lsr --seconds 0.05", 1, ["main.leave_as_before: ", "b.leave: not compared, because the version before has none"], []),
+    (LEAVE.format(2), {"before.lsr": ALONE}, "ask main.lsr leave_as_before --old old/before.lsr --seconds 0.05", 1, ["main.leave_as_before: "], []),
+    (LEAVE.format(2).replace("fn leave(x: u32) -> u32: return x", "pub fn leave(x: u32) -> u32: return x"), LEAVE.format(1), "ask main.lsr leave_as_before --old old/main.lsr --seconds 0.05", 1,
      ["\nleave_as_before: "], ["not compared"]),
-    ("main: use c\npub fn go(x: u32) -> u32: return leave(x)\nc:\nfn leave(x: u32) -> u32: return x +% 2", ALONE, "ask main.lsrr leave_as_before --old old/main.lsrr --seconds 0.05", 1, ["leave_as_before: "], []),
-    (STEPS.replace("+% 2\n", "+% 2\nlaw same(x: u32): assert step(x) == old.step(x)\n"), STEPS, "ask main.lsrr same --old old/main.lsrr --seconds 0.05", 0, ["same: "], []),
-    ("main: use one\nfn main() -> u32: return 3\none:\nfn main() -> u32: return 4", None, "run main.lsrr", 3, [], []),
-    (FAST, None, "same main.lsrr step", 1, ["one.step: not shown", "0 of 1"], []),
-    (FAST, None, "same main.lsrr one.step", 1, ["one.step: not shown"], []),
-    (FAST, None, "same main.lsrr two.step", 2, ["there is no fast body for two.step"], []),
-    (FAST, FAST, "time main.lsrr step scene --old old/main.lsrr", 2, ["there are several, so say which: one.step, two.step"], []),
-    (FAST, None, "ask main.lsrr one.step_fast_as_plain --seconds 0.05", 0, ["one.step_fast_as_plain: "], []),
-    ("main: use one\nlaw fair(x: u32): assert first(x) == x\none:\nfn first(x: u32) -> u32: return x\nlaw fair(x: u32): assert first(x) == x", None, "stops main.lsrr one.fair", 0, ["one.fair"], ["main.fair"]),
-    (SETS, None, "stops main.lsrr set", 1, ["main.lsrr:2 set: 1 of 2 checks may fail"], []),
-    (SETS, None, "stops main.lsrr main.set", 1, ["main.lsrr:2 set: 1 of 2 checks may fail", "0 of 1 functions"], []),
-    (SETS, None, "stops main.lsrr map.set", 0, ["1 of 1 functions"], []),
-    (SETS, None, "show main.lsrr main.set", None, [], ["set[u32, u32]"]),
-    (SETS, SETS, "time main.lsrr set scene --old old/main.lsrr", 2, ["there are several, so say which: main.set, map.set"], []),
-    (WRONG_WAY, None, "ask main.lsrr right --seconds 0.05", 1, ["this is not so when it fails, main.lsrr:4"], []),
-    (WRONG_WAY, None, "stops main.lsrr at", 1, ["main.lsrr:4: this is not so when it fails"], []),
-    (GETS, None, "stops main.lsrr get", 1, ["main.lsrr:2 get: 1 of 2 checks may fail"], []),
-    (ROOM, None, "stops main.lsrr", 0, ["at most 32 KB of stack"], []),
-    (ITER.format(1).replace("record Row: a", "fn iter(x: u32) -> u32: return x\nrecord Row: a"), ITER.format(2), "ask main.lsrr leave_as_before made_as_before --old old/main.lsrr --seconds 0.05", 1,
+    ("main: use c\npub fn go(x: u32) -> u32: return leave(x)\nc:\nfn leave(x: u32) -> u32: return x +% 2", ALONE, "ask main.lsr leave_as_before --old old/main.lsr --seconds 0.05", 1, ["leave_as_before: "], []),
+    (STEPS.replace("+% 2\n", "+% 2\nlaw same(x: u32): assert step(x) == old.step(x)\n"), STEPS, "ask main.lsr same --old old/main.lsr --seconds 0.05", 0, ["same: "], []),
+    ("main: use one\nfn main() -> u32: return 3\none:\nfn main() -> u32: return 4", None, "run main.lsr", 3, [], []),
+    (FAST, None, "same main.lsr step", 1, ["one.step: not shown", "0 of 1"], []),
+    (FAST, None, "same main.lsr one.step", 1, ["one.step: not shown"], []),
+    (FAST, None, "same main.lsr two.step", 2, ["there is no fast body for two.step"], []),
+    (FAST, FAST, "time main.lsr step scene --old old/main.lsr", 2, ["there are several, so say which: one.step, two.step"], []),
+    (FAST, None, "ask main.lsr one.step_fast_as_plain --seconds 0.05", 0, ["one.step_fast_as_plain: "], []),
+    ("main: use one\nlaw fair(x: u32): assert first(x) == x\none:\nfn first(x: u32) -> u32: return x\nlaw fair(x: u32): assert first(x) == x", None, "stops main.lsr one.fair", 0, ["one.fair"], ["main.fair"]),
+    (SETS, None, "stops main.lsr set", 1, ["main.lsr:2 set: 1 of 2 checks may fail"], []),
+    (SETS, None, "stops main.lsr main.set", 1, ["main.lsr:2 set: 1 of 2 checks may fail", "0 of 1 functions"], []),
+    (SETS, None, "stops main.lsr map.set", 0, ["1 of 1 functions"], []),
+    (SETS, None, "show main.lsr main.set", None, [], ["set[u32, u32]"]),
+    (SETS, SETS, "time main.lsr set scene --old old/main.lsr", 2, ["there are several, so say which: main.set, map.set"], []),
+    (WRONG_WAY, None, "ask main.lsr right --seconds 0.05", 1, ["this is not so when it fails, main.lsr:4"], []),
+    (WRONG_WAY, None, "stops main.lsr at", 1, ["main.lsr:4: this is not so when it fails"], []),
+    (GETS, None, "stops main.lsr get", 1, ["main.lsr:2 get: 1 of 2 checks may fail"], []),
+    (ROOM, None, "stops main.lsr", 0, ["at most 32 KB of stack"], []),
+    (ITER.format(1).replace("record Row: a", "fn iter(x: u32) -> u32: return x\nrecord Row: a"), ITER.format(2), "ask main.lsr leave_as_before made_as_before --old old/main.lsr --seconds 0.05", 1,
      ["\nleave_as_before: "], ["not compared"]),
 ]
 FAULTS = """main: use two
@@ -218,20 +218,20 @@ const MOST = 6
 fn step(x: u32) -> u32: return x
 fn third(x: u32) -> u32: return step(x) +% Words(c: MOST).c - MOST"""
 SEEN = [
-    (FAULTS.replace("-> u32 or Fault", "-> u32").replace("return Fault.Empty", "return 0"), "build main.lsrr -o out.h --names S", "out.h", ["SWords;", "SMOST = 5", "uint32_t step)"]),
-    (LOW.format(7), "build main.lsrr -o out.h", "out.h", ["LOW = 7"]),
-    ("main: use a\npub fn go(x: u32) -> u32:\n\tvar xs: u32[+]\n\txs.add(x)\n\treturn xs.len\na: use b as i\nconst add = 1\nb:\nconst add = 2", "build main.lsrr -o out.h", "out.h", ["go("]),
-    (FAULTS, "build main.lsrr --js -o out.mjs", "out.d.mts", ["Fault", "Words", "step: number"]),
-    (FAULTS, "build main.lsrr --wasm out", "out/main.mjs", ["Fault"]),
-    (FAULTS.replace("-> u32 or Fault", "-> u32").replace("return Fault.Empty", "return 0"), "build main.lsrr -o out.h", "out.h", ["Words;", "MOST = 5", "uint32_t step)"]),
-    (FAULTS.replace("-> u32 or Fault", "-> u32").replace("return Fault.Empty", "return 0"), "build main.lsrr -o out.rs", "out.rs", ["pub struct Words", "pub const MOST: u32 = 5", "step: u32"]),
+    (FAULTS.replace("-> u32 or Fault", "-> u32").replace("return Fault.Empty", "return 0"), "build main.lsr -o out.h --names S", "out.h", ["SWords;", "SMOST = 5", "uint32_t step)"]),
+    (LOW.format(7), "build main.lsr -o out.h", "out.h", ["LOW = 7"]),
+    ("main: use a\npub fn go(x: u32) -> u32:\n\tvar xs: u32[+]\n\txs.add(x)\n\treturn xs.len\na: use b as i\nconst add = 1\nb:\nconst add = 2", "build main.lsr -o out.h", "out.h", ["go("]),
+    (FAULTS, "build main.lsr --js -o out.mjs", "out.d.mts", ["Fault", "Words", "step: number"]),
+    (FAULTS, "build main.lsr --wasm out", "out/main.mjs", ["Fault"]),
+    (FAULTS.replace("-> u32 or Fault", "-> u32").replace("return Fault.Empty", "return 0"), "build main.lsr -o out.h", "out.h", ["Words;", "MOST = 5", "uint32_t step)"]),
+    (FAULTS.replace("-> u32 or Fault", "-> u32").replace("return Fault.Empty", "return 0"), "build main.lsr -o out.rs", "out.rs", ["pub struct Words", "pub const MOST: u32 = 5", "step: u32"]),
 ]
 
 
 def put(folder, program, into=""):
     for n, text in files(program).items():
         Path(folder, into).mkdir(exist_ok=True)
-        Path(folder, into, n + ".lsrr").write_text(text)
+        Path(folder, into, n + ".lsr").write_text(text)
 
 
 def laser(folder, *args, cache="cache"):
@@ -244,12 +244,12 @@ def change(name):
     bad = ""
     with tempfile.TemporaryDirectory() as d:
         put(d, first)
-        for what in ("build", "main.lsrr", "-o", "a.c"), ("ask", "main.lsrr", "right", "--seconds", "0.02"):
+        for what in ("build", "main.lsr", "-o", "a.c"), ("ask", "main.lsr", "right", "--seconds", "0.02"):
             if (got := laser(d, *what))[0]:
                 bad += f"{name}: at first {what[0]} ended with {got[0]}: {got[1][-300:]}\n"
         put(d, then)
         told = ""
-        for what in ("build", "main.lsrr", "-o", "b.c"), ("ask", "main.lsrr", "right", "--seconds", "0.02"):
+        for what in ("build", "main.lsr", "-o", "b.c"), ("ask", "main.lsr", "right", "--seconds", "0.02"):
             texts = []
             for cache in "cache", "new_" + what[0]:
                 Path(d, "b.c").unlink(missing_ok=True)
@@ -267,10 +267,10 @@ def asked(x):
     program, old, what, code, says, never = x
     with tempfile.TemporaryDirectory() as d:
         put(d, program)
-        for n, text in ({"main.lsrr": old} if isinstance(old, str) else old or {}).items():
+        for n, text in ({"main.lsr": old} if isinstance(old, str) else old or {}).items():
             put(d, text, "old")
-            if n != "main.lsrr":
-                Path(d, "old/main.lsrr").rename(Path(d, "old", n))
+            if n != "main.lsr":
+                Path(d, "old/main.lsr").rename(Path(d, "old", n))
         got, text = laser(d, *what.split())
         text = "\n" + text
     if (code is None or got == code) and all(s in text for s in says) and not any(s in text for s in never) and "Traceback" not in text and "__" not in re.sub(r"[\w./]*__from\w*", "", text if what[:4] != "show" else ""):
@@ -311,7 +311,7 @@ def language(_):
                     text += f"fn p{len(tried)}({takes}):\n\t{f'if {call}: return' if w == 'guess' else call}\n"
                     tried[text.count("\n")] = w, t, takes
     with tempfile.TemporaryDirectory() as d:
-        path = Path(d, "main.lsrr")
+        path = Path(d, "main.lsr")
         path.write_text(text)
         g = Program(path)
         for x in g.fns("fn", "pub"):
@@ -319,7 +319,7 @@ def language(_):
         no = {int(g.where(e.at).split(":")[1]) for e in g.errors}
     taken = [x for i, x in tried.items() if i not in no]
     bad = [f"{w} takes {takes}, and one that takes the same is no longer refused\n" for w, t, takes in taken
-           if not could_be(w, Unit(path, "", "main.lsrr", f"fn {w}({takes}): pass\n", False).takes(w, kinds), kinds) and not (w in ANY and t in "RQS")]
+           if not could_be(w, Unit(path, "", "main.lsr", f"fn {w}({takes}): pass\n", False).takes(w, kinds), kinds) and not (w in ANY and t in "RQS")]
     few = sorted({w for w, n in OWN.items() if n and w not in TYPES} - {w for w, _, _ in taken})
     return "".join(bad) + (f"nothing here is taken by {', '.join(few)}\n" if set(few) - {"fine", "old", "fused", "same_items", "bits16", "of_bits16", "offset_of", "overread"} - {w for w in few if w[:3] in ("aes", "sha")} else "")
 

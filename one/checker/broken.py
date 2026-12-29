@@ -1,11 +1,11 @@
-"""Each of these takes something out of views.lsrr, layouts.lsrr, undo.lsrr or bytes.lsrr, and asks if the rest can still be shown. It should not.
+"""Each of these takes something out of views.lsr, layouts.lsr, undo.lsr or bytes.lsr, and asks if the rest can still be shown. It should not.
 `python3 -B broken.py [views|layouts|undo|bytes|NAME OF ONE]`. LLP 0068.021."""
 import re, subprocess as sp, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-TEXT = {k: (HERE / f"{k}.lsrr").read_text() for k in ("views", "layouts", "undo", "bytes")}
+TEXT = {k: (HERE / f"{k}.lsr").read_text() for k in ("views", "layouts", "undo", "bytes")}
 UNDO = TEXT["undo"]
 LOGGED = "		if q.does == Does.Write: write(edit log, edit m, here, u32(y & 0xffffffff), p, safe_m[p])\n"
 BACK = "			s = kept\n			return End(failed: true"
@@ -53,9 +53,9 @@ def tried(k):
     if TEXT[file].count(a) != 1:
         return f"{file}: {name}: stands there {TEXT[file].count(a)} times"
     with tempfile.TemporaryDirectory() as d:
-        Path(d, "u.lsrr").write_text(TEXT[file].replace(a, b))
-        done = sp.run([sys.executable, "-B", HERE.parents[1] / "r/laser.py", "stops", "u.lsrr", what, "--seconds", "60", "--jobs", "2"], cwd=d, capture_output=True, text=True)
-    why = [x for x in re.findall(r"^ +u\.lsrr:\d+: (.*)", done.stdout + done.stderr, re.M) if "no answer" not in x]
+        Path(d, "u.lsr").write_text(TEXT[file].replace(a, b))
+        done = sp.run([sys.executable, "-B", HERE.parents[1] / "r/laser.py", "stops", "u.lsr", what, "--seconds", "60", "--jobs", "2"], cwd=d, capture_output=True, text=True)
+    why = [x for x in re.findall(r"^ +u\.lsr:\d+: (.*)", done.stdout + done.stderr, re.M) if "no answer" not in x]
     return "" if done.returncode == 1 and why else f"{file}: {name}: " + ("still shown" if done.returncode == 0 else (done.stdout + done.stderr)[-200:])
 
 

@@ -25,7 +25,7 @@ def program(n):
 
 def look(d, *more, seconds=60):
     start = time.perf_counter()
-    done = sp.run([sys.executable, "-B", LASER, "stops", Path(d, "many.lsrr"), "--seconds", str(seconds), *more], capture_output=True, text=True, env={**os.environ, "LASER_CACHE": str(Path(d, "cache"))})
+    done = sp.run([sys.executable, "-B", LASER, "stops", Path(d, "many.lsr"), "--seconds", str(seconds), *more], capture_output=True, text=True, env={**os.environ, "LASER_CACHE": str(Path(d, "cache"))})
     m = re.search(r"(\d+) known from before", done.stdout)
     return time.perf_counter() - start, int(m[1]) if m else 0, (done.stdout + done.stderr)[:900]
 
@@ -57,8 +57,8 @@ def laws(d):
 
     def times(text, seconds):
         asked.clear()
-        (d / "law.lsrr").write_text(text)
-        g = laser.program(d / "law.lsrr")
+        (d / "law.lsr").write_text(text)
+        g = laser.program(d / "law.lsr")
         x = whole(g, ["late"])[0]
         all_of(g)
         got = check.small(laser.CBMC, alone(g, *x), "late", seconds)
@@ -80,7 +80,7 @@ def laws(d):
 def main():
     n, bad = int(sys.argv[1]) if len(sys.argv) > 1 else 10, []
     with tempfile.TemporaryDirectory() as d:
-        many, text = Path(d, "many.lsrr"), program(n)
+        many, text = Path(d, "many.lsr"), program(n)
         many.write_text(text)
         first, had, said = look(d)
         if had or f"{n} of {n} functions" not in said:

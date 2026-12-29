@@ -316,7 +316,7 @@ pub fn next(edit m: Cage, other: u32) -> u32:  //! next says that C holds anothe
 	return m.part(other, 0)
 --------
 record Look:
-	what, sort: u32  //! `what` of `Look` is needed in 2 places after something that may collect, and nobody holds it. If it is a number, `plain what` here says so for all of them. The first is line 9 of main.lsrr: `k.what` is given to part as i, and nobody held it in line 8, where run may collect
+	what, sort: u32  //! `what` of `Look` is needed in 2 places after something that may collect, and nobody holds it. If it is a number, `plain what` here says so for all of them. The first is line 9 of main.lsr: `k.what` is given to part as i, and nobody held it in line 8, where run may collect
 	plain deep: u32
 	plain rest: u32
 fn looks(edit m: Cage, r: u32, edit k: Look):

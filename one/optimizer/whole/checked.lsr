@@ -1,4 +1,4 @@
-// What an optimizer leaves behind, and the check of it. If `fits` says yes for each instruction, the two programs do the same: see right.lsrr.
+// What an optimizer leaves behind, and the check of it. If `fits` says yes for each instruction, the two programs do the same: see right.lsr.
 use small
 const SAME = 0              // it holds the same
 const INT = 1               // it holds a whole number of 32 bits, for the number that is equal

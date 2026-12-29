@@ -59,10 +59,10 @@ def main():
     edges += [0] * (-len(edges) % 16)
     want = {"widen": [wide(h) for h in halves], "shorten": [short(b) for b in edges]}
     with tempfile.TemporaryDirectory() as d:
-        Path(d, "h.lsrr").write_text(TEXT)
+        Path(d, "h.lsr").write_text(TEXT)
         for flags in ([], ["--flags=-O2 -DPLAIN"]):         # the instruction, and the loop that says what it means
             out = Path(d, f"h{len(flags)}.dylib")
-            sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", Path(d, "h.lsrr"), "-o", out, *flags], check=True)
+            sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", Path(d, "h.lsr"), "-o", out, *flags], check=True)
             lib = ctypes.CDLL(str(out))
             for name, given, (a, b) in (("widen", halves, "HI"), ("shorten", edges, "IH")):
                 for n in ("", 4, 8, 16):

@@ -25,10 +25,10 @@ def main():
     bad = 0
     with tempfile.TemporaryDirectory() as d:
         d = Path(d)
-        (d / "it.lsrr").write_text(S)
+        (d / "it.lsr").write_text(S)
         (d / "main.c").write_text(C)
         for out in ("it.h", "out.c"):
-            subprocess.run([sys.executable, "-B", LASER, "build", "it.lsrr", "-o", out], cwd=d, check=True, timeout=100)
+            subprocess.run([sys.executable, "-B", LASER, "build", "it.lsr", "-o", out], cwd=d, check=True, timeout=100)
         said = {}
         for how in ("", "-flto=thin", "-flto"):
             done = subprocess.run(["clang", "-O3", "-w", *how.split(), "main.c", "out.c", "-I", LASER.parent, "-o", "a.out"], cwd=d, capture_output=True, text=True, timeout=100)

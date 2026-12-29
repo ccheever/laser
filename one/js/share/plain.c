@@ -1,4 +1,4 @@
-// The same loops as `scale` and `total` in ../bridge/rows.lsrr, as somebody would write them by hand: nothing is checked, and an address is all that
+// The same loops as `scale` and `total` in ../bridge/rows.lsr, as somebody would write them by hand: nothing is checked, and an address is all that
 // goes in. `share.py` builds this with the flags that the library gets, as machine code and as WebAssembly.
 #include <stdint.h>
 #define OUT __attribute__((visibility("default")))

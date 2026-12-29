@@ -17,7 +17,7 @@ is. [LLP 0068.013](llp/0068.013-getting-better.rfc.md) has the goals and the rul
 for adding something: correctness > top speed > agent effort > the rest, one
 change lands at a time, and what decides if a program is accepted is attacked
 by agents of two model families first. Try
-`python3 -B r/laser.py check r/examples/ring.lsrr`. The tests are
+`python3 -B r/laser.py check r/examples/ring.lsr`. The tests are
 `cd r && python3 -B tests/test.py [NAME ...]`, and all of them take 20 minutes or
 more on a quiet Mac, so run the nearest ones while you work.
 

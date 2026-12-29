@@ -22,7 +22,7 @@ class Bits(unittest.TestCase):
         cls.folder = Path(cls.temp.name)
         cls.env = dict(os.environ, LASER_CACHE=str(cls.folder / 'cache'))
         cls.object = cls.folder / 'real.o'
-        subprocess.run([sys.executable, '-B', str(ROOT / 'r/laser.py'), 'build', str(HERE / 'generic.lsrr'), '--target', 'arm64-macos', '-o', str(cls.object)], check=True, env=cls.env, capture_output=True)
+        subprocess.run([sys.executable, '-B', str(ROOT / 'r/laser.py'), 'build', str(HERE / 'generic.lsr'), '--target', 'arm64-macos', '-o', str(cls.object)], check=True, env=cls.env, capture_output=True)
 
     @classmethod
     def tearDownClass(cls):
@@ -37,7 +37,7 @@ class Bits(unittest.TestCase):
         cases += [rng.getrandbits(64) for _ in range(1000)]
         for name in ('align32', 'bucket', 'tag'):
             words = read_symbol(self.object, 'probe_' + name)
-            self.assertEqual(validate(HERE / 'generic.lsrr', name, words)[0], 'equivalent')
+            self.assertEqual(validate(HERE / 'generic.lsr', name, words)[0], 'equivalent')
             fn = getattr(native, 'probe_' + name)
             fn.argtypes = [ctypes.c_uint64]
             fn.restype = ctypes.c_uint64 if name == 'align32' else ctypes.c_uint32
@@ -48,25 +48,25 @@ class Bits(unittest.TestCase):
     def test_object_and_source_mutations(self):
         good = read_symbol(self.object, 'probe_align32')
         changed = (good[0] ^ (1 << 10), *good[1:])
-        self.assertEqual(validate(HERE / 'generic.lsrr', 'align32', changed)[0], 'different')
-        path = self.folder / 'changed.lsrr'
-        path.write_text((HERE / 'generic.lsrr').read_text().replace('n +% 31', 'n -% 31'))
+        self.assertEqual(validate(HERE / 'generic.lsr', 'align32', changed)[0], 'different')
+        path = self.folder / 'changed.lsr'
+        path.write_text((HERE / 'generic.lsr').read_text().replace('n +% 31', 'n -% 31'))
         self.assertEqual(validate(path, 'align32', good)[0], 'different')
         changed = (good[0], good[1] ^ (1 << 10), RET)
         try:
-            self.assertEqual(validate(HERE / 'generic.lsrr', 'align32', changed)[0], 'different')
+            self.assertEqual(validate(HERE / 'generic.lsr', 'align32', changed)[0], 'different')
         except Unsupported:
             pass
 
     def test_width_and_abi(self):
         # u32 result defines only w0: RET is valid even with arbitrary upper x0.
         words = read_symbol(self.object, 'probe_bucket')
-        self.assertEqual(validate(HERE / 'generic.lsrr', 'bucket', (*words[:-1], 0xf2dfffe0, RET))[0], 'equivalent')
+        self.assertEqual(validate(HERE / 'generic.lsr', 'bucket', (*words[:-1], 0xf2dfffe0, RET))[0], 'equivalent')
         graph = Diagram()
         zeroed = machine((0x2a0003e0, RET), graph)  # mov w0,w0
         self.assertEqual(zeroed[32:], (0,) * 32)
         self.assertEqual(zeroed[:32], graph.register(0)[:32])
-        path = self.folder / 'wide.lsrr'
+        path = self.folder / 'wide.lsr'
         path.write_text('pub fn wide(x: u64) -> u64: return x\n')
         self.assertEqual(validate(path, 'wide', (0x2a0003e0, RET))[0], 'different')
         path.write_text('pub fn wide(x: u64) -> u32: return u32(x)\n')
@@ -77,7 +77,7 @@ class Bits(unittest.TestCase):
             validate(path, 'wide', (RET,))
 
     def test_unknown_state_and_encodings(self):
-        fixture = HERE / 'generic.lsrr'
+        fixture = HERE / 'generic.lsr'
         good = read_symbol(self.object, 'probe_align32')
         self.assertEqual(validate(fixture, 'align32', good)[0], 'equivalent')
         self.assertEqual(validate(fixture, 'align32', (0x8b090000, RET))[0], 'different')
@@ -88,9 +88,9 @@ class Bits(unittest.TestCase):
                 with self.subTest(word=hex(word), length=len(words)), self.assertRaises(Unsupported):
                     validate(fixture, 'align32', words)
         with self.assertRaises(Unsupported):
-            validate(HERE / 'generic.lsrr', 'align32', read_symbol(self.object, 'probe_align32'), limit=8)
+            validate(HERE / 'generic.lsr', 'align32', read_symbol(self.object, 'probe_align32'), limit=8)
         with self.assertRaises(Unsupported):
-            validate(HERE / 'generic.lsrr', 'align32', read_symbol(self.object, 'probe_align32'), work=1)
+            validate(HERE / 'generic.lsr', 'align32', read_symbol(self.object, 'probe_align32'), work=1)
 
     def test_diagram_small_exhaustion(self):
         graph = Diagram()

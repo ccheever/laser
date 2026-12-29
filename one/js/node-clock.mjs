@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = fileURLToPath(new URL('.', import.meta.url)), folder = mkdtempSync(join(tmpdir(), 'laser_node_'))
-execFileSync('python3', ['-B', join(here, '../../r/laser.py'), 'build', join(here, 'bridge/rows.lsrr'), '--wasm', join(folder, 'a')], { stdio: 'inherit' })
+execFileSync('python3', ['-B', join(here, '../../r/laser.py'), 'build', join(here, 'bridge/rows.lsr'), '--wasm', join(folder, 'a')], { stdio: 'inherit' })
 cpSync(join(folder, 'a'), join(folder, 'b'), { recursive: true })
 const [lib, again] = [await import(join(folder, 'a/rows.mjs')), await import(join(folder, 'b/rows.mjs'))]
 

@@ -27,7 +27,7 @@ static u32 *objects, *arrays, caches[48], *born_all, *born_few, *space, roots_al
 
 static void shuffle(u32 *x, u32 n) { for (u32 i = n; i > 1; i--) { u32 j = next() % i, t = x[i - 1]; x[i - 1] = x[j], x[j] = t; } }
 
-// The bytecode of plain.lsrr.
+// The bytecode of plain.lsr.
 enum { HALT, NUMBER, MOVE, ADD, SUB, MUL, REM, HALF, LESS, SAME, JUMP, LOAD, STORE, FILL };
 #define I(op, a, b, c) ((u32)(op) | (u32)(a) << 8 | (u32)(b) << 16 | (u32)(u8)(c) << 24)
 #define N(op, a, n) ((u32)(op) | (u32)(a) << 8 | (u32)(n) << 16)

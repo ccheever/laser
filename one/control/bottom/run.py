@@ -9,8 +9,8 @@ def main():
     with tempfile.TemporaryDirectory() as d:
         for ask in asks:
             head, text = ask.split("\n", 1)
-            Path(d, "ask.lsrr").write_text(text)
-            done = sp.run([sys.executable, "-B", HERE.parents[2] / "r/laser.py", "build", "ask.lsrr", "-o", "ask.dylib"], cwd=d, capture_output=True, text=True)
+            Path(d, "ask.lsr").write_text(text)
+            done = sp.run([sys.executable, "-B", HERE.parents[2] / "r/laser.py", "build", "ask.lsr", "-o", "ask.dylib"], cwd=d, capture_output=True, text=True)
             said = (done.stdout + done.stderr).strip().splitlines()
             yes = done.returncode == 0 and "without these instructions" not in done.stdout + done.stderr
             can += yes

@@ -146,8 +146,8 @@ def look(seed, i):
         m.collect()
         bad, rose = bad or env[used] in m.gone, rose or m.rose
     with tempfile.TemporaryDirectory() as d:
-        (Path(d) / "main.lsrr").write_text(text)
-        told, wrong = who_hunted.told(Path(d) / "main.lsrr")
+        (Path(d) / "main.lsr").write_text(text)
+        told, wrong = who_hunted.told(Path(d) / "main.lsr")
     assert told is not None, f"{wrong}\n{text}"
     return bad, rose, told, text
 

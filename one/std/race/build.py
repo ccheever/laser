@@ -27,7 +27,7 @@ def bare(t):                                                # without copy() and
 
 
 def by_hand():
-    text, out = (R / "std/map.lsrr").read_text().split("\nfn tidy")[0], []
+    text, out = (R / "std/map.lsr").read_text().split("\nfn tidy")[0], []
     for i, (k, v) in enumerate(KINDS):
         t = re.sub(r"^sum Missing.*\n", "", text, flags=re.M) if i else text
         t = re.sub(r"(?<![\w.])V(?!\w)", v, re.sub(r"(?<![\w.])K(?!\w)", k, t.replace("[K, V]", "")))
@@ -41,14 +41,14 @@ equal = lambda n: "use map\n" + "".join(f"record Id{i}: n: u32\n" + use(i, "u32"
 PROGRAMS = {"by hand": by_hand(), "library": library, "by hand again": by_hand(), "12 equal in C": equal(12), "one": equal(1)}
 got, d = {}, Path(tempfile.mkdtemp())
 for n, t in PROGRAMS.items():
-    (d / f"{n}.lsrr").write_text(t)
+    (d / f"{n}.lsr").write_text(t)
 for _ in range(int((sys.argv[1:] or [21])[0])):
     for n in random.sample(list(PROGRAMS), len(PROGRAMS)):
         cold = d / "cold"
         shutil.rmtree(cold, ignore_errors=True)
         cold.mkdir()
         a = os.times()
-        sp.run([sys.executable, "-B", R / "laser.py", "build", d / f"{n}.lsrr", "-o", cold / "x.dylib"], check=True, env={**os.environ, "TMPDIR": str(cold), "LASER_CACHE": str(cold)})
+        sp.run([sys.executable, "-B", R / "laser.py", "build", d / f"{n}.lsr", "-o", cold / "x.dylib"], check=True, env={**os.environ, "TMPDIR": str(cold), "LASER_CACHE": str(cold)})
         b = os.times()
         got.setdefault(n, []).append(b.children_user + b.children_system - a.children_user - a.children_system)
 shutil.rmtree(d)

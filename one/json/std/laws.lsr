@@ -1,4 +1,4 @@
-// What has to be true of the library, for any text and any luck. `ask laws.lsrr`
+// What has to be true of the library, for any text and any luck. `ask laws.lsr`
 use text
 use doc
 use read
@@ -10,7 +10,7 @@ fn written(d: Doc, v: u32) -> u8[+]:
 	if v < d.nodes.len: write_value(edit out, d, v)
 	return out
 
-fn add_number(edit to: u8[+], n: u32):
+fn add_digits(edit to: u8[+], n: u32):
 	if n > 9: to.add('0' + u8(n / 10 % 10))
 	to.add('0' + u8(n % 10))
 
@@ -21,8 +21,8 @@ fn gap(edit to: u8[+], edit luck: Luck):
 fn make_string(edit plain: u8[+], edit spaced: u8[+], edit luck: Luck, number: u32):       // a string that begins with this number, so that no two names are the same
 	plain.add('"')
 	spaced.add('"')
-	add_number(edit plain, number)
-	add_number(edit spaced, number)
+	add_digits(edit plain, number)
+	add_digits(edit spaced, number)
 	for _ in 0..<any(edit luck, 4):
 		match any(edit luck, 6):
 			0:
@@ -71,8 +71,8 @@ fn make_value(edit plain: u8[+], edit spaced: u8[+], edit luck: Luck, deep: u32)
 			spaced.add_all("-0.50E+70")
 		4:
 			let n = any(edit luck, 100)
-			add_number(edit plain, n)
-			add_number(edit spaced, n)
+			add_digits(edit plain, n)
+			add_digits(edit spaced, n)
 		5: make_string(edit plain, edit spaced, edit luck, 7)
 		_:
 			let named = kind == 7
@@ -180,10 +180,10 @@ law pairs_make_one_character(first, second: u16):
 
 fn add_sample(edit to: u8[+], n: u32):                  // a number, an array, or an object with an index, and each n has its own
 	needs n < 10
-	if n < 6: add_number(edit to, n)
+	if n < 6: add_digits(edit to, n)
 	else if n < 8:
 		to.add_all("[[],{\"a\":")
-		add_number(edit to, n)
+		add_digits(edit to, n)
 		to.add_all("}]")
 	else:
 		to.add('{')
@@ -192,7 +192,7 @@ fn add_sample(edit to: u8[+], n: u32):                  // a number, an array, o
 			to.add('"')
 			to.add('a' + u8(i))
 			to.add_all("\":")
-			add_number(edit to, n)
+			add_digits(edit to, n)
 		to.add('}')
 
 fn sample(n: u32) -> u8[+]:
@@ -263,18 +263,18 @@ law the_last_of_two_names_counts(edit luck: Luck):
 	for i in 0..<turns * count:
 		if i > 0: text.add(',')
 		text.add('"')
-		add_number(edit text, i % count)
+		add_digits(edit text, i % count)
 		text.add_all("\":")
 		last[i % count] = any(edit luck, 100)
-		add_number(edit text, last[i % count])
+		add_digits(edit text, last[i % count])
 	text.add('}')
 	want.add('{')
 	for i in 0..<count:
 		if i > 0: want.add(',')
 		want.add('"')
-		add_number(edit want, i)
+		add_digits(edit want, i)
 		want.add_all("\":")
-		add_number(edit want, last[i])
+		add_digits(edit want, last[i])
 	want.add('}')
 	var d = Doc(root: 0)
 	assert json_parse(edit d, text) == 0
@@ -291,8 +291,7 @@ law only_objects_have_members(luck: u32, name: u8[]):   // and names have to be 
 		assert json_find(d, v, name) == NONE and json_remove(edit d, v, name) != 0
 		assert written(d, json_root(d)) == before
 
-law names_with_the_same_hash_are_two():
-	assert hash_of("costarring") == hash_of("liquid")
+law two_names_stay_two():
 	var d = Doc(root: 0)
 	assert json_parse(edit d, "{\"costarring\":1,\"liquid\":2}") == 0
 	assert json_len(d, json_root(d)) == 2

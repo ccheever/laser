@@ -1,4 +1,4 @@
-// Floats: `stops` lists only the marked lines, and `ask` finds what is wrong with the laws in reals_laws.lsrr.
+// Floats: `stops` lists only the marked lines, and `ask` finds what is wrong with the laws in reals_laws.lsr.
 record Box:
 	wide, high: f64
 fn clamp(x, low, high: f64) -> f64:

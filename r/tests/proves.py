@@ -89,7 +89,7 @@ def one(job, maker=Claims, plants=None):
         if done.returncode:
             return seed, ["C refused it: " + done.stderr[:900]], (0,) * 6
         failed = {(int(k), int(x)) for k, x in map(str.split, sp.run([str(exe)], capture_output=True, text=True, timeout=100).stdout.splitlines()) if x != "0"}
-        g = Model(Path(d, "p.lsrr"))
+        g = Model(Path(d, "p.lsr"))
         got, not_asked, limit = {}, [], getattr(maker, "seconds", 20)
         for f in g.fns("fn"):
             try:

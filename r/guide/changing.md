@@ -4,7 +4,7 @@ For whoever has a program in S before them and wants to change it. This page is 
 
 ## Read it
 
-```lsrr
+```lsr
 use text                                                // names of another file, or of the library in r/std
 const MOST = 512
 sum Fault: Missing = 1, Full                            // plain names, or cases with parts: Int(n: i64)
@@ -50,9 +50,9 @@ law what_is_put_is_there(edit s: Shelf, item: Item):    // is run with values of
 | `ask FILE LAW --seconds 10` | only the runs, with the smallest input that breaks the law. `note "at", at` in the law or the function shows a value |
 | `stops FILE [FUNCTION]` | every check that some input can fail |
 | `build FILE -o OUT.c`, `… -o OUT.dylib` | what ships. It refuses what is wrong, and no check is taken out for want of a proof |
-| `ask FILE --old OLD.lsrr` | does each function that changed still answer as in the copy from before? The best question after a change that should change nothing |
+| `ask FILE --old OLD.lsr` | does each function that changed still answer as in the copy from before? The best question after a change that should change nothing |
 | `show FILE [FUNCTION]` | instructions, vectors and checks that are left, for each loop. `--ran 'COMMAND {}'` runs a command with the library in the place of `{}` and counts them |
-| `time FILE FUNCTION LAW --old OLD.lsrr` | is it faster now? Only on a Mac |
+| `time FILE FUNCTION LAW --old OLD.lsr` | is it faster now? Only on a Mac |
 
 `stops` looks at each function by itself, with everything that its callers could hand it. So a line in there isn't a mistake yet. It asks for one of these:
 

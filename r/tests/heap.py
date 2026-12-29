@@ -101,7 +101,7 @@ int main(void) { int bad = 0; Heap *h = room(sizeof *h); Near *n = room(sizeof *
   return bad; }
 """
 SHORT = "record Heap: b: u8[0x100100000]\nfn f(edit h: Heap) -> u32:\n\t%s\n\treturn 0\npub fn g(edit h: Heap) -> u32: return f(edit h)\nfn len(x: u8[]) -> u32: return x.len\n"
-WRONG = {"let n = len(h.b[0..+0x80000000])": "as a whole", "read x = h.b[1..+0x100100001]": "has no 4296015873 elements", "read x = h.b[1..+0x80000000] as u64[0x10000001]": "has 2147483656", "let x = h.b[1..+0x80000000]": "of the stack", "for edit x in h.b by 16: x[0] = 5": "as a whole", "for edit x, i in h.b at once: x = 5": "as a whole", "h.b = \"abc\"": "as a whole", "h = Heap()": "can only be lent", "let g = Heap()": "of the stack", "h.b = h.b": "as a whole", "return u32(hash(h, 1) & 1)": "can only be lent", "assert h == h": "w.lsrr:3: Heap holds", "read p = h.b[0..<h.b.len]\n\tlet n: u32 = h.b.len": "wanted u32, found u64", "let c = h.b[0x100100000]": "has no element", "return len(h.b)": "as a whole", "assert h.b == h.b": "as a whole", "var c = h": "4097 MB of the stack"}
+WRONG = {"let n = len(h.b[0..+0x80000000])": "as a whole", "read x = h.b[1..+0x100100001]": "has no 4296015873 elements", "read x = h.b[1..+0x80000000] as u64[0x10000001]": "has 2147483656", "let x = h.b[1..+0x80000000]": "of the stack", "for edit x in h.b by 16: x[0] = 5": "as a whole", "for edit x, i in h.b at once: x = 5": "as a whole", "h.b = \"abc\"": "as a whole", "h = Heap()": "can only be lent", "let g = Heap()": "of the stack", "h.b = h.b": "as a whole", "return u32(hash(h, 1) & 1)": "can only be lent", "assert h == h": "w.lsr:3: Heap holds", "read p = h.b[0..<h.b.len]\n\tlet n: u32 = h.b.len": "wanted u32, found u64", "let c = h.b[0x100100000]": "has no element", "return len(h.b)": "as a whole", "assert h.b == h.b": "as a whole", "var c = h": "4097 MB of the stack"}
 # An element of this has a number that a proof doesn't tell from others. The asserts of `no` are false in some run, and those of `yes` never are.
 PROOF = """record Heap:
 	b: u8[0x100100000]
@@ -344,9 +344,9 @@ def laser(d, *how):
 
 def built(d, text, main, flags, *names):
     """What such a program says that has this library and this C in it."""
-    Path(d, "a.lsrr").write_text(text), Path(d, "main.c").write_text(main)
+    Path(d, "a.lsr").write_text(text), Path(d, "main.c").write_text(main)
     for how in ("a.c",), ("a.h", *names):
-        code, said = laser(d, "build", "a.lsrr", "-o", *how)
+        code, said = laser(d, "build", "a.lsr", "-o", *how)
         if code or said:
             return said or f"build ends with {code}"
     done = sp.run(["clang", "-w", "-fno-strict-aliasing", *flags, "main.c", "a.c", "-o", "a"], cwd=d, capture_output=True, text=True)
@@ -360,28 +360,28 @@ def main():
     with tempfile.TemporaryDirectory() as d:
         for flags in ["-O0"], ["-O3"], ["-O1", "-fsanitize=undefined", "-fno-sanitize-recover=all"]:
             bad += [f"{' '.join(flags)}: {said}" for said in [built(d, LONG, MAIN % "\n".join(tries), flags)] if said]
-        Path(d, "p.lsrr").write_text(PROOF)
-        code, said = laser(d, "stops", "p.lsrr")
-        may, are = set(re.findall(r"^p\.lsrr:\d+ (\w+): \d+ of \d+ checks? may fail", said, re.M)), set(re.findall(r"^fn (no\d+)", PROOF, re.M))
+        Path(d, "p.lsr").write_text(PROOF)
+        code, said = laser(d, "stops", "p.lsr")
+        may, are = set(re.findall(r"^p\.lsr:\d+ (\w+): \d+ of \d+ checks? may fail", said, re.M)), set(re.findall(r"^fn (no\d+)", PROOF, re.M))
         bad += [f"proofs: {' '.join(sorted(are ^ may))} came out wrong: {said[-300:]}"] * (may != are)
         for one, why in WRONG.items():
-            Path(d, "w.lsrr").write_text(SHORT % one)
-            code, said = laser(d, "build", "w.lsrr", "-o", "w.c")
+            Path(d, "w.lsr").write_text(SHORT % one)
+            code, said = laser(d, "build", "w.lsr", "-o", "w.c")
             bad += [f"{one!r} should say {why!r}: {said[:200]}"] * (not code or why not in said)
-        Path(d, "w.lsrr").write_text("record R: a: u64[0x7fffffff]\nrecord H: b: R[0x7fffffff]\npub fn f(h: H) -> u64: return h.b[0].a[1]\n")
-        bad += ["a record of 2 ** 65 bytes is taken"] * ("TB" not in laser(d, "build", "w.lsrr", "-o", "w.c")[1])
-        Path(d, "w.lsrr").write_text("sum V:\n\tA(n: u64)\n\tB\npub fn g(edit h: u8[0xffffffffff][0x7fffffff], i: u64) -> u8: return h[i][i]\nrecord R: v: V[0xffffffffff][0x400000]\nfn f(edit h: R, i: u64): h.v[i % 0x400000][i] = V.B\npub fn k(edit h: R): f(edit h, 1)\n")
-        Path(d, "v.lsrr").write_text("record V: n: u64\nconst NONE: V = V(n: 5)\nrecord Heap: b: u8[0x100100000]\nfn at(h: Heap, r: u32) -> V: return V(n: h.b[r..+8] as u64)\npub fn f(h: Heap, r: u32) -> bool: return at(h, r) == NONE\n")
-        bad += [f"a constant in front of the long array counts as long: {said}" for _, said in [laser(d, "build", "v.lsrr", "-o", "v.c")] if said]
-        Path(d, "x.lsrr").write_text("const BIG: u8[0x100100000] = \"hello\"\npub fn f(i: u32) -> u8: return BIG[i]\n")
-        bad += ["a table of 4 GB is taken"] * (not laser(d, "build", "x.lsrr", "-o", "x.c")[0])
+        Path(d, "w.lsr").write_text("record R: a: u64[0x7fffffff]\nrecord H: b: R[0x7fffffff]\npub fn f(h: H) -> u64: return h.b[0].a[1]\n")
+        bad += ["a record of 2 ** 65 bytes is taken"] * ("TB" not in laser(d, "build", "w.lsr", "-o", "w.c")[1])
+        Path(d, "w.lsr").write_text("sum V:\n\tA(n: u64)\n\tB\npub fn g(edit h: u8[0xffffffffff][0x7fffffff], i: u64) -> u8: return h[i][i]\nrecord R: v: V[0xffffffffff][0x400000]\nfn f(edit h: R, i: u64): h.v[i % 0x400000][i] = V.B\npub fn k(edit h: R): f(edit h, 1)\n")
+        Path(d, "v.lsr").write_text("record V: n: u64\nconst NONE: V = V(n: 5)\nrecord Heap: b: u8[0x100100000]\nfn at(h: Heap, r: u32) -> V: return V(n: h.b[r..+8] as u64)\npub fn f(h: Heap, r: u32) -> bool: return at(h, r) == NONE\n")
+        bad += [f"a constant in front of the long array counts as long: {said}" for _, said in [laser(d, "build", "v.lsr", "-o", "v.c")] if said]
+        Path(d, "x.lsr").write_text("const BIG: u8[0x100100000] = \"hello\"\npub fn f(i: u32) -> u8: return BIG[i]\n")
+        bad += ["a table of 4 GB is taken"] * (not laser(d, "build", "x.lsr", "-o", "x.c")[0])
         for how in "h = Words()", "h = g":                  # no array is long here, but Clang would clear only what is over 4 GB
-            Path(d, "x.lsrr").write_text(f"record Words: b: u64[0x20000008]\npub fn f(edit h: Words, g: Words): {how}\npub fn same(h, g: Words) -> bool: return h == g\n")
-            bad += [f"{how} is taken with 4 GB"] * ("Words has 4 GB" not in laser(d, "build", "x.lsrr", "-o", "x.c")[1])
-        bad += ["arrays of too many bytes are taken"] * (laser(d, "build", "w.lsrr", "-o", "w.c")[1].count("TB") < 2)
+            Path(d, "x.lsr").write_text(f"record Words: b: u64[0x20000008]\npub fn f(edit h: Words, g: Words): {how}\npub fn same(h, g: Words) -> bool: return h == g\n")
+            bad += [f"{how} is taken with 4 GB"] * ("Words has 4 GB" not in laser(d, "build", "x.lsr", "-o", "x.c")[1])
+        bad += ["arrays of too many bytes are taken"] * (laser(d, "build", "w.lsr", "-o", "w.c")[1].count("TB") < 2)
         bad += [f"{how}: {said}" for how in ("-O0", "-O3") for said in [built(d, MANY, ASKED, [how])] if said]
-        Path(d, "n.lsrr").write_text("sum Fault" + MANY.split("sum Fault")[1].split("pub fn inside")[0] + "fn words" + MANY.split("fn words")[1])
-        code, said = laser(d, "build", "n.lsrr", "-o", "n.wasm", "--target", "wasm32")
+        Path(d, "n.lsr").write_text("sum Fault" + MANY.split("sum Fault")[1].split("pub fn inside")[0] + "fn words" + MANY.split("fn words")[1])
+        code, said = laser(d, "build", "n.lsr", "-o", "n.wasm", "--target", "wasm32")
         ran = sp.run(["node", "-e", f"(async () => {{ {NARROW} }})().catch(x => {{ console.log(x); process.exit(1) }})"], cwd=d, capture_output=True, text=True, stdin=sp.DEVNULL)
         bad += [f"wasm32: {said}{ran.stdout}{ran.stderr}"] * bool(code or ran.returncode)
         bad += [f"names: {said}" for said in [built(d, NAMES, BESIDE, ["-O1"], "--names", "S_")] if said]
@@ -391,10 +391,10 @@ def main():
             for x in "a.c", "a.h":
                 Path(d, x).unlink(missing_ok=True)
             for y in ways:
-                laser(d, "build", "a.lsrr", "-o", *y)
+                laser(d, "build", "a.lsr", "-o", *y)
             wrote.append([Path(d, x).read_bytes() if Path(d, x).exists() else b"" for x in ("a.c", "a.h")])
         bad += ["`-o a.c -o a.h --names S_` is not what two commands write"] * (wrote[0] != wrote[1] or not wrote[0][0] or b"S_" not in wrote[0][1])
-        bad += [f"--names {how} is taken" for how in (["a.c", "--names", "S_"], ["a.h", "--names", "9"], ["a.rs", "--names", "S_"]) if not laser(d, "build", "a.lsrr", "-o", *how)[0]]
+        bad += [f"--names {how} is taken" for how in (["a.c", "--names", "S_"], ["a.h", "--names", "9"], ["a.rs", "--names", "S_"]) if not laser(d, "build", "a.lsr", "-o", *how)[0]]
     print("\n".join(bad) or f"{len(tries)} places at the edges of long arrays, {len(WRONG) + 1} programs that ask for too much, lists of too many bytes, {len(are)} asserts that no proof may show, and a header beside C that has its names")
     return bool(bad)
 

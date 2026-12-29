@@ -5,7 +5,7 @@ And words in random records: the prover says which may begin where they can't be
 import os, random, re, subprocess as sp, sys, tempfile
 from pathlib import Path
 HERE = Path(__file__).resolve().parent
-RING = HERE.parent.parent / "one/control/ring/ring.lsrr"
+RING = HERE.parent.parent / "one/control/ring/ring.lsr"
 DRIVER = """
 #include <pthread.h>
 #define put DOOR(put)
@@ -47,8 +47,8 @@ int main(int c, char **v) {
 
 def run(text, steps, *flags):
     with tempfile.TemporaryDirectory() as d:
-        Path(d, "ring.lsrr").write_text(text)
-        sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", "ring.lsrr", "-o", "ring.c"], cwd=d, check=True)
+        Path(d, "ring.lsr").write_text(text)
+        sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", "ring.lsr", "-o", "ring.c"], cwd=d, check=True)
         Path(d, "all.c").write_text("#include <sched.h>\n#include <stdlib.h>\n" + Path(d, "ring.c").read_text() + DRIVER)
         sp.run(["clang", "-w", "-O2", *flags, f"-I{HERE.parent}", "-o", "all", "all.c"], cwd=d, check=True)
         got = sp.run(["./all", str(steps)], cwd=d, capture_output=True, text=True, env={**os.environ, "TSAN_OPTIONS": "symbolize=0"})     # nobody needs names here, and what looks them up sometimes hangs
@@ -83,10 +83,10 @@ def places(seed):
     text = lies(random.Random(seed))
     names = re.findall(r"fn ((?:own|list|lent)\d+)", text)
     with tempfile.TemporaryDirectory() as d:
-        Path(d, "p.lsrr").write_text(text + "".join(f"law {n}_runs(): {n}()\n" for n in names))
-        laser = lambda what: sp.run([sys.executable, "-B", HERE.parent / "laser.py", what, "p.lsrr"], cwd=d, capture_output=True, text=True)
+        Path(d, "p.lsr").write_text(text + "".join(f"law {n}_runs(): {n}()\n" for n in names))
+        laser = lambda what: sp.run([sys.executable, "-B", HERE.parent / "laser.py", what, "p.lsr"], cwd=d, capture_output=True, text=True)
         said, ran = laser("stops"), laser("ask")
-    listed = {n.replace("by", "lent") for n in re.findall(r"^p\.lsrr:\d+ (\w+): \d+ of", said.stdout, re.M)}
+    listed = {n.replace("by", "lent") for n in re.findall(r"^p\.lsr:\d+ (\w+): \d+ of", said.stdout, re.M)}
     stop = set(re.findall(r"^(\w+)_runs: there is no such element", ran.stdout, re.M))
     if "fail no check" not in said.stdout or ran.stdout.count("_runs: ") != len(names):
         return f"no answer for seed {seed}: {(said.stdout + said.stderr + ran.stdout + ran.stderr)[-600:]}", 0, 0

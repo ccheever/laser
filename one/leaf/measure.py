@@ -26,21 +26,21 @@ def run(args):
 
 def product(mode, out):
     if mode == 'ordinary':
-        run([sys.executable, '-B', ROOT / 'r/laser.py', 'build', HERE / 'plain.lsrr', '--target', 'arm64-macos', '-o', out])
+        run([sys.executable, '-B', ROOT / 'r/laser.py', 'build', HERE / 'plain.lsr', '--target', 'arm64-macos', '-o', out])
     else:
-        specs = [source(HERE / 'plain.lsrr', n) for n in NAMES]
+        specs = [source(HERE / 'plain.lsr', n) for n in NAMES]
         asm = out.with_suffix('.s')
         asm.write_text(''.join(assembly(s.name, emit(s)) for s in specs))
         run(['clang', '-c', asm, '-o', out])
     for n in NAMES:
-        assert validate(source(HERE / 'plain.lsrr', n), read_symbol(out, n)) == 'equivalent'
+        assert validate(source(HERE / 'plain.lsr', n), read_symbol(out, n)) == 'equivalent'
 
 
 def feasibility(folder):
     sys.path.insert(0, str(ROOT / 'r'))
     from syntax import Parser
     count, admitted, errors = 0, [], []
-    for path in sorted(folder.rglob('*.lsrr')):
+    for path in sorted(folder.rglob('*.lsr')):
         try:
             p = Parser(path.read_text(), 0)
             for d in p.file():
@@ -99,7 +99,7 @@ def main():
                                          text=sum(4 * len(read_symbol(folder / f'{mode}.o', n)) for n in NAMES))
             measured = run(['/usr/bin/time', '-l', sys.executable, '-B', __file__, '--product', mode, '--out', folder / f'{mode}.o'])
             result['memory'][mode] = [s.strip() for s in measured.stderr.splitlines() if 'maximum resident set size' in s or 'peak memory footprint' in s]
-        run([sys.executable, '-B', ROOT / 'r/laser.py', 'build', HERE / 'plain.lsrr', '-o', folder / 'plain.c'])
+        run([sys.executable, '-B', ROOT / 'r/laser.py', 'build', HERE / 'plain.lsr', '-o', folder / 'plain.c'])
         for opt in ('-O0', '-O3'):
             samples = []
             for _ in range(7):
@@ -108,12 +108,12 @@ def main():
                 samples.append((time.perf_counter_ns() - start) / 1e6)
             result['stages_ms']['already_generated_C_to_object_' + opt] = samples
         for label, action in (
-            ('front_end', lambda: [source(HERE / 'plain.lsrr', n) for n in NAMES]),
+            ('front_end', lambda: [source(HERE / 'plain.lsr', n) for n in NAMES]),
             ('emission', lambda: [emit(s) for s in specs]),
             ('validation_existing_object', lambda: [validate(s, read_symbol(folder / 'direct.o', s.name)) for s in specs]),
             ('assembler_object', lambda: run(['clang', '-c', folder / 'direct.s', '-o', folder / 'assembled.o'])),
             ('system_dynamic_link', lambda: run(['clang', '-dynamiclib', folder / 'direct.o', '-o', folder / 'direct.dylib']))):
-            specs = [source(HERE / 'plain.lsrr', n) for n in NAMES]
+            specs = [source(HERE / 'plain.lsr', n) for n in NAMES]
             samples = []
             for _ in range(7):
                 start = time.perf_counter_ns()

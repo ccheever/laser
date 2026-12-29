@@ -1,1 +1,1 @@
-autocmd BufRead,BufNewFile *.lsrs,*.lsrr setfiletype lasers
+autocmd BufRead,BufNewFile *.lsr setfiletype lasers

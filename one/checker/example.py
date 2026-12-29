@@ -1,4 +1,4 @@
-"""Writes example.lsrr: a loop, as somebody might write it and as a planner might change it, with its certificate. The certificate is worked out by following both, as a planner would."""
+"""Writes example.lsr: a loop, as somebody might write it and as a planner might change it, with its certificate. The certificate is worked out by following both, as a planner would."""
 from pathlib import Path
 NONE = 255
 def op(kind, d=0, a=0, b=0, off=0, to=0, c=0): return dict(kind=kind, d=d, a=a, b=b, off=off, to=to, c=c)
@@ -26,4 +26,4 @@ fact = lambda f: f"Fact(base: {f[0]}, off: {f[1]}, val: {f[2]})"
 node = lambda n: f"Node(old: {n['old']}, new: {n['new']}, next: {n['next']}, other: {n['other']}, who: Who.{n['who']}, paid: {n['paid']}, at: [{', '.join(map(str, n['at']))}], facts: [{', '.join(map(fact, n['facts']))}])"
 rows = lambda name, t, xs, f: f"const {name}: {t}[{len(xs)}] = [\n" + "".join(f"\t{f(x)},\n" for x in xs) + "]\n"
 if __name__ == "__main__":
-    Path(__file__).with_name("example.lsrr").write_text("// Written by example.py\nuse checker\n" + rows("OLD", "Op", OLD, one) + rows("NEW", "Op", NEW, one) + rows("NODES", "Node", certificate(), node) + Path(__file__).with_name("laws.txt").read_text())
+    Path(__file__).with_name("example.lsr").write_text("// Written by example.py\nuse checker\n" + rows("OLD", "Op", OLD, one) + rows("NEW", "Op", NEW, one) + rows("NODES", "Node", certificate(), node) + Path(__file__).with_name("laws.txt").read_text())

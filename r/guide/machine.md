@@ -22,7 +22,7 @@ processor is asked for: what is wider than its registers takes several.
 
 - `ones(x)`, `leading(x)`, `trailing(x)` (zeros, before and after the ones), `reverse_bits(x)`, `reverse_bytes(x)`, `rotl(x, n)`, `high(x, y)`: the upper half of a product.
 - `crc32(sum, x)` and `crc32c(sum, x)` for a word of any size. Turning the bits around before and after is up to you. `carryless(x, y)` gives a `u64x2`.
-- `sha256_next(w0, w1, w2, w3)` gives the next four words of the message, `sha256_abcd(top, low, words)` and `sha256_efgh(low, top, words)` do four rounds. `tests/special.lsrr` has all of SHA-256.
+- `sha256_next(w0, w1, w2, w3)` gives the next four words of the message, `sha256_abcd(top, low, words)` and `sha256_efgh(low, top, words)` do four rounds. `tests/special.lsr` has all of SHA-256.
 - `aes(x, key)`, `aes_last`, `aes_back`, `aes_back_last` are one round, and `aes_back_key` turns a key around.
 - `js_i32(x)`: what `x | 0` is in JavaScript. To ask if a float is an index, write `let i = i32(x) else: …`, which takes hardly more than the turning itself and says yes to -0, too.
 - `soon(xs, i)` tells the memory that `xs[i]` will be needed. `i` may be anything.
@@ -70,7 +70,7 @@ needed up to 5 % more instructions. Take it for the one or two kinds that you wo
 
 Clang decides which functions become a part of their callers. Where you know better, one line at the start of a function says so, beside `needs` and `gives`:
 
-```lsrr
+```lsr
 fn grown(edit log: u32[+], x: u32):                     // the slow path, which hardly anybody takes
 	ships                                           // so it stays out of its callers, and they stay short
 	log.add_many(8, x)
@@ -137,7 +137,7 @@ time of C with Arm's intrinsics, with every check that Clang can't drop. `one/co
 
 **What it leads to** is another promise, for the function and all that it calls. It changes nothing in what ships, and holds in `.c` too. If it is broken, `build` tells the way there, with the line of each call:
 
-```lsrr
+```lsr
 extern fn send(x: u32)
 fn mixed(edit out: i32[], step: i32):
 	ships no memory, no extern                      // for a thread that may never wait for anybody
@@ -154,7 +154,7 @@ fn told(x: u32):
 
 A device is a record, and what it does with a word is a function. `raw NAME arm64:` beside that function has the instructions that ship in its place, **on your word: nobody looks at them.**
 
-```lsrr
+```lsr
 raw record Serial: room: u32                            // the port as we believe it is
 fn put(edit s: Serial, c: u8):                          // what we believe that a write does
 	needs s.room > 0
@@ -177,7 +177,7 @@ raw put arm64:                                          // what ships
 
 **`arm64-bare`** has no system, no C library, no lists and no floats. It begins at `raw start`, which sets the stack and goes on, and lies in memory from `--at`, which is 0x40080000 if you don't say. A check that fails calls your
 `pub fn stopped(why: u8[])` with "stopped: what, file:line", and if that comes back or fails as well, the core stands still. An interrupt is one more thread, so what it has in common with the program is `shared`.
-`one/raw/kernel.lsrr` is all of this in one program: a serial port, a timer that interrupts, and laws for both.
+`one/raw/kernel.lsr` is all of this in one program: a serial port, a timer that interrupts, and laws for both.
 
 [Calls and limits](limits.md) shows how to see the calls through a callback, demand a promise at build time and check this board’s linked timer and stack budget.
 

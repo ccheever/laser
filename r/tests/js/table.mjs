@@ -1,6 +1,6 @@
 // Every kind of value, handed over and given back, with odd ones among them. The same file runs in Node, Bun and Ibex:
 //
-//     python3 r/laser.py build r/tests/js/kinds.lsrr --wasm OUT && cp r/tests/js/table.mjs OUT && node OUT/table.mjs [COUNT]
+//     python3 r/laser.py build r/tests/js/kinds.lsr --wasm OUT && cp r/tests/js/table.mjs OUT && node OUT/table.mjs [COUNT]
 //     cargo test --offline --features shared --test table          in one/js/bridge
 //
 // Below is a model of the rules of LLP 0068.012, written from the text and not from the code: `want` says for a type and a value what a function
@@ -328,7 +328,7 @@ for (const [f, t] of [['turn_Row', 'Row'], ['turn_flat', 'Row'], ['turn_Tight', 
   over()
   return [got, wanted + (rows ? show(rows.reverse()) : ''), () => was]
 })
-const stopped = (line) => `throws Error: stopped: the assert is false, kinds.lsrr:${line}`
+const stopped = (line) => `throws Error: stopped: the assert is false, kinds.lsr:${line}`
 const LINES = {}                                            // where the asserts are, which each host finds in the first message
 const where = (f, text) => { LINES[f] ??= text.match(/:(\d+)( and|$|\{|\[)/)?.[1]; return stopped(LINES[f]) }
 cell('half', () => {
@@ -380,11 +380,11 @@ cell('Bag', () => {
       usable(b, 'take')
       if (!b.xs.length) throw Object.assign(new Error('Missing'), { name: 'Fault', why: 'Missing' })
       b.xs.pop()
-      if (!b.names.length) { b.over = true; throw new Error('stopped: there is no such element, kinds.lsrr:' + (LINES.pop ??= bagLine(b))) }
+      if (!b.names.length) { b.over = true; throw new Error('stopped: there is no such element, kinds.lsr:' + (LINES.pop ??= bagLine(b))) }
       return b.names.pop()
     })
     case 4: case 5: return both(() => b.bag.all(), () => { usable(b, 'all'); return Uint32Array.from(b.xs) })
-    case 6: { const k = upto(8); return both(() => b.bag.at(k), () => { usable(b, 'at'); if (k >= b.xs.length) throw new Error('stopped: there is no such element, kinds.lsrr:' + (LINES.at ??= lineOf(() => new S.Bag().at(0)))); return b.xs[k] }) }
+    case 6: { const k = upto(8); return both(() => b.bag.at(k), () => { usable(b, 'at'); if (k >= b.xs.length) throw new Error('stopped: there is no such element, kinds.lsr:' + (LINES.at ??= lineOf(() => new S.Bag().at(0)))); return b.xs[k] }) }
     case 7: { const text = attempt(() => b.bag.put_and_stop(x)); return [text, attempt(() => { usable(b, 'put_and_stop'); if (x !== 7) { b.over = true; throw new Error(where('stop', text).slice(14)) } b.xs.push(x) })] }
     case 8: return both(() => b.bag.pour(c.bag), () => {
       if (b.over) throw new TypeError('pour: from: this Bag has ended')
@@ -455,7 +455,7 @@ cell('bag_each', () => {
     return x + 1
   } })), then = attempt(() => b.all())
   const busy = 'b: this Bag is in use: a function that was given it is still running'
-  const wanted = [`throws TypeError: put: ${busy}`, `throws TypeError: all: ${busy}`, 'throws TypeError: end: this Bag is in use: a function that was given it is still running', 'throws Error: mine', `throws Error: stopped: the number does not fit, kinds.lsrr:${LINES.fit ??= got.match(/:(\d+)$/)?.[1]}`][how] ?? 'undefined'
+  const wanted = [`throws TypeError: put: ${busy}`, `throws TypeError: all: ${busy}`, 'throws TypeError: end: this Bag is in use: a function that was given it is still running', 'throws Error: mine', `throws Error: stopped: the number does not fit, kinds.lsr:${LINES.fit ??= got.match(/:(\d+)$/)?.[1]}`][how] ?? 'undefined'
   return [`${got} ${then}`, `${wanted} ${how < 5 ? 'throws TypeError: all: b: this Bag has ended' : show(Uint32Array.from(xs, (x) => x + 1))}`]
 })
 cell('something else that is held', () => {

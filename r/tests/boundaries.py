@@ -8,7 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 R = Path(__file__).resolve().parents[1]
-KERNEL = R.parent / "one/raw/kernel.lsrr"
+KERNEL = R.parent / "one/raw/kernel.lsr"
 NONE = ("--allow", "none")
 CLEAN = """pub fn parse(x: u32) -> u32: return x +% 1
 """
@@ -34,10 +34,10 @@ def laser(*args, fails=False):
 
 
 def inspect(tmp):
-    calls = tmp / "calls.lsrr"
+    calls = tmp / "calls.lsr"
     calls.write_text(CALLS)
     out = laser("effects", calls)
-    for label in ("quiet (calls.lsrr:2)", "no boundary seen", "unused -> extern send", "grow -> allocation",
+    for label in ("quiet (calls.lsr:2)", "no boundary seen", "unused -> extern send", "grow -> allocation",
                   "grow -> release free", "salt -> system randomness", "g -> f -> extern send", "f -> failed check",
                   "Native inspection object", "undefined symbols"):
         assert label in out, out
@@ -67,7 +67,7 @@ void entry(unsigned x) { helper(x); }"""
     assert effects.paths(graph, entry, {entry: "entry", helper: "helper"}, {}) == {"extern send": "entry -> helper"}
 
     # The caller names no entropy operation. Exercise both the imported source and the generated helper.
-    source = tmp / "identity.lsrr"
+    source = tmp / "identity.lsr"
     source.write_text("""use pool
 pub fn generate(x: u32) -> u64:
 	var values: Pool[u32]
@@ -83,7 +83,7 @@ pub fn generate(x: u32) -> u64:
 
 
 def whole(tmp):
-    source, out = tmp / "user.lsrr", tmp / "result.o"
+    source, out = tmp / "user.lsr", tmp / "result.o"
     source.write_text(CLEAN)
     laser("build", source, "--whole", "-o", tmp / "normal.c")
     laser("build", source, *NONE, "-o", tmp / "checked.c")
@@ -106,7 +106,7 @@ def whole(tmp):
         assert why in msg and not target.exists(), msg
 
     reject(KERNEL, "raw record Timer")
-    reject(R / "tests/instructions.lsrr", "handwritten instructions for find")
+    reject(R / "tests/instructions.lsr", "handwritten instructions for find")
     reject(source, "default settings", "--flags=-O0")
     reject(source, "default settings", target=tmp / "result.h")
     reject(source, "default settings", "--js")
@@ -116,7 +116,7 @@ def whole(tmp):
         source.write_text(CLEAN + f"fn unused() -> u64: return {name}()\n")
         reject(source, "system randomness")
     source.write_text("use items\n" + CLEAN)
-    imported = tmp / "items.lsrr"
+    imported = tmp / "items.lsr"
     imported.write_text("fn item(): pass\n")
     laser("build", source, "-o", out)
     out.unlink()
@@ -131,7 +131,7 @@ def whole(tmp):
 
 
 def named(tmp):
-    mixed, out = tmp / "mixed.lsrr", tmp / "mixed.o"
+    mixed, out = tmp / "mixed.lsr", tmp / "mixed.o"
     mixed.write_text(CLEAN + CALLS)
     opt = ("build", mixed, "--no-extern", "parse", "-o", out)
     laser(*opt, "--no-extern", "salt")
@@ -148,13 +148,13 @@ def named(tmp):
         side.write_text("#include <stdio.h>\nvoid send(unsigned x) { " + body + " }\n")
         reports.append(laser("effects", mixed, "parse"))
     assert reports[0] == reports[1] and "extern send" in reports[0]
-    disk = R / "examples/storage/disk.lsrr"
+    disk = R / "examples/storage/disk.lsr"
     laser("build", disk, "--no-extern", "replay", "-o", tmp / ("d.dylib" if sys.platform == "darwin" else "d.so"))
     assert "replace[host]" in laser("build", disk, "--no-extern", "live", "-o", out, fails=True)
 
 
 def companion(tmp):
-    source, out = tmp / "maths.lsrr", tmp / "maths.o"
+    source, out = tmp / "maths.lsr", tmp / "maths.o"
     source.with_suffix(".c").write_text("double fmod(double x, double y) { return x; }\n")
     for local in (True, False):
         promise = "\tships no extern\n" if local else ""
@@ -171,8 +171,8 @@ pub fn calc(x: f64) -> f64: return fmod(x, 2.0)
 def held_output(tmp):
     from who_holds import LOST
     head = (R / "tests/who_holds.txt").read_text().split("--------\n", 1)[0]
-    (tmp / "cage.lsrr").write_text(head.split("\n\n", 1)[1])
-    source = tmp / "loans.lsrr"
+    (tmp / "cage.lsr").write_text(head.split("\n\n", 1)[1])
+    source = tmp / "loans.lsr"
     source.write_text(LOST + CLEAN)
     for target in (tmp / "prior.o", tmp / "cage.c"):
         target.write_bytes(b"existing")

@@ -40,7 +40,7 @@ def measure():
             folders = [Path(d, f"{host}_{k}") for k in "ab"]
             for to in folders:
                 to.mkdir()
-                sp.run([sys.executable, "-B", R / "laser.py", "build", BRIDGE / "rows.lsrr", *how(to)], check=True)
+                sp.run([sys.executable, "-B", R / "laser.py", "build", BRIDGE / "rows.lsr", *how(to)], check=True)
                 for f in ("work.mjs", "race.mjs"):
                     shutil.copy(HERE / f, to)
             plain = Path(d, f"plain_{host}")

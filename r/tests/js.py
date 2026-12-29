@@ -37,10 +37,10 @@ REFUSED = [
     (f"*{B}pub fn g(x: u32) -> B[+]:\n\tvar all: B[+]\n\treturn all", "g: JavaScript holds each B by itself, because a `pub fn` changes one. So it has no lists of them"),
     ("extern fn ask(x: u32) -> u32[+]\npub fn f() -> u32: return ask(x: 1).len", "f: ask: ask would give u32[+], and JavaScript can only give a word back in the middle of a call"),
     ("extern fn ask(edit x: u32[])\npub fn f(edit x: u32[]): ask(edit x: x)", "f: ask: ask would change something of ours, and JavaScript is only shown it"),
-    ("pub fn memory(x: u32) -> u32: return x", "p.lsrr:1: JavaScript needs the name memory for something else here"),
-    ("record B:\n\tx: u32\npub fn end(edit b: B): b.x = 1", "p.lsrr:3: `end` and `constructor` are there for every B in JavaScript, so no function that takes one first can have this name"),
+    ("pub fn memory(x: u32) -> u32: return x", "p.lsr:1: JavaScript needs the name memory for something else here"),
+    ("record B:\n\tx: u32\npub fn end(edit b: B): b.x = 1", "p.lsr:3: `end` and `constructor` are there for every B in JavaScript, so no function that takes one first can have this name"),
     ("pub fn f(shared n: u64) -> u64: return n.add(1)", "f: other threads may change n meanwhile, and JavaScript lends nothing like that"),
-    ("fn f() -> u32: return 1", "p.lsrr has no function that JavaScript can call"),
+    ("fn f() -> u32: return 1", "p.lsr has no function that JavaScript can call"),
 ]
 
 # TypeScript as the place where records are declared: what there is, and what has no counterpart until somebody asks for it.
@@ -123,13 +123,13 @@ def moved(d):
     bad, tiny = "", {"LASER_UNITS": "200,200,1500,0", "LASER_CACHE": str(Path(d, "cache"))}
     Path(d, "asks.mjs").write_text(ASKS)
     for turn, text in enumerate([MOVES, "// one more\n// and another\n" + MOVES, MOVES.replace("+% n", "+% 2", 1)]):
-        Path(d, "moves.lsrr").write_text(text)
+        Path(d, "moves.lsr").write_text(text)
         got = []
         for how, env in ((["--whole"], {}), ([], tiny)):
-            code, said = build("moves.lsrr", "--wasm", "out", *how, cwd=d, env=env)
+            code, said = build("moves.lsr", "--wasm", "out", *how, cwd=d, env=env)
             bad += said
             got.append(run(["node", "asks.mjs"], LONG, cwd=d).stdout)
-        if got[0] != got[1] or got[0].count("moves.lsrr:") != 14 or got[0].count("\n") != 30:
+        if got[0] != got[1] or got[0].count("moves.lsr:") != 14 or got[0].count("\n") != 30:
             bad += f"turn {turn}: with one C file and with several:\n" + "".join(f"{a}   {b}\n" for a, b in zip(*(x.splitlines() for x in got)) if a != b)
     if len(list(Path(d, "cache").glob("*.o"))) < 5:
         bad += "this was not compiled as several C files\n"
@@ -150,14 +150,14 @@ for name in "total", "many":
 
 
 def too_long(d):
-    Path(d, "first.lsrr").write_text("pub fn total(xs: u8[]) -> u64:\n\tvar sum: u64 = 0\n\tfor x in xs: sum += x\n\treturn sum\n")
-    Path(d, "second.lsrr").write_text("use first\n\npub fn many(xs: u8[]) -> u32: return xs.len\n")
+    Path(d, "first.lsr").write_text("pub fn total(xs: u8[]) -> u64:\n\tvar sum: u64 = 0\n\tfor x in xs: sum += x\n\treturn sum\n")
+    Path(d, "second.lsr").write_text("use first\n\npub fn many(xs: u8[]) -> u32: return xs.len\n")
     bad = ""
     for how, env in ((["--whole"], {}), ([], {"LASER_UNITS": "200,200,1500,0", "LASER_CACHE": str(Path(d, "cache"))})):
-        code, said = build("second.lsrr", "--js", "-o", "long.dylib", *how, cwd=d, env=env)
+        code, said = build("second.lsr", "--js", "-o", "long.dylib", *how, cwd=d, env=env)
         done = run([sys.executable, "-c", TOO_LONG, Path(d, "long.dylib")], LONG)
         files = json.loads(re.search(rb'"files":(\[.*?\])', Path(d, "long.dylib").read_bytes())[1])
-        want = "".join(f"{name} 12 {[Path(x).name for x in files].index(file)} {line}\n{name} 0 0 0\n" for name, file, line in (("total", "first.lsrr", 1), ("many", "second.lsrr", 3)))
+        want = "".join(f"{name} 12 {[Path(x).name for x in files].index(file)} {line}\n{name} 0 0 0\n" for name, file, line in (("total", "first.lsr", 1), ("many", "second.lsr", 3)))
         if done.stdout != want:
             bad += f"{how}: a list that is too long gives\n{said}{done.stdout}{done.stderr[-800:]}and it should be\n{want}"
     return bad
@@ -224,8 +224,8 @@ def all_end(d):
 def refused(d):
     bad = ""
     for text, why in REFUSED:
-        Path(d, "p.lsrr").write_text(text.lstrip("*") + "\n")
-        code, said = build("p.lsrr", "--wasm", "out", cwd=d)
+        Path(d, "p.lsr").write_text(text.lstrip("*") + "\n")
+        code, said = build("p.lsr", "--wasm", "out", cwd=d)
         if why not in said or (code == 0) != text.startswith("*"):
             bad += f"this should be refused with `{why}`:\n{text}\nand it ended with {code}: {said}\n"
         if code == 0 and f"// {why.split(':')[0]} is not here: " not in Path(d, "out/p.d.mts").read_text():
@@ -236,18 +236,18 @@ def refused(d):
 def from_typescript(d):
     Path(d, "other.ts").write_text("export interface Place { x: number; y: number }\n")
     Path(d, "shapes.ts").write_text(SHAPES)
-    Path(d, "uses.lsrr").write_text(USES)
+    Path(d, "uses.lsr").write_text(USES)
     Path(d, "says.mjs").write_text(SAYS)
-    code, said = build("uses.lsrr", "--wasm", "out", cwd=d)
+    code, said = build("uses.lsr", "--wasm", "out", cwd=d)
     if code or said:
         return f"records from TypeScript: {said}\n"
     corner = {"x": 1, "y": 2}
     want = json.dumps([[corner] * 3, "5", 3, "Left", 13, 0, 7, "Side Left"], separators=(",", ":")) + "\n"
     bad = "".join(ends(f"records from TypeScript in {x}", x, "says.mjs", cwd=d, want=want) for x in HOSTS)
     for name, why in UNSAID.items():
-        Path(d, "one.lsrr").write_text(f"use shapes\npub fn f(x: {name}) -> u32: return 1\n")
-        said = build("one.lsrr", "--wasm", "out", cwd=d)[1]
-        if f"one.lsrr:2: there is no type {name}{'. shapes.ts has one, but ' * bool(why)}{why}\n" != said:
+        Path(d, "one.lsr").write_text(f"use shapes\npub fn f(x: {name}) -> u32: return 1\n")
+        said = build("one.lsr", "--wasm", "out", cwd=d)[1]
+        if f"one.lsr:2: there is no type {name}{'. shapes.ts has one, but ' * bool(why)}{why}\n" != said:
             bad += f"{name} should be refused with `{why}`, and this is said: {said}"
     return bad
 
@@ -266,7 +266,7 @@ def main():
         return 0
     with tempfile.TemporaryDirectory(prefix="laser_js_") as d:
         bad = refused(d) + from_typescript(d) + moved(d) + too_long(d) + all_end(d)
-        code, said = build(HERE / "js/kinds.lsrr", "--wasm", d)
+        code, said = build(HERE / "js/kinds.lsr", "--wasm", d)
         if code or said:
             print(bad, said)
             return 1
@@ -278,7 +278,7 @@ def main():
             bad += ends("the types", tsc, "--strict", "--noUncheckedIndexedAccess", "--noEmit", "--target", "esnext", "--module", "nodenext", "right.mts", cwd=d)
         shop = Path(d, "shop")
         shutil.copytree(R / "examples/js", shop, ignore=shutil.ignore_patterns("out"))
-        code, said = build("shop.lsrr", "--wasm", "out", cwd=shop)
+        code, said = build("shop.lsr", "--wasm", "out", cwd=shop)
         want = (shop / "said.txt").read_text()
         bad += said + "".join(ends(f"examples/js in {x}", x, "main.mjs", cwd=shop, want=want) for x in HOSTS)
         if "bun" in HOSTS:                                  # which also makes one file for a browser

@@ -59,9 +59,9 @@ def both(path):
 def main():
     names = [x for x in sys.argv[1:] if x[:2] != "--"]
     with tempfile.TemporaryDirectory() as d:
-        table = Path(d, "on_the_way.lsrr")
+        table = Path(d, "on_the_way.lsr")
         table.write_text(ON_THE_WAY)
-        files = [Path(x) for x in names] or [table, *sorted(f for at in ("tests", "examples", "std", "control") for f in (HERE.parent / at).rglob("*.lsrr") if re.search(r"^law ", f.read_text(), re.M) and f.name != "tasks.lsrr")]      # that one has mistakes that show in some orders of its tasks, and what ships has one order
+        files = [Path(x) for x in names] or [table, *sorted(f for at in ("tests", "examples", "std", "control") for f in (HERE.parent / at).rglob("*.lsr") if re.search(r"^law ", f.read_text(), re.M) and f.name != "tasks.lsr")]      # that one has mistakes that show in some orders of its tasks, and what ships has one order
         with ProcessPoolExecutor(min(6, os.cpu_count())) as pool:
             got = list(pool.map(both, files))
     for path, _, _, bad in got:

@@ -22,7 +22,7 @@ import laser  # noqa: E402
 from built import Fenced  # noqa: E402
 from program import Program  # noqa: E402
 
-TEXT = (HERE / "instructions.lsrr").read_text()
+TEXT = (HERE / "instructions.lsr").read_text()
 NAMES = ["find", "count", "sum", "blend", "add"]
 FAST = r"(?m)^fast {} {}[ :].*\n(?:(?:\t.*)?\n)*"
 
@@ -111,7 +111,7 @@ def asked(what):
     head, old, new = what
     start = time.time()
     with tempfile.TemporaryDirectory(dir=SPACE) as d:
-        p = Path(d, "p.lsrr")
+        p = Path(d, "p.lsr")
         p.write_text(changed(TEXT, head, old, new))
         g = Program(p)
         assert not g.errors, g.errors[0].what
@@ -135,10 +135,10 @@ def mistakes():
 
 def build(text, name, fails=False, env={}):
     """The library, and what was said about it."""
-    (SPACE / f"{name}.lsrr").write_text(text)
+    (SPACE / f"{name}.lsr").write_text(text)
     out = SPACE / f"{name}.dylib"
     out.unlink(missing_ok=True)                             # another file, or the one that is loaded already would answer
-    done = sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", SPACE / f"{name}.lsrr", "-o", out], capture_output=True, text=True, env={**os.environ, **env})
+    done = sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", SPACE / f"{name}.lsr", "-o", out], capture_output=True, text=True, env={**os.environ, **env})
     assert done.returncode == 0, done.stderr
     return out, done.stderr
 
@@ -225,7 +225,7 @@ def stale():
     look("another block that is right", good.replace("cmeq v1.16b, v1.16b, nl.16b", "cmeq v1.16b, nl.16b, v1.16b"), one)
     look("a `keep` that says nothing", good.replace("and d.16b <= done", "a0 d.16b <= done"), set(), said=no)
     look("another number of blocks", good.replace(head, head.replace("255", "256")), set(), said=no)
-    (SPACE / "more_n.lsrr").write_text("const n = 1\n")      # `n` and `text` are called something else inside then
+    (SPACE / "more_n.lsr").write_text("const n = 1\n")      # `n` and `text` are called something else inside then
     look("a name that another file has as well", f"use more_n\n{good}", one)
     look("a message about one", f"use more_n\n{good.replace('cmp n.w, t.w', 'cmp n.16b, t.w', 1)}", set(), said=": n is a variable of the loop, and those are in n.w")
     look("no block at all", loop, set())                    # that takes the way of `kept.py`
@@ -235,13 +235,13 @@ def stale():
     shutil.copytree(HERE.parent, copy, ignore=lambda d, names: [n for n in names if n in ("tests", "kept", "build", "ir", "lib", "__pycache__") and (n != "build" or Path(d).name != ".lake")])
     tool = copy / "blocks/.lake/build/bin/blocks"
     tool.parent.mkdir(parents=True, exist_ok=True)
-    (SPACE / "stale.lsrr").write_text(good)
+    (SPACE / "stale.lsr").write_text(good)
     for what, script in (("a checker that says no", '#!/bin/sh\nif [ "$1" = ask ]; then echo 0; else echo no; fi\n'), ("a checker that is broken", "#!/bin/sh\nexit 3\n")):
         tool.unlink(missing_ok=True)
         tool.write_text(script)
         tool.chmod(0o755)
         out = SPACE / "other.dylib"
-        done = sp.run([sys.executable, "-B", copy / "laser.py", "build", SPACE / "stale.lsrr", "-o", out], capture_output=True, text=True)
+        done = sp.run([sys.executable, "-B", copy / "laser.py", "build", SPACE / "stale.lsr", "-o", out], capture_output=True, text=True)
         if done.returncode or labels(out) or no not in done.stderr:
             bad.append(f"{what}: {labels(out)}, {done.stderr}")
     return bad
@@ -251,7 +251,7 @@ def other_words():
     """A compiler that changes one of the words. Then the library is not what was judged, and the plain loop ships."""
     folder, bad = SPACE / "bin", []
     folder.mkdir(exist_ok=True)
-    g = laser.ready(HERE / "instructions.lsrr")
+    g = laser.ready(HERE / "instructions.lsr")
     word = g.code["sum"]["loop_sum"][20]
     (folder / "clang").write_text(f'#!/bin/sh\nfor f in "$@"; do case "$f" in *.c) sed -i "" "s/{asm_hex(word)}/{asm_hex(word ^ 1)}/" "$f";; esac; done\nexec /usr/bin/clang "$@"\n')
     (folder / "clang").chmod(0o755)
@@ -262,7 +262,7 @@ def other_words():
         bad.append("a changed word: another answer")
     for end in "dylib", "o":                                # `targets.py` has its own way to build, and there the words count as much
         out = SPACE / f"for.{end}"
-        done = sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", SPACE / "words.lsrr", "-o", out, "--target", "arm64-macos"], capture_output=True, text=True,
+        done = sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", SPACE / "words.lsr", "-o", out, "--target", "arm64-macos"], capture_output=True, text=True,
                       env={**os.environ, "PATH": f"{folder}:{os.environ['PATH']}"})
         if done.returncode or "sum: this ships without its instructions" not in done.stderr or labels(out) != {x for x in ALL if "sum" not in x}:
             bad.append(f"a changed word, with --target and .{end}: {labels(out)}, {done.stderr}")
@@ -291,8 +291,8 @@ def asm_hex(w):
 
 def elsewhere():
     """C for others: on another processor it has the plain loop."""
-    (SPACE / "c.lsrr").write_text(TEXT)
-    sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", SPACE / "c.lsrr", "-o", SPACE / "c.c"], check=True)
+    (SPACE / "c.lsr").write_text(TEXT)
+    sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", SPACE / "c.lsr", "-o", SPACE / "c.c"], check=True)
     done = sp.run(["clang", "-w", "-O1", "-arch", "x86_64", "-c", "-I", HERE.parent, "-o", SPACE / "c.o", SPACE / "c.c"], capture_output=True, text=True)
     return [done.stderr[:500]] if done.returncode else []
 

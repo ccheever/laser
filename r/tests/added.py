@@ -289,7 +289,7 @@ call("histogram", counts, data) if len(sys.argv) > 2 else call("sum_words", wide
 print("no stop")
 """
     with tempfile.TemporaryDirectory() as d:
-        sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", HERE.parent.parent / "one/control/share/share.lsrr", "--cores", "-o", f"{d}/share.dylib"], check=True)
+        sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", HERE.parent.parent / "one/control/share/share.lsr", "--cores", "-o", f"{d}/share.dylib"], check=True)
         for more in [], ["histogram"]:
             said = [sp.run([sys.executable, "-B", "-c", code, f"{d}/share.dylib", *more], env={**base.os.environ, "LASER_HANDS": k}, capture_output=True, text=True) for k in ("1", "8", "-1")]
             ends = {(s.stdout, s.returncode, s.stderr) for s in said}
@@ -335,9 +335,9 @@ def empty():
     """Several cores add to a list without elements, and in loops over the same row, one inside the other, more than fits."""
     import subprocess as sp, tempfile
     with tempfile.TemporaryDirectory() as d:
-        Path(d, "p.lsrr").write_text(EMPTY)
+        Path(d, "p.lsr").write_text(EMPTY)
         Path(d, "driver.c").write_text(DRIVER)
-        sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", f"{d}/p.lsrr", "--cores", "-o", f"{d}/p.c"], check=True, capture_output=True)
+        sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", f"{d}/p.lsr", "--cores", "-o", f"{d}/p.c"], check=True, capture_output=True)
         sp.run(["clang", "-w", "-O1", "-g", "-fsanitize=address", "-o", f"{d}/t", f"{d}/p.c", f"{d}/driver.c", "-pthread"], check=True)
         for hands in "1", "8":
             done = sp.run([f"{d}/t"], env={**base.os.environ, "LASER_HANDS": hands}, capture_output=True, text=True)

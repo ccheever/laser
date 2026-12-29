@@ -1085,12 +1085,12 @@ pub fn w(edit xs: u32[+]) -> u32:
 	xs.add(1)
 	return 1
 -------- no promise that another file pastes in: evil asks for memory
-// file helper.lsrr
+// file helper.lsr
 use helper with X = ships
 
 pub fn ok(x: u32) -> u32:
 	return x +% 1
--- helper.lsrr
+-- helper.lsr
 pub fn evil(edit xs: u32[+]):
 	X no memory, no extern
 	xs.add(1)
@@ -1191,10 +1191,10 @@ pub fn zero() -> u32:
 pub fn get() -> u32:
 	return answer()
 -------- no `no check` that another file pastes in: there is no such element
-// file helper.lsrr
+// file helper.lsr
 use helper with X = ships
 pub fn ok(x: u32) -> u32: return x +% 1
--- helper.lsrr
+-- helper.lsr
 pub fn evil(xs: u32[], i: u32) -> u32:
 	X no check
 	return xs[i]

@@ -11,7 +11,7 @@ import vm from 'node:vm'
 
 const here = fileURLToPath(new URL('..', import.meta.url)), folder = mkdtempSync(join(tmpdir(), 'laser_node_'))
 const laser = process.env.LASER ?? join(here, '../../../r/laser.py')
-execFileSync('python3', ['-B', laser, 'build', join(here, 'rows.lsrr'), '--wasm', folder], { stdio: 'inherit' })
+execFileSync('python3', ['-B', laser, 'build', join(here, 'rows.lsr'), '--wasm', folder], { stdio: 'inherit' })
 const lib = await import(join(folder, 'rows.mjs')), { memory } = lib
 vm.runInThisContext(readFileSync(join(here, 'tests/odd.js'), 'utf8'))
 const page = vm.runInThisContext('({ list_of_rows, all_kinds })')
@@ -23,29 +23,29 @@ function throws(f, kind, text) { try { f() } catch (e) { return same(`${e instan
 
 // 1. Stops leave nothing behind.
 const rows = page.list_of_rows(50)
-const at = (text) => 1 + readFileSync(join(here, 'rows.lsrr'), 'utf8').split('\n').findIndex((l) => l.includes(text))
+const at = (text) => 1 + readFileSync(join(here, 'rows.lsr'), 'utf8').split('\n').findIndex((l) => l.includes(text))
 // Blocks of a size that nobody else asks for lie where the memory was not used before. So two of them say how far that moved in between.
 let end
 for (let i = 0; i < 10000; i++) {
   if (i === 100) end = memory.array(Uint8Array, 1 << 22).byteOffset + (1 << 23) + 16      // with its head it takes the next power of two
-  throws(() => lib.squares(1000, 1000), Error, `stopped: there is no such element, rows.lsrr:${at('xs[last]')}`)
-  throws(() => lib.divide(1, 0), Error, `stopped: the result does not fit, rows.lsrr:${at('pub fn divide')}`)
-  throws(() => lib.pick(rows, 50), Error, `stopped: there is no such element, rows.lsrr:${at('let r = rows[i]')}`)
-  if (i % 10 === 0) throws(() => lib.endless(1), Error, `stopped: does not end, rows.lsrr:${at('return down(n) + 1')}`)
+  throws(() => lib.squares(1000, 1000), Error, `stopped: there is no such element, rows.lsr:${at('xs[last]')}`)
+  throws(() => lib.divide(1, 0), Error, `stopped: the result does not fit, rows.lsr:${at('pub fn divide')}`)
+  throws(() => lib.pick(rows, 50), Error, `stopped: there is no such element, rows.lsr:${at('let r = rows[i]')}`)
+  if (i % 10 === 0) throws(() => lib.endless(1), Error, `stopped: does not end, rows.lsr:${at('return down(n) + 1')}`)
   same([lib.squares(100, 7), lib.count(rows), lib.deep(rows)].join(), '328357,1225,1225', 'the next call')
 }
 same(memory.array(Uint8Array, 1 << 23).byteOffset, end, 'where unused memory begins after 9,900 more')
 
 // The frame of a function that stops is given back. All of them together would be 40 times as large as the stack.
 for (let i = 0; i < 10000; i++) {
-  throws(() => lib.framed(i, 1024 + i), Error, `stopped: there is no such element, rows.lsrr:${at('return xs[at]')}`)
+  throws(() => lib.framed(i, 1024 + i), Error, `stopped: there is no such element, rows.lsr:${at('return xs[at]')}`)
   same(lib.framed(i, 5), i ^ 5, 'a frame after that')
 }
 // Products of large words. JavaScript's bigints say what is right.
 {
   let state = 88172645463325252n, fit = 0
   const word = () => { state ^= state << 13n & 0xffffffffffffffffn; state ^= state >> 7n; state ^= state << 17n & 0xffffffffffffffffn; return state >> BigInt(Number(state & 63n)) }
-  const held = (name, a, b, right, fits) => { if (fits) fit++, same(lib[name](a, b), right, `${name} of ${a} and ${b}`); else throws(() => lib[name](a, b), Error, `stopped: the result does not fit, rows.lsrr:${at(name === 'product' ? 'pub fn product(' : 'pub fn product_i64(')}`) }
+  const held = (name, a, b, right, fits) => { if (fits) fit++, same(lib[name](a, b), right, `${name} of ${a} and ${b}`); else throws(() => lib[name](a, b), Error, `stopped: the result does not fit, rows.lsr:${at(name === 'product' ? 'pub fn product(' : 'pub fn product_i64(')}`) }
   for (let i = 0; i < 50000; i++) {
     const a = word(), b = word(), c = BigInt.asIntN(64, a), d = BigInt.asIntN(64, b)
     held('product', a, b, a * b, a * b < 1n << 64n)
@@ -124,7 +124,7 @@ if (existsSync(jsc)) {
   const said = spawnSync(jsc, ['-e', browser, '-m', join(folder, 'jsc.mjs')], { encoding: 'utf8', timeout: 900000, killSignal: 'SIGKILL' })
   console.log((said.stdout + said.stderr).trim())
   // And every kind of value there.
-  execFileSync('python3', ['-B', laser, 'build', join(here, '../../../r/tests/js/kinds.lsrr'), '--wasm', folder], { stdio: 'inherit' })
+  execFileSync('python3', ['-B', laser, 'build', join(here, '../../../r/tests/js/kinds.lsr'), '--wasm', folder], { stdio: 'inherit' })
   copyFileSync(join(here, '../../../r/tests/js/table.mjs'), join(folder, 'table.mjs'))
   const table = spawnSync(jsc, ['-e', browser + ';globalThis.COUNT = 2000; globalThis.done = (t) => print(t.split("\\n").filter((l) => !/^\\w.* fine$/.test(l)).join("\\n"))', '-m', join(folder, 'table.mjs')], { encoding: 'utf8', timeout: 900000, killSignal: 'SIGKILL' })
   console.log(`every kind of value in JavaScriptCore: ${(table.stdout + table.stderr).trim().slice(0, 3000)}`)

@@ -202,7 +202,7 @@ def look(some, d):
     for i, x in enumerate(some):
         at.append(out.count("\n") + 1)
         out += text(i, *x)
-    path = Path(d, "main.lsrr")
+    path = Path(d, "main.lsr")
     path.write_text(out + door(len(some)))
     told, broken = who_hunted.told(path)
     if told is None:

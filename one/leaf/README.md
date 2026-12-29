@@ -11,11 +11,11 @@ On an ARM64 Mac, from the repository root:
 
 ```sh
 LASER_CACHE=$(mktemp -d) python3 -B one/leaf/test_leaf.py
-LASER_CACHE=$(mktemp -d) python3 -B r/laser.py build one/leaf/plain.lsrr --target arm64-macos -o /tmp/plain.o
-LASER_CACHE=$(mktemp -d) python3 -B one/leaf/verify.py one/leaf/plain.lsrr /tmp/plain.o mix
-LASER_CACHE=$(mktemp -d) python3 -B one/leaf/emit.py one/leaf/plain.lsrr mix -o /tmp/direct.s
+LASER_CACHE=$(mktemp -d) python3 -B r/laser.py build one/leaf/plain.lsr --target arm64-macos -o /tmp/plain.o
+LASER_CACHE=$(mktemp -d) python3 -B one/leaf/verify.py one/leaf/plain.lsr /tmp/plain.o mix
+LASER_CACHE=$(mktemp -d) python3 -B one/leaf/emit.py one/leaf/plain.lsr mix -o /tmp/direct.s
 clang -c /tmp/direct.s -o /tmp/direct.o
-LASER_CACHE=$(mktemp -d) python3 -B one/leaf/verify.py one/leaf/plain.lsrr /tmp/direct.o mix
+LASER_CACHE=$(mktemp -d) python3 -B one/leaf/verify.py one/leaf/plain.lsr /tmp/direct.o mix
 python3 -B one/leaf/measure.py --consumer /path/to/ibex
 ```
 

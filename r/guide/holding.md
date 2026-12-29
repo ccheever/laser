@@ -4,8 +4,8 @@ For programs beside a collector: an object is a number, `u32` or `u64`, and a ca
 program says `holds`, in each `build`, `run`, `check` and `stops`. Whoever uses a number after such a call that could be an object, and that nobody held during it, doesn't build:
 
 ```
-heap.lsrr:9: `t` is given to part as r, and nobody held it in line 8, where run may collect. Hold it before that, `with m.hold(t):`, or say who does, `t held by …`. If it is a number, …
-heap.lsrr:21: nobody holds `u` here: fill needs t while it runs, and may collect
+heap.lsr:9: `t` is given to part as r, and nobody held it in line 8, where run may collect. Hold it before that, `with m.hold(t):`, or say who does, `t held by …`. If it is a number, …
+heap.lsr:21: nobody holds `u` here: fill needs t while it runs, and may collect
 ```
 
 The first line of a file says what can be done, and those that follow only what is wrong.
@@ -108,7 +108,7 @@ fn room(edit m: Store, n: u32) -> u32:
 	return at
 ```
 
-`build store.lsrr -o store.c --tried` gives C for `clang -fsanitize=address`, and there every access to such bytes ends the program, also one by C. It says where, who had closed them and how many closings
+`build store.lsr -o store.c --tried` gives C for `clang -fsanitize=address`, and there every access to such bytes ends the program, also one by C. It says where, who had closed them and how many closings
 ago. In every other build these words are nothing, and `tried()` is `false`: the C is the same as without them.
 
 - Give a place back late. Who still has the old number of it finds the new object otherwise, and that is open.
@@ -118,7 +118,7 @@ ago. In every other build these words are nothing, and `tried()` is `false`: the
 
 The same build says what your tests have missed. With `LASER_RUNS=FOLDER` in its environment each program leaves a file in that folder, also if it was stopped. `show FILE --runs FOLDER` puts them together:
 
-- **Sums that went round,** `+%`, `-%` and `*%`, with their first two numbers: `typed.lsrr:841  15 -% 16, 3 times`. Read them once for each new file. A hash belongs there, and a loop that asks `while j -% i >= 31` doesn't.
+- **Sums that went round,** `+%`, `-%` and `*%`, with their first two numbers: `typed.lsr:841  15 -% 16, 3 times`. Read them once for each new file. A hash belongs there, and a loop that asks `while j -% i >= 31` doesn't.
   `c -% '0' < 10` is left out, as it asks for both ends and is meant so.
 - **Functions that never ran, and arms that nobody took.** Each is a test that is missing, a quick way that is never taken though all answers are right, or code that can go. Take a folder of its own for each way to
   run your program: one that is quick only here is hidden among the others. `--in FILE,FILE` shows only yours.

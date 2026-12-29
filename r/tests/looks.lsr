@@ -226,5 +226,5 @@ fn beside(edit y: Ruled, i: u32) -> u32:
 	assert y.ls[i].v < y.n
 	return y.ls[i].own[1]
 fn against(edit y: Ruled2):
-	if y.ls.len > 0: puts_77(edit y.ls[0].own) //! an element would not be as its record says, looks.lsrr:220
+	if y.ls.len > 0: puts_77(edit y.ls[0].own) //! an element would not be as its record says, looks.lsr:220
 

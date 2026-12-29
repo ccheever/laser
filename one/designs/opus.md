@@ -1,6 +1,6 @@
 # Result: no, I would not switch
 
-2026-12-23, 19:53 to 21:36, machine at a load of 60 to 280. The slice is in `s2/`: S to a small *core*, and C, runs, proofs and blocks read only that. It compiles all twelve programs of `one/plain/s`, proves `one/laws/table.lsrr` for every length, and proves three blocks with Arm64 instructions with the same prover.
+2026-12-23, 19:53 to 21:36, machine at a load of 60 to 280. The slice is in `s2/`: S to a small *core*, and C, runs, proofs and blocks read only that. It compiles all twelve programs of `one/plain/s`, proves `one/laws/table.lsr` for every length, and proves three blocks with Arm64 instructions with the same prover.
 
 ## Why not
 
@@ -24,7 +24,7 @@ Control = today's compiler or its library a second time, in turns.
 | worst one (tree; single layouts up to 1.26, control up to 1.21) | 1.04 | 1.10 | 1 |
 | S to C, CPU, four files | 0.96 to 1.02 | **0.38 to 0.41** | 100 to 135 ms |
 | S to a library, CPU, two files | 0.98 to 0.99 | 0.51 to 0.60 | 291 to 445 ms |
-| `table.lsrr` from nothing, CPU, 3 rounds | 161 to 163 s | **15 to 17 s** | 160 to 164 s |
+| `table.lsr` from nothing, CPU, 3 rounds | 161 to 163 s | **15 to 17 s** | 160 to 164 s |
 | the same, on the clock | 22 to 40 s | 26 to 34 s | 22 to 27 s |
 | one block with 16 lanes, proof, CPU | | **3.4 s** | 0.1 s for the whole build |
 | lines that have to be right | | 3,171 | 11,268 under `stops.py` and `body.py`, for all of the language |
@@ -34,9 +34,9 @@ Compile times flatter me: today's compiler also looks for blocks of its own and 
 
 ## After the repairs
 
-- A line that holds a place in a list can't change that list. And the walk now asks at each use of an element whether it is still there. With the careless reader put back, all four bad programs are open. For `table.lsrr` that costs no question more.
+- A line that holds a place in a list can't change that list. And the walk now asks at each use of an element whether it is still there. With the careless reader put back, all four bad programs are open. For `table.lsr` that costs no question more.
 - What a called function needs is now a part of the fact. A "proved" names what it stands on if that is open or wasn't looked at.
-- A new test for just this (`teach.py`): 4 wrong "proved" in 180 programs before the repair, 0 in 540 after. 22 planted mistakes in `table.lsrr`: all open now. At first an endless loop was "proved", and on two the prover crashed.
+- A new test for just this (`teach.py`): 4 wrong "proved" in 180 programs before the repair, 0 in 540 after. 22 planted mistakes in `table.lsr`: all open now. At first an endless loop was "proved", and on two the prover crashed.
 - 15 wrong blocks: none believed (one only because of a crash). 2,320 spoiled SAT proofs: none accepted. Sanitizers: clean.
 
 The repairs show that this can be mended. They don't show that there is no third hole: I had two in my first half hour.

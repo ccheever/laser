@@ -22,10 +22,10 @@ fn same_piece(v, w: u8[]):
 	assert total(v[1..<3]) == total(w[1..<3])
 fn as_long(v, w, x: u8[]):
 	needs v == w and w.len == x.len
-	wants(v, x) //! this is called without what it needs, unseen.lsrr:13
+	wants(v, x) //! this is called without what it needs, unseen.lsr:13
 fn a_longer_piece(v, w: u8[]):
 	needs v.len > 3 and w.len > 3 and v[0..<2] == w[0..<2]
-	wants(v[0..<3], w[0..<3]) //! this is called without what it needs, unseen.lsrr:13
+	wants(v[0..<3], w[0..<3]) //! this is called without what it needs, unseen.lsr:13
 fn other_sum(v, w: u8[]):
 	needs v.len == w.len
 	assert total(v) == total(w) //! the assert is false

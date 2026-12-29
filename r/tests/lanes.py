@@ -216,7 +216,7 @@ def main():
     rows = [x for x in (*programs(), *special()) if x[0].startswith(only or "")]
     turns = TURNS * (100 if only else 1)
     with tempfile.TemporaryDirectory() as d:
-        at = Path(d, "ops.lsrr")
+        at = Path(d, "ops.lsr")
         at.write_text(text(rows))
         g = Program(at)
         c = library(g)

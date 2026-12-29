@@ -182,7 +182,7 @@ fn less(x: u32) -> u32:
 fn picky(xs: u32[]) -> u32:
 	var s: u32 = 0
 	for x in xs:
-		s +%= less(x) //! this is called without what it needs, equal.lsrr:180
+		s +%= less(x) //! this is called without what it needs, equal.lsr:180
 	return s
 fn past_it(edit xs: u32[]):
 	if xs.len < 2: return

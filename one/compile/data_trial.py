@@ -68,9 +68,9 @@ def compare(folder, entry):
     tool = Path('blocks/.lake/build/bin/blocks')
     (folder / 'r' / tool).parent.mkdir(parents=True)
     shutil.copy2(R / tool, folder / 'r' / tool)
-    edit = entry.with_name('digits.lsrr')
+    edit = entry.with_name('digits.lsr')
     original = edit.read_text()
-    externs = {name for p in entry.parent.glob('*.lsrr') for name in re.findall(r'^extern fn (\w+)', p.read_text(), re.M)}
+    externs = {name for p in entry.parent.glob('*.lsr') for name in re.findall(r'^extern fn (\w+)', p.read_text(), re.M)}
     stubs = folder / 'unreached.c'
     stubs.write_text('\n'.join(f'void {n}(void) {{ __builtin_trap(); }}' for n in sorted(externs)))
     modes = ('ordinary', 'relink', 'patch')
@@ -78,7 +78,7 @@ def compare(folder, entry):
                   python=platform.python_version(), machine=platform.machine(),
                   compiler=sp.check_output(['clang','--version'], text=True).splitlines()[0],
                   prepared_input_sha256={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
-                                         for p in sorted(entry.parent.glob('*.lsrr'))},
+                                         for p in sorted(entry.parent.glob('*.lsr'))},
                   modes=modes, startup_ms={}, first_ms={}, rows=[], controls=[], rss_kib={}, cache_bytes={})
     with contextlib.ExitStack() as stack:
         workers = {}

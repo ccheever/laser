@@ -6,7 +6,7 @@ import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).parent
-FILE = HERE / "where.lsrr"
+FILE = HERE / "where.lsr"
 C = """#include <pthread.h>
 #include <stdint.h>
 uint64_t all_of_it(uint32_t); static uint64_t got;
@@ -18,7 +18,7 @@ int main(void) { pthread_t t; pthread_create(&t, 0, run, 0); pthread_join(t, 0);
 def look(*more):
     done = sp.run([sys.executable, "-B", HERE.parent / "laser.py", "where", FILE, *more], capture_output=True, text=True)
     bad, line = [], {}
-    for m in re.finditer(r"^ *([\d.]+) % +([\d.]+) % +(–|[\d.,]+ \w+) +(–|[\d.,]+ \w+)  where\.lsrr:\d+  (.*)", done.stdout, re.M):
+    for m in re.finditer(r"^ *([\d.]+) % +([\d.]+) % +(–|[\d.,]+ \w+) +(–|[\d.,]+ \w+)  where\.lsr:\d+  (.*)", done.stdout, re.M):
         line[m[5].split("//")[-1].strip()] = float(m[1]), float(m[2]), m[3], m[4]
     here = lambda what: line.get(what, (0, 0, "", ""))
     if done.returncode or not line:

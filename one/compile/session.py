@@ -31,8 +31,8 @@ def main():
     parser.add_argument("file", type=Path)
     parser.add_argument("-o", type=Path, required=True)
     args = parser.parse_args()
-    if not hasattr(os, "fork") or args.file.suffix != ".lsrr" or args.o.suffix != ".o":
-        parser.error("edit requires fork, one .lsrr input and one native .o output")
+    if not hasattr(os, "fork") or args.file.suffix != ".lsr" or args.o.suffix != ".o":
+        parser.error("edit requires fork, one .lsr input and one native .o output")
     # Ignore timestamp-based .pyc files, including ones left here by other commands.
     sys.dont_write_bytecode, sys.pycache_prefix = True, os.devnull
     sys.path.insert(0, str(R))

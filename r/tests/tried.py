@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-LASER, FILE = HERE.parent / "laser.py", HERE / "tried.lsrr"
+LASER, FILE = HERE.parent / "laser.py", HERE / "tried.lsr"
 MAIN = r"""#include <stdio.h>
 #include <stdlib.h>
 #include "tried.h"
@@ -25,9 +25,9 @@ int main(int c, char **v) {
 """
 line = lambda text: next(i for i, l in enumerate(FILE.read_text().split("\n"), 1) if text in l)
 # what the ordinary build says, and what the tried one does: a pattern that has to be there
-CASES = {0: ("5 7", r"^5 7$"), 1: (None, r"stopped: writes 4 bytes that are closed"), 2: ("5", rf"stopped: reads 4 bytes that are closed(?s:.*)closed by tried\.lsrr:{line(chr(9) + 'poison(m.bytes[at')}, 24 bytes"),
+CASES = {0: ("5 7", r"^5 7$"), 1: (None, r"stopped: writes 4 bytes that are closed"), 2: ("5", rf"stopped: reads 4 bytes that are closed(?s:.*)closed by tried\.lsr:{line(chr(9) + 'poison(m.bytes[at')}, 24 bytes"),
          3: (None, r"stopped: writes 1 bytes that are closed"), 4: ("again 5", r"^again 5$"), 5: ("meant 5", r"^meant 5$"), 6: (f"{(-6 + 6) % 2 ** 32} 44 762", r"^0 44 762$")}
-ROUNDS = lambda: {f"tried.lsrr:{line('let a = x -%')}  5 -% 7, 1 times", f"tried.lsrr:{line('return a *% 3')}  4294967294 *% 3, 3 times", f"tried.lsrr:{line('if y -% a <')}  7 -% 4294967294, 2 times"}
+ROUNDS = lambda: {f"tried.lsr:{line('let a = x -%')}  5 -% 7, 1 times", f"tried.lsr:{line('return a *% 3')}  4294967294 *% 3, 3 times", f"tried.lsr:{line('if y -% a <')}  7 -% 4294967294, 2 times"}
 RUNS = r"""#include <stdio.h>
 #include "runs.h"
 int main(void) { Pair p = {3, 5}; unsigned xs[2] = {1, 2}, n = 0; n += pick(&p, 0) + pick(&p, 1) + pick(&p, 50); n += quick(5) + quick(500) + quick(7); n += sure(xs, 2, 1); return n == 0; }
@@ -47,11 +47,11 @@ def main():
             if p.returncode: sys.exit(f"build of {out}: {p.stdout}")
         # without the words that close, the ordinary build has to be the same C
         bare = "\n".join("" if re.match(r"\s*(un)?poison\(", l) else re.sub(r"overread\((.*)\)$", r"\1", l) if "let v =" in l else l.replace("overread(m.bytes[at + 8..+4] as u32)", "(m.bytes[at + 8..+4] as u32)").replace("tried()", "false") for l in FILE.read_text().split("\n"))
-        bare = re.sub(r"^\tif at > 60000 or n > 4096: return\n$", r"\g<0>", bare); (d / "tried.lsrr").write_text(bare)
-        p = run(sys.executable, "-B", LASER, "build", d / "tried.lsrr", "-o", d / "bare.c")
+        bare = re.sub(r"^\tif at > 60000 or n > 4096: return\n$", r"\g<0>", bare); (d / "tried.lsr").write_text(bare)
+        p = run(sys.executable, "-B", LASER, "build", d / "tried.lsr", "-o", d / "bare.c")
         if p.returncode: sys.exit(f"build without the words: {p.stdout}")
         if "poison" in (d / "plain.c").read_text(): wrong.append("the ordinary build closes something")
-        body = lambda f: re.sub(r"tried\.lsrr:\d+|/\*.*?\*/|//.*", "", (d / f).read_text())
+        body = lambda f: re.sub(r"tried\.lsr:\d+|/\*.*?\*/|//.*", "", (d / f).read_text())
         if body("plain.c") != body("bare.c"): wrong.append("the ordinary build isn't the C that it is without these words")
         for c, exe, flags in (("plain.c", "plain", []), ("checked.c", "tried", ["-fsanitize=address"])):
             p = run("clang", "-O2", *flags, "-I", d, "-o", d / exe, d / c, d / "main.c")
@@ -67,21 +67,21 @@ def main():
         for n in (6, 7): (d / str(n)).mkdir(); run(d / "tried", n, env={**env, "LASER_RUNS": str(d / str(n))})
         got = {"  ".join(l.strip().split("  ")[:2]) for l in left(FILE, d / "6").split("\n\n")[1].split("\n")[1:]}
         if got != ROUNDS(): wrong.append(f"what went round: {sorted(got)}, and it should be {sorted(ROUNDS())}")
-        if f"tried.lsrr:{line('let a = x -%')}  5 -% 7" not in left(FILE, d / "7"): wrong.append("a program that is stopped leaves nothing")
+        if f"tried.lsr:{line('let a = x -%')}  5 -% 7" not in left(FILE, d / "7"): wrong.append("a program that is stopped leaves nothing")
         # which arms nobody took
-        f = HERE / "runs.lsrr"; (d / "runs.c").write_text(RUNS); (d / "all").mkdir()
+        f = HERE / "runs.lsr"; (d / "runs.c").write_text(RUNS); (d / "all").mkdir()
         for out, more in (("runs.h", []), ("made.c", ["--tried"])): run(sys.executable, "-B", LASER, "build", f, "-o", d / out, *more)
         p = run("clang", "-O2", "-fsanitize=address", "-I", d, "-o", d / "runs", d / "made.c", d / "runs.c")
         if p.returncode: sys.exit(p.stdout)
         for _ in range(3): run(d / "runs", env={**env, "LASER_RUNS": str(d / "all")})
-        if "runs.lsrr" in run(sys.executable, "-B", LASER, "show", f, "--runs", d / "all", "--in", "other.lsrr").stdout: wrong.append("--in isn't heard")
+        if "runs.lsr" in run(sys.executable, "-B", LASER, "show", f, "--runs", d / "all", "--in", "other.lsr").stdout: wrong.append("--in isn't heard")
         said = left(f, d / "all"); parts = said.split("\n\n")
         for part, word in zip(parts[1:], ("round", "whole", "never")):
-            got = {int(m[1]) for m in re.finditer(r"^  runs\.lsrr:(\d+)  ", part, re.M)}; want = {i for i, l in enumerate(f.read_text().split("\n"), 1) if l.endswith(f"// {word}")}
+            got = {int(m[1]) for m in re.finditer(r"^  runs\.lsr:(\d+)  ", part, re.M)}; want = {i for i, l in enumerate(f.read_text().split("\n"), 1) if l.endswith(f"// {word}")}
             if got != want: wrong.append(f"{word}: lines {sorted(got)}, and it should be {sorted(want)}\n{part}")
         if not said.startswith("3 runs"): wrong.append(said[:300])
         # a hundred runs more, twenty at a time, take no more room than one, and none of them is lost
-        size = lambda: sum(x.stat().st_size for x in (d / "all").iterdir()); one = size(); counts = lambda: [int(x[1]) for x in re.finditer(r"^runs\.lsrr:\d+ \d+ (\d+)$", next((d / "all").glob("*.run")).read_text(), re.M)]; three = counts()
+        size = lambda: sum(x.stat().st_size for x in (d / "all").iterdir()); one = size(); counts = lambda: [int(x[1]) for x in re.finditer(r"^runs\.lsr:\d+ \d+ (\d+)$", next((d / "all").glob("*.run")).read_text(), re.M)]; three = counts()
         with ThreadPoolExecutor(20) as pool: list(pool.map(lambda _: run(d / "runs", env={**env, "LASER_RUNS": str(d / "all")}), range(102)))
         if size() > one * 1.3: wrong.append(f"3 runs left {one} bytes, and 105 left {size()}")
         if not any(three) or [n * 35 for n in three] != counts(): wrong.append(f"3 runs counted {three}, and 105 counted {counts()}")

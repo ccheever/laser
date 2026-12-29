@@ -1,4 +1,4 @@
-// The programs of r/tests/instructions.lsrr in C with Arm intrinsics and without checks, in several forms. FORM says which. The race takes the best one for each.
+// The programs of r/tests/instructions.lsr in C with Arm intrinsics and without checks, in several forms. FORM says which. The race takes the best one for each.
 #include <arm_neon.h>
 #include <stdint.h>
 #include <string.h>

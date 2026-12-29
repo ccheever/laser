@@ -98,13 +98,13 @@ def main():
     r = random.Random(seed)
     parts = [function(r, f"t{i}") for i in range(n)]
     with tempfile.TemporaryDirectory() as d:
-        Path(d, "f.lsrr").write_text(HEAD + "\n".join(x for x, _ in parts) + "\n")
-        Path(d, "g.lsrr").write_text("use f\n" + "\n".join(x for _, x in parts) + "\n")
+        Path(d, "f.lsr").write_text(HEAD + "\n".join(x for x, _ in parts) + "\n")
+        Path(d, "g.lsr").write_text("use f\n" + "\n".join(x for _, x in parts) + "\n")
         env = {**os.environ, "LASER_CACHE": str(Path(d, "kept"))}
         run = lambda *a: sp.run([sys.executable, "-B", str(tool), *a], cwd=d, capture_output=True, text=True, env=env)
-        p, a = run("stops", "f.lsrr", "--seconds", "10"), run("ask", "g.lsrr", "--seconds", "0.4")
+        p, a = run("stops", "f.lsr", "--seconds", "10"), run("ask", "g.lsr", "--seconds", "0.4")
         out, ran = p.stdout + p.stderr, a.stdout + a.stderr
-        may = set(re.findall(r"^f\.lsrr:\d+ (t\d+): ", out, re.M))
+        may = set(re.findall(r"^f\.lsr:\d+ (t\d+): ", out, re.M))
         broken = {m[1]: m[2] for m in re.finditer(r"^l_(t\d+): (?!not found|always)(.*)", ran, re.M)}
         if "functions fail no" not in out or not broken and n > 20 or "mistake in the tool" in out:
             print("it doesn't run:", out[-1500:], ran[-1500:])

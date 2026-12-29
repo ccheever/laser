@@ -26,43 +26,43 @@ pub fn two(edit m: Cage, x: u32) -> u32:
 
 
 def built(at, cache):
-    p = sp.run([sys.executable, "-B", TOOL, "build", at / "main.lsrr", "-o", at / "out.c"], capture_output=True, text=True, env={**os.environ, "LASER_CACHE": str(cache)})
+    p = sp.run([sys.executable, "-B", TOOL, "build", at / "main.lsr", "-o", at / "out.c"], capture_output=True, text=True, env={**os.environ, "LASER_CACHE": str(cache)})
     return (at / "out.c").read_text() if not p.returncode else p.stderr
 
 
 bad = 0
 with tempfile.TemporaryDirectory() as d:
     d = Path(d)
-    (d / "main.lsrr").write_text(MAIN)
+    (d / "main.lsr").write_text(MAIN)
     for i, (a, b) in enumerate([("", ""), ("drop(held)", "back(held)"), ("back(held)", "back(other)"), ("	undone by back(other)\n", ""), ("	m.top +%= x", "	undone by drop(held)\n	m.top +%= x"), ("drop(held)", "nobody(held)"), ("nobody", "drop")]):
         CAGE = CAGE.replace(a, b)
-        (d / "cage.lsrr").write_text(CAGE)
+        (d / "cage.lsr").write_text(CAGE)
         kept, new = built(d, d / "kept"), built(d, d / f"new{i}")
         if kept != new or ("undone by" in CAGE and "nobody" not in CAGE) != ("f_one" in new):
             bad += 1
             print(f"after `{a}` became `{b}`, a build that goes on from the one before says something else:\n{kept[:600]}\n\n{new[:600]}")
     # Only the lines have moved, and the names in what ships must not say so.
     for i, more in enumerate(("", "// one more line\n", "record Other: x: u32\nfn held(o: Other) -> u32: return o.x\n")):
-        (d / "main.lsrr").write_text(more + MAIN)
+        (d / "main.lsr").write_text(more + MAIN)
         kept, new = built(d, d / "moves"), built(d, d / f"moved{i}")
         if kept != new or "f_one" not in new:
             bad += 1
             print(f"after `{more}` came in front, a build that goes on from the one before says something else:\n{kept[:600]}\n\n{new[:600]}")
     # Two files have a `hold`, and each is undone by its own. The type of what stands in front of the dot says which one is meant.
-    (d / "ring.lsrr").write_text("""record Ring: n: u32
+    (d / "ring.lsr").write_text("""record Ring: n: u32
 fn hold(edit r: Ring, x: u32):
 	undone by unset
 	r.n +%= x
 fn unset(edit r: Ring): r.n = 0
 """)
-    (d / "cage.lsrr").write_text("""record Cage: top: u32
+    (d / "cage.lsr").write_text("""record Cage: top: u32
 fn held(m: Cage) -> u32: return m.top
 fn drop(edit m: Cage, was: u32): m.top = was
 fn hold(edit m: Cage, x: u32):
 	undone by drop(held)
 	m.top +%= x
 """)
-    (d / "main.lsrr").write_text("""use cage
+    (d / "main.lsr").write_text("""use cage
 use ring as r
 record Both: cage: Cage, ring: r_Ring
 type Mine = Cage
@@ -88,16 +88,16 @@ law each_its_own():
 	assert b.ring.n == 0
 """)
     # In a function for any type that is only clear once it is called.
-    (d / "wrap.lsrr").write_text("fn wrap(edit m: T) -> u32:\n\twith m.hold(1): return 1\n")
+    (d / "wrap.lsr").write_text("fn wrap(edit m: T) -> u32:\n\twith m.hold(1): return 1\n")
     for i, more in enumerate(("", "use ring as r\npub fn both(edit m: Cage, edit r: r_Ring) -> u32: return wrap(edit m) +% wrap(edit r)\n")):
-        all_ = (d / "main.lsrr").read_text()
-        (d / "main.lsrr").write_text("use cage\nuse wrap\npub fn one(edit m: Cage) -> u32: return wrap(edit m)\n" + more)
+        all_ = (d / "main.lsr").read_text()
+        (d / "main.lsr").write_text("use cage\nuse wrap\npub fn one(edit m: Cage) -> u32: return wrap(edit m)\n" + more)
         kept, new = built(d, d / "wraps"), built(d, d / f"wrap{i}")
-        (d / "main.lsrr").write_text(all_)
+        (d / "main.lsr").write_text(all_)
         if kept != new or "f_drop" not in new or ("f_ring__unset" in new) != bool(more):
             bad += 1
             print(f"wrap, {i}:\n{kept[:600]}\n\n{new[:600]}")
-    p = sp.run([sys.executable, "-B", TOOL, "check", d / "main.lsrr"], capture_output=True, text=True, env={**os.environ, "LASER_CACHE": str(d / "kept")})
+    p = sp.run([sys.executable, "-B", TOOL, "check", d / "main.lsr"], capture_output=True, text=True, env={**os.environ, "LASER_CACHE": str(d / "kept")})
     if p.returncode or "each_its_own: always" not in p.stdout:
         bad += 1
         print(p.stdout + p.stderr)

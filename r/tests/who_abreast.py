@@ -17,7 +17,7 @@ from who_again import change  # noqa: E402
 from who_random import program, text_of  # noqa: E402
 
 NAMES = "".join(f"fn {x}{i}() -> u32: return 3\n" for x in "evx" for i in range(9))
-FILES = {"near.lsrr": "use far\nfn near_by() -> u32: return what()\n", "far.lsrr": "fn what() -> u32: return 1\nfn at() -> u32: return 2\n" + NAMES}      # what main can't mean, and calls something else
+FILES = {"near.lsr": "use far\nfn near_by() -> u32: return what()\n", "far.lsr": "fn what() -> u32: return 1\nfn at() -> u32: return 2\n" + NAMES}      # what main can't mean, and calls something else
 SHARED = [0]                                                # how many functions came from another process
 taken = abreast.taken
 
@@ -49,7 +49,7 @@ def main(args):
         with tempfile.TemporaryDirectory() as d:
             os.environ["LASER_CACHE"] = str(Path(d, "kept"))
             abreast.LEAST = 1 << 60
-            path, text = Path(d, "main.lsrr"), "use near\n" + text_of(program(s, d, False)[0])
+            path, text = Path(d, "main.lsr"), "use near\n" + text_of(program(s, d, False)[0])
             for name, says in FILES.items():
                 Path(d, name).write_text(says)
             for i in range(changes):
@@ -64,7 +64,7 @@ def main(args):
                     bad += 1
                     where = next((i for i in range(len(one)) if one[i] != many[i]), "kept") if one and many and len(one) == len(many) else ""
                     print(f"seed {s}, change {i}: with several processes something else comes out, {where}")
-                    Path(f"/tmp/abreast_{s}_{i}.lsrr").write_text(text)
+                    Path(f"/tmp/abreast_{s}_{i}.lsr").write_text(text)
                 text = change(text, r)
     print(f"{same} programs with one answer from one process and from several, {said} of them with something to say, and {SHARED[0]} functions came from another process")
     return bool(bad) or not said or not SHARED[0]

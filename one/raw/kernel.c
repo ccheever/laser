@@ -1,4 +1,4 @@
-// The same kernel as kernel.lsrr, in C and assembly, as somebody would write it by hand. For the size only.
+// The same kernel as kernel.lsr, in C and assembly, as somebody would write it by hand. For the size only.
 #include <stdint.h>
 typedef uint64_t u64; typedef uint32_t u32; typedef uint8_t u8;
 #define REG(a) (*(volatile u32 *)(a))

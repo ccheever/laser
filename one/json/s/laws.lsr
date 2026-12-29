@@ -1,4 +1,4 @@
-// What has to be true of the library, for any text and any luck. `ask laws.lsrr`
+// What has to be true of the library, for any text and any luck. `ask laws.lsr`
 use text
 use doc
 use read
@@ -99,7 +99,7 @@ law what_is_read_is_written(edit luck: Luck):
 	var plain: u8[+] = []
 	var spaced: u8[+] = []
 	make_value(edit plain, edit spaced, edit luck, 0)
-	var d = Doc(root: 0, seed: 0)
+	var d = Doc(root: 0)
 	assert json_parse(edit d, spaced) == 0
 	let out = written(d, json_root(d))
 	note "text", spaced
@@ -110,18 +110,18 @@ law whatever_is_read_can_be_read_again(picks: u8[]):    // any text of what JSON
 	read parts = "{}[]{}[],,,::\"\"\"\"\\u0dD8c0123.-+eEnulltruefals \n\x01"
 	var text: u8[+] = []
 	for x in picks: text.add(parts[x % parts.len])
-	var d = Doc(root: 0, seed: 0)
+	var d = Doc(root: 0)
 	assert json_parse(edit d, "[1]") == 0
 	if json_parse(edit d, text) != 0:                   // then the old one is gone too
 		assert json_root(d) == NONE
 		return
 	let out = written(d, json_root(d))
-	var again = Doc(root: 0, seed: 0)
+	var again = Doc(root: 0)
 	assert json_parse(edit again, out) == 0
 	assert written(again, json_root(again)) == out
 
 law any_bytes_will_do(text: u8[], v, i: u32, name: u8[]):
-	var d = Doc(root: 0, seed: 0)
+	var d = Doc(root: 0)
 	let _ = json_parse(edit d, text)
 	assert (json_kind(d, v) == NONE) == (v >= d.nodes.len)
 	let behind = max(v, d.nodes.len)
@@ -141,7 +141,7 @@ law as_deep_as_it_may_be(deep: u32):
 	var text: u8[+] = []
 	text.add_many(deep, '[')
 	text.add_many(deep, ']')
-	var d = Doc(root: 0, seed: 0)
+	var d = Doc(root: 0)
 	assert (json_parse(edit d, text) == 0) == (deep <= DEEPEST)
 
 law a_character_is_its_bytes(c: u32):                   // all characters are UTF-8, and halves of pairs are not
@@ -202,7 +202,7 @@ fn sample(n: u32) -> u8[+]:
 	return out
 
 law changes_are_what_they_would_be_in_a_list(edit luck: Luck, first: u32):     // names are one letter, and the list keeps them in their order
-	var d = Doc(root: 0, seed: 0)
+	var d = Doc(root: 0)
 	assert json_parse(edit d, "[7,{}]") == 0
 	let v = json_item(d, json_root(d), 1)
 	var names: u8[+] = []
@@ -276,12 +276,12 @@ law the_last_of_two_names_counts(edit luck: Luck):
 		want.add_all("\":")
 		add_number(edit want, last[i])
 	want.add('}')
-	var d = Doc(root: 0, seed: 0)
+	var d = Doc(root: 0)
 	assert json_parse(edit d, text) == 0
 	assert written(d, json_root(d)) == want
 
 law only_objects_have_members(luck: u32, name: u8[]):   // and names have to be UTF-8
-	var d = Doc(root: 0, seed: 0)
+	var d = Doc(root: 0)
 	assert json_parse(edit d, "[null,false,true,1,\"x\",[1],{}]") == 0
 	let v = json_item(d, json_root(d), luck % 7)
 	let before = written(d, json_root(d))
@@ -291,16 +291,16 @@ law only_objects_have_members(luck: u32, name: u8[]):   // and names have to be 
 		assert json_find(d, v, name) == NONE and json_remove(edit d, v, name) != 0
 		assert written(d, json_root(d)) == before
 
-law names_with_the_same_hash_are_two(a, b: u8, seed: u64):        // nobody can choose such names any more, so only one that is there already is asked for
-	var d = Doc(root: 0, seed: 0)
+law names_with_the_same_hash_are_two():
+	assert hash_of("costarring") == hash_of("liquid")
+	var d = Doc(root: 0)
 	assert json_parse(edit d, "{\"costarring\":1,\"liquid\":2}") == 0
 	assert json_len(d, json_root(d)) == 2
 	assert json_remove(edit d, json_root(d), "costarring") == 0
 	assert written(d, json_root(d)) == "{\"liquid\":2}"
-	if hash_of([a], seed) != hash_of([b], seed): assert a != b
 
 law out_has_what_was_written_last(room: u8, luck: u32):
-	var d = Doc(root: 0, seed: 0)
+	var d = Doc(root: 0)
 	var out = Out()
 	assert json_parse(edit d, "[[1,2,3],\"abc\"]") == 0
 	assert json_write(d, json_root(d), edit out) == 15
@@ -337,12 +337,12 @@ law numbers_are_what_the_rfc_says(picks: u8[]):
 	read parts = "17900-+..eE"
 	var text: u8[+] = []
 	for x in picks: text.add(parts[x % parts.len])
-	var d = Doc(root: 0, seed: 0)
+	var d = Doc(root: 0)
 	assert (json_parse(edit d, text) == 0) == is_number(text)
 	if d.nodes.len > 0: assert written(d, json_root(d)) == text
 
 fn refused(text: u8[]) -> bool:
-	var d = Doc(root: 0, seed: 0)
+	var d = Doc(root: 0)
 	return json_parse(edit d, text) != 0
 
 law these_are_refused():

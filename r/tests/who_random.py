@@ -412,10 +412,10 @@ def shape(f):
 
 def ran(text, d, roots):
     """Which of these functions touch what is gone, and with what luck. The program is built as one that nobody looks at."""
-    Path(d, "run.lsrr").write_text("held elsewhere\n" + text)
+    Path(d, "run.lsr").write_text("held elsewhere\n" + text)
     Path(d, "main.c").write_text(C)
     env = {**os.environ, "LASER_CACHE": str(Path(d, "kept"))}
-    p = sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", Path(d, "run.lsrr"), "-o", Path(d, "out.c")], capture_output=True, text=True, env=env)
+    p = sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", Path(d, "run.lsr"), "-o", Path(d, "out.c")], capture_output=True, text=True, env=env)
     q = p.returncode or sp.run(["clang", "-std=c11", "-O1", "-w", "-o", Path(d, "main"), Path(d, "main.c")], capture_output=True, text=True)
     if p.returncode or q.returncode:
         sys.exit(f"it isn't built: {p.stderr or q.stderr}")
@@ -438,7 +438,7 @@ def text_of(fs, only=()):
 
 def wrong(fs, d, only=()):
     """About which of these something is said, if all or `only` some of them are called from outside. What is lost is told once, also if several could tell of it."""
-    path = Path(d, "main.lsrr")
+    path = Path(d, "main.lsr")
     path.write_text(text_of(fs, only))
     g = Program(path)
     if g.errors:

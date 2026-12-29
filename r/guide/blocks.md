@@ -71,7 +71,7 @@ fast count 16 * 255 arm64:                              // a block is 16 turns, 
 - **Registers keep what they have from block to block,** in any form, and nobody has to say what it means: after some blocks, `leave` has to give what the plain loop has by then. If the proof needs to know more, like that no lane is full, say it with `keep`.
 - **`b.hi out` gives up,** before anything in memory or in what `leave` reads has changed. In `enter:` it leaves all to the others. Any other label is a way out: `cbnz t.x, hit`, and then `hit:` with some instructions and `return t.w`.
   There are no other jumps.
-- Constants: `#'\n'`, `#SOME_CONST`. Flags stay as they are from block to block if you use them so, for a carry in long numbers. `tests/instructions.lsrr` has five such programs.
+- Constants: `#'\n'`, `#SOME_CONST`. Flags stay as they are from block to block if you use them so, for a carry in long numbers. `tests/instructions.lsr` has five such programs.
 - A loop may have blocks of several sizes, and ordinary ones too. The largest go first, and each does what the one before leaves over.
 - **What is there:** 249 names of instructions, integer and vector, loads and stores with all their ways to write an address. Not yet: floats, `crc32`, `sha256`, `aes`. Any other processor gets the plain loop or the ordinary blocks.
 - **Is it worth it?** Clang is hard to beat with what it can say. The five programs take 0.90 to 1.03 of the time of C with intrinsics on long inputs, and 0.94 to 1.41 on short ones, where each further size costs something. LLP 0068.010 has the numbers.

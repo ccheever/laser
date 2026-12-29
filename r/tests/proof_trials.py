@@ -52,7 +52,7 @@ def progress():
     bad = {"stutter", "cycle", "one_branch", "wrapped"}
     names = gained | bad | {"single", "product"}
     for rank, expected in [(previous, bad | gained), (stops.rankings, bad)]:
-        data, _ = results(HERE / "proof_progress.lsrr", names, rank)
+        data, _ = results(HERE / "proof_progress.lsr", names, rank)
         assert set(data.told) == expected, data.told
         for name in expected:
             assert any(int(c) >> 24 == LONG for c, *_ in data.got[name]["open"]), name
@@ -61,7 +61,7 @@ def progress():
 
 
 def heaps():
-    done = sp.run([sys.executable, "-B", HERE.parent / "laser.py", "check", HERE / "heap_writes.lsrr", "--seconds", "5"], capture_output=True, text=True)
+    done = sp.run([sys.executable, "-B", HERE.parent / "laser.py", "check", HERE / "heap_writes.lsr", "--seconds", "5"], capture_output=True, text=True)
     assert done.returncode == 1, done.stdout + done.stderr
     for name in ("read_written", "outside", "fields", "boundaries", "wide_end"):
         assert f"{name}: proved" in done.stdout, done.stdout + done.stderr
@@ -69,7 +69,7 @@ def heaps():
         assert f"{name}: the assert is false" in done.stdout, done.stdout + done.stderr
     for name in ("large_cast", "unknown_call", "overlap_alias"):
         assert f"{name}: not looked at. Open:" in done.stdout, done.stdout + done.stderr
-    model = stops.Model(HERE / "heap_writes.lsrr")
+    model = stops.Model(HERE / "heap_writes.lsr")
     as_functions(model, ["wrong_byte", "wrong_overlap"])
     for name in ("wrong_byte", "wrong_overlap"):
         got, _ = ask(stops.question(model, model.decls[name]))

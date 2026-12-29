@@ -42,8 +42,8 @@ def write(d, cage, text):
     for name, body in re.findall(FILE, text, re.M):
         (d / name).write_text(body.replace("@cage\n", cage))
     text = re.sub(FILE, "", text, flags=re.M).replace("@main\n", "")
-    (d / "main.lsrr").write_text(("" if "#nocage" in text else cage) + re.sub(r"^#.*\n", "", text, flags=re.M))
-    return d / "main.lsrr"
+    (d / "main.lsr").write_text(("" if "#nocage" in text else cage) + re.sub(r"^#.*\n", "", text, flags=re.M))
+    return d / "main.lsr"
 
 
 def main(only):

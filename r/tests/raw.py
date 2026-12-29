@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 R = Path(__file__).resolve().parent.parent
-KERNEL, LAWS = (R.parent / "one/raw/kernel.lsrr").read_text(), (R.parent / "one/raw/laws.lsrr").read_text()
+KERNEL, LAWS = (R.parent / "one/raw/kernel.lsr").read_text(), (R.parent / "one/raw/laws.lsr").read_text()
 QEMU = shutil.which("qemu-system-aarch64")
 RUNS = 10
 
@@ -22,8 +22,8 @@ def laser(d, *a):
 
 def board(d, text, name="k"):
     """What the kernel says on its serial port, or why there is none. A board that is still on after a while is switched off."""
-    Path(d, f"{name}.lsrr").write_text(text)
-    code, said = laser(d, "build", f"{name}.lsrr", "--target", "arm64-bare", "-o", f"{name}.elf")
+    Path(d, f"{name}.lsr").write_text(text)
+    code, said = laser(d, "build", f"{name}.lsr", "--target", "arm64-bare", "-o", f"{name}.elf")
     if code:
         return said
     return boots(d, name)
@@ -138,11 +138,11 @@ def effects(d, front=""):
     """Each call of a `raw` function happens, once and in its turn, whatever the plain one makes a reader think. `front` uses a file that calls something else so."""
     import ctypes
     bad = []
-    Path(d, "other.lsrr").write_text("fn emit(x: u32) -> u32: return x +% 1\nfn ready() -> bool: return false\n")
-    Path(d, "mid.lsrr").write_text("use other\nconst NOTHING = 0\n")
+    Path(d, "other.lsr").write_text("fn emit(x: u32) -> u32: return x +% 1\nfn ready() -> bool: return false\n")
+    Path(d, "mid.lsr").write_text("use other\nconst NOTHING = 0\n")
     text = front + EMIT + "".join(f"pub fn f{i}(edit to: u32[], xs: u32[]) -> u32:\n	if to.len != xs.len: return 0\n	var n: u32 = 0\n	{x}\n	return n\n" for i, x in enumerate(LOOPS))
-    Path(d, "e.lsrr").write_text(text)
-    code, said = laser(d, "build", "e.lsrr", "--target", "arm64-macos", "-o", "e.dylib")
+    Path(d, "e.lsr").write_text(text)
+    code, said = laser(d, "build", "e.lsr", "--target", "arm64-macos", "-o", "e.dylib")
     if code:
         return [said]
     lib = ctypes.CDLL(str(Path(d, "e.dylib")))
@@ -173,19 +173,19 @@ def main():
 
         def refused(x):
             i, (_, a, b, _) = x
-            Path(d, f"r{i}.lsrr").write_text(change(a, b))
-            return laser(d, "build", f"r{i}.lsrr", "--target", "arm64-bare", "-o", f"r{i}.elf")
+            Path(d, f"r{i}.lsr").write_text(change(a, b))
+            return laser(d, "build", f"r{i}.lsr", "--target", "arm64-bare", "-o", f"r{i}.elf")
 
         def laws(k, text):
             at = Path(d, f"laws{k}")
             at.mkdir()
-            Path(at, "kernel.lsrr").write_text(text), Path(at, "laws.lsrr").write_text(LAWS)
-            return laser(at, "check", "laws.lsrr", "--seconds", "10")[1]
+            Path(at, "kernel.lsr").write_text(text), Path(at, "laws.lsr").write_text(LAWS)
+            return laser(at, "check", "laws.lsr", "--seconds", "10")[1]
         first = pool.submit(laws, "", KERNEL)
         broken = [pool.submit(laws, i, change(a, b)) if who else None for i, (_, a, b, who) in enumerate(BROKEN)]
         refusals = [pool.submit(refused, x) for x in enumerate(REFUSED)]
-        Path(d, "k.lsrr").write_text(KERNEL)
-        stops_, show_ = pool.submit(laser, d, "stops", "k.lsrr", "tick", "say", "serial", "--seconds", "20"), pool.submit(laser, d, "show", "k.lsrr", "interrupted")
+        Path(d, "k.lsr").write_text(KERNEL)
+        stops_, show_ = pool.submit(laser, d, "stops", "k.lsr", "tick", "say", "serial", "--seconds", "20"), pool.submit(laser, d, "show", "k.lsr", "interrupted")
         said = first.result()
         for x in "one_event: proved", "nothing_is_lost: proved, if full and put do what they say", "any_number: proved, if", "no_drift: proved, if set_due does what it says":
             if x not in said:
@@ -197,10 +197,10 @@ def main():
             if not code or what not in got:
                 bad.append(f"{name}: {got or 'taken'}")
         for out in ("k.dylib", "k.c"):
-            if "ships only for a machine that you name" not in laser(d, "build", "k.lsrr", "-o", out)[1]:
+            if "ships only for a machine that you name" not in laser(d, "build", "k.lsr", "-o", out)[1]:
                 bad.append(f"{out} was built")
         for to in (["--js", "-o", "k.dylib"], ["--wasm", "w"], ["--target", "x86_64-linux", "-o", "k.o"], ["--target", "wasm32", "-o", "k.wasm"]):
-            code, got = laser(d, "build", "k.lsrr", *to)
+            code, got = laser(d, "build", "k.lsr", *to)
             if not code or "full, put" not in got:
                 bad.append(f"{to} was built, or nobody said why not: {got}")
         got = stops_.result()[1]
@@ -208,8 +208,8 @@ def main():
             bad.append(f"stops doesn't say whom it believes: {got}")
         if "calls end, set_due, take" not in (got := show_.result()[1]):
             bad.append(f"show has what is believed and not what ships: {got[:600]}")
-        Path(d, "g.lsrr").write_text(re.search(r"## A device.*?```lsrr\n(.*?)```", (R / "guide/machine.md").read_text(), re.S)[1] + "pub fn main_():\n	var s = Serial(room: 1)\n	put(edit s, 65)\n")
-        got = laser(d, "stops", "g.lsrr")
+        Path(d, "g.lsr").write_text(re.search(r"## A device.*?```lsr\n(.*?)```", (R / "guide/machine.md").read_text(), re.S)[1] + "pub fn main_():\n	var s = Serial(room: 1)\n	put(edit s, 65)\n")
+        got = laser(d, "stops", "g.lsr")
         if got[0] or "instructions of put do" not in got[1] or "made in main_" not in got[1] or "of stack beside what put takes, which nobody has counted" not in got[1]:
             bad.append(f"the guide: {got[1]}")
         if not QEMU:
@@ -227,7 +227,7 @@ def main():
             if name == "in the interrupt":
                 text = text.replace("ships no check, no memory", "ships no memory")
             got, line = board(d, text, f"s{i}"), next(n for n, x in enumerate(text.split("\n"), 1) if "ab\"[far" in x or "few[id]" in x)
-            if not re.search(rf"^stopped: .*, s{i}\.lsrr:{line}$", got, re.M) or "still on" in got or "all in" in got:
+            if not re.search(rf"^stopped: .*, s{i}\.lsr:{line}$", got, re.M) or "still on" in got or "all in" in got:
                 bad.append(f"a stop {name}: {got[-400:]}")
         said = board(d, change(*FULL).replace(*ASKED), "f")
         if "\nchanged 0\n" not in said:

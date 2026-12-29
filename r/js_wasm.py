@@ -1,4 +1,4 @@
-"""The same functions for Node, Bun and browsers: `laser.py build FILE.lsrr --wasm FOLDER` writes one `.mjs`, with the WebAssembly in it, and
+"""The same functions for Node, Bun and browsers: `laser.py build FILE.lsr --wasm FOLDER` writes one `.mjs`, with the WebAssembly in it, and
 its types beside it.
 
 `js_glue.py` writes the JavaScript, and `js_wasm.mjs` is the part of it that is always the same. They do what `one/js/bridge` does for Ibex, by

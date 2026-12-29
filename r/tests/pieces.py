@@ -133,8 +133,8 @@ def built(d, name, folder, *flags):
 def main():
     seed = next((int(a) for a in sys.argv[1:] if a.isdigit()), 1)
     with tempfile.TemporaryDirectory() as d:
-        Path(d, "work.lsrr").write_text(program())
-        sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", Path(d, "work.lsrr"), "-o", Path(d, "work.c")], check=True)
+        Path(d, "work.lsr").write_text(program())
+        sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", Path(d, "work.lsr"), "-o", Path(d, "work.c")], check=True)
         Path(d, "count.h").write_text(COUNT)
         Path(d, "driver.c").write_text(DRIVER.replace("NAMES", ", ".join(f'"turns{k[0]}"' for k in KINDS)).replace("TURNS", "300"))
         address, thread = ["-fsanitize=address,undefined", "-DKEEP_PIECES"], ["-fsanitize=thread", "-DKEEP_PIECES"]

@@ -319,7 +319,7 @@ def accepted(r, d, maker=Maker):
         for k, x in enumerate(texts):
             lines += x + makers[k].law
             whose += [(k, i) for i in range(len(x))] + [(None, 0)] * len(makers[k].law)
-        path = Path(d, "p.lsrr")
+        path = Path(d, "p.lsr")
         path.write_text("\n".join(lines) + "\n")
         try:
             g = Program(path)
@@ -328,7 +328,7 @@ def accepted(r, d, maker=Maker):
             return g, laws, lines, why
         except Mistakes as e:
             said = {}
-            for m in re.finditer(r"p\.lsrr:(\d+): (.*)", str(e)):
+            for m in re.finditer(r"p\.lsr:(\d+): (.*)", str(e)):
                 said.setdefault(int(m[1]) - 1, m[2])
             gone = set()
             for i in sorted(said):

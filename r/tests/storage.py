@@ -19,7 +19,7 @@ def laser(*args, ok=True):
 
 def build_disk(source, folder, name):
     lib = folder / (name + ('.dylib' if sys.platform == 'darwin' else '.so'))
-    laser('build', source / 'disk.lsrr', '-o', lib)
+    laser('build', source / 'disk.lsr', '-o', lib)
     disk = ctypes.CDLL(str(lib))
     for f, n in [(disk.live, 4), (disk.replay, 5)]:
         f.argtypes, f.restype = [ctypes.c_uint32] * n, ctypes.c_uint64
@@ -57,11 +57,11 @@ def check_service(folder):
 
 
 def check_law(folder):
-    journal = EXAMPLE / 'journal.lsrr'
+    journal = EXAMPLE / 'journal.lsr'
     proof = laser('check', journal, '--seconds', '10')
     assert 'recovered: proved' in proof and 'retry: proved' in proof, proof
     # Without the first sync, the selector and only the low byte survive. No error is injected.
-    bad = folder / 'journal.lsrr'
+    bad = folder / 'journal.lsr'
     mutant = journal.read_text().replace('d = step(d, SYNC, kept)', 'pass', 1)
     bad.write_text(mutant + """
 law torn():
@@ -71,7 +71,7 @@ law torn():
     assert r.returncode == 1, r
     for name in ('recovered', 'torn'):
         assert f'{name}: the assert is false' in r.stdout + r.stderr, r
-    for name in ('disk.lsrr', 'disk.c'):
+    for name in ('disk.lsr', 'disk.c'):
         (folder / name).write_bytes((EXAMPLE / name).read_bytes())
     broken = build_disk(folder, folder, 'missing')
     with (folder / 'torn').open('w+b', buffering=0) as f:
@@ -79,11 +79,11 @@ law torn():
         assert broken.live(f.fileno(), 0x89abcdef, 2, 17) == broken.replay(0x76543210, 0x89abcdef, 2, 17, 0) == 0xef
     print("Both laws hold. Without the first sync both backends recover only 0xef.")
     laser('build', journal, '--allow', 'none', '-o', folder / 'model.c')
-    disk = EXAMPLE / 'disk.lsrr'
+    disk = EXAMPLE / 'disk.lsr'
     assert 'extern file_step' in laser('build', disk, '--allow', 'none', '-o', folder / 'host.c', ok=False)
     assert 'extern file_step' not in laser('effects', disk, 'replay')
     assert 'live -> replace[host] -> host -> extern file_step' in laser('effects', disk, 'live')
-    extra = folder / 'extra.lsrr'
+    extra = folder / 'extra.lsr'
     extra.write_text(journal.read_text() + "\n" + disk.read_text().replace("use journal", "extern fn note_io()").replace("let result =", "note_io()\n\tlet result ="))
     assert 'note_io' in laser('build', extra, '-o', folder / 'extra.c', ok=False)
 

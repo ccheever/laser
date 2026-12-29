@@ -188,7 +188,7 @@ def program(r, calls=False):
 def main(seed=1, count=1000, show=""):
     past = fine = refused = bad = 0
     with tempfile.TemporaryDirectory() as d:
-        path = Path(d, "main.lsrr")
+        path = Path(d, "main.lsr")
         for i in range(int(count)):
             text, wrong, rose, odd = program(random.Random(f"{seed}-{i}"), i % 2)
             path.write_text(who_random.CAGE + text)

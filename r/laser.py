@@ -9,7 +9,7 @@
     python3 -B laser.py build FILE -o OUT                               OUT.c is plain C, OUT.dylib or OUT.so a library, and OUT.h or OUT.rs what C, C++ or Rust need to call it
     python3 -B laser.py effects FILE [NAME ...]                        inspect lowered calls through concrete functions
     python3 -B laser.py show  FILE [NAME ...]                           the machine code of that library, beside its lines of R
-    python3 -B laser.py from-c FILE.h -o NAME.lsrr NAME ...             constants for S that C works out, and a check that they stay the same
+    python3 -B laser.py from-c FILE.h -o NAME.lsr NAME ...             constants for S that C works out, and a check that they stay the same
     python3 -B laser.py where FILE [--ran COMMAND]                      run its `main`, and tell which lines take the time, copy and ask for memory
 
 `--prove N` also hands the same C to the CBMC that comes with Kani, for arrays of up to N elements.
@@ -65,7 +65,7 @@ class Mistakes(Exception):
 
 
 def only_in(path, names):
-    """The files that `--in` names, `sort` or `sort.lsrr`. With one that isn't there nobody would be asked about anything, and that could look like an answer."""
+    """The files that `--in` names, `sort` or `sort.lsr`. With one that isn't there nobody would be asked about anything, and that could look like an answer."""
     names, there = [Path(n).stem for n in names.split(",") if n], {Path(f).stem for f in program(path).files}
     if missing := sorted(set(names) - there):
         raise Mistakes(f"--in {', '.join(missing)}: {path.name} doesn't use such a file")
@@ -764,6 +764,8 @@ def looked(a):
 
 def does(a):
     for p in (a.file, a.old):
+        if p and p.suffix == ".lsrr":
+            return no(f"{p}: Laser's files end in .lsr since 29 December 2026. All in a repository at once: git ls-files '*.lsrr' | while read -r f; do git mv \"$f\" \"${{f%r}}\"; done")
         if p and not p.is_file():
             return no(f"there is no file {p}")
     if odd := [{"names": "--in", "before": "--names"}.get(n, f"-{'-' * (n != 'o')}{n}") for n, whom in TAKEN.items() if getattr(a, n) not in (None, "", 0, False) and a.what not in whom]:

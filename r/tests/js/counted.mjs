@@ -1,5 +1,5 @@
 import { all_of_it as f } from "./out/counted.mjs"
-// all_of_it of counted.lsrr against the same in JavaScript. See `counted_in_js` in test.py.
+// all_of_it of counted.lsr against the same in JavaScript. See `counted_in_js` in test.py.
 let bad = 0
 for (let t = 0; t < 20000; t++) {
   const x = Math.random() * 4294967295 >>> 0, y = Uint8Array.from({ length: 16 }, () => Math.random() < .2 ? 1 : 0)

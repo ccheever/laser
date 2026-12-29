@@ -175,7 +175,7 @@ class Tasks:
     def of_a_line(self, t):
         """What the library calls this type, `Line` or a part of one, or None."""
         name = self.g.copies.get(t[1], " ")[0] if isinstance(t, tuple) and t[0] == "struct" else " "
-        return re.sub(r".*_", "", name) if name in self.g.decls and self.g.files[self.g.decls[name][1] >> 16] == "std/line.lsrr" else None
+        return re.sub(r".*_", "", name) if name in self.g.decls and self.g.files[self.g.decls[name][1] >> 16] == "std/line.lsr" else None
 
     def line_type(self, line):
         """The types of its three parts, if this is a line."""

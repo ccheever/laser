@@ -14,7 +14,7 @@ def main(what, to):
     to = Path(to)
     to.mkdir(parents=True)
     text = (HERE / "TASK.md").read_text()
-    for name, by in (("LANGUAGE", "S" if what == "s" else "Rust"), ("FILE", "market.lsrr" if what == "s" else "market.rs"), ("MORE", S if what == "s" else RUST)):
+    for name, by in (("LANGUAGE", "S" if what == "s" else "Rust"), ("FILE", "market.lsr" if what == "s" else "market.rs"), ("MORE", S if what == "s" else RUST)):
         text = text.replace("{%s}" % name, by)
     (to / "TASK.md").write_text(text)
     shutil.copy(HERE / "SPEC.md", to)

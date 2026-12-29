@@ -12,10 +12,10 @@ The prototype from before (`src/`, `eager.c`, `run.txt`) is still here, because 
 
 | | |
 |---|---|
-| `../../r/js.py`, `js.h` | `laser.py build FILE.lsrr --js -o OUT.dylib`: one door of the same form for each `pub fn`, and a text that says what goes through |
+| `../../r/js.py`, `js.h` | `laser.py build FILE.lsr --js -o OUT.dylib`: one door of the same form for each `pub fn`, and a text that says what goes through |
 | `bridge/` | a Rust crate that opens such a library and makes its functions callable from JavaScript in Ibex |
-| `bridge/rows.lsrr` | the functions that the tests and the clock call |
-| `../../r/js_wasm.py`, `js_wasm.mjs`, `js_wasm.h` | `laser.py build FILE.lsrr --wasm FOLDER`: the same functions for Node and browsers |
+| `bridge/rows.lsr` | the functions that the tests and the clock call |
+| `../../r/js_wasm.py`, `js_wasm.mjs`, `js_wasm.h` | `laser.py build FILE.lsr --wasm FOLDER`: the same functions for Node and browsers |
 | `bridge/tests/` | `same.rs` holds the quick way against the slow one, `table.rs` runs the table in `../../r/tests/js`, `stops.rs`, `node.mjs` and `jsc.mjs`, and `mistakes.py` looks whether these notice anything |
 | `bridge/examples/run.rs` | runs a module of JavaScript in Ibex, with libraries |
 | `share/` | the race of LLP 0068.012: `share.py` against C, WebAssembly by hand and JavaScript, with the numbers in `share.txt` |

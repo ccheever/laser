@@ -58,5 +58,5 @@ S.append("pub fn all(rows: Row[], edit seen: u32[]) -> u64:\n\tvar sum: u64 = 0\
 R.append("#[unsafe(no_mangle)] pub extern \"C\" fn all(p: *const Row, n: u32, q: *mut u32, m: u32) -> u64 {\n    let (rows, seen) = unsafe { (std::slice::from_raw_parts(p, n as usize), std::slice::from_raw_parts_mut(q, m as usize)) };\n    let mut sum = 0u64;\n" + "".join(f"    sum += f{i}(rows, seen, {i});\n" for i in range(n)) + "    sum\n}\n")
 C.append("uint64_t all(const Row *p, uint32_t n, uint32_t *q, uint32_t m) {\n    uint64_t sum = 0;\n" + "".join(f"    sum += f{i}(p, n, q, m, {i});\n" for i in range(n)) + "    return sum;\n}\n")
 Z.append("export fn all(p: [*]const Row, n: u32, q: [*]u32, m: u32) u64 {\n    var sum: u64 = 0;\n" + "".join(f"    sum += g{i}(p[0..n], q[0..m], {i});\n" for i in range(n)) + "    return sum;\n}\n")
-for e, t in ("lsrr", S), ("rs", R), ("c", C), ("zig", Z):
+for e, t in ("lsr", S), ("rs", R), ("c", C), ("zig", Z):
     open(f"{out}/big.{e}", "w").write("".join(t))

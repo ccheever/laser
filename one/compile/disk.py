@@ -27,10 +27,10 @@ def size(d):
 def main(n, edits):
     with tempfile.TemporaryDirectory() as top:
         top = Path(top); sp.run([sys.executable, HERE / "gen.py", str(n), top], check=True); marks = [k for k in (0, 1, 5, 10, 20, 50, 100, 200, 500) if k <= edits]
-        print(f"{n} functions, {len((top / 'big.lsrr').read_text().splitlines())} lines of S\n\n| edits | " + " | ".join(map(str, marks)) + " | most while it worked |\n|---|" + "---:|" * (len(marks) + 1), flush=True)
-        for name, kind, command in (("S, optimized", "lsrr", [sys.executable, "-B", LASER, "build", "big.lsrr", "-o", "out.dylib"]), ("cargo build", "rs", ["cargo", "build", "--offline"]), ("cargo build --release", "rs", ["cargo", "build", "--offline", "--release"])):
+        print(f"{n} functions, {len((top / 'big.lsr').read_text().splitlines())} lines of S\n\n| edits | " + " | ".join(map(str, marks)) + " | most while it worked |\n|---|" + "---:|" * (len(marks) + 1), flush=True)
+        for name, kind, command in (("S, optimized", "lsr", [sys.executable, "-B", LASER, "build", "big.lsr", "-o", "out.dylib"]), ("cargo build", "rs", ["cargo", "build", "--offline"]), ("cargo build --release", "rs", ["cargo", "build", "--offline", "--release"])):
             d = top / name.replace(" ", ""); (d / "src").mkdir(parents=True); (d / "kept").mkdir(); (d / "temp").mkdir(); r, out, most, over = random.Random(1), [], [0], threading.Event()
-            file = d / ("src/lib.rs" if kind == "rs" else "big.lsrr"); shutil.copy(top / f"big.{kind}", file)
+            file = d / ("src/lib.rs" if kind == "rs" else "big.lsr"); shutil.copy(top / f"big.{kind}", file)
             (d / "Cargo.toml").write_text('[package]\nname = "big"\nversion = "0.1.0"\nedition = "2024"\n[lib]\ncrate-type = ["cdylib"]\n')
             env = {**os.environ, "LASER_CACHE": str(d / "kept"), "TMPDIR": str(d / "temp"), "CARGO_TARGET_DIR": str(d / "kept")}
 

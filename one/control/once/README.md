@@ -2,7 +2,7 @@
 
 Written down before the first measurement (LLP 0068.004, 2026-12-23).
 
-**Question.** Are several cores in S as fast as in Rust with Rayon, and free where they aren't worth it? `once.lsrr` and `rust/src/lib.rs` do the same: same algorithm,
+**Question.** Are several cores in S as fast as in Rust with Rayon, and free where they aren't worth it? `once.lsr` and `rust/src/lib.rs` do the same: same algorithm,
 same sizes at which one core goes on alone.
 
 **Work:** `sort` (10 million random words, a quicksort of our own), `sum` and `blur` (100 million bytes or words), and two loops over 1,000 words, `few` and `few_calls`, each against

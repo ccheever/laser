@@ -1,4 +1,4 @@
-//! The two loops that somebody else chose, as anybody would write them in Rust. `chosen.lsrr` says what they are.
+//! The two loops that somebody else chose, as anybody would write them in Rust. `chosen.lsr` says what they are.
 use std::slice::{from_raw_parts as lent, from_raw_parts_mut as lent_mut};
 
 fn number(x: u64) -> Option<f64> { (x < 0xfff9 << 48).then(|| f64::from_bits(x)) }

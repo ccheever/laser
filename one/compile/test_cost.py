@@ -18,7 +18,7 @@ def run():
         d = Path(tmp)
         env = dict(os.environ, LASER_CACHE=str(d / 'cache'), LASER_UNITS='2500,4000,16000,48000')
         sp.run([sys.executable, '-B', ROOT / 'r/tests/edits.py'], env=env, check=True)
-        helper, source, obj = d / 'helper.lsrr', d / 'shared.lsrr', d / 'shared.o'
+        helper, source, obj = d / 'helper.lsr', d / 'shared.lsr', d / 'shared.o'
         helper.write_text('const SHARED = 3\n')
         body = '\n'.join(f'pub fn answer{i}(n: u64) -> u64:\n\tvar x = n\n' + ''.join(f'\tx +%= {j}\n' for j in range(32)) + '\treturn x +% SHARED\n' for i in range(80))
         source.write_text('use helper\n' + body)

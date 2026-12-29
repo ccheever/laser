@@ -33,7 +33,7 @@ counter pair remain open. The test also retains ordinary single-counter
 and product-order successes. These examples establish a bounded capability,
 not an Ibex speedup or a proof of wrapped dictionary search.
 
-[observed] `tests/heap_writes.lsrr` implements an executable little-endian
+[observed] `tests/heap_writes.lsr` implements an executable little-endian
 32-bit store/load library in ordinary S over a 64-byte record. This is
 already an abstract array to `stops`, rather than a collection of 64 concrete
 solver cells. The pure store returns an updated value, so the existing

@@ -36,7 +36,7 @@ def build(name, out):
         link = lambda lib, *more: run("clang", "-O3", "-w", "-shared", "-fPIC", *more, "-o", lib, HERE / f"forms/{file}.c")
         order = "-Wl,-order_file,"
     else:
-        source = next(p for p in (HERE / f"{file}.lsrr", HERE / f"forms/{file}.lsrr") if p.exists())
+        source = next(p for p in (HERE / f"{file}.lsr", HERE / f"forms/{file}.lsr") if p.exists())
         link = lambda lib, *more: run(sys.executable, "-B", HERE.parent / "laser.py", "build", source, "-o", lib, *(["--as-written"] if how == "written" else []), *(["--flags", f"-O3 -fno-stack-protector {more[0]}"] if more else []))
         order = "-Wl,-order_file,"
     link(libs[0])

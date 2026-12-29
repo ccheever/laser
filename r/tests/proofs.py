@@ -1,4 +1,4 @@
-"""What `check` says of the laws in proofs.lsrr, and what the prover says if it is asked alone: runs find most mistakes first, and would hide one of its own.
+"""What `check` says of the laws in proofs.lsr, and what the prover says if it is asked alone: runs find most mistakes first, and would hide one of its own.
 
 Behind each law stands what is true of it: `proved`, `open` (it is so, and nobody has shown it), `wrong` (some input breaks it), `hidden` (the same, but no run finds that input) or `nothing` (nothing gets to
 what it asserts). A `wrong`, `hidden` or `nothing` that comes back as proved is a mistake in the prover, and an `open` one has to be marked anew."""
@@ -23,7 +23,7 @@ def alone(path, laws):
 def main(names):
     import subprocess as sp
     bad = 0
-    for name in names or ["proofs.lsrr"]:
+    for name in names or ["proofs.lsr"]:
         path = HERE / name
         want = dict(re.findall(r"^law (\w+)\(.*//! (proved|open|wrong|hidden|nothing)\b", path.read_text(), re.M))
         if odd := [n for n in re.findall(r"^law (\w+)\(.*//!", path.read_text(), re.M) if n not in want]:

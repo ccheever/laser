@@ -41,8 +41,8 @@ def main(only):
     bad = []
     with tempfile.TemporaryDirectory() as d:
         d = Path(d)
-        (d / "cage.lsrr").write_text(head.split("\n\n", 1)[1])
-        main_, out = d / "main.lsrr", d / "out.c"
+        (d / "cage.lsr").write_text(head.split("\n\n", 1)[1])
+        main_, out = d / "main.lsr", d / "out.c"
 
         def does(what, *more, text=None):
             if text:
@@ -65,7 +65,7 @@ def main(only):
             told, wants = [x.split(": ", 1) for x in ways[0][1].splitlines()], {}
             for n, line in enumerate(t.splitlines(), 2):
                 if "//! " in line:
-                    wants[f"main.lsrr:{n}"] = line.split("//! ")[1].split("|")
+                    wants[f"main.lsr:{n}"] = line.split("//! ")[1].split("|")
             for at, texts in wants.items():
                 for x in texts:
                     want(f"program {i}, {at}, `{x}`", any(a == at and x in b for a, b in told), told)
@@ -75,7 +75,7 @@ def main(only):
         if not only:
             for what in "build", "check", "stops", "run":
                 code, _, err = does(what, *(("-o", out) if what == "build" else ()), text=LOST + "pub fn main() -> i32: return 0\n" * (what == "run"))
-                want(what, code == 2 and "main.lsrr:5: `t` is given to part" in err, (code, err))
+                want(what, code == 2 and "main.lsr:5: `t` is given to part" in err, (code, err))
             code, _, err = does("build", "-o", out, text=WELL)
             want("the same with a block", code == 0 and not err and out.exists(), (code, err))
             c = out.read_text()
@@ -94,23 +94,23 @@ def main(only):
             code, more, err = does("build", "-o", out, text="use cage\n" + NEEDLESS)
             want("a program with more words than it needs", code == 0 and not err, err)
             code, more, _ = does("held")
-            want("words that nobody needs", re.findall(r"^  main\.lsrr:(\d+): `(.*?)` in ", more.split("Without these words")[-1], re.M) == [("3", "holds r"), ("3", "takes x"), ("8", "b held by t"), ("11", "plain n"), ("16", "… held by t")], more)
-            want("held", code == 0 and "main.lsrr:8: let y = m.part(t, 2) held by t" in said and "cage.lsrr:" in said and "extern fn made(edit m: Cage) -> u32: quiet" in said, (code, said))
+            want("words that nobody needs", re.findall(r"^  main\.lsr:(\d+): `(.*?)` in ", more.split("Without these words")[-1], re.M) == [("3", "holds r"), ("3", "takes x"), ("8", "b held by t"), ("11", "plain n"), ("16", "… held by t")], more)
+            want("held", code == 0 and "main.lsr:8: let y = m.part(t, 2) held by t" in said and "cage.lsr:" in said and "extern fn made(edit m: Cage) -> u32: quiet" in said, (code, said))
             lots = "use cage\n" + "".join(LOST.split("\n", 1)[1].replace("lost", f"lost{i}") for i in range(30))
             code, _, err = does("build", "-o", out, text=lots)
-            want("many", len(err.splitlines()) == 26 and "main.lsrr: and 5 more like these" in err, (code, err[-600:]))
+            want("many", len(err.splitlines()) == 26 and "main.lsr: and 5 more like these" in err, (code, err[-600:]))
             code, _, err = does("build", "-o", out, text=lots.replace("use cage\n", "use cage\nextern fn foreign(edit m: Cage) -> u32\nextern fn unknown(edit m: Cage) -> u32\nfn both(edit m: Cage) -> bool: return m.foreign() == 0 and m.unknown() == 0\n").replace("m.run(0)", "m.both()", 20).replace("m.run(0)", "m.foreign()", 5))
-            want("many that hang on C", len(err.splitlines()) == 27 and err.startswith("main.lsrr:2: 30 places may need something held, and most of that can hang on what C does. Nobody has said of these if they can collect, "
+            want("many that hang on C", len(err.splitlines()) == 27 and err.startswith("main.lsr:2: 30 places may need something held, and most of that can hang on what C does. Nobody has said of these if they can collect, "
                  "and so many places ask: foreign 25, unknown 20. Look there first, and put `: quiet` behind the line of each that never does"), (code, err[:600]))
             code, _, err = does("build", "-o", out, text=lots.replace("use cage\n", "use cage\nextern fn foreign(edit m: Cage) -> u32\n").replace("m.run(0)", "m.strange(0)", 20).replace("m.run(0)", "m.foreign()", 5))
-            want("many that hang on C of another file", err.startswith("main.lsrr:2: 30 places") and "so many places ask: foreign 5; in cage.lsrr strange 20. Look there first" in err, (code, err[:600]))
+            want("many that hang on C of another file", err.startswith("main.lsr:2: 30 places") and "so many places ask: foreign 5; in cage.lsr strange 20. Look there first" in err, (code, err[:600]))
             os.environ["LASER_CACHE"] = str(d / "kept")
             sys.path[:0] = [str(HERE.parent)]
             import held
             held.found = lambda path: {}[path.name]             # a mistake in the check itself says what it is
             main_.write_text(LOST + "// another one\n")
             got = held.Looking(main_).end()
-            want("a mistake in the tool", len(got) == 1 and "ended without an answer (KeyError: 'main.lsrr', <lambda> who_holds.py:" in got[0], got)
+            want("a mistake in the tool", len(got) == 1 and "ended without an answer (KeyError: 'main.lsr', <lambda> who_holds.py:" in got[0], got)
     print("\n".join(bad) or f"{len(only or programs)} programs say who holds what as they should")
     return bool(bad)
 

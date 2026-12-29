@@ -258,7 +258,7 @@ PLANTS = {
 
 def one(job):
     seed, plant = job
-    if plant and seed == 1 and (bad := proves.fixed(plant, PLANTS, "short.lsrr")):
+    if plant and seed == 1 and (bad := proves.fixed(plant, PLANTS, "short.lsr")):
         return seed, bad, (0,) * 6
     return proves.one(job, Stories if job[0] % 2 else Elements, PLANTS)
 

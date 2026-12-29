@@ -111,14 +111,14 @@ def said(path, cases):
 
 
 def one(name):
-    text, got, cases = (HERE / "caught" / f"{name}.lsrr").read_text(), [], CASES[name]
+    text, got, cases = (HERE / "caught" / f"{name}.lsr").read_text(), [], CASES[name]
     with tempfile.TemporaryDirectory(prefix="laser-") as d:
         for how, t in ("plain", without_blocks(text)), ("shipped", text), ("as C", text):
             at = Path(d, how.replace(" ", ""))
             at.mkdir()
-            (at / "p.lsrr").write_text(t)                   # the same name for all, since a stop tells it
+            (at / "p.lsr").write_text(t)                   # the same name for all, since a stop tells it
             out = at / ("p.c" if how == "as C" else "p.dylib")
-            done = sp.run([sys.executable, "-B", LASER, "build", at / "p.lsrr", "-o", out], capture_output=True, text=True, env={**os.environ, "LASER_CACHE": str(at / "cache")})
+            done = sp.run([sys.executable, "-B", LASER, "build", at / "p.lsr", "-o", out], capture_output=True, text=True, env={**os.environ, "LASER_CACHE": str(at / "cache")})
             if how == "as C" and not done.returncode:       # by somebody who knows of no flags
                 done = sp.run(["clang", "-w", "-O2", "-shared", "-fPIC", "-o", at / "p.dylib", out], capture_output=True, text=True)
             got.append([done.stderr] * len(cases) if done.returncode else said(at / "p.dylib", cases))
@@ -129,7 +129,7 @@ def one(name):
 
 if __name__ == "__main__":
     __import__("checker").there()
-    names = sys.argv[1:] or sorted(p.stem for p in (HERE / "caught").glob("*.lsrr"))
+    names = sys.argv[1:] or sorted(p.stem for p in (HERE / "caught").glob("*.lsr"))
     bad = [n for n in names if not one(n)]
     print(f"{len(names) - len(bad)} of {len(names)} are right now")
     sys.exit(bool(bad))

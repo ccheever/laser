@@ -12,7 +12,7 @@ LASER = HERE.parents[1] / "laser.py"
 
 
 def program(count, direct):
-    text = (HERE / "journal.lsrr").read_text()
+    text = (HERE / "journal.lsr").read_text()
     common, service = text.split("fn model(")
     model, rest = ("fn model(" + service).split("fn replace(")
     client, use = ("fn replace(" + rest).split("pub fn replay(")
@@ -42,7 +42,7 @@ def timed(*args):
 
 
 def compare(folder, count):
-    source, lib = folder / "journal.lsrr", folder / "journal.dylib"
+    source, lib = folder / "journal.lsr", folder / "journal.dylib"
     build, checks, code = [[], []], [[], []], [None, None]
     for pair in range(4):
         for direct in [pair % 2, 1 - pair % 2]:

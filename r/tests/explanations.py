@@ -37,8 +37,8 @@ pub fn entry(n: u32) -> u32: return again(n)
 
 
 def run(folder):
-    src = folder / "sample.lsrr"
-    disk = R / "examples/storage/disk.lsrr"
+    src = folder / "sample.lsr"
+    disk = R / "examples/storage/disk.lsr"
     def check(path, *args, status=0):
         p = sp.run([sys.executable, "-B", R / "laser.py", "stops", path, *args],
                    capture_output=True, text=True, env=dict(os.environ, LASER_CACHE=str(folder / "cache")))
@@ -48,7 +48,7 @@ def run(folder):
     src.write_text(OPEN)
     check(src, status=1)
     all_ = check(src, "--explain", "both", status=1)
-    assert "both (sample.lsrr:8)  local checks closed" in all_, all_
+    assert "both (sample.lsr:8)  local checks closed" in all_, all_
     assert all_.count("-> identity") == 1 and "assumes gives, open" in all_ and "show progress" in all_, all_
     part = check(src, "both", "--explain", "both")
     assert "both -> left -> identity" in part and "both -> identity" not in part, part

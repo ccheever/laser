@@ -49,7 +49,7 @@ what it does to get ready.
 through it does call. `show FILE NAME` names those calls. If they are rare, let that arm `return` what a function of
 its own gives, one that `ships` and does the rest of the work too. Adding a property then took 16 instructions and not 26.
 
-`time NEW.lsrr lookup few_keys --old OLD.lsrr` is that clock. It runs the law `few_keys` of both
+`time NEW.lsr lookup few_keys --old OLD.lsr` is that clock. It runs the law `few_keys` of both
 files in turn, 41 times and each time with new luck, and counts only the time inside of
 `lookup`. The old one runs twice, to show how much is noise, and it says *faster* only if noise
 cannot be the reason. The law has to call the function with what a program usually has, and in an
@@ -155,7 +155,7 @@ fn class_of(c: u8) -> Class:
 ## C and Rust
 
 - `build FILE -o OUT.rs` writes a module for Rust, and `-o OUT.h` a header for C and C++. Then nobody writes a declaration by hand, for neither side. `-o OUT.c -o OUT.h` writes both at once. OUT.h has the constants that the `pub` functions speak of. `--names S_` puts `S_` in front of every type and constant there, and functions keep their names. Then nothing can clash, so all constants of the program that are whole numbers are in it. That is good for more than names that C has twice: a constant `REC` here and a switch `-DREC` there are the same word to C, and whoever then writes `#undef REC` has switched something off without a word. Link both with the `.o`, `.dylib` or `.c` of the same FILE.
-- **Constants that C has already** come from C: `laser.py from-c vm.h -o world.lsrr T_done 'I_*' EPOCH:u32='offsetof(struct World, epoch)' -- -Isrc`. `I_*` is every enum and macro
+- **Constants that C has already** come from C: `laser.py from-c vm.h -o world.lsr T_done 'I_*' EPOCH:u32='offsetof(struct World, epoch)' -- -Isrc`. `I_*` is every enum and macro
   that begins so and is a whole number, and behind `--` stand C's own flags. Compile `world_check.c`, which lies beside it then, with the rest of your C: it is an error as soon as a number is another one.
 - In Rust a `pub` function takes `&[u8]`, `&mut Row`, `Kind`, and there is nothing `unsafe` left to write. What owns a list is given back by itself, may go to another thread, and
   begins with `Tree::new()`. What threads share, `shared r: Ring`, is a `&SharedRing` made of atomics.
@@ -187,7 +187,7 @@ to this directory. Then use the ordinary incremental build.
 
 ```sh
 python3 -m compileall --invalidation-mode checked-hash -f -q -l "$(cd r && pwd -P)"
-python3 -B r/laser.py build r/examples/storage/journal.lsrr --parts -o /tmp/journal.o
+python3 -B r/laser.py build r/examples/storage/journal.lsr --parts -o /tmp/journal.o
 ```
 
 The first command writes optional Python bytecode in Python's own cache,

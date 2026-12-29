@@ -68,10 +68,10 @@ def compare(directory, source, rounds=12):
             return result
         first = [build(m, 'first') for m in modes]
         build('calibration', 'first')
-        externs = sorted({n for p in source.parent.glob('*.lsrr') for n in re.findall(r'^extern fn (\w+)', p.read_text(), re.M)})
+        externs = sorted({n for p in source.parent.glob('*.lsr') for n in re.findall(r'^extern fn (\w+)', p.read_text(), re.M)})
         stubs = d / 'unreached.c'
         stubs.write_text('\n'.join(f'void {n}(void) {{ __builtin_trap(); }}' for n in externs))
-        edit = source.with_name('digits.lsrr')
+        edit = source.with_name('digits.lsr')
         original = edit.read_text()
         rows = []
         for i, first_three in enumerate(itertools.islice(itertools.cycle(itertools.permutations(modes[:3])), rounds)):

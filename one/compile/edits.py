@@ -17,22 +17,22 @@ R = Path(__file__).resolve().parents[2] / "r"
 def prepare(directory, target):
     target.mkdir()
     for name in ("ibex", "cage", "dict", "digits", "forms", "heap", "loop", "ops", "props", "with"):
-        src = directory / (name + ".lsrr")
+        src = directory / (name + ".lsr")
         if src.exists():
             shutil.copy(src, target)
     # This revision predates the diagnostic for arithmetic next to a shift.
     for name, sums in [("heap", ("at + n - 1", "size + 127", "p + n")),
                        ("loop", ("s.pc +% size -% CODE", "bytes +% 7", "(high_of(m.h, s, 0) <<% low(m.h, s, 0)) +% 7"))]:
-        p = target / (name + ".lsrr")
+        p = target / (name + ".lsr")
         text = p.read_text()
         for expr in sums:
             text = text.replace(expr + " >>", "(" + expr + ") >>")
         p.write_text(text)
-    return target / "ibex.lsrr"
+    return target / "ibex.lsr"
 
 
 def compare(d, source):
-    edit = source.with_name("digits.lsrr")
+    edit = source.with_name("digits.lsr")
     original = edit.read_text()
     assert '"NaN"' in original
     modes = ("plain", "bytecode", "session")

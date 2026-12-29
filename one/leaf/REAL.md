@@ -6,8 +6,8 @@ opt-in judge. No compiler, prover, emitter or production build path changes.
 
 ```sh
 LASER_CACHE=$(mktemp -d) python3 -B one/leaf/test_bits.py
-LASER_CACHE=$(mktemp -d) python3 -B r/laser.py build one/leaf/generic.lsrr --target arm64-macos -o /tmp/real.o
-LASER_CACHE=$(mktemp -d) python3 -B one/leaf/bitcheck.py one/leaf/generic.lsrr /tmp/real.o align32 --symbol probe_align32
+LASER_CACHE=$(mktemp -d) python3 -B r/laser.py build one/leaf/generic.lsr --target arm64-macos -o /tmp/real.o
+LASER_CACHE=$(mktemp -d) python3 -B one/leaf/bitcheck.py one/leaf/generic.lsr /tmp/real.o align32 --symbol probe_align32
 LASER_CACHE=$(mktemp -d) python3 -B one/leaf/real_measure.py /path/to/ibex-6s/s
 LASER_CACHE=$(mktemp -d) python3 -B one/leaf/real_measure.py /path/to/ibex-6s/s --prepared
 ```
@@ -17,7 +17,7 @@ The evidence tool checks `git rev-parse HEAD` and rejects modified consumer
 source. Private declarations are read only from a user-supplied checkout,
 extracted into temporary storage and deleted after the run. No consumer
 source, emitted words, disassembly or quoted diagnostics are committed.
-`generic.lsrr` contains independently authored public controls with different
+`generic.lsr` contains independently authored public controls with different
 names and constants. It contains no copied Ibex declarations.
 
 [Observed] `real-results.json` records the untouched input; `prepared-results.json`

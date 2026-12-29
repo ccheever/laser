@@ -5,7 +5,7 @@ record Cell:
 	width: u16
 	start: u64
 
-// The widths of all cells of one kind, in order. Blocks, as in `checked.lsrr`, so that C can use vectors.
+// The widths of all cells of one kind, in order. Blocks, as in `checked.lsr`, so that C can use vectors.
 pub fn record_all(all: Cell[], kind: u8) -> u64:
 	read words = all as u32[]
 	var sum: u64 = 0

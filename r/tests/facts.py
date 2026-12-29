@@ -213,12 +213,12 @@ PLANTS = {
 
 
 def one(job):
-    """First what each.lsrr says of itself, line by line, because some mistakes need a program that nobody writes by chance."""
+    """First what each.lsr says of itself, line by line, because some mistakes need a program that nobody writes by chance."""
     if job[1] and job[0] == 1:
         PLANTS[job[1]]()
         grows.DONE.add(job[1])
-        if bad := marked("each.lsrr"):
-            return job[0], ["each.lsrr: " + bad], (0,) * 6
+        if bad := marked("each.lsr"):
+            return job[0], ["each.lsr: " + bad], (0,) * 6
     return proves.one(job, Facts, PLANTS)
 
 
@@ -233,6 +233,6 @@ def marked(name):
 
 
 if __name__ == "__main__":
-    if bad := marked("each.lsrr"):
-        sys.exit("each.lsrr: " + bad)
+    if bad := marked("each.lsr"):
+        sys.exit("each.lsr: " + bad)
     sys.exit(proves.main(PLANTS, one))

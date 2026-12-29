@@ -20,9 +20,9 @@ W = [
 def one(k):
     what, f, a, b, fns = W[k]
     at = S / str(k); at.mkdir()
-    for x in here.glob("*.lsrr"): shutil.copy(x, at)
-    s = (at / f"{f}.lsrr").read_text(); assert s.count(a) == 1, (k, s.count(a)); (at / f"{f}.lsrr").write_text(s.replace(a, b))
-    p = sp.run(["python3", "-B", str(TOOL), "stops", "theorem.lsrr", *fns.split(), "--seconds", "20"], cwd=at, capture_output=True, text=True, env={**os.environ, "LASER_CACHE": str(at / "k")}).stdout
+    for x in here.glob("*.lsr"): shutil.copy(x, at)
+    s = (at / f"{f}.lsr").read_text(); assert s.count(a) == 1, (k, s.count(a)); (at / f"{f}.lsr").write_text(s.replace(a, b))
+    p = sp.run(["python3", "-B", str(TOOL), "stops", "theorem.lsr", *fns.split(), "--seconds", "20"], cwd=at, capture_output=True, text=True, env={**os.environ, "LASER_CACHE": str(at / "k")}).stdout
     no = re.findall(r"^\s+(\S+:\d+: .*)$", p, re.M); return k + 1, what, no or p[-300:]
 missed = 0
 with ThreadPoolExecutor(4) as pool:

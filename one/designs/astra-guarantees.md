@@ -8,7 +8,7 @@ What was tried afterwards is in LLP 0068.004.000 and 0068.022: the `memcpy` in p
 
 You are asked for an independent design. Read only: do not edit files, spawn agents, clone anything or run remote commands. You may read the files in this folder and run nothing that writes.
 
-The folder has the compiler of a small systems language called S. Start with r/README.md (the language), then r/guide/machine.md, r/guide/proofs.md, r/raw.py, r/promised.py (promises about shipped machine code), r/own.py (ownership), kernel-example/kernel.lsrr (a freestanding ARM64 program), and what else you need. Authors of S are AI agents. Priorities, in this order: correctness, top speed of what ships, effort of the author, everything else. A bounded model checker (`stops`, `check`) proves facts written as `needs`, `gives` and laws. S compiles through C and Clang.
+The folder has the compiler of a small systems language called S. Start with r/README.md (the language), then r/guide/machine.md, r/guide/proofs.md, r/raw.py, r/promised.py (promises about shipped machine code), r/own.py (ownership), kernel-example/kernel.lsr (a freestanding ARM64 program), and what else you need. Authors of S are AI agents. Priorities, in this order: correctness, top speed of what ships, effort of the author, everything else. A bounded model checker (`stops`, `check`) proves facts written as `needs`, `gives` and laws. S compiles through C and Clang.
 
 We want unusually strong guarantees for systems programs. The list:
  1. execution paths that provably allocate nothing, enforced by the compiler
@@ -57,7 +57,7 @@ Then: which two would you build first, and why; which of the eight don't belong 
 **Two programs to refuse**
 
 - `pub fn poll() -> u32: return drive() + 1`. `drive` is C calling a registered function pointer that happens to be `poll`. Each visible frame is small.
-- A 3,904-byte live frame is interrupted. `kernel-example/kernel.lsrr:137` reserves 192 bytes. `interrupted` saves one more register pair. Total 4,112 bytes.
+- A 3,904-byte live frame is interrupted. `kernel-example/kernel.lsr:137` reserves 192 bytes. `interrupted` saves one more register pair. Total 4,112 bytes.
 
 **Keep if** a synthetic 4,096-byte chain passes, the same chain with 16 more bytes fails, and measured stack use never exceeds the reported bound under 100,000 injected interrupts.
 

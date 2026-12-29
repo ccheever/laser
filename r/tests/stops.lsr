@@ -19,7 +19,7 @@ fn pick(i: u32) -> u32:
 	needs i < 4
 	return TABLE[i]
 fn picks(i: u32) -> u32:
-	return pick(i % 4) + pick(i)  //! this is called without what it needs, stops.lsrr:19
+	return pick(i % 4) + pick(i)  //! this is called without what it needs, stops.lsr:19
 fn picks_from_c() -> u32: return TABLE[clock()]  //! there is no such element
 fn small(x: u32) -> u32 or E:
 	gives result < 10

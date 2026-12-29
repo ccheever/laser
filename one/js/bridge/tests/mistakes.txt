@@ -84,7 +84,7 @@ ok  Node: a large u32 comes out below 0: js.py (WRONG Bag                       
 ok  Node: a byte of 2 passes for a bool: js.py (wanted throws TypeError: turn_flat: x.active[10]: expected 0 or 1, found 3)
 ok  Node: columns may have different lengths: js.py (gives  throws TypeError: an array that was lent for a change has lost its memory, or has a)
 ok  Node: what was copied for a change stays away: js.py (WRONG add_to                             300 values,  67% fine)
-ok  Node: a stop leaves a handle half changed: js.py (gives  throws Error: stopped: there is no such element, kinds.lsrr:357)
+ok  Node: a stop leaves a handle half changed: js.py (gives  throws Error: stopped: there is no such element, kinds.lsr:357)
 ok  Node: room for arguments is never given back: js.py (ends)
 ok  Node: what a library gave is never given back: js.py (ends)
 ok  Node: lists are lent while JavaScript runs: js.py (WRONG map_three                          300 values,  93% fine)

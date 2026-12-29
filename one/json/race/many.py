@@ -1,4 +1,4 @@
-"""many.py A.lsrr B.lsrr [PROCESSES] [ROUNDS]: races two versions in S in many processes, and in each one the functions of both lie in another random order, as `laser.py time` does it.
+"""many.py A.lsr B.lsr [PROCESSES] [ROUNDS]: races two versions in S in many processes, and in each one the functions of both lie in another random order, as `laser.py time` does it.
 
 One order says too little. The same instructions took 5% more or less for `prose` when they lay 200 bytes further on, and where names are looked up up to 10% depends on where memory lies. The interval of
 a single process shows neither of them. Prints the median of the middle ratios A / B with a 95% interval, and the lowest and highest, then the same for B in another order than B."""

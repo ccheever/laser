@@ -177,9 +177,9 @@ def written(path, text):
 
 
 def built(text, at, name):
-    written(at / f"{name}.lsrr", text)
+    written(at / f"{name}.lsr", text)
     env = {**os.environ, "LASER_CACHE": str(at / "cache")}
-    done = sp.run([sys.executable, "-B", LASER, "build", at / f"{name}.lsrr", "-o", at / f"{name}.dylib"], capture_output=True, text=True, env=env)
+    done = sp.run([sys.executable, "-B", LASER, "build", at / f"{name}.lsr", "-o", at / f"{name}.dylib"], capture_output=True, text=True, env=env)
     return done.returncode, done.stdout + done.stderr
 
 
@@ -200,8 +200,8 @@ def sound(r, name, t, at):
     lines = loop.split("\n")
     while lines:
         text = f"{head}    for i in 0..<xs.len:\n" + "\n".join(lines) + f"\n    return u{end}"
-        written(at / "try.lsrr", TOP + text)
-        line = wrong_line(at / "try.lsrr")
+        written(at / "try.lsr", TOP + text)
+        line = wrong_line(at / "try.lsr")
         if line is None:
             return text, f"\nfast {name} 1:\n" + "\n".join(x[4:] for x in lines) + "\n", more
         k = line - (TOP + head).count("\n") - 2
@@ -233,7 +233,7 @@ def ran(path, calls):
         os.close(w)
         said = b"".join(iter(lambda: os.read(r, 4096), b"")).decode(errors="replace")
         os.close(r)
-        out.append((os.waitpid(pid, 0)[1] == 0, said.replace("shipped.lsrr", "plain.lsrr")))
+        out.append((os.waitpid(pid, 0)[1] == 0, said.replace("shipped.lsr", "plain.lsr")))
     return out
 
 

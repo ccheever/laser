@@ -1,5 +1,5 @@
 """The library against Python, on random and on odd input: library.py [SEED] [COUNT] [OTHER]. Texts to numbers, sorting and the heap. OTHER is a library that was built
-of library.lsrr with another version of `std`: then both have to say the same of each text, whether it is a number or not."""
+of library.lsr with another version of `std`: then both have to say the same of each text, whether it is a number or not."""
 import ctypes as c
 import heapq
 import math
@@ -104,7 +104,7 @@ def orders(r, new):
 def main(seed=1, count=20000, other=None):
     r = random.Random(int(seed))
     with tempfile.TemporaryDirectory() as d:
-        sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", HERE / "library.lsrr", "-o", Path(d, "new.dylib")], check=True)
+        sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", HERE / "library.lsr", "-o", Path(d, "new.dylib")], check=True)
         new = c.CDLL(str(Path(d, "new.dylib")))
         bad = numbers(r, int(count), new, c.CDLL(other) if other else None)
         for _ in range(int(count) // 200):

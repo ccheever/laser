@@ -1,4 +1,4 @@
-// The bytecode loop of chosen.lsrr as functions that jump to each other, step for step with the same checks: does it take a
+// The bytecode loop of chosen.lsr as functions that jump to each other, step for step with the same checks: does it take a
 // word for jumps after all, or is a jump in each arm enough? Rule 3 of LLP 0065.002.006. `ONE` makes one function of them,
 // in which every step ends in a computed jump of its own, and `CALLS` calls for each fraction, as R has to.
 #include <stdbool.h>

@@ -2,7 +2,7 @@
 # run.sh FOLDER [CHECKS ROUNDS]: builds both, compares the answers, and races into FOLDER/race.csv. LASER is the folder of the compiler
 set -e
 here=$(cd "$(dirname "$0")" && pwd); to=$1; mkdir -p "$to"; flags="-w -O3 -shared -fPIC -ffp-contract=off -fno-math-errno"
-python3 -B "${LASER:-$here/../../r}/laser.py" build "$here/kernels.lsrr" -o "$to/s.dylib"
+python3 -B "${LASER:-$here/../../r}/laser.py" build "$here/kernels.lsr" -o "$to/s.dylib"
 clang $flags -o "$to/c.dylib" "$here/kernels.c"; clang $flags -o "$to/c2.dylib" "$here/kernels.c"; clang -w -O2 -fno-strict-aliasing -o "$to/race" "$here/race.c"
 "$to/race" "${2:-20000}" "${3:-41}" "$to/s.dylib" "$to/c.dylib" "$to/c2.dylib" > "$to/race.csv"
 python3 - "$to/race.csv" <<'P'

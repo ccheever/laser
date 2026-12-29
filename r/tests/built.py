@@ -39,8 +39,8 @@ class Fenced:
 
 
 def library(d, name, text):
-    (d / f"{name}.lsrr").write_text(text)
-    made = sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", d / f"{name}.lsrr", "-o", d / f"{name}.dylib"], capture_output=True, text=True)
+    (d / f"{name}.lsr").write_text(text)
+    made = sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", d / f"{name}.lsr", "-o", d / f"{name}.dylib"], capture_output=True, text=True)
     assert made.returncode == 0 and "plain" not in made.stderr, made.stderr
     return ctypes.CDLL(str(d / f"{name}.dylib"))
 
@@ -86,11 +86,11 @@ def run(lib, seed):
 def stopped(d, name, call):
     """What it says when it stops."""
     done = sp.run([sys.executable, "-c", f"import ctypes, sys\nlib = ctypes.CDLL({str(d / name)!r} + '.dylib')\nu = ctypes.c_uint32\n{call}"], capture_output=True, text=True)
-    return done.returncode, re.sub(r"\w+\.lsrr", "X", done.stderr)
+    return done.returncode, re.sub(r"\w+\.lsr", "X", done.stderr)
 
 
 if __name__ == "__main__":
-    text = (HERE / "blocks.lsrr").read_text() + MORE
+    text = (HERE / "blocks.lsr").read_text() + MORE
     blank = re.sub(r"(?m)^fast .*\n(\t.*\n)*", lambda m: "\n" * m[0].count("\n"), text)     # every line stays where it was
     with tempfile.TemporaryDirectory() as d:
         d = Path(d)

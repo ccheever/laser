@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 HERE = Path(__file__).resolve().parent
 LASER = HERE.parent.parent / "r" / "laser.py"
-TEXT = (HERE / "checker.lsrr").read_text()
+TEXT = (HERE / "checker.lsr").read_text()
 MOVES = {"New": "new_moves", "Old": "old_moves", "Both": "both_move"}
 # what is taken out, what stands there then, and for which kind of step that has to show
 WEAKER = [
@@ -33,10 +33,10 @@ def tried(k):
     assert TEXT.count(case) == 1
     text = TEXT.replace(a, b).replace(case, case + f"	needs {'q' if who == 'New' else 'o'}.kind == Kind.{what}\n")
     with tempfile.TemporaryDirectory() as d:
-        Path(d, "c.lsrr").write_text(text)
-        done = sp.run([sys.executable, "-B", LASER, "stops", "c.lsrr", MOVES[who], "fine", "--seconds", "60", "--jobs", "1"], cwd=d, capture_output=True, text=True)
+        Path(d, "c.lsr").write_text(text)
+        done = sp.run([sys.executable, "-B", LASER, "stops", "c.lsr", MOVES[who], "fine", "--seconds", "60", "--jobs", "1"], cwd=d, capture_output=True, text=True)
     out = done.stdout + done.stderr
-    open_ = re.findall(r"^ +c\.lsrr:\d+: (.*)", out, re.M)
+    open_ = re.findall(r"^ +c\.lsr:\d+: (.*)", out, re.M)
     if done.returncode == 1 and any("no answer" not in x for x in open_):
         return k, ""
     return k, f"still shown: {a}" if done.returncode == 0 else f"{'nobody knows' if open_ else out[:200]}: {a}"

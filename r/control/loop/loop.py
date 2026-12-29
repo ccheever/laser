@@ -37,7 +37,7 @@ def code(lines):
 def main(rounds):
     with tempfile.TemporaryDirectory() as d:
         Path(d, "prog.h").write_text("".join(f"static const u16 {n}_[] = {{{', '.join(map(str, code(x)))}}};\n" for n, x in PROGRAMS.items()))
-        sp.run([sys.executable, "-B", HERE.parent.parent / "laser.py", "build", HERE / "loop.lsrr", "-o", Path(d, "s.c")], check=True)
+        sp.run([sys.executable, "-B", HERE.parent.parent / "laser.py", "build", HERE / "loop.lsr", "-o", Path(d, "s.c")], check=True)
         for name, how in ("tail", ["-DTAIL"]), ("goto", []), ("S", ["-DS_", "s.c"]):
             sp.run(["clang", *FLAGS, "-I.", *how, HERE / "loop.c", "-o", name], cwd=d, check=True)
 

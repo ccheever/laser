@@ -132,7 +132,7 @@ law matches(c: Color, n: u8, b: bool):
 	let x = 1 if b else true                    //! u32 and bool do not go together
 --------
 fn twice(n: u32) -> u32: return n * 2
-fn twice(n: u32) -> u32: return n + n           //! twice is already at wrong.lsrr:1
+fn twice(n: u32) -> u32: return n + n           //! twice is already at wrong.lsr:1
 --------
 record Loop: next: Loop                         //! Loop would contain itself
 record Lent: bytes: u8[]                        //! bytes is only lent, so nothing can keep it
@@ -169,7 +169,7 @@ sum Fault: Missing = 1
 pub fn find(n: u32) -> u32 or Fault: return n   // JavaScript gets the failure. C can't, and whoever builds for C hears that: see fails.py
 fn next(n: u32) -> u32: return n + true         //! u32 and bool do not go together
 --------
-use nowhere                                     //! there is no file nowhere.lsrr, and the library has bits, floats, heap, line, map, pool, sort, text
+use nowhere                                     //! there is no file nowhere.lsr, and the library has bits, floats, heap, line, map, pool, sort, text
 law one(): assert 1 == 1
 --------
 hello                                           //! expected a declaration, found 'hello'
@@ -310,7 +310,7 @@ pub fn stops(x: u32) -> u32: return x               //! what S makes has a funct
 --------
 pub fn fmod(x, y: f64) -> f64: return x % y         //! C has a function called fmod, and what S makes calls it. So this one needs another name to be `pub`
 --------
-inline fn ring(n: u32) -> u32: return around(n)            //! ring cannot become part of whoever calls it, because it comes back to itself: ring, around (wrong.lsrr:2), ring
+inline fn ring(n: u32) -> u32: return around(n)            //! ring cannot become part of whoever calls it, because it comes back to itself: ring, around (wrong.lsr:2), ring
 fn around(n: u32) -> u32: return ring(n - 1) if n > 3 else 0
 inline fn once(n: u32) -> u32: return n / 2
 fn choose(n: u32) -> u32:
@@ -746,7 +746,7 @@ law one(b: Box[u8, u8]): assert true  //! Box takes 1 types: Box[T]
 use map
 law one(x: f64):
 	var m: Map[f64, u32]
-	m.set(x, 1)  //! f64 has a float in it, and those have no hash: NaN is not equal to itself, and 0 is equal to -0. Take bits(x), or a whole number, std/map.lsrr:21 with K = f64, for std/map.lsrr:105 with K = f64, V = u32
+	m.set(x, 1)  //! f64 has a float in it, and those have no hash: NaN is not equal to itself, and 0 is equal to -0. Take bits(x), or a whole number, std/map.lsr:21 with K = f64, for std/map.lsr:105 with K = f64, V = u32
 --------
 use map
 law one(x: u32):
@@ -761,7 +761,7 @@ law one(x: u32):
 use sort
 record P: x: u32
 law one(edit xs: P[]):
-	sort(edit xs)  //! a number or a text has a rank, and P has none. Sort with sort_by(edit xs, key), or sort_with(edit xs, before), std/sort.lsrr:14 with T = P
+	sort(edit xs)  //! a number or a text has a rank, and P has none. Sort with sort_by(edit xs, key), or sort_with(edit xs, before), std/sort.lsr:14 with T = P
 --------
 use sort
 record P: x: u32
@@ -783,7 +783,7 @@ law one(x: u8, y: bool): assert both(x, y)  //! wanted u8, found bool
 fn grow(x: T, n: u32) -> u32:
 	if n == 0: return 0
 	return grow([x], n - 1)
-law one(x: u8): assert grow(x, 3) == 0  //! grow would need copies of itself without an end, wrong.lsrr:3 with T = u8[1][1][1][1][1][1][1][1][1][1][1][1][1…, for wrong.lsrr:3 with T = u8
+law one(x: u8): assert grow(x, 3) == 0  //! grow would need copies of itself without an end, wrong.lsr:3 with T = u8[1][1][1][1][1][1][1][1][1][1][1][1][1…, for wrong.lsr:3 with T = u8
 --------
 use map
 law one(x: u32):
@@ -793,10 +793,10 @@ law one(x: u32):
 record List[T]:
 	next: List[List[T]]  //! List would need copies of itself without an end
 	value: T
-law one(x: List[u8]): assert true  //! List would need copies of itself without an end, wrong.lsrr:2 with T = List[List[List[List[List[List[List[List[…, for wrong.lsrr:2 with T = u8
+law one(x: List[u8]): assert true  //! List would need copies of itself without an end, wrong.lsr:2 with T = List[List[List[List[List[List[List[List[…, for wrong.lsr:2 with T = u8
 --------
 fn double(x: T) -> T: return x + x
-law one(b: bool): assert double(b)  //! + takes words, not bool, wrong.lsrr:1 with T = bool
+law one(b: bool): assert double(b)  //! + takes words, not bool, wrong.lsr:1 with T = bool
 --------
 use pool
 law one(x: u32):
@@ -821,9 +821,9 @@ law one(m: Map[u32, u8[+]], x: u32):
 fn put(edit out: T[+], x: T): out.add(x)
 law one(x: u8[]):
 	var all: u8[+][+]
-	put(edit all, x)  //! wanted u8[+], found u8[]. Say `copy(…)`, wrong.lsrr:1 with T = u8[+]
+	put(edit all, x)  //! wanted u8[+], found u8[]. Say `copy(…)`, wrong.lsr:1 with T = u8[+]
 --------
-use maps  //! there is no file maps.lsrr, and the library has bits, floats, heap, line, map, pool, sort, text
+use maps  //! there is no file maps.lsr, and the library has bits, floats, heap, line, map, pool, sort, text
 law one(x: u8): assert x == x
 --------
 fn apply(x: u32, f: fn(u32) -> u32) -> u32: return f(x)
@@ -836,7 +836,7 @@ law three(x: u32): assert apply(x, nothing) == x  //! f is the name of a functio
 record Box[T]:
 	value: T
 	each v in value: v > 0  //! `each` speaks of a list of Box[u8] that can grow, and value is u8
-law one(b: Box[u8]): assert true  //! `each` speaks of a list of Box[u8] that can grow, and value is u8, wrong.lsrr:3 with T = u8
+law one(b: Box[u8]): assert true  //! `each` speaks of a list of Box[u8] that can grow, and value is u8, wrong.lsr:3 with T = u8
 --------
 law one(xs: T[]): assert true  //! a law has to know what T is, so write a type here
 --------
@@ -1216,7 +1216,7 @@ fn pairs(b: u8[]) -> u16x8: return b[0..+16] as u16x8           //! u8[] cannot 
 fn lane(b: u8x16) -> u64: return b as u64                       //! u8x16 cannot be seen as u64. One lane is: `(x as u64x2)[0]`
 fn small(b: u8x8) -> u64: return b as u64                       //! u8x8 cannot be seen as u64. Vectors are seen as others with as many bytes
 fn lib(n: u32) -> u32: return split("a b", n)                   //! there is no function split. `use text` brings one
-fn own(n: u32) -> u32: return mask16(n)                         //! there is no function mask16. std/text.lsrr has one, and only for itself
+fn own(n: u32) -> u32: return mask16(n)                         //! there is no function mask16. std/text.lsr has one, and only for itself
 fn part(a, b: u32) -> u32:
 	if a > 3 and guess(b > 4): return 1                         //! `guess` stands around the whole condition of an `if` with lines below it. It keeps the jump, and doesn't say that something is rare. For one part, put an `if` into the other: `if a:`, and in there `if guess(b):`
 	return 2
@@ -1469,12 +1469,12 @@ fn f(edit m: Cage) -> u32:
 	read p = m.xs[0]
 	while true:
 		with m.enter(): break
-	return p                                                            //! p is over: what it leads to may have moved or ended at line 11, because of wrong.lsrr:7. Name the place again
+	return p                                                            //! p is over: what it leads to may have moved or ended at line 11, because of wrong.lsr:7. Name the place again
 fn g(edit m: Cage) -> u32:
 	read p = m.xs[0]
 	var s: u32 = 0
 	for i in 0..<2:
-		s +%= p                                                         //! p is over in the next turn: what it leads to may have moved or ended at line 18, because of wrong.lsrr:7. Name the place again
+		s +%= p                                                         //! p is over in the next turn: what it leads to may have moved or ended at line 18, because of wrong.lsr:7. Name the place again
 		with m.enter(): continue
 	return s
 law none(): assert true
@@ -1774,24 +1774,24 @@ pub fn go(x: u32) -> bool: return x == '\u00e9' //! `'…'` is made of single by
 --------
 fn load(shared x: u64) -> u64: return 99
 fn add(shared x: u32, n: u32) -> u32: return 99
-pub fn go(shared x: u64, n: u64) -> u64: return x.load() + x.add(n) //! each shared u64 has load, and there is a function of that name at wrong.lsrr:1. `load(…)` without the dot is the function
+pub fn go(shared x: u64, n: u64) -> u64: return x.load() + x.add(n) //! each shared u64 has load, and there is a function of that name at wrong.lsr:1. `load(…)` without the dot is the function
 --------
 fn cut(xs: text, n: u32) -> u32: return xs.len - min(n, xs.len)
 fn pop(xs: T[]) -> u32: return xs.len
 pub fn go(edit xs: u8[+]) -> u32:
-	xs.cut(1) //! each u8[+] has cut, and there is a function of that name at wrong.lsrr:1. `cut(…)` without the dot is the function
+	xs.cut(1) //! each u8[+] has cut, and there is a function of that name at wrong.lsr:1. `cut(…)` without the dot is the function
 	return xs.len
 pub fn back(edit xs: u8[+]) -> u32:
-	let x = xs.pop() else: 0 //! each u8[+] has pop, and there is a function of that name at wrong.lsrr:2. `pop(…)` without the dot is the function
+	let x = xs.pop() else: 0 //! each u8[+] has pop, and there is a function of that name at wrong.lsr:2. `pop(…)` without the dot is the function
 	return x
 --------
 fn remove(edit xs: u32[+], x: u32): xs.cut(x)
 fn add(edit xs: T[+], x: T): xs.cut(0)
 fn cut(n: u32) -> u32: return n
 pub fn go(edit xs: u32[+]):
-	xs.remove(0) //! each u32[+] has remove, and there is a function of that name at wrong.lsrr:1. `remove(…)` without the dot is the function
+	xs.remove(0) //! each u32[+] has remove, and there is a function of that name at wrong.lsr:1. `remove(…)` without the dot is the function
 	xs.cut(0)
-	xs.add(1) else: return //! each u32[+] has add, and there is a function of that name at wrong.lsrr:2. `add(…)` without the dot is the function
+	xs.add(1) else: return //! each u32[+] has add, and there is a function of that name at wrong.lsr:2. `add(…)` without the dot is the function
 --------
 pub fn go(x: u32) -> bool: return x == '\u{e9}' //! `'…'` is made of single bytes, and a character like this one can have several in UTF-8. Its number is 0xe9
 --------
@@ -1806,4 +1806,4 @@ const F: u8[E.len] = [1, 2] //! F needs F first
 pub fn go() -> u32: return E[0]
 --------
 fn last(x: u8x16) -> u32: return 99
-pub fn go(a: u8) -> u32: return u8x16(a).last() //! each u8x16 has last, and there is a function of that name at wrong.lsrr:1. `last(…)` without the dot is the function
+pub fn go(a: u8) -> u32: return u8x16(a).last() //! each u8x16 has last, and there is a function of that name at wrong.lsr:1. `last(…)` without the dot is the function

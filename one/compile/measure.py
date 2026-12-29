@@ -20,7 +20,7 @@ rust = lambda *more: lambda d: ["rustc", "--edition=2024", "--crate-type=cdylib"
 clang = lambda *more: lambda d: ["clang", "-shared", *more, "-o", d / "out.dylib", d / "big.c"]
 zig = lambda mode: lambda d: ["zig", "build-lib", "-dynamic", "-O", mode, "-fstrip", "-fsingle-threaded", "--cache-dir", d / "kept", "--global-cache-dir", d.parent / "zig", f"-femit-bin={d / 'out.dylib'}", d / "big.zig"]
 TOOLS = {
-    "S, optimized": ("lsrr", lambda d: [sys.executable, "-B", LASER, "build", d / "big.lsrr", "-o", d / "out.dylib"]),
+    "S, optimized": ("lsr", lambda d: [sys.executable, "-B", LASER, "build", d / "big.lsr", "-o", d / "out.dylib"]),
     "rustc -O": ("rs", rust("-O")),
     "rustc -O, incremental": ("rs", lambda d: rust("-O", "-C", f"incremental={d / 'kept'}")(d)),
     "rustc, debug, incremental": ("rs", lambda d: rust("-C", f"incremental={d / 'kept'}")(d)),
@@ -89,7 +89,7 @@ def main(rounds=3, sizes=(100, 1000, 5000)):
                     shutil.rmtree(d)
             if any(len(x) > 1 for x in answers.values()) or answers["same", 0] == answers["edit", 0]:
                 sys.exit(f"the answers are not the same: {answers}")
-            print(f"\n{n} functions, {len((top / 'big.lsrr').read_text().splitlines())} lines of S\n\n| | clean | same | edit | library | kept | memory |\n|---|---:|---:|---:|---:|---:|---:|")
+            print(f"\n{n} functions, {len((top / 'big.lsr').read_text().splitlines())} lines of S\n\n| | clean | same | edit | library | kept | memory |\n|---|---:|---:|---:|---:|---:|---:|")
             for name in TOOLS:
                 a, b, c = (statistics.median(got[name, w]) for w in ("clean", "same", "edit"))
                 lib, kept, memory = sizes_[name]

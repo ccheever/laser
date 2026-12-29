@@ -14,8 +14,8 @@ from program import Program
 
 
 def core(text, name, k, d):
-    (d / "p.lsrr").write_text(text)
-    g = Program(d / "p.lsrr")
+    (d / "p.lsr").write_text(text)
+    g = Program(d / "p.lsr")
     return lower.Program(g, g.decls[name], [(b[3], b[4]) for b in g.turned[name] if b[3] == k]).text()
 
 

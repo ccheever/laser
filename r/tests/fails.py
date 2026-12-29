@@ -1,9 +1,9 @@
-"""Doors that can fail, called from C and from Rust: fails.lsrr. Each gives what the sum says for C if it fails, and a caller in S gets the failure. Usage: fails.py"""
+"""Doors that can fail, called from C and from Rust: fails.lsr. Each gives what the sum says for C if it fails, and a caller in S gets the failure. Usage: fails.py"""
 import subprocess as sp, sys, tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-LASER, FILE = HERE.parent / "laser.py", HERE / "fails.lsrr"
+LASER, FILE = HERE.parent / "laser.py", HERE / "fails.lsr"
 C = r"""#include "fails.h"
 #include <stdio.h>
 int main(void) {
@@ -34,9 +34,9 @@ JS = "sum Plain: Low\npub fn half(x: u32) -> f64 or Plain:\n\tif x % 2 == 1: ret
 FROM_C = "sum Thrown for C i32(1): Thrown, Lost\nextern fn reason(x: u32) -> Thrown\npub fn asks(x: u32) -> i32 or Thrown:\n\tif x > 3: return reason(x)\n\treturn 7\n"
 ALONE = OLD + "pub fn b(x: u32) -> u64:\n\tfine(a(x))\n\treturn 2\n"
 # Found by two attackers on 28 December 2026: a program, what is asked, and what the answer has to have in it.
-MORE = [(OLD.replace("5", "6"), ["ask", "it.lsrr", "a_as_before", "--old", "old.lsrr"], "a: not compared, because what goes in or comes out has changed"), (OLD, ["build", "it.lsrr", "-o", "it.h"], None),
-        (JS, ["check", "it.lsrr"], "1 of 1 function proved to fail no check"), (JS, ["stops", "it.lsrr"], "1 of 1 functions fail no check"), (JS, ["build", "it.lsrr", "-o", "it.c"], "Lend it a place for the rest: `edit to: f64`"),
-        (FROM_C, ["check", "it.lsrr"], "1 of 1 function proved to fail no check"), (ALONE, ["build", "it.lsrr", "-o", "it.c"], "nobody uses what it gives")]
+MORE = [(OLD.replace("5", "6"), ["ask", "it.lsr", "a_as_before", "--old", "old.lsr"], "a: not compared, because what goes in or comes out has changed"), (OLD, ["build", "it.lsr", "-o", "it.h"], None),
+        (JS, ["check", "it.lsr"], "1 of 1 function proved to fail no check"), (JS, ["stops", "it.lsr"], "1 of 1 functions fail no check"), (JS, ["build", "it.lsr", "-o", "it.c"], "Lend it a place for the rest: `edit to: f64`"),
+        (FROM_C, ["check", "it.lsr"], "1 of 1 function proved to fail no check"), (ALONE, ["build", "it.lsr", "-o", "it.c"], "nobody uses what it gives")]
 
 
 def run(*a, **k):
@@ -56,9 +56,9 @@ def main():
             except FileNotFoundError: print(f"no {command[0]} here, so {name} isn't tried"); continue
             said = p.stdout if p.returncode else run(d / "main").stdout
             if said != SAYS: wrong.append(f"{name}: {said}")
-        (d / "old.lsrr").write_text(OLD)
+        (d / "old.lsr").write_text(OLD)
         for text, ask, want in MORE:
-            (d / "it.lsrr").write_text(text); said = run(sys.executable, "-B", LASER, *ask, cwd=d).stdout
+            (d / "it.lsr").write_text(text); said = run(sys.executable, "-B", LASER, *ask, cwd=d).stdout
             if want is None: said, want = (d / "it.h").read_text(), "BAD"
             if want not in said: wrong.append(f"{' '.join(ask)}: {said[-400:]}")
     print("\n".join(wrong) or "fails.py: C and Rust get what the sum says"); return bool(wrong)

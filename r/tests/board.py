@@ -76,18 +76,18 @@ def mutations(path, image):
 
 def clock_rate(folder):
     # A rate below a megahertz would make the unguarded divisor zero. The plain model always gives one MHz.
-    text = (BOARD / "kernel.lsrr").read_text()
+    text = (BOARD / "kernel.lsr").read_text()
     for guarded in (True, False):
-        (folder / "rate.lsrr").write_text(text if guarded else text.replace("max(rate / 1000000, 1)", "rate / 1000000"))
-        status, message = laser(folder, "stops", "rate.lsrr", "kernel", "--seconds", "5")
+        (folder / "rate.lsr").write_text(text if guarded else text.replace("max(rate / 1000000, 1)", "rate / 1000000"))
+        status, message = laser(folder, "stops", "rate.lsr", "kernel", "--seconds", "5")
         assert ("1 of 1 functions fail no check" if guarded else "called without what it needs") in message, (status, message)
 
 
 def same_deadline(folder):
     # In this execution the deadline alone cannot tell us whether the device was touched.
     # Use a spare model field as a counter, and run the actual body, without assuming its postconditions.
-    source = (BOARD / "kernel.lsrr").read_text().replace("t.due = at", "t.due = at\n\tt.hertz +%= 1")
-    (folder / "events.lsrr").write_text("""use kernel
+    source = (BOARD / "kernel.lsr").read_text().replace("t.due = at", "t.due = at\n\tt.hertz +%= 1")
+    (folder / "events.lsr").write_text("""use kernel
 law saw_rearm():
 	var g = Gate(waiting: TIMER, taken: NOBODY)
 	var t = Timer(now: 0, due: 17, hertz: 0)
@@ -97,8 +97,8 @@ law saw_rearm():
 	assert t.hertz == 1
 """)
     for kernel, want in [(source, 0), (source.replace("set_due(edit t, due +% step)", "pass"), 1)]:
-        (folder / "kernel.lsrr").write_text(kernel)
-        status, message = laser(folder, "ask", "events.lsrr", "saw_rearm")
+        (folder / "kernel.lsr").write_text(kernel)
+        status, message = laser(folder, "ask", "events.lsr", "saw_rearm")
         assert status == want and ("the assert is false" if want else "always") in message, message
 
 
@@ -110,7 +110,7 @@ def run(folder):
         refused(register, *args)
     for opt, peak in [("2", 528), ("3", 528), ("s", 608)]:
         path = folder / "kernel.elf"
-        subprocess.run([sys.executable, "-B", R / "laser.py", "build", BOARD / "kernel.lsrr", "--target", "arm64-bare",
+        subprocess.run([sys.executable, "-B", R / "laser.py", "build", BOARD / "kernel.lsr", "--target", "arm64-bare",
                         f"--flags=-O{opt} -fno-stack-protector", "-o", path], check=True, timeout=90)
         elapsed = []
         for _ in range(5):

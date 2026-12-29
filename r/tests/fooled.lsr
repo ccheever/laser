@@ -150,7 +150,7 @@ record D:
 	each x in items: x < most
 fn less(edit d: D):
 	edit b = d.most as u8[4]
-	b[3] = 0 //! an element would not be as its record says, fooled.lsrr:150
+	b[3] = 0 //! an element would not be as its record says, fooled.lsr:150
 law l16():
 	var d = D(items: [], most: 0x7000000)
 	d.items.add(0x6000000)

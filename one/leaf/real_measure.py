@@ -41,9 +41,9 @@ def main():
     if require_revision != pin:
         p.error('consumer checkout revision differs from the pinned input')
     expected = timed(['git', '-C', a.ibex, 'ls-tree', '--name-only', 'HEAD', '--', '.'])
-    names = {x for x in expected['stdout'].splitlines() if x.endswith('.lsrr')}
+    names = {x for x in expected['stdout'].splitlines() if x.endswith('.lsr')}
     checked = timed(['git', '-C', a.ibex, 'diff', '--quiet', 'HEAD', '--', '.'])
-    if expected['status'] or checked['status'] or names != {x.name for x in a.ibex.glob('*.lsrr')}:
+    if expected['status'] or checked['status'] or names != {x.name for x in a.ibex.glob('*.lsr')}:
         p.error('consumer source differs from HEAD')
     prepared_temp = None
     if a.prepared:
@@ -57,7 +57,7 @@ def main():
     from syntax import Parser
     result = dict(pin=pin, checked_revision=require_revision, original_source_matches_head=True, prepared=a.prepared, source_hashes={}, files=[], declarations=0,
                   old_source_admitted=[], new_source_admitted=[], source_failures=[], builds={}, ordinary_artifact_verified=[], exposed=[])
-    for path in sorted(a.ibex.glob('*.lsrr')):
+    for path in sorted(a.ibex.glob('*.lsr')):
         text = path.read_text()
         result['source_hashes'][path.name] = hashlib.sha256(text.encode()).hexdigest()
         parser = Parser(text, 0)
@@ -85,7 +85,7 @@ def main():
         os.environ['LASER_CACHE'] = str(folder / 'cache')
         for mode in ('ordinary', 'parts'):
             out = folder / f'{mode}.o'
-            args = [sys.executable, '-B', ROOT / 'r/laser.py', 'build', a.ibex / 'ibex.lsrr', '-o', out]
+            args = [sys.executable, '-B', ROOT / 'r/laser.py', 'build', a.ibex / 'ibex.lsr', '-o', out]
             args += ['--parts'] if mode == 'parts' else ['--target', 'arm64-macos']
             result['builds'][mode] = timed(args)
             entry = result['builds'][mode]
@@ -111,7 +111,7 @@ def main():
                         outcomes[symbol] = 'present, could not extract'
                         continue
                     try:
-                        answer, _ = validate(a.ibex / f'{module}.lsrr', name, words)
+                        answer, _ = validate(a.ibex / f'{module}.lsr', name, words)
                     except (Unsupported, RecursionError):
                         outcomes[symbol] = 'present, comparison inconclusive'
                         continue
@@ -121,15 +121,15 @@ def main():
         # Consumer declarations stay in temporary storage on this machine.
         # Neither their text nor their words/disassembly enter public evidence.
         lines = []
-        cage = (a.ibex / 'cage.lsrr').read_text()
+        cage = (a.ibex / 'cage.lsr').read_text()
         lines.append(next(x for x in cage.splitlines() if x.startswith('const LOW:')))
         for module, name in TARGETS:
-            original = (a.ibex / f'{module}.lsrr').read_text()
+            original = (a.ibex / f'{module}.lsr').read_text()
             line = next(x for x in original.splitlines() if x.startswith('inline fn ' + name + '('))
             lines.append(line)
             result_type = 'u64' if name == 'up8' else 'u32'
             lines.append(f'pub fn probe_{name}(x: u64) -> {result_type}: return {name}(x)')
-        fixture = folder / 'exposed.lsrr'
+        fixture = folder / 'exposed.lsr'
         fixture.write_text('\n'.join(lines) + '\n')
         out = folder / 'exposed.o'
         result['builds']['exposed'] = timed([sys.executable, '-B', ROOT / 'r/laser.py', 'build', fixture, '--target', 'arm64-macos', '-o', out])
@@ -145,13 +145,13 @@ def main():
             words = read_symbol(out, 'probe_' + name)
             start = time.perf_counter_ns()
             try:
-                answer, nodes = validate(a.ibex / f'{module}.lsrr', name, words)
+                answer, nodes = validate(a.ibex / f'{module}.lsr', name, words)
                 admission = 'original module'
             except Unsupported:
                 answer, nodes = validate(fixture, name, words)
                 admission = 'isolated exact declaration; original module rejected'
             require(answer == 'equivalent', 'exposure mismatch')
-            result['exposed'].append(dict(source=module + '.lsrr:' + name, symbol='probe_' + name, answer=answer,
+            result['exposed'].append(dict(source=module + '.lsr:' + name, symbol='probe_' + name, answer=answer,
                                            admission=admission, instruction_count=len(words), nodes=nodes, validation_ms=(time.perf_counter_ns()-start)/1e6))
             fn = getattr(native, 'probe_' + name)
             fn.argtypes, fn.restype = [ctypes.c_uint64], ctypes.c_uint64 if name == 'up8' else ctypes.c_uint32

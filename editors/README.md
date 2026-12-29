@@ -1,8 +1,7 @@
 # Laser highlighting
 
-Both editors recognize `.lsrs` and the `.lsrr` files used by the
-examples. They use your color scheme and work without a compiler. Both
-keep literal tabs for indentation and display each tab as three columns.
+Both editors recognize `.lsr` files. They use your color scheme and
+work without a compiler. Both keep literal tabs for indentation and display each tab as three columns.
 Run the commands below from the repository root.
 
 ## Vim
@@ -18,7 +17,7 @@ cp -R editors/vim ~/.vim/pack/laser/start/laser-s
 To try it for one session without installing, run this from the repository root.
 
 ```sh
-vim --cmd 'set runtimepath^=./editors/vim' path/to/file.lsrr
+vim --cmd 'set runtimepath^=./editors/vim' path/to/file.lsr
 ```
 
 ## VS Code
@@ -26,7 +25,7 @@ vim --cmd 'set runtimepath^=./editors/vim' path/to/file.lsrr
 Try it in an Extension Development Host window.
 
 ```sh
-code --extensionDevelopmentPath="$PWD/editors/vscode" path/to/file.lsrr
+code --extensionDevelopmentPath="$PWD/editors/vscode" path/to/file.lsr
 ```
 
 To install it locally, build a VSIX with Node.js 24 and open it with
@@ -40,7 +39,7 @@ mkdir -p target
 
 ## Quick check
 
-Save this as `sample.lsrs`. The name after `law`, the type `u32`, the
+Save this as `sample.lsr`. The name after `law`, the type `u32`, the
 range `..<` and the assertion should stand out. Only the last `//` starts
 a comment.
 

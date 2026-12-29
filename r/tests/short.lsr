@@ -60,13 +60,13 @@ fn hands_on(n: u32) -> u32:
 fn hands_on_too_much(n: u32) -> u32:
 	var a: u32[5]
 	a[3] = n
-	return small(a) //! this is called without what it needs, short.lsrr:53
-fn hands_on_nine() -> u32: return small([1, 9]) //! this is called without what it needs, short.lsrr:53
+	return small(a) //! this is called without what it needs, short.lsr:53
+fn hands_on_nine() -> u32: return small([1, 9]) //! this is called without what it needs, short.lsr:53
 fn in_order(a: u32[5]) -> u32:
 	needs each x before y in a: x <= y
 	return a[4] - a[0]
 fn is_in_order(n: u8) -> u32: return in_order([0, 0, n, 255, 256])
-fn is_not_in_order(n: u8) -> u32: return in_order([0, 1, n, 254, 256]) //! this is called without what it needs, short.lsrr:66
+fn is_not_in_order(n: u8) -> u32: return in_order([0, 1, n, 254, 256]) //! this is called without what it needs, short.lsr:66
 // What a piece shows of a short array goes when the array changes.
 fn by_another_name(n: u32) -> u32:
 	var a: u32[5]

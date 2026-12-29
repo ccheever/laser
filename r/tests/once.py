@@ -169,7 +169,7 @@ def how(seed):
 
 def parsed(text, plain, d):
     """The C of this program, or the lines that something is wrong with."""
-    p = Path(d, "x.lsrr")
+    p = Path(d, "x.lsr")
     p.write_text(text)
     with patch.object(once.Once, "s_once", (lambda self, s: None) if plain else once.Once.s_once):
         g = Program(p)

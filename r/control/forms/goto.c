@@ -1,4 +1,4 @@
-// The interpreter of guess.lsrr as one function in which every step ends in a computed jump of its own. The control for
+// The interpreter of guess.lsr as one function in which every step ends in a computed jump of its own. The control for
 // jumps.c, as the panel asked: does it take functions that jump, or is this enough? LLP 0065.002.006.
 #include <stdbool.h>
 #include <stdint.h>

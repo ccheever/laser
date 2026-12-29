@@ -7,7 +7,7 @@ laser = os.path.join(here, "../../r/laser.py")
 rustc = subprocess.run(["rustup", "which", "rustc"], capture_output=True, text=True).stdout.strip()
 rust = [rustc, "--edition", "2024", "--crate-type", "cdylib", "--crate-name", "plain", "-C", "opt-level=3", "-C", "panic=abort", here + "/rust/lib.rs", "-o"]
 sides = {
-    "laser": ["python3", "-B", laser, "build", here + "/s/all.lsrr", "-o"],
+    "laser": ["python3", "-B", laser, "build", here + "/s/all.lsr", "-o"],
     "rust": rust,
     "rust_checked": rust[:-1] + ["-C", "overflow-checks=on", "-o"],
 }

@@ -30,35 +30,35 @@ def main():
         def look(what, said, *parts):
             bad.extend(f"{what} doesn't say {x!r}: {said[:300]}" for x in parts if x not in said)
 
-        (d / "b.lsrr").write_text(BESIDE)
-        (d / "a.lsrr").write_text(text())
+        (d / "b.lsr").write_text(BESIDE)
+        (d / "a.lsr").write_text(text())
         (d / "main.c").write_text(MAIN)
-        said = laser("build", "a.lsrr", "-o", "a.c", "-o", "a.h")
+        said = laser("build", "a.lsr", "-o", "a.c", "-o", "a.h")
         done = sp.run(["clang", "-O1", "-w", "main.c", "a.c", "-o", "a"], cwd=d, capture_output=True, text=True)
         if done.returncode:
             print(said[:600] or done.stderr[:600])
             return 1
-        for k, where in (1, f"a.lsrr:{EDGE + 500}"), (2, "b.lsrr:3"), (3, f"a.lsrr:{EDGE}"):
+        for k, where in (1, f"a.lsr:{EDGE + 500}"), (2, "b.lsr:3"), (3, f"a.lsr:{EDGE}"):
             look(f"program {k}", sp.run(["./a", str(k)], cwd=d, capture_output=True, text=True).stderr, where + "\n")
         bad += ["the program is wrong"] * bool(sp.run(["./a", "4"], cwd=d).returncode)
-        said = laser("build", "a.lsrr", "-o", "a.o", "--parts")
+        said = laser("build", "a.lsr", "-o", "a.o", "--parts")
         done = sp.run(["clang", "-O1", "-w", "main.c", "a.o", "-o", "parts"], cwd=d, capture_output=True, text=True)
-        for k, where in (1, f"a.lsrr:{EDGE + 500}"), (2, "b.lsrr:3"), (3, f"a.lsrr:{EDGE}"):
+        for k, where in (1, f"a.lsr:{EDGE + 500}"), (2, "b.lsr:3"), (3, f"a.lsr:{EDGE}"):
             look(f"program {k} in parts", said if done.returncode else sp.run(["./parts", str(k)], cwd=d, capture_output=True, text=True).stderr, where + "\n")
-        said = laser("build", "a.lsrr", "--wasm", "js")
-        for name, where in ("high", f"a.lsrr:{EDGE + 500}"), ("low", "b.lsrr:3"), ("edge", f"a.lsrr:{EDGE}"):
+        said = laser("build", "a.lsr", "--wasm", "js")
+        for name, where in ("high", f"a.lsr:{EDGE + 500}"), ("low", "b.lsr:3"), ("edge", f"a.lsr:{EDGE}"):
             done = sp.run(["node", "-e", f"import('./js/a.mjs').then(m => m.{name}(0)).catch(x => console.log(x.message + ':'))"], cwd=d, capture_output=True, text=True)
             look(f"{name} in JavaScript", said + done.stdout + done.stderr, where + ":")
-        look("stops", laser("stops", "a.lsrr"), f"a.lsrr:{EDGE}:", f"a.lsrr:{EDGE + 500}:", "b.lsrr:3:")
-        look("check", laser("check", "a.lsrr"), f"a.lsrr:{EDGE + 501}")
-        look("show", laser("show", "a.lsrr", "high"), str(EDGE + 500))
-        (d / "a.lsrr").write_text(text().replace("return 7 / x\nlaw", "return 8 / x\nlaw"))        # one function is another one, and the rest is remembered
-        laser("build", "a.lsrr", "-o", "again.c")
-        laser("build", "a.lsrr", "-o", "whole.c", "--whole")
+        look("stops", laser("stops", "a.lsr"), f"a.lsr:{EDGE}:", f"a.lsr:{EDGE + 500}:", "b.lsr:3:")
+        look("check", laser("check", "a.lsr"), f"a.lsr:{EDGE + 501}")
+        look("show", laser("show", "a.lsr", "high"), str(EDGE + 500))
+        (d / "a.lsr").write_text(text().replace("return 7 / x\nlaw", "return 8 / x\nlaw"))        # one function is another one, and the rest is remembered
+        laser("build", "a.lsr", "-o", "again.c")
+        laser("build", "a.lsr", "-o", "whole.c", "--whole")
         bad += ["what was kept is not what a build from nothing gives"] * ((d / "again.c").read_bytes() != (d / "whole.c").read_bytes())
-        for wrong, where in ("fn no() -> u32: return nobody", f"a.lsrr:{EDGE * 2 + 3}"), ("fn no( ->", f"a.lsrr:{EDGE * 2 + 3}"):
-            (d / "a.lsrr").write_text(text(wrong))
-            look("a mistake", laser("build", "a.lsrr", "-o", "a.c"), where + ":")
+        for wrong, where in ("fn no() -> u32: return nobody", f"a.lsr:{EDGE * 2 + 3}"), ("fn no( ->", f"a.lsr:{EDGE * 2 + 3}"):
+            (d / "a.lsr").write_text(text(wrong))
+            look("a mistake", laser("build", "a.lsr", "-o", "a.c"), where + ":")
     print("\n".join(bad) or f"lines {EDGE}, {EDGE + 500} and {EDGE * 2 + 3} are named right by all tools, and so is line 3 of the file after them")
     return bool(bad)
 

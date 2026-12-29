@@ -73,7 +73,7 @@ fn record_ok(edit b: Buf):
 	b.marks.add(b.used)
 fn record_bad(edit b: Buf):
 	needs b.used < 1000 and b.used > 0
-	b.used -= 1  //! an element would not be as its record says, pairs.lsrr:7
+	b.used -= 1  //! an element would not be as its record says, pairs.lsr:7
 fn believed_ok(b: Buf, i: u32) -> bool:
 	needs i < b.marks.len
 	assert b.marks[i] <= b.used
@@ -109,7 +109,7 @@ fn uses_ok(n: u32) -> u32:
 	if n == 0: return 0
 	return half(n)
 fn uses_bad(n: u32) -> u32:
-	return half(n)  //! this is called without what it needs, pairs.lsrr:105
+	return half(n)  //! this is called without what it needs, pairs.lsr:105
 fn more_ok(n: u32):
 	needs n > 1
 	let h = half(n)

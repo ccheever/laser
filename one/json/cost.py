@@ -14,11 +14,11 @@ for _ in range(rounds):
     for what in ("S, build", "S, build after a change", "S, all its laws once", "Rust, rustc -O", "Rust, cargo build --release", "Rust, cargo build", "Rust, cargo check"):
         with tempfile.TemporaryDirectory() as d:
             if what[0] == "S":
-                for f in (HERE / "std").glob("*.lsrr"): shutil.copy(f, d)
+                for f in (HERE / "std").glob("*.lsr"): shutil.copy(f, d)
                 if "change" in what:
-                    run([sys.executable, "-B", tool, "build", "json.lsrr", "-o", "json.dylib"], d)
-                    w = Path(d, "write.lsrr"); old = w.read_text(); new = re.sub(r"add\('(.)'\)", "add('~')", old, count=1); assert new != old; w.write_text(new)
-                got = run([sys.executable, "-B", tool, "build", "json.lsrr", "-o", "json.dylib"] if "build" in what else [sys.executable, "-B", tool, "ask", "laws.lsrr", "--seconds", "0.01"], d)
+                    run([sys.executable, "-B", tool, "build", "json.lsr", "-o", "json.dylib"], d)
+                    w = Path(d, "write.lsr"); old = w.read_text(); new = re.sub(r"add\('(.)'\)", "add('~')", old, count=1); assert new != old; w.write_text(new)
+                got = run([sys.executable, "-B", tool, "build", "json.lsr", "-o", "json.dylib"] if "build" in what else [sys.executable, "-B", tool, "ask", "laws.lsr", "--seconds", "0.01"], d)
             else:
                 for f in (HERE / "rust_tuned").glob("*.rs"): shutil.copy(f, d)
                 Path(d, "Cargo.toml").write_text(CARGO)
@@ -31,9 +31,9 @@ def read(d, ending, but=()):
     text = "\n".join(p.read_text() for p in sorted((HERE / d).glob("*" + ending)) if p.name not in but)
     lines = [re.sub(r"\s*//.*", "", l) if not re.search(r"[\"'].*//", l) else l for l in text.split("\n")]
     lines = [l for l in lines if l.strip()]
-    facts = [l for l in lines if re.match(r"\s*(needs|gives|keep|each)\b", l)] if ending == ".lsrr" else []
+    facts = [l for l in lines if re.match(r"\s*(needs|gives|keep|each)\b", l)] if ending == ".lsr" else []
     code = [l for l in lines if l not in facts]
     words = lambda ls: len(re.findall(r"\w+|[^\w\s]", "\n".join(ls)))
     return len(code), words(code), len(facts), words(facts), len("\n".join(code))
-for d, e, but in (("s", ".lsrr", ["laws.lsrr"]), ("tuned", ".lsrr", ["laws.lsrr"]), ("std", ".lsrr", ["laws.lsrr"]), ("rust", ".rs", ["tests.rs"]), ("rust_tuned", ".rs", ["tests.rs"])):
+for d, e, but in (("s", ".lsr", ["laws.lsr"]), ("tuned", ".lsr", ["laws.lsr"]), ("std", ".lsr", ["laws.lsr"]), ("rust", ".rs", ["tests.rs"]), ("rust_tuned", ".rs", ["tests.rs"])):
     a, b, c, f, n = read(d, e, but); print(f"{d:12} {a} lines, {b} words and signs, {n} characters of code, and {c} lines, {f} words and signs of facts")

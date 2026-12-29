@@ -2,7 +2,7 @@
 # ./race.sh COMPILER [ROUNDS] [SOURCES] [RUST]: builds all, checks both against Python's reader, races them and measures memory. COMPILER is the folder with laser.py.
 set -e
 cd "$(dirname "$0")"; D=$(mktemp -d); mkdir $D/t; python3 -B texts.py $D/t
-python3 -B "$1/laser.py" build "${3:-../s}/json.lsrr" -o $D/s.dylib
+python3 -B "$1/laser.py" build "${3:-../s}/json.lsr" -o $D/s.dylib
 rustc --edition 2024 -C opt-level=3 -C codegen-units=1 -C lto=fat -C panic=abort --crate-type cdylib -A warnings -o $D/r.dylib "${4:-../rust}/lib.rs"; cp $D/r.dylib $D/copy.dylib
 cc -O2 -o $D/race race.c
 python3 -B ../check.py $D/s.dylib 7 3000 | tail -1; python3 -B ../check.py $D/r.dylib 7 3000 | tail -1

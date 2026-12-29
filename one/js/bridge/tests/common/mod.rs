@@ -1,4 +1,4 @@
-//! An Ibex with the library of `rows.lsrr` and the odd values of `odd.js` in it.
+//! An Ibex with the library of `rows.lsr` and the odd values of `odd.js` in it.
 #![allow(dead_code)]
 use ibex_compile::{CompileOptions, compile_source};
 use ibex_value::Value;
@@ -17,7 +17,7 @@ pub fn library() -> &'static Library {
         let folder = std::env::temp_dir().join(format!("laser_js_{}_rows", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let out = folder.join("rows.dylib");
-        let done = Command::new("python3").args(["-B", &tool, "build"]).arg(here.join("rows.lsrr")).args(["--js", "-o"]).arg(&out).output().expect("python3");
+        let done = Command::new("python3").args(["-B", &tool, "build"]).arg(here.join("rows.lsr")).args(["--js", "-o"]).arg(&out).output().expect("python3");
         assert!(done.status.success(), "{}", String::from_utf8_lossy(&done.stderr));
         let lib = laser_js::load(out.to_str().unwrap()).unwrap();
         let _ = std::fs::remove_dir_all(&folder);           // it is in memory now

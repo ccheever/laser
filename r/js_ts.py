@@ -1,4 +1,4 @@
-"""`use shapes` finds `shapes.ts` if there is no `shapes.lsrr`: its interfaces and types are records, sums and types here, and TypeScript stays the
+"""`use shapes` finds `shapes.ts` if there is no `shapes.lsr`: its interfaces and types are records, sums and types here, and TypeScript stays the
 one place that says what they are. LLP 0068.012 has the table of what is what.
 
 Only what stands at the outside of the file counts, and what has no counterpart is no error until a program asks for it. `number` is an f64. For

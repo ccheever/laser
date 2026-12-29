@@ -1,4 +1,4 @@
-//! Holds `ops.lsrr` against `reference.rs`, on odd numbers and random ones. `check PAIRS` for each operation. Exit 1 if anything differs.
+//! Holds `ops.lsr` against `reference.rs`, on odd numbers and random ones. `check PAIRS` for each operation. Exit 1 if anything differs.
 #[repr(C)]
 struct Out { bits: u64, stops: bool }
 extern "C" { fn reference(op: u32, a: u64, b: u64, c: u64) -> Out; }

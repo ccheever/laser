@@ -1,4 +1,4 @@
-// As kinds.lsrr was before, with another answer if two are equally large.
+// As kinds.lsr was before, with another answer if two are equally large.
 use map
 use sort
 use text

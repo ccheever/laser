@@ -110,8 +110,8 @@ def said(lines, name):
     out = []
     for more in ([], ["--cores"]):                          # both ways of building have to say the same
         with tempfile.TemporaryDirectory() as d:
-            Path(d, "x.lsrr").write_text(text)
-            got = sp.run([sys.executable, "-B", TOOL, "build", "x.lsrr", *more, "-o", "x.c"], cwd=d, capture_output=True, text=True)
+            Path(d, "x.lsr").write_text(text)
+            got = sp.run([sys.executable, "-B", TOOL, "build", "x.lsr", *more, "-o", "x.c"], cwd=d, capture_output=True, text=True)
             out.append((got.returncode, got.stderr.strip()))
     return out
 
@@ -129,14 +129,14 @@ def main():
                 print(f"{name}, {how}: {'refused' if code else 'taken'}: {err[-300:]}")
     with tempfile.TemporaryDirectory() as d:                # and all of it has to get through Clang for Linux too, with threads, and a function in C may still be called as it was before
         body = "\n".join("\t\t" + x for x in RIGHT["two tasks and a line"])
-        Path(d, "x.lsrr").write_text(TOP + f"extern fn ask_(n: u32) -> u32\npub fn take(x, y: u32) -> u32: return x +% y\nextern fn call_(n: u32) -> u32\npub fn go(edit v: V, edit xs: u32[]) -> u32:\n\ttasks:\n{body}\n\tfor edit x, i in xs at once: x = i\n\treturn ask_(1) + call_(2)\n")
+        Path(d, "x.lsr").write_text(TOP + f"extern fn ask_(n: u32) -> u32\npub fn take(x, y: u32) -> u32: return x +% y\nextern fn call_(n: u32) -> u32\npub fn go(edit v: V, edit xs: u32[]) -> u32:\n\ttasks:\n{body}\n\tfor edit x, i in xs at once: x = i\n\treturn ask_(1) + call_(2)\n")
         for more in (["-o", "x.o"], ["--target", "x86_64-linux", "-o", "y.o"], ["--target", "arm64-linux", "-o", "z.o"], ["--js", "-o", "j.dylib"]):
-            got = sp.run([sys.executable, "-B", TOOL, "build", "x.lsrr", "--cores", *more], cwd=d, capture_output=True, text=True)
+            got = sp.run([sys.executable, "-B", TOOL, "build", "x.lsr", "--cores", *more], cwd=d, capture_output=True, text=True)
             if got.returncode:
                 bad += 1
                 print(f"{' '.join(more)}: {got.stderr[-600:]}")
-        Path(d, "f.lsrr").write_text("record R:\n\ttasks: u32\npub fn f(r: R) -> u32:\n\treturn r.tasks\n")
-        two = [sp.run([sys.executable, "-B", TOOL, "build", "f.lsrr", *more, "-o", "f.c"], cwd=d, capture_output=True).returncode or Path(d, "f.c").read_text() for more in ([], ["--cores"])]
+        Path(d, "f.lsr").write_text("record R:\n\ttasks: u32\npub fn f(r: R) -> u32:\n\treturn r.tasks\n")
+        two = [sp.run([sys.executable, "-B", TOOL, "build", "f.lsr", *more, "-o", "f.c"], cwd=d, capture_output=True).returncode or Path(d, "f.c").read_text() for more in ([], ["--cores"])]
         if two[0] != two[1]:
             bad += 1
             print("a field called tasks makes a program another one")

@@ -39,7 +39,7 @@ def nowhere(g, name):
     """What to say about a name that isn't there."""
     for used, front, _ in (x for u in g.plan.units.values() for x in u.uses if x[1]):
         if name.startswith(front):
-            return f"{used}.lsrr has no {name[len(front):]}"
+            return f"{used}.lsr has no {name[len(front):]}"
     if hasattr(g, "asking"):                                # a kept build has only some of them, and the ordinary one says this again
         return ""
     near = get_close_matches(name, [n for n, d in g.decls.items() if d[0] == "const" and "__" not in n], 1, 0.75)
@@ -52,7 +52,7 @@ def no_function(g, name):
         return f"{name} is a record, so each part has its name in front, as in `{name}(x: 1)`"
     if name in ("print", "println", "printf", "trace", "log", "debug"):
         return f"there is no function {name}. `note x` says what x is"
-    for f in sorted((Path(__file__).resolve().parent / "std").glob("*.lsrr")):
+    for f in sorted((Path(__file__).resolve().parent / "std").glob("*.lsr")):
         text = f.read_text()
         if re.search(rf"^(?:pub |inline )?fn {name}\(", text, re.M):
             offers = OFFERS.search(text)

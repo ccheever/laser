@@ -1,4 +1,4 @@
-// The interpreter of loop.lsrr in C: with -DTAIL each instruction is a function that jumps to the next one, otherwise a label.
+// The interpreter of loop.lsr in C: with -DTAIL each instruction is a function that jumps to the next one, otherwise a label.
 #include <stdint.h>
 #include <stdbool.h>
 typedef uint8_t u8; typedef uint16_t u16; typedef uint32_t u32; typedef uint64_t u64; typedef int32_t i32; typedef double f64;

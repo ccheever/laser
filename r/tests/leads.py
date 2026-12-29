@@ -19,11 +19,11 @@ def one(job):
         return None
     with tempfile.TemporaryDirectory() as d:
         text, _, beside = text.partition(f"-- {how[2]}\n") if how[1] == "file" else (text, "", "")
-        Path(d, "a.lsrr").write_text(text)
+        Path(d, "a.lsr").write_text(text)
         if beside:
             Path(d, how[2]).write_text(beside)
         out, *more = how[2].split() if how[1] == "build" else ["a.o", "--target", "arm64-macos"] if by_hand else ["a.o"] if way != "for Linux" and re.search(r"^extern ", text, re.M) else WAYS[way]      # without them there is no finished lib
-        word = ["build", "a.lsrr", "-o", out, *more, *["--cores"] * (" at once" in text)] if head[:5] != "says " else ["stops", "a.lsrr"]
+        word = ["build", "a.lsr", "-o", out, *more, *["--cores"] * (" at once" in text)] if head[:5] != "says " else ["stops", "a.lsr"]
         done = sp.run([sys.executable, "-B", HERE.parent / "laser.py", *word], cwd=d, capture_output=True, text=True, stdin=sp.DEVNULL,
                       env={**os.environ, **({"LASER_UNITS": how[2] if how[1] == "units" else "200,200,1500,0"} if way == "in parts" or how[1] == "units" else {}), "LASER_CACHE": d + "/kept"})
         said, there = done.stdout + done.stderr, Path(d, out).exists()

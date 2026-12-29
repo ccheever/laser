@@ -9,17 +9,17 @@ TOOL = HERE.parent / "laser.py"
 
 def build(d, text, out="a.dylib", *more, env={}):
     text, _, c = text.partition("---- C\n")
-    Path(d, "a.lsrr").write_text(text)
+    Path(d, "a.lsr").write_text(text)
     Path(d, "a.c").write_text(c) if c else Path(d, "a.c").unlink(missing_ok=True)
     Path(d, out).unlink(missing_ok=True)                    # what was there before a build that is refused stays there
-    done = sp.run([sys.executable, "-B", TOOL, "build", "a.lsrr", "-o", out, *more], cwd=d, capture_output=True, text=True, env={**os.environ, **env})
+    done = sp.run([sys.executable, "-B", TOOL, "build", "a.lsr", "-o", out, *more], cwd=d, capture_output=True, text=True, env={**os.environ, **env})
     return done.returncode, done.stdout + done.stderr, Path(d, out).exists()
 
 
 def main():
     bad = many = 0
     with tempfile.TemporaryDirectory() as d:
-        guide = re.search(r"## What ships.*?```lsrr\n(.*?)```", (HERE.parent / "guide/machine.md").read_text(), re.S)[1]
+        guide = re.search(r"## What ships.*?```lsr\n(.*?)```", (HERE.parent / "guide/machine.md").read_text(), re.S)[1]
         for ask in [*(HERE / "ships.txt").read_text().split("-------- ")[1:], "yes the guide\n" + guide]:
             head, text = ask.split("\n", 1)
             if sys.argv[1:] and not any(w in head for w in sys.argv[1:]):

@@ -29,7 +29,7 @@ fn put(edit t: Table[K], key: K, many: u32):
 	t.rows.add(Row(key:, many:))
 	t.all +%= many
 fn put_wrongly(edit t: Table[K], key: K, many: u32):
-	change t: //! an element would not be as its record says, every_size.lsrr:10
+	change t: //! an element would not be as its record says, every_size.lsr:10
 		t.links.add(Link(next: t.links.len + 1))
 	t.rows.add(Row(key:, many:))
 law what_is_added_counts(edit t: Table[u32], key: u32, many: u32):

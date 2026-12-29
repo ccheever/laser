@@ -48,7 +48,7 @@ def says(d, name):
 
 
 with tempfile.TemporaryDirectory() as d:
-    p, there = Path(d, "p.lsrr"), lambda: {x.name for x in Path(d, "cache").glob("*.o")}
+    p, there = Path(d, "p.lsr"), lambda: {x.name for x in Path(d, "cache").glob("*.o")}
     p.write_text(PROGRAM)
     laser("build", p, "-o", "p.h", d=d)
     Path(d, "main.c").write_text(MAIN)

@@ -602,60 +602,60 @@ const AT = offset_of(Two.b)
 fn second() -> u32: return AT""",
 }
 WRONG = {
-    "main:3: guess is at one.lsrr:1, and the language has something called guess too": "main: use one\npub fn go(x: u32) -> u32:\n\tif guess(x > 1): return 10\n\treturn 20\none:\nfn guess(x, y: bool) -> bool: return x != y",
-    "main:3: clamp is at one.lsrr:1 too, which this file uses, and the same words could mean either": "main: use one\npub fn go(x: u32) -> u32: return clamp(x)\nfn clamp(x: u32) -> u32: return x\none:\nfn clamp(y: u64) -> u64: return y",
-    "main:3: Row is at one.lsrr:1 too, which this file uses": "main: use one\npub fn go(x: u32) -> u32: return Row(a: x).a\nrecord Row: a: u32\none:\nrecord Row: b: u32",
-    "main:3: SIZE is at one.lsrr:1 too, which this file uses": "main: use one\npub fn go(x: u32) -> u32: return x\nconst SIZE = 4\none:\nconst SIZE = 5",
-    "main:3: pick is at one.lsrr:1 too, which this file uses": "main: use one\npub fn go(x: u32) -> u32: return x\nfn pick(a: T, b: u32) -> u32: return b\none:\nfn pick(a: bool, b: u32) -> u32: return b",
+    "main:3: guess is at one.lsr:1, and the language has something called guess too": "main: use one\npub fn go(x: u32) -> u32:\n\tif guess(x > 1): return 10\n\treturn 20\none:\nfn guess(x, y: bool) -> bool: return x != y",
+    "main:3: clamp is at one.lsr:1 too, which this file uses, and the same words could mean either": "main: use one\npub fn go(x: u32) -> u32: return clamp(x)\nfn clamp(x: u32) -> u32: return x\none:\nfn clamp(y: u64) -> u64: return y",
+    "main:3: Row is at one.lsr:1 too, which this file uses": "main: use one\npub fn go(x: u32) -> u32: return Row(a: x).a\nrecord Row: a: u32\none:\nrecord Row: b: u32",
+    "main:3: SIZE is at one.lsr:1 too, which this file uses": "main: use one\npub fn go(x: u32) -> u32: return x\nconst SIZE = 4\none:\nconst SIZE = 5",
+    "main:3: pick is at one.lsr:1 too, which this file uses": "main: use one\npub fn go(x: u32) -> u32: return x\nfn pick(a: T, b: u32) -> u32: return b\none:\nfn pick(a: bool, b: u32) -> u32: return b",
     "main:1: the language has something called max too, and the same words could mean either": "main:\nfn max(a, b: u32) -> u32: return a\npub fn go(x: u32) -> u32: return max(x, 3)",
     "main:1: the language has something called u32x4 too": "main:\nfn u32x4(x: u32) -> u32: return x\npub fn go(x: u32) -> u32: return x",
-    "main:5: this could be the take of the language, or the one at main.lsrr:2. Say `x.take()` if you mean that one": "main:\nrecord Bag: xs: u32[+]\nfn take(edit b: Bag) -> u32: return 7\npub fn go(x: u32) -> u32:\n\tvar b = Bag(xs: [x])\n\treturn take(edit b)",
+    "main:5: this could be the take of the language, or the one at main.lsr:2. Say `x.take()` if you mean that one": "main:\nrecord Bag: xs: u32[+]\nfn take(edit b: Bag) -> u32: return 7\npub fn go(x: u32) -> u32:\n\tvar b = Bag(xs: [x])\n\treturn take(edit b)",
     "one:1: the language has something called text too": "main: use one, two\nfn f(s: text) -> u32: return s.len\npub fn go(x: u32) -> u32: return f(\"hello\")\none:\nrecord text: a: u32\ntwo:\nrecord text: b: u64",
     "two:1: the language has something called Luck too": "main: use one, two\nfn f(edit l: Luck) -> u32: return any(edit l, 5)\npub fn go(x: u32) -> u32: return x\none:\nrecord Luck: a: u32\ntwo:\nrecord Luck: b: u64",
-    "main:2: LOW is at std/map.lsrr:": "main: use map as m, mid\npub fn go(x: u32) -> u32: return x +% m_LOW\nmid:\nconst LOW = 7",
-    "two:2: m_FEW is at std/map.lsrr:": "main: use map as m, two\npub fn go(x: u32) -> u32: return second(x)\ntwo: use base\nfn second(x: u32) -> u32: return x +% m_FEW\nbase:\nconst NOTHING = 0",
+    "main:2: LOW is at std/map.lsr:": "main: use map as m, mid\npub fn go(x: u32) -> u32: return x +% m_LOW\nmid:\nconst LOW = 7",
+    "two:2: m_FEW is at std/map.lsr:": "main: use map as m, two\npub fn go(x: u32) -> u32: return second(x)\ntwo: use base\nfn second(x: u32) -> u32: return x +% m_FEW\nbase:\nconst NOTHING = 0",
     "one:3: this goes on with the line above, and `open` begins at the edge": "main: use one\npub fn go(x: u32) -> u32: return first(x)\none:\nfn first(open: u32) -> u32:\n\tlet v = (\nopen +% 1)\n\treturn v",
-    "one:2: u32x3 is at two.lsrr:1, in a file that this one doesn't use": "main: use one, two\npub fn go(x: u32) -> u32: return first(make(x))\none: use base\nfn first(x: u32x3) -> u32: return x.a\nbase:\nconst NOTHING = 0\n"
+    "one:2: u32x3 is at two.lsr:1, in a file that this one doesn't use": "main: use one, two\npub fn go(x: u32) -> u32: return first(make(x))\none: use base\nfn first(x: u32x3) -> u32: return x.a\nbase:\nconst NOTHING = 0\n"
     "two:\nrecord u32x3: a: u32\nfn make(x: u32) -> u32x3: return u32x3(a: x)",
-    "main:2: step is at one.lsrr:1 and at two.lsrr:1. `use one as o` tells them apart": "main: use one, two\npub fn go(x: u32) -> u32: return step(x)\none:\nfn step(x: u32) -> u32: return x\ntwo:\nfn step(x: u32) -> u32: return x",
-    "main:2: far is at two.lsrr:1, in a file that this one doesn't use. Say `use two`, or `open far`": "main: use one\npub fn go(x: u32) -> u32: return far(x)\none: use two\nfn near(x: u32) -> u32: return far(x)\ntwo:\nfn far(x: u32) -> u32: return x",
-    "main:2: Far is at two.lsrr:1": "main: use one\npub fn go(x: u32) -> u32: return Far(a: x).a\none: use two\nfn near(x: u32) -> u32: return Far(a: x).a\ntwo:\nrecord Far: a: u32",
-    "main:2: FAR is at two.lsrr:1": "main: use one\npub fn go(x: u32) -> u32: return x +% FAR\none: use two\nfn near(x: u32) -> u32: return x +% FAR\ntwo:\nconst FAR = 3",
-    "main:2: C knows four, at iter.lsrr:1, by that name, and so does everybody here, so there is no i_four": "main: use iter as i\npub fn go() -> u32: return i_four()\niter:\nextern fn four() -> u32",
-    "main:2: leave is at iter.lsrr:1, and this file calls it i_leave": "main: use iter as i\npub fn go(x: u32) -> u32: return leave(x)\niter:\nfn leave(x: u32) -> u32: return x",
-    "main:3: Row is at iter.lsrr:1, and this file calls it i_Row": "main: use iter as i\npub fn go(x: u32) -> u32:\n\tlet r: Row = i_made(x)\n\treturn r.a\niter:\nrecord Row: a: u32\nfn made(x: u32) -> Row: return Row(a: x)",
-    "main:4: far is at two.lsrr:2": "main: use one, base\npub fn go(x: u32) -> u32:\n\tlet r = R(a: x)\n\treturn r.far()\none: use two, base\nfn near(r: R) -> u32: return r.far()\ntwo: use base\nfn far(r: R) -> u32: return r.a\nbase:\nrecord R: a: u32",
-    "main:2: min is at one.lsrr:1, and the language has something called min too": "main: use one\npub fn go(x: u32) -> u32: return min(x, 3)\none:\nfn min(a, b, c: u32) -> u32: return a",
-    "core:2: size is at base.lsrr:1, so it isn't open here": "main: use core\npub fn go(x: u32) -> u32: return run(x)\ncore: use base\nopen size\nfn run(x: u32) -> u32: return x +% size\nbase:\nconst size = 3",
-    "core:1: start is at one.lsrr:1 and at two.lsrr:1, and nothing says which one is meant here": "main: use both\npub fn go(x: u32) -> u32: return run2(x)\nboth: use core, one as o, one, two\nfn run2(x: u32) -> u32: return run(x)\ncore:\nfn run(x: u32) -> u32: return start(x)\none:\nfn start(x: u32) -> u32: return x\ntwo:\nfn start(x: u32) -> u32: return x",
-    "two:1: step is already at one.lsrr:1": "main: use one, two\npub fn go(x: u32) -> u32: return x\none:\npub fn step(x: u32) -> u32: return x\ntwo:\npub fn step(x: u32) -> u32: return x",
-    "two:1: max is at one.lsrr:1, and C knows it by that name. So here nobody can mean the one that the language has": "main: use one, two\npub fn go(x: u32) -> u32: return second(x)\none:\npub fn max(a, b, c: u32) -> u32: return a\ntwo:\nfn second(x: u32) -> u32: return max(x, 2)",
-    "one:3: Kind is at two.lsrr:1": "main: use one\npub fn go(x: u32) -> u32: return first(x)\none: use mid\nfn first(x: u32) -> u32:\n\tlet Kind.A(v) = make_k(x) else: return 0\n\treturn v\nmid: use two\nfn make_k(x: u32) -> Kind: return Kind.A(v: x)\ntwo:\nsum Kind: A(v: u32), B",
-    "core:3: FRAMES is at two.lsrr:1, in a file that main.lsrr doesn't use": "main: use core, one\npub fn go(x: u32) -> u32: return run(x)\ncore: use one\nopen FRAMES\nfn run(x: u32) -> u32: return x +% FRAMES\none: use two\nfn first() -> u32: return FRAMES\ntwo:\nconst FRAMES = 99",
+    "main:2: step is at one.lsr:1 and at two.lsr:1. `use one as o` tells them apart": "main: use one, two\npub fn go(x: u32) -> u32: return step(x)\none:\nfn step(x: u32) -> u32: return x\ntwo:\nfn step(x: u32) -> u32: return x",
+    "main:2: far is at two.lsr:1, in a file that this one doesn't use. Say `use two`, or `open far`": "main: use one\npub fn go(x: u32) -> u32: return far(x)\none: use two\nfn near(x: u32) -> u32: return far(x)\ntwo:\nfn far(x: u32) -> u32: return x",
+    "main:2: Far is at two.lsr:1": "main: use one\npub fn go(x: u32) -> u32: return Far(a: x).a\none: use two\nfn near(x: u32) -> u32: return Far(a: x).a\ntwo:\nrecord Far: a: u32",
+    "main:2: FAR is at two.lsr:1": "main: use one\npub fn go(x: u32) -> u32: return x +% FAR\none: use two\nfn near(x: u32) -> u32: return x +% FAR\ntwo:\nconst FAR = 3",
+    "main:2: C knows four, at iter.lsr:1, by that name, and so does everybody here, so there is no i_four": "main: use iter as i\npub fn go() -> u32: return i_four()\niter:\nextern fn four() -> u32",
+    "main:2: leave is at iter.lsr:1, and this file calls it i_leave": "main: use iter as i\npub fn go(x: u32) -> u32: return leave(x)\niter:\nfn leave(x: u32) -> u32: return x",
+    "main:3: Row is at iter.lsr:1, and this file calls it i_Row": "main: use iter as i\npub fn go(x: u32) -> u32:\n\tlet r: Row = i_made(x)\n\treturn r.a\niter:\nrecord Row: a: u32\nfn made(x: u32) -> Row: return Row(a: x)",
+    "main:4: far is at two.lsr:2": "main: use one, base\npub fn go(x: u32) -> u32:\n\tlet r = R(a: x)\n\treturn r.far()\none: use two, base\nfn near(r: R) -> u32: return r.far()\ntwo: use base\nfn far(r: R) -> u32: return r.a\nbase:\nrecord R: a: u32",
+    "main:2: min is at one.lsr:1, and the language has something called min too": "main: use one\npub fn go(x: u32) -> u32: return min(x, 3)\none:\nfn min(a, b, c: u32) -> u32: return a",
+    "core:2: size is at base.lsr:1, so it isn't open here": "main: use core\npub fn go(x: u32) -> u32: return run(x)\ncore: use base\nopen size\nfn run(x: u32) -> u32: return x +% size\nbase:\nconst size = 3",
+    "core:1: start is at one.lsr:1 and at two.lsr:1, and nothing says which one is meant here": "main: use both\npub fn go(x: u32) -> u32: return run2(x)\nboth: use core, one as o, one, two\nfn run2(x: u32) -> u32: return run(x)\ncore:\nfn run(x: u32) -> u32: return start(x)\none:\nfn start(x: u32) -> u32: return x\ntwo:\nfn start(x: u32) -> u32: return x",
+    "two:1: step is already at one.lsr:1": "main: use one, two\npub fn go(x: u32) -> u32: return x\none:\npub fn step(x: u32) -> u32: return x\ntwo:\npub fn step(x: u32) -> u32: return x",
+    "two:1: max is at one.lsr:1, and C knows it by that name. So here nobody can mean the one that the language has": "main: use one, two\npub fn go(x: u32) -> u32: return second(x)\none:\npub fn max(a, b, c: u32) -> u32: return a\ntwo:\nfn second(x: u32) -> u32: return max(x, 2)",
+    "one:3: Kind is at two.lsr:1": "main: use one\npub fn go(x: u32) -> u32: return first(x)\none: use mid\nfn first(x: u32) -> u32:\n\tlet Kind.A(v) = make_k(x) else: return 0\n\treturn v\nmid: use two\nfn make_k(x: u32) -> Kind: return Kind.A(v: x)\ntwo:\nsum Kind: A(v: u32), B",
+    "core:3: FRAMES is at two.lsr:1, in a file that main.lsr doesn't use": "main: use core, one\npub fn go(x: u32) -> u32: return run(x)\ncore: use one\nopen FRAMES\nfn run(x: u32) -> u32: return x +% FRAMES\none: use two\nfn first() -> u32: return FRAMES\ntwo:\nconst FRAMES = 99",
     "two:2: only the compiler calls one.step so": "main: use one, two\npub fn go(x: u32) -> u32: return first(x) +% second(x)\none:\nfn step(x: u32) -> u32: return x\nfn first(x: u32) -> u32: return step(x)\ntwo: use one\nfn second(x: u32) -> u32: return one__step(x)\nfn step(x, y: u32) -> u32: return 2",
-    "one:4: LOW is at two.lsrr:1, in a file that this one doesn't use": "main: use one, two\npub fn go(x: u32) -> u32: return first(x)\none: use base\nfn first(x: u32) -> u32:\n\tmatch x:\n\t\tLOW: return 1\n\t\t_: return 0\nbase:\nconst NOTHING = 0\ntwo:\nconst LOW = 1",
-    "one:4: LOW is at two.lsrr:1, in a file that this one doesn't use ": "main: use one, two\npub fn go(x: u32) -> u32: return first(x)\none: use base\nfn first(x: u32) -> u32:\n\tmatch x:\n\t\tLOW..<9: return 1\n\t\t_: return 0\nbase:\nconst NOTHING = 0\ntwo:\nconst LOW = 1",
-    "main:2: T is at one.lsrr:1 and at two.lsrr:1": "main: use one, two\nfn look(x: T) -> u32: return x.a\npub fn go(x: u32) -> u32: return x\none:\nrecord T: a: u32\ntwo:\nrecord T: a: u32",
-    "main:2: reverse is at std/sort.lsrr:": "main: use sort, one\npub fn go(x: u32) -> u32: return reverse(x)\none:\nfn reverse(x: u32) -> u32: return x",
-    "main:2: merge_even is at std/sort.lsrr:": "main: use sort\npub fn go(x: u32) -> u32: return merge_even(x)",
-    "two:1: max is at one.lsrr:1, and C knows it by that name": "main: use one as o, two\npub fn go(x: u32) -> u32: return second(x)\none:\nextern fn max(a, b, c: u32) -> u32\ntwo:\nfn second(x: u32) -> u32: return max(x, 9)",
-    "two:2: Port is at one.lsrr:1, in a file that this one doesn't use": "main: use one, two\npub fn go(x: u32) -> u32: return x\none:\nraw record Port: a: u32\ntwo: use base\nfn second(x: Port) -> u32: return 1\nbase:\nconst NOTHING = 0",
+    "one:4: LOW is at two.lsr:1, in a file that this one doesn't use": "main: use one, two\npub fn go(x: u32) -> u32: return first(x)\none: use base\nfn first(x: u32) -> u32:\n\tmatch x:\n\t\tLOW: return 1\n\t\t_: return 0\nbase:\nconst NOTHING = 0\ntwo:\nconst LOW = 1",
+    "one:4: LOW is at two.lsr:1, in a file that this one doesn't use ": "main: use one, two\npub fn go(x: u32) -> u32: return first(x)\none: use base\nfn first(x: u32) -> u32:\n\tmatch x:\n\t\tLOW..<9: return 1\n\t\t_: return 0\nbase:\nconst NOTHING = 0\ntwo:\nconst LOW = 1",
+    "main:2: T is at one.lsr:1 and at two.lsr:1": "main: use one, two\nfn look(x: T) -> u32: return x.a\npub fn go(x: u32) -> u32: return x\none:\nrecord T: a: u32\ntwo:\nrecord T: a: u32",
+    "main:2: reverse is at std/sort.lsr:": "main: use sort, one\npub fn go(x: u32) -> u32: return reverse(x)\none:\nfn reverse(x: u32) -> u32: return x",
+    "main:2: merge_even is at std/sort.lsr:": "main: use sort\npub fn go(x: u32) -> u32: return merge_even(x)",
+    "two:1: max is at one.lsr:1, and C knows it by that name": "main: use one as o, two\npub fn go(x: u32) -> u32: return second(x)\none:\nextern fn max(a, b, c: u32) -> u32\ntwo:\nfn second(x: u32) -> u32: return max(x, 9)",
+    "two:2: Port is at one.lsr:1, in a file that this one doesn't use": "main: use one, two\npub fn go(x: u32) -> u32: return x\none:\nraw record Port: a: u32\ntwo: use base\nfn second(x: Port) -> u32: return 1\nbase:\nconst NOTHING = 0",
     "ring:1: this file is given cap, and here something else is called so": "main: use ring with N = cap\nconst cap = 100\npub fn go(x: u32) -> u32: return first(x)\nring:\nfn first(x: u32) -> u32:\n\tlet cap = x\n\treturn N",
     "ring:1: this file is given cap, and here something else is called so ": "main: use ring with N = cap\nconst cap = 100\npub fn go(x: u32) -> u32: return first(x)\nring:\nfn first(cap: u32) -> u32: return N",
     "ring:1: this file is given the type T, and here T stands for any type": "main: use ring with Item = T\nrecord T: a: u32\npub fn go(x: u32) -> u32: return first(x)\nring:\nfn first(x: T) -> u32: return size(Item)",
-    "main:1: cap is at one.lsrr:1 and at two.lsrr:1": "main: use one, two, ring with N = cap\npub fn go(x: u32) -> u32: return first(x)\nring:\nfn first(x: u32) -> u32: return N\none:\nconst cap = 1\ntwo:\nconst cap = 2",
-    "one:4: more is at two.lsrr:2 and at one.lsrr:2, and both take Id. `more(…)` without the dot is the second one": "main: use one, mid\npub fn go(x: u32) -> u32: return first(x)\none: use mid\nfn more(x: T) -> u32: return size(T)\n"
+    "main:1: cap is at one.lsr:1 and at two.lsr:1": "main: use one, two, ring with N = cap\npub fn go(x: u32) -> u32: return first(x)\nring:\nfn first(x: u32) -> u32: return N\none:\nconst cap = 1\ntwo:\nconst cap = 2",
+    "one:4: more is at two.lsr:2 and at one.lsr:2, and both take Id. `more(…)` without the dot is the second one": "main: use one, mid\npub fn go(x: u32) -> u32: return first(x)\none: use mid\nfn more(x: T) -> u32: return size(T)\n"
     "fn first(x: u32) -> u32:\n\treturn made(x).part.more()\nmid: use two\nrecord M: part: Id\nfn made(x: u32) -> M: return M(part: Id(n: x))\ntwo:\nrecord Id: n: u32\nfn more(i: Id) -> u32: return 77",
-    "core:2: max is at fast.lsrr:1, and the language has something called max too. So main.lsrr can't mean either": "main: use fast, core\npub fn go(x: u32) -> u32: return first(x)\ncore:\nopen max\nfn first(x: u32) -> u32: return max(x, 9)\n"
+    "core:2: max is at fast.lsr:1, and the language has something called max too. So main.lsr can't mean either": "main: use fast, core\npub fn go(x: u32) -> u32: return first(x)\ncore:\nopen max\nfn first(x: u32) -> u32: return max(x, 9)\n"
     "fast:\nfn max(a, b, c: u32) -> u32: return 100",
-    "one:1: step_never_stops is what the law is called that is made of step, at two.lsrr:1": "main: use one, two\npub fn go(x: u32) -> u32: return x\none:\nlaw step_never_stops(x: u32): assert x == x\ntwo:\npub fn step(x: u32) -> u32: return x",
-    "main:4: grow is at std/map.lsrr:": "main: use map\npub fn go(x: u32) -> u32:\n\tvar m: Map[u32, u32]\n\tm.grow()\n\treturn x",
-    "two:1: cap is at base.lsrr:1, in a file that this one doesn't use": "main: use one, two\npub fn go(x: u32) -> u32: return x\none: use base, ring with N = cap\ntwo: use ring with N = cap\nring:\nfn first(x: u32) -> u32: return x\n"
+    "one:1: step_never_stops is what the law is called that is made of step, at two.lsr:1": "main: use one, two\npub fn go(x: u32) -> u32: return x\none:\nlaw step_never_stops(x: u32): assert x == x\ntwo:\npub fn step(x: u32) -> u32: return x",
+    "main:4: grow is at std/map.lsr:": "main: use map\npub fn go(x: u32) -> u32:\n\tvar m: Map[u32, u32]\n\tm.grow()\n\treturn x",
+    "two:1: cap is at base.lsr:1, in a file that this one doesn't use": "main: use one, two\npub fn go(x: u32) -> u32: return x\none: use base, ring with N = cap\ntwo: use ring with N = cap\nring:\nfn first(x: u32) -> u32: return x\n"
     "base:\nconst cap = 5",
     "main:2: K ": "main: use one\nfn look(x: K) -> u32: return 1\npub fn go(x: u32) -> u32: return x\none:\nrecord K[T]: a: T",
-    "one:2: go2 is at two.lsrr:1, in a file that this one doesn't use": "main: use one, two\npub fn go(x: u32) -> u32: return go2(x)\none: use mid\nfast go2: return x\nmid:\nconst Q = 1\ntwo:\nfn go2(x: u32) -> u32: return x",
-    "two:1: i_leave is at iter.lsrr:1, and only for a file that says `use iter as i`": "main: use iter as i\nuse two\npub fn go(x: u32) -> u32: return second(x)\niter:\nfn leave(x: u32) -> u32: return x\ntwo:\nfn second(x: u32) -> u32: return i_leave(x)",
-    "core:1: FRAMES is at main.lsrr:3 and at other.lsrr:1. `open FRAMES` means the one that main.lsrr means": "main: use core, mid\nconst FRAMES = 3\npub fn go(x: u32) -> u32: return run(x)\ncore:\nfn run(x: u32) -> u32: return x *% FRAMES\nmid: use other\nconst NOTHING = 0\nother:\nconst FRAMES = 9",
+    "one:2: go2 is at two.lsr:1, in a file that this one doesn't use": "main: use one, two\npub fn go(x: u32) -> u32: return go2(x)\none: use mid\nfast go2: return x\nmid:\nconst Q = 1\ntwo:\nfn go2(x: u32) -> u32: return x",
+    "two:1: i_leave is at iter.lsr:1, and only for a file that says `use iter as i`": "main: use iter as i\nuse two\npub fn go(x: u32) -> u32: return second(x)\niter:\nfn leave(x: u32) -> u32: return x\ntwo:\nfn second(x: u32) -> u32: return i_leave(x)",
+    "core:1: FRAMES is at main.lsr:3 and at other.lsr:1. `open FRAMES` means the one that main.lsr means": "main: use core, mid\nconst FRAMES = 3\npub fn go(x: u32) -> u32: return run(x)\ncore:\nfn run(x: u32) -> u32: return x *% FRAMES\nmid: use other\nconst NOTHING = 0\nother:\nconst FRAMES = 9",
 }
 
 
@@ -674,8 +674,8 @@ def files(text):
 def run(files, *args):
     with tempfile.TemporaryDirectory() as d:
         for n, text in files.items():
-            Path(d, n + ".lsrr").write_text(text)
-        got = sp.run([sys.executable, "-B", HERE.parent / "laser.py", args[0], "main.lsrr", *args[1:]], cwd=d, stdin=sp.DEVNULL, capture_output=True, text=True, env=dict(os.environ, LASER_CACHE=d + "/cache"))
+            Path(d, n + ".lsr").write_text(text)
+        got = sp.run([sys.executable, "-B", HERE.parent / "laser.py", args[0], "main.lsr", *args[1:]], cwd=d, stdin=sp.DEVNULL, capture_output=True, text=True, env=dict(os.environ, LASER_CACHE=d + "/cache"))
         return got.returncode, got.stdout + got.stderr
 
 
@@ -693,7 +693,7 @@ def wrong(what):
     fs = files(text)
     first = {n: t.count("use ") for n, t in fs.items()}     # in the texts above, all that a file uses is one line, or none
     m = re.match(r"(\w+):(\d+): (.*)", what)
-    where = f"{m[1]}.lsrr:{int(m[2]) + first[m[1]] - (first[m[1]] > 0)}: "
+    where = f"{m[1]}.lsr:{int(m[2]) + first[m[1]] - (first[m[1]] > 0)}: "
     bad = ""
     for way in (ASK, ("build", "-o", "x.c"), ("stops",)):
         code, got = run(fs, *way)
@@ -730,7 +730,7 @@ def once_more(x):
         return "same", ""
     if own:
         return "own", ""
-    refused = code and "the assert is false" not in text and re.search(r"^\w+\.lsrr:\d+: ", text, re.M)
+    refused = code and "the assert is false" not in text and re.search(r"^\w+\.lsr:\d+: ", text, re.M)
     return ("refused", "") if refused else ("wrong", f"{name}, with {what}: {text[-400:]}\n")
 
 

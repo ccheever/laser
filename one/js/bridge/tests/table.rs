@@ -14,7 +14,7 @@ fn built(name: &str) -> (PathBuf, &'static laser_js::Library) {
     let to = std::env::temp_dir().join(format!("laser_js_{}_{name}", std::process::id()));
     std::fs::create_dir_all(&to).unwrap();
     let out = to.join(format!("{name}.dylib"));
-    let done = Command::new("python3").args(["-B", &tool, "build"]).arg(here.join(format!("../../../r/tests/js/{name}.lsrr"))).args(["--js", "-o"]).arg(&out).output().expect("python3");
+    let done = Command::new("python3").args(["-B", &tool, "build"]).arg(here.join(format!("../../../r/tests/js/{name}.lsr"))).args(["--js", "-o"]).arg(&out).output().expect("python3");
     assert!(done.status.success(), "{}", String::from_utf8_lossy(&done.stderr));
     let lib = laser_js::load(out.to_str().unwrap()).unwrap();
     (to, lib)

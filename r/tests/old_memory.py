@@ -44,7 +44,7 @@ def programs():
 def one(p):
     kind, n, title, text = p
     with tempfile.TemporaryDirectory() as d:
-        ask = lambda t: (Path(d, "p.lsrr").write_text(t), sp.run([sys.executable, "-B", HERE.parent / "laser.py", "ask", "p.lsrr", "--seconds", "0.2"], cwd=d, capture_output=True, text=True))[1]
+        ask = lambda t: (Path(d, "p.lsr").write_text(t), sp.run([sys.executable, "-B", HERE.parent / "laser.py", "ask", "p.lsr", "--seconds", "0.2"], cwd=d, capture_output=True, text=True))[1]
         if kind == "WRONG" and n not in RUNS:
             done = ask(text)
             said = [x for x in (done.stdout + done.stderr).split("\n") if x]

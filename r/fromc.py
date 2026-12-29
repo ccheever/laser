@@ -1,6 +1,6 @@
-"""Constants from C: python3 -B laser.py from-c vm.h -o world.lsrr T_done 'I_*' W_EPOCH='offsetof(struct World, epoch)' -- -Isrc -DWITH_ALL
+"""Constants from C: python3 -B laser.py from-c vm.h -o world.lsr T_done 'I_*' W_EPOCH='offsetof(struct World, epoch)' -- -Isrc -DWITH_ALL
 
-Clang works out each number, with the flags behind `--`. `I_*` is every enum and macro that begins so and is a whole number. NAME:u32=… gives the constant a type. Beside world.lsrr comes world_check.c:
+Clang works out each number, with the flags behind `--`. `I_*` is every enum and macro that begins so and is a whole number. NAME:u32=… gives the constant a type. Beside world.lsr comes world_check.c:
 compile it with the rest of your C, with the same flags as there. It is an error as soon as a number is no longer the same. LLP 0068.027.003."""
 import os
 import re
@@ -39,7 +39,7 @@ def numbers(head, wanted, flags):
 
 def main(args):
     given, flags = (args[:args.index("--")], args[args.index("--") + 1:]) if "--" in args else (args, [])
-    if "-o" not in given[:-1] or not (out := Path(given.pop(given.index("-o") + 1))).suffix == ".lsrr" or given.remove("-o") or len(given) < 2:
+    if "-o" not in given[:-1] or not (out := Path(given.pop(given.index("-o") + 1))).suffix == ".lsr" or given.remove("-o") or len(given) < 2:
         return print(__doc__, file=sys.stderr) or 2
     header, *asked = given
     check = out.with_name(out.stem + "_check.c")

@@ -173,7 +173,7 @@ def main(steps=3, count=0, seed=1):
         told, broken = who_hunted.told(path)
         if told is None:
             sys.exit(f"this doesn't build: {broken}")
-        lines = [int(n) for x in told for n in re.findall(r"main\.lsrr:(\d+)", x)[:1]]
+        lines = [int(n) for x in told for n in re.findall(r"main\.lsr:(\d+)", x)[:1]]
         for (callee, s, loop, kept, how, wrong), a, b in zip(some, at, [*at[1:], out.count("\n") + 1]):
             said = any(a <= n < b for n in lines)
             refused += said and not wrong
@@ -182,7 +182,7 @@ def main(steps=3, count=0, seed=1):
                 print(f"nothing is said, {how} {' '.join(callee)} {''.join(s)}{', held all along' * kept}{f' in a loop from {loop}' if loop is not None else ''}:\n{text('', callee, s, loop, kept, how)}")
         some = []
     with tempfile.TemporaryDirectory() as d:
-        path = Path(d, "main.lsrr")
+        path = Path(d, "main.lsr")
         steps, loops = int(steps), (None, *range(int(steps)))
         calls = lambda s: CALLEES if {*"fghijkl"} & {*s} else CALLEES[:1]
         pick = lambda: (s := r.choices([*STEPS], k=steps)) and (r.choice(calls(s)), s, r.choice(loops), r.random() < .5, r.choice([*HOW]))

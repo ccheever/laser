@@ -1,4 +1,4 @@
-// As `r-judged`, but with the Arm64 instructions of r/tests/instructions.lsrr: LLP 0068.010.
+// As `r-judged`, but with the Arm64 instructions of r/tests/instructions.lsr: LLP 0068.010.
 // The functions of the race with blocks that the checker has said yes to: LLP 0068.000, stage A. The rule was set before: at most 1.10 times
 // the same blocks by hand, `r-block2`.
 pub fn find(text: u8[]) -> u32:

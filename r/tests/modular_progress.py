@@ -1,4 +1,4 @@
-"""Checked modular ranks and real Ibex controls: python3 -B r/tests/modular_progress.py [IBEX.lsrr]."""
+"""Checked modular ranks and real Ibex controls: python3 -B r/tests/modular_progress.py [IBEX.lsr]."""
 import json
 import os
 import sys
@@ -76,7 +76,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="laser-modular-") as cache:
         os.environ["LASER_CACHE"] = cache
         cache_boundary(cache)
-        path = HERE / "modular_progress.lsrr"
+        path = HERE / "modular_progress.lsr"
         old, new = questions(path, old=True), questions(path)
         good = {"stride32", "stride64", "continuing", "fourteen"}
         for name, text in new.items():

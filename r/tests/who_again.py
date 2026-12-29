@@ -62,7 +62,7 @@ def tagged(d):
     """What is kept of a function has to be all that others go by. Here that is one that puts down a word more than it holds."""
     held_ = "fn hold_tag(edit m: Cage, x: u64):\n\tundone by drop(held)\n\tholds x\n\tm.hold(0)\n\tm.hold(x)\n"
     go = "pub fn go(edit m: Cage) -> u32:\n\tlet t = m.made()\n\tlet a = m.held()\n\tm.hold_tag(mark(t))\n\tm.drop(a +% 8)\n\tlet x = m.run(0)\n\treturn m.part(t, 0)\n"
-    path, said = Path(d, "main.lsrr"), []
+    path, said = Path(d, "main.lsr"), []
     os.environ["LASER_CACHE"] = str(Path(d, "kept"))
     for more in "", "\tlet y = m.run(0)\n":
         path.write_text(CAGE + held_ + go.replace("\treturn", more + "\treturn"))
@@ -86,13 +86,13 @@ def main(args):
             parts = FN.split(text[len(CAGE):])
             half = r.randrange(1, len(parts))
             files = {"cage": CAGE, "some": "use cage\n" + "".join(parts[:half]), "main": "use cage\nuse some\n" + "".join(parts[half:])}
-            path = Path(d, "main.lsrr")
+            path = Path(d, "main.lsr")
             for n, t in files.items():
-                Path(d, f"{n}.lsrr").write_text(t)
+                Path(d, f"{n}.lsr").write_text(t)
             for i in range(changes):
                 n = r.choice([*files, "main", "some"])
                 new = change(files[n], r)
-                Path(d, f"{n}.lsrr").write_text(new)
+                Path(d, f"{n}.lsr").write_text(new)
                 want = held.anew(path)
                 try:
                     got = held.once_more(path)
@@ -100,7 +100,7 @@ def main(args):
                     got = want if want is None or len(want) == 1 else "nothing"
                 if want is None or len(want) > 60:
                     no += 1
-                    Path(d, f"{n}.lsrr").write_text(files[n])
+                    Path(d, f"{n}.lsr").write_text(files[n])
                     continue
                 files[n] = new
                 same, bad, said = same + 1, bad + (got != want), said + bool(want)

@@ -117,12 +117,12 @@ def too_long(*_):
 
 def one(seed):
     bad, count = "", Counter()
-    jobs = [(name, name, text) for name, text in functions(seed)] if seed >= 0 else [(n + x, n, (HERE / "fast.lsrr").read_text()) for n in ("find", "count", "blend", "total", "adds", "cells") for x in ("", "_fast")]
+    jobs = [(name, name, text) for name, text in functions(seed)] if seed >= 0 else [(n + x, n, (HERE / "fast.lsr").read_text()) for n in ("find", "count", "blend", "total", "adds", "cells") for x in ("", "_fast")]
     signal.signal(signal.SIGALRM, too_long)
     for name, first, text in jobs:
         signal.setitimer(signal.ITIMER_REAL, 10)
         with tempfile.TemporaryDirectory() as d:
-            path, lib = Path(d, "reads.lsrr"), Path(d, "lib.dylib")
+            path, lib = Path(d, "reads.lsr"), Path(d, "lib.dylib")
             path.write_text(text)
             try:
                 g = Program(path)

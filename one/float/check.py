@@ -52,7 +52,7 @@ def main():
     pairs = next((int(a) for a in sys.argv[1:] if a.isdigit()), 1_000_000)
     with tempfile.TemporaryDirectory() as d, ThreadPoolExecutor(4) as pool:
         for step in (["rustc", "--edition", "2021", "-O", "-A", "warnings", "-C", "panic=abort", "-o", Path(d, "libreference.a"), HERE / "reference.rs"],
-                     [sys.executable, "-B", R / "laser.py", "build", HERE / "ops.lsrr", "-o", Path(d, "ops.c")]):
+                     [sys.executable, "-B", R / "laser.py", "build", HERE / "ops.lsr", "-o", Path(d, "ops.c")]):
             code, said = run(*step)
             if code:
                 sys.exit(said)

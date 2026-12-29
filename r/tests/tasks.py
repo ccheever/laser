@@ -106,8 +106,8 @@ def one(seed, rounds, flags, plant=None):
     r = random.Random(seed)
     text = program(r)
     with tempfile.TemporaryDirectory() as d:
-        Path(d, "x.lsrr").write_text(text)
-        made = sp.run([sys.executable, "-B", TOOL, "build", "x.lsrr", "--cores", "-o", "x.c"], cwd=d, capture_output=True, text=True)
+        Path(d, "x.lsr").write_text(text)
+        made = sp.run([sys.executable, "-B", TOOL, "build", "x.lsr", "--cores", "-o", "x.c"], cwd=d, capture_output=True, text=True)
         if made.returncode:
             return f"seed {seed}: {made.stderr}\n{text}"
         text_ = Path(d, "x.c").read_text()
@@ -161,8 +161,8 @@ pub fn play() -> u32:
 
 def waits():
     with tempfile.TemporaryDirectory() as d:
-        Path(d, "x.lsrr").write_text(WAITS)
-        sp.run([sys.executable, "-B", TOOL, "build", "x.lsrr", "--cores", "-o", "x.c"], cwd=d, check=True)
+        Path(d, "x.lsr").write_text(WAITS)
+        sp.run([sys.executable, "-B", TOOL, "build", "x.lsr", "--cores", "-o", "x.c"], cwd=d, check=True)
         Path(d, "all.c").write_text(Path(d, "x.c").read_text() + "\n#include <unistd.h>\nvoid tick(void) {}\nint main(void) { alarm(20); for (u32 k = 0; k < 200; k++) if (DOOR(play)() != 6) return 1; return 0; }\n")
         sp.run(["clang", "-w", "-O1", f"-I{HERE.parent}", "-o", "all", "all.c"], cwd=d, check=True)
         return sp.run(["./all"], cwd=d).returncode

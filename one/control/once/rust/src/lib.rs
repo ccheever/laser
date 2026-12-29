@@ -1,4 +1,4 @@
-//! The same as once.lsrr with Rayon: same algorithms, same sizes at which one core goes on alone.
+//! The same as once.lsr with Rayon: same algorithms, same sizes at which one core goes on alone.
 use rayon::prelude::*;
 use std::slice::{from_raw_parts as r, from_raw_parts_mut as w};
 

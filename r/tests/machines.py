@@ -99,8 +99,8 @@ def build(name, target, out, *more):
 def looks(d, rows):
     """All that can be said without another machine."""
     bad = []
-    at = Path(d, "ops.lsrr")
-    share = HERE.parent.parent / "one/control/share/share.lsrr"
+    at = Path(d, "ops.lsr")
+    share = HERE.parent.parent / "one/control/share/share.lsr"
     for target, (kind, levels) in targets.TARGETS.items():
         if target == "arm64-bare":                          # that is no library: raw.py looks at it
             continue
@@ -130,7 +130,7 @@ def looks(d, rows):
 
 def one_after_the_other(d):
     """What is kept from a build for one machine is of no use to another."""
-    share, was, bad = HERE.parent.parent / "one/control/share/share.lsrr", os.environ.get("LASER_CACHE"), []
+    share, was, bad = HERE.parent.parent / "one/control/share/share.lsr", os.environ.get("LASER_CACHE"), []
     os.environ["LASER_CACHE"] = str(Path(d, "cache"))
     mach = lambda p: {b"\x07\0\0\x01": "x86_64", b"\x0c\0\0\x01": "arm64"}.get(p.read_bytes()[4:8], "something else")
 
@@ -157,7 +157,7 @@ def one_after_the_other(d):
 def main():
     rows = [*ops.programs(), *ops.special()]
     with tempfile.TemporaryDirectory() as d:
-        at = Path(d, "ops.lsrr")
+        at = Path(d, "ops.lsr")
         at.write_text(ops.text(rows))
         if "--in" not in sys.argv:
             bad = looks(d, rows) + (one_after_the_other(d) if sys.platform == "darwin" else [])
@@ -172,7 +172,7 @@ def main():
             ways = [w for w in sys.argv[sys.argv.index("--in") + 2:] if w.startswith("arm:") == (target[:3] == "arm")]
             if not ways:
                 continue
-            made = [build(at, target, Path(d, "ops.o")), build(HERE / "machines.lsrr", target, Path(d, "known.o")), build(HERE.parent.parent / "one/control/share/share.lsrr", target, Path(d, "share.o"))]
+            made = [build(at, target, Path(d, "ops.o")), build(HERE / "machines.lsr", target, Path(d, "known.o")), build(HERE.parent.parent / "one/control/share/share.lsr", target, Path(d, "share.o"))]
             c = Path(d, "driver.c")
             c.write_text(DRIVER.replace("ASKS", targets.asks(target, targets.TARGETS[target][1])).replace("DECLARED", "\n".join(f"F op{i};" for i in range(len(rows)))).replace("NAMES", ", ".join(f"op{i}" for i in range(len(rows)))))
             sp.run(["zig", "cc", "-w", "-target", zig, "-O1", "-static", "-fno-sanitize=all", "-Wl,-z,norelro", "-o", Path(here, "run-" + target), c, *made], check=True)

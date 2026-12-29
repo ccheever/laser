@@ -53,7 +53,7 @@ its author: can this `assert` fail (`ask`), can any check stop this function
 [observed] I wrote this example for this page, and it was wrong. `ask` needed 8 runs:
 
 ```text
-more_rows_never_cost_less: the result does not fit, a.lsrr:9 (8 runs, 0.000 s)
+more_rows_never_cost_less: the result does not fit, a.lsr:9 (8 runs, 0.000 s)
   rows = [Row(id: 0, price: 5, qty: 0xcccccccc, active: true), Row(id: 0, price: 0xfffffffe, qty: 0xfffffffe, active: true)]
 ```
 
@@ -208,5 +208,5 @@ hours. The measurement found almost no need for blocks, so from here on Neon's o
 ## Names
 
 [confirmed] It is called Laser S (Charlie Cheever, 2026-12-22). It is no longer R, whose name stays with the
-language of the trials. Our SQL database is written in P. Files end in `.lsrs`, like `.lsrk` and `.lsrr`. The command `laser` and
-the ending `.lsr` belong to K today. If S passes the test, it can drop the letter.
+language of the trials. Our SQL database is written in P. Its files ended in `.lsrr` until 2026-12-29,
+when it became simply Laser and took `.lsr` ([the decision](0000.001-language-name.decision.md#decision)).

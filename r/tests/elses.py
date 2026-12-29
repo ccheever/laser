@@ -1,4 +1,4 @@
-"""Do the laws of elses.lsrr notice a mistake in what stands behind `else:`? python3 -B tests/elses.py [WORD]
+"""Do the laws of elses.lsr notice a mistake in what stands behind `else:`? python3 -B tests/elses.py [WORD]
 
 Each mistake goes into a copy of the tool. A law has to say no then, and one that only no longer compiles doesn't count."""
 import re
@@ -34,14 +34,14 @@ def one(name):
     with tempfile.TemporaryDirectory() as d:
         r = Path(d, "r")
         shutil.copytree(HERE.parent, r, ignore=shutil.ignore_patterns("tests", "guide", "examples", "__pycache__", "wasm", "blocks"))
-        shutil.copy(HERE / "elses.lsrr", d)
+        shutil.copy(HERE / "elses.lsr", d)
         if name:
             file, a, b = MISTAKES[name]
             text = (r / file).read_text()
             if text.count(a) != 1:
                 return name, f"this isn't in {file} once any more"
             (r / file).write_text(text.replace(a, b))
-        done = sp.run([sys.executable, "-B", r / "laser.py", "ask", "elses.lsrr", "--seconds", "0.3"], capture_output=True, text=True, cwd=d)
+        done = sp.run([sys.executable, "-B", r / "laser.py", "ask", "elses.lsr", "--seconds", "0.3"], capture_output=True, text=True, cwd=d)
     said = re.findall(r"^(\w+): (?!not found|always)(.*)", done.stdout, re.M)
     return name, None if bool(said) == bool(name) and (name or done.returncode == 0) else (done.stdout + done.stderr)[-600:]
 

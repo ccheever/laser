@@ -106,7 +106,7 @@ FAR = [("0." + "0" * 100002 + "1234e100003", 1.234), ("0." + "0" * 100002 + "123
 
 def reservation(folder):
     """Observe the first reservation without allocating or copying a giant string."""
-    source, c, lib = (Path(folder, "join." + ext) for ext in ("lsrr", "c", "dylib"))
+    source, c, lib = (Path(folder, "join." + ext) for ext in ("lsr", "c", "dylib"))
     source.write_text("""use text
 pub fn combined(a, b, c: u8[]) -> u32:
 	var out: u8[+]
@@ -147,8 +147,8 @@ def main():
     rnd, bad = random.Random(seed), []
     with tempfile.TemporaryDirectory() as d:
         reservation(d)
-        Path(d, "door.lsrr").write_text(SOURCE)
-        sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", Path(d, "door.lsrr"), "-o", Path(d, "t.dylib")], check=True)
+        Path(d, "door.lsr").write_text(SOURCE)
+        sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", Path(d, "door.lsr"), "-o", Path(d, "t.dylib")], check=True)
         lib = ctypes.CDLL(str(Path(d, "t.dylib")))
         lib.read_real.restype, lib.write_real.argtypes, lib.write_single.argtypes, lib.write_fixed.argtypes = ctypes.c_double, [ctypes.c_double, ctypes.c_char_p, ctypes.c_uint32], [ctypes.c_float, ctypes.c_char_p, ctypes.c_uint32], [ctypes.c_double, ctypes.c_uint32, ctypes.c_char_p, ctypes.c_uint32]
         room, no, two = ctypes.create_string_buffer(2000), ctypes.c_uint8(), (ctypes.c_uint64 * 2)()

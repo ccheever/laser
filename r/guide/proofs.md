@@ -10,8 +10,8 @@
 each by itself, and lists the checks in it that can fail for some input:
 
 ```
-tree.lsrr:94 walk: 1 of 26 checks may fail
-    tree.lsrr:115: the number does not fit
+tree.lsr:94 walk: 1 of 26 checks may fail
+    tree.lsr:115: the number does not fit
 55 of 57 functions fail no check, whatever they are given (2.8 s)
 ```
 
@@ -119,7 +119,7 @@ fn insert(edit xs: u32[], n: u32):                         // xs[0..<n] is sorte
   says that every value is as often in one as in the other. It stands only in facts and laws. Both take words, `bool` and sums without parts.
 - `stops` shows these for lists of every length. It takes seconds and not milliseconds, and most of the time you have to write only what the loop has done so far, in the words of `gives`. What it has not come to yet
   is as before, and that is found without you.
-- Lanes count as well: after `let v = u8x16(text[at..+16])` the proof knows how often a value is among them. `tests/elements.lsrr` has a merge, a partition, a reversal, hex digits and counts by lanes.
+- Lanes count as well: after `let v = u8x16(text[at..+16])` the proof knows how often a value is among them. `tests/elements.lsr` has a merge, a partition, a reversal, hex digits and counts by lanes.
 - `ask` looks at a few elements of a long list in each turn of a loop, and at all of them in `assert`, `needs` and `gives` as long as there are not many.
 - **Give a law what it needs, and not the whole world.** Each run fills all that a law takes. A record as large as a heap gave 260 runs in five seconds, and with only the part that counted it was 33,000.
 - **A law may pass by C that isn't here.** If a piece belongs to a larger program, `ask` runs without that C. A law that does come to such a function breaks there and says which one it is.
@@ -199,8 +199,8 @@ It says one of four things, and what to repair first if it isn't the first of th
 ## Follow an open proof
 
 ```sh
-python3 -B r/laser.py stops r/examples/storage/disk.lsrr --explain live
-python3 -B r/laser.py stops r/examples/storage/disk.lsrr replay --explain replay
+python3 -B r/laser.py stops r/examples/storage/disk.lsr --explain live
+python3 -B r/laser.py stops r/examples/storage/disk.lsr replay --explain replay
 ```
 
 The first command asks about the file as usual, then shows the calls under

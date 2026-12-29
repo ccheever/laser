@@ -82,7 +82,7 @@ CALLS = [f"{n}{i}({a})" for i in range(6) for n, a in (("over", 0), ("over", 9),
 
 def say(folder, env, *more, calls=CALLS):
     out = folder / "out.dylib"
-    done = sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", "--cores", folder / "main.lsrr", "-o", out, *more], capture_output=True, text=True, env={**os.environ, "LASER_CACHE": str(folder / "cache"), **env})
+    done = sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", "--cores", folder / "main.lsr", "-o", out, *more], capture_output=True, text=True, env={**os.environ, "LASER_CACHE": str(folder / "cache"), **env})
     if done.returncode:
         sys.exit(done.stderr)
     if sys.platform == "darwin":                            # however many units there are, all turns go to the same threads, and all lists to the same store
@@ -93,7 +93,7 @@ def say(folder, env, *more, calls=CALLS):
     got = []
     for call in calls:
         x = sp.run([sys.executable, "-c", f"import ctypes\nlib = ctypes.CDLL({str(out)!r})\nprint(lib.{call})"], capture_output=True, text=True)
-        got.append(x.stdout + "".join(line + "\n" for line in x.stderr.splitlines() if ".lsrr:" in line))
+        got.append(x.stdout + "".join(line + "\n" for line in x.stderr.splitlines() if ".lsr:" in line))
     return got
 
 
@@ -101,17 +101,17 @@ with tempfile.TemporaryDirectory() as d:
     d, tiny = Path(d), {"LASER_UNITS": "200,200,1500,0"}
     lines = 0
     for turn, (more, help_) in enumerate([("", ""), ("// one more line\n", ""), ("", "// one more\n// and another\n"), ("// one more line\n", "// one more\n")]):
-        (d / "main.lsrr").write_text(more + TEXT)
-        (d / "help.lsrr").write_text(help_ + HELP)
+        (d / "main.lsr").write_text(more + TEXT)
+        (d / "help.lsr").write_text(help_ + HELP)
         one, many = say(d, {}, "--whole"), say(d, tiny)
         for call, a, b in zip(CALLS, one, many):
             if a != b:
                 sys.exit(f"turn {turn}, {call}: with one C file\n{a}and with several\n{b}")
-        lines += len(re.findall(r"\.lsrr:\d+", "".join(one)))
+        lines += len(re.findall(r"\.lsr:\d+", "".join(one)))
     if lines < 80 or len(list((d / "cache").glob("*.o"))) < 5:
         sys.exit(f"too little goes wrong here: {lines} lines")
     # What is only seen when all that a turn calls is compiled has to be seen when nothing is known yet, and again when all is.
-    (d / "lost.lsrr").write_text("""pub fn first(xs: u32[], y: u32) -> u32:
+    (d / "lost.lsr").write_text("""pub fn first(xs: u32[], y: u32) -> u32:
 	for i in 0..<xs.len at once:
 		if odd(xs[i], y): return i
 	return 0xffffffff
@@ -122,13 +122,13 @@ fn odd(x: u32, y: u32) -> bool:
 	return l.len == y
 """)
     for turn in range(3):
-        done = sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", "--cores", d / "lost.lsrr", "-o", d / "lost.dylib"], capture_output=True, text=True, env={**os.environ, "LASER_CACHE": str(d / "lost"), **tiny})
-        if not done.returncode or "lost.lsrr:2: a turn may lead out" not in done.stderr:
+        done = sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", "--cores", d / "lost.lsr", "-o", d / "lost.dylib"], capture_output=True, text=True, env={**os.environ, "LASER_CACHE": str(d / "lost"), **tiny})
+        if not done.returncode or "lost.lsr:2: a turn may lead out" not in done.stderr:
             sys.exit(f"time {turn + 1}: a list that is lost was not seen. {done.stderr}")
     # What is kept has a limit, and it is not only for objects.
     much = lambda: sum(p.stat().st_blocks * 512 for p in (d / "cache").iterdir())
     for turn in range(40):
-        (d / "main.lsrr").write_text(TEXT.replace("sum >> 3", f"sum >> {turn % 31}").replace("x = i * n", f"x = i * n + {turn}"))
+        (d / "main.lsr").write_text(TEXT.replace("sum >> 3", f"sum >> {turn % 31}").replace("x = i * n", f"x = i * n + {turn}"))
         say(d, {**tiny, "LASER_CACHE_MB": "1"}, "--flags=-O0", calls=CALLS[:1])
     if not (d / "cache" / "clang").exists() and sys.platform == "darwin" or much() > 1.1 * 2 ** 20 or not list((d / "cache").glob("*.front")):
         sys.exit(f"{much()} bytes are kept, and there should be at most 1 MB")
@@ -142,15 +142,15 @@ esac
 exec /usr/bin/clang "$@"
 """)
         (d / "bin" / "clang").chmod(0o755)
-        (d / "calm.lsrr").write_text("pub fn twice(x: u32) -> u32:\n\treturn x * 2\n")
-        done = sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", d / "calm.lsrr", "-o", d / f"calm{works}.dylib"], capture_output=True, text=True,
+        (d / "calm.lsr").write_text("pub fn twice(x: u32) -> u32:\n\treturn x * 2\n")
+        done = sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", d / "calm.lsr", "-o", d / f"calm{works}.dylib"], capture_output=True, text=True,
                       env={**os.environ, "LASER_CACHE": str(d / works), "PATH": f"{d / 'bin'}:{os.environ['PATH']}"})
         if (done.returncode == 0) != (works != "never") or works != "never" and f"was compiled with {works}" not in done.stderr or works == "never" and "frontend command failed" not in done.stderr:
             sys.exit(f"a Clang that only works with {works}: {done.returncode}, {done.stderr}")
     # One function that calls all others must not get a copy of each.
     for many in 3, 30:                                      # statements in each of them
         body = "".join(f"\tif xs[x % xs.len] > {k}: sum = sum *% {k + 3} +% xs[(x +% {k}) % xs.len]\n" for k in range(many))
-        (d / "calls.lsrr").write_text("".join(f"fn f{i}(xs: u32[], x: u32) -> u32:\n\tvar sum = x +% {i}\n{body}\treturn sum\n" for i in range(400))
+        (d / "calls.lsr").write_text("".join(f"fn f{i}(xs: u32[], x: u32) -> u32:\n\tvar sum = x +% {i}\n{body}\treturn sum\n" for i in range(400))
                                       + "pub fn all(xs: u32[]) -> u32:\n\tvar sum: u32 = 0\n" + "".join(f"\tsum = sum +% f{i}(xs, {i})\n" for i in range(400)) + "\treturn sum\n")
         sys.path.insert(0, str(HERE.parent))
         sys.setrecursionlimit(10000)
@@ -158,7 +158,7 @@ exec /usr/bin/clang "$@"
         import units
         from laser import ready
         from laws import library
-        sizes = [len(u.text()) for u in library(ready(d / "calls.lsrr"), apart=True)]
+        sizes = [len(u.text()) for u in library(ready(d / "calls.lsr"), apart=True)]
         if max(sizes) > 3 * units.MOST or len(sizes) < 3:
             sys.exit(f"units of {sizes} letters")
 print(f"the same answers and the same {lines} lines")

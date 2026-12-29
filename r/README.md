@@ -41,7 +41,7 @@ To change a program, read [this short page](guide/changing.md). To write one, th
 | `check FILE [LAW …]` | **all that is known**, one line for each law and for each function with something open. It runs the laws and asks the prover at the same time |
 | `ask FILE [LAW …]` | only the runs: look for an input that breaks a law, for `--seconds` each, and show the smallest. Each `pub` function has a law without writing one: `NAME_never_stops` |
 | `ask … --old OLD` | also ask whether each function that changed still answers as it did in OLD |
-| `stops FILE [FUNCTION …] [--in NAMES]` | list every check that can fail for some input. `--in cache` is only about what stands in `cache.lsrr` |
+| `stops FILE [FUNCTION …] [--in NAMES]` | list every check that can fail for some input. `--in cache` is only about what stands in `cache.lsr` |
 | `doubt FILE … --in NAMES` | make small mistakes in these files, one at a time, and tell which ones no law notices |
 | `run FILE` | run its `main` |
 | `build FILE -o OUT` | a library (`.dylib`, `.so`) or plain C (`.c`), at `-O3` and with every check left in, and what others need to call its `pub` functions: a module for Rust (`.rs`), a header for C (`.h`) |
@@ -200,7 +200,7 @@ law children_come_first(edit t: Tree, word: u8[]):
 
 ## One text for many types
 
-```lsrr
+```lsr
 record Stack[T]:
 	items: T[+]
 	most: u32                                       // as many as there ever were
@@ -233,9 +233,9 @@ law longest(a, b: u8[]):
 
 ## The library
 
-`use map` takes `map.lsrr` beside your file, or the one in `r/std` if there is none. If one of yours could mean the same, S says so.
+`use map` takes `map.lsr` beside your file, or the one in `r/std` if there is none. If one of yours could mean the same, S says so.
 
-```lsrr
+```lsr
 use map
 use sort
 use text

@@ -695,7 +695,7 @@ def one(seed, rounds=2, undefined=False):
     anything()                                              # nobody has meant anything by these
     top, loops, texts = program(seed)
     with tempfile.TemporaryDirectory() as folder:
-        path = Path(folder, f"loops{seed}.lsrr")
+        path = Path(folder, f"loops{seed}.lsr")
         for _ in range(30):                                 # cut out what R refuses
             text = "\n".join([*top, *texts]) + "\n"
             path.write_text(text)

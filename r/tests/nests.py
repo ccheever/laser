@@ -105,8 +105,8 @@ def main():
             laws.append(text)
             planted += was
         with tempfile.TemporaryDirectory() as d:
-            Path(d, "it.lsrr").write_text(HEAD + "".join(laws))
-            how = ["check", "it.lsrr", "--seconds", "4"] if "--prove" in sys.argv else ["ask", "it.lsrr", "--seconds", "0.02"]
+            Path(d, "it.lsr").write_text(HEAD + "".join(laws))
+            how = ["check", "it.lsr", "--seconds", "4"] if "--prove" in sys.argv else ["ask", "it.lsr", "--seconds", "0.02"]
             done = subprocess.run([sys.executable, "-B", LASER, *how], cwd=d, capture_output=True, text=True, timeout=600, env={**__import__("os").environ, "LASER_CACHE": d})
         said = dict(re.findall(r"^((?:right|wrong)\d+): (.*)", done.stdout, re.M))
         if len([x for x in said if x[0] == "r"]) != count:

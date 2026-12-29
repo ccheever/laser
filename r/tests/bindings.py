@@ -357,9 +357,9 @@ def one(seed, compiler=R, address=False, keep=None):
     s, rust, c = Program(seed).texts()
     with tempfile.TemporaryDirectory() as d:
         d = keep or d
-        Path(d, "it.lsrr").write_text(s), Path(d, "main.rs").write_text(rust), Path(d, "main.c").write_text(c)
+        Path(d, "it.lsr").write_text(s), Path(d, "main.rs").write_text(rust), Path(d, "main.c").write_text(c)
         for out in "it.rs", "it.h", "out.c":             # an it.c would be where its `extern fn`s are
-            code, said, err = ran([sys.executable, "-B", HERE / "anything.py", "build", "it.lsrr", "-o", out], d, LASER_AT=str(compiler))
+            code, said, err = ran([sys.executable, "-B", HERE / "anything.py", "build", "it.lsr", "-o", out], d, LASER_AT=str(compiler))
             if code:
                 return f"S does not build {out}: {err[-1500:]}"
         sure = ["-fsanitize=address", "-fno-omit-frame-pointer", "-g"] if address else []
@@ -410,40 +410,40 @@ EDGES = [
     (COUNT, "rust", RIGHT + "fn main() { pick(7, &[]); }", "expected `Shade`, found integer"),
     (COUNT, "rust", RIGHT + "fn main() { let p = P::new(); let _ = &p.b; }", "reference to field of packed"),
     (COUNT, "rust", RIGHT + "fn main() { view(&[0; 8]); view(&[0; 8][1..]); view(&[0; 8][2..]); view(&[0; 8][3..]); }", "Rust can't hold them"),
-    (COUNT, "rust", "fn ask(s: Shade, xs: &[u8]) -> Shade { s }\nfn main() {}", "it.lsrr:4 asks for this"),
+    (COUNT, "rust", "fn ask(s: Shade, xs: &[u8]) -> Shade { s }\nfn main() {}", "it.lsr:4 asks for this"),
     (COUNT, "rust", "fn ask(xs: &[u32], s: Shade) -> Shade { s }\nfn main() {}", "mismatched types"),
     (COUNT, "rust", "unsafe fn ask(s: Shade, xs: &[u32]) -> Shade { s }\nfn main() {}", "mismatched types"),
     (COUNT, "rust", "fn main() {}", "cannot find"),
     (COUNT, "c", ANSWER + "int main(void) { return !(count((const uint8_t *)\"abc\", 3, &(P){0}, &(Q){0}) == 3 && pick(Shade_Light, 0, 0) == 9 && puts(\"well\") >= 0); }", "well"),
     (COUNT, "c", ANSWER + "int main(void) { size_t n = (1ull << 32) + 3; return count(calloc(n, 1), n, &(P){0}, &(Q){0}); }", "C handed over something wrong: a piece with more than 2147483647 elements"),
-    (COUNT, "c", ANSWER + "int main(void) { uint32_t xs[2] = {0}; return both(xs, 2, xs + 1, 1); }", "C handed over something wrong: two things that overlap, and one may change, it.lsrr:6: `a` and `b` of both"),
-    (COUNT, "c", ANSWER + "int main(void) { return count(0, 1, &(P){0}, &(Q){0}); }", "C handed over something wrong: a null, it.lsrr:5: `xs` of count"),
+    (COUNT, "c", ANSWER + "int main(void) { uint32_t xs[2] = {0}; return both(xs, 2, xs + 1, 1); }", "C handed over something wrong: two things that overlap, and one may change, it.lsr:6: `a` and `b` of both"),
+    (COUNT, "c", ANSWER + "int main(void) { return count(0, 1, &(P){0}, &(Q){0}); }", "C handed over something wrong: a null, it.lsr:5: `xs` of count"),
     (COUNT, "c", ANSWER + "int main(void) { return pick(1, 0, 0); }", "C handed over something wrong: a number that is no case of the sum"),
     (COUNT, "c", "Shade ask(Shade s, const uint32_t *xs, uint32_t n_xs) { return 8; }\nint main(void) { return pick(Shade_Dark, 0, 0); }", "C handed over something wrong: a number that is no case of the sum"),
     (COUNT, "c", "Shade ask(Shade s, const uint8_t *xs, uint32_t n_xs) { return s; }\nint main(void) { return 0; }", "conflicting types for 'ask'"),
-    (COUNT, "said", "", "it.lsrr:1: P: its words don't lie where C and Rust would put them, so there it is packed, and Rust can't borrow its parts. Write `_: u8[3]` in front of b, or"),
-    (COUNT, "said", "", "it.lsrr:2: Q: it has gaps that nobody wrote, and what is in them is left to chance. Write `_: u8[3]` in front of n, or"),
-    ("pub fn f(x: u32) -> u32[2]: return [x, x]\n", "said", "", "it.lsrr:1: C and Rust are given only words, so lend it a place for the rest: `edit to: u32[2]`"),
-    ("sum F: No\npub fn f(x: u32) -> u32 or F: return x\n", "said", "", "it.lsrr:2: C and Rust get one u32 from this and no `or F`. Say at the sum what they get instead, `sum F for C u32(1): …`, or lend it a place for the rest: `edit to: u32`"),
-    ("pub fn f(x: u8x16): pass\n", "said", "", "it.lsrr:1: C and Rust are given words and pieces of memory, and no vectors. Write `x: u8[16]`"),
-    ("record R: a: u64, b: u32\npub fn f(shared x: R): pass\n", "said", "", "it.lsrr:1: R has 12 bytes, and where threads share it, others need it to end at a multiple of its largest word. Write `_: u8[4]` at its end"),
-    ("record ShadeAt: x: u8\nsum Shade: Dark = 7, Light\npub fn f(edit s: Shade, r: ShadeAt): pass\n", "said", "", "it.lsrr:1: in Rust and C, ShadeAt stands for Shade in memory, so this needs another name"),
-    ("extern fn f() -> u8[4]\npub fn g() -> u32: return f()[0]\n", "said", "", "it.lsrr:1: f can't be given u8[4] by C or Rust, so lend it a place for that: `edit to: u8[4]`"),
-    ("record R: xs: u8[+]\nextern fn f(r: R)\npub fn g(r: R): pass\n", "said", "", "it.lsrr:2: r is R, and what has a list in it stays here. Lend its lists one by one, as in `xs: u8[]`"),
-    ("pub fn f(x: u32): wait\n", "said", "", "it.lsrr:1: f waits, so nobody else can call it"),
+    (COUNT, "said", "", "it.lsr:1: P: its words don't lie where C and Rust would put them, so there it is packed, and Rust can't borrow its parts. Write `_: u8[3]` in front of b, or"),
+    (COUNT, "said", "", "it.lsr:2: Q: it has gaps that nobody wrote, and what is in them is left to chance. Write `_: u8[3]` in front of n, or"),
+    ("pub fn f(x: u32) -> u32[2]: return [x, x]\n", "said", "", "it.lsr:1: C and Rust are given only words, so lend it a place for the rest: `edit to: u32[2]`"),
+    ("sum F: No\npub fn f(x: u32) -> u32 or F: return x\n", "said", "", "it.lsr:2: C and Rust get one u32 from this and no `or F`. Say at the sum what they get instead, `sum F for C u32(1): …`, or lend it a place for the rest: `edit to: u32`"),
+    ("pub fn f(x: u8x16): pass\n", "said", "", "it.lsr:1: C and Rust are given words and pieces of memory, and no vectors. Write `x: u8[16]`"),
+    ("record R: a: u64, b: u32\npub fn f(shared x: R): pass\n", "said", "", "it.lsr:1: R has 12 bytes, and where threads share it, others need it to end at a multiple of its largest word. Write `_: u8[4]` at its end"),
+    ("record ShadeAt: x: u8\nsum Shade: Dark = 7, Light\npub fn f(edit s: Shade, r: ShadeAt): pass\n", "said", "", "it.lsr:1: in Rust and C, ShadeAt stands for Shade in memory, so this needs another name"),
+    ("extern fn f() -> u8[4]\npub fn g() -> u32: return f()[0]\n", "said", "", "it.lsr:1: f can't be given u8[4] by C or Rust, so lend it a place for that: `edit to: u8[4]`"),
+    ("record R: xs: u8[+]\nextern fn f(r: R)\npub fn g(r: R): pass\n", "said", "", "it.lsr:2: r is R, and what has a list in it stays here. Lend its lists one by one, as in `xs: u8[]`"),
+    ("pub fn f(x: u32): wait\n", "said", "", "it.lsr:1: f waits, so nobody else can call it"),
     (LEAST, "c", "int main(void) { return !(NEG < 0 && NEG + 1 == -9223372036854775807ll && low(5) == NEG + 5 && FAR < 0 && puts(\"well\") >= 0); }", "well"),
     (LEAST, "rust", "fn main() { assert!(NEG == i64::MIN && low(5) == NEG + 5 && huge(1) == 17); println!(\"well\") }", "well"),
     ("record R: a: u32, b: u32\npub fn f(shared r: R) -> u32: return r.a.load()\npub fn g(edit r: R): r.b = 1\n", "rust", "fn main() { let mut r = R { a: 7, b: 0 }; g(&mut r); assert!(f(SharedR::of(&mut r)) == 7); println!(\"well\") }", "well"),
     ("sum S: A, B\npub fn S_A(s: S) -> u32: return u32(s) + 5\npub fn S_A_(x: u32) -> u32: return x\n", "c", "int main(void) { return !(S_A__(S_B) == 6 && S_A_(3) == 3 && puts(\"well\") >= 0); }", "well"),
-    ("sum S: A, B\nrecord S_A: x: u32\npub fn f(s: S, x: S_A) -> u32: return x.x\n", "said", "", "it.lsrr:1: in C, S_A is a case of S and something else too, so one of them needs another name"),
-    ("record __c: x: u32\npub fn f(x: __c) -> u32: return x.x\n", "said", "", "it.lsrr:1: names that begin with __ belong to C and to what this file needs itself, so __c needs another one"),
+    ("sum S: A, B\nrecord S_A: x: u32\npub fn f(s: S, x: S_A) -> u32: return x.x\n", "said", "", "it.lsr:1: in C, S_A is a case of S and something else too, so one of them needs another name"),
+    ("record __c: x: u32\npub fn f(x: __c) -> u32: return x.x\n", "said", "", "it.lsr:1: names that begin with __ belong to C and to what this file needs itself, so __c needs another one"),
 ]
 
 
 def edge(s, how, text, want, compiler=R):
     with tempfile.TemporaryDirectory() as d:
-        Path(d, "it.lsrr").write_text(s)
-        said = "".join(ran([sys.executable, "-B", HERE / "anything.py", "build", "it.lsrr", "-o", out], d, LASER_AT=str(compiler))[2] for out in (("it.rs", "it.h", "out.c") if how != "said" else ("it.h",) if "in C," in want else ("it.rs",)))
+        Path(d, "it.lsr").write_text(s)
+        said = "".join(ran([sys.executable, "-B", HERE / "anything.py", "build", "it.lsr", "-o", out], d, LASER_AT=str(compiler))[2] for out in (("it.rs", "it.h", "out.c") if how != "said" else ("it.h",) if "in C," in want else ("it.rs",)))
         if how != "said":
             code, said, err = ran(["clang", "-w", "-O2", f"-I{compiler}", "-c", "-o", "it.o", "out.c"], d)
             Path(d, "main.rs").write_text("#![deny(unsafe_code)]\nmod it;\nuse it::*;\n" + text), Path(d, "main.c").write_text('#include "it.h"\n#include <stdio.h>\n#include <stdlib.h>\n' + text)

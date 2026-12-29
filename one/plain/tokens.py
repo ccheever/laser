@@ -6,7 +6,7 @@ doors = {"varint", "base64", "lz", "split", "split_count", "split_copy"}     # o
 total = [0, 0, 0]
 print("program,laser,laser_doors,rust")
 for n in "sum search hash sort varint table utf8 base64 sieve tree lz split fault".split():
-    s = open(f"{here}/s/{n}.lsrr").read()
+    s = open(f"{here}/s/{n}.lsr").read()
     parts = re.split(r"(?m)^(?=pub fn |fn |record |sum |const |// )", s)
     door = sum(count(p) for p in parts for m in [re.match(r"pub fn (\w+)", p)] if m and m[1] in doors)
     row = [count(s) - door, door, count(open(f"{here}/rust/{n}.rs").read())]

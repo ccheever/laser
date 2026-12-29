@@ -149,8 +149,8 @@ class Text:
 def c_of(text):
     """The C of each function, with names as they are without types."""
     with tempfile.TemporaryDirectory() as d:
-        Path(d, "it.lsrr").write_text(text)
-        g = Program(Path(d, "it.lsrr"))
+        Path(d, "it.lsr").write_text(text)
+        g = Program(Path(d, "it.lsr"))
         if not g.errors:
             library(g, marks=True)                          # with marks every copy stays, so each of them can be looked at
     if g.errors:

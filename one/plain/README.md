@@ -57,7 +57,7 @@ Eleven of the twelve compiled at once, but only after about 30 small probes for 
 **Looks like a bug**
 1. `stops` says how much stack a function takes *at most*, and that is wrong if it calls itself. For `pub fn chain(edit xs: u32[], from: u32) -> u32:` with `if from >= xs.len: return 0`, `let a = chain(edit xs, from + 1)`, `xs[from] = a`, `return a *% 3 +% xs[from / 2]` it says 47 KB, and a million elements end in a segmentation fault. It does list *does not end*. It says 47 KB for `sort` too.
 2. C gets the position of a case and not its number. `sum Fault: Missing = 4096, Full` with `pub fn f() -> Fault: return Fault.Missing` gives C a 0, and a `pub fn g(x: Fault)` stops when C hands it 4096. The guide doesn't say so. `u32(why)` gives 4096.
-3. `build no_such.lsrr -o x.c` ends in a Python traceback (`IndexError`). An output folder that does not exist gives *the C compiler does not like what Laser R wrote*.
+3. `build no_such.lsr -o x.c` ends in a Python traceback (`IndexError`). An output folder that does not exist gives *the C compiler does not like what Laser R wrote*.
 4. `show --many-turns`, now `show`, says of `hash`: *nothing in it can stop, so C makes vectors of it by itself*. It has none, and can't.
 
 **Missing in the guide**

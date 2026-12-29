@@ -34,7 +34,7 @@ if __name__ == "__main__":
     to.mkdir(parents=True, exist_ok=True)
     checks, rounds = (sys.argv[2:] + ["2000", "61"][len(sys.argv) - 2:])[:2]
     random.seed(1)
-    sp.run([sys.executable, "-B", R / "laser.py", "build", R / "tests/instructions.lsrr", "-o", to / "s.c"], check=True)
+    sp.run([sys.executable, "-B", R / "laser.py", "build", R / "tests/instructions.lsr", "-o", to / "s.c"], check=True)
     sp.run(["clang", *FLAGS, "-fno-strict-aliasing", "-fno-stack-protector", "-I", R, "-c", "-o", to / "s.o", to / "s.c"], check=True)
     libs = [*linked(to / "s.o", to, "s")]
     for form in range(FORMS):

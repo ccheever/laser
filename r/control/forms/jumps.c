@@ -1,4 +1,4 @@
-// The interpreter of best.lsrr as functions that jump to each other, with the same checks. What a program needs all the
+// The interpreter of best.lsr as functions that jump to each other, with the same checks. What a program needs all the
 // time stays in registers, because Clang hands it over in the same ones every time: LLP 0065.002.006.
 #include <stdbool.h>
 #include <stdint.h>

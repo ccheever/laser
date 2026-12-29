@@ -61,8 +61,8 @@ def restricted(tool, a):
     if a.allow:
         bad = [f"{g.where(at)}: {what}" for at, what in sorted(set(boundaries(g)))]
         for path, _ in sorted(g.loaded):
-            if path.suffix != ".lsrr":
-                bad.append(f"{path.name}: only .lsrr files")
+            if path.suffix != ".lsr":
+                bad.append(f"{path.name}: only .lsr files")
         bad.extend(f"native companion {c.name}" for c in companions)
         if bad:
             raise tool.Mistakes("--allow none excludes\n" + "\n".join(bad))

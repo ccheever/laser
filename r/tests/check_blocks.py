@@ -8,7 +8,7 @@ sys.path[:0] = [str(HERE.parent), str(HERE)]
 import blocks, judge, lower
 from program import Program
 
-TEXT = (HERE / "blocks.lsrr").read_text()
+TEXT = (HERE / "blocks.lsr").read_text()
 
 
 def asked(what):
@@ -16,7 +16,7 @@ def asked(what):
     name, k, text, eager = what
     start = time.time()
     with tempfile.TemporaryDirectory() as d:
-        p = Path(d, "p.lsrr")
+        p = Path(d, "p.lsr")
         p.write_text(text)
         g = Program(p)
         if g.errors:

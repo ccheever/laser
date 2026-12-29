@@ -86,8 +86,8 @@ def ring(r):
 def wrong(seed, tool):
     text, endless, same, n, calls = ring(random.Random(seed))
     with tempfile.TemporaryDirectory() as d:
-        Path(d, "a.lsrr").write_text(text)
-        done = sp.run([sys.executable, "-B", tool, "stops", "a.lsrr", "--seconds", "60"], cwd=d, capture_output=True, text=True)
+        Path(d, "a.lsr").write_text(text)
+        done = sp.run([sys.executable, "-B", tool, "stops", "a.lsr", "--seconds", "60"], cwd=d, capture_output=True, text=True)
         out = done.stdout + done.stderr
         ended = "within 1000" not in out and "1000 calls" not in out
         if ended == endless:
@@ -103,7 +103,7 @@ def wrong(seed, tool):
         if not said:
             return f"seed {seed}: it ends, and nobody says how much stack it takes\n{out[-900:]}", 0
         Path(d, "run.c").write_text(RUN)
-        sp.run([sys.executable, "-B", tool, "build", "a.lsrr", "-o", "a.o"], cwd=d, check=True, capture_output=True)
+        sp.run([sys.executable, "-B", tool, "build", "a.lsr", "-o", "a.o"], cwd=d, check=True, capture_output=True)
         sp.run(["clang", "-w", "-O2", "run.c", "a.o", "-o", "run"], cwd=d, check=True)
         took = int(sp.run([Path(d, "run")], capture_output=True, text=True, check=True).stdout.split()[0])
         return "" if took <= int(said[1]) * 1024 else f"seed {seed}: it says {said[1]} KB of stack, and takes {took} bytes", took / int(said[1]) / 1024

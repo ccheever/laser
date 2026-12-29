@@ -1,4 +1,4 @@
-// The interpreter of best.lsrr. The two steps that compare keep their jump, so what comes next need not wait for them.
+// The interpreter of best.lsr. The two steps that compare keep their jump, so what comes next need not wait for them.
 const HALT = 0
 const NUMBER = 1
 const MOVE = 2

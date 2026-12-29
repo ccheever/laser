@@ -20,7 +20,7 @@
       {
         "id": "laser-s",
         "aliases": ["Laser S", "laser-s"],
-        "extensions": [".lsrs", ".lsrr"],
+        "extensions": [".lsr"],
         "configuration": "./language-configuration.json"
       }
     ],

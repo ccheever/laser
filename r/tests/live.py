@@ -38,8 +38,8 @@ def programs():
 
 def told(d, text, *more, stops=False):
     """What is wrong with this program, or nothing. A law is there only for `check`, and `stops` always says something."""
-    Path(d, "a.lsrr").write_text(text)
-    word = ["stops", "a.lsrr"] if stops else ["check", "a.lsrr"] if "\nlaw " in text else ["build", "a.lsrr", "-o", "a.o", *more]
+    Path(d, "a.lsr").write_text(text)
+    word = ["stops", "a.lsr"] if stops else ["check", "a.lsr"] if "\nlaw " in text else ["build", "a.lsr", "-o", "a.o", *more]
     done = sp.run([sys.executable, "-B", HERE.parent / "laser.py", *word], cwd=d, capture_output=True, text=True, stdin=sp.DEVNULL, env={**os.environ, "LASER_CACHE": d + "/kept"})
     return (done.stdout + done.stderr).strip() or f"it ended with {done.returncode}" if stops or done.returncode else ""
 
@@ -47,7 +47,7 @@ def told(d, text, *more, stops=False):
 def one(program):
     title, text = program
     line = next((i for i, x in enumerate(text.split("\n"), 1) if x.endswith("// here")), 0)
-    want = "" if title[:3] == "on:" else re.escape(title.split(": ")[-1]) if title[:3] in ("no:", "sto") else rf"a\.lsrr:{line}: \w+ is over"
+    want = "" if title[:3] == "on:" else re.escape(title.split(": ")[-1]) if title[:3] in ("no:", "sto") else rf"a\.lsr:{line}: \w+ is over"
     good = lambda said: bool(re.search(want, said)) if want else not said
     bad = []
     for more in ((), ("--parts",))[:1 if title[:5] == "stops" else 2]:

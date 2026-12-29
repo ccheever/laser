@@ -134,7 +134,7 @@ def move(a, b, r):
 def used(file, seen):
     """All files that this one uses, and what these use."""
     for n in re.findall(r"^use[ \t]+(\w+)", file.read_text(), re.M):
-        x = next((x for x in (file.parent / f"{n}.lsrr", generic.STD / f"{n}.lsrr") if x.exists() and x != file), None)
+        x = next((x for x in (file.parent / f"{n}.lsr", generic.STD / f"{n}.lsr") if x.exists() and x != file), None)
         if x and x not in seen:
             seen.add(x)
             used(x, seen)
@@ -145,11 +145,11 @@ def fresh(path):
     """A copy of a program and of the library: its folder, its main file, all files beside it, and those of the library that it uses."""
     folder = SPACE / "work"
     shutil.rmtree(folder, ignore_errors=True)
-    shutil.copytree(path.parent, folder, ignore=lambda d, names: [n for n in names if not n.endswith(".lsrr")])
+    shutil.copytree(path.parent, folder, ignore=lambda d, names: [n for n in names if not n.endswith(".lsr")])
     shutil.rmtree(generic.STD, ignore_errors=True)
     shutil.copytree(LIBRARY, generic.STD, ignore=lambda d, names: ["laws"])
     main_ = folder / path.name
-    return folder, main_, sorted(folder.glob("*.lsrr")), sorted(x for x in used(main_, set()) if x.parent == generic.STD)
+    return folder, main_, sorted(folder.glob("*.lsr")), sorted(x for x in used(main_, set()) if x.parent == generic.STD)
 
 
 def both(main_, where, seen, ordinary=False):
@@ -188,7 +188,7 @@ def both(main_, where, seen, ordinary=False):
 
 
 NEW = None                                                  # at the end of the file
-FAR = [                                                     # changes that have to be seen somewhere else: what, in which file of copies.lsrr or of the library, what was there, and what is there now
+FAR = [                                                     # changes that have to be seen somewhere else: what, in which file of copies.lsr or of the library, what was there, and what is there now
     ("a part of a key, and it is no longer equal to another one", "copies", "record PostId:\n\tn: u32", "record PostId:\n\tn: u64"),
     ("one more part of a key", "copies", "x, y: u16", "x, y, z: u16"),
     ("the first line of a function of the library that is called by its short name", "text", "fn is_space(c: u8)", "fn is_space(c: u32)"),
@@ -229,8 +229,8 @@ def far(seen):
     """Each of these changes, and back again."""
     for what, name, old, new in FAR:
         for kept.SHARE in 300, 30_000:
-            folder, main_, _, _ = fresh(HERE / ("outside.lsrr" if name.startswith("outside") else "copies.lsrr"))
-            file = x if (x := folder / f"{name}.lsrr").exists() else generic.STD / f"{name}.lsrr"
+            folder, main_, _, _ = fresh(HERE / ("outside.lsr" if name.startswith("outside") else "copies.lsr"))
+            file = x if (x := folder / f"{name}.lsr").exists() else generic.STD / f"{name}.lsr"
             was = file.read_text()
             now = f"{was}\n{new}\n" if old is NEW else was.replace(old, new, 1)
             assert now != was, what
@@ -243,7 +243,7 @@ def far(seen):
 
 def calls_c():
     """A function that calls one of C is kept as any other. Else nearly all that a compiler writes would be translated again each time."""
-    main_ = fresh(HERE / "outside.lsrr")[1]
+    main_ = fresh(HERE / "outside.lsr")[1]
     kept.kept_library(main_, tables)
     there = kept.before(kept.place_of(main_, "front"))[0]
     assert {n for n, e in there.items() if "made" in e} >= {"small", "deep", "one", "two", "three", "four", "five", "eight", "more"}, sorted(there)
@@ -251,7 +251,7 @@ def calls_c():
 
 def nothing_read():
     """To build again what nobody has changed reads no function. Something that only told of a clock once read them all, so each build took twice as long, and no test saw it."""
-    main_, real, read = fresh(HERE / "outside.lsrr")[1], kept.Decls.parsed, []
+    main_, real, read = fresh(HERE / "outside.lsr")[1], kept.Decls.parsed, []
     main_.write_text(main_.read_text() + "\nextern fn clock_there() -> u64\nfn part_of(n: u32) -> f64:\n\treturn f64(n) / 2\npub fn since(n: u32) -> u64:\n\treturn clock_there() +% u64(n) if part_of(n) > 1 else 0\n")
 
     def noted(self, s, text):
@@ -267,7 +267,7 @@ def nothing_read():
 
 def anew():
     """Something wrong in what was kept ships, and with --whole it doesn't."""
-    main_ = fresh(HERE / "copies.lsrr")[1]
+    main_ = fresh(HERE / "copies.lsr")[1]
     c = lambda: kept.kept_library(main_, tables, units.one)[0]
     want, place = c(), kept.place_of(main_, "front")
     form, tool, rest = marshal.loads(zlib.decompress(place.read_bytes()))
@@ -284,7 +284,7 @@ def anew():
 def main(args):
     many = int(args.pop(0)) if args and args[0].isdigit() else 40
     seed = int(args.pop(0)) if args and args[0].isdigit() else 1
-    paths = [Path(x) for x in args] or sorted(p for d in (HERE, LIBRARY / "laws", HERE.parent.parent / "one") for p in d.rglob("*.lsrr"))
+    paths = [Path(x) for x in args] or sorted(p for d in (HERE, LIBRARY / "laws", HERE.parent.parent / "one") for p in d.rglob("*.lsr"))
     units.SMALL, units.LEAST, units.MOST, units.ALONE = 200, 600, 4000, 0
     r, seen, count, by = random.Random(seed), {}, {"same": 0, "left": 0, "no program": 0, "asked": 0}, {}
     far(seen)

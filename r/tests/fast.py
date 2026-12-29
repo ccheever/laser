@@ -1,6 +1,6 @@
 """Does `same` believe anything that is not so? python3 -B tests/fast.py [WORD]
 
-Each line plants one mistake in a fast body of fast.lsrr, and `same` has to refuse all of them. RARE ones need so special an input
+Each line plants one mistake in a fast body of fast.lsr, and `same` has to refuse all of them. RARE ones need so special an input
 that trying things out does not find them. The last few change nothing, and are here to see what `same` still follows.
 
 In `refused/` are programs that `same` once believed. An agent that was asked to break it found them on 2026-12-22, each with
@@ -15,7 +15,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-TEXT = (HERE / "fast.lsrr").read_text()
+TEXT = (HERE / "fast.lsr").read_text()
 MISTAKES = [
     ("count", "/ 64, 255)", "/ 64, 256)", "RARE: 256 newlines in one lane"),
     ("count", "/ 64, 255)", "/ 64, 100000)", "RARE: a lane runs over"),
@@ -76,7 +76,7 @@ fast {name}:
 """ for name, t in (("small", "u8"), ("wide", "u32")))
     from same import same
     with tempfile.TemporaryDirectory() as d:
-        p = Path(d, "together.lsrr")
+        p = Path(d, "together.lsr")
         p.write_text(text)
         small, wide = same(p, "small", 30, True), same(p, "wide", 30, True)
     return "" if small is None and wide and wide.startswith("the two do not") else f"small: {small or 'believed'}, wide: {wide or 'believed'}"
@@ -92,9 +92,9 @@ def cases():
     """What was found for a sum with two cases does not count when it has three."""
     from laser import program
     import same
-    text = (HERE / "refused" / "cases.lsrr").read_text()
+    text = (HERE / "refused" / "cases.lsr").read_text()
     with tempfile.TemporaryDirectory() as d:
-        p, was = Path(d, "cases.lsrr"), tempfile.tempdir
+        p, was = Path(d, "cases.lsr"), tempfile.tempdir
         tempfile.tempdir = d                                # nothing is known from before
         try:
             p.write_text(text.replace("A, B, C", "A, B"))
@@ -113,7 +113,7 @@ def one(m):
     assert TEXT.count(old) >= 1, m
     start = time.time()
     with tempfile.TemporaryDirectory() as d:
-        p = Path(d, "fast.lsrr")
+        p = Path(d, "fast.lsr")
         plain, fast = TEXT.split(f"\nfast {name}:\n")
         p.write_text(f"{plain}\nfast {name}:\n{fast.replace(old, new, 1)}")
         try:
@@ -151,7 +151,7 @@ def shaken(k):
         changed.append(f"{body.split(chr(10))[line].strip():.100}")
     from same import same
     with tempfile.TemporaryDirectory() as d:
-        p = Path(d, "fast.lsrr")
+        p = Path(d, "fast.lsr")
         p.write_text(f"{plain}\nfast {name}:\n{body}{fast[end:]}")
         tool = [sys.executable, "-B", str(HERE.parent / "laser.py"), "ask", str(p), name + "_fast_as_plain", "--seconds"]
         try:
@@ -194,7 +194,7 @@ if __name__ == "__main__":
             bad += wrong
             print(f"{'WRONG ' if wrong else ''}{m[0]}: {m[2].strip()!r:.70} {took:.1f} s: {got[:150]}")
     if not sys.argv[1:] or sys.argv[1:] == ["refused"]:
-        files = sorted((HERE / "refused").glob("*.lsrr"))
+        files = sorted((HERE / "refused").glob("*.lsr"))
         with ProcessPoolExecutor(6) as pool:
             for p, got in zip(files, pool.map(refused, files)):
                 wrong = not got or got.startswith(("this tool", "no answer"))

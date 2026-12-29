@@ -67,7 +67,7 @@ CASES = [(ring("a", 4, bad=2), "a0 a1 a2 a3", {"a2": "does not fit"}, "does not 
 def asked(job):
     text, name, want, fine = job
     with tempfile.TemporaryDirectory() as d:
-        p = Path(d, "ring.lsrr")
+        p = Path(d, "ring.lsr")
         p.write_text("\n".join(text) + "\n")
         done = sp.run([sys.executable, "-B", str(Path(__file__).resolve().parents[1] / "laser.py"), "stops", str(p), *name, "--seconds", "20"], capture_output=True, text=True)
     out = done.stdout + done.stderr

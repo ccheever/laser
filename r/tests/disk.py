@@ -34,7 +34,7 @@ def full():
                 for many in (1 << 16, 4096, 4096):          # to the last block, each time
                     with suppress(OSError), (disk / f"fill{n}").open("ab", 0) as f:
                         while f.write(bytes(many)) == many: pass
-                done = sp.run([sys.executable, "-B", str(LASER), "build", str(HERE / "features.lsrr"), "-o", str(to)], env={**os.environ, "LASER_CACHE": str(disk / "kept"), "TMPDIR": str(temp)}, capture_output=True, text=True)
+                done = sp.run([sys.executable, "-B", str(LASER), "build", str(HERE / "features.lsr"), "-o", str(to)], env={**os.environ, "LASER_CACHE": str(disk / "kept"), "TMPDIR": str(temp)}, capture_output=True, text=True)
                 if done.returncode != want or to.exists() == bool(want) or want and not done.stderr.strip().endswith("the disk is full, so this isn't done"): wrong.append(f"on a full disk, {to.name}: exit {done.returncode}, {'there' if to.exists() else 'not there'}, {done.stderr[-300:]}")
         finally:
             sp.run(["hdiutil", "detach", "-force", disk], **quiet)
@@ -43,7 +43,7 @@ def full():
 
 def once_more(temp, cache):
     """What two attackers found on 28 December 2026, each once more."""
-    wrong = []; f, env = temp / "it.lsrr", {**os.environ, "LASER_CACHE": str(cache), "TMPDIR": str(temp / "tmp"), "LASER_CACHE_MB": "1"}; (temp / "tmp").mkdir()
+    wrong = []; f, env = temp / "it.lsr", {**os.environ, "LASER_CACHE": str(cache), "TMPDIR": str(temp / "tmp"), "LASER_CACHE_MB": "1"}; (temp / "tmp").mkdir()
     go = lambda *a, **e: sp.run([sys.executable, "-B", str(LASER), *map(str, a)], env={**env, **e}, capture_output=True, text=True)
     # A program whose objects alone are more than the limit. They were thrown away while the linker was about to read them.
     many = lambda k: "".join(f"pub fn f{i}(xs: u32[]) -> u32:\n\tvar s: u32 = {i + k * (i == 7)}\n\tfor x in xs: s = (s +% x) *% {2 * i + 3} ^ (x >> {i % 31})\n\tfor x in xs:\n\t\tif x % {i + 3} == 1: s ^= x\n\treturn s\n" for i in range(1500))
@@ -52,7 +52,7 @@ def once_more(temp, cache):
         if done.returncode: wrong.append(f"build {k} of a program that is larger than the limit: exit {done.returncode} {done.stderr[-200:]}")
     # Files of somebody else in this folder stay, and a lower limit holds with the next command, whatever that is.
     (cache / "notes.txt").write_bytes(bytes(3 << 20)); os.utime(cache / "notes.txt", (1, 1)); f.write_text("pub fn half(x: u32) -> u32: return x / 2\n")
-    for k in range(3): (temp / "many.lsrr").write_text(many(k)); go("build", temp / "many.lsrr", "-o", temp / "many.dylib", LASER_CACHE_MB="64")
+    for k in range(3): (temp / "many.lsr").write_text(many(k)); go("build", temp / "many.lsr", "-o", temp / "many.dylib", LASER_CACHE_MB="64")
     much = lambda: size(cache) - size(cache / "now") - (3 << 20); before = much(); go("held", f)
     if not (cache / "notes.txt").exists(): wrong.append("a file that isn't ours was deleted")
     if before < 5 << 18 or much() > 1 << 20: wrong.append(f"with a lower limit {before >> 10} KB became {much() >> 10} KB")
@@ -122,9 +122,9 @@ def main(rounds=400, seed=None):
                 now = size(cache / "now"); most[0], most[1] = max(most[0], size(cache) - now), max(most[1], now + size(temp)); time.sleep(0.05)
 
         def one(hand):
-            r = random.Random(seed * 10 + hand); mine = work / str(hand); shutil.copytree(HERE, mine, ignore=lambda at, names: [n for n in names if not n.endswith(".lsrr")])
+            r = random.Random(seed * 10 + hand); mine = work / str(hand); shutil.copytree(HERE, mine, ignore=lambda at, names: [n for n in names if not n.endswith(".lsr")])
             for i in range(rounds // 4):
-                f = mine / f"{r.choice([p for p in PROGRAMS if (mine / (p + '.lsrr')).exists()])}.lsrr"; t = f.read_text(); m = r.choice(list(re.finditer(r"\b\d\b", t)))
+                f = mine / f"{r.choice([p for p in PROGRAMS if (mine / (p + '.lsr')).exists()])}.lsr"; t = f.read_text(); m = r.choice(list(re.finditer(r"\b\d\b", t)))
                 f.write_text(t[:m.start()] + str(r.randrange(10)) + t[m.end():])           # another number somewhere: mostly a new program, and sometimes a wrong one
                 way = [x.format(f, o=mine / "out") for x in r.choice(WAYS)]
                 job = sp.Popen([sys.executable, "-B", str(LASER), *way], env=env, stdin=sp.DEVNULL, stdout=sp.DEVNULL, stderr=sp.DEVNULL, start_new_session=True)
@@ -138,7 +138,7 @@ def main(rounds=400, seed=None):
         watch = threading.Thread(target=look); watch.start()
         hands = [threading.Thread(target=one, args=(h,)) for h in range(4)]; [h.start() for h in hands]; [h.join() for h in hands]; over.set(); watch.join()
         time.sleep(1)                                                                   # what a killed one had started may still write for a moment
-        sp.run([sys.executable, "-B", str(LASER), "build", str(HERE / "tried.lsrr"), "-o", str(work / "last.dylib")], env=env, stdout=sp.DEVNULL, stderr=sp.DEVNULL)
+        sp.run([sys.executable, "-B", str(LASER), "build", str(HERE / "tried.lsr"), "-o", str(work / "last.dylib")], env=env, stdout=sp.DEVNULL, stderr=sp.DEVNULL)
         kept, left = size(cache) - size(cache / "now"), [str(p.relative_to(d)) for p in [*temp.iterdir(), *(cache / "now").glob("laser-*")]]
         other = [str(p.relative_to(home)) for p in home.rglob("*") if p.is_file() and cache not in p.parents]
         if kept > MB << 20: wrong.append(f"{kept / 1e6:.1f} MB are kept, and the limit is {MB}")

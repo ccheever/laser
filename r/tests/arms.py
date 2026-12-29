@@ -90,12 +90,12 @@ def wrong(seed, count, tool):
     r = random.Random(seed)
     text, about = program(r, count)
     with tempfile.TemporaryDirectory() as d:
-        Path(d, "a.lsrr").write_text(text)
-        made = sp.run([sys.executable, "-B", ANY, "build", "a.lsrr", "-o", "a.dylib"], cwd=d, env=at(tool), capture_output=True, text=True)
+        Path(d, "a.lsr").write_text(text)
+        made = sp.run([sys.executable, "-B", ANY, "build", "a.lsr", "-o", "a.dylib"], cwd=d, env=at(tool), capture_output=True, text=True)
         if made.returncode:
             return [f"seed {seed} doesn't build: {(made.stdout + made.stderr)[-600:]}"], 0
         lib, bad, tables = ctypes.CDLL(str(Path(d, "a.dylib"))), [], 0
-        sp.run([sys.executable, "-B", ANY, "build", "a.lsrr", "-o", "a.c"], cwd=d, env=at(tool), capture_output=True)
+        sp.run([sys.executable, "-B", ANY, "build", "a.lsr", "-o", "a.c"], cwd=d, env=at(tool), capture_output=True)
         tables = len(re.findall(r"static const \w+ t\w+\[\]", Path(d, "a.c").read_text()))
         for i, (t, mask, them, values, full) in enumerate(about):
             xs, want = numbers(r, t, them), 0
@@ -115,9 +115,9 @@ def frames(tool):
     text = "extern fn look(i: u32, xs: u64[]) -> u64\npub fn f(pick: u32, w: u64) -> u64:\n\tmatch pick:\n" + "".join(
         f"\t\t{i}: return look({i}, [{', '.join(f'w +% {i * 131 + k}' for k in range(8 + i % 25))}])\n" for i in range(128)) + "\t\t_: return 0\n"
     with tempfile.TemporaryDirectory() as d:
-        Path(d, "a.lsrr").write_text(text)
+        Path(d, "a.lsr").write_text(text)
         Path(d, "a.c").write_text("typedef unsigned long long u; u look(unsigned i, const u *p, unsigned n) { return i + p[n - 1]; }\n")
-        sp.run([sys.executable, "-B", ANY, "build", "a.lsrr", "-o", "b.c"], cwd=d, env=at(tool), capture_output=True, text=True, check=True)
+        sp.run([sys.executable, "-B", ANY, "build", "a.lsr", "-o", "b.c"], cwd=d, env=at(tool), capture_output=True, text=True, check=True)
         said = sp.run(["clang", "-Wno-everything", "-O3", "-fno-strict-aliasing", "-Wframe-larger-than=0", "-I", str(tool.parent), "-c", "b.c", "-o", "b.o"], cwd=d, capture_output=True, text=True)
         most = max(map(int, re.findall(r"stack frame size \((\d+)\)", said.stderr)), default=-1)
         return [] if 0 < most <= 1024 else [f"128 arms with an array each take {most} bytes of stack: {said.stderr[-300:]}"]

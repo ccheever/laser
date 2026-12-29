@@ -1,4 +1,4 @@
-// The same eight kernels in C, with Arm intrinsics and without checks. Each function takes what the one in kernels.lsrr takes.
+// The same eight kernels in C, with Arm intrinsics and without checks. Each function takes what the one in kernels.lsr takes.
 #include <arm_acle.h>
 #include <arm_neon.h>
 #include <stdbool.h>

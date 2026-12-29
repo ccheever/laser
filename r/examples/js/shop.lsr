@@ -1,4 +1,4 @@
-use rows                                        // rows.ts, because there is no rows.lsrr
+use rows                                        // rows.ts, because there is no rows.lsr
 sum Fault: Empty
 
 pub fn total(rows: Row[]) -> f64:
