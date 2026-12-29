@@ -62,6 +62,7 @@ assert v.full.is_empty()                            // or somebody rested too ea
 
 **It means one turn at a time, in any order.** `ask` tries orders, and `stops` answers for all of them. `keep` lines above the calls say what holds between any two turns, also about messages on their way: `keep each x in v.full.way.held: …`. With `--cores` each task has a thread, and does what it would have done in one of these orders.
 
+- **`stops` knows how many:** after `room()`, `send` can't fail, and after `any_left()`, `next` can't. It doesn't know what lies in a line after them. If a proof is about that, change the fields yourself, `to.sent.add(m)`, and `let m = from.come[from.at]` with `from.at += 1`: [one/tasks/permission](../../one/tasks/permission/permission.lsr) does it.
 - **The block ends when nothing can go on:** all rest, and nothing can leave or arrive. That can't be proved, so `stops` says of each block that it may go on for ever.
 - **What a task may change is lent to it alone,** and all it is lent has a name. It is looked up before the first turn, so if two of them aren't there, `--cores` may name the other one. A number is worked out once, so nobody in the block may change where it is from.
 - **What was sent goes on its way between turns,** all of it at once and without a copy, when what went before has arrived. That arrives when the receiver has taken all it had. So a line holds at most three times `most`.

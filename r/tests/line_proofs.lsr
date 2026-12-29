@@ -1,0 +1,25 @@
+// What the library says of `send` and `next`, so that nobody has to guess. Only `without` may fail.
+use line
+record Frame: n: u32, pixels: u8[+]
+fn after_room(edit to: Sender[Frame], edit f: Frame):
+	if not to.room(): return
+	to.send(edit f) else:
+		assert false                                    // true: it can't fail
+		return
+fn without(edit to: Sender[Frame], edit f: Frame):
+	to.send(edit f) else:
+		assert false                                    // it can
+		return
+fn after_left(edit from: Receiver[Frame]):
+	if not from.any_left(): return
+	let was = from.at
+	let f = from.next() else:
+		assert false                                    // true: it can't fail
+		return
+	assert from.at == was + 1
+fn all(edit from: Receiver[Frame]) -> u32:             // a loop that is seen to end
+	var n: u32 = 0
+	while from.any_left():
+		let f = from.next() else: return n
+		n +%= f.n
+	return n

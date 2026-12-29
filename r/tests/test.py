@@ -79,6 +79,7 @@ COMMANDS = [
     ("ask elses.lsr", 0, ["value_index: not found", "value_list: not found", "write_piece: not found", "ways_out: not found"], ["false", "stop", "is not"]),
     ("stops open.lsr", 1, [r"    open.lsr:9: two names for one place, and one may change it: m\[0..<51\] and m\[50..<100\], which two is given. `let ok = two\(…\) else: …` says what happens then", "    open.lsr:18: may go on for ever: nothing in it is seen to go up in every turn, or down in every turn", "2 of 4 functions fail no check"], ["halves_or_not:"]),
     ("stops elses.lsr", 1, ["elses.lsr:13 inner: 1 of 3 checks may fail", "    elses.lsr:13: there is no such element", r"\d+ of \d+ functions fail no check"], ["may stop"]),
+    ("stops line_proofs.lsr", 1, [r"line_proofs.lsr:\d+ without: 1 of 2 checks may fail", "7 of 8 functions fail no check"], ["after_room", "after_left", "all:"]),
     ("ask tasks.lsr", 1, ["right: not found", *(f"{x}: the assert is false" for x in ("lost", "left_there", "not_in_order", "nobody_begins", "sold_twice", "late_answers", "one_is_missing", "full_circle"))], []),
     ("ask once.lsr", 0, ["sums: not found", "begins: not found", "rowed: not found"], []),
     ("ask within.lsr", 0, ["ways_out: not found", "in_arms: not found", "blocks: not found"], []),
