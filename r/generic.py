@@ -563,8 +563,9 @@ def tidied(g, t):
 def takes(g, d, t):
     """Does this function take such a record, or a vector, or a list, first?"""
     raw = next((t for _, _, t in plainly(d)[3]), None)
-    if listed(t):
-        return listed(raw) and (letters(g, raw, d[1]) or g.type(raw, d[1]) == t)
+    if listed(t):                                           # that can be lent as `u8[]` too
+        raw, any_ = (raw, True) if letters(g, raw, d[1]) else (g.type(raw, d[1]), False)
+        return (listed(raw) or loan(raw)) and (any_ or raw[1] == t[1])
     if raw is None or function(raw):
         return False
     return base(g, raw) == g.copies.get(t[1], (t[1],))[0] or isinstance(raw, str) and (bool(letters(g, raw, d[1])) or g.type(raw, d[1]) == t)

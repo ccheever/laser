@@ -1776,6 +1776,15 @@ fn load(shared x: u64) -> u64: return 99
 fn add(shared x: u32, n: u32) -> u32: return 99
 pub fn go(shared x: u64, n: u64) -> u64: return x.load() + x.add(n) //! each shared u64 has load, and there is a function of that name at wrong.lsrr:1. `load(…)` without the dot is the function
 --------
+fn cut(xs: text, n: u32) -> u32: return xs.len - min(n, xs.len)
+fn pop(xs: T[]) -> u32: return xs.len
+pub fn go(edit xs: u8[+]) -> u32:
+	xs.cut(1) //! each u8[+] has cut, and there is a function of that name at wrong.lsrr:1. `cut(…)` without the dot is the function
+	return xs.len
+pub fn back(edit xs: u8[+]) -> u32:
+	let x = xs.pop() else: 0 //! each u8[+] has pop, and there is a function of that name at wrong.lsrr:2. `pop(…)` without the dot is the function
+	return x
+--------
 fn remove(edit xs: u32[+], x: u32): xs.cut(x)
 fn add(edit xs: T[+], x: T): xs.cut(0)
 fn cut(n: u32) -> u32: return n
