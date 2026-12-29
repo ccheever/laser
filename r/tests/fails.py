@@ -35,7 +35,7 @@ FROM_C = "sum Thrown for C i32(1): Thrown, Lost\nextern fn reason(x: u32) -> Thr
 ALONE = OLD + "pub fn b(x: u32) -> u64:\n\tfine(a(x))\n\treturn 2\n"
 # Found by two attackers on 28 December 2026: a program, what is asked, and what the answer has to have in it.
 MORE = [(OLD.replace("5", "6"), ["ask", "it.lsrr", "a_as_before", "--old", "old.lsrr"], "a: not compared, because what goes in or comes out has changed"), (OLD, ["build", "it.lsrr", "-o", "it.h"], None),
-        (JS, ["check", "it.lsrr"], "1 of 1 function proved to fail no check"), (JS, ["stops", "it.lsrr"], "1 of 1 functions fail no check"), (JS, ["build", "it.lsrr", "-o", "it.c"], "Say at the sum what they get instead"),
+        (JS, ["check", "it.lsrr"], "1 of 1 function proved to fail no check"), (JS, ["stops", "it.lsrr"], "1 of 1 functions fail no check"), (JS, ["build", "it.lsrr", "-o", "it.c"], "Lend it a place for the rest: `edit to: f64`"),
         (FROM_C, ["check", "it.lsrr"], "1 of 1 function proved to fail no check"), (ALONE, ["build", "it.lsrr", "-o", "it.c"], "nobody uses what it gives")]
 
 
