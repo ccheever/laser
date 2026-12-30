@@ -133,14 +133,8 @@ static inline bool alike_(const void *p, const void *q, u64 n) {
 }
 #endif
 #ifdef PLANTED                                              // small mistakes that can be switched on, one at a time
-#define SWITCHED(k, on, got) (on ? on == (k) && (got[k] = 1) : (got[k] = 1, 0))
-#ifdef SHIP                                                 // in a finished library by whoever loads it: see outside.c. `volatile`, or C notes what a loop reaches when the loop has ended, and one that never does is what a small mistake may make
-extern __attribute__((visibility("hidden"))) u32 laser_planted_; extern __attribute__((visibility("hidden"))) volatile u8 *laser_touched_;
-#define M(k) SWITCHED(k, laser_planted_, laser_touched_)
-#else
 static u32 planted; static u8 touched[PLANTED + 1];
-#define M(k) SWITCHED(k, planted, touched)
-#endif
+#define M(k) (planted ? planted == (k) && (touched[k] = 1) : (touched[k] = 1, 0))
 #endif
 #ifdef SHIP
 #define INLINE inline __attribute__((always_inline))

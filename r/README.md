@@ -89,7 +89,7 @@ If the same key has to come again, say `x % 8` in the law, so that few are drawn
 | `ask … --old OLD` | also ask whether each function that changed still answers as it did in OLD |
 | `stops FILE [FUNCTION …] [--in NAMES]` | every check that can fail for some input, with `--in cache` only in `cache.lsr`. `--within 10` tells what is known after 10 seconds, also with `check` |
 | `stops FILE --inputs` | the same, with what each function was given when a check failed, and whether C can bring that about |
-| `doubt FILE … --in NAMES` | make small mistakes, and tell which ones no law notices, or with `--ran 'COMMAND {}'` no test |
+| `doubt FILE … --in NAMES` | make small mistakes in these files, one at a time, and tell which ones no law notices |
 | `run FILE` | run its `main` |
 | `build FILE -o OUT` | a library (`.dylib`, `.so`) or plain C (`.c`), at `-O3` and with every check left in, and what others need to call its `pub` functions: a module for Rust (`.rs`), a header for C (`.h`) |
 | `show FILE [NAME …]` | what became of each function and loop: instructions, vectors, and the checks that are left |
