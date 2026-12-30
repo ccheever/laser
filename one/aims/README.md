@@ -12,6 +12,7 @@ What [LLP 0068.037](../../llp/0068.037-what-sets-laser-apart.rfc.md) and the doc
 | `records.c`, `records_more.c`, `race_records.c` | three ways to compare small records, for [0068.039.000](../../llp/0068.039.000-free-and-kept-free.rfc.md) |
 | `builds.py FILE FOLDER` | one matching engine without checks, without those that are shown, with `restrict`, a profile, and aligned loops |
 | `shell.py IN.c OUT.c`, `pairs.py ROUNDS OLD NEW` | puts a shell around each function that is handed a number with `edit`, in C that `build` wrote, and races two libraries of the matching engine in pairs. For [0068.029.009](../../llp/0068.029.009-numbers-come-back-in-registers.rfc.md) |
+| `orders.py write, race, say` | one program as two versions of the compiler build it, each with its functions in many random orders, and each order is a trial. Where a function lies moves a time by some percent, so one library against another says little |
 | `forms/` | 42 lines that agents write from habit, one file each. `before.tsv` has what the compiler says to each |
 
 What authors paid is in [../market/second](../market/second): `effort.py` and `split.py` read the transcripts of the agents, which are not in here.
