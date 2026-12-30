@@ -16,14 +16,14 @@ int main(void) {
     u8 *end = mmap(0, 32768, 3, MAP_ANON | MAP_PRIVATE, -1, 0); mprotect(end + 16384, 16384, 0); end += 16384;      // nothing may be read behind this
     for (int n = 0; n <= 80; n++) for (int back = 0; back < 40; back++) for (int room = n; room < n + 20; room++) {
         u8 *from = end - n - back; for (int i = 0; i < n + back; i++) from[i] = (u8)(i * 37 + n);
-        memset(a, 9, 200), append_(a, from, n, room);
-        if (memcmp(a, from, n)) return printf("%d bytes added\\n", n), 1;
+        memset(a, 9, 200), append_(a, from, (u64)n, (u64)room);
+        if (memcmp(a, from, (u64)n)) return printf("%d bytes added\\n", n), 1;
         for (int i = room; i < 200; i++) if (a[i] != 9) return printf("%d bytes added, and more written than there is room for\\n", n), 1;
     }
     for (int n = 0; n <= 80; n++) for (int k = -1; k <= n; k++) for (int bit = 0; bit < 8; bit++) {
         for (int i = 0; i < 200; i++) a[i] = c[i] = (u8)(i * 91 + n);
         c[50 + k] ^= 1 << bit;
-        if (alike_(a + 50, c + 50, n) != (k < 0 || k == n)) return printf("%d bytes, and byte %d is another\\n", n, k), 1;
+        if (alike_(a + 50, c + 50, (u64)n) != (k < 0 || k == n)) return printf("%d bytes, and byte %d is another\\n", n, k), 1;
     }
     return 0;
 }"""
