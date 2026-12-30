@@ -34,7 +34,7 @@ import traceback
 import time
 from array import array
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import suppress
+from contextlib import ExitStack, suppress
 from functools import cache
 from pathlib import Path
 
@@ -45,7 +45,7 @@ from bounded import prove
 from disk import begin, cache as kept_in, keep, move, outside, text_of, was_kept
 from generic import STD, adopt, all_named, called_by, one_of, ours, said
 from laws import ROOM, all_of, law, library, look_at_all, never_stops, source, tables, whole
-from names import ANEW, AT_ONCE, CORES, NOTES, TRIED, by_cores, line_in
+from names import ANEW, AT_ONCE, CORES, KINDS, LONG, MANY, NOTES, TRIED, by_cores, line_in
 from program import Program, waits, word
 from show import BYTES, counted, show
 from telling import exact, far_from_c, missing as not_found, stood_in
@@ -360,7 +360,9 @@ def ask(path, only=(), old=None, seconds=1.0, seed=0, most=0, blocks=False, keep
 def doubt(paths, only, names, seconds, seed):
     """Laws that never break may be true, or may not look. So make one small mistake after another in these files.
     It counts as noticed if any law in any of the files with laws breaks, so each one tries what is left."""
-    state, lines = {}, {}                                   # 0: nothing gets there, 1: nobody notices, 2: noticed
+    if not 0 < seconds < float("inf"):
+        raise Mistakes("doubt --seconds must be finite and positive")
+    state, lines, unavailable = {}, {}, set()               # (0: no replay, 1: surviving, 2: noticed), unsupported, unreplayable, limits
     for path in paths:
         g = program(path)
         g.doubt = {f for f in g.files if f.removeprefix("std/") in {n + path.suffix for n in names} or f in names}
@@ -375,28 +377,123 @@ def doubt(paths, only, names, seconds, seed):
             c.write_text(source(g, laws))
             check(g)
             many, keys = {}, {}
-            for k, (at, what, who) in enumerate(g.planted, 1):      # in each copy for other types it is the same mistake
+            for k, (at, what, who) in enumerate(g.planted, 1):      # each specialization and repeated operation retains its own identity
                 many[at, what, who] = many.get((at, what, who), 0) + 1
-                keys[k] = g.files[at >> 16], line_in(g, at), what, many[at, what, who]
+                keys[k] = g.files[at >> 16], line_in(g, at), str(who), what, many[at, what, who]
                 lines[keys[k][:2]] = g.texts[at >> 16].split("\n")[keys[k][1] - 1].strip()
-            left = [str(k) for k, key in keys.items() if state.get(key) != 2]
-            compile_(["-O1", "-o", exe, c, *objects(path), *STACK])
-            jobs = [sp.Popen([exe, str(seconds), str(seed), *left[i::n]], stdout=sp.PIPE, text=True) for i in range(n) if left[i::n]]
-            said = [j.communicate()[0] for j in jobs]
-        broken = [x[2:] for x in said if x[:1] == "!"] or [f"the program died, signal {-j.returncode}" for j in jobs if j.returncode < 0]
-        if broken:
-            raise Mistakes(f"{path}: nothing was planted yet, and {broken[0]}")
-        for k, v in (map(int, x.split()) for text in said for x in text.splitlines()):
-            state[keys[k]] = max(state.get(keys[k], 0), v)
-    for v, story in (0, "Nothing gets here:"), (1, "No law notices:"):
+            if not keys:
+                raise Mistakes(f"{path}: no small mistakes were planted; no mutation trials ran")
+            left = [str(k) for k, key in keys.items() if state.get(key, (0, 0, 0, 0))[0] != 2]
+            how = ["-O1", "-o", exe, c, *objects(path), *STACK]
+            job = compiling(how)
+            errors = job.communicate()[1]
+            if job.returncode:
+                text = stood_in(g, c.read_text(), errors)
+                if not text:
+                    raise Mistakes(f"{path}: doubt could not compile; no mutation results\n{disliked(errors)}")
+                # @ref LLP 0068.036.001#research-and-revised-design — missing C is a trap, never a fabricated answer.
+                table = re.search(r"\bkinds\[\] = \{(.*?)\}", c.read_text(), re.S)
+                kind = len(re.findall(r'"[^"]*"', table[1])) - ("nobody has it here" in table[1])
+                unavailable.update(not_found(errors))
+                c.write_text(f"#define UNAVAILABLE_KIND {kind}\n" + text)
+                compile_(how)
+            # Native stdout belongs to user C too; only the inherited result channel can report mutations.
+            with ExitStack() as opened:
+                assigned = [left[i::n] for i in range(n) if left[i::n]] or [[]]
+                channels = [opened.enter_context(tempfile.TemporaryFile(mode="w+", encoding="utf-8", errors="replace")) for _ in assigned]
+                tokens = [os.urandom(16).hex() for _ in assigned]
+                jobs, said = [], []
+                # A native call may never return to Laser's step counter. One deadline covers all owned workers.
+                budget = min(300.0, max(5.0, 5 + 8 * seconds * max(1, len(laws)) * (1 + max(map(len, assigned)) / 2)))
+                deadline = time.monotonic() + budget
+                try:
+                    for ids, channel, token in zip(assigned, channels, tokens):
+                        jobs.append(sp.Popen([exe, str(seconds), str(seed), *ids], stdout=sp.PIPE, text=True, errors="replace", start_new_session=True,
+                                             pass_fds=(channel.fileno(),), env={**os.environ, "LASER_DOUBT_REPORT_FD": str(channel.fileno()), "LASER_DOUBT_TOKEN": token}))
+                    for job in jobs:
+                        text = job.communicate(timeout=max(0.001, deadline - time.monotonic()))[0]
+                        said.append(text)
+                        if job.returncode:
+                            why = f"signal {-job.returncode}" if job.returncode < 0 else f"exit {job.returncode}"
+                            raise Mistakes(f"{path}: doubt execution failed ({why}); no mutation results\n{text.strip()}")
+                except sp.TimeoutExpired:
+                    raise Mistakes(f"{path}: doubt incomplete: native worker watchdog ({budget:.1f} s); no mutation results") from None
+                finally:
+                    for job in jobs:
+                        if job.poll() is None:
+                            with suppress(ProcessLookupError):
+                                job.kill()
+                    for job in jobs:
+                        try:
+                            job.communicate(timeout=1)
+                        except sp.TimeoutExpired:
+                            job.stdout.close()
+                            with suppress(sp.TimeoutExpired):
+                                job.wait(timeout=1)
+                for channel in channels:
+                    channel.seek(0)
+                reports = [channel.read() for channel in channels]
+        result, baseline = {}, []
+        try:
+            for text, ids, token, output in zip(reports, assigned, tokens, said):
+                rows = text.splitlines()
+                if len(rows) == 1 and rows[0].startswith("BASELINE "):
+                    marker, i, why, deep, completed = rows[0].split()
+                    i, why, deep = int(i), int(why), int(deep)
+                    if completed != token or not 0 <= i < len(laws) or deep not in (0, 1) or not 0 < why >> 24 <= len(KINDS):
+                        raise ValueError()
+                    baseline.append((i, why, deep, output))
+                    continue
+                if not rows or rows.pop() != f"DONE {token}":
+                    raise ValueError()
+                pending, worker = set(map(int, ids)), {}
+                for row in rows:
+                    k, v, unsupported, unreplayable, limits = map(int, row.split())
+                    if k not in pending or k in worker or v not in (0, 1, 2) or unsupported not in (0, 1) or unreplayable not in (0, 1) or not 0 <= limits <= 7:
+                        raise ValueError()
+                    worker[k] = v, unsupported, unreplayable, limits
+                if set(worker) != pending:
+                    raise ValueError()
+                result.update(worker)
+        except (ValueError, KeyError):
+            raise Mistakes(f"{path}: doubt returned incomplete or invalid mutation results") from None
+        if baseline:
+            i, why, deep, output = baseline[0]
+            kind, at = why >> 24, why & 0xffffff
+            reason = ("goes more than 16,384 calls deep" if deep else "has not ended after 67 million steps") if kind == LONG else KINDS[kind] if kind < len(KINDS) else "this is a function of C, and nobody has it here"
+            place = f", {g.where(at)}" if at else ""
+            incomplete = "\nIncomplete: the original exceeded a runner limit; no mutation results." if kind in (LONG, MANY) else ""
+            raise Mistakes(f"{path}: nothing was planted yet, and {generic.said(laws[i][0])}: {reason}{place}{incomplete}\nNative output:\n{output.strip()}")
+        for k, values in result.items():
+            old = state.get(keys[k], (0, 0, 0, 0))
+            state[keys[k]] = (max(old[0], values[0]), *(a | b for a, b in zip(old[1:], values[1:])))
+    for found_, story in ((lambda v: v == (0, 0, 0, 0), "Nothing gets here:"),
+                          (lambda v: v[0] == 1 and not any(v[1:]), "No law notices:"),
+                          (lambda v: v[1], "Unsupported foreign call with this mistake:"),
+                          (lambda v: v[2], "Discovery could not be replayed:"),
+                          (lambda v: v[3] & 1, "Incomplete mutation trial: choice-tape limit:"),
+                          (lambda v: v[3] & 2, "Incomplete mutation trial: step limit:"),
+                          (lambda v: v[3] & 4, "Incomplete mutation trial: call-depth limit:")):
         found = {}
-        for (file, line, what, _), x in sorted(state.items()):
-            if x == v:
-                found.setdefault((file, line), {})[what] = 1
+        for (file, line, who, what, occurrence), values in sorted(state.items()):
+            if found_(values):
+                found.setdefault((file, line), {}).setdefault(what, []).append((who, occurrence))
         if found:
-            print(story, *(f"{file}:{line}: {lines[file, line]}" + (f"\n    {', or '.join(whats)}" if v else "") for (file, line), whats in found.items()), sep="\n")
-    print(f"{sum(v == 2 for v in state.values())} of {len(state)} small mistakes are noticed")
-    return 0
+            print(story)
+            for (file, line), whats in found.items():
+                print(f"{file}:{line}: {lines[file, line]}")
+                if story != "Nothing gets here:":
+                    print(f"    {', or '.join(whats)}")
+                for what, identities in whats.items():
+                    for who, occurrence in identities:
+                        print(f"      {generic.said(who)}, occurrence {occurrence}: {what}")
+    if unavailable:
+        print(f"Missing C: {len(unavailable)} stopping placeholders, not native implementations.")
+    print(f"{sum(v[0] == 2 for v in state.values())} of {len(state)} small mistakes are noticed")
+    print(f"Mutation trials: {sum(v[0] != 0 for v in state.values())} reached, "
+          f"{sum(v == (0, 0, 0, 0) for v in state.values())} unvisited, {sum(v[0] == 1 and not any(v[1:]) for v in state.values())} surviving, "
+          f"{sum(v[1] for v in state.values())} unsupported, {sum(v[2] for v in state.values())} unreplayable, {sum(bool(v[3]) for v in state.values())} incomplete. A survivor alone is not a bug.")
+    return 2 if any(any(v[1:]) for v in state.values()) else 0
 
 
 def says_law(path, names):

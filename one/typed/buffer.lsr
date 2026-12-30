@@ -1,0 +1,30 @@
+use pool
+record Buffer:
+	bytes: u8[+]
+	epoch: u32
+
+fn grow(edit b: Buffer, n: u32):
+	b.bytes.add_many(n, 7)
+	b.epoch += 1
+
+pub fn buffer_epoch() -> u32:
+	var b: Buffer
+	grow(edit b, 4)
+	let before = b.epoch
+	let first = b.bytes[0]
+	grow(edit b, 4096)
+	assert b.epoch != before
+	assert b.bytes[0] == first
+	return b.bytes.len
+
+pub fn existing_pool() -> u32:
+	var a: Pool[u32]
+	var b: Pool[u32]
+	let old = a.insert(11)
+	let removed = a.remove(old) else: return 1
+	assert removed == 11
+	let fresh = a.insert(22)
+	assert not a.has(old)
+	assert a.has(fresh)
+	assert not b.has(fresh)
+	return 0

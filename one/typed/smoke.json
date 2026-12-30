@@ -1,0 +1,126 @@
+{
+  "platform": "macOS-27.3.1-arm64-arm-64bit",
+  "base_revision": "4ccd405dba84b96ad501fe5a432f104fd6c0943b",
+  "scope": "Scratch internal pure readonly wrapper parameters only; normal compiler and public ABI unchanged.",
+  "traces": {
+    "normal": 6000,
+    "scratch": 6000
+  },
+  "controls": {
+    "normal": {
+      "in_place_alias_update": "passes",
+      "foreign": "runtime rejection",
+      "outside": "runtime rejection",
+      "zero_generation": "runtime rejection",
+      "wrong_kind": "runtime rejection",
+      "matching_forgery": "accepted: public metadata constructors are not capabilities",
+      "unused_stale_handle": "no failure until access",
+      "wrapping_generation": "old handle aliases replacement after seven same-slot allocations",
+      "nominal_only_after_reuse": "accepted: nominal slot type is not liveness",
+      "retirement": "all 64 slots retired after 448 allocations; old identity stays invalid",
+      "epoch_exhaustion": "failure before mutation"
+    },
+    "scratch": {
+      "in_place_alias_update": "passes",
+      "foreign": "runtime rejection",
+      "outside": "runtime rejection",
+      "zero_generation": "runtime rejection",
+      "wrong_kind": "runtime rejection",
+      "matching_forgery": "accepted: public metadata constructors are not capabilities",
+      "unused_stale_handle": "no failure until access",
+      "wrapping_generation": "old handle aliases replacement after seven same-slot allocations",
+      "nominal_only_after_reuse": "accepted: nominal slot type is not liveness",
+      "retirement": "all 64 slots retired after 448 allocations; old identity stays invalid",
+      "epoch_exhaustion": "failure before mutation"
+    }
+  },
+  "compile_cases": {
+    "normal": {
+      "wrong_nominal_type": "compile rejection",
+      "missing_field": "compile rejection",
+      "value_vs_slot": "compile rejection",
+      "later_argument_mutation": "compile rejection",
+      "borrow_across_grow": "compile rejection",
+      "list_header_across_grow": "accepted",
+      "explicit_count_as_slot": "accepted",
+      "same_type_field": "accepted"
+    },
+    "scratch": {
+      "wrong_nominal_type": "compile rejection",
+      "missing_field": "compile rejection",
+      "value_vs_slot": "compile rejection",
+      "later_argument_mutation": "compile rejection",
+      "borrow_across_grow": "compile rejection",
+      "list_header_across_grow": "accepted",
+      "explicit_count_as_slot": "accepted",
+      "same_type_field": "accepted"
+    }
+  },
+  "abi_controls": {
+    "normal": {
+      "signatures": {
+        "alias_sensitive": "static APART u32 f_alias_sensitive(const T_Word *p_r, T_Word *p_q);",
+        "callback": "static APART u32 f_callback__next(const T_Word *p_r);",
+        "byte_leaf": "static APART u32 f_byte_leaf(const T_Byte *p_r);",
+        "half_leaf": "static APART u32 f_half_leaf(const T_Half *p_r);",
+        "pair_leaf": "static APART u32 f_pair_leaf(const T_Pair *p_r);",
+        "wide_leaf": "static APART u64 f_wide_leaf(const T_Wide *p_r, u64 p_x);"
+      },
+      "boundary_answers": [
+        2271560483,
+        2271560487,
+        2271560483,
+        10861560859
+      ],
+      "header_sha256": "c1f2102ed1066ec41af38d1e46e99066a52e499c5e438f2814642f6871a25b00"
+    },
+    "scratch": {
+      "signatures": {
+        "alias_sensitive": "static APART u32 f_alias_sensitive(const T_Word *p_r, T_Word *p_q);",
+        "callback": "static APART u32 f_callback__next(const T_Word *p_r);",
+        "byte_leaf": "static APART u32 f_byte_leaf(const T_Byte *p_r);",
+        "half_leaf": "static APART u32 f_half_leaf(const T_Half *p_r);",
+        "pair_leaf": "static APART u32 f_pair_leaf(const T_Pair *p_r);",
+        "wide_leaf": "static APART u64 f_wide_leaf(T_Wide p_r, u64 p_x);"
+      },
+      "boundary_answers": [
+        2271560483,
+        2271560487,
+        2271560483,
+        10861560859
+      ],
+      "header_sha256": "c1f2102ed1066ec41af38d1e46e99066a52e499c5e438f2814642f6871a25b00"
+    }
+  },
+  "mutations": {
+    "wrong_named_field": "detected by value tests; accepted by compiler",
+    "wrong_raw_offset": "detected by value tests; accepted by compiler",
+    "harmless_nominal_rename": "passes"
+  },
+  "buffer_growth": 4100,
+  "existing_pool": "stale and foreign ids rejected",
+  "memory": {
+    "store_bytes": 1292,
+    "fixed_cells": 64,
+    "generation_values": 7,
+    "store_dynamic_allocations": 0,
+    "caveat": "runtime/build allocations are not counted by this fixed-store figure; buffer test allocates"
+  },
+  "source_sha256": {
+    "run.py": "2862e875fdbe049cb35d6075f49d1875d554c72c20afc2e932666dbbbd423b0f",
+    "buffer.lsr": "9226e53b733c437e38ae24ae91426c26c50d58543f5738c8add3b515492276fa",
+    "abi_cases.lsr": "2b47144acedc236469d18ed535cb84af6d94118694f3d8da84b27f242a764286",
+    "abi.py": "54845c3db2895fe2d3fccf21c96b2a6ac6953d657cbb5ac867a43bd2c4414f4c",
+    "store.lsr": "25e5e0b981ddd6dced8faa1f1fceda78fcd5bed7ec903bc85845e21828cbbbbe",
+    "bench.c": "784e71225174f5864968b2d02781d37a3d2c2d73a465398c28b21e745566994c"
+  },
+  "compiler_sha256": {
+    "r/program.py": "fb7707e1176281cc1c70ec63de3ad5633fc7f4c1433114eb2eb85c9c61d24a51",
+    "r/body.py": "eeae80f946494e38432a5828627835af3d764ba1fe567b1dbe2defbcdf132b23",
+    "r/laser.py": "810048b56b7eb1368c2a719b4eeda7b17191f334d40bb940f0cf5dcc5ef29332",
+    "r/rt.h": "f4cc4cad495de96c98e9e7334bc0f813b5182f96892e5d99cecdc8b388ad85a5",
+    "r/std/pool.lsr": "b4ede597167d9629098c392c0f42c605f1fd07c360b2f7f5f95c0586e1645664"
+  },
+  "command": "python3 -B one/typed/run.py",
+  "record_status": "Passing correctness-only smoke after doubt and coverage edits. No timing workloads rerun."
+}

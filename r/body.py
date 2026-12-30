@@ -865,9 +865,9 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         return gives, x
 
     # Statements.
-    def block(self, stmts, start=0):
+    def block(self, stmts, start=0, *, empty_at=None):
         self.path.append(Frame(stmts))
-        self.went(stmts)
+        self.went(stmts, empty_at)
         self.go(stmts, start)
         self.nobody_there(stmts)
         if not leaves(stmts):
@@ -1308,7 +1308,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
                     y = self.local(body, n, x, at)
                     self.put(f"{y} = {v};")
                     self.bind(n, x, y, "let")
-            self.block(body)
+            self.block(body, empty_at=items[0][1])
             self.path.pop()
             after += [] if leaves(body) else [self.over]
             self.put("} break;")

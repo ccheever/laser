@@ -1,0 +1,453 @@
+{
+  "platform": "macOS-27.3.1-arm64-arm-64bit",
+  "python": "3.9.6",
+  "base_revision": "4ccd405dba84b96ad501fe5a432f104fd6c0943b",
+  "scope": "Scratch internal pure readonly wrapper parameters only; normal compiler and public ABI unchanged.",
+  "build": {
+    "normal": {
+      "frontend_ms": 514.386917,
+      "clang_ms": 358.372167,
+      "c_bytes": 24716,
+      "library_bytes": 35728
+    },
+    "scratch": {
+      "frontend_ms": 355.693709,
+      "clang_ms": 323.379416,
+      "c_bytes": 24949,
+      "library_bytes": 35728
+    }
+  },
+  "signatures": {
+    "normal": {
+      "raw_get": "static APART u32 f_raw_get(const T_Store *p_s, const T_NodeRef *p_r);",
+      "named_get": "static APART u32 f_named_get(const T_Store *p_s, const T_NodeRef *p_r);",
+      "scalar_get": "static APART u32 f_scalar_get(const T_Store *p_s, u32 p_slot);",
+      "blend": "static APART u32 f_blend(const T_NodeRef *p_r, u32 p_x);"
+    },
+    "scratch": {
+      "raw_get": "static APART u32 f_raw_get(const T_Store *p_s, const T_NodeRef *p_r);",
+      "named_get": "static APART u32 f_named_get(const T_Store *p_s, T_NodeRef p_r);",
+      "scalar_get": "static APART u32 f_scalar_get(const T_Store *p_s, u32 p_slot);",
+      "blend": "static APART u32 f_blend(T_NodeRef p_r, u32 p_x);"
+    }
+  },
+  "traces": {
+    "normal": 6000,
+    "scratch": 6000
+  },
+  "controls": {
+    "normal": {
+      "in_place_alias_update": "passes",
+      "foreign": "runtime rejection",
+      "outside": "runtime rejection",
+      "zero_generation": "runtime rejection",
+      "wrong_kind": "runtime rejection",
+      "matching_forgery": "accepted: public metadata constructors are not capabilities",
+      "unused_stale_handle": "no failure until access",
+      "wrapping_generation": "old handle aliases replacement after seven same-slot allocations",
+      "nominal_only_after_reuse": "accepted: nominal slot type is not liveness",
+      "retirement": "all 64 slots retired after 448 allocations; old identity stays invalid",
+      "epoch_exhaustion": "failure before mutation"
+    },
+    "scratch": {
+      "in_place_alias_update": "passes",
+      "foreign": "runtime rejection",
+      "outside": "runtime rejection",
+      "zero_generation": "runtime rejection",
+      "wrong_kind": "runtime rejection",
+      "matching_forgery": "accepted: public metadata constructors are not capabilities",
+      "unused_stale_handle": "no failure until access",
+      "wrapping_generation": "old handle aliases replacement after seven same-slot allocations",
+      "nominal_only_after_reuse": "accepted: nominal slot type is not liveness",
+      "retirement": "all 64 slots retired after 448 allocations; old identity stays invalid",
+      "epoch_exhaustion": "failure before mutation"
+    }
+  },
+  "compile_cases": {
+    "normal": {
+      "wrong_nominal_type": "compile rejection",
+      "missing_field": "compile rejection",
+      "value_vs_slot": "compile rejection",
+      "later_argument_mutation": "compile rejection",
+      "borrow_across_grow": "compile rejection",
+      "list_header_across_grow": "accepted",
+      "explicit_count_as_slot": "accepted",
+      "same_type_field": "accepted"
+    },
+    "scratch": {
+      "wrong_nominal_type": "compile rejection",
+      "missing_field": "compile rejection",
+      "value_vs_slot": "compile rejection",
+      "later_argument_mutation": "compile rejection",
+      "borrow_across_grow": "compile rejection",
+      "list_header_across_grow": "accepted",
+      "explicit_count_as_slot": "accepted",
+      "same_type_field": "accepted"
+    }
+  },
+  "abi_controls": {
+    "normal": {
+      "signatures": {
+        "alias_sensitive": "static APART u32 f_alias_sensitive(const T_Word *p_r, T_Word *p_q);",
+        "callback": "static APART u32 f_callback__next(const T_Word *p_r);",
+        "byte_leaf": "static APART u32 f_byte_leaf(const T_Byte *p_r);",
+        "half_leaf": "static APART u32 f_half_leaf(const T_Half *p_r);",
+        "pair_leaf": "static APART u32 f_pair_leaf(const T_Pair *p_r);",
+        "wide_leaf": "static APART u64 f_wide_leaf(const T_Wide *p_r, u64 p_x);"
+      },
+      "boundary_answers": [
+        2271560483,
+        2271560487,
+        2271560483,
+        10861560859
+      ],
+      "header_sha256": "c1f2102ed1066ec41af38d1e46e99066a52e499c5e438f2814642f6871a25b00"
+    },
+    "scratch": {
+      "signatures": {
+        "alias_sensitive": "static APART u32 f_alias_sensitive(const T_Word *p_r, T_Word *p_q);",
+        "callback": "static APART u32 f_callback__next(const T_Word *p_r);",
+        "byte_leaf": "static APART u32 f_byte_leaf(const T_Byte *p_r);",
+        "half_leaf": "static APART u32 f_half_leaf(const T_Half *p_r);",
+        "pair_leaf": "static APART u32 f_pair_leaf(const T_Pair *p_r);",
+        "wide_leaf": "static APART u64 f_wide_leaf(T_Wide p_r, u64 p_x);"
+      },
+      "boundary_answers": [
+        2271560483,
+        2271560487,
+        2271560483,
+        10861560859
+      ],
+      "header_sha256": "c1f2102ed1066ec41af38d1e46e99066a52e499c5e438f2814642f6871a25b00"
+    }
+  },
+  "mutations": {
+    "wrong_named_field": "detected by value tests; accepted by compiler",
+    "wrong_raw_offset": "detected by value tests; accepted by compiler",
+    "harmless_nominal_rename": "passes"
+  },
+  "buffer_growth": 4100,
+  "existing_pool": "stale and foreign ids rejected",
+  "memory": {
+    "store_bytes": 1292,
+    "fixed_cells": 64,
+    "generation_values": 7,
+    "store_dynamic_allocations": 0,
+    "caveat": "runtime/build allocations are not counted by this fixed-store figure; buffer test allocates"
+  },
+  "measurements": {
+    "rule": "15 alternating paired blocks; thread CPU time; one-sixteenth warmup; 2000 deterministic bootstrap median resamples; negative percent faster; intervals do not prove universal bounds",
+    "compiler": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+    "workloads": {
+      "lookup": {
+        "iterations": 1000000,
+        "paired_blocks": 15,
+        "arms": {
+          "raw": {
+            "median_ns": 2.504583,
+            "vs_scalar": {
+              "median_percent": -0.11919543084182305,
+              "lower_percent": -1.6089224930420198,
+              "upper_percent": 1.9355814305156427
+            }
+          },
+          "by_address": {
+            "median_ns": 2.481083,
+            "vs_scalar": {
+              "median_percent": -0.5779726800745899,
+              "lower_percent": -1.598686567164187,
+              "upper_percent": 1.4209709510545343
+            }
+          },
+          "by_value": {
+            "median_ns": 2.724291,
+            "vs_scalar": {
+              "median_percent": 9.049256695581054,
+              "lower_percent": 6.8562282533055185,
+              "upper_percent": 11.323336478648226
+            }
+          },
+          "scalar": {
+            "median_ns": 2.506833,
+            "vs_scalar": {
+              "median_percent": 0.0,
+              "lower_percent": 0.0,
+              "upper_percent": 0.0
+            }
+          },
+          "scalar_noise": {
+            "median_ns": 2.472666,
+            "vs_scalar": {
+              "median_percent": -0.08115250869348278,
+              "lower_percent": -1.5854328358209102,
+              "upper_percent": 0.09298174442191609
+            }
+          }
+        },
+        "by_value_vs_address": {
+          "median_percent": 8.689484790277046,
+          "lower_percent": 8.178964330568927,
+          "upper_percent": 10.910000212389349
+        }
+      },
+      "validated": {
+        "iterations": 400000,
+        "paired_blocks": 15,
+        "arms": {
+          "raw": {
+            "median_ns": 3.008855,
+            "vs_scalar": {
+              "median_percent": -0.980849808273887,
+              "lower_percent": -6.544652156032282,
+              "upper_percent": 0.17538097634135497
+            }
+          },
+          "by_address": {
+            "median_ns": 3.08698,
+            "vs_scalar": {
+              "median_percent": 8.089528429344739e-05,
+              "lower_percent": -2.7970195534182563,
+              "upper_percent": 1.2741350412399433
+            }
+          },
+          "by_value": {
+            "median_ns": 3.281875,
+            "vs_scalar": {
+              "median_percent": 5.714340837873966,
+              "lower_percent": 0.9332025561389123,
+              "upper_percent": 10.83663914075994
+            }
+          },
+          "scalar": {
+            "median_ns": 3.0928125,
+            "vs_scalar": {
+              "median_percent": 0.0,
+              "lower_percent": 0.0,
+              "upper_percent": 0.0
+            }
+          },
+          "scalar_noise": {
+            "median_ns": 2.9434375,
+            "vs_scalar": {
+              "median_percent": -1.0276103215826171,
+              "lower_percent": -4.900474891381224,
+              "upper_percent": 0.1347123696843866
+            }
+          }
+        },
+        "by_value_vs_address": {
+          "median_percent": 6.298527356488437,
+          "lower_percent": 3.185972824869454,
+          "upper_percent": 7.7891472760121205
+        }
+      },
+      "integrated": {
+        "iterations": 100000,
+        "paired_blocks": 15,
+        "arms": {
+          "raw": {
+            "median_ns": 19.06,
+            "vs_scalar": {
+              "median_percent": -0.2958904599412948,
+              "lower_percent": -12.353349638303824,
+              "upper_percent": 2.9943868837469356
+            }
+          },
+          "by_address": {
+            "median_ns": 17.92125,
+            "vs_scalar": {
+              "median_percent": -0.16711928138709586,
+              "lower_percent": -13.953117580559592,
+              "upper_percent": 2.476042419513491
+            }
+          },
+          "by_value": {
+            "median_ns": 17.64667,
+            "vs_scalar": {
+              "median_percent": -7.607788636720347,
+              "lower_percent": -13.21643850580555,
+              "upper_percent": -2.910660817491828
+            }
+          },
+          "scalar": {
+            "median_ns": 20.12209,
+            "vs_scalar": {
+              "median_percent": 0.0,
+              "lower_percent": 0.0,
+              "upper_percent": 0.0
+            }
+          },
+          "scalar_noise": {
+            "median_ns": 18.58084,
+            "vs_scalar": {
+              "median_percent": -4.322135487951051,
+              "lower_percent": -11.929743083003942,
+              "upper_percent": 3.084963433068677
+            }
+          }
+        },
+        "by_value_vs_address": {
+          "median_percent": -2.678256875962326,
+          "lower_percent": -11.905687746532633,
+          "upper_percent": 7.374269427808633
+        }
+      },
+      "mixing": {
+        "iterations": 1000000,
+        "paired_blocks": 15,
+        "arms": {
+          "by_address": {
+            "median_ns": 2.323208,
+            "vs_scalar": {
+              "median_percent": -39.39074901201345,
+              "lower_percent": -42.8717704271925,
+              "upper_percent": -37.22276574401972
+            }
+          },
+          "by_value": {
+            "median_ns": 2.322541,
+            "vs_scalar": {
+              "median_percent": -38.11335909688549,
+              "lower_percent": -47.35445886174351,
+              "upper_percent": -36.51472084684991
+            }
+          },
+          "scalar": {
+            "median_ns": 3.714541,
+            "vs_scalar": {
+              "median_percent": 0.0,
+              "lower_percent": 0.0,
+              "upper_percent": 0.0
+            }
+          },
+          "scalar_noise": {
+            "median_ns": 3.833042,
+            "vs_scalar": {
+              "median_percent": 5.892181391712259,
+              "lower_percent": -0.15869858108713553,
+              "upper_percent": 8.55939482127097
+            }
+          }
+        },
+        "by_value_vs_address": {
+          "median_percent": -0.010757120568383183,
+          "lower_percent": -8.533971646799687,
+          "upper_percent": 5.648476979671835
+        }
+      }
+    },
+    "generated_public_header_sha256": "f916e6051c1d08d255c0637584b55f0dcdbbf998cbd88c4136ed60bd1b4a9275",
+    "mach_o_function_intervals": {
+      "normal": {
+        "f_raw_get": {
+          "interval_words": 12,
+          "relocation_ranges": 1
+        },
+        "f_named_get": {
+          "interval_words": 12,
+          "relocation_ranges": 1
+        },
+        "f_scalar_get": {
+          "interval_words": 12,
+          "relocation_ranges": 1
+        },
+        "f_blend": {
+          "interval_words": 7,
+          "relocation_ranges": 0
+        },
+        "f_scalar_blend": {
+          "interval_words": 7,
+          "relocation_ranges": 0
+        },
+        "read_named": {
+          "interval_words": 39,
+          "relocation_ranges": 2
+        },
+        "read_scalar": {
+          "interval_words": 39,
+          "relocation_ranges": 2
+        },
+        "mixing": {
+          "interval_words": 1,
+          "relocation_ranges": 1
+        },
+        "mixing_scalar": {
+          "interval_words": 1,
+          "relocation_ranges": 1
+        },
+        "lookup_named": {
+          "interval_words": 32,
+          "relocation_ranges": 2
+        },
+        "lookup_scalar": {
+          "interval_words": 32,
+          "relocation_ranges": 2
+        }
+      },
+      "scratch": {
+        "f_raw_get": {
+          "interval_words": 12,
+          "relocation_ranges": 1
+        },
+        "f_named_get": {
+          "interval_words": 11,
+          "relocation_ranges": 1
+        },
+        "f_scalar_get": {
+          "interval_words": 12,
+          "relocation_ranges": 1
+        },
+        "f_blend": {
+          "interval_words": 7,
+          "relocation_ranges": 0
+        },
+        "f_scalar_blend": {
+          "interval_words": 7,
+          "relocation_ranges": 0
+        },
+        "read_named": {
+          "interval_words": 39,
+          "relocation_ranges": 2
+        },
+        "read_scalar": {
+          "interval_words": 39,
+          "relocation_ranges": 2
+        },
+        "mixing": {
+          "interval_words": 2,
+          "relocation_ranges": 1
+        },
+        "mixing_scalar": {
+          "interval_words": 1,
+          "relocation_ranges": 1
+        },
+        "lookup_named": {
+          "interval_words": 32,
+          "relocation_ranges": 2
+        },
+        "lookup_scalar": {
+          "interval_words": 32,
+          "relocation_ranges": 2
+        }
+      }
+    },
+    "raw_samples_jsonl": "pairs-initial.jsonl"
+  },
+  "source_sha256": {
+    "run.py": "1b621616818027bb29a4df088576e77adae8f71fac839763d340d774811ae9c7",
+    "buffer.lsr": "9226e53b733c437e38ae24ae91426c26c50d58543f5738c8add3b515492276fa",
+    "abi_cases.lsr": "2b47144acedc236469d18ed535cb84af6d94118694f3d8da84b27f242a764286",
+    "abi.py": "54845c3db2895fe2d3fccf21c96b2a6ac6953d657cbb5ac867a43bd2c4414f4c",
+    "store.lsr": "25e5e0b981ddd6dced8faa1f1fceda78fcd5bed7ec903bc85845e21828cbbbbe",
+    "bench.c": "61b54fd3e2227e738efa894d82fb557f5f7bbbc2758df315f5875d14778ee416"
+  },
+  "compiler_sha256": {
+    "r/program.py": "fb7707e1176281cc1c70ec63de3ad5633fc7f4c1433114eb2eb85c9c61d24a51",
+    "r/body.py": "f66887430edbeb46c2cca014292b0c52fe3162727790f9f59bed3b07180cce6e",
+    "r/laser.py": "14b0b4e3e5ead81a843eeda2f6d36f14943fd2695d308102405c8bc51774abff",
+    "r/rt.h": "f4cc4cad495de96c98e9e7334bc0f813b5182f96892e5d99cecdc8b388ad85a5",
+    "r/std/pool.lsr": "b4ede597167d9629098c392c0f42c605f1fd07c360b2f7f5f95c0586e1645664"
+  },
+  "recommendation": "Keep existing named fields and access-time validity checks as bounded library evidence; keep ABI patch isolated pending actual paired results and separate-compilation/real-port evidence.",
+  "record_status": "Superseded secondary arithmetic workload: string comparison inside its loop gave unequal dispatch work. Primary measurements retained; final recommendation uses corrected final run. All original raw samples preserved."
+}

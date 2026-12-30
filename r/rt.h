@@ -133,7 +133,7 @@ static inline bool alike_(const void *p, const void *q, u64 n) {
 #endif
 #ifdef PLANTED                                              // small mistakes that can be switched on, one at a time
 static u32 planted; static u8 touched[PLANTED + 1];
-#define M(k) (planted ? planted == (k) : (touched[k] = 1, 0))
+#define M(k) (planted ? planted == (k) && (touched[k] = 1) : (touched[k] = 1, 0))
 #endif
 #ifdef SHIP
 #define INLINE inline __attribute__((always_inline))

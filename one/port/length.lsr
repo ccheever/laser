@@ -1,0 +1,4 @@
+// @ref LLP 0068.036.007#trial — check the final append without allocating a huge string.
+pub fn fits(used, extra, limit: u32) -> bool:
+	gives result == (u64(used) + u64(extra) <= u64(limit))
+	return used <= limit and extra <= limit - used

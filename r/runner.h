@@ -200,9 +200,17 @@ static void say_(int why) {
 }
 #ifdef PLANTED
 // One small mistake after the other. The runs to try it on are those that got there while nothing was wrong.
+static FILE *report_;
+static void baseline_(u32 i, int why) {
+    fprintf(report_, "BASELINE %u %u %u %s\n", i, why, deep_, getenv("LASER_DOUBT_TOKEN") ? getenv("LASER_DOUBT_TOKEN") : "-");
+    fflush(report_);
+    printf("! %s: ", laws[i].name), say_(why), printf("\n"), tell_(laws[i].run, why);
+}
 enum { ENOUGH = 24 };                                       // such runs for each mistake
 static void doubt_(double limit, u32 n, char **which) {
-    static u8 state[PLANTED + 1], gets[KEPT][PLANTED / 8 + 1];      // 0: nothing gets there, 1: nobody notices, 2: noticed
+    static u8 state[PLANTED + 1], gets[KEPT][PLANTED / 8 + 1];      // 0: no mutant replay, 1: survives, 2: noticed
+    static bool unavailable[PLANTED + 1], unreplayed[PLANTED + 1];
+    static u8 limited[PLANTED + 1];                         // choices, steps, call depth: incomplete, never a kill
     static u32 near[KEPT];
     static bool mine[PLANTED + 1];
     while (n) mine[atoi(which[--n])] = 1;
@@ -215,7 +223,7 @@ static void doubt_(double limit, u32 n, char **which) {
             if (keeps && next_() % 4) vary_();
             memset(touched, 0, sizeof touched);
             int why = once_(laws[i].run);
-            if (why) { printf("! %s: ", laws[i].name), say_(why), printf("\n"), tell_(laws[i].run, why); return; }
+            if (why) { baseline_(i, why); return; }
             bool more = news_();
             for (u32 k = 1; k <= PLANTED; k++) more |= mine[k] && touched[k] && many[k] < ENOUGH;
             if (!more) continue;
@@ -226,25 +234,48 @@ static void doubt_(double limit, u32 n, char **which) {
             u32 n = 0;
             for (u32 j = 0; j < keeps; j++) if (gets[j][k / 8] >> k % 8 & 1) near[n++] = j;
             if (state[k] == 2 || !n) continue;
-            state[k] = 1, planted = k;
+            planted = k;
             u32 j = 0;
-            for (double end = now_() + limit / 2; state[k] == 1 && (j < n || now_() < end); j++) {
+            for (double end = now_() + limit / 2; state[k] != 2 && (j < n || now_() < end); j++) {
                 u32 from = near[j < n ? j : next_() % n];
                 fresh = j >= n, rare = 4u << next_() % 6, len = kept[from].n;
                 memcpy(tape, kept[from].c, len * sizeof *tape);
                 if (j >= n) change_();
-                if (once_(laws[i].run)) state[k] = 2;
+                // @ref LLP 0068.036.001#research-and-revised-design — a varied input may already break the original.
+                planted = 0, memset(touched, 0, sizeof touched);
+                int why = once_(laws[i].run);
+                if (why) { baseline_(i, why); return; }
+                if (!touched[k]) { unreplayed[k] |= j < n; planted = k; continue; }
+                planted = k, fresh = 0, memset(touched, 0, sizeof touched);
+                why = once_(laws[i].run);                // exactly the original's choices; extra choices are zero
+#ifdef UNAVAILABLE_KIND
+                if (why >> 24 == UNAVAILABLE_KIND) unavailable[k] = 1;
+#endif
+                if (why >> 24 == MANY) limited[k] |= 1;
+                if (why >> 24 == SLOW) limited[k] |= deep_ ? 4 : 2;
+                if (!touched[k]) { unreplayed[k] = 1; continue; }
+                if (!state[k]) state[k] = 1;
+#ifdef UNAVAILABLE_KIND
+                if (why >> 24 == UNAVAILABLE_KIND) continue;
+#endif
+                if (why >> 24 == MANY || why >> 24 == SLOW) continue;
+                if (why) state[k] = 2;
             }
         }
         memset(gets, 0, sizeof gets);
     }
-    for (u32 k = 1; k <= PLANTED; k++) if (mine[k]) printf("%u %u\n", k, state[k]);
+    for (u32 k = 1; k <= PLANTED; k++) if (mine[k]) fprintf(report_, "%u %u %u %u %u\n", k, state[k], unavailable[k], unreplayed[k], limited[k]);
+    if (getenv("LASER_DOUBT_TOKEN")) fprintf(report_, "DONE %s\n", getenv("LASER_DOUBT_TOKEN"));
+    fflush(report_);
 }
 #endif
 int main(int argc, char **argv) {
     double limit = argc > 1 ? atof(argv[1]) : 1;
     arc4random_buf(&salt_, sizeof salt_);
 #ifdef PLANTED
+    char *fd = getenv("LASER_DOUBT_REPORT_FD");
+    report_ = fd ? fdopen(atoi(fd), "w") : stdout;
+    if (!report_) return 2;
     rng ^= strtoull(argv[2], 0, 10) * 0x9e3779b97f4a7c15u;
     return doubt_(limit, argc - 3, argv + 3), 0;
 #endif

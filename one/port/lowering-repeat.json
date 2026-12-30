@@ -1,0 +1,229 @@
+{
+  "ns_per_call": {
+    "predictable": [
+      {
+        "adapted": 1.1597,
+        "table": 0.9308,
+        "c_switch": 1.1597,
+        "rust_table": 0.9308
+      },
+      {
+        "adapted": 1.1597,
+        "table": 0.9308,
+        "c_switch": 1.1597,
+        "rust_table": 0.9308
+      },
+      {
+        "adapted": 1.1597,
+        "table": 0.9308,
+        "c_switch": 1.1673,
+        "rust_table": 0.9308
+      },
+      {
+        "adapted": 1.1597,
+        "table": 0.9308,
+        "c_switch": 1.1597,
+        "rust_table": 0.9308
+      },
+      {
+        "adapted": 1.1597,
+        "table": 0.9308,
+        "c_switch": 1.1597,
+        "rust_table": 0.9308
+      },
+      {
+        "adapted": 1.1597,
+        "table": 0.9308,
+        "c_switch": 1.1597,
+        "rust_table": 0.9308
+      },
+      {
+        "adapted": 1.1597,
+        "table": 0.9308,
+        "c_switch": 1.1597,
+        "rust_table": 0.9308
+      },
+      {
+        "adapted": 1.1597,
+        "table": 0.9308,
+        "c_switch": 1.1597,
+        "rust_table": 0.9308
+      },
+      {
+        "adapted": 1.1597,
+        "table": 0.9308,
+        "c_switch": 1.1597,
+        "rust_table": 0.9308
+      },
+      {
+        "adapted": 1.1673,
+        "table": 0.9232,
+        "c_switch": 1.1597,
+        "rust_table": 0.9232
+      },
+      {
+        "adapted": 1.1673,
+        "table": 0.9232,
+        "c_switch": 1.1673,
+        "rust_table": 0.9232
+      },
+      {
+        "adapted": 1.1597,
+        "table": 0.9308,
+        "c_switch": 1.1597,
+        "rust_table": 0.9308
+      }
+    ],
+    "mixed": [
+      {
+        "adapted": 5.8823,
+        "table": 5.8746,
+        "c_switch": 7.1182,
+        "rust_table": 5.8594
+      },
+      {
+        "adapted": 5.867,
+        "table": 5.8746,
+        "c_switch": 7.103,
+        "rust_table": 5.867
+      },
+      {
+        "adapted": 5.867,
+        "table": 5.867,
+        "c_switch": 83.6411,
+        "rust_table": 61.7294
+      },
+      {
+        "adapted": 5.867,
+        "table": 5.8594,
+        "c_switch": 7.1259,
+        "rust_table": 5.8746
+      },
+      {
+        "adapted": 5.8823,
+        "table": 5.8746,
+        "c_switch": 7.1106,
+        "rust_table": 15.0909
+      },
+      {
+        "adapted": 7.9727,
+        "table": 14.0076,
+        "c_switch": 54.5578,
+        "rust_table": 6.4774
+      },
+      {
+        "adapted": 5.8746,
+        "table": 5.867,
+        "c_switch": 8.728,
+        "rust_table": 5.867
+      },
+      {
+        "adapted": 5.867,
+        "table": 5.8594,
+        "c_switch": 7.1182,
+        "rust_table": 5.8746
+      },
+      {
+        "adapted": 5.8823,
+        "table": 5.8975,
+        "c_switch": 7.1182,
+        "rust_table": 5.8594
+      },
+      {
+        "adapted": 5.8746,
+        "table": 5.867,
+        "c_switch": 7.1259,
+        "rust_table": 5.9204
+      },
+      {
+        "adapted": 5.8594,
+        "table": 5.8517,
+        "c_switch": 7.1411,
+        "rust_table": 5.8594
+      },
+      {
+        "adapted": 34.111,
+        "table": 5.8746,
+        "c_switch": 7.1716,
+        "rust_table": 5.867
+      }
+    ]
+  },
+  "median_paired_ratio": {
+    "predictable": {
+      "adapted": 1.2459,
+      "table": 1.0,
+      "c_switch": 1.2459,
+      "rust_table": 1.0
+    },
+    "mixed": {
+      "adapted": 1.0013,
+      "table": 1.0,
+      "c_switch": 1.2155,
+      "rust_table": 1.0007
+    }
+  },
+  "first_instructions": {
+    "laser": [
+      "b\t_route",
+      "cmp\tw0, #0x3e7",
+      "b.ls\t0x14",
+      "mov\tw0, #0x0",
+      "ret",
+      "mov\tw8, w0",
+      "adrp\tx9, 0 ; 0x0",
+      "add\tx9, x9, #0x0",
+      "adr\tx10, #16",
+      "ldrh\tw11, [x9, x8, lsl #1]",
+      "add\tx10, x10, x11, lsl #2",
+      "br\tx10"
+    ],
+    "table_laser": [
+      "cmp\tw0, #0x3e7",
+      "b.ls\t0x10",
+      "mov\tw0, #0x0",
+      "ret",
+      "adrp\tx8, 0 ; 0x0",
+      "add\tx8, x8, #0x0",
+      "ldr\tx2, [x8, w0, uxtw #3]",
+      "mov\tx0, x1",
+      "br\tx2"
+    ],
+    "table": [
+      "cmp\tw0, #0x3e7",
+      "b.hi\t0x1c",
+      "adrp\tx8, 0 ; 0x0",
+      "add\tx8, x8, #0x0",
+      "ldr\tx2, [x8, w0, uxtw #3]",
+      "mov\tx0, x1",
+      "br\tx2",
+      "mov\tw0, #0x0",
+      "ret"
+    ],
+    "cases": [
+      "cmp\tw0, #0x3e7",
+      "b.hi\t0x1e34",
+      "mov\tw8, w0",
+      "adrp\tx9, 0 ; 0x0",
+      "add\tx9, x9, #0x0",
+      "adr\tx10, #16",
+      "ldrh\tw11, [x9, x8, lsl #1]",
+      "add\tx10, x10, x11, lsl #2",
+      "br\tx10",
+      "mov\tx0, x1",
+      "b\t0x28",
+      "mov\tx0, x1"
+    ],
+    "ptr": [
+      "cmp\tw0, #0x3e7",
+      "b.hi\t0x1c",
+      "adrp\tx8, 0 ; 0x0",
+      "add\tx8, x8, #0x0",
+      "ldr\tx2, [x8, w0, uxtw #3]",
+      "mov\tx0, x1",
+      "br\tx2",
+      "mov\tw0, #0x0",
+      "ret"
+    ]
+  }
+}

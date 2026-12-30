@@ -453,6 +453,11 @@ class Traces:
         if a[0] == "p":
             self.k.needs.setdefault(a[1], (at, what, when))
         else:
+            # @ref LLP 0068.036.002#trial — a lost owner fact is different from one never stated
+            ended = self.invalidated.get(a[1] if a[0] == "o" else a, ())
+            if len(ended) == 1:                            # a walk-wide union can also contain writes on paths that returned
+                site, (origin, owners) = next(iter(ended.items()))
+                what = what, origin, site, owners          # the cache can move this declaration before the next report
             names = sorted((n for n in env if n[0] != " "), key=lambda n: bool(re.search(r"\.[A-Z]", n)))      # what a `match` has taken out of a sum has a better name
             name = next((n for has in (lambda x: x == a, lambda x: x[0] in "sj" and a in self.st.alts.get(x, ()) and not self.told_of(x)[2], lambda x: x == of) for n in names if any(map(has, env[n]))), None)
             key, kind = (i[0], i[1], a[0] == "o", (*(a[1] if a[0] == "o" else a), 1)[3] if i[2:] and (a[1] if a[0] == "o" else a)[0] == "s" else 1), (d, name, self.kind(name, *its), its[0].get(re.split(r"[.[]", name or i[1])[0]))
@@ -613,6 +618,9 @@ class Traces:
                     continue
                 x = ("w", *b[1:], "x")
                 self.info[x], self.fresh[x] = (*self.told_of(b)[:2], False), True
+                origin, about = self.told_of(b)[:2]
+                owners = tuple(n for c in self.p.claims.get((origin, about.rstrip("*")), ()) if c[0] == "by" for n in c[3])
+                self.invalidated.setdefault(x, {})[at] = origin, owners
                 st.alts[b] = frozenset([x])
                 if b in st.good:
                     st.good.add(x)

@@ -138,7 +138,7 @@ class Jumps:
                 self.put(" ".join(f"case {self.word_of(n, t)}:" for n in range(lo, hi + 1)) if hi - lo < 256 else f"case {self.word_of(lo, t)} ... {self.word_of(hi, t)}:")     # Clang makes no table of a piece of more than 64
             self.put(f"{step}_{k}:; {{" if again else "{")
             mark = len(self.out)
-            self.block(body)
+            self.block(body, empty_at=items[0][1])
             if again and not leaves(body):
                 mine = lambda lines: set(re.findall(r"\bt\d+\w*", "\n".join(lines)))
                 assert not mine(again) & mine(self.out[mark:]), "an arm uses what only the top of the loop has"

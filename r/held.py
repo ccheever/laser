@@ -128,6 +128,15 @@ def looked(g):
     return p
 
 
+def relocated(what, move):
+    """Keep both sites relative to their declarations until the diagnostic is printed."""
+    # @ref LLP 0068.036.002#execution-and-assessment — a line number embedded in cached text goes stale.
+    if isinstance(what, tuple):
+        reason, origin, site, owners = what
+        return reason, move(origin), move(site), owners
+    return what
+
+
 class Before:
     """What was found out about each function the last time, as far as that still counts. A function is as it was if all that it asked for is, and if it knows the same of those that it calls.
     Lines are kept as so many from the start of a declaration."""
@@ -157,7 +166,7 @@ class Before:
         for w in ways:
             _, _, _, calls, told, wrong = self.ways[w]
             p.known[w] = self.known(w)
-            p.does[w] = calls, {(self.at(a), about, older, *(self.when(x) if type(x) is tuple else x for x in more_)): (self.at(at), what, self.when(when), *more) for (a, about, older, *more_), (at, what, when, *more) in told}, [(self.at(at), x) for at, x in wrong]
+            p.does[w] = calls, {(self.at(a), about, older, *(self.when(x) if type(x) is tuple else x for x in more_)): (self.at(at), relocated(what, self.at), self.when(when), *more) for (a, about, older, *more_), (at, what, when, *more) in told}, [(self.at(at), x) for at, x in wrong]
         self.stays.update(ways)
         return True
 
@@ -193,7 +202,7 @@ class Before:
                 elif not self.asked[w].odd:
                     k, (calls, told, wrong) = p.known[w], p.does[w]
                     k = [when(k.collects), {n: (self.loose(at), what, when(x)) for n, (at, what, x) in k.needs.items()}, *(getattr(k, x) for x in FIELDS[2:])]
-                    ways[w] = (sums(w), sorted(group), k, calls, [((self.loose(a), about, older, *(when(y) if type(y) is tuple else y for y in more_)), (self.loose(at), what, when(x), *more)) for (a, about, older, *more_), (at, what, x, *more) in told.items()],
+                    ways[w] = (sums(w), sorted(group), k, calls, [((self.loose(a), about, older, *(when(y) if type(y) is tuple else y for y in more_)), (self.loose(at), relocated(what, self.loose), when(x), *more)) for (a, about, older, *more_), (at, what, x, *more) in told.items()],
                                [(self.loose(at), x) for at, x in wrong])
         return led, ways
 
@@ -243,6 +252,8 @@ def lines(p):
     g = p.g
     out, all_, hang = [], sorted(set(told(p))), {}
     for _, (_, what, when, *_) in p.told.items():
+        if isinstance(what, tuple):
+            what = what[0]
         for n in {x for f in ([when[1]] if when else [what.split(" ")[0]]) for x in in_c(p, f)[1][:MOST]}:
             hang[n] = hang.get(n, 0) + 1
     if len(all_) > MOST and hang:                           # one word there can be worth hundreds here
@@ -381,6 +392,39 @@ def needs(p, what):
     return what if "may collect" in what else f"{what}, and may collect"
 
 
+def needed_at(p, what):
+    """The source of an obligation, without replacing the failing use or its advice."""
+    text = ""
+    seen = set()
+    # @ref LLP 0068.036.002#trial — retain the obligation's origin, not a guessed causal edit
+    obligation = re.compile(r"(\S+) needs (\S+) while it runs")
+    for _ in range(4):
+        m = obligation.fullmatch(what)
+        if not m or tuple(m.groups()) in seen:
+            break
+        seen.add(tuple(m.groups()))
+        # Display names can collide after specialization. Omit an ambiguous source.
+        choices = [n for n in p.parts if said(n) == m[1]]
+        if len(choices) != 1:
+            break
+        n = choices[0]
+        k = p.known.get((n, ()))
+        if not k or m[2] not in k.needs:
+            break
+        at, what, when = k.needs[m[2]]
+        # A conservative method lookup can join same-named callees. The first
+        # obligation recorded in that join cannot identify a unique target.
+        if nested := obligation.fullmatch(what):
+            leaf = nested[1].rsplit(".", 1)[-1]
+            if sum(said(name).rsplit(".", 1)[-1] == leaf for name in p.parts) > 1:
+                text += f". Needed at {p.g.where(at)}: more than one declaration of {leaf}"
+                break
+        text += f". Needed at {p.g.where(at)}: {what}"
+        if when:
+            text += f", after {when[1]} may collect at {p.g.where(when[0])}"
+    return text
+
+
 def told(p):
     """The place of each mistake, and what to say about it."""
     g, advice, parts, same, when_ = p.g, Advice(p), {}, {}, {}
@@ -391,12 +435,24 @@ def told(p):
         if about[0] == "*":
             yield at, what
             continue
+        ended = ""
+        if isinstance(what, tuple):
+            what, origin, site, owners = what
+            fact = f"`held by {', '.join(owners)}`" if owners else "owner fact"
+            ended = f". The earlier {fact} at {g.where(origin)} may be invalidated by a write at {g.where(site)}"
         who, old = named(p, about, made, name, at), " of an earlier turn" * older
         x = who[1:-1] if who[0] == who[-1] == "`" and not re.search(r"\.[A-Z]", who) else "…"      # in a sum there is no way to a part but a `match`
         if (its := field(p, name or about, *t)) and g.decls[its[0]][1] >> 16 in library:      # nobody writes anything there
             its, x = None, re.split(r"[.[]", x)[0]
         way = "field" if its else "or" if kind and kind[:3] == "or " else kind == "list"
         say = once(f"hold {way}", ". " + advice.say(x, kind, fn, its))
+        say += needed_at(p, what) + ended
+        if its:
+            declaration = next(a for n, a, _ in g.decls[its[0]][3] if n == its[1])
+            say += f". {who} is a field `{its[1]}` of `{said(its[0])}`, {g.where(declaration)}"
+        source = about.rstrip(" .*+-,'~")
+        if name and source in g.decls and plainly(g.decls[source])[0] in ("fn", "pub"):
+            say += f". `{name}` comes from {said(source)} at {g.where(made)}; {said(source)} is declared at {g.where(g.decls[source][1])}"
         if when:
             one = when_.setdefault((at, who, what), [its, say, [], True])
             one[2].append(when)
@@ -453,7 +509,7 @@ def told(p):
         more = f", and so do{f' {len(all_) - 1} more functions' if len(all_) > 2 else 'es another one'} here" if len(all_) > 1 else ""
         yield at, (f"C hands {listing([f'`{y}`' for y in names])} to {n}, which needs {them} as long as it runs{more}. See {line(p, there, at)}: {why}"
                    + once("door", f". If C holds {them} that long, `held {', '.join(names)}` as the first line of the function says so, or at the top of the file for each `pub fn` in here that is given an `{x}`. If "
-                          f"it is a number or an address, `plain {x}` where the function is given it. If neither is so, hold it in here first, {advice.how(x, p.type(next((t for _, m, t in g.decls[n][3] if m == x), None)), n)}"))
+                          f"it is a number or an address, `plain {x}` where the function is given it. If neither is so, hold it in here first, {advice.how(x, p.type(next((t for _, m, t in g.decls[n][3] if m == x), None)), n)}") + needed_at(p, what))
     for first, names in p.by_c.items():
         for x, at in names.items():
             if not any(x in part[5] and g.first[g.at_of(n) >> 16] == first for n, part in p.parts.items()):

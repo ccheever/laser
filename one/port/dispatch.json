@@ -1,0 +1,188 @@
+{
+  "machine": "arm64",
+  "platform": "macOS-27.3.1-arm64-arm-64bit",
+  "count": 1000,
+  "clang": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+  "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+  "python": "3.9.6",
+  "commands": {
+    "laser": "python3 -B r/laser.py build routes.lsr -o laser.o",
+    "c": "clang -O3 -DROUTE=table -c table.c -o c.o",
+    "c_copy": "clang -O3 -DROUTE=copy -c table.c -o c_copy.o",
+    "rust": "rustc -O -C panic=abort --crate-type lib --emit obj routes.rs -o rust.o"
+  },
+  "build_ms": {
+    "laser": 1084.22,
+    "c": 185.49,
+    "c_copy": 177.62,
+    "rust": 2434.98
+  },
+  "object_bytes": {
+    "laser": 43568,
+    "c": 41600,
+    "c_copy": 41600,
+    "rust": 43448
+  },
+  "ns_per_call": {
+    "predictable": [
+      {
+        "laser": 1.3885,
+        "c": 0.9308,
+        "c_copy": 0.9232,
+        "rust": 1.1673
+      },
+      {
+        "laser": 1.3962,
+        "c": 0.9308,
+        "c_copy": 0.9308,
+        "rust": 1.1597
+      },
+      {
+        "laser": 1.3885,
+        "c": 0.9308,
+        "c_copy": 0.9308,
+        "rust": 1.1673
+      },
+      {
+        "laser": 1.3885,
+        "c": 0.9308,
+        "c_copy": 0.9308,
+        "rust": 1.1673
+      },
+      {
+        "laser": 1.3962,
+        "c": 0.9308,
+        "c_copy": 0.9308,
+        "rust": 1.1597
+      },
+      {
+        "laser": 1.3885,
+        "c": 0.9308,
+        "c_copy": 0.9308,
+        "rust": 1.1673
+      },
+      {
+        "laser": 1.3885,
+        "c": 0.9308,
+        "c_copy": 0.9232,
+        "rust": 1.1673
+      },
+      {
+        "laser": 1.3962,
+        "c": 0.9232,
+        "c_copy": 0.9308,
+        "rust": 1.1597
+      },
+      {
+        "laser": 1.3962,
+        "c": 0.9308,
+        "c_copy": 0.9232,
+        "rust": 1.1673
+      },
+      {
+        "laser": 1.3962,
+        "c": 0.9308,
+        "c_copy": 0.9308,
+        "rust": 1.1597
+      },
+      {
+        "laser": 1.3962,
+        "c": 0.9232,
+        "c_copy": 0.9308,
+        "rust": 1.1673
+      },
+      {
+        "laser": 1.3962,
+        "c": 0.9232,
+        "c_copy": 0.9308,
+        "rust": 1.1597
+      }
+    ],
+    "mixed": [
+      {
+        "laser": 7.103,
+        "c": 5.8746,
+        "c_copy": 5.8899,
+        "rust": 7.1259
+      },
+      {
+        "laser": 33.8287,
+        "c": 5.8594,
+        "c_copy": 5.867,
+        "rust": 7.1106
+      },
+      {
+        "laser": 7.1335,
+        "c": 5.8594,
+        "c_copy": 10.6277,
+        "rust": 16.9678
+      },
+      {
+        "laser": 7.1793,
+        "c": 5.8823,
+        "c_copy": 5.9967,
+        "rust": 7.1106
+      },
+      {
+        "laser": 7.1182,
+        "c": 5.928,
+        "c_copy": 5.8594,
+        "rust": 7.1793
+      },
+      {
+        "laser": 7.1259,
+        "c": 5.8746,
+        "c_copy": 5.8594,
+        "rust": 7.1182
+      },
+      {
+        "laser": 7.2784,
+        "c": 5.9814,
+        "c_copy": 5.867,
+        "rust": 7.1335
+      },
+      {
+        "laser": 7.103,
+        "c": 5.9738,
+        "c_copy": 5.9128,
+        "rust": 7.1259
+      },
+      {
+        "laser": 7.1259,
+        "c": 5.867,
+        "c_copy": 5.867,
+        "rust": 7.1182
+      },
+      {
+        "laser": 20.1416,
+        "c": 5.867,
+        "c_copy": 5.867,
+        "rust": 7.1182
+      },
+      {
+        "laser": 12.4969,
+        "c": 7.0648,
+        "c_copy": 6.5155,
+        "rust": 7.1411
+      },
+      {
+        "laser": 7.1182,
+        "c": 5.8975,
+        "c_copy": 5.867,
+        "rust": 7.1106
+      }
+    ]
+  },
+  "predictable_median_paired_ratio_to_c": {
+    "laser": 1.5,
+    "c": 1.0,
+    "c_copy": 1.0,
+    "rust": 1.2541
+  },
+  "mixed_median_paired_ratio_to_c": {
+    "laser": 1.2157,
+    "c": 1.0,
+    "c_copy": 0.9987,
+    "rust": 1.2114
+  }
+}

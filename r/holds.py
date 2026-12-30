@@ -231,6 +231,7 @@ class Walk(Traces):
         p.hear(name)
         self.p, self.g, self.d, self.k, self.info, self.calls = p, p.g, d, p.known[way], {}, set()
         self.body, self.told, self.wrong, self.puts = body, {}, [], None
+        self.invalidated = {}                              # diagnostic provenance only; never changes the ownership facts
         self.types, self.params, self.loops, self.withs, self.temps, self.fresh, self.brought, self.tells, self.said, self.owes, self.up = {}, {n: mode for mode, n, _ in d[3]}, [], [], (), {}, set(), True, set(), {}, {}
         self.floor, self.sank, self.trying, self.fell, self.states, self.gave, self.here, self.alias, self.knows, self.around = None, None, False, None, [], None, d[1], {}, [], ()
         self.numbered = {}                                    # the numbers that an inline function was given

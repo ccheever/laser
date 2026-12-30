@@ -1,11 +1,17 @@
 // What `show FILE --runs FOLDER` has to find: each line with a comment that says so, and no other.
 record Pair:
 	a, b: u32
+sum Mark: One, Two
 pub fn pick(p: Pair, x: u32) -> u32:
+	let tag = Mark.One if x < 100 else Mark.Two
+	match tag:
+		One: pass
+		Two: pass                                      // never
 	if x == 0: return p.a
 	if x > 1000: return 7                              // never
 	match x:
 		1: return p.b
+		3: pass                                        // never
 		2:
 			let y = x +% 1                             // never
 			if y == 9: return 1
@@ -13,6 +19,7 @@ pub fn pick(p: Pair, x: u32) -> u32:
 		_:
 			let z = p.a -% p.b                         // round
 			return z if z < x else x
+	return x
 pub fn quick(x: u32) -> u32:
 	if guess(x > 100):
 		return 1

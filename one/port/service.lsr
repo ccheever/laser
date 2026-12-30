@@ -1,0 +1,40 @@
+// @ref LLP 0068.036.005#trial — only service() acknowledges a pending request.
+extern fn service()
+extern fn ignored()
+extern fn outside()
+extern fn enter_frame()
+extern fn leave_frame()
+extern fn reserve(amount: u32)
+extern fn dispatch_step(site: u32)
+
+fn work(n, policy: u32):
+	for i in 0..<n:
+		dispatch_step(i)
+		match policy:
+			0: service()
+			1:
+				if i == n: service()
+			2: ignored()
+			3:
+				if i & 3 == 3: service()
+			_: pass
+
+pub fn pair(a, b, policy: u32):
+	work(a, policy)
+	work(b, policy)
+
+pub fn frames(n: u32):
+	enter_frame()
+	if n > 1: frames(n - 1)
+	leave_frame()
+
+pub fn storage(a, b: u32):
+	reserve(a)
+	reserve(b)
+
+pub fn silent(n: u32) -> u32:
+	var total: u32 = 0
+	for i in 0..<n: total +%= i
+	return total
+
+pub fn blocked(): outside()

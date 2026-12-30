@@ -1,0 +1,502 @@
+{
+  "platform": "macOS-27.3.1-arm64-arm-64bit",
+  "python": "3.9.6",
+  "base_revision": "4ccd405dba84b96ad501fe5a432f104fd6c0943b",
+  "scope": "Scratch internal pure readonly wrapper parameters only; normal compiler and public ABI unchanged.",
+  "build": {
+    "normal": {
+      "frontend_ms": 508.993542,
+      "clang_ms": 433.279,
+      "c_bytes": 24716,
+      "library_bytes": 35728
+    },
+    "scratch": {
+      "frontend_ms": 599.521958,
+      "clang_ms": 455.5905,
+      "c_bytes": 24949,
+      "library_bytes": 35728
+    }
+  },
+  "signatures": {
+    "normal": {
+      "raw_get": "static APART u32 f_raw_get(const T_Store *p_s, const T_NodeRef *p_r);",
+      "named_get": "static APART u32 f_named_get(const T_Store *p_s, const T_NodeRef *p_r);",
+      "scalar_get": "static APART u32 f_scalar_get(const T_Store *p_s, u32 p_slot);",
+      "blend": "static APART u32 f_blend(const T_NodeRef *p_r, u32 p_x);"
+    },
+    "scratch": {
+      "raw_get": "static APART u32 f_raw_get(const T_Store *p_s, const T_NodeRef *p_r);",
+      "named_get": "static APART u32 f_named_get(const T_Store *p_s, T_NodeRef p_r);",
+      "scalar_get": "static APART u32 f_scalar_get(const T_Store *p_s, u32 p_slot);",
+      "blend": "static APART u32 f_blend(T_NodeRef p_r, u32 p_x);"
+    }
+  },
+  "traces": {
+    "normal": 6000,
+    "scratch": 6000
+  },
+  "controls": {
+    "normal": {
+      "in_place_alias_update": "passes",
+      "foreign": "runtime rejection",
+      "outside": "runtime rejection",
+      "zero_generation": "runtime rejection",
+      "wrong_kind": "runtime rejection",
+      "matching_forgery": "accepted: public metadata constructors are not capabilities",
+      "unused_stale_handle": "no failure until access",
+      "wrapping_generation": "old handle aliases replacement after seven same-slot allocations",
+      "nominal_only_after_reuse": "accepted: nominal slot type is not liveness",
+      "retirement": "all 64 slots retired after 448 allocations; old identity stays invalid",
+      "epoch_exhaustion": "failure before mutation"
+    },
+    "scratch": {
+      "in_place_alias_update": "passes",
+      "foreign": "runtime rejection",
+      "outside": "runtime rejection",
+      "zero_generation": "runtime rejection",
+      "wrong_kind": "runtime rejection",
+      "matching_forgery": "accepted: public metadata constructors are not capabilities",
+      "unused_stale_handle": "no failure until access",
+      "wrapping_generation": "old handle aliases replacement after seven same-slot allocations",
+      "nominal_only_after_reuse": "accepted: nominal slot type is not liveness",
+      "retirement": "all 64 slots retired after 448 allocations; old identity stays invalid",
+      "epoch_exhaustion": "failure before mutation"
+    }
+  },
+  "compile_cases": {
+    "normal": {
+      "wrong_nominal_type": "compile rejection",
+      "missing_field": "compile rejection",
+      "value_vs_slot": "compile rejection",
+      "later_argument_mutation": "compile rejection",
+      "borrow_across_grow": "compile rejection",
+      "list_header_across_grow": "accepted",
+      "explicit_count_as_slot": "accepted",
+      "same_type_field": "accepted"
+    },
+    "scratch": {
+      "wrong_nominal_type": "compile rejection",
+      "missing_field": "compile rejection",
+      "value_vs_slot": "compile rejection",
+      "later_argument_mutation": "compile rejection",
+      "borrow_across_grow": "compile rejection",
+      "list_header_across_grow": "accepted",
+      "explicit_count_as_slot": "accepted",
+      "same_type_field": "accepted"
+    }
+  },
+  "abi_controls": {
+    "normal": {
+      "signatures": {
+        "alias_sensitive": "static APART u32 f_alias_sensitive(const T_Word *p_r, T_Word *p_q);",
+        "callback": "static APART u32 f_callback__next(const T_Word *p_r);",
+        "byte_leaf": "static APART u32 f_byte_leaf(const T_Byte *p_r);",
+        "half_leaf": "static APART u32 f_half_leaf(const T_Half *p_r);",
+        "pair_leaf": "static APART u32 f_pair_leaf(const T_Pair *p_r);",
+        "wide_leaf": "static APART u64 f_wide_leaf(const T_Wide *p_r, u64 p_x);"
+      },
+      "boundary_answers": [
+        2271560483,
+        2271560487,
+        2271560483,
+        10861560859
+      ],
+      "header_sha256": "c1f2102ed1066ec41af38d1e46e99066a52e499c5e438f2814642f6871a25b00"
+    },
+    "scratch": {
+      "signatures": {
+        "alias_sensitive": "static APART u32 f_alias_sensitive(const T_Word *p_r, T_Word *p_q);",
+        "callback": "static APART u32 f_callback__next(const T_Word *p_r);",
+        "byte_leaf": "static APART u32 f_byte_leaf(const T_Byte *p_r);",
+        "half_leaf": "static APART u32 f_half_leaf(const T_Half *p_r);",
+        "pair_leaf": "static APART u32 f_pair_leaf(const T_Pair *p_r);",
+        "wide_leaf": "static APART u64 f_wide_leaf(T_Wide p_r, u64 p_x);"
+      },
+      "boundary_answers": [
+        2271560483,
+        2271560487,
+        2271560483,
+        10861560859
+      ],
+      "header_sha256": "c1f2102ed1066ec41af38d1e46e99066a52e499c5e438f2814642f6871a25b00"
+    }
+  },
+  "mutations": {
+    "wrong_named_field": "detected by value tests; accepted by compiler",
+    "wrong_raw_offset": "detected by value tests; accepted by compiler",
+    "harmless_nominal_rename": "passes"
+  },
+  "buffer_growth": 4100,
+  "existing_pool": "stale and foreign ids rejected",
+  "memory": {
+    "store_bytes": 1292,
+    "fixed_cells": 64,
+    "generation_values": 7,
+    "store_dynamic_allocations": 0,
+    "caveat": "runtime/build allocations are not counted by this fixed-store figure; buffer test allocates"
+  },
+  "measurements": {
+    "rule": "15 alternating paired blocks; thread CPU time; one-sixteenth warmup; 2000 deterministic bootstrap median resamples; negative percent faster; intervals do not prove universal bounds",
+    "compiler": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+    "workloads": {
+      "lookup": {
+        "iterations": 1000000,
+        "paired_blocks": 15,
+        "arms": {
+          "raw": {
+            "median_ns": 2.466041,
+            "vs_scalar": {
+              "median_percent": -0.057447894516426956,
+              "lower_percent": -0.39065246396323694,
+              "upper_percent": 0.6426259131866008
+            }
+          },
+          "by_address": {
+            "median_ns": 2.509625,
+            "vs_scalar": {
+              "median_percent": 0.10821118831465526,
+              "lower_percent": -0.2397665665862192,
+              "upper_percent": 1.866148501499909
+            }
+          },
+          "by_value": {
+            "median_ns": 2.705667,
+            "vs_scalar": {
+              "median_percent": 9.022670791702602,
+              "lower_percent": 8.965315324416823,
+              "upper_percent": 9.770759410167162
+            }
+          },
+          "scalar": {
+            "median_ns": 2.467292,
+            "vs_scalar": {
+              "median_percent": 0.0,
+              "lower_percent": 0.0,
+              "upper_percent": 0.0
+            }
+          },
+          "scalar_noise": {
+            "median_ns": 2.468,
+            "vs_scalar": {
+              "median_percent": 0.057215958726919425,
+              "lower_percent": -0.047322794988879924,
+              "upper_percent": 1.3087628055374
+            }
+          }
+        },
+        "by_value_vs_address": {
+          "median_percent": 8.90482358796607,
+          "lower_percent": 6.957415210058748,
+          "upper_percent": 9.720725170501687
+        }
+      },
+      "validated": {
+        "iterations": 400000,
+        "paired_blocks": 15,
+        "arms": {
+          "raw": {
+            "median_ns": 3.0921875,
+            "vs_scalar": {
+              "median_percent": -0.013413241778537088,
+              "lower_percent": -2.1694885210823855,
+              "upper_percent": 2.340361116901435
+            }
+          },
+          "by_address": {
+            "median_ns": 3.092395,
+            "vs_scalar": {
+              "median_percent": 0.023594377104396713,
+              "lower_percent": -0.8475779283505847,
+              "upper_percent": 2.3195987148817654
+            }
+          },
+          "by_value": {
+            "median_ns": 3.2826025,
+            "vs_scalar": {
+              "median_percent": 6.25255325534495,
+              "lower_percent": 0.5555618397855344,
+              "upper_percent": 8.682075512277109
+            }
+          },
+          "scalar": {
+            "median_ns": 3.0939575,
+            "vs_scalar": {
+              "median_percent": 0.0,
+              "lower_percent": 0.0,
+              "upper_percent": 0.0
+            }
+          },
+          "scalar_noise": {
+            "median_ns": 3.0922925,
+            "vs_scalar": {
+              "median_percent": 0.013494044439843478,
+              "lower_percent": -1.4932448447499413,
+              "upper_percent": 4.641379497145803
+            }
+          }
+        },
+        "by_value_vs_address": {
+          "median_percent": 4.3186157555810345,
+          "lower_percent": 0.5487376287618639,
+          "upper_percent": 8.169374935639983
+        }
+      },
+      "integrated": {
+        "iterations": 100000,
+        "paired_blocks": 15,
+        "arms": {
+          "raw": {
+            "median_ns": 20.17792,
+            "vs_scalar": {
+              "median_percent": 1.4826398155283638,
+              "lower_percent": -5.172657566420725,
+              "upper_percent": 14.419648153578567
+            }
+          },
+          "by_address": {
+            "median_ns": 20.16417,
+            "vs_scalar": {
+              "median_percent": 1.4917607370571462,
+              "lower_percent": 0.20352516389494646,
+              "upper_percent": 8.504642043737931
+            }
+          },
+          "by_value": {
+            "median_ns": 20.04333,
+            "vs_scalar": {
+              "median_percent": 1.0777128698880034,
+              "lower_percent": -0.22601873642557058,
+              "upper_percent": 8.722270661928121
+            }
+          },
+          "scalar": {
+            "median_ns": 18.56833,
+            "vs_scalar": {
+              "median_percent": 0.0,
+              "lower_percent": 0.0,
+              "upper_percent": 0.0
+            }
+          },
+          "scalar_noise": {
+            "median_ns": 19.97125,
+            "vs_scalar": {
+              "median_percent": 2.4321849833929488,
+              "lower_percent": -0.49495641719267125,
+              "upper_percent": 12.099561479107024
+            }
+          }
+        },
+        "by_value_vs_address": {
+          "median_percent": 0.20057079042063997,
+          "lower_percent": -0.4971510733234763,
+          "upper_percent": 0.7879643473556186
+        }
+      },
+      "mixing": {
+        "iterations": 1000000,
+        "paired_blocks": 15,
+        "arms": {
+          "by_address": {
+            "median_ns": 1.177959,
+            "vs_scalar": {
+              "median_percent": -0.4423783080399257,
+              "lower_percent": -2.6450314465408797,
+              "upper_percent": 1.3699031014757779
+            }
+          },
+          "by_value": {
+            "median_ns": 1.423625,
+            "vs_scalar": {
+              "median_percent": 20.055230201927877,
+              "lower_percent": 17.505421220168536,
+              "upper_percent": 22.83902760847143
+            }
+          },
+          "scalar": {
+            "median_ns": 1.186541,
+            "vs_scalar": {
+              "median_percent": 0.0,
+              "lower_percent": 0.0,
+              "upper_percent": 0.0
+            }
+          },
+          "scalar_noise": {
+            "median_ns": 1.162541,
+            "vs_scalar": {
+              "median_percent": -1.6656362481473508,
+              "lower_percent": -2.1705177163995892,
+              "upper_percent": 0.9503078753074767
+            }
+          }
+        },
+        "by_value_vs_address": {
+          "median_percent": 20.728136689753775,
+          "lower_percent": 18.68097647501388,
+          "upper_percent": 22.6597325408618
+        }
+      }
+    },
+    "hardware": "Apple M5 Ultra",
+    "generated_public_header_sha256": "f916e6051c1d08d255c0637584b55f0dcdbbf998cbd88c4136ed60bd1b4a9275",
+    "mach_o_function_intervals": {
+      "normal": {
+        "f_raw_get": {
+          "interval_words": 12,
+          "relocation_ranges": 1
+        },
+        "f_named_get": {
+          "interval_words": 12,
+          "relocation_ranges": 1
+        },
+        "f_scalar_get": {
+          "interval_words": 12,
+          "relocation_ranges": 1
+        },
+        "f_blend": {
+          "interval_words": 7,
+          "relocation_ranges": 0
+        },
+        "f_scalar_blend": {
+          "interval_words": 7,
+          "relocation_ranges": 0
+        },
+        "read_named": {
+          "interval_words": 39,
+          "relocation_ranges": 2
+        },
+        "read_scalar": {
+          "interval_words": 39,
+          "relocation_ranges": 2
+        },
+        "mixing": {
+          "interval_words": 1,
+          "relocation_ranges": 1
+        },
+        "mixing_scalar": {
+          "interval_words": 1,
+          "relocation_ranges": 1
+        },
+        "lookup_named": {
+          "interval_words": 32,
+          "relocation_ranges": 2
+        },
+        "lookup_scalar": {
+          "interval_words": 32,
+          "relocation_ranges": 2
+        }
+      },
+      "scratch": {
+        "f_raw_get": {
+          "interval_words": 12,
+          "relocation_ranges": 1
+        },
+        "f_named_get": {
+          "interval_words": 11,
+          "relocation_ranges": 1
+        },
+        "f_scalar_get": {
+          "interval_words": 12,
+          "relocation_ranges": 1
+        },
+        "f_blend": {
+          "interval_words": 7,
+          "relocation_ranges": 0
+        },
+        "f_scalar_blend": {
+          "interval_words": 7,
+          "relocation_ranges": 0
+        },
+        "read_named": {
+          "interval_words": 39,
+          "relocation_ranges": 2
+        },
+        "read_scalar": {
+          "interval_words": 39,
+          "relocation_ranges": 2
+        },
+        "mixing": {
+          "interval_words": 2,
+          "relocation_ranges": 1
+        },
+        "mixing_scalar": {
+          "interval_words": 1,
+          "relocation_ranges": 1
+        },
+        "lookup_named": {
+          "interval_words": 32,
+          "relocation_ranges": 2
+        },
+        "lookup_scalar": {
+          "interval_words": 32,
+          "relocation_ranges": 2
+        }
+      }
+    },
+    "native_helper_prefixes": {
+      "normal": {
+        "f_named_get": [
+          "cmp\tw1, #0x40",
+          "b.hs\t0xfac",
+          "add\tw8, w1, w1, lsl #2",
+          "lsl\tw8, w8, #2",
+          "add\tx8, x0, x8",
+          "ldr\tw0, [x8, #0x18]",
+          "ret"
+        ],
+        "f_blend": [
+          "add\tw8, w1, w0",
+          "mov\tw9, #0x3d1",
+          "mul\tw8, w8, w9",
+          "mov\tw9, #0x5678",
+          "movk\tw9, #0x1234, lsl #16",
+          "eor\tw0, w8, w9",
+          "ret"
+        ]
+      },
+      "scratch": {
+        "f_named_get": [
+          "cmp\tx1, #0x40",
+          "b.hs\t0xfac",
+          "mov\tw8, #0x14",
+          "madd\tx8, x1, x8, x0",
+          "ldr\tw0, [x8, #0x18]",
+          "ret",
+          "stp\tx29, x30, [sp, #-0x10]!"
+        ],
+        "f_blend": [
+          "add\tw8, w1, w0",
+          "mov\tw9, #0x3d1",
+          "mul\tw8, w8, w9",
+          "mov\tw9, #0x5678",
+          "movk\tw9, #0x1234, lsl #16",
+          "eor\tw0, w8, w9",
+          "ret"
+        ]
+      }
+    },
+    "process_peak_resident_bytes": {
+      "normal": 2129920,
+      "scratch": 2146304
+    },
+    "resident_caveat": "One integrated process per arm; includes caller, loader, libraries and stack, not just store allocation.",
+    "raw_samples_jsonl": "pairs.jsonl"
+  },
+  "source_sha256": {
+    "run.py": "2862e875fdbe049cb35d6075f49d1875d554c72c20afc2e932666dbbbd423b0f",
+    "buffer.lsr": "9226e53b733c437e38ae24ae91426c26c50d58543f5738c8add3b515492276fa",
+    "abi_cases.lsr": "2b47144acedc236469d18ed535cb84af6d94118694f3d8da84b27f242a764286",
+    "abi.py": "54845c3db2895fe2d3fccf21c96b2a6ac6953d657cbb5ac867a43bd2c4414f4c",
+    "store.lsr": "25e5e0b981ddd6dced8faa1f1fceda78fcd5bed7ec903bc85845e21828cbbbbe",
+    "bench.c": "784e71225174f5864968b2d02781d37a3d2c2d73a465398c28b21e745566994c"
+  },
+  "compiler_sha256": {
+    "r/program.py": "fb7707e1176281cc1c70ec63de3ad5633fc7f4c1433114eb2eb85c9c61d24a51",
+    "r/body.py": "f66887430edbeb46c2cca014292b0c52fe3162727790f9f59bed3b07180cce6e",
+    "r/laser.py": "6d8bed25c6db6b4d50498251c025d80753064b48d2c2d34ad27db28f503e42d0",
+    "r/rt.h": "f4cc4cad495de96c98e9e7334bc0f813b5182f96892e5d99cecdc8b388ad85a5",
+    "r/std/pool.lsr": "b4ede597167d9629098c392c0f42c605f1fd07c360b2f7f5f95c0586e1645664"
+  },
+  "recommendation": "Do not adopt scratch ABI: dependent and validated lookup regress; integrated interval is inconclusive; no useful production call or separate-compilation compatibility has been established. Keep current named fields and explicit fresh validity checks as bounded library guidance.",
+  "record_status": "Final corrected matched caller; earlier run and raw samples retained separately in results-initial.json and pairs-initial.jsonl.",
+  "assessment": "Do not adopt scratch ABI: dependent and validated lookup regress; integrated interval is inconclusive; no useful production call or separate-compilation compatibility has been established. Keep current named fields and explicit fresh validity checks as bounded library guidance."
+}

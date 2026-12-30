@@ -153,12 +153,13 @@ class Special:
         how = {"+%": "add", "-%": "sub", "*%": "mul"}.get(op)
         return f"ROUND({t}, {how}, {x}, {y}, {self.code(4, at)}, 0)" if TRIED[0] and how and at is not None else ""
 
-    def went(self, stmts):
+    def went(self, stmts, empty_at=None):
         """Each arm is counted: by `run`, `ask` and `check` with a number of its own, and by `build --tried` with its line, and its number there if several begin in one."""
         if not self.g.apart:                                # there it counts nothing, and its number changes with every other function
             self.put(f"HIT({self.g.block(stmts, self.now)});")
         if TRIED[0]:
-            line = stmts[0][1] if stmts else self.now
+            # @ref LLP 0068.036.002#coverage-of-empty-arms — pass leaves no statement to carry the pattern's line.
+            line = stmts[0][1] if stmts else self.now if empty_at is None else empty_at
             if id(stmts) not in self.arms:
                 self.arms[id(stmts)] = line, min(sum(at == line for at, _ in self.arms.values()), 255)
             self.put(f"WENT({self.code(self.arms[id(stmts)][1], line)});")

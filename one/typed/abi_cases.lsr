@@ -1,0 +1,39 @@
+// @ref LLP 0068.036.003#one-word-records-and-the-existing-register-rfc — exclusion controls.
+record Word: bits: u32
+record Byte: bits: u8
+record Half: bits: u16
+record Wide: bits: u64
+record Pair: first, second: u32
+
+fn alias_sensitive(r: Word, edit q: Word) -> u32:
+	ships
+	let before = r.bits
+	q.bits +%= 1
+	return before +% r.bits
+
+fn callback(r: Word, f: fn(u32) -> u32) -> u32:
+	ships
+	return r.bits +% f(r.bits)
+
+fn next(x: u32) -> u32: return x +% 1
+fn byte_leaf(r: Byte) -> u32:
+	ships
+	return r.bits
+fn half_leaf(r: Half) -> u32:
+	ships
+	return r.bits
+fn pair_leaf(r: Pair) -> u32:
+	ships
+	return r.first ^ r.second
+fn wide_leaf(r: Wide, x: u64) -> u64:
+	ships
+	return (r.bits +% x) *% 977
+
+pub fn public_word(r: Word) -> u32: return r.bits
+pub fn edit_word(edit r: Word, x: u32): r.bits = x
+pub fn exclusions(x: u32) -> u64:
+	var a = Word(bits: x)
+	var b = Word(bits: x ^ 0x87654321)
+	let mixed = alias_sensitive(a, edit b)
+	return u64(mixed) +% callback(a, f: next) +% byte_leaf(Byte(bits: u8(x & 255))) +% half_leaf(Half(bits: u16(x & 65535))) +% pair_leaf(Pair(first: x, second: b.bits))
+pub fn wide(x, y: u64) -> u64: return wide_leaf(Wide(bits: x), y)

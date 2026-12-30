@@ -1,0 +1,178 @@
+// @ref LLP 0068.036.003#executable-experiment-first — public independent store model.
+const CAP: u32 = 64
+const LAST: u32 = 7                                      // deliberately tiny generations expose wrap
+record Cell: generation, live, kind, left, right: u32
+record Store:
+	domain, epoch, retired: u32
+	cells: Cell[64]
+record NodeRef: slot: u32
+record TextRef: slot: u32
+record Handle: domain, slot, generation, kind: u32
+sum Fault: Bounds = 1, Foreign, Kind, Stale, Exhausted, Witness
+
+fn locate(s: Store, h: Handle, wanted: u32) -> u32 or Fault:
+	if h.domain != s.domain: return Fault.Foreign
+	if h.slot >= CAP: return Fault.Bounds
+	if h.kind != wanted or s.cells[h.slot].kind != wanted: return Fault.Kind
+	if s.cells[h.slot].live != 1 or h.generation == 0 or s.cells[h.slot].generation != h.generation: return Fault.Stale
+	return h.slot
+
+pub fn reset(edit s: Store, domain: u32):
+	s = Store()
+	s.domain = domain
+	s.epoch = 1
+
+// mode 0 demonstrates wrapping reuse; mode 1 retires exhausted slots.
+pub fn allocate(edit s: Store, kind, a, b, mode: u32) -> u64:
+	if kind < 1 or kind > 2: return 0x8000000000000003
+	if s.epoch == 0xffffffff: return 0x8000000000000005
+	s.epoch += 1
+	for i in 0..<CAP:
+		if s.cells[i].live != 0: continue
+		if mode == 1 and s.cells[i].generation == LAST:
+			s.cells[i].live = 2
+			s.retired += 1
+			continue
+		s.cells[i].generation = s.cells[i].generation % LAST + 1
+		s.cells[i].live = 1
+		s.cells[i].kind = kind
+		s.cells[i].left = a
+		s.cells[i].right = b
+		return u64(i) << 32 | s.cells[i].generation
+	return 0x8000000000000001
+
+pub fn release(edit s: Store, domain, slot, generation, kind: u32) -> u32:
+	let at = locate(s, Handle(domain: domain, slot: slot, generation: generation, kind: kind), kind) else: return 4
+	if s.epoch == 0xffffffff: return 5
+	s.epoch += 1
+	s.cells[at].live = 0
+	return 0
+
+fn raw_get(s: Store, r: NodeRef) -> u32:
+	ships
+	read bytes = s.cells as u8[1280]
+	return bytes[u64(r.slot) * 20 + 12..+4] as u32
+
+fn named_get(s: Store, r: NodeRef) -> u32:
+	ships
+	return s.cells[r.slot].left
+
+fn scalar_get(s: Store, slot: u32) -> u32:
+	ships
+	return s.cells[slot].left
+
+fn blend(r: NodeRef, x: u32) -> u32:
+	ships
+	return (r.slot +% x) *% 977 ^ 0x12345678
+
+fn scalar_blend(slot, x: u32) -> u32:
+	ships
+	return (slot +% x) *% 977 ^ 0x12345678
+
+pub fn read_raw(s: Store, domain, slot, generation, kind: u32) -> u64:
+	let at = locate(s, Handle(domain: domain, slot: slot, generation: generation, kind: kind), 1) else: return u64(4) << 32
+	return raw_get(s, NodeRef(slot: at))
+
+pub fn read_named(s: Store, domain, slot, generation, kind: u32) -> u64:
+	let at = locate(s, Handle(domain: domain, slot: slot, generation: generation, kind: kind), 1) else: return u64(4) << 32
+	return named_get(s, NodeRef(slot: at))
+
+pub fn read_scalar(s: Store, domain, slot, generation, kind: u32) -> u64:
+	let at = locate(s, Handle(domain: domain, slot: slot, generation: generation, kind: kind), 1) else: return u64(4) << 32
+	return scalar_get(s, at)
+
+pub fn update(edit s: Store, domain, slot, generation, kind, value: u32) -> u32:
+	let at = locate(s, Handle(domain: domain, slot: slot, generation: generation, kind: kind), 1) else: return 4
+	if s.epoch == 0xffffffff: return 5
+	s.epoch += 1
+	s.cells[at].left = value
+	return 0
+
+pub fn peer_update(edit s: Store, slot, left, right: u32) -> u32:
+	if slot >= CAP: return 1
+	if s.epoch == 0xffffffff: return 5
+	s.epoch += 1
+	edit a = s.cells[slot]
+	a.left = left
+	edit b = s.cells[slot]
+	b.right = right
+	return a.left
+
+pub fn through_witness(s: Store, epoch, domain, slot, generation, kind: u32) -> u64:
+	if epoch != s.epoch: return u64(6) << 32
+	return read_named(s, domain, slot, generation, kind)
+
+pub fn known_read(s: Store, slot: u32) -> u32:
+	if slot >= CAP: return 0
+	return s.cells[slot].right
+
+pub fn opaque_edit(edit s: Store) -> u32:
+	if s.epoch == 0xffffffff: return 5
+	s.epoch += 1
+	return 0
+
+pub fn epoch_of(s: Store) -> u32: return s.epoch
+pub fn retired(s: Store) -> u32: return s.retired
+pub fn set_epoch(edit s: Store, x: u32): s.epoch = x
+
+pub fn digest(s: Store) -> u64:
+	var h = u64(s.domain) +% u64(s.epoch) *% 3 +% u64(s.retired) *% 5
+	for c in s.cells:
+		h = h *% 977 +% c.generation
+		h = h *% 977 +% c.live
+		h = h *% 977 +% c.kind
+		h = h *% 977 +% c.left
+		h = h *% 977 +% c.right
+	return h
+
+pub fn pair_values(s: Store, slot: u32) -> u64:
+	if slot >= CAP: return 0
+	return u64(s.cells[slot].left) << 32 | s.cells[slot].right
+
+// No validation: a nominal slot is not a live allocation identity.
+pub fn nominal_only(s: Store, slot: u32) -> u32:
+	if slot >= CAP: return 0
+	return named_get(s, NodeRef(slot: slot))
+
+pub fn mixing(slot, x: u32) -> u32: return blend(NodeRef(slot: slot), x)
+pub fn mixing_scalar(slot, x: u32) -> u32: return scalar_blend(slot, x)
+
+pub fn lookup_named(s: Store, slot, n: u32) -> u64:
+	if slot >= CAP: return 0
+	var total: u64 = 0
+	var at = slot
+	for i in 0..<n:
+		let x = named_get(s, NodeRef(slot: at))
+		total +%= x
+		at = (at +% x +% i) & 63
+	return total
+
+pub fn lookup_raw(s: Store, slot, n: u32) -> u64:
+	if slot >= CAP: return 0
+	var total: u64 = 0
+	var at = slot
+	for i in 0..<n:
+		let x = raw_get(s, NodeRef(slot: at))
+		total +%= x
+		at = (at +% x +% i) & 63
+	return total
+
+pub fn lookup_scalar(s: Store, slot, n: u32) -> u64:
+	if slot >= CAP: return 0
+	var total: u64 = 0
+	var at = slot
+	for i in 0..<n:
+		let x = scalar_get(s, at)
+		total +%= x
+		at = (at +% x +% i) & 63
+	return total
+
+pub fn validated_named(s: Store, domain, slot, generation, kind, n: u32) -> u64:
+	var total: u64 = 0
+	for i in 0..<n: total +%= read_named(s, domain, slot, generation, kind)
+	return total
+
+pub fn validated_scalar(s: Store, domain, slot, generation, kind, n: u32) -> u64:
+	var total: u64 = 0
+	for i in 0..<n: total +%= read_scalar(s, domain, slot, generation, kind)
+	return total
