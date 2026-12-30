@@ -1,0 +1,13 @@
+# The matching engine trial once more: what a week of work on Laser has changed, and what comes next
+
+Written 2026-12-29, 16:20, before anybody of this round began. The first round and its rules are in [first](../first/RULES.md).
+
+- **Question:** the first round cost $6.87 per author in Laser and $4.76 in Rust. What does it cost with Laser as it is today (arm A), and what with the changes of the RFCs that follow (arm B)?
+- **Versions:** A is `r/` at `4ccd405dba`, with its guide. B is `r/` once those changes have landed on the branch, frozen before anybody of B begins. Nothing that lands later touches a folder.
+- **Who:** four fresh Opus 5.6 agents for A, four for B, with the same words as in the first round (`TASK.md`, `SPEC.md` and the same prompt). Two more for Rust now, because the harness around the agents may have changed since 24 December. If the mean of these two lies outside $4.0 to $5.9, the old Rust side isn't used, and two more run.
+- **They begin in waves of three,** two Laser and one Rust, so that both meet the same load and this Mac isn't overloaded.
+- **Until it is right:** as in the first round. When an agent hands in, `check.py` runs with 2,000 scripts of each kind and seed 1. If something is wrong, the agent hears that, with the lines printed, at most three times. Then seed 2 for what is left, which nobody hears about.
+- **What counts, in this order:** defects; cost until right, in dollars at list prices as in the first round, and beside it output tokens, calls and tokens of guide that were read; speed with `speed.py`, all libraries in turns; lines and words.
+- **What it can show:** with four a side only a large difference. What A and B say about a cause is checked against the transcripts, with the same script for all (`effort.py`).
+- **What is unfair, and to whom:** Laser was improved since with what the first round had shown, so for this task it is ahead of itself. A second task that nobody has tuned for decides whether a saving is more than that. It isn't written yet, and gets rules of its own before anybody begins.
+- **B is better than A** if its mean cost is at least 20 % lower with no more defects at the first hand-in and libraries no slower than 5 % in the geometric mean. The goal that Charlie Cheever set, half of Rust's cost, is $2.38 on this task.
