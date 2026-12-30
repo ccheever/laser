@@ -24,6 +24,7 @@ from types import SimpleNamespace
 
 from body import Body, nowhere
 from change import ChangesShown
+from clock import UNTIL
 from content import Content, Near, again, placed
 from counts import CountsShown
 from each import EachShown
@@ -45,6 +46,7 @@ from raw import begun, on_word
 from reals import SUMS
 from share import SharesShown
 from telling import at_the_door, open_check
+from until import in_time
 from unseen import BODY, only_words
 
 THREAD = 512 << 10                                          # the stack of a second thread on a Mac. Few systems give less
@@ -1243,19 +1245,24 @@ def asked_as(cbmc, text):
     return place(cbmc, same, by=BY), same, here
 
 
-def known(cbmc, text, seconds):
-    """The same, but a question that was asked before is not asked again. It is still the same one if only its lines have moved."""
+def known(cbmc, text, seconds, seen=None):
+    """The same, but a question that was asked before is not asked again. It is still the same one if only its lines have moved. `seen` gets what the prover said on the way, if it had to be asked."""
     where, same, here = asked_as(cbmc, text)
+
+    def work(said):
+        if seen is not None:
+            seen.append(said)
+        return answer(cbmc, same, seconds, said)
     final = lambda got: isinstance(got, dict) and all(int(x[0]) >> 24 == MEMORY for x in got["open"]) and all({w[-1] for w in ways} & set("<>/0") for *_, ways in got["calls"])
-    got, there = remembered(where, lambda said: answer(cbmc, same, seconds, said), final)
+    got, there = remembered(where, work, final)
     return here(got), there
 
 
 def known_before(cbmc, text):
-    """The answer to this and yes, if it is there already."""
+    """The answer to this and yes, if it is there already, or None and no, if somebody has worked at it, or nothing."""
     where, _, here = asked_as(cbmc, text)
-    was = read(where) or {}
-    return (here(was["got"]), True) if "got" in was else None
+    was = read(where)
+    return was and ((here(was["got"]), True) if "got" in was else (None, False))
 
 
 class Deep(int):
@@ -1357,37 +1364,42 @@ def look(cbmc, path, only, names, seconds, keep=None, room=None, laws=(), explai
     called_so = {n for d in g.fns("fn", "pub", "law") for n in called(d[5]) if n[-5:] == "_fast"} if g.fast else ()       # somebody may call it by its name
     every = [d for d in g.fns("fn", "pub") if d[2] in only or d[2][:-5] not in g.fast or d[2][-5:] != "_fast" or d[2] in called_so]
     fns = [d for d in every if (not only or d[2] in only) and (not names or Path(g.files[d[1] >> 16]).stem in names)]
-    asked, marks, told, got = Asked(g), {}, {}, {}          # `marks`: all checks that are in a question
+    asked, marks, told, got, tried, cut = Asked(g), {}, {}, {}, set(), set()    # `marks`: all checks that are in a question, `tried`: who had no answer before, `cut`: who had not enough time for one
 
     def ask(pool, these):
-        for d, (text, answer, its, why) in zip(these, written(g, these, lambda text: None if query else known_before(cbmc, text), keep)):
+        for d, (text, answer, its, why) in zip(these, written(g, these, lambda text: None if query else known_before(cbmc, text), keep, UNTIL[0])):
             if why:
                 told[d[2]] = why
                 continue
             asked.texts[d[2]], marks[d[2]] = text, its
-            if answer:
+            if answer and answer[1]:
                 got[d[2]] = answer
+            elif answer:
+                tried.add(d[2])
         these, late = [d[2] for d in these if d[2] in asked], time.perf_counter() + PATIENT
+        if UNTIL[0]:
+            return in_time(pool, lambda n, limit, seen: known(cbmc, asked[n], limit, seen), sorted((n for n in these if n not in got), key=lambda n: len(asked[n])), tried, seconds, got, cut)
         for k, (n, x) in enumerate(zip(these, pool.map(lambda n: got.get(n) or (query or known)(cbmc, asked[n], seconds), these))):
             got[n] = x
             if time.perf_counter() > late:
                 late = time.perf_counter() + PATIENT
                 saved = " What is known is kept, also if this is stopped" if query is None else ""
                 print(f"{k + 1} of {len(these)} functions have an answer after {time.perf_counter() - start:.0f} s.{saved}", file=sys.stderr, flush=True)
-    with ThreadPoolExecutor(min(8, AT_ONCE[0])) as pool:
+    with ThreadPoolExecutor(min(24 if UNTIL[0] else 8, AT_ONCE[0])) as pool:
         ask(pool, fns)
         rings = {d[2]: g.circle(d[2]) for d in fns if d[2] in got and isinstance(got[d[2]][0], dict) and got[d[2]][0]["again"]}
         more = {n for r in rings.values() if len(r) <= RING for n in r} - {d[2] for d in fns}       # whether it ends, only all of them can tell together
         ask(pool, [d for d in every if d[2] in more])
     answers = {m: x for m, (x, _) in got.items()}
-    stack, leads = room({d[2]: ends(g, d[2], answers) for d in every if d[2] in got and g.circle(d[2])}) if room else ({}, [])      # `leads`: see leads.py
+    found = room and room({d[2]: ends(g, d[2], answers) for d in every if d[2] in got and g.circle(d[2])}, UNTIL[0])
+    stack, leads = found or ({}, [])                        # `leads`: see leads.py
     before, got, needs, deep, only_deep = sum(old for _, old in got.values()), {n: x for n, (x, _) in got.items()}, [], {}, set()
     for d in fns:
         x = got.get(d[2])
         if d[2] in told:
             continue
         if not isinstance(x, dict):
-            told[d[2]] = x or f"no answer in {seconds:g} s"
+            told[d[2]] = x or ("not known yet" if d[2] in cut else f"no answer in {seconds:g} s")
             continue
         again = [] if ends(g, d[2], got) else x["again"]
         around = len(rings[d[2]]) if again else 0
@@ -1396,13 +1408,15 @@ def look(cbmc, path, only, names, seconds, keep=None, room=None, laws=(), explai
         checks, lines, far = x["open"] + again, set(), set()
         if any(int(code) >> 24 == MEMORY for code, *_ in checks):
             needs.append(d[2])                              # nobody can show that there will be enough, so it is said once
-        for code, *others in [x for x in checks if int(x[0]) >> 24 != MEMORY]:
+        checks = [x for x in checks if int(x[0]) >> 24 != MEMORY]
+        yet = len(checks) if d[2] in cut else 0
+        for code, *others in checks[yet:]:
             (far if [code, *others] in again else lines).add(f"\n    {g.where(int(code) & 0xffffff)}: {KINDS[int(code) >> 24] if [code, *others] in again else open_check(d, int(code))}{f' within {DEEP} calls' if [code, *others] in again else ''}" + "".join(f", {g.where(int(y) & 0xffffff)}" for y in others) + (" (or not: no answer in time)" if [code, *others] in x.get("late", []) else ""))
         if stack.get(d[2], 0) > THREAD:
             lines.add(f"\n    {g.where(d[1])}: takes {stack[d[2]] / (1 << 20):.1f} MB of stack, and a thread may have only {THREAD >> 10} KB")
-        if lines or far:                                    # what may only go too deep is no check of the program, so it comes last
+        if lines or far or yet:                             # what may only go too deep is no check of the program, so it comes last
             deeper = f"{len(far)} call{'s' * (len(far) > 1)} may go too deep" if far else ""
-            told[d[2]] = ", and ".join([f"{len(lines)} of {x['looked'] + (d[2] in stack)} checks may fail"] * bool(lines) + [deeper] * bool(far)) + "".join(sorted(lines) + sorted(far))
+            told[d[2]] = ", and ".join([f"{len(lines)} of {x['looked'] + (d[2] in stack)} checks may fail"] * bool(lines) + [deeper] * bool(far) + [f"{yet} of {x['looked']} checks {'are' if yet > 1 else 'is'} not known yet"] * bool(yet)) + "".join(sorted(lines) + sorted(far))
         elif not x["back"]:
             told[d[2]] = "nothing ever comes back from it, so there is nothing that it could be given"
         elif d[2] in deep:
@@ -1413,7 +1427,7 @@ def look(cbmc, path, only, names, seconds, keep=None, room=None, laws=(), explai
 
 def in_vain(x):
     """Whoever waits for a better answer hears how to get one."""
-    if any(got.get("late") if isinstance(got, dict) else not got for got in x.got.values()):
+    if any(got.get("late") if isinstance(got, dict) else not got for n, got in x.got.items() if n not in x.cut):
         print(f"What had no answer after {x.seconds:g} s of work isn't asked again. `--seconds {3 * x.seconds:g}` gives it more")
 
 

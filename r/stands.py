@@ -21,20 +21,22 @@ MOST = 5                                                    # facts, names
 
 def counted(x, fns):
     """What `look` has found about the checks of these functions. That there is enough memory nobody can show, so it is no part of this."""
-    out = SimpleNamespace(all=Counter(), open=Counter(), late=0, where=Counter(), facts={}, unasked=[])
+    out = SimpleNamespace(all=Counter(), open=Counter(), late=0, yet=0, where=Counter(), facts={}, unasked=[])
     for d in fns:
         if d[2] not in x.marks:
             out.unasked.append(d[2])
             continue
         checks, got = [c for c in x.marks[d[2]] if c[0] >> 24 != MEMORY], x.got.get(d[2])
-        checks = [c for c in checks if c[0] >> 24 not in NEVER or isinstance(got, dict)]
+        known = isinstance(got, dict) and d[2] not in x.cut
+        checks = [c for c in checks if c[0] >> 24 not in NEVER or known]
         out.all.update(c[0] >> 24 for c in checks)
         among = lambda c, rows: any(int(a) == c[0] and (not b or int(b[0]) == c[1]) for a, *b in rows)
         for c in checks:
             if not isinstance(got, dict) or among(c, got["open"]):
-                why = "no answer in time" if not isinstance(got, dict) or among(c, got.get("late", ())) else ""
+                why = "not known yet" if d[2] in x.cut else "no answer in time" if not isinstance(got, dict) or among(c, got.get("late", ())) else ""
                 out.open[c[0] >> 24] += 1
-                out.late += bool(why)
+                out.late += why[:3] == "no "
+                out.yet += why[:3] == "not"
                 out.where[d[2]] += 1
                 if c[0] >> 24 in FACTS:                     # what somebody needs, or what a record says, stands elsewhere
                     at = (c[1] or c[0]) & 0xffffff
@@ -87,7 +89,8 @@ def stands(x, fns):
     if open_ and many > 1:
         where = few([said(k) for k in n.where]) if len(n.where) <= 3 else f"the most in {few([f'{said(k)} ({v})' for k, v in most])}"
         some = lambda k: "All of that" if k == open_ else f"{k} of the {open_}"
-        yield (f"Open: {open_} check{'s' * (open_ > 1)} in {len(n.where)} of {many} functions, {where}" + f". {some(n.late)} only because there was no answer in time" * bool(n.late))
+        yield (f"Open: {open_} check{'s' * (open_ > 1)} in {len(n.where)} of {many} functions, {where}" + f". {some(n.late)} only because there was no answer in time" * bool(n.late) +
+               f". {some(n.yet)} {'is' if n.yet in (1, open_) else 'are'} not known yet, and the same command goes on from there" * bool(n.yet))
     if n.unasked:
         yield f"Nobody could ask about {len(n.unasked)} of {many} functions, so their checks are in no share: {few([said(k) for k in n.unasked])}"
     if n.facts:                                             # @ref LLP 0068.038.001#what-changes — a check is only shown if the facts that it counts on hold
@@ -96,8 +99,8 @@ def stands(x, fns):
     if theirs := from_c(g, fns):
         them, sum_ = "them" if theirs.keys() - [*theirs][:1] else "it", sum(theirs.values())
         yield f"C has to hand back {few([*theirs])} as this program left {them}, and may not use {them} again after a stop: {sum_} fact{'s' * (sum_ > 1)} {'are' if sum_ > 1 else 'is'} about {them}"
-    if x.stack:
-        yield "Stack: " + ". ".join(depth(x))
+    if x.stack or x.room and not x.found:
+        yield "Stack: " + (". ".join(depth(x)) or "not known yet")
 
 
 def depth(x):

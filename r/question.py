@@ -143,8 +143,9 @@ def checks(text):
     return tuple(dict.fromkeys((int(a), int(b or 0)) for a, b in re.findall(r'"deep [^"]*"|\bAT\((\d+)\)(?:, AT\((\d+)\))?', own) if a and int(a) >> 24))
 
 
-def written(g, fns, there, keep=None):
-    """For each of these functions its question, what is known about that from before, its checks, and why it cannot be asked. `there(text)` looks for an answer. Of a question that has one the text is left out."""
+def written(g, fns, there, keep=None, look=False):
+    """For each of these functions its question, what is known about that from before, its checks, and why it cannot be asked. `there(text)` looks for an answer, for a few functions only if `look` says so.
+    Of a question that has one the text is left out."""
     def one(d):
         try:
             text = question(g, d)
@@ -159,12 +160,12 @@ def written(g, fns, there, keep=None):
         out = []
         for text, _, its, why in map(one, lot):
             got = text and there(text)
-            out.append((None if got else text, got, its, why))
+            out.append((None if got and got[1] else text, got, its, why))
         return out
     # @ref LLP 0068.038.001#what-changes — nothing guesses from the source which questions a change can have touched, so all are written, and quickly
     many = min(12, AT_ONCE[0], len(fns) // LOT)
     if len(fns) < FEW or many < 2:
-        return list(map(one, fns))
+        return all_of(fns) if look else list(map(one, fns))
     for d in fns:                                           # in a large program nearly each leads to all the others, so each process would have to compile them
         with suppress(Wrong):                               # `one` says that
             None if waits(d[5]) else g.function(d)

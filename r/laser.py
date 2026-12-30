@@ -41,7 +41,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import generic
+from beside import INSIDE, Beside
 from bounded import prove
+from clock import UNTIL
 from disk import begin, cache as kept_in, keep, move, outside, text_of, was_kept
 from generic import STD, adopt, all_named, called_by, one_of, ours, said
 from laws import ROOM, all_of, law, library, look_at_all, never_stops, source, tables, whole
@@ -238,7 +240,7 @@ def objects(path):
 
 
 def compiling(args):
-    return sp.Popen([*CLANG, *map(str, args)], stderr=sp.PIPE, text=True, start_new_session=True)
+    return sp.Popen([*CLANG, *map(str, args)], stderr=sp.PIPE, text=True, start_new_session=not INSIDE[0])
 
 
 def compile_(args, job=None):
@@ -526,8 +528,6 @@ def which(path, only, names, seconds, keep, explain=None):
 
 def stack(path):
     """`room` in a process of its own. Gives what to call with how deep calls go, for how much stack each function takes and for what leads to memory."""
-    from beside import Beside
-
     def job(told):
         all_ = room(path)
         return all_(told()), getattr(all_, "leads", [])
@@ -759,7 +759,7 @@ def run(path):
         return sp.run([exe], env=outside()).returncode
 
 
-TAKEN = {"explain": ("stops",), "old": ("ask", "time"), "prove": ("ask",), "names": ("check", "stops", "safety", "doubt", "show"), "blocks": ("ask",), "keep": ("ask", "stops", "safety"), "flags": ("build", "show", "time", "where"), "ran": ("show", "where"), "runs": ("show",),
+TAKEN = {"explain": ("stops",), "within": ("stops", "check"), "old": ("ask", "time"), "prove": ("ask",), "names": ("check", "stops", "safety", "doubt", "show"), "blocks": ("ask",), "keep": ("ask", "stops", "safety"), "flags": ("build", "show", "time", "where"), "ran": ("show", "where"), "runs": ("show",),
          "whole": ("build",), "parts": ("build",), "notes": ("build",), "tried": ("build",), "cores": ("build", "run", "show", "time", "stops", "safety", "check"), "js": ("build",), "wasm": ("build",), "target": ("build",), "before": ("build",), "o": ("build",)}       # what somebody asks for and nobody does would look as if it had been done
 
 
@@ -798,6 +798,7 @@ def main():
     a.add_argument("--old", type=Path)
     a.add_argument("--seconds", type=float, help="for each law, 1 if you do not say, and for each function that is asked about, 10")
     a.add_argument("--seed", type=int, default=0)
+    a.add_argument("--within", type=float, metavar="SECONDS", help="stop after so many seconds and say what is known by then, easy questions first. The same command goes on from there")
     a.add_argument("--jobs", type=int, default=AT_ONCE[0], metavar="N", help="how many laws or questions at the same time")
     a.add_argument("--explain", metavar="ENTRY", help="with stops: show one public function's proof assumptions and open calls")
     a.add_argument("--prove", type=int, default=0, metavar="N", help="also ask the prover, for arrays of up to N elements")
@@ -869,6 +870,8 @@ def does(a):
             return no(f"there is no file {p}")
     if odd := [{"names": "--in", "before": "--names"}.get(n, f"-{'-' * (n != 'o')}{n}") for n, whom in TAKEN.items() if getattr(a, n) not in (None, "", 0, False) and a.what not in whom]:
         return no(f"{a.what} has no use for {' and '.join(odd)}")
+    if a.within is not None and not 0 < a.within <= 86400:
+        return no("--within is a number of seconds, more than 0 and at most a day")
     if a.wasm and a.target:
         return no("--wasm FOLDER is for JavaScript and says for which machine already. Without JavaScript it is `--target wasm32 -o NAME.wasm`")
     if a.cores and (a.wasm or a.target == "wasm32"):
@@ -887,7 +890,7 @@ def does(a):
         return no("--names is for `-o NAME.h`, and what it says has to be the beginning of a name, as in `--names S_`")
     global BELIEVE
     BELIEVE = a.believe_same
-    AT_ONCE[0], CORES[0], NOTES[0], TRIED[0], ANEW[0] = max(1, a.jobs), a.cores, a.notes, a.tried, a.whole
+    AT_ONCE[0], CORES[0], NOTES[0], TRIED[0], ANEW[0], UNTIL[0] = max(1, a.jobs), a.cores, a.notes, a.tried, a.whole, time.monotonic() + a.within if a.within else None
     sys.setrecursionlimit(10_000)                           # a long `else if` is as deep as it is long
     gc.set_threshold(100_000, 50, 50)                       # Python looks for circles that nobody can reach, and trees have none
     try:

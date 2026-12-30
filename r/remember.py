@@ -13,7 +13,7 @@ from concurrent.futures import Future
 from contextlib import suppress
 from pathlib import Path
 
-from clock import WALL, late, limited
+from clock import by_the_wall, late, limited, over
 from disk import cache, keep
 from units import headers
 
@@ -53,7 +53,7 @@ class Said:
     """What the prover has said on the way to one answer."""
 
     def __init__(self, parts=None):
-        self.parts, self.late, self.lock, self.asking, self.jobs = dict(parts or {}), False, threading.Lock(), {}, Jobs()
+        self.parts, self.late, self.cut, self.lock, self.asking, self.jobs = dict(parts or {}), False, False, threading.Lock(), {}, Jobs()
 
     def ask(self, text, job, seconds, mark=None):
         """Whoever asks what somebody else is asking right now waits for that. `mark` is what the question is about."""
@@ -65,6 +65,9 @@ class Said:
             if was >= seconds:                              # that long it has already worked in vain
                 self.late = True
                 return None
+            if over():                                      # and nobody waits any more: see until.py
+                self.late = self.cut = True
+                return None
             mine, x = key not in self.asking, self.asking.setdefault(key, Future())
         if not mine:
             return x.result()
@@ -75,7 +78,7 @@ class Said:
                 if isinstance(got, (dict, int, float)):
                     self.parts[key] = got
                 if not isinstance(got, dict) and not self.jobs.over and mark not in self.jobs.gone:      # no time or no memory left, and next time there may be more
-                    self.late = True
+                    self.late, self.cut = True, self.cut or got is None and over()
             got = None if isinstance(got, (int, float)) else got
         finally:
             x.set_result(got)
@@ -115,7 +118,7 @@ def run(cmd, seconds, jobs, mark=None):
             job.mark = mark
             jobs.add(job)
     try:
-        out, err = job.communicate(timeout=WALL * seconds)
+        out, err = job.communicate(timeout=by_the_wall(seconds))
     except sp.TimeoutExpired:
         job.kill()
         job.communicate()

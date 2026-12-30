@@ -1,5 +1,6 @@
 """Where a program stands: LLP 0068.038.001. Is a question the same text whoever writes it, and in whatever order? Does nothing else change if several processes write them, or if one of them dies?
-Are the last lines of `stops` right: the numbers as in a count that was written apart, and each fact that others count on and that is open itself?"""
+Are the last lines of `stops` right: the numbers as in a count that was written apart, and each fact that others count on and that is open itself? And does `--within` end in time, say what it doesn't know
+yet, and keep the rest?"""
 import contextlib
 import io
 import os
@@ -10,21 +11,26 @@ import subprocess as sp
 import sys
 import tempfile
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
+from types import SimpleNamespace
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 sys.setrecursionlimit(10_000)
 
 import beside  # noqa: E402
+import clock  # noqa: E402
 import laser  # noqa: E402
 import leads  # noqa: E402
 import names  # noqa: E402
 import question  # noqa: E402
+import remember  # noqa: E402
 import stands  # noqa: E402
 import stops  # noqa: E402
+import until  # noqa: E402
 from syntax import Wrong  # noqa: E402
 
 KINDS = HERE.parents[1] / "one/aims/kinds.py"               # not the one in this folder
@@ -191,6 +197,117 @@ def as_the_prover_lists(path, folder):
     return rounds
 
 
+def easy_ones_first():
+    """`in_time` with a prover that is made up: whom it asks when, and what it makes of the answers."""
+    asked, lock, start = [], threading.Lock(), time.monotonic()
+    work = {"quick": 0, "late": 0, "hard": .2, "never": 9, "hopeless": 0, "waits": 9, "begun": 0}       # seconds, once it gets more than one
+    answer = lambda open_: {"open": [["5"]] * open_, "again": []}
+
+    def ask(n, limit, seen):
+        with lock:
+            asked.append((n, limit))
+        said = SimpleNamespace(late=False, cut=False)
+        seen.append(said)
+        if n == "quick":
+            return answer(1), False
+        if limit > 1:
+            left = clock.UNTIL[0] - time.monotonic()
+            time.sleep(max(0, min(work[n], left)))
+            said.cut = work[n] > left
+        said.late = limit == 1 or n in ("hopeless", "late") or said.cut
+        return (None if n == "waits" and said.cut else answer(3 if limit == 1 else 4 if said.cut else 2 if said.late else 0)), False       # one that was stopped may know less than after the first second
+    got, cut, clock.UNTIL[0] = {}, set(), start + 2
+    try:
+        with ThreadPoolExecutor(3) as pool:
+            until.in_time(pool, ask, ["quick", "late", "hard", "never", "hopeless", "waits", "begun"], {"hopeless", "waits", "begun"}, 10, got, cut)
+        took = time.monotonic() - start
+    finally:
+        clock.UNTIL[0] = None
+    first = [(n, 1) for n in ("quick", "late", "hard", "never")]
+    if sorted(asked[:4]) != sorted(first) or {n for n, limit in asked[4:] if limit == 10} != {"late", "hard", "never", "hopeless", "waits", "begun"} or len(asked) != 10:
+        wrong(f"--within asks in this order: {asked}")
+    open_ = {n: x and len(x["open"]) for n, (x, _) in got.items()}
+    if open_ != {"quick": 1, "late": 2, "hard": 0, "never": 3, "hopeless": 2, "waits": None, "begun": 0} or cut != {"never", "waits"}:
+        wrong(f"--within knows {open_}, and not yet {cut}")
+    if not 1.5 < took < 6:
+        wrong(f"--within takes {took:.1f} s for two")
+
+
+def who_was_cut():
+    """To have had no time left is another thing than to have worked for all of it in vain."""
+    for left, want in (.05, True), (60, False):
+        said, clock.UNTIL[0] = remember.Said(), time.monotonic() + left
+        said.ask("a question", lambda: time.sleep(.1), 10)
+        if (said.late, said.cut) != (True, want):
+            wrong(f"with {left} s left an answer that didn't come is late {said.late}, cut {said.cut}")
+    clock.UNTIL[0] = None
+
+
+def in_so_many_seconds(folder):
+    """Nothing is known at once, and all of it with enough time. What one command finds the next one has."""
+    path, real, slow = Path(folder, "facts.lsr"), laser.CBMC, Path(folder, "slow")
+    path.write_text(FACTS.replace("five", "slow"))
+    tool = Path(folder, "cbmc")                             # a prover that needs a minute for one function as long as there is a file `slow`, and whose answers are kept apart
+    tool.write_text(f'#!/bin/sh\nif [ -e "{slow}" ] && grep -q "f_slow(p_n);\\|f_slow(p_n, " "$1"; then exec sleep 60; fi\nexec "{real}" "$@"\n')
+    tool.chmod(0o755)
+    slow.touch()
+    try:
+        laser.CBMC = tool
+        code, now, _ = told("stops", path, "--within", ".001")
+        if code != 1 or "0 of 5 functions fail no check" not in now or len(re.findall(r"^facts.lsr:\d+ \w+: not known yet$", now, re.M)) != 5 or "All of that is not known yet, and the same command goes on from there" not in now or "Stack: " not in now:
+            wrong(f"--within .001 says {now}")
+        if not re.search(r"^one: not known yet$", got := told("check", HERE / "rings.lsr", "--within", ".001")[1], re.M) or "0 of 6 functions proved to fail no check" not in got:
+            wrong(f"check --within .001 says {got}")
+        start = time.monotonic()
+        some = told("stops", path, "--within", "4")[1]
+        took = time.monotonic() - start
+        if not re.search(r"slow: .*not known yet", some) or took > 9:       # a question that may work for one second would otherwise get ten by the clock
+            wrong(f"--within 4 takes {took:.1f} s and says {some}")
+        if left := sp.run(["pgrep", "-f", str(tool)], capture_output=True, text=True).stdout.split():
+            wrong(f"--within leaves {len(left)} at work")
+        slow.unlink()
+        all_, laser.CBMC = told("stops", path), real        # it goes on from what is kept, and the other one begins anew
+        if (soon := told("stops", path, "--within", "60")) != all_:
+            wrong(f"with enough time --within says {soon}, and what goes on after it {all_}")
+        if "not known yet" in all_[1] or told("stops", path, "--within", "0")[0] != 2 or told("ask", path, "--within", "1")[0] != 2:
+            wrong("--within is there where nobody has asked for it, or takes 0")
+    finally:
+        laser.CBMC = real
+
+
+def nothing_is_left():
+    """What a process beside this one has started ends with it, and all of that with the first process."""
+    clang = laser.CLANG
+    with tempfile.TemporaryDirectory() as d:
+        for how in "its time is over", "the first process is killed":
+            note = Path(d, how)
+            laser.CLANG = ["sh", "-c", 'echo $$ > "$0"; exec sleep 60', str(note)]
+            work = lambda told: laser.compiling([]).wait()
+            first = 0 if how[:3] == "its" else os.fork()
+            if first == 0:
+                x = beside.Beside(work)
+                if how[:3] == "the":
+                    time.sleep(60)
+                    os._exit(0)
+            while not (note.exists() and note.read_text().strip()):
+                time.sleep(.01)
+            if first:
+                os.kill(first, signal.SIGKILL)
+                os.waitpid(first, 0)
+            elif x.end(until=time.monotonic()) is not None:
+                wrong("a process beside this one isn't stopped when its time is over")
+            end = time.monotonic() + 10
+            while time.monotonic() < end:
+                try:
+                    os.kill(int(note.read_text()), 0)
+                    time.sleep(.01)
+                except ProcessLookupError:
+                    break
+            else:
+                wrong(f"when {how}, what that has started is still at work")
+    laser.CLANG = clang
+
+
 def beside_others():
     """A process that dies, or that nobody can start: then the first one does the work."""
     def job(told, last=None):
@@ -220,6 +337,9 @@ def main():
     question.FEW = question.LOT = 1
     names.AT_ONCE[0] = 4
     beside_others()
+    nothing_is_left()
+    easy_ones_first()
+    who_was_cut()
     with tempfile.TemporaryDirectory() as folder:
         ring = Path(folder, "ring.lsr")
         ring.write_text(RING)
@@ -237,6 +357,7 @@ def main():
         facts_that_are_open(folder)
         if sum(as_the_prover_lists(p, folder) for p in (ring, HERE / "where.lsr", HERE / "unseen.lsr")) < 3:
             wrong("nothing calls itself")
+        in_so_many_seconds(folder)
     if kinds:
         for n in "rings", "counted", "open", "unseen":
             as_counted_apart(HERE / f"{n}.lsr")

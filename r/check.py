@@ -17,6 +17,7 @@ from pathlib import Path
 
 from beside import Beside
 from bounded import bounded, outside, whole as whole_
+from clock import UNTIL, over
 from generic import STD, adopt, once_each, one_of, ours, said
 from laws import all_of, alone, look_at_all, source, whole
 from lawful import Marks
@@ -55,6 +56,8 @@ def small(cbmc, code, law, seconds):
     was = read(kept)
     if was and (was[0] != "late" or was[3] >= seconds):
         return was[:3]
+    if over():
+        return ("",)
     got = bounded(cbmc, code, law, SIZE, seconds)
     if got[0] in ("always", "endless") or got == ("late", got[1], ""):
         write(kept, (*got, seconds))
@@ -111,7 +114,7 @@ def check(laser, path, only=(), names=(), seconds=None, runs_for=1.0, seed=0, st
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(max(2, min(8, AT_ONCE[0]))) as pool:
         ran = Beside(lambda told: runs(laser, path, g, laws, folder, runs_for, seed) if laws else {})
         x = look(laser.CBMC, path, sorted({*fns, *ask}) if only else [], names, seconds or 10, room=room, laws=ask)
-        ran = ran.end()
+        ran = ran.end(until=UNTIL[0]) or {}
         m, told, calls = x.g, x.told, {n: c for n, _, c in laws}
         seen = {d[2] for d in x.fns}
         told.update({n: "nobody asked about it" for n in ask if n not in seen and n not in told})      # so nobody has shown it
@@ -127,7 +130,7 @@ def check(laser, path, only=(), names=(), seconds=None, runs_for=1.0, seed=0, st
     for n in mine:
         r = ran.get(n)
         if not r:
-            print(f"{n}: not looked at")
+            print(f"{n}: not known yet" if over() else f"{n}: not looked at")
             open_.add(n)
             continue
         if r.broken or r.died:
