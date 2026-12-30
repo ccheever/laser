@@ -235,3 +235,13 @@ law l30(n: u32):                                                        //! prov
 	assert as_told(xs, 0, 1) == 1
 	assert as_told(xs, 1, 2) == 2
 	assert as_told(xs, 0, 1) != as_told(xs, 1, 2)
+// And in a loop: `xs[i]` in a `keep` is one further on than `xs[i]` in the body.
+fn all_threes(xs: u32[], n: u32) -> u32:
+	needs n < xs.len
+	needs each a before b in xs: a < b
+	for i in 0..<n:
+		keep each x in xs[0..<i]: x < xs[i]
+		keep each x in xs[0..<i]: x == 3
+		if xs[i + 1] - xs[i] == 9: return i
+	return n
+law l31(): all_threes([1, 2, 5], 2)                                     //! wrong
