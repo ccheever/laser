@@ -47,7 +47,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         self.chosen, self.lasting, self.lasts = {}, 0, {}    # pieces that a run chooses, and variables that outlive their block
         self.held, self.over, self.asked, self.shakes, self.shifts, self.open_names = {}, {}, [], [], [], []    # see lists.py
         program.open_names.append(self.open_names)
-        self.typed, self.sums = {}, {}                      # see generic.py, and `parted` in places.py
+        self.typed, self.sums, self.elses = {}, {}, {}      # see generic.py, `parted` in places.py, and `set_or` in readings.py
         self.now, self.lending = d[1], []                   # the statement that is being compiled, and the places that a call may change
         self.waiting, names = program.waits(d), {}
         self.gives = program.type(d[4], d[1]) if d[4] and d[0] != "law" else None
@@ -94,7 +94,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
             self.fail(at, f"{name} is already the name of something here")
         if at is not None and stack:
             self.stacked(name, t, at)
-        c = self.ids.setdefault((id(node), name), f"l{len(self.ids)}_{name.strip().replace(' ', '_')}")
+        c, _ = self.ids.setdefault((id(node), name, t), (f"l{len(self.ids)}_{name.strip().replace(' ', '_')}", node))     # with its node: if that were gone, another one could get its address
         if c not in self.locals:
             self.locals[c] = t
             if self.waiting and not loan(t) and t[0] != "pointer":

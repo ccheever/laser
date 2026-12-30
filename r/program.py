@@ -230,7 +230,7 @@ class Program:
         self.first = new.first if new else []               # the number that this file begins with, see `add_file`
         self.types, self.known, self.helpers, self.blocks = (new.types, new.known, new.helpers, new.blocks) if new else ([], {}, {}, {})
         self.doubt, self.planted = new and new.doubt or set(), new.planted if new else []
-        self.externs, self.consts, self.spots, self.names = (new.externs, new.consts, new.spots, new.names) if new else ({}, {}, [], [])
+        self.externs, self.consts, self.spots, self.names, self.alive = (new.externs, new.consts, new.spots, new.names, new.alive) if new else ({}, {}, [], [], [])
         self.finals = {}                                    # functions for C that end an owner
         self.tidies = {}                                    # functions that put right what a law is given
         self.floats = {}                                    # which types have a float in them
@@ -397,6 +397,7 @@ class Program:
         mine = self.same_block.get(id(stmts), id(stmts))    # a copy for other types has the blocks of its text
         if mine not in self.blocks:
             self.blocks[mine] = len(self.spots)
+            self.alive.append(stmts)                        # or the next list could get its address
             self.spots.append(stmts[0][1] if stmts else at)
         return self.blocks[mine]
 

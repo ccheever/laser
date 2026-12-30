@@ -235,7 +235,7 @@ class Readings:
         if loan(t):
             self.fail(at, "a piece takes no other value behind `else:`, only something that leaves, like `return` or `fail`")
         lists, new = self.g.owns(t), ("name", at, n)
-        self.s_let(("var" if lists else "let", at, n, generic.written(t), e, other))
+        self.s_let(self.elses.setdefault(id(one), ("var" if lists else "let", at, n, generic.written(t), e, other)))
         self.s_set(("set", at, left, "=", ("call", at, ("name", at, "take"), [("edit", at, new)]) if lists else new))
         del self.path[-1].names[n]
 
@@ -246,7 +246,7 @@ class Readings:
             want = None if op[:-1] in ("<<", ">>", "<<%") else t
             have, v = self.had(e, want) if self.orelse else self.expr(e, want)
             v, have = self.widened(e, have, v, want, at) if want else v, want or have
-            c = self.local(None, n, have, at)
+            c = self.local(e, n, have, at)
             self.put(f"{c} = {v};")
             self.bind(n, have, c, "let")
             e = "name", at, n

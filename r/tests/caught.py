@@ -40,6 +40,11 @@ def truth(f, *a):
     return f(*a)
 
 
+def big(f, *a):
+    f.restype = u64
+    return f(*a)
+
+
 def keeps(f, *a):
     """The answer, and whether the process is larger after many more."""
     got, was = f(*a), resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
@@ -86,6 +91,8 @@ CASES = {                                                   # what is asked of t
                              (lambda l: l.no_abs(*whole(*[1] * 20, -(1 << 31), *[1] * 43), (u32 * 64)(), 64), 20), (lambda l: l.no_abs(*whole(*[-1] * 64), (u32 * 64)(), 64), 64)],
     "c_file_fuses": [(fused, 0.0)],
     "const_loses_type": [(lambda l: l.consts(), 0), (lambda l: l.lets(), 0), (lambda l: l.consts_not(), 65534), (lambda l: l.lets_not(), 65534)],
+    "elses_share": [(lambda l, f=f, x=x: big(getattr(l, f), x), want) for f, x, want in (("large_of", 1, 0x100000001), ("large_of", 0, 0x300000003), ("half_of", 1, 60000), ("half_of", 0, 1001),
+                                                                                         ("two_of", 1, 0x200000002), ("two_of", 0, 0x400000004), ("real_of", 1, 50), ("real_of", 0, 25), ("names", 1, 0x100000001 + 3 + 60000), ("names", 0, 1001 + 8 + 1002))],
     "names_in_c": [(lambda l: l.index(*b(7, 8, 9), u8(9)), 2), (lambda l: l.era(5), 4), (lambda l: l.era(0), STOPS), (lambda l: l.apart(5), 15), (lambda l: l.f32(5, 3), 8), (lambda l: l.signal((u64 * 2)(), 3), 2)],
 }
 

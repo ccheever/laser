@@ -1,0 +1,31 @@
+// Several values with an `else:` in one block. They shared one variable of the first one's type, so 1001 arrived as 233. An author of a trial found it.
+sum No: Never
+record Two: a: u32, b: u64
+record All: small: u8, flag: bool, half: u16, real: f64, large: u64, two: Two
+fn small(x: u32) -> u8 or No: return No.Never if x == 0 else 3
+fn flag(x: u32) -> bool or No: return No.Never if x == 0 else true
+fn half(x: u32) -> u16 or No: return No.Never if x == 0 else 60000
+fn real(x: u32) -> f64 or No: return No.Never if x == 0 else 0.5
+fn large(x: u32) -> u64 or No: return No.Never if x == 0 else 0x1_0000_0001
+fn two(x: u32) -> Two or No: return No.Never if x == 0 else Two(a: 5, b: 0x2_0000_0002)
+fn all(x: u32) -> All:
+	var p = All(small: 0, flag: false, half: 0, real: 0, large: 0, two: Two(a: 0, b: 0))
+	p.small = small(x) else: 8
+	p.flag = flag(x) else: false
+	p.half = half(x) else: 1001
+	p.real = real(x) else: 0.25
+	p.large = large(x) else: 0x3_0000_0003
+	p.two = two(x) else: Two(a: 6, b: 0x4_0000_0004)
+	return p
+pub fn large_of(x: u32) -> u64: return all(x).large
+pub fn half_of(x: u32) -> u32: return all(x).half
+pub fn two_of(x: u32) -> u64: return all(x).two.b
+pub fn real_of(x: u32) -> u32: return u32(all(x).real * 100.0)
+pub fn names(x: u32) -> u64:
+	var a: u8 = 0
+	var b: u64 = 0
+	var c: u16 = 0
+	a = small(x) else: 8
+	b = large(x) else: 1001
+	c = half(x) else: 1002
+	return b +% a +% c
