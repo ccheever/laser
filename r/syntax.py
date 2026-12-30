@@ -64,7 +64,7 @@ def lex(text, file, first=1):
     """Tokens: kind, word, where, and whether it is the first thing on its line. The end of a line is `;`, and a block that
     stands further in goes from `{` to `}`. Nobody can write those three."""
     out, i, line, deep, base, depth, new = [], 0, first, 0, file * 65536, 0, False
-    lines, text = getattr(text, "lines", None), text.rstrip()       # habits.py writes some lines anew, and they keep their numbers
+    text = text.rstrip()
     while i < len(text):
         m = TOK.match(text, i)
         if not m or m.end() == i:
@@ -105,8 +105,7 @@ def lex(text, file, first=1):
         if kind == "op":
             deep += (word in "([") - (word in ")]")
         out.append((kind, word, at, start == 0 or text[start - 1] == "\n"))
-    out += [("op", ";", base + line, False), ("op", "}", base + line, False)] * depth + [("op", ";", base + line, False), ("end", "the end", base + line, True)]
-    return [(kind, word, base + lines[min(at - base, len(lines)) - 1], top) for kind, word, at, top in out] if lines else out
+    return out + [("op", ";", base + line, False), ("op", "}", base + line, False)] * depth + [("op", ";", base + line, False), ("end", "the end", base + line, True)]
 
 
 def spaced(tokens, ends=False):

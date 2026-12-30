@@ -3,16 +3,16 @@
 --------
 law values():
 	var a: u8 = 300                             //! 300 does not fit u8
-	var b: u32 = -1                             //! -1 does not fit u32. The largest one is `0xffffffff`
+	var b: u32 = -1                             //! -1 does not fit u32
 	let c = 0x1ffffffffffffffff                 //! 36893488147419103231 does not fit any word
 	var d: u8 = u32(any)                        //! there is no any here
-	let e: u32 = true                           //! wanted u32, found bool. To make a u32 of a bool write `u32(true)`
+	let e: u32 = true                           //! wanted u32, found bool
 	let f: u8[2] = "abc"                        //! 3 letters do not fit u8[2]
-	let g = -e.x  //! u32 has no x
+	let g = -e.x
 	let l = 3
 	let g2 = -l                                 //! u32 has no negative numbers
 	let h = ~true                               //! ~ takes a word, not bool
-	let i = true + 1                            //! bool and u32 do not go together. To make a u32 of a bool write `u32(true)`
+	let i = true + 1                            //! bool and u32 do not go together
 	let i2 = true + false                       //! + takes words, not bool
 	let j = missing                             //! there is no missing here
 	let k                                       //! k needs a type or a value
@@ -30,7 +30,7 @@ fn plain(n: u32) -> u32: return n
 fn nothing(n: u32): pass
 fn area(wide, high: u32) -> u32: return wide * high
 law records():
-	let p = Point(x: 1)                         //! Point also needs y: `Point(x: 1, y: 0)`. Only `Point()` with nothing in it is all zeros
+	let p = Point(x: 1)                         //! Point also needs y. Only Point() with nothing in it is all zeros
 	let q = Point(x: 1, y: 2, z: 3)             //! Point has no z. It has x, y
 	let r = Pint(x: 1)                          //! there is no type Pint
 	var s = Point(x: 1, y: 2)
@@ -49,7 +49,7 @@ law names():
 	let e = min(1, y: 2)                        //! nothing here is called y
 law failures():
 	let a = try plain(1)                        //! u32 cannot fail, so there is nothing to try
-	find(1)                                     //! this can fail. `try find(1)` hands the failure on, `let _ = find(1) else: …` says what to do then, and `assert fine(find(1))` stops there
+	find(1)                                     //! this can fail. Say `try`, or look at what it gives
 	1 + 1                                       //! this does nothing
 	let b = nothing(1)                          //! this gives nothing, so there is nothing to call b
 	let c = fine(plain(1))                      //! u32 cannot fail
@@ -60,7 +60,7 @@ law failures():
 fn alone(n: u32) -> u32:
 	let a = try find(n)                         //! this fails with Fault, and alone does not say `or Fault`
 	return                                      //! a return needs a value exactly if the function gives one
-fn none(n: u32): return n                       //! a function that gives something says so in its head: `fn none(n: u32) -> u32:`
+fn none(n: u32): return n                       //! a return needs a value exactly if the function gives one
 --------
 record Box:
 	items: u32[4]
@@ -73,13 +73,13 @@ fn look(b: Box): b.n = 1                        //! b may not change, because b 
 law loans(luck: u32):
 	var b: Box
 	let c: Box
-	grow(b, 1)                                  //! grow changes its b, so whoever lends it writes `edit`: `grow(edit b, 1)`
+	grow(b, 1)                                  //! b may change, so write `edit`
 	grow(edit c, 1)                             //! b would change something that may not change
 	grow(edit b.n, 1)                           //! b is Box, not u32
 	grow(edit 3, 1)                             //! b has to be a place that can change
 	both(edit b, b)                             //! a and b are the same thing, and one may change it. The function can look for b in a
-	c.n = 1                                     //! c may not change, as it begins with `let`. What changes is a `var`: `var c: Box`
-	let d = b.items[1..<3]                      //! d would be a loan, and those are names for a place: `read d = b.items[1..<3]`
+	c.n = 1                                     //! c may not change
+	let d = b.items[1..<3]                      //! d would be a loan. Say `read d = …` or `edit d = …`
 	let e = b.items[4]                          //! u32[4] has no element 4
 	let f = b.items[true]                       //! an element has an unsigned number, not bool
 	b.items[0..<2] += 1                         //! a piece can only be set as a whole
@@ -91,7 +91,7 @@ law loans(luck: u32):
 	let h = min(1, true)                        //! min takes two numbers, and this is bool
 	let i = clear(b)                            //! clear needs `edit`
 	edit j = c.n                                //! j would change something that may not change
-	plain = 1                                   //! there is no plain here. A new name begins with `let`, or with `var` if it changes: `let plain = 1`
+	plain = 1                                   //! there is no plain here
 --------
 sum Fault: Missing, Full
 sum Color: Red, Green, Blue(depth: u32)
@@ -111,7 +111,7 @@ law matches(c: Color, n: u8, b: bool):
 		1: pass                                 //! Color has cases, not numbers
 		_: pass
 	match c:
-		Red, Blue(d): pass                      //! a case whose parts get names stands alone, so each has an arm of its own: `Red: pass` and `Blue(d): pass`
+		Red, Blue(d): pass                      //! a case with names stands alone
 		Green: pass
 	match c:
 		Blue(d, e): pass                        //! Blue has 1 part, depth, and this names 2
@@ -135,7 +135,7 @@ fn twice(n: u32) -> u32: return n * 2
 fn twice(n: u32) -> u32: return n + n           //! twice is already at wrong.lsr:1
 --------
 record Loop: next: Loop                         //! Loop would contain itself
-record Lent: bytes: u8[]                        //! bytes is only lent, so nothing can keep it. A list of its own can be kept, `u8[+]`, and `copy(x)` makes one
+record Lent: bytes: u8[]                        //! bytes is only lent, so nothing can keep it
 type Size = u32[n]                              //! an array needs a length that is known now, from 1 to 0xffffffffff
 record Mixed:
 	good: u32
@@ -143,7 +143,7 @@ record Mixed:
 	worse: u8[]
 fn mixed(m: Mixed) -> u32: return m.good
 const NAMES = [1, 2]                            //! NAMES is no number, so say what type it has. `const NAMES: u32[] = …` counts the elements by itself
-fn give(xs: u8[]) -> u8[]: return xs            //! a loan cannot be given back, but a list of its own can, and `copy` makes one: `fn give(xs: u8[]) -> u8[+]: return copy(xs)`
+fn give(xs: u8[]) -> u8[]: return xs            //! a loan cannot be given back
 fn guessed(n: Number): pass                       //! there is no type Number
 law sizes(x: u32): let n = twice(twice)         //! there is no function twice
 --------
@@ -155,7 +155,7 @@ pub fn yes(n: u32) -> bool or Fault: return n > 1       //! C gets u64(1) if som
 pub fn both(n: u32) -> Pair or Fault: return Pair(a: n, b: n)   //! C gets u64(1) if something fails with Fault, and this gives Pair
 pub fn quiet_one(n: u32) or Fault:
 	if n == 0: return Fault.Missing
-fn lost(n: u32) -> u64: return half(n)          //! wanted u64, found u64 or Fault. Whoever calls what can fail says what happens then: `fn lost(n: u32) -> u64:` and in it `let y = half(n) else: 0` and `return y`
+fn lost(n: u32) -> u64: return half(n)          //! wanted u64, found u64 or Fault
 --------
 sum Large for C u8(300): Missing                //! 300 does not fit u8
 pub fn large(n: u32) -> u8 or Large: return 1
@@ -167,7 +167,7 @@ sum Other for D u8(1): Missing                  //! `sum Other for C u64(1): …
 --------
 sum Fault: Missing = 1
 pub fn find(n: u32) -> u32 or Fault: return n   // JavaScript gets the failure. C can't, and whoever builds for C hears that: see fails.py
-fn next(n: u32) -> u32: return n + true         //! u32 and bool do not go together. To make a u32 of a bool write `u32(true)`
+fn next(n: u32) -> u32: return n + true         //! u32 and bool do not go together
 --------
 use nowhere                                     //! there is no file nowhere.lsr, and the library has bits, floats, heap, line, map, pool, sort, text
 law one(): assert 1 == 1
@@ -183,10 +183,10 @@ law empty():
 	if 1 == 1:
 		pass
 	else 3                                      //! expected :, found '3'
-law close(a: u32): if a == 1: return            //! an `if` or a loop has a line of its own: `law close(a: u32):` and in it `if a == 1: return`
+law close(a: u32): if a == 1: return            //! expected a new line, found 'if'
 law value(a: u32): note 1 if a == 1             //! expected else, found the end of the line
 --------
-law odd(): let a = 1 # 2                        //! a comment goes from `//` to the end of its line: `let a = 1  // 2`
+law odd(): let a = 1 # 2                        //! cannot read ' # 2'
 --------
 law deep():
 	let a = 1
@@ -199,20 +199,20 @@ law far():
 		let a = 1                               //! a block stands one tab further in
 --------
 law spaces():
-    let a = 1                                   //! what belongs to a block stands one tab further in, and here are spaces: `	let a = 1`
+    let a = 1                                   //! what belongs to a block stands one tab further in, and here are spaces
 --------
-law both(a: bool, b: bool): assert a && b       //! for `&&` write `and`: `assert a and b`
+law both(a: bool, b: bool): assert a && b       //! for `&&` write `and`
 --------
-law either(a: bool, b: bool): assert a || b     //! for `||` write `or`: `assert a or b`
+law either(a: bool, b: bool): assert a || b     //! for `||` write `or`
 --------
-law nope(a: bool): assert !a                    //! for `!` write `not`: `assert not a`
+law nope(a: bool): assert !a                    //! for `!` write `not`
 --------
-law braces() {                                  //! for `{` write `:`, and what belongs to it one tab further in, and a block that does nothing is `pass`: `law braces(): pass`
+law braces() {                                  //! for `{` write `:`, and what belongs to it one tab further in
 --------
-law ends(): let a = 1;                          //! for `;` write nothing at the end of a line: `let a = 1`
+law ends(): let a = 1;                          //! for `;` write a new line
 --------
 law counts(n: u32):
-	for i in 0..n: pass                         //! for `..` write `..<`: `for i in 0..<n: pass`
+	for i in 0..n: pass                         //! for `..` write `..<`
 --------
 sum Fault: Missing = 1
 const FAULTS: Fault[2] = [Fault.Missing, Fault.Mising]      //! Fault has no Mising
@@ -290,7 +290,7 @@ law all(x: u32): assert fine(tries(x)) and even(x) and odd_one(x) and fine(notes
 --------
 record P: x, y: u32
 const A: P = P(x: 1, x: 2, y: 3)                    //! x is here twice
-const B: P = P(x: 1)                                //! P also needs y: `P(x: 1, y: 0)`. Only `P()` with nothing in it is all zeros
+const B: P = P(x: 1)                                //! P also needs y. Only P() with nothing in it is all zeros
 const N = 10
 sum Far: Off = 0x100000000                          //! each case of Far needs a number that is known now, and one that fits a u32
 type Long = u8[0x10000000000]                       //! an array needs a length that is known now, from 1 to 0xffffffffff
@@ -321,9 +321,9 @@ law all(n: u32): assert around(3) + choose(n) < 0xffffffff
 --------
 // Whatever keeps a loan would go on after the place that it was lent from.
 sum Fault: Bad
-sum View: None, Some(xs: u32[])                 //! xs is only lent, so nothing can keep it. A list of its own can be kept, `u32[+]`, and `copy(x)` makes one
-type Two = u32[][2]                             //! an element is only lent, so nothing can keep it. A list of its own can be kept, `u32[+]`, and `copy(x)` makes one
-fn back(xs: u32[]) -> u32[] or Fault: return xs //! a loan cannot be given back, but a list of its own can, and `copy` makes one: `fn back(xs: u32[]) -> u32[+] or Fault: return copy(xs)`
+sum View: None, Some(xs: u32[])                 //! xs is only lent, so nothing can keep it
+type Two = u32[][2]                             //! an element is only lent, so nothing can keep it
+fn back(xs: u32[]) -> u32[] or Fault: return xs //! a loan cannot be given back
 fn half(n: u32) -> u32 or Fault:
 	if n % 2 == 1: return Fault.Bad
 	return n / 2
@@ -361,7 +361,7 @@ record Loop: kids: Loop[+]                      //! Loop would contain itself
 record Holder: inner: Tree
 sum Deep: Leaf, More(of: Deep[+])               //! Deep would contain itself
 fn f1(edit t: Tree) -> Tree: return t           //! this has a list, and two cannot own it. Say `copy(…)`, or `take(edit …)`, which leaves an empty one
-fn f2(edit t: Tree): let x = t.nodes.push(Node(id: 1, next: 1)) //! a list has add, add_all, add_many, pop, remove, cut, room and len, and no push: `let x = t.nodes.add(Node(id: 1, next: 1))`  //! this gives nothing, so there is nothing to call x
+fn f2(edit t: Tree): let x = t.nodes.push(Node(id: 1, next: 1)) //! a list has add, add_all, add_many, pop, remove, cut, room and len, and no push
 fn f3(edit t: Tree): t.nodes.add(Node(id: 1, next: 1), 4) //! add takes 1
 fn f4(t: Tree): t.nodes.add(Node(id: 1, next: 1)) //! this list may not change, because t is only there to be read. `edit` belongs in front of a name that is lent for a change
 fn f5(t: Tree) -> Tree: return take(t)          //! take needs `edit`, because it leaves an empty one behind
@@ -394,7 +394,7 @@ fn h5(xs: u32[]): xs.add(1)                     //! only a list that owns its el
 fn h6(edit t: Tree): t.pop()                    //! only a list that owns its elements has pop, like u32[+]
 fn h7(xs: u32[+]) -> u32[+]: return copy(xs[0..<2])
 fn h8(xs: u32[4]) -> u32[+]: return copy(xs)
-fn h9(xs: u32[+]) -> u32[+]: return xs[0..<2]   //! wanted u32[+], found u32[]. `copy` makes a list of its own: `return copy(xs[0..<2])`
+fn h9(xs: u32[+]) -> u32[+]: return xs[0..<2]   //! wanted u32[+], found u32[]. Say `copy(…)`
 pub fn d1(edit t: Tree[+]): t.cut(0)
 pub fn d2(edit t: u32[+]): t.cut(0)
 pub fn d3(edit t: u32[+][+]): t.cut(0)          //! C has no name for u32[+][+], so put it into a record
@@ -449,15 +449,15 @@ law l(f: Fine): assert f.each == f.each
 --------
 fn a(x: f64) -> bool: return x & 1 == 1 //! & takes words, not f64
 fn b(x: f64) -> f64: return x +% 1 //! +% takes words, not f64
-fn d(n: u32) -> u32: return sqrt(n) //! sqrt takes a float, not u32: `return u32(floor(sqrt(f64(n))))`  //! wanted u32, found f64. To make a u32 of an f64 write `u32(floor(sqrt(f64(n))))`, with `ceil`, `trunc` or `nearest` for another way to round
-fn e(x: f64) -> u32: return x //! wanted u32, found f64. To make a u32 of an f64 write `u32(floor(x))`, with `ceil`, `trunc` or `nearest` for another way to round
-fn f(x: f64) -> f32: return x //! wanted f32, found f64. To make an f32 of an f64 write `f32(x)`
+fn d(n: u32) -> u32: return sqrt(n) //! sqrt takes a float, not u32
+fn e(x: f64) -> u32: return x //! wanted u32, found f64
+fn f(x: f64) -> f32: return x //! wanted f32, found f64
 fn g() -> f32: return 1e39 //! 1e39 is larger than any f32
-fn h(xs: u32[], x: f64) -> u32: return xs[x] //! an element has an unsigned number, not f64. To make a u64 of an f64 write `u64(floor(x))`, with `ceil`, `trunc` or `nearest` for another way to round
+fn h(xs: u32[], x: f64) -> u32: return xs[x] //! an element has an unsigned number, not f64
 fn i(x: f64): 
 	match x: //! match takes a word, an enum or something that can fail, not f64
 		0: return
-fn j(n: u32) -> bool: return n == 0.5 //! u32 and f64 do not go together. To make an f64 of a u32 write `f64(n)`
+fn j(n: u32) -> bool: return n == 0.5 //! u32 and f64 do not go together, so write f64(...) around the word
 fn k(x: f64) -> f64: return x << 1 //! << takes a word, not f64
 const T: f64 = sqrt(2.0) //! this is not known now
 fn l() -> f64: return 16777217 * T
@@ -502,7 +502,7 @@ fn a(n: u32):
 	var n, k = n + 1 //! n is one of these new names, so behind the `=` it could mean the old one or the new one. Give it another name
 --------
 fn a(xs: u32[]):
-	for x in xs: x = 3 //! x may not change. A loop that changes what it goes through says `edit`: `for edit x in xs:`
+	for x in xs: x = 3 //! x may not change
 fn b(edit xs: u32[+]):
 	for x in xs:
 		xs.add(3)
@@ -688,7 +688,7 @@ fn a(shared r: R, shared xs: u32[], edit own: R, n: u64, edit bytes: u8[], edit 
 	let shared2 = shared + 1
 	own.head.store(shared own.head) //! only what a function is lent as `shared` has store
 	r.head.store(300, relaxed)
-	xs[1].store(n) //! wanted u32, found u64. To make a u32 of a u64 write `u32(n)`, which stops if it doesn't fit, or `u32(n & 0xffffffff)` for its low half
+	xs[1].store(n) //! wanted u32, found u64
 	let u = wide(shared many)
 	return r.head.load() + r.head.swap(own.head)
 --------
@@ -723,7 +723,7 @@ fn waits(edit r: Ring) -> u32:
 --------
 record Box[T]:
 	value: T
-fn get[T](b: Box[T]) -> T: return b.value  //! a function doesn't list its types. One capital letter in what it takes stands for any type: `fn get(b: Box[T]) -> T: return b.value`
+fn get[T](b: Box[T]) -> T: return b.value  //! a function doesn't list its types: one capital letter in what it takes stands for any type, as in `fn first(xs: T[]) -> T:`
 law one(x: u8): assert x == x
 --------
 record Box[Tee]:  //! what stands for a type is one capital letter, as in `record Map[K, V]:`
@@ -751,7 +751,7 @@ law one(x: f64):
 use map
 law one(x: u32):
 	var m: Map[u32, u32]
-	m.set("a", 1)  //! wanted u32, found u8[]. One letter has other quotes, and `"…"` is a text: `'a'`
+	m.set("a", 1)  //! wanted u32, found u8[]
 --------
 use map
 law one(x: u32):
@@ -778,7 +778,7 @@ pub fn first(xs: T[]) -> u32: return xs.len  //! C has to know what T is, so wri
 law one(x: u8): assert x == x
 --------
 fn both(a, b: T) -> bool: return a == b
-law one(x: u8, y: bool): assert both(x, y)  //! wanted u8, found bool. To make a u8 of a bool write `u8(y)`
+law one(x: u8, y: bool): assert both(x, y)  //! wanted u8, found bool
 --------
 fn grow(x: T, n: u32) -> u32:
 	if n == 0: return 0
@@ -1010,15 +1010,15 @@ fn f():
 	put(edit h)
 --------
 fn many(n: u32) -> u32:
-	var a: u32[+] = [7; n] //! a list of equal values begins empty: `var a: u32[+]` and under it `a.add_many(n, 7)`
+	var a: u32[+] = [7; n] //! for many equal values make an empty list and then `x.add_many(how_many, value)`
 	return a.len
 --------
 fn total(x: u32[]) -> u32: return x.len
 fn change(edit x: u32[]): pass
 law nothing():
 	assert total([]) == 0
-	let a = [] //! an array has at least one element. A list that begins empty says only its type, as in `var a: u32[+]`
-	let b: u32[2] = [] //! an array has at least one element. `var b: u32[2]` begins with zeros
+	let a = [] //! an array has at least one element
+	let b: u32[2] = [] //! an array has at least one element
 	change(edit []) //! x has to be a place that can change
 --------
 fn a(x: u32) -> u32: return x
@@ -1032,7 +1032,7 @@ fn go():
 	keep(3)                                     //! `keep` stands at the start of a loop. To call the function keep, write `x.keep(…)`, or give it another name
 --------
 fn go():
-	print(3)                                    //! there is no function print. What something is says a `note`: `note 3`
+	print(3)                                    //! there is no function print. `note x` says what x is
 --------
 const HIGH: u8 = 200
 const WIDE: u16 = 100
@@ -1125,7 +1125,7 @@ law none(a: u32):
 	n += a else: return
 --------
 fn one(edit xs: u8[], a: u32) -> bool:
-	if a > 3: xs[a] = 1 else: return false      //! the `else:` of an `if` has a line of its own, and in here it would be for a check that fails: `if a > 3: xs[a] = 1` and under it `else: return false`
+	if a > 3: xs[a] = 1 else: return false      //! this `else` would be for a check that fails, not for the `if`. Give what follows the `if` a line of its own
 	return true
 --------
 sum F: Bad
@@ -1137,7 +1137,7 @@ fn a(n: u32) -> u32:
 	return xs[0]
 --------
 fn one(c: bool, edit xs: u8[+], i: u32):
-	if c: xs.add(1) else: return                //! the `else:` of an `if` has a line of its own, and in here it would be for a check that fails: `if c: xs.add(1)` and under it `else: return`
+	if c: xs.add(1) else: return                //! this `else` would be for a check that fails, not for the `if`. Give what follows the `if` a line of its own
 --------
 fn one(c: bool, xs: u8[], i: u32) -> u8:
 	if c: let x = xs[i] else: 9                 //! this `else` would be for a check that fails, not for the `if`. Give what follows the `if` a line of its own
@@ -1187,7 +1187,7 @@ fn again(edit m: Cage, xs: u64[], x: u64) -> u64:
 	var n = x
 	n += get(x) else: 0                         //! another value behind `else:` is for a name or a field. With `+=` first `let v = … else: …`
 	m.h.w[0] = get(x) else: 0                   //! another value behind `else:` is for a name or a field. Here the place itself can be missing, so first `let v = … else: …` and then store it
-	get(x)                                      //! this can fail. `try get(x)` hands the failure on, `let _ = get(x) else: …` says what to do then, and `assert fine(get(x))` stops there
+	get(x)                                      //! this can fail. Say `try`, or look at what it gives
 	get(x) else: 0                              //! what follows `else` has to leave: return, break or continue
 	return n
 fn piece_else(xs, ys: u32[]) -> u32:
@@ -1208,7 +1208,7 @@ record Read:
 	a: u32
 	_: u32
 	b: u64
-fn gap(n: u32) -> Read: return Read(a: n, _: 0, b: 1)           //! `_` is a gap in Read and always zeros, so leave it out: `return Read(a: n, b: 1)`
+fn gap(n: u32) -> Read: return Read(a: n, _: 0, b: 1)           //! `_` is a gap in Read and always zeros, so leave it out
 fn twice(n: u32) -> Read: return Read(a: n, a: 0, b: 1)         //! a is here twice
 fn none(n: u32) -> Read: return Read(a: n, c: 0, b: 1)          //! Read has no c. It has a, b
 fn bytes(b: u8[]) -> u8x16: return b[0..+16] as u8x16           //! u8[] cannot be seen as u8x16. It is made from elements: `u8x16(xs[from..+16])`
@@ -1483,12 +1483,12 @@ fn both(b, edit a: u32[]):
 	a[0] = 1
 	b[0] = 2 //! b may not change, because b is only there to be read. `edit` belongs in front of a name that is lent for a change
 fn word(n: u32):
-	n = 2 //! n may not change, because n is only there to be read. A `var` that begins with it can: `var n2 = n`
+	n = 2 //! n may not change, because n is only there to be read. A `var` that begins with it can
 fn swap(edit a, b: u32):
 	let t = a
 	a = b
 	b = t
-pub fn turn(edit x, y: u32): swap(edit x, y) //! swap changes its b, so whoever lends it writes `edit`: `swap(edit x, edit y)`
+pub fn turn(edit x, y: u32): swap(edit x, y) //! b may change, so write `edit`
 pub fn go(edit m: u32[], edit k: u32[]):
 	both(edit m, edit k) //! b may not change, so leave out `edit`, or write `edit b` where b is declared
 --------

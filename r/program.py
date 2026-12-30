@@ -273,7 +273,7 @@ class Program:
             if text is None:
                 self.errors.append(Wrong(at, f"there is no file {path}, and the library has {', '.join(sorted(x.stem for x in generic.STD.glob('*' + path.suffix)))}"))
                 return
-        first = add_file(self, generic.file_name(self, path), getattr(text, "was", text))
+        first = add_file(self, generic.file_name(self, path), text)
         if len(self.files) > 256:
             self.errors.append(Wrong(first << 16 | 1, "a program has at most 256 files, and one of more than 65,000 lines counts as several"))
             return

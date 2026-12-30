@@ -164,8 +164,7 @@ class Unit:
         return out
 
     def line(self, start):
-        n = self.text.count("\n", 0, start)
-        return self.text.lines[n] if hasattr(self.text, "lines") else n + 1        # see `Mended` in habits.py
+        return self.text.count("\n", 0, start) + 1
 
     def at(self, w):
         return f"{self.name}:{self.line(self.has[w][0])}"
