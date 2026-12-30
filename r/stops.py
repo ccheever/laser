@@ -1217,10 +1217,13 @@ def asked(cbmc, text, seconds, jobs=()):
         except sp.TimeoutExpired as e:
             return seconds if e.timeout == seconds else None
     said = re.findall(r"^\[\S+\] (?:line \d+ )?(.*): (SUCCESS|FAILURE)$", done.stdout, re.M)
-    if "VERIFICATION" not in done.stdout or not said:
-        if "CONVERSION ERROR" in done.stderr + done.stdout or "PARSING ERROR" in done.stderr + done.stdout:
-            print("a mistake in the tool, so less is shown than could be:", (done.stderr + done.stdout).strip()[-400:], file=sys.stderr)
-        return "the prover gave up: " + ((done.stderr.strip() or done.stdout.strip()).splitlines() or [f"exit {done.returncode}"])[-1][:200]
+    # Of a function that isn't there the prover believes that it changes nothing. A question carries only what it leads to, so nothing is shown if something is missing there.
+    # @ref LLP 0068.038.001#what-came-out — planted: with one helper left out, 44 of 60 questions got an answer all the same, and in many of them nothing was open
+    lost = re.search(r"function '(\w+)' is not declared|no body for callee \w+: FAILURE", done.stdout + done.stderr)
+    if lost or "VERIFICATION" not in done.stdout or not said:
+        if lost or "CONVERSION ERROR" in done.stderr + done.stdout or "PARSING ERROR" in done.stderr + done.stdout:
+            print("a mistake in the tool, so less is shown than could be:", lost[0] if lost else (done.stderr + done.stdout).strip()[-400:], file=sys.stderr)
+        return "the prover gave up: " + lost[0] if lost else "the prover gave up: " + ((done.stderr.strip() or done.stdout.strip()).splitlines() or [f"exit {done.returncode}"])[-1][:200]
     if any("unwinding" in what and how == "FAILURE" for what, how in said):
         return "the prover gave up on a loop of its own"
     ends = {what for what, how in said if what.startswith("ends") and how == "SUCCESS"}

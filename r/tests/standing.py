@@ -328,6 +328,29 @@ def beside_others():
         wrong("a process that nobody ended")
 
 
+def nothing_is_missing(path, many=24):
+    """A helper that a question doesn't carry is a mistake that the prover would believe to be right, so each one is left out in turn, and then there must be no answer."""
+    g, real, lots = stops.Model(path), question.led_to, []
+    def used(h, text):                                      # some of them stand in lines that `#if` leaves out, or in what a macro doesn't take
+        c = sp.run([*laser.CLANG, "-E", "-P", "-x", "c", "-"], input=stops.placed(stops.left(None) + text, set()), capture_output=True, text=True)
+        return re.search(rf"\b{h}\(", c.stdout) or c.returncode
+    for d in g.fns("fn", "pub"):
+        text = question.question(g, d)
+        for h in (h for h in list(g.helpers) if re.search(rf"\b{h}\b", text)):
+            question.led_to = lambda g, *texts, h=h: {n: x for n, x in real(g, *texts).items() if n != h}
+            lots.append((d[2], h, question.question(g, d)))
+            question.led_to = real
+    with ThreadPoolExecutor(4) as pool, contextlib.redirect_stderr(io.StringIO()) as said:
+        lots = random.Random(1).sample(lots, 2 * many)
+        lots = [x for x, one in zip(lots, pool.map(lambda x: used(x[1], x[2]), lots)) if one][:many]
+        got = list(pool.map(lambda x: stops.asked(laser.CBMC, stops.left(None) + x[2], 20), lots))
+    for (name, h, _), x in zip(lots, got):
+        if not isinstance(x, str):
+            wrong(f"{path.name} {name}: without {h} the prover says {x}")
+    if len(lots) < many // 2 or "is not declared" not in said.getvalue():
+        wrong(f"{path.name}: nobody hears that something is missing, in {len(lots)} questions")
+
+
 def writes(f):
     with contextlib.suppress(OSError):
         return os.write(f, b"") == 0
@@ -358,6 +381,7 @@ def main():
         if sum(as_the_prover_lists(p, folder) for p in (ring, HERE / "where.lsr", HERE / "unseen.lsr")) < 3:
             wrong("nothing calls itself")
         in_so_many_seconds(folder)
+    nothing_is_missing(HERE / "lengths.lsr")
     if kinds:
         for n in "rings", "counted", "open", "unseen":
             as_counted_apart(HERE / f"{n}.lsr")
