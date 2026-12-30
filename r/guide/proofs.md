@@ -70,8 +70,8 @@ fn place_of(keys: u64[], key: u64) -> u32:
 - **Two pieces of one list, one of them to change:** `merge(m[a..<b], edit m[b..<c])` is shown to be fine if the numbers say that the pieces lie apart, also for pieces of pieces and for names of them.
   If they come from two different views of the list, nobody knows, and `let ok = merge(…) else: …` says what happens if they meet.
 - **`stops FILE name`** asks about that one first. Those in its ring are only asked if they matter and are at most 32. It also says on whose word the answer stands: what a
-  function gives, what holds when it fails, what it leaves in a record that says something of its elements, and the facts in one that is only looked through, such as what it hands to somebody who `needs`
-  something. None of that was asked about.
+  function gives, what holds when it fails, what it leaves in a record that says something of its elements, the facts in one that is only looked through, such as what it hands to somebody who `needs`
+  something, and what one checks that only a fact calls, since what ships doesn't call it. None of that was asked about.
 - **One promise for each thing.** Every `gives` and `keep` is asked by itself. If a long one with many `and` "may fail" though you can't see how, make a line of each part. Often all of them are shown then, or
   you see which one isn't. The same goes for a function that does one of five things: five small functions, each with its promise.
 - **To show something for whatever a function may do,** write `gives true` in it. Then the proof knows only that it gives the same for the same. That is also faster, as with a long multiplication.
