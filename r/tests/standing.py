@@ -445,9 +445,26 @@ fn nine(x: u32):
 	let xs: u32[1] = [x]
 	let s = sum_of(xs)
 	assert x < 10 and s < 10
+fn stops_at_ten(x: u32) -> u32:
+	assert x < 10
+	return x
+fn same(x: T) -> T: return x
+fn ten(n: u32):
+	var i: u32 = 0
+	while i < n:
+		keep stops_at_ten(i) == same(i)
+		i +%= 1
+	assert i < 11
+fn eleven(n: u32) -> u32: return stops_at_ten(n)            // the program that ships stops there as well
+fn like_ten(x: u32) -> u32:
+	gives result == stops_at_ten(x)
+	return x
+fn twelve(x: u32):
+	let y = like_ten(x)
+	assert y < 10
 """
 NAMED = {"one": "what small gives", "two": "what within[u8] gives", "three": "what holds when set fails", "four": "what made and spoil leave in Tree", "alone": "", "one small": "", "one through": "what small gives", "four spoil": "what made leaves in Tree", "four spoil made": "", "five": "what odd gives", "five odd": "what odd gives", "one three four": "what small gives, what holds when set fails and what made and spoil leave in Tree",
-         "six": "the facts in made", "six made": "", "seven": "the facts in hands", "seven hands": "", "eight": "", "nine": "the facts in sum_of", "nine sum_of": "", "four six": "what spoil leaves in Tree and the facts in made"}
+         "six": "the facts in made", "six made": "", "seven": "the facts in hands", "seven hands": "", "eight": "", "nine": "the facts in sum_of", "nine sum_of": "", "ten": "what stops_at_ten checks", "ten stops_at_ten": "", "eleven": "", "twelve": "what like_ten gives and what stops_at_ten checks", "four six": "what spoil leaves in Tree and the facts in made"}
 
 
 def on_whose_word(folder):

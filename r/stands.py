@@ -6,8 +6,8 @@ from collections import Counter
 from types import SimpleNamespace
 
 from each import facts_of
-from generic import said
-from names import ASSERT, COPY, CUT, EACH, FAILS, FIT, GIVES, INDEX, KEEP, KINDS, LEFT, LONG, MEMORY, NEEDS, OVER, SUM, TRY, TWO, VALUE, VIEW, facts, line_in
+from generic import meant_in, said
+from names import ASSERT, COPY, CUT, EACH, FAILS, FIT, GIVES, INDEX, KEEP, KINDS, LEFT, LONG, MEMORY, NEEDS, OVER, SUM, TRY, TWO, VALUE, VIEW, FACTS as SAID, facts, line_in, nodes
 from program import called
 from stops import DEEP, ends
 
@@ -81,9 +81,15 @@ def from_c(g, fns):
     return {said(t[1]): len(g.decls[t[1]][4]) for t in with_facts(g, [t for d in fns if d[0] == "pub" for _, _, t in g.params(d)])}
 
 
+def only_asked(g, bodies):
+    """The functions that a fact in these asks, however far. A question takes it that they came back. A program that ships doesn't call them for that, so nothing stops there."""
+    names = {n for x in bodies for s in nodes(x) if s[0] in SAID for w in meant_in(g, called(s[2])) for n in g.reach(w, True)}
+    return {d[2] for d in g.fns("fn", "pub") if d[2] in names or g.copies.get(d[2], ("",))[0] in names}
+
+
 def on_whom(x, fns):
     """Whose word is taken, of those that weren't asked: what somebody gives, what holds when he fails, and what he leaves in a record. A question sees through some functions. It believes the facts in there, too,
-    such as what one hands to somebody who needs something, and it takes the word of those behind them."""
+    such as what one hands to somebody who needs something, and it takes the word of those behind them. Of what only a fact asks it believes every check."""
     g, asked, seen, todo, others, inside, types = x.g, {d[2] for d in fns if d[2] in x.marks}, set(), [d[2] for d in fns], set(), set(), []      # nor of those about whom nobody could ask
     while todo:
         n = todo.pop()
@@ -100,13 +106,16 @@ def on_whom(x, fns):
                 types += [t for mode, _, t in g.params(g.decls[m]) if mode != "read"] + [g.function(g.decls[m])["gives"]]
     has = lambda kind: [m for m in others - asked if facts(g.decls[m][5], kind)]
     text = lambda g, n: g.function(g.decls[n])["text"]
+    kinds = lambda n: {int(c) >> 24 for c in re.findall(r"\bAT\((\d+)\)", text(g, n))} - {0, MEMORY, *NEVER}
     plain, records = g.plain, {f"{g.plain.prefix}{g.plain.c(t)}": said(t[1]) for t in with_facts(g, types)}
-    inside = [n for n in inside - asked if FACTS & {int(c) >> 24 for c in re.findall(r"\bAT\((\d+)\)", text(g, n))}]
+    inside = [n for n in inside - asked if FACTS & kinds(n)]
+    only = [n for n in only_asked(g, [g.decls[n][5] for n in seen] + [facts(g.decls[n][5], k) for n in others for k in ("needs", "gives", "fails")]) - asked if kinds(n)]
     left = {d[2]: {records[n] for n in re.findall(r"\beach\d+_(\w+)\(", text(plain, d[2])) if n in records} for d in x.every if d[2] not in {*asked, *inside}} if records else {}
     left = {n: them for n, them in left.items() if them}
     who = lambda names, one, more: f"{few(sorted(map(said, names)), 4)} {more if names[1:] else one}"
     return [f"what {who(names, 'gives', 'give')}" for names in [has("gives")] if names] + [f"what holds when {who(names, 'fails', 'fail')}" for names in [has("fails")] if names] + \
-        [f"what {who([*left], 'leaves', 'leave')} in {few(sorted(set().union(*left.values())))}"] * bool(left) + [f"the facts in {who(inside, '', '')}".rstrip()] * bool(inside)
+        [f"what {who([*left], 'leaves', 'leave')} in {few(sorted(set().union(*left.values())))}"] * bool(left) + \
+        [f"the facts in {who(inside, '', '')}".rstrip()] * bool(inside) + [f"what {who(only, 'checks', 'check')}"] * bool(only)
 
 
 def stands(x, fns):
