@@ -1,0 +1,108 @@
+// What costs nothing. Each function twice: `NAME_w` works on plain numbers, `NAME_k` does the same with a type of its own. See free.py.
+use map
+
+record Order: n: u32
+record Wide: n: u64
+record Two: a, b: u64
+record Half: a, b: u32
+record In: in: Half
+sum Side: Buy, Sell
+
+pub fn count_w(xs: u32[], y: u32) -> u32:
+	var n: u32 = 0
+	for x in xs: n +%= u32(x == y)
+	return n
+pub fn count_k(xs: Order[], y: u32) -> u32:
+	var n: u32 = 0
+	for x in xs: n +%= u32(x == Order(n: y))
+	return n
+
+pub fn wide_w(xs: u64[], y: u64) -> u32:
+	var n: u32 = 0
+	for x in xs: n +%= u32(x == y)
+	return n
+pub fn wide_k(xs: Wide[], y: u64) -> u32:
+	var n: u32 = 0
+	for x in xs: n +%= u32(x == Wide(n: y))
+	return n
+
+pub fn half_w(xs: Half[], y: Half) -> u32:
+	var n: u32 = 0
+	for x in xs: n +%= u32(x.a == y.a) & u32(x.b == y.b)
+	return n
+pub fn half_k(xs: Half[], y: Half) -> u32:
+	var n: u32 = 0
+	for x in xs: n +%= u32(x == y)
+	return n
+
+pub fn inner_w(xs: Half[], y: Half) -> u32:
+	var n: u32 = 0
+	for x in xs: n +%= u32(x.a == y.a) & u32(x.b == y.b)
+	return n
+pub fn inner_k(xs: In[], y: In) -> u32:
+	var n: u32 = 0
+	for x in xs: n +%= u32(x == y)
+	return n
+
+pub fn find_w(xs: u64[], y: u64) -> u32:
+	for x, i in xs:
+		if x == y: return i
+	return xs.len
+pub fn find_k(xs: Wide[], y: u64) -> u32:
+	let w = Wide(n: y)
+	for x, i in xs:
+		if x == w: return i
+	return xs.len
+
+pub fn sum_w(xs: u32[]) -> u64:
+	var s: u64 = 0
+	for x in xs: s +%= x
+	return s
+pub fn sum_k(xs: Order[]) -> u64:
+	var s: u64 = 0
+	for x in xs: s +%= x.n
+	return s
+
+pub fn add_w(edit xs: u32[], by: u32):
+	for edit x in xs: x +%= by
+pub fn add_k(edit xs: Order[], by: u32):
+	for edit x in xs: x = Order(n: x.n +% by)
+
+pub fn steps_w(next: u32[], from: u32) -> u32:
+	var n: u32 = 0
+	var at = from
+	while at < next.len and n < 1000:
+		at = next[at]
+		n += 1
+	return n
+pub fn steps_k(next: Order[], from: u32) -> u32:
+	var n: u32 = 0
+	var at = Order(n: from)
+	while at.n < next.len and n < 1000:
+		at = next[at.n]
+		n += 1
+	return n
+
+pub fn sells_w(xs: u8[]) -> u32:
+	var n: u32 = 0
+	for x in xs: n +%= u32(x == 1)
+	return n
+pub fn sells_k(xs: Side[]) -> u32:
+	var n: u32 = 0
+	for x in xs: n +%= u32(x == Side.Sell)
+	return n
+
+fn known_w(m: Map[u64, u32], k: u64) -> u32: return m.get_or(k, 0)
+pub fn map_w(keys: u64[], some: u64[]) -> u64:
+	var m = Map[u64, u32]()
+	for k, i in keys: m.set(k, i)
+	var s: u64 = 0
+	for k in some: s +%= known_w(m, k)
+	return s
+fn known_k(m: Map[Wide, u32], k: Wide) -> u32: return m.get_or(k, 0)
+pub fn map_k(keys: Wide[], some: Wide[]) -> u64:
+	var m = Map[Wide, u32]()
+	for k, i in keys: m.set(k, i)
+	var s: u64 = 0
+	for k in some: s +%= known_k(m, k)
+	return s

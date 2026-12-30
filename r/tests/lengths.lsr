@@ -1,0 +1,114 @@
+// What a call leaves as long as it was, also two calls up and around a loop. LLP 0068.038.000. The marked lines can fail.
+record R:
+	xs, ys: u32[+]
+	n: u32
+
+fn put(edit r: R, i: u32):
+	needs i < r.xs.len
+	r.xs[i] = r.n
+
+fn twice(edit r: R, i: u32):
+	needs i < r.xs.len
+	put(edit r, i)
+	put(edit r, i)
+
+fn thrice(edit r: R, i: u32):
+	needs i < r.xs.len
+	twice(edit r, i)
+	r.xs[i] = 2
+
+fn often(edit r: R, i: u32, many: u32):
+	needs i < r.xs.len
+	for _ in 0..<many: put(edit r, i)
+	r.xs[i] = 3
+
+fn cut(edit r: R):
+	if r.xs.len > 0: r.xs.cut(r.xs.len - 1)
+
+fn cuts(edit r: R): cut(edit r)
+
+fn wrong(edit r: R, i: u32):
+	needs i < r.xs.len
+	cuts(edit r)
+	r.xs[i] = 4 //! there is no such element
+
+fn grows(edit r: R): r.xs.add(1)
+
+fn grown(edit r: R): grows(edit r)
+
+fn right(edit r: R, i: u32):
+	needs i < r.xs.len
+	grown(edit r)
+	put(edit r, i)
+	r.xs[i] = 5
+
+fn both(edit r: R, i: u32):
+	needs i < r.xs.len
+	twice(edit r, i)
+	cuts(edit r)
+
+fn wrong_too(edit r: R, i: u32):
+	needs i < r.xs.len
+	both(edit r, i)
+	r.xs[i] = 6 //! there is no such element
+
+fn new(edit r: R, i: u32):
+	needs i < r.xs.len
+	put(edit r, i)
+	r.xs = []
+
+fn wrong_as_well(edit r: R, i: u32):
+	needs i < r.xs.len
+	new(edit r, i)
+	r.xs[i] = 7 //! there is no such element
+
+// lists in the elements of a list: the outer one stays as long as it was, the inner one doesn't
+record Row: xs: u32[+]
+record Rows: rows: Row[+]
+
+fn longer(edit t: Rows, i: u32):
+	needs i < t.rows.len
+	t.rows[i].xs.add(1)
+
+fn longer_still(edit t: Rows, i: u32):
+	needs i < t.rows.len
+	longer(edit t, i)
+
+fn outer(edit t: Rows, i: u32):
+	needs i < t.rows.len
+	longer_still(edit t, i)
+	t.rows[i].xs.add(2)
+
+fn shorter(edit t: Rows, i: u32):
+	needs i < t.rows.len
+	t.rows[i].xs = []
+
+fn shorter_still(edit t: Rows, i: u32):
+	needs i < t.rows.len
+	shorter(edit t, i)
+
+fn inner(edit t: Rows, i: u32) -> u32:
+	needs i < t.rows.len and t.rows[i].xs.len > 0
+	shorter_still(edit t, i)
+	return t.rows[i].xs[0] //! there is no such element
+
+// what stood in the elements is gone all the same
+fn mark(edit r: R, i: u32):
+	needs i < r.xs.len
+	r.xs[i] = 9
+
+fn marks(edit r: R, i: u32):
+	needs i < r.xs.len
+	mark(edit r, i)
+
+fn stale(edit r: R, i: u32) -> u32:
+	needs i < r.xs.len and r.xs[i] < r.xs.len
+	marks(edit r, i)
+	return r.xs[r.xs[i]] //! there is no such element
+
+// a name for an element, from before the call
+fn by_name(edit r: R, i: u32) -> u32:
+	needs i < r.xs.len and r.xs[i] < r.xs.len
+	let at = r.xs[i]
+	marks(edit r, i)
+	return r.xs[at]

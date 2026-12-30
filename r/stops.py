@@ -962,17 +962,18 @@ class Proof(Progress, Guess, Content, EachShown, ChangesShown, CountsShown, Fold
                 self.written(p)
                 continue
             for w in ways:                                  # the place itself, or the copy of it that was lent
-                q, x, there = p, c, True
+                q, x, there, inside = p, c, True, ()
                 for k in w:
                     if not isinstance(k, (str, int)) or self.g.vague(q.t) or listed(q.t):
                         there = MORE if k == MORE and listed(q.t) else False
+                        inside = (("in", None),) * (listed(q.t) and k != MORE and dies(k))     # only its elements, so whoever calls us knows that it is as long as before
                         break
                     t, more = (dict(self.g.fields(q.t))[k], f".{cid(k)}") if isinstance(k, str) else (q.t[1], f".a[{k}]")
                     q, x = self.like(q.step(t, q.c + more, k), q), x + more
                 self.around(q.t, x, there)
                 if not p.exact and p.near:
                     self.moved(p.near, p.span)
-                self.written(q, *[MORE] * (there == MORE))
+                self.written(q, *[MORE] * (there == MORE), *inside)
         r = (self.own if g.owns(gives) else self.hold)(gives, g.answer(d, gives, [(n.t, n.c) for n in names.values()]) if g.pure(d) else f"{g.helper('any', gives)}()") if gives else None
         if g.pure(d):
             self.folded(d, gives, r, names, [names[n].c if g.small(t) else c for (_, n, t), c in zip(params, texts)])
@@ -1251,6 +1252,8 @@ def asked(cbmc, text, seconds, jobs=()):
         mark = about(text)
         if UNSEEN in text:                                  # what is in there reads nothing now, so it needs no places either
             text = BODY.sub(r"\1", text)
+        if "#define MINE(x)" in text:                       # see facts.py
+            text = re.sub(r"^#define ASKED\(x\) (.*)$", r"#define ASKED(x) (MINE(x) && (\1))", text, flags=re.M)
         c.write_text(placed(text, {int(k) for k in re.findall(r"#define G(\d+) 1", text)}))
         try:
             done = run([str(cbmc), str(c), "--function", "question", "--unwind", "66", "--unwinding-assertions", "--no-standard-checks", "--no-self-loops-to-assumptions",
