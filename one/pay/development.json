@@ -1,0 +1,158 @@
+{
+  "caller0/strong/proof": [
+    "1 of 1 functions ask for memory, and stop if there is none left",
+    "Shown: arithmetic 3 of 3, places in lists 1 of 1, pieces 2 of 2, what a function needs 2 of 2, loops that end 1 of 1, and all 3 others",
+    "This stands on what escape and segment give, and that wasn't asked about now",
+    "1 of 1 functions fail no check, whatever they are given (2.9 s)"
+  ],
+  "caller0/prefix/proof": [
+    "read.lsr:101 string: 1 of 16 checks may fail",
+    "    read.lsr:107: the assert is false",
+    "1 of 1 functions ask for memory, and stop if there is none left",
+    "Shown: arithmetic 3 of 3, places in lists 1 of 1, pieces 2 of 2, what a function needs 2 of 2, loops that end 1 of 1, asserts 1 of 2, and one other",
+    "This stands on what escape and segment give, and that wasn't asked about now",
+    "0 of 1 functions fail no check, whatever they are given (9.1 s)"
+  ],
+  "caller0/terminal/proof": [
+    "read.lsr:101 string: 1 of 16 checks may fail",
+    "    read.lsr:108: the assert is false",
+    "1 of 1 functions ask for memory, and stop if there is none left",
+    "Shown: arithmetic 3 of 3, places in lists 1 of 1, pieces 2 of 2, what a function needs 2 of 2, loops that end 1 of 1, asserts 1 of 2, and one other",
+    "This stands on what escape and segment give, and that wasn't asked about now",
+    "0 of 1 functions fail no check, whatever they are given (8.0 s)"
+  ],
+  "caller1/strong/proof": [
+    "read.lsr:107 string: 1 of 14 checks may fail",
+    "    read.lsr:112: this is called without what it needs, scanner.lsr:20",
+    "2 of 9 functions ask for memory, and stop if there is none left",
+    "Shown: arithmetic 21 of 21, places in lists 8 of 8, pieces 7 of 7, what a function needs 11 of 12, loops that end 1 of 1, and all 18 others",
+    "Open: 1 check in 1 of 9 functions, string",
+    "This holds only if this fact does, and it is open itself: scanner.lsr:20 segment needs from <= text.len",
+    "This stands on what slot[u8[+], u32] gives and what entry[u8[+], u32], grow[u8[+], u32], leave[u8[+], u32] and remove[u8[+], u32] leave in Map[u8[+], u32], and that wasn't asked about now",
+    "8 of 9 functions fail no check, whatever they are given (8.8 s)"
+  ],
+  "caller1/strong/keep": [
+    "1 of 6 functions ask for memory, and stop if there is none left",
+    "Shown: arithmetic 6 of 6, places in lists 7 of 7, pieces 7 of 7, what a function needs 7 of 7, loops that end 1 of 1, and all 15 others",
+    "This stands on what escape and slot[u8[+], u32] give and what entry[u8[+], u32], grow[u8[+], u32], leave[u8[+], u32] and remove[u8[+], u32] leave in Map[u8[+], u32], and that wasn't asked about now",
+    "6 of 6 functions fail no check, whatever they are given (2.1 s, 5 known from before)"
+  ],
+  "caller1/prefix/keep": [
+    "read.lsr:107 string: 1 of 15 checks may fail",
+    "    read.lsr:114: this is called without what it needs, read.lsr:103",
+    "1 of 6 functions ask for memory, and stop if there is none left",
+    "Shown: arithmetic 6 of 6, places in lists 7 of 7, pieces 6 of 6, what a function needs 6 of 7, loops that end 1 of 1, and all 14 others",
+    "Open: 1 check in 1 of 6 functions, string",
+    "This holds only if this fact does, and it is open itself: read.lsr:103 copy_segment needs each c in text[at..<stop]: c != '\"' and c != '\\\\' and c >= 32",
+    "This stands on what escape and slot[u8[+], u32] give and what entry[u8[+], u32], grow[u8[+], u32], leave[u8[+], u32] and remove[u8[+], u32] leave in Map[u8[+], u32], and that wasn't asked about now",
+    "5 of 6 functions fail no check, whatever they are given (5.3 s, 5 known from before)"
+  ],
+  "caller1/terminal/keep": [
+    "read.lsr:107 string: 1 of 15 checks may fail",
+    "    read.lsr:114: this is called without what it needs, read.lsr:104",
+    "1 of 6 functions ask for memory, and stop if there is none left",
+    "Shown: arithmetic 6 of 6, places in lists 6 of 6, pieces 7 of 7, what a function needs 6 of 7, loops that end 1 of 1, and all 14 others",
+    "Open: 1 check in 1 of 6 functions, string",
+    "This holds only if this fact does, and it is open itself: read.lsr:104 copy_segment needs stop == text.len or text[stop] == '\"' or text[stop] == '\\\\' or text[stop] < 32",
+    "This stands on what escape and slot[u8[+], u32] give and what entry[u8[+], u32], grow[u8[+], u32], leave[u8[+], u32] and remove[u8[+], u32] leave in Map[u8[+], u32], and that wasn't asked about now",
+    "5 of 6 functions fail no check, whatever they are given (5.2 s, 5 known from before)"
+  ],
+  "edit1/check.log": [
+    "7 of 7 functions proved to fail no check: find, plain_end, segment, json_parse, json_parse_range, json_end, probe",
+    "What C hands to 4 of these is looked at before that begins, and there the program stops at a null, at two things that overlap, if one may change or at more than 2,147,483,647 elements",
+    "Shown: arithmetic 1 of 1, places in lists 4 of 4, pieces 6 of 6, what a function needs 2 of 2, and all 12 others",
+    "This stands on what read_doc gives and what close_array, close_object, entry[u8[+], u32], graft and 8 more leave in Doc and Map[u8[+], u32], and that wasn't asked about now",
+    "C has to hand back Doc and Map[u8[+], u32] as this program left them, and may not use them again after a stop: 5 facts are about them",
+    "(1.6 s)",
+    "real 1.97",
+    "user 3.29",
+    "sys 1.08",
+    "            60801024  maximum resident set size"
+  ],
+  "edit1/full-check.log": [
+    "67 of 92 functions have an answer after 41 s. What is known is kept, also if this is stopped",
+    "graft: not looked at. Open: doc.lsr:88: the result does not fit, and 2 more",
+    "write_value: not looked at. Open: write.lsr:70: there is no such element",
+    "44 of 46 functions proved to fail no check. 12 stop if there is no memory left",
+    "What C hands to 14 of these is looked at before that begins, and there the program stops at a null, at two things that overlap, if one may change or at more than 2,147,483,647 elements",
+    "Shown: arithmetic 56 of 57, places in lists 43 of 45, pieces 27 of 27, what a function needs 48 of 48, loops that end 6 of 6, what a record says of its elements 46 of 47, and all 37 others",
+    "Open: 4 checks in 2 of 46 functions, graft and write_value",
+    "This holds only if this fact does, and it is open itself: doc.lsr:25 Doc each n in nodes: n.from < large.len if n.kind == Kind.Large else n.from <= n.to and n.to <= (items.l…",
+    "This stands on what find[u8[+], u32] gives and what entry[u8[+], u32], grow[u8[+], u32], leave[u8[+], u32] and remove[u8[+], u32] leave in Map[u8[+], u32], and that wasn't asked about now",
+    "C has to hand back Doc and Map[u8[+], u32] as this program left them, and may not use them again after a stop: 5 facts are about them",
+    "Stack: at most 283 KB",
+    "(41.5 s)",
+    "real 41.75",
+    "user 204.43",
+    "sys 22.29",
+    "           927039488  maximum resident set size"
+  ],
+  "edit1/explain.log": [
+    "doc.lsr:75 graft: 3 of 31 checks may fail",
+    "write.lsr:35 write_value: 1 of 34 checks may fail",
+    "json_parse, json_parse_range, json_set, json_remove, json_write, json_end and 1 more lead to memory",
+    "24 of 92 functions ask for memory, and stop if there is none left",
+    "What C hands to 14 of these is looked at before that begins, and there the program stops at a null, at two things that overlap, if one may change or at more than 2,147,483,647 elements",
+    "Shown: arithmetic 235 of 236 (99 %), places in lists 99 of 101 (98 %), pieces 47 of 47, what a function needs 68 of 68, loops that end 13 of 13, what a record says of its elements 57 of 58, and all 61 others",
+    "Open: 4 checks in 2 of 92 functions, graft and write_value",
+    "This holds only if this fact does, and it is open itself: doc.lsr:25 Doc each n in nodes: n.from < large.len if n.kind == Kind.Large else n.from <= n.to and n.to <= (items.l…",
+    "C has to hand back Doc and Map[u8[+], u32] as this program left them, and may not use them again after a stop: 5 facts are about them",
+    "Stack: at most 283 KB",
+    "90 of 92 functions fail no check, whatever they are given (1.9 s, 91 known from before)",
+    "One path per function, preferring proof dependencies. Local answers assume callees return as specified.",
+    "These are possible calls and proof dependencies. They do not certify the executable.",
+    "real 3.17",
+    "user 1.87",
+    "sys 0.43",
+    "            57442304  maximum resident set size"
+  ],
+  "edit1/compare.log": [
+    "2478 range status, root and input comparisons passed",
+    "real 0.21",
+    "user 0.05",
+    "sys 0.03",
+    "            14155776  maximum resident set size"
+  ],
+  "edit2/checks/base-build.log": [
+    "--parts is for `-o NAME.o` on this machine, without --whole and --target",
+    "real 0.24",
+    "user 0.14",
+    "sys 0.03",
+    "            39698432  maximum resident set size"
+  ],
+  "edit2/checks/edit.log": [
+    "8 of 8 functions proved to fail no check: find, plain_end, segment, copy_segment, string, write_string, json_parse_range, probe. 3 stop if there is no memory left",
+    "What C hands to 2 of these is looked at before that begins, and there the program stops at a null, at two things that overlap, if one may change or at more than 2,147,483,647 elements",
+    "Shown: arithmetic 6 of 6, places in lists 7 of 7, pieces 9 of 9, what a function needs 8 of 8, loops that end 2 of 2, and all 14 others",
+    "This stands on what escape gives and what close_array, close_object, entry[u8[+], u32], graft and 8 more leave in Doc and Map[u8[+], u32], and that wasn't asked about now",
+    "C has to hand back Doc and Map[u8[+], u32] as this program left them, and may not use them again after a stop: 5 facts are about them",
+    "(4.3 s)",
+    "real 4.80",
+    "user 9.11",
+    "sys 2.93",
+    "            77053952  maximum resident set size"
+  ],
+  "edit2/checks/weak.log": [
+    "read.lsr:107 string: 1 of 17 checks may fail",
+    "    read.lsr:114: this is called without what it needs, read.lsr:103",
+    "2 of 3 functions ask for memory, and stop if there is none left",
+    "Shown: arithmetic 4 of 4, places in lists 2 of 2, pieces 3 of 3, what a function needs 5 of 6, loops that end 1 of 1, and all 6 others",
+    "Open: 1 check in 1 of 3 functions, string",
+    "This holds only if this fact does, and it is open itself: read.lsr:103 copy_segment needs each c in text[at..<stop]: c != '\"' and c != '\\\\' and c != '/' and c >= 32",
+    "This stands on what escape and plain_end give, and that wasn't asked about now",
+    "2 of 3 functions fail no check, whatever they are given (3.7 s)",
+    "real 4.31",
+    "user 9.30",
+    "sys 2.05",
+    "            76791808  maximum resident set size"
+  ],
+  "edit2/checks/compare.log": [
+    "All 72 phase 1 JSON expectations unchanged",
+    "76 scanner expectations changed",
+    "2904 slash-heavy successful parses and exact serializations, 31119 probe results and 8 rejections passed",
+    "real 0.43",
+    "user 0.10",
+    "sys 0.04",
+    "            17530880  maximum resident set size"
+  ]
+}

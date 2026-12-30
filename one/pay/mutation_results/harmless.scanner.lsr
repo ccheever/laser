@@ -1,0 +1,29 @@
+// @ref LLP 0068.037.000.000#trial — first-match meaning stays in the scalar loop.
+fn find(text: u8[]) -> u32:
+	gives result <= text.len
+	gives each c in text[0..<result]: c != '"' and c != '\\' and c >= 32
+	gives result == text.len or text[result] == '"' or text[result] == '\\' or text[result] < 32
+	for i in 0..<text.len:
+		keep each c in text[0..<i]: c != '"' and c != '\\' and c >= 32
+		if text[i] == '"' or text[i] == '\\' or text[i] <= 31: return i
+	return text.len
+
+fn plain_end(text: u8[], from: u32) -> u32:
+	needs from <= text.len
+	gives result >= from
+	gives result <= text.len
+	gives each c in text[from..<result]: c != '"' and c != '\\' and c >= 32
+	gives result == text.len or text[result] == '"' or text[result] == '\\' or text[result] < 32
+	return from + find(text[from..<text.len])
+
+fn segment(text: u8[], from: u32) -> u32:
+	needs from <= text.len
+	gives result >= from
+	gives result <= text.len
+	gives each c in text[from..<result]: c != '"' and c != '\\' and c >= 32
+	gives result == text.len or text[result] == '"' or text[result] == '\\' or text[result] < 32
+	return plain_end(text, from)
+fast find 16:
+	let v = u8x16(text[i..+16])
+	let hit = v.eq(u8x16('"')) | v.eq(u8x16('\\')) | v.lt(u8x16(32))
+	if hit.any(): return i + hit.first()

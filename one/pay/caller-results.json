@@ -1,0 +1,26 @@
+[
+  {
+    "shared_copy_error": false,
+    "status": 1,
+    "selection": [
+      "scanner.find",
+      "plain_end",
+      "segment",
+      "copy_segment",
+      "string"
+    ],
+    "result": "read.lsr:107 string: 1 of 15 checks may fail\n    read.lsr:114: this is called without what it needs, read.lsr:103\n1 of 5 functions ask for memory, and stop if there is none left\nShown: arithmetic 4 of 4, places in lists 5 of 5, pieces 7 of 7, what a function needs 5 of 6, loops that end 1 of 1, and all 14 others\nOpen: 1 check in 1 of 5 functions, string\nThis holds only if this fact does, and it is open itself: read.lsr:103 copy_segment needs each c in text[at..<stop]: c != '\"' and c != '\\\\' and c >= 32\nThis stands on what escape gives, and that wasn't asked about now\n4 of 5 functions fail no check, whatever they are given (9.2 s)"
+  },
+  {
+    "shared_copy_error": true,
+    "status": 0,
+    "selection": [
+      "scanner.find",
+      "plain_end",
+      "segment",
+      "copy_segment",
+      "string"
+    ],
+    "result": "1 of 5 functions ask for memory, and stop if there is none left\nShown: arithmetic 4 of 4, places in lists 5 of 5, pieces 7 of 7, what a function needs 6 of 6, loops that end 1 of 1, and all 14 others\nThis stands on what escape gives, and that wasn't asked about now\n5 of 5 functions fail no check, whatever they are given (4.1 s)"
+  }
+]

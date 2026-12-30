@@ -1,0 +1,514 @@
+{
+  "base_revision": "1afd6f87a0488a0246097288595000ec3242b6ff",
+  "scanner_sha256": "c0258b422f8b4ef67110aa6635c41e588cf042dd7854a62b95d271d714196485",
+  "platform": "macOS-27.3.1-arm64-arm-64bit",
+  "hardware": "Apple M5 Ultra",
+  "clang": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+  "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6\n",
+  "laser_flags": "ordinary build -o NAME.dylib -o NAME.c; default -O3 -fno-stack-protector; no --whole",
+  "rust_flags": [
+    "rustc",
+    "--edition",
+    "2024",
+    "-C",
+    "opt-level=3",
+    "-C",
+    "codegen-units=1",
+    "-C",
+    "lto=fat",
+    "-C",
+    "panic=abort",
+    "--crate-type",
+    "cdylib",
+    "-A",
+    "warnings"
+  ],
+  "corpus": {
+    "scan": {
+      "short": {
+        "cases": 228,
+        "bytes": 7937,
+        "sha256": "3157c6eae337494bf2dadc7dfe507c09280673e2d3cf482df1d3177b3501c2f2"
+      },
+      "long_absent": {
+        "cases": 8,
+        "bytes": 17508,
+        "sha256": "46e88cfca2eb424d22c86f0e038bc29442286aafc7b0ca838b0ec571c0b52c9f"
+      },
+      "boundaries": {
+        "cases": 432,
+        "bytes": 20392,
+        "sha256": "e65cd02dacc61aa540cd2bb3bc3423b269eaaec8d8e2a63add31ece3443f3148"
+      }
+    },
+    "documents": {
+      "posts": {
+        "bytes": 1052114,
+        "sha256": "857b10f28ed8953efa00be703a9b6f5823d2b111c0119736d8b2856009105e83"
+      },
+      "numbers": {
+        "bytes": 1048941,
+        "sha256": "afe19534d9bfeb1787c8f8fb2b0d7d2af5043adf6984f149232da8b6a6d4ca71"
+      },
+      "small": {
+        "bytes": 202,
+        "sha256": "2ef3732349c20a1d12c9a12de81059dfeabf9b4d19409863057ee63101213d15"
+      },
+      "wide": {
+        "bytes": 257789,
+        "sha256": "0695873919ab143f412399fda1ab5adc45ede23c6e95666a7925e2c7056e794f"
+      },
+      "rows": {
+        "bytes": 1048605,
+        "sha256": "d932cdca247186acfeb0d0b20a77968662329e53d11aac3c1f2ef307bcf7c83f"
+      },
+      "invalid_escape": {
+        "bytes": 14,
+        "sha256": "2714ab7bfd8a06aff42ac3d2cb2923d2bb9368767d9f214e69ebd53cb946ac2b"
+      },
+      "invalid_tail": {
+        "bytes": 4098,
+        "sha256": "366a85fb7acf06168b1f5d3522cbff6c3d0a34d227b613663977c7c7c2bb8b1b"
+      },
+      "prose": {
+        "bytes": 1049869,
+        "sha256": "718b236ac4e567240098a3f10c93c81a6f63fa80d13da4c7b677db69c1d80f5b"
+      },
+      "invalid_control": {
+        "bytes": 13,
+        "sha256": "2f0fd20732f04b00d90450be46369e4b0570d71ff2cc049e54fcc2ffe32e4026"
+      }
+    }
+  },
+  "arms": {
+    "incumbent": {
+      "file": "incumbent.dylib",
+      "c_file": "incumbent.c",
+      "sha256": "78b3a1c0f0dd8669a17ef2615d7b751484783440e72392ac03e4d7e4ff83abc4",
+      "c_sha256": "516f7fc65cab60f63afb1680587c7fce8e68c66a134fcb7e43cbd8b654fbf8d6",
+      "bytes": 79360,
+      "selected": "manual",
+      "checked_helper_in_C": false,
+      "fallback_diagnostic": false,
+      "build_stderr": "",
+      "native": {
+        "symbols": {
+          "_probe": {
+            "interval_words": 59
+          },
+          "_json_parse": {
+            "interval_words": 166
+          },
+          "_json_end": {
+            "interval_words": 23
+          }
+        },
+        "probe_reachable_functions": 4,
+        "probe_search_vector_compares": 2,
+        "probe_call_graph": [
+          "_json_copy.cold.3",
+          "_json_find.cold.5",
+          "_json_parse.cold.8",
+          "_json_remove.cold.18",
+          "_json_set.cold.39",
+          "_json_set.cold.40",
+          "_probe",
+          "_probe.cold.1",
+          "_stops",
+          "_which_"
+        ],
+        "caveat": "B/BL call/tail graph and symbol intervals, not instruction-equivalence proof; intervals may contain alignment and exclude conditional cold branches."
+      },
+      "source_sha256": {
+        "read.lsr": "a84dfbda8c1cffd7d615e21c8b562305700257d50f187addc40b0af728e0e4c0",
+        "write.lsr": "2f0e7e998d87a472edfbf209de7752a4837b68da82000ee0a3f7acbee2f2ea4c",
+        "laws.lsr": "2c2184f61c88ade080b24264dec28e189febd3b35621dfebac3f42c2ec57ed3b",
+        "doc.lsr": "e6c6fae35bb2e6457d3951ccdb657ca1746d64b288bcd1fd7647eee57748755d",
+        "json.lsr": "fc4c25d6c2dadc52d0711b132dba310c089dab0a7a5fdf8a53455e80a9d57762"
+      },
+      "memory_file": "incumbent-memory.dylib",
+      "length_ABI": "size_t"
+    },
+    "manual": {
+      "file": "manual.dylib",
+      "c_file": "manual.c",
+      "sha256": "cd544056319f199224ad4bb21588a18756f9aeca4518f76f77eb93f6c14c5a21",
+      "c_sha256": "516f7fc65cab60f63afb1680587c7fce8e68c66a134fcb7e43cbd8b654fbf8d6",
+      "bytes": 79360,
+      "selected": "manual",
+      "checked_helper_in_C": false,
+      "fallback_diagnostic": false,
+      "build_stderr": "",
+      "native": {
+        "symbols": {
+          "_probe": {
+            "interval_words": 59
+          },
+          "_json_parse": {
+            "interval_words": 166
+          },
+          "_json_end": {
+            "interval_words": 23
+          }
+        },
+        "probe_reachable_functions": 4,
+        "probe_search_vector_compares": 2,
+        "probe_call_graph": [
+          "_json_copy.cold.3",
+          "_json_find.cold.5",
+          "_json_parse.cold.8",
+          "_json_remove.cold.18",
+          "_json_set.cold.39",
+          "_json_set.cold.40",
+          "_probe",
+          "_probe.cold.1",
+          "_stops",
+          "_which_"
+        ],
+        "caveat": "B/BL call/tail graph and symbol intervals, not instruction-equivalence proof; intervals may contain alignment and exclude conditional cold branches."
+      },
+      "source_sha256": {
+        "read.lsr": "a84dfbda8c1cffd7d615e21c8b562305700257d50f187addc40b0af728e0e4c0",
+        "write.lsr": "2f0e7e998d87a472edfbf209de7752a4837b68da82000ee0a3f7acbee2f2ea4c",
+        "laws.lsr": "2c2184f61c88ade080b24264dec28e189febd3b35621dfebac3f42c2ec57ed3b",
+        "doc.lsr": "e6c6fae35bb2e6457d3951ccdb657ca1746d64b288bcd1fd7647eee57748755d",
+        "json.lsr": "fc4c25d6c2dadc52d0711b132dba310c089dab0a7a5fdf8a53455e80a9d57762"
+      },
+      "memory_file": "manual-memory.dylib",
+      "length_ABI": "size_t"
+    },
+    "scalar": {
+      "file": "scalar.dylib",
+      "c_file": "scalar.c",
+      "sha256": "d831e827028e3eda5b1251fb002ef7667dcc65519bfbd300121bf5b9837cca09",
+      "c_sha256": "533a79348055952c06e98e9c376ec054e5b3d5465170a2002aa49de0d449d38d",
+      "bytes": 79616,
+      "selected": "scalar",
+      "checked_helper_in_C": false,
+      "fallback_diagnostic": false,
+      "build_stderr": "",
+      "native": {
+        "symbols": {
+          "_probe": {
+            "interval_words": 26
+          },
+          "_json_parse": {
+            "interval_words": 166
+          },
+          "_json_end": {
+            "interval_words": 23
+          }
+        },
+        "probe_reachable_functions": 8,
+        "probe_search_vector_compares": 12,
+        "probe_call_graph": [
+          "_OUTLINED_FUNCTION_18",
+          "_f_find",
+          "_f_write_string.cold.16",
+          "_json_copy.cold.3",
+          "_json_find.cold.5",
+          "_json_parse.cold.8",
+          "_json_remove.cold.18",
+          "_json_set.cold.39",
+          "_json_set.cold.40",
+          "_own_97320721c67e5623",
+          "_probe",
+          "_probe.cold.1",
+          "_probe.cold.2",
+          "_stops",
+          "_which_"
+        ],
+        "caveat": "B/BL call/tail graph and symbol intervals, not instruction-equivalence proof; intervals may contain alignment and exclude conditional cold branches."
+      },
+      "source_sha256": {
+        "read.lsr": "ba14822774fa2fb2ce42fe724e083f07bcf74b8668bfdac9e08b05c670e636d2",
+        "scanner.lsr": "c0258b422f8b4ef67110aa6635c41e588cf042dd7854a62b95d271d714196485",
+        "write.lsr": "ead7439c58c7a630d72f37b1862d02d5870a3cfaf7b5e8ffb402f8bd2deac03b",
+        "laws.lsr": "2c2184f61c88ade080b24264dec28e189febd3b35621dfebac3f42c2ec57ed3b",
+        "doc.lsr": "e6c6fae35bb2e6457d3951ccdb657ca1746d64b288bcd1fd7647eee57748755d",
+        "json.lsr": "f8860cb79c6061868d6a3a27b51db31460b35b0b1c001db9c2a427fe15bb52e1"
+      },
+      "memory_file": "scalar-memory.dylib",
+      "length_ABI": "size_t"
+    },
+    "checked16": {
+      "file": "checked16.dylib",
+      "c_file": "checked16.c",
+      "sha256": "8cb5ce1b61a25d3653d026da742587e800b912c6d3c4fa1afb0b8366fa770537",
+      "c_sha256": "a337871b538190e9152050bb1b09b58af630b62bc9adea550398b63c5c1f88e9",
+      "bytes": 79616,
+      "selected": "checked16",
+      "checked_helper_in_C": true,
+      "fallback_diagnostic": false,
+      "build_stderr": "",
+      "native": {
+        "symbols": {
+          "_probe": {
+            "interval_words": 130
+          },
+          "_json_parse": {
+            "interval_words": 168
+          },
+          "_json_end": {
+            "interval_words": 23
+          }
+        },
+        "probe_reachable_functions": 8,
+        "probe_search_vector_compares": 4,
+        "probe_call_graph": [
+          "_OUTLINED_FUNCTION_13",
+          "_OUTLINED_FUNCTION_20",
+          "_f_write_string.cold.1",
+          "_f_write_string.cold.17",
+          "_json_copy.cold.3",
+          "_json_find.cold.5",
+          "_json_parse.cold.8",
+          "_json_remove.cold.18",
+          "_json_set.cold.39",
+          "_json_set.cold.40",
+          "_probe",
+          "_probe.cold.1",
+          "_probe.cold.2",
+          "_probe.cold.3",
+          "_stops",
+          "_which_"
+        ],
+        "caveat": "B/BL call/tail graph and symbol intervals, not instruction-equivalence proof; intervals may contain alignment and exclude conditional cold branches."
+      },
+      "source_sha256": {
+        "read.lsr": "ba14822774fa2fb2ce42fe724e083f07bcf74b8668bfdac9e08b05c670e636d2",
+        "scanner.lsr": "ae8260363dd3dcd82c811e59ec2267e30068585366a0c171119f0280a58a7bb8",
+        "write.lsr": "ead7439c58c7a630d72f37b1862d02d5870a3cfaf7b5e8ffb402f8bd2deac03b",
+        "laws.lsr": "2c2184f61c88ade080b24264dec28e189febd3b35621dfebac3f42c2ec57ed3b",
+        "doc.lsr": "e6c6fae35bb2e6457d3951ccdb657ca1746d64b288bcd1fd7647eee57748755d",
+        "json.lsr": "f8860cb79c6061868d6a3a27b51db31460b35b0b1c001db9c2a427fe15bb52e1"
+      },
+      "memory_file": "checked16-memory.dylib",
+      "length_ABI": "size_t",
+      "generated_width_matches": true,
+      "linked_paths": {
+        "_probe": [
+          "_probe"
+        ],
+        "_f_string": [
+          "_f_string"
+        ]
+      },
+      "linked_paths_library_sha256": "8cb5ce1b61a25d3653d026da742587e800b912c6d3c4fa1afb0b8366fa770537"
+    },
+    "checked32": {
+      "file": "checked32.dylib",
+      "c_file": "checked32.c",
+      "sha256": "347e833759d55d7588776328dd8f3f3bc88f38aa8f5968365cfa2665ad0a2bc7",
+      "c_sha256": "5ee60d897814c9d21ba0cf9714aa2c884ef8eff8a9c87ba013b934893aaed647",
+      "bytes": 79536,
+      "selected": "checked32",
+      "checked_helper_in_C": true,
+      "fallback_diagnostic": false,
+      "build_stderr": "",
+      "native": {
+        "symbols": {
+          "_probe": {
+            "interval_words": 15
+          },
+          "_json_parse": {
+            "interval_words": 168
+          },
+          "_json_end": {
+            "interval_words": 23
+          },
+          "_f_plain_end": {
+            "interval_words": 230
+          }
+        },
+        "probe_reachable_functions": 10,
+        "probe_search_vector_compares": 8,
+        "probe_call_graph": [
+          "_OUTLINED_FUNCTION_18",
+          "_f_plain_end",
+          "_f_plain_end.cold.1",
+          "_f_plain_end.cold.2",
+          "_f_plain_end.cold.3",
+          "_json_copy.cold.3",
+          "_json_find.cold.5",
+          "_json_parse.cold.8",
+          "_json_remove.cold.18",
+          "_json_set.cold.39",
+          "_json_set.cold.40",
+          "_probe",
+          "_probe.cold.1",
+          "_stops",
+          "_stops_",
+          "_which_"
+        ],
+        "caveat": "B/BL call/tail graph and symbol intervals, not instruction-equivalence proof; intervals may contain alignment and exclude conditional cold branches."
+      },
+      "source_sha256": {
+        "read.lsr": "ba14822774fa2fb2ce42fe724e083f07bcf74b8668bfdac9e08b05c670e636d2",
+        "scanner.lsr": "9b65c4af798730ab8573f4333410e03e21bafa005ae38639d7adff04bf96908f",
+        "write.lsr": "ead7439c58c7a630d72f37b1862d02d5870a3cfaf7b5e8ffb402f8bd2deac03b",
+        "laws.lsr": "2c2184f61c88ade080b24264dec28e189febd3b35621dfebac3f42c2ec57ed3b",
+        "doc.lsr": "e6c6fae35bb2e6457d3951ccdb657ca1746d64b288bcd1fd7647eee57748755d",
+        "json.lsr": "f8860cb79c6061868d6a3a27b51db31460b35b0b1c001db9c2a427fe15bb52e1"
+      },
+      "memory_file": "checked32-memory.dylib",
+      "length_ABI": "size_t",
+      "generated_width_matches": true,
+      "linked_paths": {
+        "_probe": [
+          "_probe",
+          "_f_plain_end"
+        ],
+        "_f_string": [
+          "_f_string"
+        ]
+      },
+      "linked_paths_library_sha256": "347e833759d55d7588776328dd8f3f3bc88f38aa8f5968365cfa2665ad0a2bc7"
+    },
+    "duplicate": {
+      "file": "duplicate.dylib",
+      "c_file": "duplicate.c",
+      "sha256": "cb1fd70ac1031859c291df2adb3527a3c4ec2ce4aad4a444c816efe686e79057",
+      "c_sha256": "516f7fc65cab60f63afb1680587c7fce8e68c66a134fcb7e43cbd8b654fbf8d6",
+      "bytes": 79360,
+      "selected": "duplicate_incumbent",
+      "checked_helper_in_C": false,
+      "fallback_diagnostic": false,
+      "build_stderr": "",
+      "native": {
+        "symbols": {
+          "_probe": {
+            "interval_words": 59
+          },
+          "_json_parse": {
+            "interval_words": 166
+          },
+          "_json_end": {
+            "interval_words": 23
+          }
+        },
+        "probe_reachable_functions": 4,
+        "probe_search_vector_compares": 2,
+        "probe_call_graph": [
+          "_json_copy.cold.3",
+          "_json_find.cold.5",
+          "_json_parse.cold.8",
+          "_json_remove.cold.18",
+          "_json_set.cold.39",
+          "_json_set.cold.40",
+          "_probe",
+          "_probe.cold.1",
+          "_stops",
+          "_which_"
+        ],
+        "caveat": "B/BL call/tail graph and symbol intervals, not instruction-equivalence proof; intervals may contain alignment and exclude conditional cold branches."
+      },
+      "source_sha256": {
+        "read.lsr": "a84dfbda8c1cffd7d615e21c8b562305700257d50f187addc40b0af728e0e4c0",
+        "write.lsr": "2f0e7e998d87a472edfbf209de7752a4837b68da82000ee0a3f7acbee2f2ea4c",
+        "laws.lsr": "2c2184f61c88ade080b24264dec28e189febd3b35621dfebac3f42c2ec57ed3b",
+        "doc.lsr": "e6c6fae35bb2e6457d3951ccdb657ca1746d64b288bcd1fd7647eee57748755d",
+        "json.lsr": "fc4c25d6c2dadc52d0711b132dba310c089dab0a7a5fdf8a53455e80a9d57762"
+      },
+      "independent_build": true,
+      "cache": "duplicate-cache",
+      "length_ABI": "size_t"
+    },
+    "rust": {
+      "file": "rust.dylib",
+      "sha256": "be3177d78858b90d6a7f2eb297735a69eed87777b74aaa868251359afa1e6c55",
+      "bytes": 399048,
+      "source_sha256": {
+        "lib.rs": "9908c0a38eb9b5a90dda5df12fa550cb33fb1357a6a6b692e54bf5020e833fa1",
+        "object.rs": "ee285166f298360a5a6092a33733fc7a164000e2c137acd30c74da1de5eb0d37",
+        "write.rs": "04fa9ed4bf1220691be827202b2c475df87512602a40cdcd6aa366dccf7ec41b",
+        "parse.rs": "4953e3ed959e7d0cff08ea6b8a539261e57cb7f454ae821e91b7c000d963c13b",
+        "tests.rs": "300f93e7ebc6feb199eb0480ec36fa2ef1d278cce1b1de7553b14cbbf95b7fb4",
+        "document.rs": "c5f52e4d8e4e17ce3570355304076a83a5c5df96884083f6439263634fa0a334"
+      },
+      "memory_file": "rust-memory.dylib",
+      "selected": "ordinary_product_context",
+      "length_ABI": "u32"
+    },
+    "rust_tuned": {
+      "file": "rust_tuned.dylib",
+      "sha256": "b27e755b4bfb7a0186812b0fa0201bf42491a8f42e104f4f1cf267b0ad7cfde7",
+      "bytes": 399328,
+      "source_sha256": {
+        "lib.rs": "9908c0a38eb9b5a90dda5df12fa550cb33fb1357a6a6b692e54bf5020e833fa1",
+        "object.rs": "ee285166f298360a5a6092a33733fc7a164000e2c137acd30c74da1de5eb0d37",
+        "write.rs": "04fa9ed4bf1220691be827202b2c475df87512602a40cdcd6aa366dccf7ec41b",
+        "parse.rs": "f704a26f49ba12742638bbe1ea0a4ffcc3aedbdf16b6b47ebcf9cd84da994a22",
+        "tests.rs": "300f93e7ebc6feb199eb0480ec36fa2ef1d278cce1b1de7553b14cbbf95b7fb4",
+        "document.rs": "a14bcad7bf6c28cd9e1fce13dd36c9c454e5f82a3476bd770e57d6f36e977cf5"
+      },
+      "memory_file": "rust_tuned-memory.dylib",
+      "selected": "ordinary_product_context",
+      "length_ABI": "u32"
+    },
+    "rust_scalar": {
+      "file": "rust_scalar.dylib",
+      "sha256": "415119c86560b511c1d75aaced4229a20051bba30ace8d078a302ce5fb5f43b1",
+      "bytes": 17056,
+      "source_sha256": "56b422fcc91d36c97488af61f4d5eb0dcd7ac7cee9f72257a3082b026f6dc1a7",
+      "native": {
+        "symbols": {
+          "_probe": {
+            "interval_words": 19
+          }
+        },
+        "probe_reachable_functions": 1,
+        "probe_search_vector_compares": 0,
+        "probe_call_graph": [
+          "_probe"
+        ],
+        "caveat": "B/BL call/tail graph and symbol intervals, not instruction-equivalence proof; intervals may contain alignment and exclude conditional cold branches."
+      },
+      "selected": "ordinary_rust_scalar",
+      "length_ABI": "u32",
+      "memory_file": "rust_scalar-memory.dylib"
+    },
+    "rust_vector": {
+      "file": "rust_vector.dylib",
+      "sha256": "75052d9116dff11e4b3b820e0325a8d7635be029628a9b70dc4c8e277ab50479",
+      "bytes": 17056,
+      "source_sha256": "56b422fcc91d36c97488af61f4d5eb0dcd7ac7cee9f72257a3082b026f6dc1a7",
+      "native": {
+        "symbols": {
+          "_probe": {
+            "interval_words": 52
+          }
+        },
+        "probe_reachable_functions": 1,
+        "probe_search_vector_compares": 2,
+        "probe_call_graph": [
+          "_probe"
+        ],
+        "caveat": "B/BL call/tail graph and symbol intervals, not instruction-equivalence proof; intervals may contain alignment and exclude conditional cold branches."
+      },
+      "selected": "ordinary_rust_vector",
+      "length_ABI": "u32",
+      "memory_file": "rust_vector-memory.dylib"
+    }
+  },
+  "frozen_sources": {
+    "doc.lsr": "e6c6fae35bb2e6457d3951ccdb657ca1746d64b288bcd1fd7647eee57748755d",
+    "json.lsr": "322c5dc2cf78052d07949567bc7435067507c629f6b588ce0db856c93cc215dd",
+    "laws.lsr": "2c2184f61c88ade080b24264dec28e189febd3b35621dfebac3f42c2ec57ed3b",
+    "read.lsr": "a84dfbda8c1cffd7d615e21c8b562305700257d50f187addc40b0af728e0e4c0",
+    "write.lsr": "2f0e7e998d87a472edfbf209de7752a4837b68da82000ee0a3f7acbee2f2ea4c"
+  },
+  "harness_sha256": {
+    "bench.py": "ddec8dc6a7e56d4f4d90e5fcabc33dc84ac090d074b47c2e4af4b82d88be212a",
+    "memory.c": "ee730ebeef31a05afcf8bd390dcf34078f79798faa459194aa27b7d9271b2112",
+    "clock.c": "c17ec3a112a5757ca6b70399f4c74b367adab79ed99b008590e89ff057cf85d4",
+    "pay_alloc.h": "2489e803034c143e1cd18c4502d5ae744c7564e71b93ecdb6fe274a696c60d95",
+    "scan.rs": "56b422fcc91d36c97488af61f4d5eb0dcd7ac7cee9f72257a3082b026f6dc1a7",
+    "pay_alloc.rs": "daf6ae929797b259322e3175eace8d5b61d009ce44ef6785e6949709f490aa6b",
+    "corpus.py": "c1ecc09e1128cc595938a2631093c7546c10509e0e588bd5c62c90da6d3397ad",
+    "PLAN.md": "525c967e7b4e8ce98ca80d954b964ad8786784299523a0efdcd50dd5333c58e2"
+  },
+  "ABI_check": "Distinct size_t Laser and u32 Rust lengths; no call through incompatible width prototypes.",
+  "timer_sha256": "25eb6fb8de264df22e04ef76dc5a2b7e5ba0577e0882fe4b7bada9cbee653f14",
+  "memory_driver_sha256": "cc13a2f345153bfd2f18c0dc1c1800ce3b021c6f2bbb2db859dbaa4befa5834f"
+}

@@ -1,0 +1,46 @@
+{
+  "status": "Corrected ABI and independently built duplicate only; earlier defective or copied-control runs are excluded.",
+  "diagnostic_capture": "This measured build retained stderr only. Future builds now inspect stdout+stderr and retain both streams. Actual absence of fallback is independently established post hoc by generated widths/tails and both SHA-bound linked paths.",
+  "timed_runner_sha256": "ddec8dc6a7e56d4f4d90e5fcabc33dc84ac090d074b47c2e4af4b82d88be212a",
+  "current_runner_sha256": "364181ea17dc12d9ae231d983d021bc5b49e7ee83a19fda22f0469aecafdea75",
+  "post_measurement_runner_change": "Combined stdout/stderr fallback classification and retention of build stdout only; no timer, binary, corpus, estimator or sample changed; no new timing run.",
+  "checked_paths": {
+    "checked16": {
+      "sha256": "8cb5ce1b61a25d3653d026da742587e800b912c6d3c4fa1afb0b8366fa770537",
+      "c_sha256": "a337871b538190e9152050bb1b09b58af630b62bc9adea550398b63c5c1f88e9",
+      "generated_width_matches": true,
+      "linked_paths": {
+        "_probe": [
+          "_probe"
+        ],
+        "_f_string": [
+          "_f_string"
+        ]
+      },
+      "linked_paths_library_sha256": "8cb5ce1b61a25d3653d026da742587e800b912c6d3c4fa1afb0b8366fa770537",
+      "selected": "checked16"
+    },
+    "checked32": {
+      "sha256": "347e833759d55d7588776328dd8f3f3bc88f38aa8f5968365cfa2665ad0a2bc7",
+      "c_sha256": "5ee60d897814c9d21ba0cf9714aa2c884ef8eff8a9c87ba013b934893aaed647",
+      "generated_width_matches": true,
+      "linked_paths": {
+        "_probe": [
+          "_probe",
+          "_f_plain_end"
+        ],
+        "_f_string": [
+          "_f_string"
+        ]
+      },
+      "linked_paths_library_sha256": "347e833759d55d7588776328dd8f3f3bc88f38aa8f5968365cfa2665ad0a2bc7",
+      "selected": "checked32"
+    }
+  },
+  "post_measurement_docs_change": {
+    "file": "PLAN.md",
+    "change": "Introduction links/status only; frozen workload, estimator and gate unchanged",
+    "original_sha256": "525c967e7b4e8ce98ca80d954b964ad8786784299523a0efdcd50dd5333c58e2",
+    "current_sha256": "e81fcea6777b463bf4c2c296111cf36aa683e3a12e6105547f7288a3f163408c"
+  }
+}

@@ -1,0 +1,125 @@
+{
+  "1": {
+    "json.lsr": {
+      "base": "f8860cb79c6061868d6a3a27b51db31460b35b0b1c001db9c2a427fe15bb52e1",
+      "result": "0e65dd742cd2751c2c6c0f1217f5707f8a1f4ca324b58893215b0adc33b9327f",
+      "edits": [
+        [
+          17,
+          [],
+          [
+            "\n",
+            "pub fn json_parse_range(edit d: Doc, text: u8[], start: u32, limit: u32) -> u32:\n",
+            "\tif start > limit or limit > text.len:\n",
+            "\t\tjson_end(edit d)\n",
+            "\t\treturn 0xffff0001\n",
+            "\treturn json_parse(edit d, text[start..<limit])\n"
+          ]
+        ]
+      ]
+    }
+  },
+  "2": {
+    "read.lsr": {
+      "base": "ba14822774fa2fb2ce42fe724e083f07bcf74b8668bfdac9e08b05c670e636d2",
+      "result": "304b6800396726fd60f82af65438c13bad177a3f711c609148c11aeffdf89751",
+      "edits": [
+        [
+          103,
+          [
+            "\tneeds each c in text[at..<stop]: c != '\"' and c != '\\\\' and c >= 32\n",
+            "\tneeds stop == text.len or text[stop] == '\"' or text[stop] == '\\\\' or text[stop] < 32\n"
+          ],
+          [
+            "\tneeds each c in text[at..<stop]: c != '\"' and c != '\\\\' and c != '/' and c >= 32\n",
+            "\tneeds stop == text.len or text[stop] == '\"' or text[stop] == '\\\\' or text[stop] == '/' or text[stop] < 32\n"
+          ]
+        ],
+        [
+          118,
+          [],
+          [
+            "\t\t\t'/':\n",
+            "\t\t\t\tto.add('/')\n",
+            "\t\t\t\tat = stop + 1\n"
+          ]
+        ]
+      ]
+    },
+    "scanner.lsr": {
+      "base": "ae8260363dd3dcd82c811e59ec2267e30068585366a0c171119f0280a58a7bb8",
+      "result": "468f894cbdf030901f078b4d3d3de4bd73ebfbc9e90e8aff4880149e8e7f228b",
+      "edits": [
+        [
+          4,
+          [
+            "\tgives each c in text[0..<result]: c != '\"' and c != '\\\\' and c >= 32\n",
+            "\tgives result == text.len or text[result] == '\"' or text[result] == '\\\\' or text[result] < 32\n"
+          ],
+          [
+            "\tgives each c in text[0..<result]: c != '\"' and c != '\\\\' and c != '/' and c >= 32\n",
+            "\tgives result == text.len or text[result] == '\"' or text[result] == '\\\\' or text[result] == '/' or text[result] < 32\n"
+          ]
+        ],
+        [
+          7,
+          [
+            "\t\tkeep each c in text[0..<i]: c != '\"' and c != '\\\\' and c >= 32\n",
+            "\t\tif text[i] == '\"' or text[i] == '\\\\' or text[i] < 32: return i\n"
+          ],
+          [
+            "\t\tkeep each c in text[0..<i]: c != '\"' and c != '\\\\' and c != '/' and c >= 32\n",
+            "\t\tif text[i] == '\"' or text[i] == '\\\\' or text[i] == '/' or text[i] < 32: return i\n"
+          ]
+        ],
+        [
+          15,
+          [
+            "\tgives each c in text[from..<result]: c != '\"' and c != '\\\\' and c >= 32\n",
+            "\tgives result == text.len or text[result] == '\"' or text[result] == '\\\\' or text[result] < 32\n"
+          ],
+          [
+            "\tgives each c in text[from..<result]: c != '\"' and c != '\\\\' and c != '/' and c >= 32\n",
+            "\tgives result == text.len or text[result] == '\"' or text[result] == '\\\\' or text[result] == '/' or text[result] < 32\n"
+          ]
+        ],
+        [
+          23,
+          [
+            "\tgives each c in text[from..<result]: c != '\"' and c != '\\\\' and c >= 32\n",
+            "\tgives result == text.len or text[result] == '\"' or text[result] == '\\\\' or text[result] < 32\n"
+          ],
+          [
+            "\tgives each c in text[from..<result]: c != '\"' and c != '\\\\' and c != '/' and c >= 32\n",
+            "\tgives result == text.len or text[result] == '\"' or text[result] == '\\\\' or text[result] == '/' or text[result] < 32\n"
+          ]
+        ],
+        [
+          28,
+          [
+            "\tlet hit = v.eq(u8x16('\"')) | v.eq(u8x16('\\\\')) | v.lt(u8x16(32))\n"
+          ],
+          [
+            "\tlet hit = v.eq(u8x16('\"')) | v.eq(u8x16('\\\\')) | v.eq(u8x16('/')) | v.lt(u8x16(32))\n"
+          ]
+        ]
+      ]
+    },
+    "write.lsr": {
+      "base": "ead7439c58c7a630d72f37b1862d02d5870a3cfaf7b5e8ffb402f8bd2deac03b",
+      "result": "264b5a8053a917a95997505cb7849f8e2fa7ecf5d5f7036394666c0cf4e70100",
+      "edits": [
+        [
+          31,
+          [
+            "\t\twrite_escape(edit out, s[stop])\n"
+          ],
+          [
+            "\t\tif s[stop] == '/': out.add('/')\n",
+            "\t\telse: write_escape(edit out, s[stop])\n"
+          ]
+        ]
+      ]
+    }
+  }
+}

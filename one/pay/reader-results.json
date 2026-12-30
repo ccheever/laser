@@ -1,0 +1,151 @@
+[
+  {
+    "name": "manual",
+    "selected": false,
+    "build": "",
+    "paths": {
+      "_probe": [
+        "_probe"
+      ],
+      "_f_string": [
+        "_f_string"
+      ]
+    },
+    "native": {
+      "probes": 8042955,
+      "parses": 1200,
+      "exit_sites": 0,
+      "exits": 0
+    },
+    "differential": "3000 documents, 1978 of them JSON: all the same as Python's",
+    "sha256": {
+      "read.lsr": "a84dfbda8c1cffd7d615e21c8b562305700257d50f187addc40b0af728e0e4c0",
+      "reader.h": "1f2229ee180d9b75ce0b21a45d08615fbe84e1dbae37463b413bcb63bbe161b2",
+      "reader.c": "516f7fc65cab60f63afb1680587c7fce8e68c66a134fcb7e43cbd8b654fbf8d6",
+      "reader.dylib": "eed3d57db9fe17b9e11e449e8798e8e03c60b04de0794d1fe8074fc659d121f8"
+    }
+  },
+  {
+    "name": "scalar",
+    "selected": false,
+    "build": "",
+    "paths": {
+      "_probe": [],
+      "_f_string": []
+    },
+    "native": {
+      "probes": 8042955,
+      "parses": 1200,
+      "exit_sites": 0,
+      "exits": 0
+    },
+    "differential": "3000 documents, 1978 of them JSON: all the same as Python's",
+    "sha256": {
+      "read.lsr": "ba14822774fa2fb2ce42fe724e083f07bcf74b8668bfdac9e08b05c670e636d2",
+      "reader.h": "1f2229ee180d9b75ce0b21a45d08615fbe84e1dbae37463b413bcb63bbe161b2",
+      "reader.c": "533a79348055952c06e98e9c376ec054e5b3d5465170a2002aa49de0d449d38d",
+      "reader.dylib": "6cde8232ccd0d3267df200fad7e34a82651dbb58902c988d217f502c49ced748"
+    }
+  },
+  {
+    "name": "checked16",
+    "selected": true,
+    "build": "",
+    "paths": {
+      "_probe": [
+        "_probe"
+      ],
+      "_f_string": [
+        "_f_string"
+      ]
+    },
+    "native": {
+      "probes": 8042955,
+      "parses": 1200,
+      "exit_sites": 4,
+      "exits": 0
+    },
+    "differential": "3000 documents, 1978 of them JSON: all the same as Python's",
+    "sha256": {
+      "read.lsr": "ba14822774fa2fb2ce42fe724e083f07bcf74b8668bfdac9e08b05c670e636d2",
+      "reader.h": "1f2229ee180d9b75ce0b21a45d08615fbe84e1dbae37463b413bcb63bbe161b2",
+      "reader.c": "a337871b538190e9152050bb1b09b58af630b62bc9adea550398b63c5c1f88e9",
+      "reader.dylib": "d21c2b41a5acd8933e5cd9ab7242b7ac9552fba5af727c85f3cc38d176a7ff9d"
+    }
+  },
+  {
+    "name": "checked32",
+    "selected": true,
+    "build": "",
+    "paths": {
+      "_probe": [
+        "_probe",
+        "_f_plain_end"
+      ],
+      "_f_string": [
+        "_f_string"
+      ]
+    },
+    "native": {
+      "probes": 8042955,
+      "parses": 1200,
+      "exit_sites": 10,
+      "exits": 0
+    },
+    "differential": "3000 documents, 1978 of them JSON: all the same as Python's",
+    "sha256": {
+      "read.lsr": "ba14822774fa2fb2ce42fe724e083f07bcf74b8668bfdac9e08b05c670e636d2",
+      "reader.h": "1f2229ee180d9b75ce0b21a45d08615fbe84e1dbae37463b413bcb63bbe161b2",
+      "reader.c": "5ee60d897814c9d21ba0cf9714aa2c884ef8eff8a9c87ba013b934893aaed647",
+      "reader.dylib": "d55d22d79afcc1f213809a1dc1e1892a15c9d4354122b5d15645a1a502a3fbe4"
+    }
+  },
+  {
+    "name": "badblock",
+    "selected": false,
+    "build": "scanner.lsr:26 find: the plain loop ships, without blocks: differs. 16: the block goes on, and the plain loop leaves in turn i + 0\nscanner.lsr:26 find: the plain loop ships, without blocks: differs. 16: the block goes on, and the plain loop leaves in turn i + 0",
+    "paths": {
+      "_probe": [],
+      "_f_string": []
+    },
+    "native": {
+      "probes": 8042955,
+      "parses": 1200,
+      "exit_sites": 0,
+      "exits": 0
+    },
+    "differential": "3000 documents, 1978 of them JSON: all the same as Python's",
+    "sha256": {
+      "read.lsr": "ba14822774fa2fb2ce42fe724e083f07bcf74b8668bfdac9e08b05c670e636d2",
+      "reader.h": "1f2229ee180d9b75ce0b21a45d08615fbe84e1dbae37463b413bcb63bbe161b2",
+      "reader.c": "cc26945251683f611e746073bb9caddc4da38985389d3c5eb678a59cd39312b4",
+      "reader.dylib": "ca34058480237ac9a67a9a3fdbecb529dac6ee12253dacea90b0689c4ec3fcbd"
+    }
+  },
+  {
+    "name": "giveup",
+    "selected": true,
+    "build": "",
+    "paths": {
+      "_probe": [
+        "_probe"
+      ],
+      "_f_string": [
+        "_f_string"
+      ]
+    },
+    "native": {
+      "probes": 8042955,
+      "parses": 1200,
+      "exit_sites": 8,
+      "exits": 15753
+    },
+    "differential": "3000 documents, 1978 of them JSON: all the same as Python's",
+    "sha256": {
+      "read.lsr": "ba14822774fa2fb2ce42fe724e083f07bcf74b8668bfdac9e08b05c670e636d2",
+      "reader.h": "1f2229ee180d9b75ce0b21a45d08615fbe84e1dbae37463b413bcb63bbe161b2",
+      "reader.c": "59bf62906407d6cd20b6dc305f4a728bc4b1f01aee072d800188d0400910594a",
+      "reader.dylib": "bd9a6734acf048f3508de71c8a6a664376e3231572de1fee557002b53d5ae669"
+    }
+  }
+]

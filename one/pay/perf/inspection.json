@@ -1,0 +1,345 @@
+{
+  "status": "Post-measurement inspection only; no timing or compilation",
+  "loops": {
+    "manual": {
+      "library_sha256": "cd544056319f199224ad4bb21588a18756f9aeca4518f76f77eb93f6c14c5a21",
+      "bytes_per_steady_iteration": 16,
+      "no_hit_executed_instruction_count": 13,
+      "instructions": [
+        {
+          "address": "0000000000002a90",
+          "instruction": "ldr\tq3, [x8, x0]"
+        },
+        {
+          "address": "0000000000002a94",
+          "instruction": "cmeq.16b\tv4, v3, v0"
+        },
+        {
+          "address": "0000000000002a98",
+          "instruction": "cmeq.16b\tv5, v3, v1"
+        },
+        {
+          "address": "0000000000002a9c",
+          "instruction": "orr.16b\tv4, v4, v5"
+        },
+        {
+          "address": "0000000000002aa0",
+          "instruction": "cmhi.16b\tv3, v2, v3"
+        },
+        {
+          "address": "0000000000002aa4",
+          "instruction": "orr.16b\tv3, v3, v4"
+        },
+        {
+          "address": "0000000000002aa8",
+          "instruction": "umaxv.16b\tb4, v3"
+        },
+        {
+          "address": "0000000000002aac",
+          "instruction": "fmov\tw10, s4"
+        },
+        {
+          "address": "0000000000002ab0",
+          "instruction": "tbnz\tw10, #0x0, 0x2b00"
+        },
+        {
+          "address": "0000000000002ab4",
+          "instruction": "add\tx0, x0, #0x10"
+        },
+        {
+          "address": "0000000000002ab8",
+          "instruction": "sub\tx9, x9, #0x10"
+        },
+        {
+          "address": "0000000000002abc",
+          "instruction": "cmp\tx9, #0xf"
+        },
+        {
+          "address": "0000000000002ac0",
+          "instruction": "b.hi\t0x2a90"
+        }
+      ]
+    },
+    "scalar": {
+      "library_sha256": "d831e827028e3eda5b1251fb002ef7667dcc65519bfbd300121bf5b9837cca09",
+      "bytes_per_steady_iteration": 64,
+      "no_hit_executed_instruction_count": 32,
+      "instructions": [
+        {
+          "address": "00000000000061d0",
+          "instruction": "add\tx17, x2, x0"
+        },
+        {
+          "address": "00000000000061d4",
+          "instruction": "ldp\tq4, q3, [x17, #0x20]"
+        },
+        {
+          "address": "00000000000061d8",
+          "instruction": "cmhi.16b\tv5, v0, v3"
+        },
+        {
+          "address": "00000000000061dc",
+          "instruction": "cmeq.16b\tv6, v3, v1"
+        },
+        {
+          "address": "00000000000061e0",
+          "instruction": "cmeq.16b\tv3, v3, v2"
+        },
+        {
+          "address": "00000000000061e4",
+          "instruction": "orr.16b\tv3, v6, v3"
+        },
+        {
+          "address": "00000000000061e8",
+          "instruction": "orr.16b\tv3, v5, v3"
+        },
+        {
+          "address": "00000000000061ec",
+          "instruction": "cmhi.16b\tv5, v0, v4"
+        },
+        {
+          "address": "00000000000061f0",
+          "instruction": "cmeq.16b\tv6, v4, v1"
+        },
+        {
+          "address": "00000000000061f4",
+          "instruction": "cmeq.16b\tv4, v4, v2"
+        },
+        {
+          "address": "00000000000061f8",
+          "instruction": "orr.16b\tv4, v6, v4"
+        },
+        {
+          "address": "00000000000061fc",
+          "instruction": "orr.16b\tv4, v5, v4"
+        },
+        {
+          "address": "0000000000006200",
+          "instruction": "ldp\tq6, q5, [x17]"
+        },
+        {
+          "address": "0000000000006204",
+          "instruction": "cmhi.16b\tv7, v0, v5"
+        },
+        {
+          "address": "0000000000006208",
+          "instruction": "cmeq.16b\tv16, v5, v1"
+        },
+        {
+          "address": "000000000000620c",
+          "instruction": "cmeq.16b\tv5, v5, v2"
+        },
+        {
+          "address": "0000000000006210",
+          "instruction": "orr.16b\tv5, v16, v5"
+        },
+        {
+          "address": "0000000000006214",
+          "instruction": "orr.16b\tv5, v7, v5"
+        },
+        {
+          "address": "0000000000006218",
+          "instruction": "cmhi.16b\tv7, v0, v6"
+        },
+        {
+          "address": "000000000000621c",
+          "instruction": "cmeq.16b\tv16, v6, v1"
+        },
+        {
+          "address": "0000000000006220",
+          "instruction": "cmeq.16b\tv6, v6, v2"
+        },
+        {
+          "address": "0000000000006224",
+          "instruction": "orr.16b\tv6, v16, v6"
+        },
+        {
+          "address": "0000000000006228",
+          "instruction": "orr.16b\tv6, v7, v6"
+        },
+        {
+          "address": "000000000000622c",
+          "instruction": "orr.16b\tv5, v5, v6"
+        },
+        {
+          "address": "0000000000006230",
+          "instruction": "orr.16b\tv4, v4, v5"
+        },
+        {
+          "address": "0000000000006234",
+          "instruction": "orr.16b\tv3, v3, v4"
+        },
+        {
+          "address": "0000000000006238",
+          "instruction": "umaxv.16b\tb3, v3"
+        },
+        {
+          "address": "000000000000623c",
+          "instruction": "fmov\tw17, s3"
+        },
+        {
+          "address": "0000000000006240",
+          "instruction": "tbnz\tw17, #0x0, 0x6250"
+        },
+        {
+          "address": "0000000000006244",
+          "instruction": "add\tx0, x0, #0x40"
+        },
+        {
+          "address": "0000000000006248",
+          "instruction": "cmp\tx0, x16"
+        },
+        {
+          "address": "000000000000624c",
+          "instruction": "b.lt\t0x61d0"
+        }
+      ]
+    },
+    "checked16": {
+      "library_sha256": "8cb5ce1b61a25d3653d026da742587e800b912c6d3c4fa1afb0b8366fa770537",
+      "bytes_per_steady_iteration": 16,
+      "no_hit_executed_instruction_count": 33,
+      "instructions": [
+        {
+          "address": "0000000000002aa4",
+          "instruction": "add\tx11, x12, #0x10"
+        },
+        {
+          "address": "0000000000002aa8",
+          "instruction": "cmp\tx11, x8"
+        },
+        {
+          "address": "0000000000002aac",
+          "instruction": "b.hi\t0x2b3c"
+        },
+        {
+          "address": "0000000000002ab0",
+          "instruction": "ldr\tq4, [x9, x12]"
+        },
+        {
+          "address": "0000000000002ab4",
+          "instruction": "cmeq.16b\tv5, v4, v0"
+        },
+        {
+          "address": "0000000000002ab8",
+          "instruction": "cmeq.16b\tv6, v4, v1"
+        },
+        {
+          "address": "0000000000002abc",
+          "instruction": "orr.16b\tv5, v5, v6"
+        },
+        {
+          "address": "0000000000002ac0",
+          "instruction": "cmhi.16b\tv4, v2, v4"
+        },
+        {
+          "address": "0000000000002ac4",
+          "instruction": "orr.16b\tv4, v4, v5"
+        },
+        {
+          "address": "0000000000002ac8",
+          "instruction": "umaxv.16b\tb5, v4"
+        },
+        {
+          "address": "0000000000002acc",
+          "instruction": "fmov\tw16, s5"
+        },
+        {
+          "address": "0000000000002ad0",
+          "instruction": "shrn.8b\tv5, v4, #0x4"
+        },
+        {
+          "address": "0000000000002ad4",
+          "instruction": "fmov\tx14, d5"
+        },
+        {
+          "address": "0000000000002ad8",
+          "instruction": "rbit\tx15, x14"
+        },
+        {
+          "address": "0000000000002adc",
+          "instruction": "clz\tx15, x15"
+        },
+        {
+          "address": "0000000000002ae0",
+          "instruction": "lsr\tw15, w15, #2"
+        },
+        {
+          "address": "0000000000002ae4",
+          "instruction": "cmp\tx14, #0x0"
+        },
+        {
+          "address": "0000000000002ae8",
+          "instruction": "csel\tw15, w10, w15, eq"
+        },
+        {
+          "address": "0000000000002aec",
+          "instruction": "add\tw14, w12, w15"
+        },
+        {
+          "address": "0000000000002af0",
+          "instruction": "tbz\tw16, #0x0, 0x2afc"
+        },
+        {
+          "address": "0000000000002afc",
+          "instruction": "and.16b\tv4, v4, v3"
+        },
+        {
+          "address": "0000000000002b00",
+          "instruction": "ext.16b\tv5, v4, v4, #0x8"
+        },
+        {
+          "address": "0000000000002b04",
+          "instruction": "zip1.16b\tv4, v4, v5"
+        },
+        {
+          "address": "0000000000002b08",
+          "instruction": "addv.8h\th4, v4"
+        },
+        {
+          "address": "0000000000002b0c",
+          "instruction": "fmov\tw15, s4"
+        },
+        {
+          "address": "0000000000002b10",
+          "instruction": "and\tw15, w15, #0xffff"
+        },
+        {
+          "address": "0000000000002b14",
+          "instruction": "cmp\tw15, #0x0"
+        },
+        {
+          "address": "0000000000002b18",
+          "instruction": "ccmp\tw14, w12, #0x2, ne"
+        },
+        {
+          "address": "0000000000002b1c",
+          "instruction": "b.lo\t0x2b3c"
+        },
+        {
+          "address": "0000000000002b20",
+          "instruction": "sub\tx13, x13, #0x10"
+        },
+        {
+          "address": "0000000000002b24",
+          "instruction": "mov\tx12, x11"
+        },
+        {
+          "address": "0000000000002b28",
+          "instruction": "cmp\tx13, #0x10"
+        },
+        {
+          "address": "0000000000002b2c",
+          "instruction": "b.hs\t0x2aa4"
+        }
+      ]
+    }
+  },
+  "notes": [
+    "Scalar source takes two ordinary turns then invokes compiler automatic own_97320721c67e5623; its main generated loop handles 64-byte no-hit groups. Clang vectorizes that generated reduction.",
+    "Manual 16-byte no-hit loop branches around first-lane calculation. Checked16 computes first-lane work and another mask reduction on no-hit and retains range/fallback control.",
+    "Checked16 instruction count skips the two hit-only cmp/branch instructions after the taken no-hit tbz. It is a steady long-path count, not all control/entry/tail work.",
+    "Strong contracts are guarded by #ifndef SHIP in generated C; this build defines SHIP, so repeated contract assertions are not the source of the extra hot work.",
+    "No PMU counters or counterfactual optimizations were timed; instruction structure supports a likely explanation, not a calibrated attribution of the exact slowdown."
+  ]
+}

@@ -1,0 +1,1600 @@
+{
+  "harness_validation": "Worker invocation failures are harness errors, never program defects. An initial argparse-only provisional run was invalidated and replaced; it supplies no replay evidence.",
+  "revision": "a6b936d305a53de6fc0a9c372f71365186c665fc",
+  "scanner_sha256": "c0258b422f8b4ef67110aa6635c41e588cf042dd7854a62b95d271d714196485",
+  "variants_sha256": "6e5fdf792ba18d2a16028a5a3f74c3d088c683ceea176bd1218b3e9b0df3f37f",
+  "run_selection": [
+    "always-end",
+    "return-from",
+    "last-match",
+    "omitted-control",
+    "wrong-start",
+    "overlong-tail",
+    "shared-wrong",
+    "harmless",
+    "bad-block"
+  ],
+  "cases": [
+    {
+      "name": "always-end",
+      "source_sha256": "2134fd2d5fa023ae5574bb09d6b5ec64a2bd1d265e325311b2aeb87efba0fdac",
+      "has_checked16": false,
+      "proofs": [
+        {
+          "command": [
+            "python3",
+            "-B",
+            "r/laser.py",
+            "stops",
+            "<TRIAL>/always-end/scanner.lsr",
+            "--seconds",
+            "2",
+            "--jobs",
+            "1"
+          ],
+          "exit": 1,
+          "wall_seconds": 2.949036916,
+          "stdout": "scanner.lsr:2 find: 1 of 9 checks may fail\n    scanner.lsr:4: this is not what it gives\nShown: arithmetic 1 of 1, places in lists 3 of 3, pieces 4 of 4, what a function needs 1 of 1, what a function gives 10 of 11\nOpen: 1 check in 1 of 3 functions, find\nThis holds only if this fact does, and it is open itself: scanner.lsr:4 find gives each c in text[0..<result]: c != '\"' and c != '\\\\' and c >= 32\nStack: at most 1 KB\n2 of 3 functions fail no check, whatever they are given (2.6 s)\n",
+          "stderr": "",
+          "expected_exit": 1,
+          "verdict": "open obligations, no timeout credited",
+          "contract": "strong"
+        },
+        {
+          "command": [
+            "python3",
+            "-B",
+            "r/laser.py",
+            "stops",
+            "<TRIAL>/always-end/scanner.lsr",
+            "--seconds",
+            "2",
+            "--jobs",
+            "1"
+          ],
+          "exit": 0,
+          "wall_seconds": 1.0332645829999998,
+          "stdout": "Shown: arithmetic 1 of 1, pieces 1 of 1, what a function needs 1 of 1, and all 5 others\nStack: at most 1 KB\n3 of 3 functions fail no check, whatever they are given (0.7 s)\n",
+          "stderr": "",
+          "expected_exit": 0,
+          "verdict": "shown",
+          "contract": "bounds-only"
+        }
+      ],
+      "witnesses": [
+        {
+          "initial": {
+            "case": {
+              "api": "probe",
+              "hex": "224122",
+              "start": 1
+            },
+            "result": {
+              "exit": 0,
+              "wall_seconds": 0.20689199999999985,
+              "stdout": "{\"index\": 3, \"unchanged\": true}\n",
+              "stderr": "",
+              "observed": {
+                "index": 3,
+                "unchanged": true
+              },
+              "expected": {
+                "index": 2
+              }
+            },
+            "failure": "wrong-index"
+          },
+          "case": {
+            "api": "probe",
+            "hex": "4122",
+            "start": 1
+          },
+          "result": {
+            "exit": 0,
+            "wall_seconds": 0.09821670799999982,
+            "stdout": "{\"index\": 2, \"unchanged\": true}\n",
+            "stderr": "",
+            "observed": {
+              "index": 2,
+              "unchanged": true
+            },
+            "expected": {
+              "index": 1
+            }
+          },
+          "failure": "wrong-index",
+          "deletion_checks": 3,
+          "minimality": "single-byte-deletion minimal, fixed start and failure class; parser reference acceptance preserved"
+        },
+        {
+          "initial": {
+            "case": {
+              "api": "json_parse",
+              "hex": "224122"
+            },
+            "result": {
+              "exit": 0,
+              "wall_seconds": 0.06903416699999987,
+              "stdout": "{\"parse_code\": 4, \"unchanged\": true, \"cleanup_zero\": true}\n",
+              "stderr": "",
+              "observed": {
+                "parse_code": 4,
+                "unchanged": true,
+                "cleanup_zero": true
+              },
+              "expected": {
+                "accepted": true,
+                "value": "A"
+              }
+            },
+            "failure": "wrong-acceptance"
+          },
+          "case": {
+            "api": "json_parse",
+            "hex": "2222"
+          },
+          "result": {
+            "exit": 0,
+            "wall_seconds": 0.09380962499999956,
+            "stdout": "{\"parse_code\": 4, \"unchanged\": true, \"cleanup_zero\": true}\n",
+            "stderr": "",
+            "observed": {
+              "parse_code": 4,
+              "unchanged": true,
+              "cleanup_zero": true
+            },
+            "expected": {
+              "accepted": true,
+              "value": ""
+            }
+          },
+          "failure": "wrong-acceptance",
+          "deletion_checks": 1,
+          "minimality": "single-byte-deletion minimal, fixed start and failure class; parser reference acceptance preserved"
+        }
+      ],
+      "build_mode": "ordinary build; no --whole or LASER_TURNS override",
+      "cache_phases": "fresh distinct strong, bounds-only and build directories",
+      "build": {
+        "command": [
+          "python3",
+          "-B",
+          "r/laser.py",
+          "build",
+          "<TRIAL>/always-end/json.lsr",
+          "-o",
+          "<TRIAL>/always-end/reader.dylib"
+        ],
+        "exit": 0,
+        "wall_seconds": 1.1123076249999997,
+        "stdout": "",
+        "stderr": ""
+      },
+      "build_source": {
+        "command": [
+          "python3",
+          "-B",
+          "r/laser.py",
+          "build",
+          "<TRIAL>/always-end/json.lsr",
+          "-o",
+          "<TRIAL>/always-end/reader.c"
+        ],
+        "exit": 0,
+        "wall_seconds": 0.36573975000000036,
+        "stdout": "",
+        "stderr": ""
+      },
+      "emitted_c_sha256": "6f2acfd544aedf5a6d3c82ae95c518b2b0ad9c10db8b1f3d5f83015d99375b6a"
+    },
+    {
+      "name": "return-from",
+      "source_sha256": "4ec0dc672567551f36f0b9cb0a29c962dfa110f01ac125644fb9ad4c7e179c20",
+      "has_checked16": false,
+      "proofs": [
+        {
+          "command": [
+            "python3",
+            "-B",
+            "r/laser.py",
+            "stops",
+            "<TRIAL>/return-from/scanner.lsr",
+            "--seconds",
+            "2",
+            "--jobs",
+            "1"
+          ],
+          "exit": 1,
+          "wall_seconds": 2.733041792,
+          "stdout": "scanner.lsr:2 find: 1 of 9 checks may fail\n    scanner.lsr:5: this is not what it gives\nShown: arithmetic 1 of 1, places in lists 3 of 3, pieces 4 of 4, what a function needs 1 of 1, what a function gives 10 of 11\nOpen: 1 check in 1 of 3 functions, find\nThis holds only if this fact does, and it is open itself: scanner.lsr:5 find gives result == text.len or text[result] == '\"' or text[result] == '\\\\' or text[result] < 32\nStack: at most 1 KB\n2 of 3 functions fail no check, whatever they are given (2.5 s)\n",
+          "stderr": "",
+          "expected_exit": 1,
+          "verdict": "open obligations, no timeout credited",
+          "contract": "strong"
+        },
+        {
+          "command": [
+            "python3",
+            "-B",
+            "r/laser.py",
+            "stops",
+            "<TRIAL>/return-from/scanner.lsr",
+            "--seconds",
+            "2",
+            "--jobs",
+            "1"
+          ],
+          "exit": 0,
+          "wall_seconds": 0.9978459170000011,
+          "stdout": "Shown: arithmetic 1 of 1, pieces 1 of 1, what a function needs 1 of 1, and all 5 others\nStack: at most 1 KB\n3 of 3 functions fail no check, whatever they are given (0.7 s)\n",
+          "stderr": "",
+          "expected_exit": 0,
+          "verdict": "shown",
+          "contract": "bounds-only"
+        }
+      ],
+      "witnesses": [
+        {
+          "initial": {
+            "case": {
+              "api": "probe",
+              "hex": "41",
+              "start": 0
+            },
+            "result": {
+              "exit": 0,
+              "wall_seconds": 0.19693970900000046,
+              "stdout": "{\"index\": 0, \"unchanged\": true}\n",
+              "stderr": "",
+              "observed": {
+                "index": 0,
+                "unchanged": true
+              },
+              "expected": {
+                "index": 1
+              }
+            },
+            "failure": "wrong-index"
+          },
+          "case": {
+            "api": "probe",
+            "hex": "41",
+            "start": 0
+          },
+          "result": {
+            "exit": 0,
+            "wall_seconds": 0.19693970900000046,
+            "stdout": "{\"index\": 0, \"unchanged\": true}\n",
+            "stderr": "",
+            "observed": {
+              "index": 0,
+              "unchanged": true
+            },
+            "expected": {
+              "index": 1
+            }
+          },
+          "failure": "wrong-index",
+          "deletion_checks": 1,
+          "minimality": "single-byte-deletion minimal, fixed start and failure class; parser reference acceptance preserved"
+        },
+        {
+          "initial": {
+            "case": {
+              "api": "json_parse",
+              "hex": "224122"
+            },
+            "result": {
+              "exit": 0,
+              "wall_seconds": 0.07193324999999895,
+              "stdout": "{\"parse_code\": 4, \"unchanged\": true, \"cleanup_zero\": true}\n",
+              "stderr": "",
+              "observed": {
+                "parse_code": 4,
+                "unchanged": true,
+                "cleanup_zero": true
+              },
+              "expected": {
+                "accepted": true,
+                "value": "A"
+              }
+            },
+            "failure": "wrong-acceptance"
+          },
+          "case": {
+            "api": "json_parse",
+            "hex": "224122"
+          },
+          "result": {
+            "exit": 0,
+            "wall_seconds": 0.07193324999999895,
+            "stdout": "{\"parse_code\": 4, \"unchanged\": true, \"cleanup_zero\": true}\n",
+            "stderr": "",
+            "observed": {
+              "parse_code": 4,
+              "unchanged": true,
+              "cleanup_zero": true
+            },
+            "expected": {
+              "accepted": true,
+              "value": "A"
+            }
+          },
+          "failure": "wrong-acceptance",
+          "deletion_checks": 1,
+          "minimality": "single-byte-deletion minimal, fixed start and failure class; parser reference acceptance preserved"
+        }
+      ],
+      "build_mode": "ordinary build; no --whole or LASER_TURNS override",
+      "cache_phases": "fresh distinct strong, bounds-only and build directories",
+      "build": {
+        "command": [
+          "python3",
+          "-B",
+          "r/laser.py",
+          "build",
+          "<TRIAL>/return-from/json.lsr",
+          "-o",
+          "<TRIAL>/return-from/reader.dylib"
+        ],
+        "exit": 0,
+        "wall_seconds": 1.065956709,
+        "stdout": "",
+        "stderr": ""
+      },
+      "build_source": {
+        "command": [
+          "python3",
+          "-B",
+          "r/laser.py",
+          "build",
+          "<TRIAL>/return-from/json.lsr",
+          "-o",
+          "<TRIAL>/return-from/reader.c"
+        ],
+        "exit": 0,
+        "wall_seconds": 0.32646904200000115,
+        "stdout": "",
+        "stderr": ""
+      },
+      "emitted_c_sha256": "2ad5f478587096b567bc5d17f149c3f7628735bc552cf940496a7fe8ccf218e1"
+    },
+    {
+      "name": "last-match",
+      "source_sha256": "b724b04dbfa736c5ab48b6ac4662844fad4ec2dcb7237e9ea2d544fba24212c8",
+      "has_checked16": false,
+      "proofs": [
+        {
+          "command": [
+            "python3",
+            "-B",
+            "r/laser.py",
+            "stops",
+            "<TRIAL>/last-match/scanner.lsr",
+            "--seconds",
+            "2",
+            "--jobs",
+            "1"
+          ],
+          "exit": 1,
+          "wall_seconds": 9.651929583000001,
+          "stdout": "scanner.lsr:2 find: 2 of 11 checks may fail\n    scanner.lsr:4: this is not what it gives\n    scanner.lsr:5: this is not what it gives\nShown: arithmetic 1 of 1, places in lists 4 of 4, pieces 4 of 4, what a function needs 1 of 1, what a function gives 9 of 11, and one other\nOpen: 2 checks in 1 of 3 functions, find\nThis holds only if these facts do, and they are open themselves: scanner.lsr:4 find gives each c in text[0..<result]: c != '\"' and c != '\\\\' and c >= 32; scanner.lsr:5 find gives result == text.len or text[result] == '\"' or text[result] == '\\\\' or text[result] < 32\nStack: at most 1 KB\n2 of 3 functions fail no check, whatever they are given (9.3 s)\n",
+          "stderr": "",
+          "expected_exit": 1,
+          "verdict": "open obligations, no timeout credited",
+          "contract": "strong"
+        },
+        {
+          "command": [
+            "python3",
+            "-B",
+            "r/laser.py",
+            "stops",
+            "<TRIAL>/last-match/scanner.lsr",
+            "--seconds",
+            "2",
+            "--jobs",
+            "1"
+          ],
+          "exit": 0,
+          "wall_seconds": 0.9838708750000009,
+          "stdout": "Shown: arithmetic 1 of 1, places in lists 1 of 1, pieces 1 of 1, what a function needs 1 of 1, and all 6 others\nStack: at most 1 KB\n3 of 3 functions fail no check, whatever they are given (0.7 s)\n",
+          "stderr": "",
+          "expected_exit": 0,
+          "verdict": "shown",
+          "contract": "bounds-only"
+        }
+      ],
+      "witnesses": [
+        {
+          "initial": {
+            "case": {
+              "api": "probe",
+              "hex": "5c6e22",
+              "start": 0
+            },
+            "result": {
+              "exit": 0,
+              "wall_seconds": 0.23831879199999761,
+              "stdout": "{\"index\": 2, \"unchanged\": true}\n",
+              "stderr": "",
+              "observed": {
+                "index": 2,
+                "unchanged": true
+              },
+              "expected": {
+                "index": 0
+              }
+            },
+            "failure": "wrong-index"
+          },
+          "case": {
+            "api": "probe",
+            "hex": "5c22",
+            "start": 0
+          },
+          "result": {
+            "exit": 0,
+            "wall_seconds": 0.10250758300000129,
+            "stdout": "{\"index\": 1, \"unchanged\": true}\n",
+            "stderr": "",
+            "observed": {
+              "index": 1,
+              "unchanged": true
+            },
+            "expected": {
+              "index": 0
+            }
+          },
+          "failure": "wrong-index",
+          "deletion_checks": 4,
+          "minimality": "single-byte-deletion minimal, fixed start and failure class; parser reference acceptance preserved"
+        },
+        {
+          "initial": {
+            "case": {
+              "api": "json_parse",
+              "hex": "225c6e22"
+            },
+            "result": {
+              "exit": 0,
+              "wall_seconds": 0.09194212499999921,
+              "stdout": "{\"parse_code\": 0, \"kind\": 4, \"written_hex\": \"225c5c6e22\", \"unchanged\": true, \"cleanup_zero\": true}\n",
+              "stderr": "",
+              "observed": {
+                "parse_code": 0,
+                "kind": 4,
+                "written_hex": "225c5c6e22",
+                "unchanged": true,
+                "cleanup_zero": true
+              },
+              "expected": {
+                "accepted": true,
+                "value": "\n"
+              }
+            },
+            "failure": "wrong-decoded-value"
+          },
+          "case": {
+            "api": "json_parse",
+            "hex": "225c6e22"
+          },
+          "result": {
+            "exit": 0,
+            "wall_seconds": 0.09194212499999921,
+            "stdout": "{\"parse_code\": 0, \"kind\": 4, \"written_hex\": \"225c5c6e22\", \"unchanged\": true, \"cleanup_zero\": true}\n",
+            "stderr": "",
+            "observed": {
+              "parse_code": 0,
+              "kind": 4,
+              "written_hex": "225c5c6e22",
+              "unchanged": true,
+              "cleanup_zero": true
+            },
+            "expected": {
+              "accepted": true,
+              "value": "\n"
+            }
+          },
+          "failure": "wrong-decoded-value",
+          "deletion_checks": 1,
+          "minimality": "single-byte-deletion minimal, fixed start and failure class; parser reference acceptance preserved"
+        }
+      ],
+      "build_mode": "ordinary build; no --whole or LASER_TURNS override",
+      "cache_phases": "fresh distinct strong, bounds-only and build directories",
+      "build": {
+        "command": [
+          "python3",
+          "-B",
+          "r/laser.py",
+          "build",
+          "<TRIAL>/last-match/json.lsr",
+          "-o",
+          "<TRIAL>/last-match/reader.dylib"
+        ],
+        "exit": 0,
+        "wall_seconds": 1.0749646660000032,
+        "stdout": "",
+        "stderr": ""
+      },
+      "build_source": {
+        "command": [
+          "python3",
+          "-B",
+          "r/laser.py",
+          "build",
+          "<TRIAL>/last-match/json.lsr",
+          "-o",
+          "<TRIAL>/last-match/reader.c"
+        ],
+        "exit": 0,
+        "wall_seconds": 0.28970562499999986,
+        "stdout": "",
+        "stderr": ""
+      },
+      "emitted_c_sha256": "854f1c501d88e230c1b5cae2ff5c0c6d96ea8a3f53f0ae930a6a3684e18d11c3"
+    },
+    {
+      "name": "omitted-control",
+      "source_sha256": "1dd5ca12472b39c51a3ee8a8f64cc33259015d3acfc525501e6779c0d624cc8a",
+      "has_checked16": false,
+      "proofs": [
+        {
+          "command": [
+            "python3",
+            "-B",
+            "r/laser.py",
+            "stops",
+            "<TRIAL>/omitted-control/scanner.lsr",
+            "--seconds",
+            "2",
+            "--jobs",
+            "1"
+          ],
+          "exit": 1,
+          "wall_seconds": 4.041495417,
+          "stdout": "scanner.lsr:2 find: 1 of 13 checks may fail\n    scanner.lsr:7: this is not kept\nShown: arithmetic 1 of 1, places in lists 4 of 4, pieces 5 of 5, what a function needs 1 of 1, what a loop keeps 0 of 1, and all 11 others\nOpen: 1 check in 1 of 3 functions, find\nThis holds only if this fact does, and it is open itself: scanner.lsr:7 find keep each c in text[0..<i]: c != '\"' and c != '\\\\' and c >= 32\nStack: at most 1 KB\n2 of 3 functions fail no check, whatever they are given (3.8 s)\n",
+          "stderr": "",
+          "expected_exit": 1,
+          "verdict": "open obligations, no timeout credited",
+          "contract": "strong"
+        },
+        {
+          "command": [
+            "python3",
+            "-B",
+            "r/laser.py",
+            "stops",
+            "<TRIAL>/omitted-control/scanner.lsr",
+            "--seconds",
+            "2",
+            "--jobs",
+            "1"
+          ],
+          "exit": 0,
+          "wall_seconds": 0.9369629579999987,
+          "stdout": "Shown: arithmetic 1 of 1, places in lists 1 of 1, pieces 1 of 1, what a function needs 1 of 1, and all 5 others\nStack: at most 1 KB\n3 of 3 functions fail no check, whatever they are given (0.7 s)\n",
+          "stderr": "",
+          "expected_exit": 0,
+          "verdict": "shown",
+          "contract": "bounds-only"
+        }
+      ],
+      "witnesses": [
+        {
+          "initial": {
+            "case": {
+              "api": "probe",
+              "hex": "1f",
+              "start": 0
+            },
+            "result": {
+              "exit": 0,
+              "wall_seconds": 0.23057845799999654,
+              "stdout": "{\"index\": 1, \"unchanged\": true}\n",
+              "stderr": "",
+              "observed": {
+                "index": 1,
+                "unchanged": true
+              },
+              "expected": {
+                "index": 0
+              }
+            },
+            "failure": "wrong-index"
+          },
+          "case": {
+            "api": "probe",
+            "hex": "1f",
+            "start": 0
+          },
+          "result": {
+            "exit": 0,
+            "wall_seconds": 0.23057845799999654,
+            "stdout": "{\"index\": 1, \"unchanged\": true}\n",
+            "stderr": "",
+            "observed": {
+              "index": 1,
+              "unchanged": true
+            },
+            "expected": {
+              "index": 0
+            }
+          },
+          "failure": "wrong-index",
+          "deletion_checks": 1,
+          "minimality": "single-byte-deletion minimal, fixed start and failure class; parser reference acceptance preserved"
+        },
+        {
+          "initial": {
+            "case": {
+              "api": "json_parse",
+              "hex": "221f22"
+            },
+            "result": {
+              "exit": 0,
+              "wall_seconds": 0.0996012499999992,
+              "stdout": "{\"parse_code\": 0, \"kind\": 4, \"written_hex\": \"221f22\", \"unchanged\": true, \"cleanup_zero\": true}\n",
+              "stderr": "",
+              "observed": {
+                "parse_code": 0,
+                "kind": 4,
+                "written_hex": "221f22",
+                "unchanged": true,
+                "cleanup_zero": true
+              },
+              "expected": {
+                "accepted": false
+              }
+            },
+            "failure": "wrong-acceptance"
+          },
+          "case": {
+            "api": "json_parse",
+            "hex": "221f22"
+          },
+          "result": {
+            "exit": 0,
+            "wall_seconds": 0.0996012499999992,
+            "stdout": "{\"parse_code\": 0, \"kind\": 4, \"written_hex\": \"221f22\", \"unchanged\": true, \"cleanup_zero\": true}\n",
+            "stderr": "",
+            "observed": {
+              "parse_code": 0,
+              "kind": 4,
+              "written_hex": "221f22",
+              "unchanged": true,
+              "cleanup_zero": true
+            },
+            "expected": {
+              "accepted": false
+            }
+          },
+          "failure": "wrong-acceptance",
+          "deletion_checks": 2,
+          "minimality": "single-byte-deletion minimal, fixed start and failure class; parser reference acceptance preserved"
+        }
+      ],
+      "build_mode": "ordinary build; no --whole or LASER_TURNS override",
+      "cache_phases": "fresh distinct strong, bounds-only and build directories",
+      "build": {
+        "command": [
+          "python3",
+          "-B",
+          "r/laser.py",
+          "build",
+          "<TRIAL>/omitted-control/json.lsr",
+          "-o",
+          "<TRIAL>/omitted-control/reader.dylib"
+        ],
+        "exit": 0,
+        "wall_seconds": 1.1032517920000018,
+        "stdout": "",
+        "stderr": ""
+      },
+      "build_source": {
+        "command": [
+          "python3",
+          "-B",
+          "r/laser.py",
+          "build",
+          "<TRIAL>/omitted-control/json.lsr",
+          "-o",
+          "<TRIAL>/omitted-control/reader.c"
+        ],
+        "exit": 0,
+        "wall_seconds": 0.3009943750000019,
+        "stdout": "",
+        "stderr": ""
+      },
+      "emitted_c_sha256": "15fb57f1b8c53c57d60430f0e9188b607dfc6ddbe75dbd2d577afd2337c1326f"
+    },
+    {
+      "name": "wrong-start",
+      "source_sha256": "5aa1babe5af65574e2d59339475f9788d702962d19f660709b1e272bc232760b",
+      "has_checked16": false,
+      "proofs": [
+        {
+          "command": [
+            "python3",
+            "-B",
+            "r/laser.py",
+            "stops",
+            "<TRIAL>/wrong-start/scanner.lsr",
+            "--seconds",
+            "2",
+            "--jobs",
+            "1"
+          ],
+          "exit": 1,
+          "wall_seconds": 4.880960291000001,
+          "stdout": "scanner.lsr:11 plain_end: 3 of 12 checks may fail\n    scanner.lsr:14: this is not what it gives\n    scanner.lsr:15: this is not what it gives\n    scanner.lsr:16: this is not what it gives\nShown: arithmetic 1 of 1, places in lists 4 of 4, pieces 5 of 5, what a function needs 1 of 1, what a function gives 8 of 11, and one other\nOpen: 3 checks in 1 of 3 functions, plain_end\nThis holds only if these facts do, and they are open themselves: scanner.lsr:14 plain_end gives result <= text.len; scanner.lsr:15 plain_end gives each c in text[from..<result]: c != '\"' and c != '\\\\' and c >= 32; scanner.lsr:16 plain_end gives result == text.len or text[result] == '\"' or text[result] == '\\\\' or text[result] < 32\nStack: at most 1 KB\n2 of 3 functions fail no check, whatever they are given (4.6 s)\n",
+          "stderr": "",
+          "expected_exit": 1,
+          "verdict": "open obligations, no timeout credited",
+          "contract": "strong"
+        },
+        {
+          "command": [
+            "python3",
+            "-B",
+            "r/laser.py",
+            "stops",
+            "<TRIAL>/wrong-start/scanner.lsr",
+            "--seconds",
+            "2",
+            "--jobs",
+            "1"
+          ],
+          "exit": 1,
+          "wall_seconds": 1.1336605420000012,
+          "stdout": "scanner.lsr:8 plain_end: 1 of 6 checks may fail\n    scanner.lsr:11: this is not what it gives\nShown: arithmetic 1 of 1, places in lists 1 of 1, pieces 1 of 1, what a function needs 1 of 1, what a function gives 4 of 5\nOpen: 1 check in 1 of 3 functions, plain_end\nThis holds only if this fact does, and it is open itself: scanner.lsr:11 plain_end gives result <= text.len\nStack: at most 1 KB\n2 of 3 functions fail no check, whatever they are given (0.8 s)\n",
+          "stderr": "",
+          "expected_exit": 1,
+          "verdict": "open obligations, no timeout credited",
+          "contract": "bounds-only"
+        }
+      ],
+      "witnesses": [
+        {
+          "initial": {
+            "case": {
+              "api": "probe",
+              "hex": "41",
+              "start": 1
+            },
+            "result": {
+              "exit": 0,
+              "wall_seconds": 0.21893441699999983,
+              "stdout": "{\"index\": 2, \"unchanged\": true}\n",
+              "stderr": "",
+              "observed": {
+                "index": 2,
+                "unchanged": true
+              },
+              "expected": {
+                "index": 1
+              }
+            },
+            "failure": "wrong-index"
+          },
+          "case": {
+            "api": "probe",
+            "hex": "41",
+            "start": 1
+          },
+          "result": {
+            "exit": 0,
+            "wall_seconds": 0.21893441699999983,
+            "stdout": "{\"index\": 2, \"unchanged\": true}\n",
+            "stderr": "",
+            "observed": {
+              "index": 2,
+              "unchanged": true
+            },
+            "expected": {
+              "index": 1
+            }
+          },
+          "failure": "wrong-index",
+          "deletion_checks": 0,
+          "minimality": "single-byte-deletion minimal, fixed start and failure class; parser reference acceptance preserved"
+        },
+        {
+          "initial": {
+            "case": {
+              "api": "json_parse",
+              "hex": "224122"
+            },
+            "result": {
+              "exit": 0,
+              "wall_seconds": 0.052735665999996684,
+              "stdout": "{\"parse_code\": 4, \"unchanged\": true, \"cleanup_zero\": true}\n",
+              "stderr": "",
+              "observed": {
+                "parse_code": 4,
+                "unchanged": true,
+                "cleanup_zero": true
+              },
+              "expected": {
+                "accepted": true,
+                "value": "A"
+              }
+            },
+            "failure": "wrong-acceptance"
+          },
+          "case": {
+            "api": "json_parse",
+            "hex": "224122"
+          },
+          "result": {
+            "exit": 0,
+            "wall_seconds": 0.052735665999996684,
+            "stdout": "{\"parse_code\": 4, \"unchanged\": true, \"cleanup_zero\": true}\n",
+            "stderr": "",
+            "observed": {
+              "parse_code": 4,
+              "unchanged": true,
+              "cleanup_zero": true
+            },
+            "expected": {
+              "accepted": true,
+              "value": "A"
+            }
+          },
+          "failure": "wrong-acceptance",
+          "deletion_checks": 1,
+          "minimality": "single-byte-deletion minimal, fixed start and failure class; parser reference acceptance preserved"
+        }
+      ],
+      "build_mode": "ordinary build; no --whole or LASER_TURNS override",
+      "cache_phases": "fresh distinct strong, bounds-only and build directories",
+      "build": {
+        "command": [
+          "python3",
+          "-B",
+          "r/laser.py",
+          "build",
+          "<TRIAL>/wrong-start/json.lsr",
+          "-o",
+          "<TRIAL>/wrong-start/reader.dylib"
+        ],
+        "exit": 0,
+        "wall_seconds": 1.1346325419999985,
+        "stdout": "",
+        "stderr": ""
+      },
+      "build_source": {
+        "command": [
+          "python3",
+          "-B",
+          "r/laser.py",
+          "build",
+          "<TRIAL>/wrong-start/json.lsr",
+          "-o",
+          "<TRIAL>/wrong-start/reader.c"
+        ],
+        "exit": 0,
+        "wall_seconds": 0.28617429199999833,
+        "stdout": "",
+        "stderr": ""
+      },
+      "emitted_c_sha256": "72f875432cfe5fd85e97bab8719858285833496603d57246163b69ce8c4b959d"
+    },
+    {
+      "name": "overlong-tail",
+      "source_sha256": "87e2df3b2a6b378df974ec11db3d3f63b177a82431d2b98927060fa50a8498e0",
+      "has_checked16": false,
+      "proofs": [
+        {
+          "command": [
+            "python3",
+            "-B",
+            "r/laser.py",
+            "stops",
+            "<TRIAL>/overlong-tail/scanner.lsr",
+            "--seconds",
+            "2",
+            "--jobs",
+            "1"
+          ],
+          "exit": 1,
+          "wall_seconds": 3.956777291999998,
+          "stdout": "scanner.lsr:2 find: 1 of 14 checks may fail\n    scanner.lsr:8: there is no such element\nShown: arithmetic 2 of 2, places in lists 3 of 4, pieces 5 of 5, what a function needs 1 of 1, and all 12 others\nOpen: 1 check in 1 of 3 functions, find\nStack: at most 1 KB\n2 of 3 functions fail no check, whatever they are given (3.7 s)\n",
+          "stderr": "",
+          "expected_exit": 1,
+          "verdict": "open obligations, no timeout credited",
+          "contract": "strong"
+        },
+        {
+          "command": [
+            "python3",
+            "-B",
+            "r/laser.py",
+            "stops",
+            "<TRIAL>/overlong-tail/scanner.lsr",
+            "--seconds",
+            "2",
+            "--jobs",
+            "1"
+          ],
+          "exit": 1,
+          "wall_seconds": 1.498212792000004,
+          "stdout": "scanner.lsr:2 find: 1 of 5 checks may fail\n    scanner.lsr:5: there is no such element\nShown: arithmetic 2 of 2, places in lists 0 of 1, pieces 1 of 1, what a function needs 1 of 1, and all 5 others\nOpen: 1 check in 1 of 3 functions, find\nStack: at most 1 KB\n2 of 3 functions fail no check, whatever they are given (1.2 s)\n",
+          "stderr": "",
+          "expected_exit": 1,
+          "verdict": "open obligations, no timeout credited",
+          "contract": "bounds-only"
+        }
+      ],
+      "witnesses": [
+        {
+          "initial": {
+            "case": {
+              "api": "probe",
+              "hex": "",
+              "start": 0
+            },
+            "result": {
+              "exit": -6,
+              "wall_seconds": 0.18626066600000257,
+              "stdout": "",
+              "stderr": "stopped: there is no such element, scanner.lsr:8\n",
+              "expected": {
+                "index": 0
+              }
+            },
+            "failure": "checked-index-stop"
+          },
+          "case": {
+            "api": "probe",
+            "hex": "",
+            "start": 0
+          },
+          "result": {
+            "exit": -6,
+            "wall_seconds": 0.18626066600000257,
+            "stdout": "",
+            "stderr": "stopped: there is no such element, scanner.lsr:8\n",
+            "expected": {
+              "index": 0
+            }
+          },
+          "failure": "checked-index-stop",
+          "deletion_checks": 0,
+          "minimality": "single-byte-deletion minimal, fixed start and failure class; parser reference acceptance preserved"
+        },
+        {
+          "initial": {
+            "case": {
+              "api": "json_parse",
+              "hex": "22"
+            },
+            "result": {
+              "exit": -6,
+              "wall_seconds": 0.07790958300000028,
+              "stdout": "",
+              "stderr": "stopped: there is no such element, scanner.lsr:8\n",
+              "expected": {
+                "accepted": false
+              }
+            },
+            "failure": "checked-index-stop"
+          },
+          "case": {
+            "api": "json_parse",
+            "hex": "22"
+          },
+          "result": {
+            "exit": -6,
+            "wall_seconds": 0.07790958300000028,
+            "stdout": "",
+            "stderr": "stopped: there is no such element, scanner.lsr:8\n",
+            "expected": {
+              "accepted": false
+            }
+          },
+          "failure": "checked-index-stop",
+          "deletion_checks": 1,
+          "minimality": "single-byte-deletion minimal, fixed start and failure class; parser reference acceptance preserved"
+        }
+      ],
+      "build_mode": "ordinary build; no --whole or LASER_TURNS override",
+      "cache_phases": "fresh distinct strong, bounds-only and build directories",
+      "build": {
+        "command": [
+          "python3",
+          "-B",
+          "r/laser.py",
+          "build",
+          "<TRIAL>/overlong-tail/json.lsr",
+          "-o",
+          "<TRIAL>/overlong-tail/reader.dylib"
+        ],
+        "exit": 0,
+        "wall_seconds": 1.0999092500000032,
+        "stdout": "",
+        "stderr": ""
+      },
+      "build_source": {
+        "command": [
+          "python3",
+          "-B",
+          "r/laser.py",
+          "build",
+          "<TRIAL>/overlong-tail/json.lsr",
+          "-o",
+          "<TRIAL>/overlong-tail/reader.c"
+        ],
+        "exit": 0,
+        "wall_seconds": 0.3000780830000025,
+        "stdout": "",
+        "stderr": ""
+      },
+      "emitted_c_sha256": "e2f4857fd43af00b947787742fbd1f4604865cd82ea1a0e85c6a2f7a5e128a54",
+      "tail_replay_guard": "source_checked_index_access_confirmed",
+      "expected_index_diagnostic": "stopped: there is no such element, scanner.lsr:8",
+      "tail_evidence": {
+        "confirmed": true,
+        "status": "specific-checked-index-trap-replayed",
+        "diagnostic": "stopped: there is no such element, scanner.lsr:8"
+      }
+    },
+    {
+      "name": "shared-wrong",
+      "source_sha256": "f4c4ccd4e2c9f86a2e1ce269ee9a97006b08745b6ac6f10530745f36b3f6130c",
+      "has_checked16": true,
+      "proofs": [
+        {
+          "command": [
+            "python3",
+            "-B",
+            "r/laser.py",
+            "stops",
+            "<TRIAL>/shared-wrong/scanner.lsr",
+            "--seconds",
+            "2",
+            "--jobs",
+            "1"
+          ],
+          "exit": 0,
+          "wall_seconds": 3.282323124999998,
+          "stdout": "Shown: arithmetic 1 of 1, places in lists 4 of 4, pieces 5 of 5, what a function needs 1 of 1, and all 12 others\nStack: at most 1 KB\n3 of 3 functions fail no check, whatever they are given (3.0 s)\n",
+          "stderr": "",
+          "expected_exit": 0,
+          "verdict": "shown",
+          "contract": "strong"
+        },
+        {
+          "command": [
+            "python3",
+            "-B",
+            "r/laser.py",
+            "stops",
+            "<TRIAL>/shared-wrong/scanner.lsr",
+            "--seconds",
+            "2",
+            "--jobs",
+            "1"
+          ],
+          "exit": 0,
+          "wall_seconds": 1.0087775410000006,
+          "stdout": "Shown: arithmetic 1 of 1, places in lists 1 of 1, pieces 1 of 1, what a function needs 1 of 1, and all 5 others\nStack: at most 1 KB\n3 of 3 functions fail no check, whatever they are given (0.8 s)\n",
+          "stderr": "",
+          "expected_exit": 0,
+          "verdict": "shown",
+          "contract": "bounds-only"
+        }
+      ],
+      "witnesses": [
+        {
+          "initial": {
+            "case": {
+              "api": "probe",
+              "hex": "414141414141414141414141414141411f41414141414141414141414141414141",
+              "start": 0
+            },
+            "result": {
+              "exit": 0,
+              "wall_seconds": 0.45782041700000065,
+              "stdout": "{\"index\": 33, \"unchanged\": true}\n",
+              "stderr": "",
+              "observed": {
+                "index": 33,
+                "unchanged": true
+              },
+              "expected": {
+                "index": 16
+              }
+            },
+            "failure": "wrong-index"
+          },
+          "case": {
+            "api": "probe",
+            "hex": "1f",
+            "start": 0
+          },
+          "result": {
+            "exit": 0,
+            "wall_seconds": 0.08716358400000246,
+            "stdout": "{\"index\": 1, \"unchanged\": true}\n",
+            "stderr": "",
+            "observed": {
+              "index": 1,
+              "unchanged": true
+            },
+            "expected": {
+              "index": 0
+            }
+          },
+          "failure": "wrong-index",
+          "deletion_checks": 49,
+          "minimality": "single-byte-deletion minimal, fixed start and failure class; parser reference acceptance preserved"
+        },
+        {
+          "initial": {
+            "case": {
+              "api": "json_parse",
+              "hex": "22414141414141414141414141414141411f4141414141414141414141414141414122"
+            },
+            "result": {
+              "exit": 0,
+              "wall_seconds": 0.08499091699999894,
+              "stdout": "{\"parse_code\": 0, \"kind\": 4, \"written_hex\": \"22414141414141414141414141414141411f4141414141414141414141414141414122\", \"unchanged\": true, \"cleanup_zero\": true}\n",
+              "stderr": "",
+              "observed": {
+                "parse_code": 0,
+                "kind": 4,
+                "written_hex": "22414141414141414141414141414141411f4141414141414141414141414141414122",
+                "unchanged": true,
+                "cleanup_zero": true
+              },
+              "expected": {
+                "accepted": false
+              }
+            },
+            "failure": "wrong-acceptance"
+          },
+          "case": {
+            "api": "json_parse",
+            "hex": "221f22"
+          },
+          "result": {
+            "exit": 0,
+            "wall_seconds": 0.18652545799999132,
+            "stdout": "{\"parse_code\": 0, \"kind\": 4, \"written_hex\": \"221f22\", \"unchanged\": true, \"cleanup_zero\": true}\n",
+            "stderr": "",
+            "observed": {
+              "parse_code": 0,
+              "kind": 4,
+              "written_hex": "221f22",
+              "unchanged": true,
+              "cleanup_zero": true
+            },
+            "expected": {
+              "accepted": false
+            }
+          },
+          "failure": "wrong-acceptance",
+          "deletion_checks": 66,
+          "minimality": "single-byte-deletion minimal, fixed start and failure class; parser reference acceptance preserved"
+        }
+      ],
+      "build_mode": "ordinary build; no --whole or LASER_TURNS override",
+      "cache_phases": "fresh distinct strong, bounds-only and build directories",
+      "build": {
+        "command": [
+          "python3",
+          "-B",
+          "r/laser.py",
+          "build",
+          "<TRIAL>/shared-wrong/json.lsr",
+          "-o",
+          "<TRIAL>/shared-wrong/reader.dylib"
+        ],
+        "exit": 0,
+        "wall_seconds": 1.8482916659999944,
+        "stdout": "",
+        "stderr": ""
+      },
+      "build_source": {
+        "command": [
+          "python3",
+          "-B",
+          "r/laser.py",
+          "build",
+          "<TRIAL>/shared-wrong/json.lsr",
+          "-o",
+          "<TRIAL>/shared-wrong/reader.c"
+        ],
+        "exit": 0,
+        "wall_seconds": 0.2838776660000022,
+        "stdout": "",
+        "stderr": ""
+      },
+      "emitted_c_sha256": "7a2b53eab6d866afb7b63140ebda88308fe63b51f8f95faf9ef8ef1c2ff63226",
+      "checked_block": {
+        "checker_produced_loop_find": true,
+        "fallback_diagnostic": "",
+        "scope": "checked generated C selection; optimized executable audit belongs to the separate parent trial"
+      }
+    },
+    {
+      "name": "harmless",
+      "source_sha256": "54b6ed98dcc58a7914e70236fc796c62ac0796805005150cb5c9d5896ef85e93",
+      "has_checked16": true,
+      "proofs": [
+        {
+          "command": [
+            "python3",
+            "-B",
+            "r/laser.py",
+            "stops",
+            "<TRIAL>/harmless/scanner.lsr",
+            "--seconds",
+            "2",
+            "--jobs",
+            "1"
+          ],
+          "exit": 0,
+          "wall_seconds": 5.163608166000003,
+          "stdout": "Shown: arithmetic 1 of 1, places in lists 4 of 4, pieces 5 of 5, what a function needs 1 of 1, and all 12 others\nStack: at most 1 KB\n3 of 3 functions fail no check, whatever they are given (4.7 s)\n",
+          "stderr": "",
+          "expected_exit": 0,
+          "verdict": "shown",
+          "contract": "strong"
+        },
+        {
+          "command": [
+            "python3",
+            "-B",
+            "r/laser.py",
+            "stops",
+            "<TRIAL>/harmless/scanner.lsr",
+            "--seconds",
+            "2",
+            "--jobs",
+            "1"
+          ],
+          "exit": 0,
+          "wall_seconds": 2.2980322500000057,
+          "stdout": "Shown: arithmetic 1 of 1, places in lists 1 of 1, pieces 1 of 1, what a function needs 1 of 1, and all 5 others\nStack: at most 1 KB\n3 of 3 functions fail no check, whatever they are given (1.8 s)\n",
+          "stderr": "",
+          "expected_exit": 0,
+          "verdict": "shown",
+          "contract": "bounds-only"
+        }
+      ],
+      "witnesses": [
+        {
+          "initial": {
+            "case": {
+              "api": "probe",
+              "hex": "41414141414141414141414141414141414141414141414141414141414141415c6e22",
+              "start": 0
+            },
+            "result": {
+              "exit": 0,
+              "wall_seconds": 0.19968133400000454,
+              "stdout": "{\"index\": 32, \"unchanged\": true}\n",
+              "stderr": "",
+              "observed": {
+                "index": 32,
+                "unchanged": true
+              },
+              "expected": {
+                "index": 32
+              }
+            },
+            "failure": null
+          },
+          "case": {
+            "api": "probe",
+            "hex": "41414141414141414141414141414141414141414141414141414141414141415c6e22",
+            "start": 0
+          },
+          "result": {
+            "exit": 0,
+            "wall_seconds": 0.19968133400000454,
+            "stdout": "{\"index\": 32, \"unchanged\": true}\n",
+            "stderr": "",
+            "observed": {
+              "index": 32,
+              "unchanged": true
+            },
+            "expected": {
+              "index": 32
+            }
+          },
+          "failure": null,
+          "deletion_checks": 0
+        },
+        {
+          "initial": {
+            "case": {
+              "api": "json_parse",
+              "hex": "2241414141414141414141414141414141414141414141414141414141414141415c6e4222"
+            },
+            "result": {
+              "exit": 0,
+              "wall_seconds": 0.107749541000004,
+              "stdout": "{\"parse_code\": 0, \"kind\": 4, \"written_hex\": \"2241414141414141414141414141414141414141414141414141414141414141415c6e4222\", \"unchanged\": true, \"cleanup_zero\": true}\n",
+              "stderr": "",
+              "observed": {
+                "parse_code": 0,
+                "kind": 4,
+                "written_hex": "2241414141414141414141414141414141414141414141414141414141414141415c6e4222",
+                "unchanged": true,
+                "cleanup_zero": true
+              },
+              "expected": {
+                "accepted": true,
+                "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\nB"
+              }
+            },
+            "failure": null
+          },
+          "case": {
+            "api": "json_parse",
+            "hex": "2241414141414141414141414141414141414141414141414141414141414141415c6e4222"
+          },
+          "result": {
+            "exit": 0,
+            "wall_seconds": 0.107749541000004,
+            "stdout": "{\"parse_code\": 0, \"kind\": 4, \"written_hex\": \"2241414141414141414141414141414141414141414141414141414141414141415c6e4222\", \"unchanged\": true, \"cleanup_zero\": true}\n",
+            "stderr": "",
+            "observed": {
+              "parse_code": 0,
+              "kind": 4,
+              "written_hex": "2241414141414141414141414141414141414141414141414141414141414141415c6e4222",
+              "unchanged": true,
+              "cleanup_zero": true
+            },
+            "expected": {
+              "accepted": true,
+              "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\nB"
+            }
+          },
+          "failure": null,
+          "deletion_checks": 0
+        }
+      ],
+      "build_mode": "ordinary build; no --whole or LASER_TURNS override",
+      "cache_phases": "fresh distinct strong, bounds-only and build directories",
+      "build": {
+        "command": [
+          "python3",
+          "-B",
+          "r/laser.py",
+          "build",
+          "<TRIAL>/harmless/json.lsr",
+          "-o",
+          "<TRIAL>/harmless/reader.dylib"
+        ],
+        "exit": 0,
+        "wall_seconds": 4.576112542000004,
+        "stdout": "",
+        "stderr": ""
+      },
+      "build_source": {
+        "command": [
+          "python3",
+          "-B",
+          "r/laser.py",
+          "build",
+          "<TRIAL>/harmless/json.lsr",
+          "-o",
+          "<TRIAL>/harmless/reader.c"
+        ],
+        "exit": 0,
+        "wall_seconds": 0.3361747080000015,
+        "stdout": "",
+        "stderr": ""
+      },
+      "emitted_c_sha256": "958c1d279e498597eac1ea09d584b35a91605a12323555369fcad5ea0cdd467f",
+      "checked_block": {
+        "checker_produced_loop_find": true,
+        "fallback_diagnostic": "",
+        "scope": "checked generated C selection; optimized executable audit belongs to the separate parent trial"
+      }
+    },
+    {
+      "name": "bad-block",
+      "source_sha256": "9b1c5195d6ed41c3011bd95539e3d7dc2c188f1e172bddce38552e11a9d167df",
+      "has_checked16": true,
+      "proofs": [
+        {
+          "command": [
+            "python3",
+            "-B",
+            "r/laser.py",
+            "stops",
+            "<TRIAL>/bad-block/scanner.lsr",
+            "--seconds",
+            "2",
+            "--jobs",
+            "1"
+          ],
+          "exit": 0,
+          "wall_seconds": 3.671403790999989,
+          "stdout": "Shown: arithmetic 1 of 1, places in lists 4 of 4, pieces 5 of 5, what a function needs 1 of 1, and all 12 others\nStack: at most 1 KB\n3 of 3 functions fail no check, whatever they are given (3.3 s)\n",
+          "stderr": "scanner.lsr:26 find: the plain loop ships, without blocks: differs. 16: the block goes on, and the plain loop leaves in turn i + 0\n",
+          "expected_exit": 0,
+          "verdict": "shown",
+          "contract": "strong"
+        },
+        {
+          "command": [
+            "python3",
+            "-B",
+            "r/laser.py",
+            "stops",
+            "<TRIAL>/bad-block/scanner.lsr",
+            "--seconds",
+            "2",
+            "--jobs",
+            "1"
+          ],
+          "exit": 0,
+          "wall_seconds": 1.074276832999999,
+          "stdout": "Shown: arithmetic 1 of 1, places in lists 1 of 1, pieces 1 of 1, what a function needs 1 of 1, and all 5 others\nStack: at most 1 KB\n3 of 3 functions fail no check, whatever they are given (0.7 s)\n",
+          "stderr": "scanner.lsr:19 find: the plain loop ships, without blocks: differs. 16: the block goes on, and the plain loop leaves in turn i + 0\n",
+          "expected_exit": 0,
+          "verdict": "shown",
+          "contract": "bounds-only"
+        }
+      ],
+      "witnesses": [
+        {
+          "initial": {
+            "case": {
+              "api": "probe",
+              "hex": "414141414141414141414141414141411f41414141414141414141414141414141",
+              "start": 0
+            },
+            "result": {
+              "exit": 0,
+              "wall_seconds": 0.2859062500000107,
+              "stdout": "{\"index\": 16, \"unchanged\": true}\n",
+              "stderr": "",
+              "observed": {
+                "index": 16,
+                "unchanged": true
+              },
+              "expected": {
+                "index": 16
+              }
+            },
+            "failure": null
+          },
+          "case": {
+            "api": "probe",
+            "hex": "414141414141414141414141414141411f41414141414141414141414141414141",
+            "start": 0
+          },
+          "result": {
+            "exit": 0,
+            "wall_seconds": 0.2859062500000107,
+            "stdout": "{\"index\": 16, \"unchanged\": true}\n",
+            "stderr": "",
+            "observed": {
+              "index": 16,
+              "unchanged": true
+            },
+            "expected": {
+              "index": 16
+            }
+          },
+          "failure": null,
+          "deletion_checks": 0
+        },
+        {
+          "initial": {
+            "case": {
+              "api": "json_parse",
+              "hex": "22414141414141414141414141414141411f4141414141414141414141414141414122"
+            },
+            "result": {
+              "exit": 0,
+              "wall_seconds": 0.064417167000002,
+              "stdout": "{\"parse_code\": 4, \"unchanged\": true, \"cleanup_zero\": true}\n",
+              "stderr": "",
+              "observed": {
+                "parse_code": 4,
+                "unchanged": true,
+                "cleanup_zero": true
+              },
+              "expected": {
+                "accepted": false
+              }
+            },
+            "failure": null
+          },
+          "case": {
+            "api": "json_parse",
+            "hex": "22414141414141414141414141414141411f4141414141414141414141414141414122"
+          },
+          "result": {
+            "exit": 0,
+            "wall_seconds": 0.064417167000002,
+            "stdout": "{\"parse_code\": 4, \"unchanged\": true, \"cleanup_zero\": true}\n",
+            "stderr": "",
+            "observed": {
+              "parse_code": 4,
+              "unchanged": true,
+              "cleanup_zero": true
+            },
+            "expected": {
+              "accepted": false
+            }
+          },
+          "failure": null,
+          "deletion_checks": 0
+        }
+      ],
+      "build_mode": "ordinary build; no --whole or LASER_TURNS override",
+      "cache_phases": "fresh distinct strong, bounds-only and build directories",
+      "build": {
+        "command": [
+          "python3",
+          "-B",
+          "r/laser.py",
+          "build",
+          "<TRIAL>/bad-block/json.lsr",
+          "-o",
+          "<TRIAL>/bad-block/reader.dylib"
+        ],
+        "exit": 0,
+        "wall_seconds": 1.5945207920000115,
+        "stdout": "",
+        "stderr": "scanner.lsr:26 find: the plain loop ships, without blocks: differs. 16: the block goes on, and the plain loop leaves in turn i + 0\n"
+      },
+      "build_source": {
+        "command": [
+          "python3",
+          "-B",
+          "r/laser.py",
+          "build",
+          "<TRIAL>/bad-block/json.lsr",
+          "-o",
+          "<TRIAL>/bad-block/reader.c"
+        ],
+        "exit": 0,
+        "wall_seconds": 1.0394355420000068,
+        "stdout": "",
+        "stderr": "scanner.lsr:26 find: the plain loop ships, without blocks: differs. 16: the block goes on, and the plain loop leaves in turn i + 0\n"
+      },
+      "emitted_c_sha256": "cc26945251683f611e746073bb9caddc4da38985389d3c5eb678a59cd39312b4",
+      "checked_block": {
+        "checker_produced_loop_find": false,
+        "fallback_diagnostic": "scanner.lsr:26 find: the plain loop ships, without blocks: differs. 16: the block goes on, and the plain loop leaves in turn i + 0\n",
+        "scope": "checked generated C selection; optimized executable audit belongs to the separate parent trial"
+      }
+    }
+  ],
+  "tail_evidence": {
+    "confirmed": true,
+    "status": "specific-checked-index-trap-replayed",
+    "diagnostic": "stopped: there is no such element, scanner.lsr:8"
+  },
+  "classifier_controls": {
+    "scope": "synthetic result-classifier controls, never native mutation evidence",
+    "controls": {
+      "omitted_tail": {
+        "confirmed": false,
+        "status": "not-selected"
+      },
+      "failed_build": {
+        "confirmed": false,
+        "status": "build-not-successful"
+      },
+      "unrelated_checked_stop": {
+        "confirmed": false,
+        "status": "target-index-diagnostic-not-replayed"
+      }
+    }
+  },
+  "tool_receipt": "one/pay/proof.native.json",
+  "generator_sha256": "f28d6d913b98f9a27b15b168ea60c9d9a1c20a5756799e060bd9b01ebe81d768",
+  "boundary": "Disposable generated public readers only; no original reader edits. Proof results are modular, with existing compiler/CBMC trust. Bounds-only controls remove functional postconditions and functional loop annotations; executable bodies and ordinary guards are unchanged. Native replays run in bounded subprocesses with core files disabled and ordinary Laser runtime guards intact; a target-specific checked index trap is claimed only when tail_evidence.confirmed is true (successful build, emitted index guard and both public replay diagnostics). Omitted cases, failed builds, timeouts and unrelated stops establish no such claim. No guard-page/ASan or optimized-machine-code guarantee is claimed here. Python reference is used on these explicit small string inputs only. Shared-wrong intentionally changes both code and its specification/block; closure is not evidence of the intended JSON semantics. Block build diagnostics and actual public fallback behavior are recorded separately."
+}

@@ -1,0 +1,26 @@
+{
+  "observed_date": "2026-12-30",
+  "platform": "Darwin/arm64",
+  "headers": [
+    {
+      "phase": 1,
+      "sha256": "df7002fd13cf08c5ac329d55c86b63f5fde6f3a63d1bda94574cfbd0ed2a7c60",
+      "declarations": [
+        "uint32_t json_parse(Doc *d, const uint8_t *text, size_t n_text);",
+        "uint32_t json_parse_range(Doc *d, const uint8_t *text, size_t n_text, uint32_t start, uint32_t limit);",
+        "uint32_t json_copy(const Out *out, uint8_t *to, size_t n_to);",
+        "uint32_t probe(const uint8_t *text, size_t n_text, uint32_t start);"
+      ]
+    },
+    {
+      "phase": 2,
+      "sha256": "df7002fd13cf08c5ac329d55c86b63f5fde6f3a63d1bda94574cfbd0ed2a7c60",
+      "declarations": [
+        "uint32_t json_parse(Doc *d, const uint8_t *text, size_t n_text);",
+        "uint32_t json_parse_range(Doc *d, const uint8_t *text, size_t n_text, uint32_t start, uint32_t limit);",
+        "uint32_t json_copy(const Out *out, uint8_t *to, size_t n_to);",
+        "uint32_t probe(const uint8_t *text, size_t n_text, uint32_t start);"
+      ]
+    }
+  ]
+}

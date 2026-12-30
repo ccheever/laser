@@ -1,0 +1,8 @@
+{
+  "scope": "Synthetic proof-verdict classifier unit controls; no compiler executions or mutation defects claimed",
+  "rejected": {
+    "wrong_exit": true,
+    "timeout": true,
+    "unknown_solver": true
+  }
+}

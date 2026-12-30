@@ -1,0 +1,6 @@
+// Native test door. Invalid starts return the length and are outside the scanner contract.
+use scanner
+
+pub fn proof_scan(text: u8[], from: u32) -> u32:
+	if from > text.len: return text.len
+	return segment(text, from)

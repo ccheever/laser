@@ -1,0 +1,63 @@
+{
+  "tools": {
+    "revision": "a6b936d305a53de6fc0a9c372f71365186c665fc",
+    "python": "3.9.6",
+    "platform": "macOS-27.3.1-arm64-arm-64bit",
+    "clang": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+    "cbmc": "6.11.0 (cbmc-6.11.0)",
+    "cbmc_sha256": "db1a99dc5187df6f67be351555aa7951d10f37700eccc7ea726d441594675e77",
+    "block_checker_sha256": "7f594aaf5471c65140f6b2ad7c069412db2bef91b311b85b2922d94a24019a12",
+    "sources": {
+      "edits.py": "5957495899182e035d259b0eafe26e6c0dd51883823c6a8aa11e382a4cb03f5a",
+      "changes.json": "921232698631179f4898243c1422e6843c46786ae0443a6b9ed4706250dfa862",
+      "variants.py": "6e5fdf792ba18d2a16028a5a3f74c3d088c683ceea176bd1218b3e9b0df3f37f",
+      "scanner.lsr": "c0258b422f8b4ef67110aa6635c41e588cf042dd7854a62b95d271d714196485",
+      "prover.py": "3ac81d5ede5d90937986d007aad28e4369aa60bb416f6e76a8c7ef33b8306821"
+    }
+  },
+  "selection": [
+    "scanner.find",
+    "plain_end",
+    "segment",
+    "copy_segment",
+    "string",
+    "probe"
+  ],
+  "runs": [
+    {
+      "case": "original",
+      "seconds": 5.054,
+      "known": 0,
+      "delegated_calls": null,
+      "verdict": "1 of 6 functions ask for memory, and stop if there is none left\nWhat C hands to probe is looked at before that begins, and there the program stops at a null or at more than 2,147,483,647 elements\nShown: arithmetic 4 of 4, places in lists 5 of 5, pieces 7 of 7, what a function needs 7 of 7, loops that end 1 of 1, and all 14 others\nThis stands on what escape gives, and that wasn't asked about now\n6 of 6 functions fail no check, whatever they are given"
+    },
+    {
+      "case": "original-repeat",
+      "seconds": 0.577,
+      "known": 6,
+      "delegated_calls": null,
+      "verdict": "1 of 6 functions ask for memory, and stop if there is none left\nWhat C hands to probe is looked at before that begins, and there the program stops at a null or at more than 2,147,483,647 elements\nShown: arithmetic 4 of 4, places in lists 5 of 5, pieces 7 of 7, what a function needs 7 of 7, loops that end 1 of 1, and all 14 others\nThis stands on what escape gives, and that wasn't asked about now\n6 of 6 functions fail no check, whatever they are given"
+    },
+    {
+      "case": "changed",
+      "seconds": 5.789,
+      "known": 0,
+      "delegated_calls": 19,
+      "verdict": "1 of 6 functions ask for memory, and stop if there is none left\nWhat C hands to probe is looked at before that begins, and there the program stops at a null or at more than 2,147,483,647 elements\nShown: arithmetic 4 of 4, places in lists 5 of 5, pieces 7 of 7, what a function needs 7 of 7, loops that end 1 of 1, and all 14 others\nThis stands on what escape gives, and that wasn't asked about now\n6 of 6 functions fail no check, whatever they are given"
+    },
+    {
+      "case": "changed-repeat",
+      "seconds": 0.563,
+      "known": 6,
+      "delegated_calls": 0,
+      "verdict": "1 of 6 functions ask for memory, and stop if there is none left\nWhat C hands to probe is looked at before that begins, and there the program stops at a null or at more than 2,147,483,647 elements\nShown: arithmetic 4 of 4, places in lists 5 of 5, pieces 7 of 7, what a function needs 7 of 7, loops that end 1 of 1, and all 14 others\nThis stands on what escape gives, and that wasn't asked about now\n6 of 6 functions fail no check, whatever they are given"
+    },
+    {
+      "case": "changed-empty",
+      "seconds": 4.637,
+      "known": 0,
+      "delegated_calls": 19,
+      "verdict": "1 of 6 functions ask for memory, and stop if there is none left\nWhat C hands to probe is looked at before that begins, and there the program stops at a null or at more than 2,147,483,647 elements\nShown: arithmetic 4 of 4, places in lists 5 of 5, pieces 7 of 7, what a function needs 7 of 7, loops that end 1 of 1, and all 14 others\nThis stands on what escape gives, and that wasn't asked about now\n6 of 6 functions fail no check, whatever they are given"
+    }
+  ]
+}

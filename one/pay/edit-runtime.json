@@ -1,0 +1,568 @@
+{
+  "status": "exploratory supplemental replay; no promotion",
+  "date_utc": "2026-12-30T12:42:36.569950+00:00",
+  "base_revision": "a6b936d305a53de6fc0a9c372f71365186c665fc",
+  "load_before_prepare": [
+    108.19384765625,
+    105.25390625,
+    97.880859375
+  ],
+  "contention": "Preparation overlapped another lane discarded pilot with coordinator authorization. Timing waits for leaf corrected full native timing to finish; external host load remains uncontrolled.",
+  "corpus": {
+    "scan": {
+      "short": {
+        "cases": 228,
+        "bytes": 7937,
+        "sha256": "3157c6eae337494bf2dadc7dfe507c09280673e2d3cf482df1d3177b3501c2f2"
+      },
+      "long_absent": {
+        "cases": 8,
+        "bytes": 17508,
+        "sha256": "46e88cfca2eb424d22c86f0e038bc29442286aafc7b0ca838b0ec571c0b52c9f"
+      },
+      "boundaries": {
+        "cases": 432,
+        "bytes": 20392,
+        "sha256": "e65cd02dacc61aa540cd2bb3bc3423b269eaaec8d8e2a63add31ece3443f3148"
+      }
+    },
+    "documents": {
+      "posts": {
+        "bytes": 1052114,
+        "sha256": "857b10f28ed8953efa00be703a9b6f5823d2b111c0119736d8b2856009105e83"
+      },
+      "numbers": {
+        "bytes": 1048941,
+        "sha256": "afe19534d9bfeb1787c8f8fb2b0d7d2af5043adf6984f149232da8b6a6d4ca71"
+      },
+      "small": {
+        "bytes": 202,
+        "sha256": "2ef3732349c20a1d12c9a12de81059dfeabf9b4d19409863057ee63101213d15"
+      },
+      "wide": {
+        "bytes": 257789,
+        "sha256": "0695873919ab143f412399fda1ab5adc45ede23c6e95666a7925e2c7056e794f"
+      },
+      "rows": {
+        "bytes": 1048605,
+        "sha256": "d932cdca247186acfeb0d0b20a77968662329e53d11aac3c1f2ef307bcf7c83f"
+      },
+      "invalid_escape": {
+        "bytes": 14,
+        "sha256": "2714ab7bfd8a06aff42ac3d2cb2923d2bb9368767d9f214e69ebd53cb946ac2b"
+      },
+      "invalid_tail": {
+        "bytes": 4098,
+        "sha256": "366a85fb7acf06168b1f5d3522cbff6c3d0a34d227b613663977c7c7c2bb8b1b"
+      },
+      "prose": {
+        "bytes": 1049869,
+        "sha256": "718b236ac4e567240098a3f10c93c81a6f63fa80d13da4c7b677db69c1d80f5b"
+      },
+      "invalid_control": {
+        "bytes": 13,
+        "sha256": "2f0fd20732f04b00d90450be46369e4b0570d71ff2cc049e54fcc2ffe32e4026"
+      },
+      "slashes": {
+        "bytes": 8194,
+        "sha256": "6b07fe718d8d5054253a237a49d37083ec6f7f520281c34e9e5a1dfc89f31121",
+        "content_bytes": 8192,
+        "slash_every": 8
+      }
+    }
+  },
+  "workloads": {
+    "posts": 8,
+    "prose": 8,
+    "small": 20000,
+    "slashes": 256
+  },
+  "arms": {
+    "initial": {
+      "file": "checked16.dylib",
+      "c_file": "checked16.c",
+      "sha256": "8e7d9c763b5a820836b9dba19f57223f615551f07376e481ba3cc31ba42f4de5",
+      "c_sha256": "a337871b538190e9152050bb1b09b58af630b62bc9adea550398b63c5c1f88e9",
+      "bytes": 79616,
+      "selected": "checked16",
+      "checked_helper_in_C": true,
+      "fallback_diagnostic": false,
+      "build_stderr": "",
+      "native": {
+        "symbols": {
+          "_probe": {
+            "interval_words": 130
+          },
+          "_json_parse": {
+            "interval_words": 168
+          },
+          "_json_end": {
+            "interval_words": 23
+          }
+        },
+        "probe_reachable_functions": 8,
+        "probe_search_vector_compares": 4,
+        "probe_call_graph": [
+          "_OUTLINED_FUNCTION_13",
+          "_OUTLINED_FUNCTION_20",
+          "_f_write_string.cold.1",
+          "_f_write_string.cold.17",
+          "_json_copy.cold.3",
+          "_json_find.cold.5",
+          "_json_parse.cold.8",
+          "_json_remove.cold.18",
+          "_json_set.cold.39",
+          "_json_set.cold.40",
+          "_probe",
+          "_probe.cold.1",
+          "_probe.cold.2",
+          "_probe.cold.3",
+          "_stops",
+          "_which_"
+        ],
+        "caveat": "B/BL call/tail graph and symbol intervals, not instruction-equivalence proof; intervals may contain alignment and exclude conditional cold branches."
+      },
+      "source_sha256": {
+        "read.lsr": "ba14822774fa2fb2ce42fe724e083f07bcf74b8668bfdac9e08b05c670e636d2",
+        "scanner.lsr": "ae8260363dd3dcd82c811e59ec2267e30068585366a0c171119f0280a58a7bb8",
+        "write.lsr": "ead7439c58c7a630d72f37b1862d02d5870a3cfaf7b5e8ffb402f8bd2deac03b",
+        "laws.lsr": "2c2184f61c88ade080b24264dec28e189febd3b35621dfebac3f42c2ec57ed3b",
+        "doc.lsr": "e6c6fae35bb2e6457d3951ccdb657ca1746d64b288bcd1fd7647eee57748755d",
+        "json.lsr": "f8860cb79c6061868d6a3a27b51db31460b35b0b1c001db9c2a427fe15bb52e1"
+      },
+      "linked_qualification": {
+        "library_sha256": "8e7d9c763b5a820836b9dba19f57223f615551f07376e481ba3cc31ba42f4de5",
+        "checked_width": 16,
+        "paths": {
+          "_probe": [
+            "_probe"
+          ],
+          "_f_string": [
+            "_f_string"
+          ]
+        },
+        "inspector_sha256": "72bc24d64bf046017f1d1810bbeeeea87cc6129f992e52c7745f85ff099f1b5b"
+      }
+    },
+    "duplicate": {
+      "file": "checked16.dylib",
+      "c_file": "checked16.c",
+      "sha256": "187e7528d12146d105d94672e4b14afeff3b75028ce5a5daa692f233a5fdec74",
+      "c_sha256": "a337871b538190e9152050bb1b09b58af630b62bc9adea550398b63c5c1f88e9",
+      "bytes": 79616,
+      "selected": "checked16",
+      "checked_helper_in_C": true,
+      "fallback_diagnostic": false,
+      "build_stderr": "",
+      "native": {
+        "symbols": {
+          "_probe": {
+            "interval_words": 130
+          },
+          "_json_parse": {
+            "interval_words": 168
+          },
+          "_json_end": {
+            "interval_words": 23
+          }
+        },
+        "probe_reachable_functions": 8,
+        "probe_search_vector_compares": 4,
+        "probe_call_graph": [
+          "_OUTLINED_FUNCTION_13",
+          "_OUTLINED_FUNCTION_20",
+          "_f_write_string.cold.1",
+          "_f_write_string.cold.17",
+          "_json_copy.cold.3",
+          "_json_find.cold.5",
+          "_json_parse.cold.8",
+          "_json_remove.cold.18",
+          "_json_set.cold.39",
+          "_json_set.cold.40",
+          "_probe",
+          "_probe.cold.1",
+          "_probe.cold.2",
+          "_probe.cold.3",
+          "_stops",
+          "_which_"
+        ],
+        "caveat": "B/BL call/tail graph and symbol intervals, not instruction-equivalence proof; intervals may contain alignment and exclude conditional cold branches."
+      },
+      "source_sha256": {
+        "read.lsr": "ba14822774fa2fb2ce42fe724e083f07bcf74b8668bfdac9e08b05c670e636d2",
+        "scanner.lsr": "ae8260363dd3dcd82c811e59ec2267e30068585366a0c171119f0280a58a7bb8",
+        "write.lsr": "ead7439c58c7a630d72f37b1862d02d5870a3cfaf7b5e8ffb402f8bd2deac03b",
+        "laws.lsr": "2c2184f61c88ade080b24264dec28e189febd3b35621dfebac3f42c2ec57ed3b",
+        "doc.lsr": "e6c6fae35bb2e6457d3951ccdb657ca1746d64b288bcd1fd7647eee57748755d",
+        "json.lsr": "f8860cb79c6061868d6a3a27b51db31460b35b0b1c001db9c2a427fe15bb52e1"
+      },
+      "linked_qualification": {
+        "library_sha256": "187e7528d12146d105d94672e4b14afeff3b75028ce5a5daa692f233a5fdec74",
+        "checked_width": 16,
+        "paths": {
+          "_probe": [
+            "_probe"
+          ],
+          "_f_string": [
+            "_f_string"
+          ]
+        },
+        "inspector_sha256": "72bc24d64bf046017f1d1810bbeeeea87cc6129f992e52c7745f85ff099f1b5b"
+      }
+    },
+    "step1": {
+      "file": "checked16.dylib",
+      "c_file": "checked16.c",
+      "sha256": "75a98254e535bd239fe0eb3dcf56998b7c75699bfa5c5993aee8e7915f39c3d2",
+      "c_sha256": "bc440af0db851c824496e1b3f586ac6cf0ebc5f5a167968ab04a4ec45e3a509c",
+      "bytes": 80192,
+      "selected": "checked16",
+      "checked_helper_in_C": true,
+      "fallback_diagnostic": false,
+      "build_stderr": "",
+      "native": {
+        "symbols": {
+          "_probe": {
+            "interval_words": 132
+          },
+          "_json_parse": {
+            "interval_words": 87
+          },
+          "_json_end": {
+            "interval_words": 23
+          }
+        },
+        "probe_reachable_functions": 8,
+        "probe_search_vector_compares": 4,
+        "probe_call_graph": [
+          "_OUTLINED_FUNCTION_20",
+          "_OUTLINED_FUNCTION_21",
+          "_f_write_string.cold.1",
+          "_f_write_string.cold.17",
+          "_json_copy.cold.3",
+          "_json_find.cold.5",
+          "_json_parse.cold.8",
+          "_json_parse_range.cold.8",
+          "_json_remove.cold.18",
+          "_json_set.cold.39",
+          "_json_set.cold.40",
+          "_probe",
+          "_probe.cold.1",
+          "_probe.cold.2",
+          "_probe.cold.3",
+          "_stops",
+          "_which_"
+        ],
+        "caveat": "B/BL call/tail graph and symbol intervals, not instruction-equivalence proof; intervals may contain alignment and exclude conditional cold branches."
+      },
+      "source_sha256": {
+        "read.lsr": "ba14822774fa2fb2ce42fe724e083f07bcf74b8668bfdac9e08b05c670e636d2",
+        "scanner.lsr": "ae8260363dd3dcd82c811e59ec2267e30068585366a0c171119f0280a58a7bb8",
+        "write.lsr": "ead7439c58c7a630d72f37b1862d02d5870a3cfaf7b5e8ffb402f8bd2deac03b",
+        "laws.lsr": "2c2184f61c88ade080b24264dec28e189febd3b35621dfebac3f42c2ec57ed3b",
+        "doc.lsr": "e6c6fae35bb2e6457d3951ccdb657ca1746d64b288bcd1fd7647eee57748755d",
+        "json.lsr": "0e65dd742cd2751c2c6c0f1217f5707f8a1f4ca324b58893215b0adc33b9327f"
+      },
+      "linked_qualification": {
+        "library_sha256": "75a98254e535bd239fe0eb3dcf56998b7c75699bfa5c5993aee8e7915f39c3d2",
+        "checked_width": 16,
+        "paths": {
+          "_probe": [
+            "_probe"
+          ],
+          "_f_string": [
+            "_f_string"
+          ]
+        },
+        "inspector_sha256": "72bc24d64bf046017f1d1810bbeeeea87cc6129f992e52c7745f85ff099f1b5b"
+      }
+    },
+    "step2": {
+      "file": "checked16.dylib",
+      "c_file": "checked16.c",
+      "sha256": "7738d2291b5af6da0dbf7999dbbe8416bca5c68b865715c6948e112039b9e23d",
+      "c_sha256": "d99277303cb64f53686d77fd41d7d80e85f994f3dd0f922278a0a675545bd5b8",
+      "bytes": 80768,
+      "selected": "checked16",
+      "checked_helper_in_C": true,
+      "fallback_diagnostic": false,
+      "build_stderr": "",
+      "native": {
+        "symbols": {
+          "_probe": {
+            "interval_words": 142
+          },
+          "_json_parse": {
+            "interval_words": 87
+          },
+          "_json_end": {
+            "interval_words": 23
+          }
+        },
+        "probe_reachable_functions": 8,
+        "probe_search_vector_compares": 6,
+        "probe_call_graph": [
+          "_OUTLINED_FUNCTION_20",
+          "_OUTLINED_FUNCTION_21",
+          "_f_write_string.cold.1",
+          "_f_write_string.cold.18",
+          "_json_copy.cold.3",
+          "_json_find.cold.5",
+          "_json_parse.cold.8",
+          "_json_parse_range.cold.8",
+          "_json_remove.cold.18",
+          "_json_set.cold.39",
+          "_json_set.cold.40",
+          "_probe",
+          "_probe.cold.1",
+          "_probe.cold.2",
+          "_probe.cold.3",
+          "_stops",
+          "_which_"
+        ],
+        "caveat": "B/BL call/tail graph and symbol intervals, not instruction-equivalence proof; intervals may contain alignment and exclude conditional cold branches."
+      },
+      "source_sha256": {
+        "read.lsr": "304b6800396726fd60f82af65438c13bad177a3f711c609148c11aeffdf89751",
+        "scanner.lsr": "468f894cbdf030901f078b4d3d3de4bd73ebfbc9e90e8aff4880149e8e7f228b",
+        "write.lsr": "264b5a8053a917a95997505cb7849f8e2fa7ecf5d5f7036394666c0cf4e70100",
+        "laws.lsr": "2c2184f61c88ade080b24264dec28e189febd3b35621dfebac3f42c2ec57ed3b",
+        "doc.lsr": "e6c6fae35bb2e6457d3951ccdb657ca1746d64b288bcd1fd7647eee57748755d",
+        "json.lsr": "0e65dd742cd2751c2c6c0f1217f5707f8a1f4ca324b58893215b0adc33b9327f"
+      },
+      "linked_qualification": {
+        "library_sha256": "7738d2291b5af6da0dbf7999dbbe8416bca5c68b865715c6948e112039b9e23d",
+        "checked_width": 16,
+        "paths": {
+          "_probe": [
+            "_probe"
+          ],
+          "_f_string": [
+            "_f_string"
+          ]
+        },
+        "inspector_sha256": "72bc24d64bf046017f1d1810bbeeeea87cc6129f992e52c7745f85ff099f1b5b"
+      }
+    }
+  },
+  "preflight": {
+    "initial": {
+      "reader_cases": 7,
+      "size_t_ABI": true,
+      "slash_stop": false
+    },
+    "duplicate": {
+      "reader_cases": 7,
+      "size_t_ABI": true,
+      "slash_stop": false
+    },
+    "step1": {
+      "reader_cases": 7,
+      "size_t_ABI": true,
+      "slash_stop": false
+    },
+    "step2": {
+      "reader_cases": 7,
+      "size_t_ABI": true,
+      "slash_stop": true
+    }
+  },
+  "acceptance": {
+    "step1": {
+      "phase": 1,
+      "checks": 2514,
+      "passed": true
+    },
+    "step2": {
+      "phase": 2,
+      "checks": 2514,
+      "passed": true
+    }
+  },
+  "clang": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+  "method": "41 paired shuffled blocks, 3 warmup blocks, CLOCK_THREAD_CPUTIME_ID; same json_parse/json_end per call; size_t Laser ABI; 10000 deterministic bootstrap resamples of paired median ratios",
+  "limits": "Finite correctness checks and B/BL native path inspection, no general translation proof. No performance promotion; no memory/allocation measurement in this supplement.",
+  "duplicate_control": "independent source generation, fresh proof/build caches and native build; identical emitted C required",
+  "harness_sha256": {
+    "one/pay/edit_runtime.py": "c34e8a198a6b8c5a8759fdae973c830a563f0a2adb1bc8bc898630f00dac7acf",
+    "one/pay/edits.py": "3dc673a72ee3a753fa1da68e08c0d57c88ebe0717cc7591904822109fab61d39",
+    "one/pay/changes.json": "921232698631179f4898243c1422e6843c46786ae0443a6b9ed4706250dfa862",
+    "one/pay/perf/clock.c": "c17ec3a112a5757ca6b70399f4c74b367adab79ed99b008590e89ff057cf85d4",
+    "one/pay/perf/corpus.py": "c1ecc09e1128cc595938a2631093c7546c10509e0e588bd5c62c90da6d3397ad",
+    "one/pay/bench.py": "ebf832682e20ff9f5addb2ecae1329871722935a4630a382b0f35523c9686157"
+  },
+  "coordination_wait_seconds": 325.762873417,
+  "load_before_timing": [
+    99.380859375,
+    113.25146484375,
+    105.25634765625
+  ],
+  "timing_wall_seconds": 8.018823750000024,
+  "load_after_timing": [
+    98.71630859375,
+    112.66357421875,
+    105.14111328125
+  ],
+  "summary": {
+    "posts": {
+      "initial": {
+        "median_ns_per_call": 1610182.375,
+        "ratio_vs_initial": {
+          "median": 1.0,
+          "lower95": 1.0,
+          "upper95": 1.0
+        }
+      },
+      "duplicate": {
+        "median_ns_per_call": 1620354.125,
+        "ratio_vs_initial": {
+          "median": 0.9941176773539174,
+          "lower95": 0.9775382662676749,
+          "upper95": 1.0100908728159348
+        }
+      },
+      "step1": {
+        "median_ns_per_call": 1579307.25,
+        "ratio_vs_initial": {
+          "median": 0.9841609811049192,
+          "lower95": 0.9560996362881825,
+          "upper95": 1.0126163045418919
+        }
+      },
+      "step2": {
+        "median_ns_per_call": 1642682.25,
+        "ratio_vs_initial": {
+          "median": 1.0240031974724741,
+          "lower95": 1.0075324294088148,
+          "upper95": 1.033678546996194
+        }
+      },
+      "step2_vs_step1": {
+        "median": 1.0381442655703883,
+        "lower95": 1.0163667510237622,
+        "upper95": 1.0656946399231175
+      }
+    },
+    "prose": {
+      "initial": {
+        "median_ns_per_call": 1893276.0,
+        "ratio_vs_initial": {
+          "median": 1.0,
+          "lower95": 1.0,
+          "upper95": 1.0
+        }
+      },
+      "duplicate": {
+        "median_ns_per_call": 1893265.625,
+        "ratio_vs_initial": {
+          "median": 1.0008531410599664,
+          "lower95": 0.9926749183738928,
+          "upper95": 1.0050570288513885
+        }
+      },
+      "step1": {
+        "median_ns_per_call": 1896041.625,
+        "ratio_vs_initial": {
+          "median": 0.9994623522090853,
+          "lower95": 0.9893207593610229,
+          "upper95": 1.0086381122184884
+        }
+      },
+      "step2": {
+        "median_ns_per_call": 1899515.625,
+        "ratio_vs_initial": {
+          "median": 0.9997841613379242,
+          "lower95": 0.9988071345756455,
+          "upper95": 1.0041989524062778
+        }
+      },
+      "step2_vs_step1": {
+        "median": 1.0049383220496315,
+        "lower95": 0.9957974770681263,
+        "upper95": 1.009651733816465
+      }
+    },
+    "small": {
+      "initial": {
+        "median_ns_per_call": 323.30625,
+        "ratio_vs_initial": {
+          "median": 1.0,
+          "lower95": 1.0,
+          "upper95": 1.0
+        }
+      },
+      "duplicate": {
+        "median_ns_per_call": 324.2667,
+        "ratio_vs_initial": {
+          "median": 1.0059494341897348,
+          "lower95": 0.9190376451293023,
+          "upper95": 1.0926569041164187
+        }
+      },
+      "step1": {
+        "median_ns_per_call": 327.5229,
+        "ratio_vs_initial": {
+          "median": 0.9953658013301867,
+          "lower95": 0.9765627845826896,
+          "upper95": 1.0371525474656802
+        }
+      },
+      "step2": {
+        "median_ns_per_call": 322.91045,
+        "ratio_vs_initial": {
+          "median": 1.0115720957384706,
+          "lower95": 0.9904745884323385,
+          "upper95": 1.045699937793361
+        }
+      },
+      "step2_vs_step1": {
+        "median": 1.0351806636102725,
+        "lower95": 0.9374326076203311,
+        "upper95": 1.0697933947613625
+      }
+    },
+    "slashes": {
+      "initial": {
+        "median_ns_per_call": 1114.58203125,
+        "ratio_vs_initial": {
+          "median": 1.0,
+          "lower95": 1.0,
+          "upper95": 1.0
+        }
+      },
+      "duplicate": {
+        "median_ns_per_call": 1126.140625,
+        "ratio_vs_initial": {
+          "median": 0.9998151139910286,
+          "lower95": 0.9951929250576458,
+          "upper95": 1.0061633705932933
+        }
+      },
+      "step1": {
+        "median_ns_per_call": 1079.4296875,
+        "ratio_vs_initial": {
+          "median": 0.9581480441920942,
+          "lower95": 0.9504588435746953,
+          "upper95": 0.9644182473686759
+        }
+      },
+      "step2": {
+        "median_ns_per_call": 4235.02734375,
+        "ratio_vs_initial": {
+          "median": 4.1634341839492475,
+          "lower95": 3.733733447979364,
+          "upper95": 4.35531729636522
+        }
+      },
+      "step2_vs_step1": {
+        "median": 3.954568486233563,
+        "lower95": 3.8444863503833684,
+        "upper95": 4.5368558179239455
+      }
+    }
+  },
+  "raw_samples": 656,
+  "raw_sha256": "3820ebf1bc9cdd2498232d3783f1e2279a741bdb9be8c2e2e603dd88f6387266",
+  "qualification_note": "The actual linked-path/width gate was applied independently to the exact four binary hashes before timing while the already-loaded harness waited for release. The current replay script automates that same gate; its loaded-version hash below differs only by adding this qualification function/import/call.",
+  "replay_script_sha256": "c05490108c2116ad5df18ea462e9d3657f6a9c0283d1d4aed5f0186f7508de33"
+}

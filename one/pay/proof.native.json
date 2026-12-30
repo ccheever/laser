@@ -1,0 +1,212 @@
+{
+  "revision": "a6b936d305a53de6fc0a9c372f71365186c665fc",
+  "python": "3.9.6",
+  "system": "macOS-27.3.1-arm64-arm-64bit",
+  "sources": {
+    "one/pay/scanner.lsr": "c0258b422f8b4ef67110aa6635c41e588cf042dd7854a62b95d271d714196485",
+    "one/pay/proof_consumer.lsr": "a45c9e59a28c8f834b3bb0e49950d0f1a37da23059348157a0b18d5ab10a6ce9",
+    "one/pay/proof_harness.lsr": "98bd86e248d13dd129cb0598bf51e0406548d3147a248bac655b15f4638eee7d",
+    "one/pay/proof.py": "a955249ed85ef4d2492cd9915b6dbc6f09783bed3e43837e52b38e0b42f7d6b5"
+  },
+  "runs": [
+    {
+      "command": [
+        "python3",
+        "-B",
+        "r/laser.py",
+        "stops",
+        "<TRIAL>/scalar/scanner.lsr",
+        "--seconds",
+        "3",
+        "--jobs",
+        "1",
+        "--keep",
+        "<TRIAL>/scalar/questions"
+      ],
+      "exit": 0,
+      "wall_seconds": 3.39964625,
+      "stdout": "Shown: arithmetic 1 of 1, places in lists 4 of 4, pieces 5 of 5, what a function needs 1 of 1, and all 12 others\nStack: at most 1 KB\n3 of 3 functions fail no check, whatever they are given (3.1 s)",
+      "stderr": "",
+      "name": "scalar",
+      "scanner_sha256": "c0258b422f8b4ef67110aa6635c41e588cf042dd7854a62b95d271d714196485",
+      "question_sha256": {
+        "plain_end.c": "a0efcd50d4af3d3cfe6d14066254e21d0b63552ce8041ab9faf4763d65ceef8e",
+        "segment.c": "5328d72129b795aa578746ac1a77223bff8286421d281417a7ad8fe470712c46",
+        "find.c": "939acbd43859e5a628608010b2fca4e10e8e8a0b9e5e18dd2d5a65ae1857c90e"
+      }
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "r/laser.py",
+        "stops",
+        "<TRIAL>/consumer-cold/proof_consumer.lsr",
+        "--seconds",
+        "3",
+        "--jobs",
+        "1",
+        "--keep",
+        "<TRIAL>/consumer-cold/questions"
+      ],
+      "exit": 0,
+      "wall_seconds": 3.6617360000000003,
+      "stdout": "Shown: arithmetic 1 of 1, places in lists 5 of 5, pieces 6 of 6, what a function needs 2 of 2, and all 15 others\nStack: at most 1 KB\n4 of 4 functions fail no check, whatever they are given (3.4 s)",
+      "stderr": "",
+      "name": "consumer-cold",
+      "scanner_sha256": "c0258b422f8b4ef67110aa6635c41e588cf042dd7854a62b95d271d714196485",
+      "question_sha256": {
+        "plain_end.c": "fcd2095acd880c1614d77c20b24e9e6b03542420d891da3ac5ace03e4a45772c",
+        "copied_interval.c": "70827d298ece87e73cf2c1834386ec8c82669b3a00ec8e0c5cf031708a14922a",
+        "segment.c": "7083d68a4223b69ba95f034505f3266a6dd23885a94b15a88beb8e4860b60cac",
+        "find.c": "5f8e8456e187bace37ff24ec64811ed31558906b6aa68108aaa017bd51485193"
+      }
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "r/laser.py",
+        "stops",
+        "<TRIAL>/weak-segment/proof_consumer.lsr",
+        "--seconds",
+        "3",
+        "--jobs",
+        "1",
+        "--keep",
+        "<TRIAL>/weak-segment/questions"
+      ],
+      "exit": 1,
+      "wall_seconds": 3.565704916999999,
+      "stdout": "proof_consumer.lsr:4 copied_interval: 2 of 10 checks may fail\n    proof_consumer.lsr:8: the assert is false\n    proof_consumer.lsr:9: the assert is false\nShown: arithmetic 1 of 1, places in lists 4 of 4, pieces 5 of 5, what a function needs 2 of 2, asserts 1 of 3, and all 10 others\nOpen: 2 checks in 1 of 4 functions, copied_interval\nStack: at most 1 KB\n3 of 4 functions fail no check, whatever they are given (3.3 s)",
+      "stderr": "",
+      "name": "weak-segment",
+      "scanner_sha256": "04f66d184ad9304ad360674987bc48621ea2da0f212934769a4c6dbd3f3e64d6",
+      "question_sha256": {
+        "plain_end.c": "fcd2095acd880c1614d77c20b24e9e6b03542420d891da3ac5ace03e4a45772c",
+        "copied_interval.c": "b7daa6dfd0834eea1914adf281fb24c4ebbba6c2a1b82d9b299dd15f8accfef0",
+        "segment.c": "e939c4bada30be6eaf18586eaf520d637c02dc10b1e7f28a5c248c465d8b1185",
+        "find.c": "5f8e8456e187bace37ff24ec64811ed31558906b6aa68108aaa017bd51485193"
+      }
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "r/laser.py",
+        "stops",
+        "<TRIAL>/weak-wrapper/scanner.lsr",
+        "--seconds",
+        "3",
+        "--jobs",
+        "1",
+        "--keep",
+        "<TRIAL>/weak-wrapper/questions"
+      ],
+      "exit": 1,
+      "wall_seconds": 4.213348083000001,
+      "stdout": "scanner.lsr:17 segment: 2 of 11 checks may fail\n    scanner.lsr:21: this is not what it gives\n    scanner.lsr:22: this is not what it gives\nShown: arithmetic 1 of 1, places in lists 3 of 3, pieces 4 of 4, what a function needs 1 of 1, what a function gives 7 of 9, and one other\nOpen: 2 checks in 1 of 3 functions, segment\nThis holds only if these facts do, and they are open themselves: scanner.lsr:21 segment gives each c in text[from..<result]: c != '\"' and c != '\\\\' and c >= 32; scanner.lsr:22 segment gives result == text.len or text[result] == '\"' or text[result] == '\\\\' or text[result] < 32\nStack: at most 1 KB\n2 of 3 functions fail no check, whatever they are given (3.7 s)",
+      "stderr": "",
+      "name": "weak-wrapper",
+      "scanner_sha256": "12987f5424fe5716d4d8bc2884fe249be9d08051addcb7d72fea46610843174b",
+      "question_sha256": {
+        "plain_end.c": "611fd10aebc9ff0579ea84e4a62581b7645617dcabaa647e243fae863354a6ab",
+        "segment.c": "f8b8781598cab23cbbabd8f933271608c969bdec4e4154b754c9ca92b1a9a1a7",
+        "find.c": "939acbd43859e5a628608010b2fca4e10e8e8a0b9e5e18dd2d5a65ae1857c90e"
+      }
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "r/laser.py",
+        "build",
+        "one/pay/proof_harness.lsr",
+        "-o",
+        "<TRIAL>/scalar.ship.c"
+      ],
+      "exit": 0,
+      "wall_seconds": 0.5450009170000012,
+      "stdout": "",
+      "stderr": "",
+      "name": "build-c",
+      "artifact_sha256": "be93f10a3e1473617661336a0166a5ee690666e39aa7b2bd1c20312c7a900906"
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "r/laser.py",
+        "build",
+        "one/pay/proof_harness.lsr",
+        "-o",
+        "<TRIAL>/scalar.ship.h"
+      ],
+      "exit": 0,
+      "wall_seconds": 0.6561707499999994,
+      "stdout": "",
+      "stderr": "",
+      "name": "build-h",
+      "artifact_sha256": "0d60ecce7813b0f1059c5681ae1d6a7bb2780f4f928a02a08ef4fb4e73ae6359"
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "r/laser.py",
+        "build",
+        "one/pay/proof_harness.lsr",
+        "-o",
+        "<TRIAL>/scalar.dylib"
+      ],
+      "exit": 0,
+      "wall_seconds": 0.7575106250000019,
+      "stdout": "",
+      "stderr": "",
+      "name": "build-library",
+      "artifact_sha256": "799f30d3c3083233b45b19bf7d8f0e04ad7580ec5ecf97b891a1587f935599d9"
+    }
+  ],
+  "cbmc_selection": "laser.CBMC",
+  "cbmc": "6.11.0 (cbmc-6.11.0)",
+  "clang": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+  "shipping_audit": {
+    "preprocessed_sha256": "74ac0a81c765fa31226fbd997a04f1a14d3be734aaf60a6383e84706024c9fb8",
+    "forced_scalar": "LASER_TURNS=1",
+    "bodies": {
+      "segment": "{\n    __builtin_assume((p_text).len <= 0x7fffffffu);\n    S_u8 l3_list1;\n    u8_ *l6_c;\n    u32 t1 = f_plain_end(p_text, p_from);\n    u32 t2 = t1;\n    {\n    }\n    {\n    }\n    {\n    }\n    {\n    }\n    return t2;\n    stops(117506067);\n}",
+      "plain_end": "{\n    __builtin_assume((p_text).len <= 0x7fffffffu);\n    S_u8 l3_list1;\n    u8_ *l6_c;\n    near t1i = p_from, t1n = p_text.len; if (t1i > t1n || t1n > p_text.len) stops(50397201); t1n -= t1i;\n    S_u8 t1 = {(u8_ *)p_text.p + t1i, (u32)t1n};\n    u32 t2 = f_find(t1);\n    u32 t3 = add_u32(p_from, t2, 67174417);\n    {\n    }\n    {\n    }\n    {\n    }\n    {\n    }\n    return t3;\n    stops(117506059);\n}",
+      "find": "{\n    __builtin_assume((p_text).len <= 0x7fffffffu);\n    u32 l1_i;\n    u32 l2_end;\n    S_u8 l4_list1;\n    u8_ *l7_c;\n    S_u8 l10_list1;\n    u8_ *l11_c;\n    l1_i = ((u32)0ull); l2_end = p_text.len;\n    goto top3;\n    go1:; l1_i++;\n    top3:;\n    if (!(l1_i < l2_end)) goto end2;\n    {\n    if ((((p_text.p[wix(l1_i, p_text.len, 33619976)] == ((u8)34ull)) || (p_text.p[wix(l1_i, p_text.len, 33619976)] == ((u8)92ull))) || (p_text.p[wix(l1_i, p_text.len, 33619976)] < ((u8)32ull)))) {\n    u32 t6 = l1_i;\n    {\n    }\n    {\n    }\n    {\n    }\n    return t6;\n    }\n    } goto go1; end2:;\n    u32 t9 = p_text.len;\n    {\n    }\n    {\n    }\n    {\n    }\n    return t9;\n    stops(117506050);\n}"
+    },
+    "contract_traversal_in_wrapper_or_segment": false,
+    "suffix_bounds_addition_and_load_guards_present": true
+  },
+  "native_regression": {
+    "calls": 136990,
+    "corpus_sha256": "9166431b05c2de175aa4abdd726fc7e9e74c327047e73dff2a168e2db922ad9e",
+    "exhaustive_alphabet": [
+      0,
+      31,
+      32,
+      33,
+      34,
+      35,
+      91,
+      92,
+      93,
+      127,
+      128,
+      255
+    ],
+    "exhaustive_lengths": [
+      0,
+      4
+    ],
+    "all_single_bytes": true,
+    "longest_slice": 4096,
+    "readonly_checked": true,
+    "invalid_start_policy": "return length, outside proof proposition"
+  },
+  "regeneration": "python3 -B one/pay/proof.py; <TRIAL> denotes a disposable directory generated by this source. C questions and build artifacts are hashed before deletion, not retained.",
+  "boundary": "Native modular Laser/CBMC induction, not finite enumeration: valid readable immutable byte slices of admitted length <= 2147483647, and start <= length. The scalar and all promises in this chain are checked; opaque callers still rely on callee contracts and the compiler/proof-model/CBMC implementation. No Lean theorem, compiler refinement, fast-block proof or complete JSON caller proof is claimed. Weak controls change promises only, not valid executable bodies; their open assertions are not replayed program defects. Shipping source guards are retained; an optimizing C compiler may remove guards it independently proves redundant."
+}

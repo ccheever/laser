@@ -1,0 +1,270 @@
+{
+  "workloads": {
+    "scan/short": {
+      "primary": true,
+      "noise_margin": 0.04020821072806102,
+      "noise_ratio": {
+        "median": 0.9993845038794589,
+        "lower95": 0.9921032282071447,
+        "upper95": 1.004191520149041
+      },
+      "arms": {
+        "incumbent": {
+          "ns_per_call": 2.9778690789473683,
+          "ratio_vs_manual": {
+            "median": 1.0,
+            "lower95": 1.0,
+            "upper95": 1.0
+          },
+          "beats_margin": false
+        },
+        "duplicate": {
+          "ns_per_call": 2.984137390350877,
+          "ratio_vs_manual": {
+            "median": 0.9993845038794589,
+            "lower95": 0.9921032282071447,
+            "upper95": 1.004191520149041
+          },
+          "beats_margin": false
+        }
+      }
+    },
+    "scan/long_absent": {
+      "primary": true,
+      "noise_margin": 0.20842431251749927,
+      "noise_ratio": {
+        "median": 0.9887505649573929,
+        "lower95": 0.9533038144946683,
+        "upper95": 1.0173235854085751
+      },
+      "arms": {
+        "incumbent": {
+          "ns_per_call": 69.641796875,
+          "ratio_vs_manual": {
+            "median": 1.0,
+            "lower95": 1.0,
+            "upper95": 1.0
+          },
+          "beats_margin": false
+        },
+        "duplicate": {
+          "ns_per_call": 68.97135625,
+          "ratio_vs_manual": {
+            "median": 0.9887505649573931,
+            "lower95": 0.9533038144946682,
+            "upper95": 1.017323585408575
+          },
+          "beats_margin": false
+        }
+      }
+    },
+    "scan/boundaries": {
+      "primary": true,
+      "noise_margin": 0.05734698135838556,
+      "noise_ratio": {
+        "median": 1.0080051554278031,
+        "lower95": 1.001871425181529,
+        "upper95": 1.0153419511093453
+      },
+      "arms": {
+        "incumbent": {
+          "ns_per_call": 2.4615007407407408,
+          "ratio_vs_manual": {
+            "median": 1.0,
+            "lower95": 1.0,
+            "upper95": 1.0
+          },
+          "beats_margin": false
+        },
+        "duplicate": {
+          "ns_per_call": 2.4652971296296298,
+          "ratio_vs_manual": {
+            "median": 1.0080051554278031,
+            "lower95": 1.001871425181529,
+            "upper95": 1.0153419511093453
+          },
+          "beats_margin": false
+        }
+      }
+    },
+    "reader/posts": {
+      "primary": true,
+      "noise_margin": 0.04718614437565538,
+      "noise_ratio": {
+        "median": 1.0067059871721036,
+        "lower95": 1.000733850434116,
+        "upper95": 1.0214656688651207
+      },
+      "arms": {
+        "incumbent": {
+          "ns_per_call": 1558804.6875,
+          "ratio_vs_manual": {
+            "median": 1.0,
+            "lower95": 1.0,
+            "upper95": 1.0
+          },
+          "beats_margin": false
+        },
+        "duplicate": {
+          "ns_per_call": 1579830.75,
+          "ratio_vs_manual": {
+            "median": 1.0067059871721036,
+            "lower95": 1.000733850434116,
+            "upper95": 1.0214656688651207
+          },
+          "beats_margin": false
+        }
+      }
+    },
+    "reader/prose": {
+      "primary": true,
+      "noise_margin": 0.03,
+      "noise_ratio": {
+        "median": 1.0026319139568527,
+        "lower95": 0.9983019932525763,
+        "upper95": 1.004308894546736
+      },
+      "arms": {
+        "incumbent": {
+          "ns_per_call": 1863770.875,
+          "ratio_vs_manual": {
+            "median": 1.0,
+            "lower95": 1.0,
+            "upper95": 1.0
+          },
+          "beats_margin": false
+        },
+        "duplicate": {
+          "ns_per_call": 1868067.75,
+          "ratio_vs_manual": {
+            "median": 1.0026319139568527,
+            "lower95": 0.9983019932525763,
+            "upper95": 1.004308894546736
+          },
+          "beats_margin": false
+        }
+      }
+    },
+    "reader/small": {
+      "primary": true,
+      "noise_margin": 0.1303280570160632,
+      "noise_ratio": {
+        "median": 0.9817932337159121,
+        "lower95": 0.9539405249437274,
+        "upper95": 1.014026448258583
+      },
+      "arms": {
+        "incumbent": {
+          "ns_per_call": 314.7567625,
+          "ratio_vs_manual": {
+            "median": 1.0,
+            "lower95": 1.0,
+            "upper95": 1.0
+          },
+          "beats_margin": false
+        },
+        "duplicate": {
+          "ns_per_call": 310.844275,
+          "ratio_vs_manual": {
+            "median": 0.9817932337159121,
+            "lower95": 0.9539405249437274,
+            "upper95": 1.0140264482585832
+          },
+          "beats_margin": false
+        }
+      }
+    },
+    "reader/invalid_control": {
+      "primary": false,
+      "noise_margin": 0.1026971801142127,
+      "noise_ratio": {
+        "median": 1.0020392123828576,
+        "lower95": 0.9799990434042483,
+        "upper95": 1.0215033365492845
+      },
+      "arms": {
+        "incumbent": {
+          "ns_per_call": 49.675,
+          "ratio_vs_manual": {
+            "median": 1.0,
+            "lower95": 1.0,
+            "upper95": 1.0
+          },
+          "beats_margin": false
+        },
+        "duplicate": {
+          "ns_per_call": 48.861668,
+          "ratio_vs_manual": {
+            "median": 1.0020392123828576,
+            "lower95": 0.9799990434042483,
+            "upper95": 1.0215033365492845
+          },
+          "beats_margin": false
+        }
+      }
+    },
+    "reader/invalid_escape": {
+      "primary": false,
+      "noise_margin": 0.09307781403781412,
+      "noise_ratio": {
+        "median": 0.9925387856683984,
+        "lower95": 0.9587198773148499,
+        "upper95": 1.002622347517626
+      },
+      "arms": {
+        "incumbent": {
+          "ns_per_call": 50.40975,
+          "ratio_vs_manual": {
+            "median": 1.0,
+            "lower95": 1.0,
+            "upper95": 1.0
+          },
+          "beats_margin": false
+        },
+        "duplicate": {
+          "ns_per_call": 49.400668,
+          "ratio_vs_manual": {
+            "median": 0.9925387856683984,
+            "lower95": 0.9587198773148499,
+            "upper95": 1.002622347517626
+          },
+          "beats_margin": false
+        }
+      }
+    },
+    "reader/invalid_tail": {
+      "primary": false,
+      "noise_margin": 0.23023654865799448,
+      "noise_ratio": {
+        "median": 1.0092128172316113,
+        "lower95": 0.966799499162412,
+        "upper95": 1.058830726606669
+      },
+      "arms": {
+        "incumbent": {
+          "ns_per_call": 429.80834,
+          "ratio_vs_manual": {
+            "median": 1.0,
+            "lower95": 1.0,
+            "upper95": 1.0
+          },
+          "beats_margin": false
+        },
+        "duplicate": {
+          "ns_per_call": 431.04084,
+          "ratio_vs_manual": {
+            "median": 1.0092128172316115,
+            "lower95": 0.966799499162412,
+            "upper95": 1.0588307266066688
+          },
+          "beats_margin": false
+        }
+      }
+    }
+  },
+  "checked16_runtime_adoption": false,
+  "rule": "Every one of six mandatory primaries versus manual; upper95 below 1\u2212max(3%,duplicate p95 absolute deviation). Ordinary Rust full readers product context only.",
+  "record_status": "Corrected size_t Laser calls; earlier u32-pointer pilot discarded.",
+  "manifest_sha256": "bb40ad87fbf33f0b2174ba71f21c9fd90904c32601c3a5be17b4d2193341211f",
+  "raw_pairs": "baseline-corrected-pairs.jsonl"
+}

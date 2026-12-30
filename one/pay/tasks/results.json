@@ -1,0 +1,79 @@
+{
+  "commitment": "e28658e5065c73778db8b822152d76558cdd034a81ffea6269e30342dd777e40",
+  "system": "Darwin",
+  "machine": "arm64",
+  "abi_bytes": {
+    "size_t": 8,
+    "uint32_t": 4
+  },
+  "libraries_sha256": [
+    "b00e2bd9034ee7319bfd25396715bec1da0a68c37d4fc63902c01e8d5971418a",
+    "e57b5410c721dd6b75559f3aafb8d031f8995fdca1d2306a6aa63558e5c05545"
+  ],
+  "checks": [
+    {
+      "phase": 1,
+      "checker": "frozen",
+      "exit": 0,
+      "answer": {
+        "phase": 1,
+        "checks": 2514,
+        "passed": true
+      }
+    },
+    {
+      "phase": 1,
+      "checker": "size_t",
+      "exit": 0,
+      "answer": {
+        "phase": 1,
+        "checks": 2514,
+        "passed": true
+      }
+    },
+    {
+      "phase": 2,
+      "checker": "frozen",
+      "exit": 0,
+      "answer": {
+        "phase": 2,
+        "checks": 2514,
+        "passed": true
+      }
+    },
+    {
+      "phase": 2,
+      "checker": "size_t",
+      "exit": 0,
+      "answer": {
+        "phase": 2,
+        "checks": 2514,
+        "passed": true
+      }
+    },
+    {
+      "phase": 1,
+      "checker": "size_t",
+      "crossed_delivery": true,
+      "exit": 1,
+      "answer": {
+        "phase": 1,
+        "passed": false,
+        "worker_status": 1,
+        "detail": "AssertionError: scanner case 20"
+      }
+    },
+    {
+      "phase": 2,
+      "checker": "size_t",
+      "crossed_delivery": true,
+      "exit": 1,
+      "answer": {
+        "phase": 2,
+        "passed": false,
+        "worker_status": 1,
+        "detail": "AssertionError: scanner case 20"
+      }
+    }
+  ]
+}

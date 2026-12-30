@@ -1,0 +1,18 @@
+{
+  "base_revision": "1afd6f87a0488a0246097288595000ec3242b6ff",
+  "combined_sha256": "e28658e5065c73778db8b822152d76558cdd034a81ffea6269e30342dd777e40",
+  "file_sha256": {
+    "brief1.txt": "7444a85ba22e85ed1e3c0ef679ace00fb6eefb051f0ce43100848a20515fde70",
+    "brief2.txt": "da0f9ec42f9e22f7c12f93bfc9e3f53950b7a1ad7ffef8abbfb9abec382beee0",
+    "checker.py": "8da1c0f5c87f20629c9c868e9a3710959b94e6adf4bf17ed15ff929718b6fb94",
+    "outcomes1.json": "b90533cb766f95d9a2860b809374cadfae59269e1b4c4e2f03d5f045348779da",
+    "outcomes2.json": "15aeeda50a6f5f8d196b65b33c6b4235292ea79438d3030e578bf4aebe74a5c6",
+    "protocol.json": "a0967f7cc4c18ad57b663b4e9c5c016a4bcfd3827c2d580c9b5e5e5bf723763b"
+  },
+  "independence": "Expected outcomes frozen using Python standard JSON decoding for selected valid cases and independent direct byte enumeration, without running any proposed implementation.",
+  "phase1_sha256": "17a302e3d79baf2831fa2ac53f7513be756954fdb677139e04c4619daf8adcf5",
+  "phase2_sha256": "cb1f96a6080c3d8146f5d3966d046abec11ee8ab319c5f40b2df424860965ea4",
+  "privacy": "Sealed contents retained by independent setter; do not reveal phase2 before phase1 delivery and assessment.",
+  "protocol": "Reveal phase1 only to fresh implementer after base prototype works. Use frozen bounded checker. Record result and cost, freeze delivered revision, then reveal phase2. Compare clean and incremental outcomes. No task details disclosed to coordinator.",
+  "schema": 1
+}

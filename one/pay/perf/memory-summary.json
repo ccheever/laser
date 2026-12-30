@@ -1,0 +1,1013 @@
+{
+  "groups": {
+    "checked16/instrumented/reader/posts": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 2867536,
+        "footprint_peak": 4833616,
+        "footprint_delta": 1966080,
+        "retained_blocks_delta": 11,
+        "retained_heap_delta": 3792800,
+        "alloc_requests": 12,
+        "realloc_requests": 6,
+        "free_requests": 5,
+        "live_before": 192,
+        "scoped_live_bytes": 3792992,
+        "scoped_peak_bytes": 3858528,
+        "live_after_end": 8288
+      }
+    },
+    "checked16/instrumented/reader/prose": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 2867536,
+        "footprint_peak": 3948880,
+        "footprint_delta": 1081344,
+        "retained_blocks_delta": 10,
+        "retained_heap_delta": 3727264,
+        "alloc_requests": 10,
+        "realloc_requests": 0,
+        "free_requests": 3,
+        "live_before": 192,
+        "scoped_live_bytes": 3727456,
+        "scoped_peak_bytes": 3727456,
+        "live_after_end": 8288
+      }
+    },
+    "checked16/instrumented/reader/small": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 1786192,
+        "footprint_peak": 1786192,
+        "footprint_delta": 0,
+        "retained_blocks_delta": 4,
+        "retained_heap_delta": 1152,
+        "alloc_requests": 4,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 192,
+        "scoped_live_bytes": 1344,
+        "scoped_peak_bytes": 1344,
+        "live_after_end": 1344
+      }
+    },
+    "checked16/instrumented/scan/plain_scan": {
+      "samples": 5,
+      "medians": {
+        "answer": 4096,
+        "footprint_before": 1786192,
+        "footprint_peak": 1786192,
+        "footprint_delta": 0,
+        "retained_blocks_delta": 0,
+        "retained_heap_delta": 0,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    },
+    "checked16/ordinary/reader/posts": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 2867536,
+        "footprint_peak": 4833616,
+        "footprint_delta": 1966080,
+        "retained_blocks_delta": 11,
+        "retained_heap_delta": 3792800,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    },
+    "checked16/ordinary/reader/prose": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 2867536,
+        "footprint_peak": 3948880,
+        "footprint_delta": 1081344,
+        "retained_blocks_delta": 10,
+        "retained_heap_delta": 3727264,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    },
+    "checked16/ordinary/reader/small": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 1786192,
+        "footprint_peak": 1786192,
+        "footprint_delta": 0,
+        "retained_blocks_delta": 4,
+        "retained_heap_delta": 1152,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    },
+    "checked16/ordinary/scan/plain_scan": {
+      "samples": 5,
+      "medians": {
+        "answer": 4096,
+        "footprint_before": 1786192,
+        "footprint_peak": 1786192,
+        "footprint_delta": 0,
+        "retained_blocks_delta": 0,
+        "retained_heap_delta": 0,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    },
+    "checked32/instrumented/reader/posts": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 2867536,
+        "footprint_peak": 4833616,
+        "footprint_delta": 1966080,
+        "retained_blocks_delta": 11,
+        "retained_heap_delta": 3792800,
+        "alloc_requests": 12,
+        "realloc_requests": 6,
+        "free_requests": 5,
+        "live_before": 192,
+        "scoped_live_bytes": 3792992,
+        "scoped_peak_bytes": 3858528,
+        "live_after_end": 8288
+      }
+    },
+    "checked32/instrumented/reader/prose": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 2867536,
+        "footprint_peak": 3948880,
+        "footprint_delta": 1081344,
+        "retained_blocks_delta": 10,
+        "retained_heap_delta": 3727264,
+        "alloc_requests": 10,
+        "realloc_requests": 0,
+        "free_requests": 3,
+        "live_before": 192,
+        "scoped_live_bytes": 3727456,
+        "scoped_peak_bytes": 3727456,
+        "live_after_end": 8288
+      }
+    },
+    "checked32/instrumented/reader/small": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 1786192,
+        "footprint_peak": 1786192,
+        "footprint_delta": 0,
+        "retained_blocks_delta": 4,
+        "retained_heap_delta": 1152,
+        "alloc_requests": 4,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 192,
+        "scoped_live_bytes": 1344,
+        "scoped_peak_bytes": 1344,
+        "live_after_end": 1344
+      }
+    },
+    "checked32/instrumented/scan/plain_scan": {
+      "samples": 5,
+      "medians": {
+        "answer": 4096,
+        "footprint_before": 1786192,
+        "footprint_peak": 1786192,
+        "footprint_delta": 0,
+        "retained_blocks_delta": 0,
+        "retained_heap_delta": 0,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    },
+    "checked32/ordinary/reader/posts": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 2867536,
+        "footprint_peak": 4833616,
+        "footprint_delta": 1966080,
+        "retained_blocks_delta": 11,
+        "retained_heap_delta": 3792800,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    },
+    "checked32/ordinary/reader/prose": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 2867536,
+        "footprint_peak": 3948880,
+        "footprint_delta": 1081344,
+        "retained_blocks_delta": 10,
+        "retained_heap_delta": 3727264,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    },
+    "checked32/ordinary/reader/small": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 1786192,
+        "footprint_peak": 1786192,
+        "footprint_delta": 0,
+        "retained_blocks_delta": 4,
+        "retained_heap_delta": 1152,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    },
+    "checked32/ordinary/scan/plain_scan": {
+      "samples": 5,
+      "medians": {
+        "answer": 4096,
+        "footprint_before": 1786192,
+        "footprint_peak": 1786192,
+        "footprint_delta": 0,
+        "retained_blocks_delta": 0,
+        "retained_heap_delta": 0,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    },
+    "incumbent/instrumented/reader/posts": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 2867536,
+        "footprint_peak": 4833616,
+        "footprint_delta": 1966080,
+        "retained_blocks_delta": 11,
+        "retained_heap_delta": 3792800,
+        "alloc_requests": 12,
+        "realloc_requests": 6,
+        "free_requests": 5,
+        "live_before": 192,
+        "scoped_live_bytes": 3792992,
+        "scoped_peak_bytes": 3858528,
+        "live_after_end": 8288
+      }
+    },
+    "incumbent/instrumented/reader/prose": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 2867536,
+        "footprint_peak": 3948880,
+        "footprint_delta": 1081344,
+        "retained_blocks_delta": 10,
+        "retained_heap_delta": 3727264,
+        "alloc_requests": 10,
+        "realloc_requests": 0,
+        "free_requests": 3,
+        "live_before": 192,
+        "scoped_live_bytes": 3727456,
+        "scoped_peak_bytes": 3727456,
+        "live_after_end": 8288
+      }
+    },
+    "incumbent/instrumented/reader/small": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 1786192,
+        "footprint_peak": 1786192,
+        "footprint_delta": 0,
+        "retained_blocks_delta": 4,
+        "retained_heap_delta": 1152,
+        "alloc_requests": 4,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 192,
+        "scoped_live_bytes": 1344,
+        "scoped_peak_bytes": 1344,
+        "live_after_end": 1344
+      }
+    },
+    "incumbent/instrumented/scan/plain_scan": {
+      "samples": 5,
+      "medians": {
+        "answer": 4096,
+        "footprint_before": 1786192,
+        "footprint_peak": 1786192,
+        "footprint_delta": 0,
+        "retained_blocks_delta": 0,
+        "retained_heap_delta": 0,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    },
+    "incumbent/ordinary/reader/posts": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 2867536,
+        "footprint_peak": 4850000,
+        "footprint_delta": 1982464,
+        "retained_blocks_delta": 11,
+        "retained_heap_delta": 3792800,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    },
+    "incumbent/ordinary/reader/prose": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 2867536,
+        "footprint_peak": 3948880,
+        "footprint_delta": 1081344,
+        "retained_blocks_delta": 10,
+        "retained_heap_delta": 3727264,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    },
+    "incumbent/ordinary/reader/small": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 1786192,
+        "footprint_peak": 1786192,
+        "footprint_delta": 0,
+        "retained_blocks_delta": 4,
+        "retained_heap_delta": 1152,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    },
+    "incumbent/ordinary/scan/plain_scan": {
+      "samples": 5,
+      "medians": {
+        "answer": 4096,
+        "footprint_before": 1786192,
+        "footprint_peak": 1786192,
+        "footprint_delta": 0,
+        "retained_blocks_delta": 0,
+        "retained_heap_delta": 0,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    },
+    "manual/instrumented/reader/posts": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 2867536,
+        "footprint_peak": 4850000,
+        "footprint_delta": 1982464,
+        "retained_blocks_delta": 11,
+        "retained_heap_delta": 3792800,
+        "alloc_requests": 12,
+        "realloc_requests": 6,
+        "free_requests": 5,
+        "live_before": 192,
+        "scoped_live_bytes": 3792992,
+        "scoped_peak_bytes": 3858528,
+        "live_after_end": 8288
+      }
+    },
+    "manual/instrumented/reader/prose": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 2867536,
+        "footprint_peak": 3965264,
+        "footprint_delta": 1097728,
+        "retained_blocks_delta": 10,
+        "retained_heap_delta": 3727264,
+        "alloc_requests": 10,
+        "realloc_requests": 0,
+        "free_requests": 3,
+        "live_before": 192,
+        "scoped_live_bytes": 3727456,
+        "scoped_peak_bytes": 3727456,
+        "live_after_end": 8288
+      }
+    },
+    "manual/instrumented/reader/small": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 1786192,
+        "footprint_peak": 1786192,
+        "footprint_delta": 0,
+        "retained_blocks_delta": 4,
+        "retained_heap_delta": 1152,
+        "alloc_requests": 4,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 192,
+        "scoped_live_bytes": 1344,
+        "scoped_peak_bytes": 1344,
+        "live_after_end": 1344
+      }
+    },
+    "manual/instrumented/scan/plain_scan": {
+      "samples": 5,
+      "medians": {
+        "answer": 4096,
+        "footprint_before": 1786192,
+        "footprint_peak": 1786192,
+        "footprint_delta": 0,
+        "retained_blocks_delta": 0,
+        "retained_heap_delta": 0,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    },
+    "manual/ordinary/reader/posts": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 2867536,
+        "footprint_peak": 4833616,
+        "footprint_delta": 1966080,
+        "retained_blocks_delta": 11,
+        "retained_heap_delta": 3792800,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    },
+    "manual/ordinary/reader/prose": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 2867536,
+        "footprint_peak": 3948880,
+        "footprint_delta": 1081344,
+        "retained_blocks_delta": 10,
+        "retained_heap_delta": 3727264,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    },
+    "manual/ordinary/reader/small": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 1786192,
+        "footprint_peak": 1786192,
+        "footprint_delta": 0,
+        "retained_blocks_delta": 4,
+        "retained_heap_delta": 1152,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    },
+    "manual/ordinary/scan/plain_scan": {
+      "samples": 5,
+      "medians": {
+        "answer": 4096,
+        "footprint_before": 1786192,
+        "footprint_peak": 1786192,
+        "footprint_delta": 0,
+        "retained_blocks_delta": 0,
+        "retained_heap_delta": 0,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    },
+    "rust/instrumented/reader/posts": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 2883920,
+        "footprint_peak": 6177128,
+        "footprint_delta": 3293208,
+        "retained_blocks_delta": 10052,
+        "retained_heap_delta": 2977184,
+        "alloc_requests": 10054,
+        "realloc_requests": 49,
+        "free_requests": 10054,
+        "live_before": 0,
+        "scoped_live_bytes": 2977184,
+        "scoped_peak_bytes": 2993536,
+        "live_after_end": 0
+      }
+    },
+    "rust/instrumented/reader/prose": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 2883920,
+        "footprint_peak": 3916112,
+        "footprint_delta": 1032192,
+        "retained_blocks_delta": 4,
+        "retained_heap_delta": 1069184,
+        "alloc_requests": 5,
+        "realloc_requests": 12,
+        "free_requests": 5,
+        "live_before": 0,
+        "scoped_live_bytes": 1069184,
+        "scoped_peak_bytes": 1070080,
+        "live_after_end": 0
+      }
+    },
+    "rust/instrumented/reader/small": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 1802576,
+        "footprint_peak": 1802576,
+        "footprint_delta": 0,
+        "retained_blocks_delta": 8,
+        "retained_heap_delta": 864,
+        "alloc_requests": 10,
+        "realloc_requests": 4,
+        "free_requests": 10,
+        "live_before": 0,
+        "scoped_live_bytes": 864,
+        "scoped_peak_bytes": 944,
+        "live_after_end": 0
+      }
+    },
+    "rust/ordinary/reader/posts": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 2883920,
+        "footprint_peak": 6177128,
+        "footprint_delta": 3293208,
+        "retained_blocks_delta": 10052,
+        "retained_heap_delta": 2977184,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    },
+    "rust/ordinary/reader/prose": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 2883920,
+        "footprint_peak": 3916112,
+        "footprint_delta": 1032192,
+        "retained_blocks_delta": 4,
+        "retained_heap_delta": 1069184,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    },
+    "rust/ordinary/reader/small": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 1802576,
+        "footprint_peak": 1802576,
+        "footprint_delta": 0,
+        "retained_blocks_delta": 8,
+        "retained_heap_delta": 864,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    },
+    "rust_scalar/instrumented/scan/plain_scan": {
+      "samples": 5,
+      "medians": {
+        "answer": 4096,
+        "footprint_before": 1769808,
+        "footprint_peak": 1769808,
+        "footprint_delta": 0,
+        "retained_blocks_delta": 0,
+        "retained_heap_delta": 0,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    },
+    "rust_scalar/ordinary/scan/plain_scan": {
+      "samples": 5,
+      "medians": {
+        "answer": 4096,
+        "footprint_before": 1769808,
+        "footprint_peak": 1769808,
+        "footprint_delta": 0,
+        "retained_blocks_delta": 0,
+        "retained_heap_delta": 0,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    },
+    "rust_tuned/instrumented/reader/posts": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 2883920,
+        "footprint_peak": 5865832,
+        "footprint_delta": 2981912,
+        "retained_blocks_delta": 10052,
+        "retained_heap_delta": 3780000,
+        "alloc_requests": 10054,
+        "realloc_requests": 35,
+        "free_requests": 10054,
+        "live_before": 0,
+        "scoped_live_bytes": 3780000,
+        "scoped_peak_bytes": 3796352,
+        "live_after_end": 0
+      }
+    },
+    "rust_tuned/instrumented/reader/prose": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 2883920,
+        "footprint_peak": 3932496,
+        "footprint_delta": 1048576,
+        "retained_blocks_delta": 4,
+        "retained_heap_delta": 2655360,
+        "alloc_requests": 5,
+        "realloc_requests": 6,
+        "free_requests": 5,
+        "live_before": 0,
+        "scoped_live_bytes": 2655360,
+        "scoped_peak_bytes": 2656256,
+        "live_after_end": 0
+      }
+    },
+    "rust_tuned/instrumented/reader/small": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 1802576,
+        "footprint_peak": 1802576,
+        "footprint_delta": 0,
+        "retained_blocks_delta": 8,
+        "retained_heap_delta": 992,
+        "alloc_requests": 10,
+        "realloc_requests": 2,
+        "free_requests": 10,
+        "live_before": 0,
+        "scoped_live_bytes": 992,
+        "scoped_peak_bytes": 1072,
+        "live_after_end": 0
+      }
+    },
+    "rust_tuned/ordinary/reader/posts": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 2883920,
+        "footprint_peak": 5865832,
+        "footprint_delta": 2981912,
+        "retained_blocks_delta": 10052,
+        "retained_heap_delta": 3780000,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    },
+    "rust_tuned/ordinary/reader/prose": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 2883920,
+        "footprint_peak": 3932496,
+        "footprint_delta": 1048576,
+        "retained_blocks_delta": 4,
+        "retained_heap_delta": 2655360,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    },
+    "rust_tuned/ordinary/reader/small": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 1802576,
+        "footprint_peak": 1802576,
+        "footprint_delta": 0,
+        "retained_blocks_delta": 8,
+        "retained_heap_delta": 992,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    },
+    "rust_vector/instrumented/scan/plain_scan": {
+      "samples": 5,
+      "medians": {
+        "answer": 4096,
+        "footprint_before": 1769808,
+        "footprint_peak": 1769808,
+        "footprint_delta": 0,
+        "retained_blocks_delta": 0,
+        "retained_heap_delta": 0,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    },
+    "rust_vector/ordinary/scan/plain_scan": {
+      "samples": 5,
+      "medians": {
+        "answer": 4096,
+        "footprint_before": 1769808,
+        "footprint_peak": 1769808,
+        "footprint_delta": 0,
+        "retained_blocks_delta": 0,
+        "retained_heap_delta": 0,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    },
+    "scalar/instrumented/reader/posts": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 2867536,
+        "footprint_peak": 4866384,
+        "footprint_delta": 1998848,
+        "retained_blocks_delta": 11,
+        "retained_heap_delta": 3792800,
+        "alloc_requests": 12,
+        "realloc_requests": 6,
+        "free_requests": 5,
+        "live_before": 192,
+        "scoped_live_bytes": 3792992,
+        "scoped_peak_bytes": 3858528,
+        "live_after_end": 8288
+      }
+    },
+    "scalar/instrumented/reader/prose": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 2867536,
+        "footprint_peak": 3948880,
+        "footprint_delta": 1081344,
+        "retained_blocks_delta": 10,
+        "retained_heap_delta": 3727264,
+        "alloc_requests": 10,
+        "realloc_requests": 0,
+        "free_requests": 3,
+        "live_before": 192,
+        "scoped_live_bytes": 3727456,
+        "scoped_peak_bytes": 3727456,
+        "live_after_end": 8288
+      }
+    },
+    "scalar/instrumented/reader/small": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 1786192,
+        "footprint_peak": 1786192,
+        "footprint_delta": 0,
+        "retained_blocks_delta": 4,
+        "retained_heap_delta": 1152,
+        "alloc_requests": 4,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 192,
+        "scoped_live_bytes": 1344,
+        "scoped_peak_bytes": 1344,
+        "live_after_end": 1344
+      }
+    },
+    "scalar/instrumented/scan/plain_scan": {
+      "samples": 5,
+      "medians": {
+        "answer": 4096,
+        "footprint_before": 1786192,
+        "footprint_peak": 1786192,
+        "footprint_delta": 0,
+        "retained_blocks_delta": 0,
+        "retained_heap_delta": 0,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    },
+    "scalar/ordinary/reader/posts": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 2867536,
+        "footprint_peak": 4833616,
+        "footprint_delta": 1966080,
+        "retained_blocks_delta": 11,
+        "retained_heap_delta": 3792800,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    },
+    "scalar/ordinary/reader/prose": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 2867536,
+        "footprint_peak": 3948880,
+        "footprint_delta": 1081344,
+        "retained_blocks_delta": 10,
+        "retained_heap_delta": 3727264,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    },
+    "scalar/ordinary/reader/small": {
+      "samples": 5,
+      "medians": {
+        "answer": 0,
+        "footprint_before": 1786192,
+        "footprint_peak": 1786192,
+        "footprint_delta": 0,
+        "retained_blocks_delta": 4,
+        "retained_heap_delta": 1152,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    },
+    "scalar/ordinary/scan/plain_scan": {
+      "samples": 5,
+      "medians": {
+        "answer": 4096,
+        "footprint_before": 1786192,
+        "footprint_peak": 1786192,
+        "footprint_delta": 0,
+        "retained_blocks_delta": 0,
+        "retained_heap_delta": 0,
+        "alloc_requests": 0,
+        "realloc_requests": 0,
+        "free_requests": 0,
+        "live_before": 0,
+        "scoped_live_bytes": 0,
+        "scoped_peak_bytes": 0,
+        "live_after_end": 0
+      }
+    }
+  },
+  "caveat": "Five fresh processes per group; only instrumented groups have allocation counters. Component heap includes Laser thread piece caches; ordinary footprint includes input/runtime/loader. Instrumented libraries never timed."
+}

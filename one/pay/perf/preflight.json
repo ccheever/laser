@@ -1,0 +1,38 @@
+{
+  "incumbent": {
+    "scanner_random_cases": 1000,
+    "reader_cases": 6
+  },
+  "manual": {
+    "scanner_random_cases": 1000,
+    "reader_cases": 6
+  },
+  "scalar": {
+    "scanner_random_cases": 1000,
+    "reader_cases": 6
+  },
+  "checked16": {
+    "scanner_random_cases": 1000,
+    "reader_cases": 6
+  },
+  "checked32": {
+    "scanner_random_cases": 1000,
+    "reader_cases": 6
+  },
+  "duplicate": {
+    "scanner_random_cases": 1000,
+    "reader_cases": 6
+  },
+  "rust": {
+    "reader_cases": 6
+  },
+  "rust_tuned": {
+    "reader_cases": 6
+  },
+  "rust_scalar": {
+    "scanner_random_cases": 1000
+  },
+  "rust_vector": {
+    "scanner_random_cases": 1000
+  }
+}

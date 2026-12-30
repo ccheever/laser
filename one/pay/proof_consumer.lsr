@@ -1,0 +1,10 @@
+// Untimed consumer: these assertions exercise the contract across an opaque call.
+use scanner
+
+fn copied_interval(text: u8[], from: u32) -> u32:
+	needs from <= text.len
+	let end = segment(text, from)
+	assert end >= from and end <= text.len
+	assert each c in text[from..<end]: c != '"' and c != '\\' and c >= 32
+	assert end == text.len or text[end] == '"' or text[end] == '\\' or text[end] < 32
+	return end

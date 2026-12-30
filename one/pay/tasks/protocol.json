@@ -1,0 +1,12 @@
+{
+  "base_revision": "1afd6f87a0488a0246097288595000ec3242b6ff",
+  "integrity": "SHA256 over domain separator then sorted filename, NUL, payload length decimal, NUL, exact bytes. Each phase commitment includes its brief, outcomes and the same checker/protocol.",
+  "limits": "30-second isolated native worker; retain compiler/runtime checks and report proof boundaries; no external calls.",
+  "order": [
+    "phase1",
+    "phase2"
+  ],
+  "roles": "Independent task setter freezes briefs and outcomes before prototype implementation; fresh implementer sees one phase at a time; coordinator receives no content until reveal authorization.",
+  "runner": "python3 -B checker.py --phase N LIBRARY",
+  "schema": 1
+}
