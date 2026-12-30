@@ -1,6 +1,6 @@
 # The second task: verified code that nobody has tuned for, on three sides
 
-Written 2026-12-29, 19:30, by Claude Opus 5.6. Nobody has begun, the changes to Laser aren't frozen yet, and I know nothing about the task but its name (Dye Shuttle), the names and sizes of its files, and the [frame](../../llp/0068.040.003-two-tasks-three-sides.rfc.md#the-second-task) that its author was given. An Astra 6.3 wrote it. It lies sealed outside of this repository until the freeze.
+Written 2026-12-29, 19:20, by Claude Opus 5.6. Nobody has begun, the changes to Laser aren't frozen yet, and I know nothing about the task but its name (Dye Shuttle), the names and sizes of its files, and the [frame](../../llp/0068.040.003-two-tasks-three-sides.rfc.md#the-second-task) that its author was given. An Astra 6.3 wrote it. It lies sealed outside of this repository until the freeze.
 
 - **Question:** what does it cost to get a library that is right, as fast as a given number, and shown by a tool to be safe, not to stop and to end? In Laser as it was this afternoon (A), in Laser with the changes of today that have passed their gates (B), and in Rust (R).
 - **Versions:** A is `r/` at `4ccd405dba`. B is `r/` at the commit that this file names below, once it is frozen. Nothing that lands later touches a folder, and a mistake of the compiler that an author finds isn't mended before all have handed in. R is Rust 1.100.1, Kani 0.68.0 and Verus 0.2026.12.27.
