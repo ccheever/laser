@@ -24,8 +24,8 @@ unsafe or would waste the work if wrong.
 
 | Work | Model |
 |---|---|
-| Implementation | codex `gpt-6.1-sol` — pick high / xhigh / ultra per task |
-| Code review | **both** grok `4.7` **and** codex `gpt-6.1-sol xhigh` |
+| Implementation | codex `gpt-6.2-sol` — pick high / xhigh / ultra per task |
+| Code review | two of Astra 6.3, Opus 5.6 and Neon, from families other than the author's (commands in the `panel` skill) |
 | Hard directional decisions, RFC/LLP refinement | **the panel** — see the `panel` skill; it replaces super-refine |
 | Everything else | your call |
 
