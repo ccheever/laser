@@ -1807,3 +1807,13 @@ pub fn go() -> u32: return E[0]
 --------
 fn last(x: u8x16) -> u32: return 99
 pub fn go(a: u8) -> u32: return u8x16(a).last() //! each u8x16 has last, and there is a function of that name at wrong.lsr:1. `last(…)` without the dot is the function
+--------
+// A function that gives nothing has nothing to compare. Until 2026-12-29 the compiler fell over here.
+fn nothing(edit x: u32): x = 1
+law one(x: u32):
+	var y = x
+	assert nothing(edit y) == 3 //! this gives nothing to compare. What a function gives stands behind `->`, as in `fn f(x: u32) -> u32:`
+	assert 3 == nothing(edit y) //! this gives nothing to compare. What a function gives stands behind `->`, as in `fn f(x: u32) -> u32:`
+law two(x: u32):
+	var y = x
+	assert nothing(edit y) == nothing(edit y) //! this gives nothing to compare. What a function gives stands behind `->`, as in `fn f(x: u32) -> u32:`

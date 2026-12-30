@@ -1325,7 +1325,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
             (t, x), (t2, y) = self.pair(e[4], e[3])[::-1] if self.loose(e[3]) else self.pair(e[3], e[4])      # a number takes the type of what is next to it
             self.beside("==", e[3], t, e[4], t2, at)
             x, y = self.hold(t, x), self.hold(t2, y)
-            self.g.lent(t, at)
+            self.g.lent(t, at) if t and t2 else self.fail(at, "this gives nothing to compare. What a function gives stands behind `->`, as in `fn f(x: u32) -> u32:`")
             left, right = self.g.helper("show", t), self.g.helper("show", t2)
             return self.put(f"if (!{self.equal(t, x, t2, y, at)}) {{ if (showing) {{ printf(\"  left:  \"); {left}(&{x}); printf(\"\\n  right: \"); {right}(&{y}); "
                             f"printf(\"\\n\"); }} {self.stop(ASSERT, at)}; }}")
