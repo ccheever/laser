@@ -15,7 +15,7 @@ static inline void *again_(void *p, u64 used, u64 was, u64 bytes) { return reall
 static inline void free_(void *p, u64 was) { free(p); }
 #else
 enum { PIECES_ = 9, KEEPS_ = 32, LARGE_ = 16 << (PIECES_ - 1) };              // 16, 32, … 4096 bytes
-#define KIND_(bytes) ((bytes) <= 16 ? 0 : 60 - __builtin_clzll((bytes) - 1))
+#define KIND_(bytes) ((bytes) <= 16 ? 0u : 60u - (u32)__builtin_clzll((bytes) - 1))
 #define PIECE_(bytes) ((bytes) <= LARGE_ ? 16ull << KIND_(bytes) : (bytes))
 #if defined UNIT && UNIT != 0                               // the main unit has them, so what one unit gives back another one can take
 HIDDEN void *again_(void *p, u64 used, u64 was, u64 bytes);

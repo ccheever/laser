@@ -244,8 +244,8 @@ class Model(Points, Pure, Folds, Program):
             elif listed(t):                                 # two lists may have the same elements up to where the shorter one ends
                 self.helpers["within"] = "VER __CPROVER_uninterpreted_within(VER v); static VER within(VER v) { return v ? __CPROVER_uninterpreted_within(v) : 0; }"
                 L = [f"x.v = {self.on('from', t[1])}(within(v)); x.len = get_u32(v, 0); __CPROVER_assume(x.len <= MOST);"]
-            elif t[0] == "array":
-                L = [f"for (u32 i = 0; i < {t[2]}; i++) x.a[i] = {get(t[1], 'i')};"]
+            elif t[0] == "array" or vec(t):
+                L = [f"for (u32 i = 0; i < {t[2]}; i++) x{'' if vec(t) else '.a'}[i] = {get(t[1], 'i')};"]
             elif t[0] == "struct":
                 L = [f"x.{cid(n)} = {get(f, i)};" for i, (n, f) in enumerate(self.fields(t))]
             elif self.flat(t):
@@ -266,6 +266,8 @@ class Model(Points, Pure, Folds, Program):
                 L = ["return a->len == b->len && nondet_bool();"]
             elif t[0] == "array":
                 L = [f"for (u32 i = 0; i < {t[2]}; i++) if (!{sub(t[1])}(&a->a[i], &b->a[i])) return 0;"]
+            elif vec(t):
+                L = [f"for (u32 i = 0; i < {t[2]}; i++) {{ {self.c(t[1])} x = (*a)[i], y = (*b)[i]; if (!{sub(t[1])}(&x, &y)) return 0; }}"]
             elif t[0] == "struct":
                 L = [f"if (!{sub(x)}(&a->{cid(n)}, &b->{cid(n)})) return 0;" for n, x in self.fields(t)]
             elif t[0] == "or":

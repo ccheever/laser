@@ -1,0 +1,37 @@
+// What is known of vectors that come from a function, and of two that are alike. `stops` ended with a KeyError here until 2026-12-29. The marked lines can fail.
+fn four(x: u32) -> u32x4:
+	for _ in 0..<2: pass
+	return u32x4([x, x ^ 1, x ^ 2, x ^ 3])
+fn real(x: f32) -> f32x4:
+	for _ in 0..<2: pass
+	return f32x4([x, 1.0, 2.0, 0.0 - x])
+fn small(x: u8) -> u8x16:
+	for _ in 0..<2: pass
+	return u8x16(x) +% u8x16(1)
+pub fn use(x: u32) -> u32:
+	let v = four(x)
+	let w = four(x)
+	assert v[2] == w[2]
+	assert alike(v, w)
+	return v[0]
+pub fn use2(x: f32) -> u32:
+	let v = real(x)
+	let w = real(x)
+	assert alike(v, w)
+	return bits(v[1])
+pub fn wrong(x, y: u32) -> u32:
+	let v = four(x)
+	let w = four(y)
+	assert alike(v, w) //! the assert is false
+	return v[1]
+pub fn nan_(x: f32) -> u32:
+	let v = real(x)
+	assert v[0] == v[0] //! the assert is false
+	return 1
+pub fn bytes(x: u8) -> u32:
+	assert alike(small(x), small(x))
+	return u32(small(x)[3])
+pub fn itself(x: f32) -> bool:
+	let a = f32x4(x)
+	assert alike(a, a)
+	return alike(a, f32x4(x))

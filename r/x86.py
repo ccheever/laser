@@ -3,8 +3,8 @@ decided in targets.py. LLP 0068.011."""
 from program import BITS
 
 # The state of SHA-256 lies here as f e b a and h g d c, and one instruction does two rounds.
-ROUNDS = ("typedef u32 Q_ __attribute__((vector_size(16))); Q_ x = __builtin_shufflevector({p}, {q}, 5, 4, 1, 0), y = __builtin_shufflevector({p}, {q}, 7, 6, 3, 2); "
-          "y = (Q_)__builtin_ia32_sha256rnds2(y, x, c); x = (Q_)__builtin_ia32_sha256rnds2(x, y, __builtin_shufflevector(c, c, 2, 3, 2, 3)); ")
+ROUNDS = ("typedef u32 Q_ __attribute__((vector_size(16))); typedef int I_ __attribute__((vector_size(16))); Q_ x = __builtin_shufflevector({p}, {q}, 5, 4, 1, 0), y = __builtin_shufflevector({p}, {q}, 7, 6, 3, 2); "
+          "y = (Q_)__builtin_ia32_sha256rnds2((I_)y, (I_)x, (I_)c); x = (Q_)__builtin_ia32_sha256rnds2((I_)x, (I_)y, (I_)__builtin_shufflevector(c, c, 2, 3, 2, 3)); ")
 def crc32(n):
     """One step of CRC-32 is a remainder, and that is two products without carries. What is added stands at the end of the 32 bits, where it is worth most."""
     pair = "typedef long long D_ __attribute__((vector_size(16)));"
@@ -20,7 +20,7 @@ WORDS = {
     **{f"crc32_u{n}": ("defined __PCLMUL__", crc32(n)) for n in (8, 16, 32, 64)},
     "carryless_u64": ("defined __PCLMUL__", "typedef long long D_ __attribute__((vector_size(16))); D_ p = {(long long)x}, q = {(long long)y}; return (V2_u64)__builtin_ia32_pclmulqdq128(p, q, 0);"),
     "js_i32_f64": ("1", "long long y = __builtin_ia32_cvttsd2si64((__attribute__((vector_size(16))) double){x}); if (y != INT64_MIN) return (i32)(u32)y; PLAIN_"),
-    "sha256_next_": ("defined __SHA__", "V4_u32 t = (V4_u32)__builtin_ia32_sha256msg1(a, b) + __builtin_shufflevector(c, d, 1, 2, 3, 4); return (V4_u32)__builtin_ia32_sha256msg2(t, d);"),
+    "sha256_next_": ("defined __SHA__", "typedef int I_ __attribute__((vector_size(16))); V4_u32 t = (V4_u32)__builtin_ia32_sha256msg1((I_)a, (I_)b) + __builtin_shufflevector(c, d, 1, 2, 3, 4); return (V4_u32)__builtin_ia32_sha256msg2((I_)t, (I_)d);"),
     "sha256_abcd_": ("defined __SHA__", ROUNDS.format(p="a", q="b") + "return __builtin_shufflevector(x, y, 3, 2, 7, 6);"),
     "sha256_efgh_": ("defined __SHA__", ROUNDS.format(p="b", q="a") + "return __builtin_shufflevector(x, y, 1, 0, 5, 4);"),
     **{f"{name}_": ("defined __AES__", f"typedef long long D_ __attribute__((vector_size(16))); return (V16_u8)__builtin_ia32_{how}128((D_)a, (D_)b);")
@@ -33,7 +33,7 @@ def lanes(g, what, t, to, name):
     """The same for a vector, as what it needs and its C. `x` and `y` are given. None if C finds it by itself."""
     from lanes import helper, wide
     _, w, n = t
-    c, B = g.c(t), "typedef signed char B_ __attribute__((vector_size(16)));"
+    c, B = g.c(t), "typedef char B_ __attribute__((vector_size(16)));"
     part = lambda x, k: f"__builtin_shufflevector({x}, {x}, {', '.join(map(str, range(16 * k, 16 * k + 16)))})" if n > 16 or x != "x" and to and to[2] > 16 else x
     if what == "bits" and n >= 8:                           # one bit for each byte is what this gives
         b, m = g.c(("vec", "u8", n)), g.c(("vec", "i" + str(wide(w)), n))
