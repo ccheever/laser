@@ -843,7 +843,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
                 i += sum(loan(x) for _, _, x in params[:i])
                 texts[i] = f"{g.helper('number', t)}({texts[i]})"
         gives, c = g.function(d)["gives"], f"{g.cname(d)}({', '.join(texts)})"
-        c = f"{g.helper('case', gives)}({c})" if told and g.flat(gives) else c
+        c = f"({g.hand(d, gives)}){g.helper('case', gives)}({c})" if told and g.flat(gives) else c
         before, after = (f"CALL({g.number_of(d[2])}, {self.code(0, at)}); ", " BACK();") if d[0] != "extern" and not g.apart else ("", "")
         before, after = self.hushed(before, after)
         if g.new:
