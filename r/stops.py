@@ -584,6 +584,9 @@ class Proof(Progress, Guess, Content, EachShown, ChangesShown, CountsShown, Fold
         self.g.writes[self.g.cname(self.d)] = {n: list(dict.fromkeys(way for root, way in self.wrote if root == p.root)) for n, p in self.given_names.items()}
         return text
 
+    def resume(self, *_):
+        """Where a function that waits goes on. Nobody asks about one, and what its record has is known by then."""
+
     # What reaches memory.
     def anything(self, t, c):
         return f"{c}.v = {self.anew(t[1])};" if loan(t) or self.g.vague(t) else f"{c} = {self.g.helper('any', t)}();"

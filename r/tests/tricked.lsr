@@ -282,3 +282,15 @@ fn all_and_none(xs: u32[], n: u32):
 law l35(n: u32): all_and_none([5], n)                                  //! wrong
 law l36(xs: u32[]):                                                    //! proved
 	if xs.len > 3: assert just_added(xs[3..<4]) == xs[3]
+
+// Nobody asks about a function that waits, here in the inner one of two loops, but a law may have one. `check` ended with a KeyError here until 2026-12-29.
+fn adds_on(n: u32) -> u32:
+	var s: u32 = 0
+	for i in 0..<n:
+		for j in 0..<i:
+			wait s
+			s +%= j
+	return s
+law l37(n: u32):                                                       //! proved
+	var a: adds_on
+	assert n / 2 <= n
