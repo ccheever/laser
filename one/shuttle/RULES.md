@@ -11,6 +11,14 @@ Written 2026-12-29, 19:20, by Claude Opus 5.6. Nobody has begun, the changes to 
 
 **Frozen on 2026-12-29, 22:10.** B is `r/` at `91c3479d65`. The full suite passed there, 408 of 408. I hadn't opened the task until then, and nobody else who works on Laser has. [laser_for.py](laser_for.py) makes both folders from git.
 
+**What I did after opening it,** before anybody began:
+
+- [LASER.md](LASER.md) has the headings of the Rust page, sentence by sentence where that makes sense, in 570 words for A and 596 for B. The Rust page has 539. What stands in braces is about three commands that A doesn't have.
+- [example/](example/verify.sh) is the Rust example in Laser. Its `verify.sh` refuses the same three mistakes as the other one (a piece that is too long, a stop, a loop without end) and accepts the same three harmless changes, with A and with B.
+- [setup.py](setup.py) makes a folder. `TASK.md` got one more paragraph for everybody, about the budget.
+- The judge's test finds nothing wrong with the reference (6,000 scripts, seed 1, 12 s). `speed.py`, the reference against itself, says 99.9 to 100.1 % for `bulk`. For `mixed` it says 92 to 122 % while others use this Mac. So an author may pass or miss there by luck, and only the race at the end counts, on a Mac that is quiet.
+- The folders have names that say nothing: amber, cedar, dune, ember are A, birch, fjord, grove, heath are B, and inlet, jade, knoll, larch are R. The first two of each side begin.
+
 ## Done, and who says so
 
 1. **Right.** `check.py` with 6,000 scripts and seed 1 when an author hands in. If something is wrong, the author hears that, with the lines printed, at most three times. At the end seed 2, which nobody hears about. Also, after all have handed in, `check.py` itself is looked at with `doubt --ran` on the hand-ins of B. (Added on 2026-12-29, 19:50, before anybody began: that command isn't in Laser any more, so it comes from the tag `tried/doubt-ran`.) What it never reaches is told, and what scripts for that find is told as well, for every side.

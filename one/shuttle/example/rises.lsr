@@ -1,0 +1,25 @@
+// Count strict rises and falls. The rises are the low 32 bits of the result, and the falls the high 32 bits.
+// Equal neighbors count neither way.
+fn tally(xs: u8[]) -> u64:
+	if xs.len == 0: return 0
+	var up: u32 = 0
+	var down: u32 = 0
+	var before = xs[0]
+	for x in xs[1..<xs.len]:
+		if x > before: up += 1
+		if x < before: down += 1
+		before = x
+	return u64(down) << 32 | u64(up)
+
+// uint64_t rises(const uint8_t *p, uint32_t n)
+pub fn rises(xs: u8[]) -> u64:
+	ships no memory, no extern
+	return tally(xs)
+
+// The same count, pair by pair, for runs.
+law as_pairs(xs: u8[]):
+	var up, down: u64
+	for i in 1..<xs.len:
+		up += 1 if xs[i] > xs[i - 1] else 0
+		down += 1 if xs[i] < xs[i - 1] else 0
+	assert rises(xs) == down << 32 | up
