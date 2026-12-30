@@ -212,21 +212,18 @@ def helper(g, what, t, to=None):
     elif what == "short":                                   # the lanes from a piece, and 0 where it has no more
         a, size = g.at(w), n * wide(w) // 8
         params, plain = f"const {a} *p, u64 n", f"{c} r; for (u32 i = 0; i < {n}; i++) r[i] = i < n ? p[i] : 0; return r;"
-        # An address and what is behind it on the same page can be read together. C has no words for that, so it is done in assembly, and what doesn't belong
-        # to the piece is dropped before anybody sees it.
-        load = {8: 'ldr %d0, [%1]', 16: 'ldr %q0, [%1]'}.get(size)
-        k = size // 16
-        body = f"__asm__(\"{load}\" : \"=w\"(r) : \"r\"(p) : \"memory\");" if load else (
-            " ".join(f"{g.c(('vec', w, 128 // wide(w)))} r{j};" for j in range(k)) + " " + " ".join(f"__asm__(\"ldp %q0, %q1, [%2, #{32 * j}]\" : \"=w\"(r{2 * j}), \"=w\"(r{2 * j + 1}) : \"r\"(p) : \"memory\");" for j in range(k // 2)) + " " + joined(g, w, k))
-        count = f"({m}){{{', '.join(map(str, range(n)))}}}"
-        keep = f"r = ({c})(({m})r & ({m})({count} < ({m}){{}} + ({mask(t)[1]})n));" if n < 1 << wide(w) else ""
-        # Where the next page is too near, what is read ends with the piece, and then moves to its place.
-        near = f"const u8 *q = (const u8 *)p + n * sizeof({a}) - {size}; __asm__(\"{load}\" : \"=w\"(r) : \"r\"(q) : \"memory\");" if load else ""
-        end = "" if not load else f"{near} u64 v; memcpy(&v, &r, 8); v >>= 64 - n * {8 * wide(w) // 8}; memcpy(&r, &v, 8); return r;" if size == 8 else (
-            f"{near} {g.c(('vec', 'u8', 16))} i = {{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}}; i += (u8)(16 - n * sizeof({a})); "
-            "__asm__(\"tbl %0.16b, {%1.16b}, %2.16b\" : \"=w\"(r) : \"w\"(r), \"w\"(i)); return r;")
-        fast = (f"{c} r; if (n >= {n}) {{ memcpy(&r, p, {size}); return r; }}\n    if (!n) return ({c}){{}};\n#ifdef __aarch64__\n    if (((u64)p & 4095) <= 4096 - {size}) {{ {body} {keep} return r; }}\n    {end}\n#endif\n"
-                f"    r = ({c}){{}}; memcpy(&r, p, n * sizeof({a})); return r;")
+        # Only whole units of 16 bytes are read, and only those in which some of the piece lies. No page ends inside of one, and no memory tag of Arm, so nothing can
+        # object to it. C has no words for that, so it is done in assembly, and what doesn't belong to the piece is dropped before anybody sees it.
+        k, some, one = max(1, size // 16), min(size, 16), g.c(("vec", w, min(n, 128 // wide(w))))
+        at = ["first", *(f"first + {16 * j} < last ? first + {16 * j} : last" for j in range(1, k)), "last"]
+        L = [f'Q8 u{j}; __asm__("ldr %q0, [%1]" : "=w"(u{j}) : "r"({x}) : "memory");' for j, x in enumerate(at)]
+        for j in range(k):                                  # which byte goes where. One that the piece doesn't have is looked for at 255, and there `tbl` finds a 0
+            L.append(f"I8 i{j} = up + (u8)((u64)p & 15) | (I8)(up >= (I8){{}} + (u8)(many > {16 * j} ? many - {16 * j} : 0));")
+            L.append(f"{one} r{j} = ({one})__builtin_neon_vqtbl2{'q' * (size > 8)}_v(u{j}, u{j + 1}, (K8)i{j}, {48 if size > 8 else 16});")
+        fast = (f"{c} r; if (n >= {n}) {{ memcpy(&r, p, {size}); return r; }}\n    if (!n) return ({c}){{}};\n#if defined __aarch64__ && __has_builtin(__builtin_neon_vqtbl2q_v)\n"
+                f"    typedef __attribute__((neon_vector_type(16))) signed char Q8; typedef __attribute__((neon_vector_type({some}))) signed char K8; typedef u8 I8 __attribute__((vector_size({some})));\n"
+                f"    const I8 up = {{{', '.join(map(str, range(some)))}}}; const u64 many = n * sizeof({a}), first = (u64)p & ~15ull, last = ((u64)p + many - 1) & ~15ull;\n    "
+                + "\n    ".join(L) + f"\n    {joined(g, w, k) if k > 1 else 'r = r0;'} return r;\n#endif\n    r = ({c}){{}}; memcpy(&r, p, n * sizeof({a})); return r;")
     if x := x86.lanes(g, what, t, to, name):
         fast = f"\n#if defined __x86_64__ && ({x[0]})\n    {x[1]}\n#else\n{fast}\n#endif\n"
     text = lambda x: f"static inline {gives} {name}({params}) {{ {x} }}"

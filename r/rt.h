@@ -111,13 +111,20 @@ static inline void copy_(void *to, const void *from, u64 n) {
     if (n >= 4) TWICE(u32)
     if (n) { u8 x = b[0], y = b[n / 2], z = b[n - 1]; a[0] = x, a[n / 2] = y, a[n - 1] = z; }
 }
-// To a place where there is room for so many more. 16 bytes at once need no look at how many it are. What is behind the piece may be anything, but it has to be on the same page.
+// To a place where there is room for so many more. 16 bytes at once need no look at how many it are, and what is behind the piece may be anything there.
+// Only whole units of 16 bytes are read, and only those in which some of the piece lies. No page ends inside of one, and no memory tag of Arm, so nothing can object.
 static inline void append_(void *to, const void *from, u64 n, u64 room) {
-#ifdef __aarch64__
-    if (n - 1 <= 15 && room >= 16 && ((u64)from & 4095) <= 4080) {
-        unsigned __int128 x __attribute__((mode(TI)));
-        __asm__("ldr %q0, [%1]" : "=w"(x) : "r"(from), "m"(*(const u8(*)[n])from));
-        memcpy(to, &x, 16);
+#if defined __aarch64__ && __has_builtin(__builtin_neon_vqtbl2q_v)
+    if (n - 1 <= 15 && room >= 16) {
+        typedef __attribute__((neon_vector_type(16))) signed char Q8;
+        typedef u8 V8 __attribute__((vector_size(16)));
+        u64 first = (u64)from, last = first + n - 1;
+        Q8 x, y;
+        __asm__("ldr %q0, [%1]" : "=w"(x) : "r"(first & ~15ull), "m"(*(const u8(*)[n])from));
+        __asm__("ldr %q0, [%1]" : "=w"(y) : "r"(last & ~15ull), "m"(*(const u8(*)[n])from));
+        V8 at = (V8){0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15} + (u8)(first & 15);
+        Q8 r = (Q8)__builtin_neon_vqtbl2q_v(x, y, (Q8)at, 48);
+        memcpy(to, &r, 16);
         return;
     }
 #endif

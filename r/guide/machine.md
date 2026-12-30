@@ -7,7 +7,7 @@ processor is asked for: what is wider than its registers takes several.
 
 | | |
 | --- | --- |
-| Make one | `u8x16(7)`, `u8x16([1, 2, …])`, `u8x16(text[i..+16])`, with a check. **`u8x16(text[i..<n], 0)` may be shorter, and has zeros where nothing is.** It never reads what isn't there, and costs about as much as a full one |
+| Make one | `u8x16(7)`, `u8x16([1, 2, …])`, `u8x16(text[i..+16])`, with a check. **`u8x16(text[i..<n], 0)` may be shorter, and has zeros where nothing is.** It costs about as much as a full one. The processor reads whole units of 16 bytes that some of the piece lies in, on x86-64 all 16 bytes if they are on one page. What stands beside the piece is dropped, and no page and no memory tag minds |
 | Store it | `to[i..+16] = v` |
 | Words | `+% -% *% & \| ^ ~`, `x <<% 3`, `x >> 3`, or by another vector, lane by lane. `add_sat`, `sub_sat`, `avg`, `abs`, `min(x, y)`, `max(x, y)` |
 | Floats | `+ - * /`, `sqrt`, `floor`, `ceil`, `trunc`, `nearest`, `abs`, `min`, `max`, `fused(a, b, c)` |
