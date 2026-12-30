@@ -255,7 +255,7 @@ def in_so_many_seconds(folder):
     try:
         laser.CBMC = tool
         code, now, _ = told("stops", path, "--within", ".001")
-        if code != 1 or "0 of 5 functions fail no check" not in now or len(re.findall(r"^facts.lsr:\d+ \w+: not known yet$", now, re.M)) != 5 or "All of that is not known yet, and the same command goes on from there" not in now or "Stack: " not in now:
+        if code != 1 or "0 of 5 functions fail no check" not in now or len(re.findall(r"^facts.lsr:\d+ \w+: not known yet$", now, re.M)) != 5 or "All of that is not known yet. The same command goes on from there" not in now or "Stack: " not in now:
             wrong(f"--within .001 says {now}")
         if not re.search(r"^one: not known yet$", got := told("check", HERE / "rings.lsr", "--within", ".001")[1], re.M) or "0 of 6 functions proved to fail no check" not in got:
             wrong(f"check --within .001 says {got}")

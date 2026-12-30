@@ -2,7 +2,7 @@
 
 Each question that nobody has worked at gets one second first, and those are the ones that a change has touched. Most take less, and a hard one would only keep them waiting. What is still open then gets all the
 time that is left, together with what was hard before. When that is over all of it is stopped, and whatever has no answer is said to be not known yet. What was answered on the way is kept, so the same
-command goes on from there."""
+command goes on from there. But a question that needs more seconds at once than it gets begins anew each time."""
 from clock import over
 
 

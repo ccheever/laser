@@ -132,7 +132,7 @@ def stands(x, fns):
         where = few([said(k) for k in n.where]) if len(n.where) <= 3 else f"the most in {few([f'{said(k)} ({v})' for k, v in most])}"
         some = lambda k: "All of that" if k == open_ else f"{k} of the {open_}"
         yield (f"Open: {open_} check{'s' * (open_ > 1)} in {len(n.where)} of {many} functions, {where}" + f". {some(n.late)} only because there was no answer in time" * bool(n.late) +
-               f". {some(n.yet)} {'is' if n.yet in (1, open_) else 'are'} not known yet, and the same command goes on from there" * bool(n.yet))
+               f". {some(n.yet)} {'is' if n.yet in (1, open_) else 'are'} not known yet. The same command goes on from there, and if it gets no further, it needs more seconds" * bool(n.yet))
     if n.unasked:
         yield f"Nobody could ask about {len(n.unasked)} of {many} functions, so their checks are in no share: {few([said(k) for k in n.unasked])}"
     if n.facts:                                             # @ref LLP 0068.038.001#what-changes — a check is only shown if the facts that it counts on hold
