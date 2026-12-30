@@ -449,8 +449,7 @@ static inline Luck draw_Luck(void) { return (Luck){0}; }
 #include "share.h"
 #ifdef __clang__
 // From here on it is C that Laser has written, and there a number only gets smaller, or a sign, where it says so. Anything else is a mistake of the compiler, and must not go by without a word:
-// a u64 was once stored in a u8 like that. So for whoever compiles this it is an error, and all else that C could warn of is meant.
-#pragma clang diagnostic ignored "-Weverything"
+// a u64 was once stored in a u8 like that. So for whoever compiles this it is an error.
 #pragma clang diagnostic error "-Wimplicit-int-conversion"
 #pragma clang diagnostic error "-Wshorten-64-to-32"
 #pragma clang diagnostic error "-Wsign-conversion"
