@@ -1,4 +1,4 @@
-"""How long a proof may take: time of the processor. By the clock on the wall, a busy machine proves less and ships slower loops. LLP 0068.013."""
+"""How long a proof may take: time of the processor. By the clock on the wall, a busy machine proves less and ships slower loops. LLP 0068.013. Only `--within` goes by the clock on the wall, for somebody who waits."""
 import math
 import os
 import signal
@@ -6,7 +6,17 @@ import subprocess as sp
 import tempfile
 import time
 
+UNTIL = [None]                                              # --within: when everything is over, by `time.monotonic()`
 WALL = 10                                                   # by the clock on the wall it may take so many times as long, and then it is given up all the same
+
+
+def over():
+    return UNTIL[0] is not None and time.monotonic() >= UNTIL[0]
+
+
+def by_the_wall(seconds):
+    """How long to wait for a proof that may work for so many seconds."""
+    return WALL * seconds if UNTIL[0] is None else max(0, min(WALL * seconds, UNTIL[0] - time.monotonic()))
 
 
 def limited(cmd, seconds):
@@ -21,7 +31,7 @@ def late(code):
 def worked(cmd, seconds):
     """Run it, and tell for how many seconds it has worked."""
     with tempfile.TemporaryFile("w+") as out, tempfile.TemporaryFile("w+") as err:
-        job, end, nap = sp.Popen(limited(cmd, seconds), stdout=out, stderr=err), time.monotonic() + WALL * seconds, 0.0005
+        job, end, nap = sp.Popen(limited(cmd, seconds), stdout=out, stderr=err), time.monotonic() + by_the_wall(seconds), 0.0005
         while not (got := os.wait4(job.pid, os.WNOHANG))[0]:
             if time.monotonic() > end:
                 job.kill()

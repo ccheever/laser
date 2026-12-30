@@ -111,6 +111,28 @@ def one(text, how, simpler):
     return calls
 
 
+def frames(tool, text):
+    """How many bytes of the stack each function in this C takes, and whom of the others it calls. Both are in the finished code."""
+    kept = cache() / (hashlib.sha256(repr((ways(), tool.CLANG, tool.SHIPPED, "frames", text)).encode()).hexdigest()[:40] + ".leads")
+    if (known := was_kept(kept)) is not None:
+        own, calls = json.loads(known)
+        return own, {n: set(x) for n, x in calls.items()}
+    with tempfile.TemporaryDirectory() as d:
+        c, code = Path(d, "room.c"), Path(d, "room.s")
+        c.write_text(text)
+        tool.compile_([*tool.SHIPPED, "-fPIC", "-S", "-fstack-usage", "-o", code, c])
+        own = {name.rsplit(":", 1)[1].removeprefix("\1_").removeprefix("\1"): int(size) for name, size, _ in (x.split("\t") for x in Path(d, "room.su").read_text().splitlines())}
+        code = code.read_text()
+    names, calls, now = {x: n for n in own for x in (n, f"_{n}")}, {n: set() for n in own}, None
+    for line in code.splitlines():
+        if line[:1].strip():
+            now = names.get(line.split(":")[0].strip('"'), now)
+        elif now and not line.lstrip().startswith("."):
+            calls[now] |= {names[w] for w in re.findall(r"[\w.$]+", line)[1:] if w in names}
+    keep(kept, json.dumps((own, {n: sorted(x) for n, x in calls.items()})).encode())
+    return own, calls
+
+
 @lru_cache
 def by_hand(name, text, how):
     """Where instructions on somebody's word go: names for the linker, and `?` for what nobody can follow. This assembles them and reads what the machine has, because an assembler knows more spellings than anybody else."""

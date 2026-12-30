@@ -88,7 +88,7 @@ def report(tool, path, only, names, seconds, keep=None):
     if missing:
         raise tool.Mistakes(f"there is no function {', '.join(sorted(missing))}")
     x = stops.look(tool.CBMC, path, only, names, seconds, keep=keep,
-                   room=lambda: tool.room(path), model=Model, query=query)
+                   room=tool.stack(path), model=Model, query=query)
     if not x.fns:
         raise tool.Mistakes("no functions selected for safety")
     print("Local partial-correctness obligations only; termination is not established.")

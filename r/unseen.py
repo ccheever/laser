@@ -66,10 +66,10 @@ def unseen(g, d, name):
 
 def blind(g, bodies):
     """These C functions, each with the one that takes its place when nobody looks."""
-    names, out = {g.cname(d): d for d in g.fns("fn", "pub")}, []
+    names, out = g.by_c(), []
     for x in bodies:
         name = re.search(r"static (?:INLINE )?[^(]*?(\w+)\(", x)
         d = names.get(name[1]) if name and x.rstrip().endswith("}") else None
-        other = unseen(g, d, name[1]) if d else None
+        other = unseen(g, g.decls[d], name[1]) if d else None
         out.append(f"#ifdef UNSEEN //BODY\n{other}\n#else //BODY\n{x}\n#endif //BODY" if other else x)
     return out

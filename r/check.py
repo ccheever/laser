@@ -15,7 +15,9 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from beside import Beside
 from bounded import bounded, outside, whole as whole_
+from clock import UNTIL, over
 from generic import STD, adopt, once_each, one_of, ours, said
 from laws import all_of, alone, look_at_all, source, whole
 from lawful import Marks
@@ -54,6 +56,8 @@ def small(cbmc, code, law, seconds):
     was = read(kept)
     if was and (was[0] != "late" or was[3] >= seconds):
         return was[:3]
+    if over():
+        return ("",)
     got = bounded(cbmc, code, law, SIZE, seconds)
     if got[0] in ("always", "endless") or got == ("late", got[1], ""):
         write(kept, (*got, seconds))
@@ -86,8 +90,9 @@ def check(laser, path, only=(), names=(), seconds=None, runs_for=1.0, seed=0, st
     """`strict` is for `stops`: whatever stays open gives a bad exit code, and not only what a run has broken."""
     if not laser.CBMC:
         raise laser.Mistakes("this takes the prover that comes with Kani: cargo install kani-verifier")
+    from stands import stands
     from stops import at_the_door, in_vain, look
-    start = time.perf_counter()
+    start, room = time.perf_counter(), None if only or names else laser.stack(path)
     g, other = laser.program(path), laser.program(path)
     look_at_all(other)
     laser.check(other)
@@ -107,9 +112,9 @@ def check(laser, path, only=(), names=(), seconds=None, runs_for=1.0, seed=0, st
         fns += [d[2] for d in g.fns("fn", "pub") if any(g.cname(d) in reached(g, calls) for _, _, calls in laws)]
     ask = [n for n in mine if not waits(g.decls[n][5])]
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(max(2, min(8, AT_ONCE[0]))) as pool:
-        ran = pool.submit(runs, laser, path, g, laws, folder, runs_for, seed) if laws else None
-        x = look(laser.CBMC, path, sorted({*fns, *ask}) if only else [], names, seconds or 10, room=None if only or names else lambda: laser.room(path), laws=ask)
-        ran = ran.result() if ran else {}
+        ran = Beside(lambda told: runs(laser, path, g, laws, folder, runs_for, seed) if laws else {})
+        x = look(laser.CBMC, path, sorted({*fns, *ask}) if only else [], names, seconds or 10, room=room, laws=ask)
+        ran = ran.end(until=UNTIL[0]) or {}
         m, told, calls = x.g, x.told, {n: c for n, _, c in laws}
         seen = {d[2] for d in x.fns}
         told.update({n: "nobody asked about it" for n in ask if n not in seen and n not in told})      # so nobody has shown it
@@ -125,7 +130,7 @@ def check(laser, path, only=(), names=(), seconds=None, runs_for=1.0, seed=0, st
     for n in mine:
         r = ran.get(n)
         if not r:
-            print(f"{n}: not looked at")
+            print(f"{n}: not known yet" if over() else f"{n}: not looked at")
             open_.add(n)
             continue
         if r.broken or r.died:
@@ -179,6 +184,8 @@ def check(laser, path, only=(), names=(), seconds=None, runs_for=1.0, seed=0, st
         print(said(f"{len(fine)} of {number(len(mine_), 'function')} proved to fail no check{': ' + ', '.join(fine) if 0 < len(fine) <= 12 else ''}" + (f". {len(needs)} stop if there is no memory left" if needs else "")))
     at_the_door(g, [d for d in m.fns("pub") if d[2] in fine])
     in_vain(x)
+    for line in stands(x, [d for d in x.fns if d[2] in mine_]):
+        print(line)
     print(f"({time.perf_counter() - start:.1f} s)")
     return bad or int(strict and bool(open_ or told.keys() & {*mine_}))
 

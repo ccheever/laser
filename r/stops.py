@@ -24,28 +24,30 @@ from types import SimpleNamespace
 
 from body import Body, nowhere
 from change import ChangesShown
-from content import PLACES, Content, Near, again, machinery, placed
+from clock import UNTIL
+from content import Content, Near, again, placed
 from counts import CountsShown
 from each import EachShown
-from folds import Folds, FoldsShown, folding
+from folds import Folds, FoldsShown
 from generic import STD, adopt, once_each, said, tidiers
-from guess import HEAD, SOON, Guess, apart, better, with_
+from guess import SOON, Guess, apart, better, with_
 from names import AT_ONCE, ALL, FACTS, KINDS, LONG, MEMORY, MORE, NEEDS, NO_CASE, TWO, Frame, Name, dies, ends_with, facts, meet, nodes
 from keys import KeysShown
-from laws import HERE, look_at_all, needed, types_of
+from laws import look_at_all
 from points import At, Points
 from race import NUMBERS, UNSEEN, Race
-from remember import CODE, Said, place, remembered, run
-from products import C as PRODUCTS, Products
+from remember import CODE, Said, place, read, remembered, run
+from products import Products
 from progress import Progress, rankings
-from program import BITS, CHECKED, REALS, Program, called, cid, listed, loan, long_, number, real, say, vec, waits, word
+from question import LOUD, Asked, question, written          # `LOUD` and `question` also for whoever looks for them here
+from program import Program, called, cid, listed, loan, long_, number, real, say, vec, waits, word
 from pure import Pure
 from raw import begun, on_word
 from reals import SUMS
 from share import SharesShown
-from syntax import Wrong
 from telling import at_the_door, open_check
-from unseen import BODY, blind, only_words
+from until import in_time
+from unseen import BODY, only_words
 
 THREAD = 512 << 10                                          # the stack of a second thread on a Mac. Few systems give less
 RING, MANY_CALL, PATIENT = 32, 8, 30                        # so many functions that call each other are asked about for the sake of one, from so many on they are told of together, and seconds
@@ -74,14 +76,16 @@ class Plain(Program):
 class Model(Points, Pure, Folds, Program):
     """A program as a proof sees it."""
 
-    def __init__(self, *args):
-        super().__init__(*args)
-        self.tables, self.writes, self.circles = 0, {}, {}  # writes: for each function, what of its parameters it may change
-        self.direct, self.below, self.named = {}, {}, {}    # who calls whom, and all that each one leads to
+    def __init__(self, path, plain=None):
+        """`plain` is the same program as it ships, if somebody has looked at all of it already."""
+        super().__init__(path)
+        self.tables, self.writes, self.circles, self.begun = 0, {}, {}, set()      # writes: for each function, what of its parameters it may change
+        self.direct, self.below, self.named, self.many = {}, {}, {}, 0          # who calls whom, and all that each one leads to
         self.sites, self.knowns, self.contents, self.kept_alive, self.values = 0, {}, {}, [], {}      # see content.py, points.py and counts.py
         self.any_facts = any(d[0] == "struct" and d[4] for d in self.decls.values())
-        self.plain = Plain(*args)
-        look_at_all(self.plain)                             # which copies for other types are there? Those that laws ask for count too
+        self.plain = plain or Plain(path)
+        if not plain:
+            look_at_all(self.plain)                         # which copies for other types are there? Those that laws ask for count too
         adopt(self, self.plain)
 
     laws = {}
@@ -91,6 +95,10 @@ class Model(Points, Pure, Folds, Program):
 
     def function(self, d):
         name = self.cname(d)
+        if name not in self.made and d[0] in ("fn", "pub") and len(ring := self.circle(d[2]) - self.begun) > 1:
+            self.begun |= ring                              # what one of them knows of another that isn't done yet hangs on who begins, so that is always the same one
+            for n in sorted(ring, key=lambda n: (self.decls[n][1], n)):
+                self.function(self.decls[n])
         if name not in self.made:
             others, self.errors = self.errors, []
             got = super().function(d)
@@ -134,18 +142,22 @@ class Model(Points, Pure, Folds, Program):
     def leads(self, name):
         """The functions that this one calls. The calls are those of the finished code, so that none is overlooked, however it is written."""
         if name not in self.direct:
-            called = self.plain.function(self.plain.decls[name])["calls"]
-            if not self.named or any(c not in self.named for c in called):          # a function for many types gets its copies on the way
-                self.named = {self.cname(d): d[2] for d in self.fns("fn", "pub")}
-            self.direct[name] = {self.named[c] for c in called if c in self.named}
+            called, names = self.plain.function(self.plain.decls[name])["calls"], self.by_c()
+            self.direct[name] = {names[c] for c in called if c in names}
         return self.direct[name]
+
+    def by_c(self):
+        """The names of all functions by those that they have in C."""
+        if len(self.order) != self.many:                    # a function for many types gets its copies on the way
+            self.many, self.named = len(self.order), {self.cname(d): d[2] for d in self.fns("fn", "pub")}
+        return self.named
 
     def under(self, name):
         """All that this one leads to."""
         if name not in self.below:
             out, todo = set(), [name]
             if name in self.laws:                           # what it is given goes through some functions first
-                plain, names = self.plain, {self.cname(d): d[2] for d in self.fns("fn", "pub")}
+                plain, names = self.plain, self.by_c()
                 out |= {names[c] for c in tidiers(plain, plain.params(plain.decls[name])) if c in names}
                 todo += out
             while todo:
@@ -1107,62 +1119,6 @@ class Proof(Progress, Guess, Content, EachShown, ChangesShown, CountsShown, Fold
         self.path.pop()
 
 
-def prelude():
-    """Every check as a question of its own, and memory that is made of numbers."""
-    L = ["#define PROVE 1", "static inline int AT(int check) { return check; }", HEAD, "#ifndef COMES_BACK\n#define COMES_BACK\n#endif\n#ifdef ROUGH\n#define ROUGHLY(any, ...) any()\n#else\n#define ROUGHLY(any, ...) (__VA_ARGS__)\n#endif", f'#include "{HERE}/rt.h"', PRODUCTS, "bool nondet_bool(void); u32 nondet_u32(void); static u32 ANY1, ANY2;",
-         "#ifndef VER\n#define VER u16\n#endif",                  # the number of what an array holds. No way through a function has that many different ones
-         "static bool any_bool(void) { return nondet_u64() & 1; }", "static Luck any_Luck(void) { return (Luck){0}; }",
-         "u64 __CPROVER_uninterpreted_bool(VER v, u32 i); static bool get_bool(VER v, u32 i) { return v ? __CPROVER_uninterpreted_bool(v, i) & 1 : 0; }",
-         "#ifdef UNSEEN\n#define ALIKE(yes, whole) ({ bool y_ = (yes); __CPROVER_assume(y_ == (whole)); y_; })\n#else\n#define ALIKE(yes, whole) (yes)\n#endif",
-         "#define ix(i, n, at) ({ u64 i_ = (i), n_ = (n); if (i_ >= n_) stops(at, 0); i_; })"]
-    for t, w in (("f32", "u32"), ("f64", "u64")):
-        L.append(f"static {t} any_{t}(void) {{ return of_bits_{w}(({w})nondet_u64()); }}")
-        L.append(f"{w} __CPROVER_uninterpreted_{t}(VER v, u32 i); static {t} get_{t}(VER v, u32 i) {{ return v ? of_bits_{w}(__CPROVER_uninterpreted_{t}(v, i)) : 0; }}")
-        L += [f"#define to_{a}_{b}(a, at) ({{ {a} r_; if (!try_{a}_{b}(a, &r_)) stops(at, 0); r_; }})" for u in BITS for a, b in ((t, u), (u, t))]
-    for t in BITS:
-        L.append(f"static {t} any_{t}(void) {{ return ({t})nondet_u64(); }}")
-        L.append(f"{t} __CPROVER_uninterpreted_{t}(VER v, u32 i); static {t} get_{t}(VER v, u32 i) {{ return v ? __CPROVER_uninterpreted_{t}(v, i) : 0; }}")
-        L += [f"#define {op}_{t}(a, b, at) ({{ {t} r_; if (!try_{op}_{t}(a, b, &r_)) stops(at, 0); r_; }})" for op in CHECKED.values()]
-        L += [f"#define to_{t}_{u}(a, at) ({{ {t} r_; if (NARROW(a, {u}, &r_)) stops(at, 0); r_; }})" for u in BITS]
-    return "\n".join(L)
-
-
-LOUD = "#undef stops\n#define stops(at, more) ({ if (ASKED(at)) __CPROVER_assert(0, \"at \" #at \" \" #more); __CPROVER_assume(0); })"
-QUIET = f"#undef stops\n#define stops(at, more) {NO}"      # a function that is seen through has its own question
-
-
-def question(g, d):
-    """The C that asks about one function, with only what it takes. Or why it cannot be asked."""
-    if waits(d[5]):
-        raise Wrong(d[1], "a proof does not know what happens while it waits")
-    made, calls, todo = g.function(d), [], [g.cname(d)]
-    while todo:
-        name = todo.pop()
-        why = g.made[name].get("why")
-        if why:
-            raise Wrong(d[1], why)
-        calls.append(name)
-        todo += [n for n in sorted(g.made[name]["calls"]) if n not in calls and n not in todo]
-    lost = g.lost(d)
-    if lost:
-        raise Wrong(d[1], f"the question lost this check: {g.where(min(lost) & 0xffffff)}: {KINDS[min(lost) >> 24]}. That is a mistake in the tool")
-    given, args = [], []
-    for mode, n, t in g.params(d):
-        given.append(f"{g.c(t)} p_{n} = {g.helper('any', t)}();")
-        args.append(f"p_{n}" if loan(t) or g.small(t) and mode == "read" else f"&p_{n}")
-    text = "\n".join([QUIET, *blind(g, g.bodies(calls[1:])), LOUD, f"static {made['head']} {{\n{made['text']}\n}}",
-                      f"void question(void) {{ ANY1 = any_u32(); ANY2 = any_u32(); __CPROVER_assume(ANY1 <= MOST && ANY2 <= MOST); choose(); //CHOOSE\n{' '.join(given)} {g.cname(d)}({', '.join(args)}); COMES_BACK }}"])
-    parts = types_of(g)
-    text, head, middle, last = folding(g, text)
-    more = machinery(g, text)
-    text = text.replace("//CHOOSE", "FOLD(0, choose_folds();)" if last else "")
-    parts[" folds"] = middle                                # after the types, and before what is done to a content
-    parts.update(g.consts)
-    parts.update(g.helpers)
-    need = {" folds"} | needed(parts, text + more + middle + last)
-    return "\n".join([prelude(), f"//KNOWN {more}", PLACES.rstrip(), head, *(x for n, x in parts.items() if n in need), text, last]) + "\n"
-
-
 MANY = ThreadPoolExecutor(min(24, AT_ONCE[0]))                              # questions to the prover side by side, for all functions together
 
 
@@ -1278,17 +1234,36 @@ def asked(cbmc, text, seconds, jobs=()):
 BY = "stops.py", "progress.py", "race.py", "guess.py", "points.py", "content.py", "counts.py"         # what makes many questions of one
 
 
-def known(cbmc, text, seconds):
-    """The same, but a question that was asked before is not asked again. It is still the same one if only its lines have moved."""
+def asked_as(cbmc, text):
+    """Where the answer to this is kept, the question without where its lines stand, and what gives an answer the lines of this one."""
     codes = list(dict.fromkeys(CODE.findall(text)))
     number = {c: str(int(c) >> 24 << 24 | i) for i, c in enumerate(codes)}
     same = re.sub(r"(\bAT\(|\bSEEN_|//EACH |//COUNTS )(\d+)", lambda m: m[1] + number[m[2]], text)
     code = {n: c for c, n in number.items()}
+
+    def here(got):
+        return got if not isinstance(got, dict) else {**got, "calls": [[whom, code[x], ways] for whom, x, ways in got["calls"]], **{k: [[code[x] for x in xs] for xs in got[k]] for k in ("open", "again", "late") if k in got}}
+    return place(cbmc, same, by=BY), same, here
+
+
+def known(cbmc, text, seconds, seen=None):
+    """The same, but a question that was asked before is not asked again. It is still the same one if only its lines have moved. `seen` gets what the prover said on the way, if it had to be asked."""
+    where, same, here = asked_as(cbmc, text)
+
+    def work(said):
+        if seen is not None:
+            seen.append(said)
+        return answer(cbmc, same, seconds, said)
     final = lambda got: isinstance(got, dict) and all(int(x[0]) >> 24 == MEMORY for x in got["open"]) and all({w[-1] for w in ways} & set("<>/0") for *_, ways in got["calls"])
-    got, there = remembered(place(cbmc, same, by=BY), lambda said: answer(cbmc, same, seconds, said), final)
-    if isinstance(got, dict):
-        got = {**got, "calls": [[whom, code[x], ways] for whom, x, ways in got["calls"]], **{k: [[code[x] for x in xs] for xs in got[k]] for k in ("open", "again", "late") if k in got}}
-    return got, there
+    got, there = remembered(where, work, final)
+    return here(got), there
+
+
+def known_before(cbmc, text):
+    """The answer to this and yes, if it is there already, or None and no, if somebody has worked at it, or nothing."""
+    where, _, here = asked_as(cbmc, text)
+    was = read(where)
+    return was and ((here(was["got"]), True) if "got" in was else (None, False))
 
 
 class Deep(int):
@@ -1378,9 +1353,9 @@ def nearly(g, ring, got):
         yield f"    `{name}` stays as it is from " + ", ".join(f"{said(a)} to {said(b)} ({line(on[a][b])})" for a, b in zip(path, [*path[1:], path[0]]))
 
 
-def look(cbmc, path, only, names, seconds, keep=None, room=None, laws=(), explain=None, model=None, query=None):
-    """Ask about these functions, or about all of them, and tell what stays open. `room` tells how much stack they take, and `laws` are asked about as well."""
-    g, start = (model or Model)(path), time.perf_counter()
+def look(cbmc, path, only, names, seconds, keep=None, room=None, laws=(), explain=None, model=None, query=None, plain=None):
+    """Ask about these functions, or about all of them, and tell what stays open. `room` is told how deep calls go and gives how much stack each takes and what leads to memory, and `laws` are asked about as well."""
+    g, start = (model or Model)(path, plain), time.perf_counter()
     if explain is not None:
         g.proof_edges = {}
     if laws:
@@ -1390,41 +1365,42 @@ def look(cbmc, path, only, names, seconds, keep=None, room=None, laws=(), explai
     called_so = {n for d in g.fns("fn", "pub", "law") for n in called(d[5]) if n[-5:] == "_fast"} if g.fast else ()       # somebody may call it by its name
     every = [d for d in g.fns("fn", "pub") if d[2] in only or d[2][:-5] not in g.fast or d[2][-5:] != "_fast" or d[2] in called_so]
     fns = [d for d in every if (not only or d[2] in only) and (not names or Path(g.files[d[1] >> 16]).stem in names)]
-    asked, told, got = {}, {}, {}
+    asked, marks, told, got, tried, cut = Asked(g), {}, {}, {}, set(), set()    # `marks`: all checks that are in a question, `tried`: who had no answer before, `cut`: who had not enough time for one
 
     def ask(pool, these):
-        for d in these:
-            try:
-                asked[d[2]] = question(g, d)
-            except Wrong as e:
-                told[d[2]] = f"cannot be asked, because {e.what}"
-            if keep and d[2] in asked:
-                keep.mkdir(exist_ok=True)
-                (keep / f"{d[2]}.c").write_text(asked[d[2]])
+        for d, (text, answer, its, why) in zip(these, written(g, these, lambda text: None if query else known_before(cbmc, text), keep, UNTIL[0])):
+            if why:
+                told[d[2]] = why
+                continue
+            asked.texts[d[2]], marks[d[2]] = text, its
+            if answer and answer[1]:
+                got[d[2]] = answer
+            elif answer:
+                tried.add(d[2])
         these, late = [d[2] for d in these if d[2] in asked], time.perf_counter() + PATIENT
-        for k, (n, x) in enumerate(zip(these, pool.map(lambda n: (query or known)(cbmc, asked[n], seconds), these))):
+        if UNTIL[0]:
+            return in_time(pool, lambda n, limit, seen: known(cbmc, asked[n], limit, seen), sorted((n for n in these if n not in got), key=lambda n: len(asked[n])), tried, seconds, got, cut)
+        for k, (n, x) in enumerate(zip(these, pool.map(lambda n: got.get(n) or (query or known)(cbmc, asked[n], seconds), these))):
             got[n] = x
             if time.perf_counter() > late:
                 late = time.perf_counter() + PATIENT
                 saved = " What is known is kept, also if this is stopped" if query is None else ""
                 print(f"{k + 1} of {len(these)} functions have an answer after {time.perf_counter() - start:.0f} s.{saved}", file=sys.stderr, flush=True)
-    with ThreadPoolExecutor(min(8, AT_ONCE[0])) as pool:
-        stack = pool.submit(room or dict)
+    with ThreadPoolExecutor(min(24 if UNTIL[0] else 8, AT_ONCE[0])) as pool:
         ask(pool, fns)
         rings = {d[2]: g.circle(d[2]) for d in fns if d[2] in got and isinstance(got[d[2]][0], dict) and got[d[2]][0]["again"]}
         more = {n for r in rings.values() if len(r) <= RING for n in r} - {d[2] for d in fns}       # whether it ends, only all of them can tell together
         ask(pool, [d for d in every if d[2] in more])
-    stack = stack.result()
-    leads = getattr(stack, "leads", [])                     # see leads.py
-    if stack:
-        stack = stack({n: ends(g, n, {m: x for m, (x, _) in got.items()}) for d in every if d[2] in got for n in [d[2]] if g.circle(n)})
+    answers = {m: x for m, (x, _) in got.items()}
+    found = room and room({d[2]: ends(g, d[2], answers) for d in every if d[2] in got and g.circle(d[2])}, UNTIL[0])
+    stack, leads = found or ({}, [])                        # `leads`: see leads.py
     before, got, needs, deep, only_deep = sum(old for _, old in got.values()), {n: x for n, (x, _) in got.items()}, [], {}, set()
     for d in fns:
         x = got.get(d[2])
         if d[2] in told:
             continue
         if not isinstance(x, dict):
-            told[d[2]] = x or f"no answer in {seconds:g} s"
+            told[d[2]] = x or ("not known yet" if d[2] in cut else f"no answer in {seconds:g} s")
             continue
         again = [] if ends(g, d[2], got) else x["again"]
         around = len(rings[d[2]]) if again else 0
@@ -1433,13 +1409,15 @@ def look(cbmc, path, only, names, seconds, keep=None, room=None, laws=(), explai
         checks, lines, far = x["open"] + again, set(), set()
         if any(int(code) >> 24 == MEMORY for code, *_ in checks):
             needs.append(d[2])                              # nobody can show that there will be enough, so it is said once
-        for code, *others in [x for x in checks if int(x[0]) >> 24 != MEMORY]:
+        checks = [x for x in checks if int(x[0]) >> 24 != MEMORY]
+        yet = len(checks) if d[2] in cut else 0
+        for code, *others in checks[yet:]:
             (far if [code, *others] in again else lines).add(f"\n    {g.where(int(code) & 0xffffff)}: {KINDS[int(code) >> 24] if [code, *others] in again else open_check(d, int(code))}{f' within {DEEP} calls' if [code, *others] in again else ''}" + "".join(f", {g.where(int(y) & 0xffffff)}" for y in others) + (" (or not: no answer in time)" if [code, *others] in x.get("late", []) else ""))
         if stack.get(d[2], 0) > THREAD:
             lines.add(f"\n    {g.where(d[1])}: takes {stack[d[2]] / (1 << 20):.1f} MB of stack, and a thread may have only {THREAD >> 10} KB")
-        if lines or far:                                    # what may only go too deep is no check of the program, so it comes last
+        if lines or far or yet:                             # what may only go too deep is no check of the program, so it comes last
             deeper = f"{len(far)} call{'s' * (len(far) > 1)} may go too deep" if far else ""
-            told[d[2]] = ", and ".join([f"{len(lines)} of {x['looked'] + (d[2] in stack)} checks may fail"] * bool(lines) + [deeper] * bool(far)) + "".join(sorted(lines) + sorted(far))
+            told[d[2]] = ", and ".join([f"{len(lines)} of {x['looked'] + (d[2] in stack)} checks may fail"] * bool(lines) + [deeper] * bool(far) + [f"{yet} of {x['looked']} checks {'are' if yet > 1 else 'is'} not known yet"] * bool(yet)) + "".join(sorted(lines) + sorted(far))
         elif not x["back"]:
             told[d[2]] = "nothing ever comes back from it, so there is nothing that it could be given"
         elif d[2] in deep:
@@ -1450,14 +1428,15 @@ def look(cbmc, path, only, names, seconds, keep=None, room=None, laws=(), explai
 
 def in_vain(x):
     """Whoever waits for a better answer hears how to get one."""
-    if any(got.get("late") if isinstance(got, dict) else not got for got in x.got.values()):
+    if any(got.get("late") if isinstance(got, dict) else not got for n, got in x.got.items() if n not in x.cut):
         print(f"What had no answer after {x.seconds:g} s of work isn't asked again. `--seconds {3 * x.seconds:g}` gives it more")
 
 
 def stops(*args, after=lambda x: None, **more):
     """The same, in words."""
+    from stands import stands
     after(x := look(*args, **more))
-    g, fns, every, told, got, stack, needs, before, start = x.g, x.fns, x.every, x.told, x.got, x.stack, x.needs, x.before, x.start
+    g, fns, told, got, needs, before, start = x.g, x.fns, x.told, x.got, x.needs, x.before, x.start
     for line in once_each(g, [(d, told[d[2]]) for d in fns if d[2] in told and d[2] not in x.only_deep], x.names or x.only or STD in g.path.resolve().parents):
         print(line)
     for ring in dict.fromkeys(frozenset(x.deep[n]) for n in x.deep):
@@ -1469,11 +1448,6 @@ def stops(*args, after=lambda x: None, **more):
         for line in nearly(g, ring, got):
             print(line)
     closed = len([d for d in fns if d[2] not in told])
-    endless = {d[2] for d in every if g.circle(d[2]) and not ends(g, d[2], got) and (not isinstance(got.get(d[2]), dict) or got[d[2]]["again"])}      # also if nobody has an answer about it
-    reach = {n for n in stack if endless and endless & (g.under(n) | {n})}             # whoever leads to one that may call itself for ever
-    stack = {n: x for n, x in stack.items() if n not in reach}
-    if reach:
-        print(f"{len(reach)} may lead to more than {DEEP} calls in one another, so how much stack they take depends on what they are given: {', '.join(sorted(reach))}")
     for line in x.leads[:8]:
         print(line)
     if needs:
@@ -1486,9 +1460,9 @@ def stops(*args, after=lambda x: None, **more):
             print(f"It also takes each device to be as it is made in {', '.join(map(said, first))}")
     at_the_door(g, [d for d in fns if d[2] not in told])
     in_vain(x)
-    others = sorted({said(n) for f in stack for n in g.under(f) | {f} | set().union(*(called(g.decls[k][5]) for k in g.under(f) | {f} if k in g.decls)) if n in g.raw or g.decls.get(n, " ")[0] == "extern"})
-    more = f" beside what {', '.join(others[:4])}{f' and {len(others) - 4} more' * (len(others) > 4)} {'takes' if len(others) == 1 else 'take'}, which nobody has counted" if others else ""
-    print(f"{closed} of {len(fns)} functions fail no check, whatever they are given{stack and f', and take at most {-(-max(stack.values()) // 1024)} KB of stack{more}' or ''}{f'. {len(x.only_deep)} more fail none but how deep they call' * bool(x.only_deep)} ({time.perf_counter() - start:.1f} s" + (f", {before} known from before)" if before else ")"))
+    for line in stands(x, fns):
+        print(line)
+    print(f"{closed} of {len(fns)} functions fail no check, whatever they are given{f'. {len(x.only_deep)} more fail none but how deep they call' * bool(x.only_deep)} ({time.perf_counter() - start:.1f} s" + (f", {before} known from before)" if before else ")"))
     if x.explain is not None:
         from explain import report
         report(x)

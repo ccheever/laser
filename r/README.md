@@ -84,10 +84,10 @@ If the same key has to come again, say `x % 8` in the law, so that few are drawn
 | | |
 | --- | --- |
 | `help WORD …` | what the guide, the library and the messages say about that |
-| `check FILE [LAW …]` | **all that is known**, one line for each law and for each function with something open. It runs the laws and asks the prover at the same time |
+| `check FILE [LAW …]` | **all that is known** from runs and the prover, one line for each law and each function with something open |
 | `ask FILE [LAW …]` | only the runs: look for an input that breaks a law, for `--seconds` each, and show the smallest. Each `pub` function has a law without writing one: `NAME_never_stops` |
 | `ask … --old OLD` | also ask whether each function that changed still answers as it did in OLD |
-| `stops FILE [FUNCTION …] [--in NAMES]` | list every check that can fail for some input. `--in cache` is only about what stands in `cache.lsr` |
+| `stops FILE [FUNCTION …] [--in NAMES]` | every check that can fail for some input, with `--in cache` only in `cache.lsr`. `--within 10` tells what is known after 10 seconds, also with `check` |
 | `stops FILE --inputs` | the same, with what each function was given when a check failed, and whether C can bring that about |
 | `doubt FILE … --in NAMES` | make small mistakes, and tell which ones no law notices, or with `--ran 'COMMAND {}'` no test |
 | `run FILE` | run its `main` |

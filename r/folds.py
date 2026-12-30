@@ -257,8 +257,8 @@ def promises(g, t):
     return t[0] == "struct" and bool(facts_of(g, t)) or any(promises(g, x) for x in parts)
 
 
-def folding(g, text):
-    """For the folds in this question: its text, what a content has more, the C that says what happens to it, and all that a turn calls, without checks."""
+def folding(g, text, zeros):
+    """For the folds in this question: its text, what a content has more, the C that says what happens to it, and all that a turn calls, without checks. `zeros()` tells if something in it begins as zeros."""
     ours = lambda c: list(dict.fromkeys(int(x) for x in re.findall(r"\bFOLD\((\d+),", c)))
     used, names_of = ours(text), {j: k for k, j in getattr(g, "uses_of", {}).items()}
     if not used:
@@ -269,8 +269,7 @@ def folding(g, text):
     keys = {i: names_of[j] for i, j in enumerate(used)}
     again = lambda c: re.sub(r"\b(FOLD\(|fo\$|FO_MINE|FO_BEGIN)(\d+)(?=,|_|\(|\b)", lambda m: f"{m[1]}{used.index(int(m[2]))}", c)      # so that a question does not depend on the others
     text = again(text)
-    more, L, per, bodies, choose, zeros = [], [], {}, set(), [], []
-    fresh = "{0}" in text or any("{0}" in x for x in g.helpers.values())
+    more, L, per, bodies, choose, fresh, zeros = [], [], {}, set(), [], zeros(), []
     kind = lambda t: {"f32": "u32", "f64": "u64"}.get(t, t) if isinstance(t, str) else "u32"
     for j in range(len(used)):
         name, n, *_ = keys[j]

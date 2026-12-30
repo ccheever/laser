@@ -43,7 +43,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import generic
+from beside import INSIDE, Beside
 from bounded import prove
+from clock import UNTIL
 from disk import begin, cache as kept_in, keep, move, outside, text_of, was_kept
 from generic import STD, adopt, all_named, called_by, one_of, ours, said
 from laws import ROOM, all_of, law, library, look_at_all, never_stops, source, tables, whole
@@ -69,8 +71,8 @@ class Mistakes(Exception):
 
 def only_in(path, names):
     """The files that `--in` names, `sort` or `sort.lsr`. With one that isn't there nobody would be asked about anything, and that could look like an answer."""
-    names, there = [Path(n).stem for n in names.split(",") if n], {Path(f).stem for f in program(path).files}
-    if missing := sorted(set(names) - there):
+    names = [Path(n).stem for n in names.split(",") if n]
+    if names and (missing := sorted(set(names) - {Path(f).stem for f in program(path).files})):
         raise Mistakes(f"--in {', '.join(missing)}: {path.name} doesn't use such a file")
     return names
 
@@ -240,7 +242,7 @@ def objects(path):
 
 
 def compiling(args):
-    return sp.Popen([*CLANG, *map(str, args)], stderr=sp.PIPE, text=True, start_new_session=True)
+    return sp.Popen([*CLANG, *map(str, args)], stderr=sp.PIPE, text=True, start_new_session=not INSIDE[0])
 
 
 def compile_(args, job=None):
@@ -519,8 +521,9 @@ def says_law(path, names):
 def which(path, only, names, seconds, keep, explain=None, inputs=False):
     if not CBMC:
         raise Mistakes("this takes the prover that comes with Kani: cargo install kani-verifier")
-    from stops import stops
-    g = program(path)
+    from stops import Plain, stops
+    takes = None if only or names else stack(path)          # that takes as long as all the rest, so it begins now
+    check(g := Plain(path))
     look_at_all(g)
     check(g)
     only = one_of(g, only)
@@ -536,9 +539,17 @@ def which(path, only, names, seconds, keep, explain=None, inputs=False):
             raise Mistakes("--explain needs a public function among those selected")
     from inputs import add
     said_ = []
-    code = stops(CBMC, path, only, names, seconds, keep=keep, explain=explain, room=None if only or names else lambda: room(path), after=lambda x: inputs and said_.append(add(sys.modules[__name__], path, x)))
+    code = stops(CBMC, path, only, names, seconds, keep=keep, explain=explain, room=takes, plain=g, after=lambda x: inputs and said_.append(add(sys.modules[__name__], path, x)))
     print(*said_, sep="\n", end="\n" * bool(said_))
     return code
+
+
+def stack(path):
+    """`room` in a process of its own. Gives what to call with how deep calls go, for how much stack each function takes and for what leads to memory."""
+    def job(told):
+        all_ = room(path)
+        return all_(told()), getattr(all_, "leads", [])
+    return Beside(job).end
 
 
 def room(path):
@@ -561,18 +572,9 @@ def room(path):
     for d in more:                                          # nobody calls them, so the compiler would drop them
         doors[g.cname(d)] = d[2]
         text = text.replace(f"static {g.made[g.cname(d)]['head']}", g.made[g.cname(d)]["head"])
-    with tempfile.TemporaryDirectory() as d:
-        c = Path(d, "room.c")
-        c.write_text(text)
-        compile_([*SHIPPED, "-fPIC", "-S", "-fstack-usage", "-o", Path(d, "room.s"), c])
-        frames = {name.rsplit(":", 1)[1].removeprefix("\1_").removeprefix("\1"): int(size) for name, size, _ in (x.split("\t") for x in Path(d, "room.su").read_text().splitlines())}
-        code = Path(d, "room.s").read_text()
-    names, calls, now = {x: n for n in frames for x in (n, f"_{n}")}, {n: set() for n in frames}, None
-    for line in code.splitlines():
-        if line[:1].strip():
-            now = names.get(line.split(":")[0].strip('"'), now)
-        elif now and not line.lstrip().startswith("."):
-            calls[now] |= {names[w] for w in re.findall(r"[\w.$]+", line)[1:] if w in names}
+    from leads import POOL, frames as frames_, list_
+    leads = POOL.submit(list_, sys.modules[__name__], g, text)                  # Clang has to look twice, and that takes as long as all the rest
+    frames, calls = frames_(sys.modules[__name__], text)
     runs = {n for n in frames if n[:4] == "run_"}            # what `at once` hands out is called from in there, which none of these lines says
     for n in runs:
         frames[n] += sum(frames.get(x, 0) for x in ("many_", "turns_", "part_", "ahead_once_"))      # they are gone if no loop has that many turns
@@ -606,8 +608,7 @@ def room(path):
         """With how deep the calls of those can go that call themselves."""
         deep.update(how)
         return {name: most(n) + (WAITS if "many_" in under(n) | {n} else 0) for n, name in doors.items() if n in frames}
-    from leads import list_
-    deep, all_.leads = {}, list_(sys.modules[__name__], g, text)
+    deep, all_.leads = {}, leads.result()
     return all_
 
 
@@ -776,7 +777,7 @@ def run(path):
         return sp.run([exe], env=outside()).returncode
 
 
-TAKEN = {"explain": ("stops",), "inputs": ("stops",), "old": ("ask", "time"), "prove": ("ask",), "names": ("check", "stops", "safety", "doubt", "show"), "blocks": ("ask",), "keep": ("ask", "stops", "safety"), "flags": ("build", "show", "time", "where"), "ran": ("show", "where", "doubt"), "runs": ("show",),
+TAKEN = {"explain": ("stops",), "inputs": ("stops",), "within": ("stops", "check"), "old": ("ask", "time"), "prove": ("ask",), "names": ("check", "stops", "safety", "doubt", "show"), "blocks": ("ask",), "keep": ("ask", "stops", "safety"), "flags": ("build", "show", "time", "where"), "ran": ("show", "where", "doubt"), "runs": ("show",),
          "whole": ("build",), "parts": ("build",), "notes": ("build",), "tried": ("build",), "cores": ("build", "run", "show", "time", "stops", "safety", "check"), "js": ("build",), "wasm": ("build",), "target": ("build",), "before": ("build",), "o": ("build",)}       # what somebody asks for and nobody does would look as if it had been done
 
 
@@ -818,6 +819,7 @@ def main():
     a.add_argument("--old", type=Path)
     a.add_argument("--seconds", type=float, help="for each law, 1 if you do not say, and for each function that is asked about, 10")
     a.add_argument("--seed", type=int, default=0)
+    a.add_argument("--within", type=float, metavar="SECONDS", help="stop after so many seconds and say what is known by then, easy questions first. The same command goes on from there")
     a.add_argument("--jobs", type=int, default=AT_ONCE[0], metavar="N", help="how many laws or questions at the same time")
     a.add_argument("--explain", metavar="ENTRY", help="with stops: show one public function's proof assumptions and open calls")
     a.add_argument("--inputs", action="store_true", help="with stops: run each function with an open check, and show what breaks it and whether C can do that")
@@ -890,6 +892,8 @@ def does(a):
             return no(f"there is no file {p}")
     if odd := [{"names": "--in", "before": "--names"}.get(n, f"-{'-' * (n != 'o')}{n}") for n, whom in TAKEN.items() if getattr(a, n) not in (None, "", 0, False) and a.what not in whom]:
         return no(f"{a.what} has no use for {' and '.join(odd)}")
+    if a.within is not None and not 0 < a.within <= 86400:
+        return no("--within is a number of seconds, more than 0 and at most a day")
     if a.wasm and a.target:
         return no("--wasm FOLDER is for JavaScript and says for which machine already. Without JavaScript it is `--target wasm32 -o NAME.wasm`")
     if a.cores and (a.wasm or a.target == "wasm32"):
@@ -910,7 +914,7 @@ def does(a):
         return no("--names is for `-o NAME.h`, and what it says has to be the beginning of a name, as in `--names S_`")
     global BELIEVE
     BELIEVE = a.believe_same
-    AT_ONCE[0], CORES[0], NOTES[0], TRIED[0], ANEW[0] = max(1, a.jobs), a.cores, a.notes, a.tried, a.whole
+    AT_ONCE[0], CORES[0], NOTES[0], TRIED[0], ANEW[0], UNTIL[0] = max(1, a.jobs), a.cores, a.notes, a.tried, a.whole, time.monotonic() + a.within if a.within else None
     sys.setrecursionlimit(10_000)                           # a long `else if` is as deep as it is long
     gc.set_threshold(100_000, 50, 50)                       # Python looks for circles that nobody can reach, and trees have none
     try:

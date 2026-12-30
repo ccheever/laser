@@ -99,7 +99,7 @@ def wrong(seed, tool):
             steps = re.findall(r"f(\d+) to f(\d+) \(", way[1]) if way else []
             fine = steps and all((int(a), int(b)) in same for a, b in steps) and all(steps[k][1] == steps[(k + 1) % len(steps)][0] for k in range(len(steps)))
             return "" if fine else f"seed {seed}: no way around is named, or none that there is\n{out[-900:]}", 0
-        said = re.search(r"take at most (\d+) KB of stack", out)
+        said = re.search(r"^Stack: at most (\d+) KB", out, re.M)
         if not said:
             return f"seed {seed}: it ends, and nobody says how much stack it takes\n{out[-900:]}", 0
         Path(d, "run.c").write_text(RUN)
