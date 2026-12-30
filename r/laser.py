@@ -4,7 +4,6 @@
     python3 -B laser.py doubt FILE [FILE ...] --in NAME,NAME ...          plant small mistakes, and tell which ones no law notices
     python3 -B laser.py doubt FILE [FUNCTION ...] --ran COMMAND         the same for your own test, in any language: run it with {} as the library, once for each mistake
     python3 -B laser.py stops FILE [FUNCTION ...] [--in NAME,NAME]      ask the prover which checks can fail, function by function. With --inputs also what breaks them
-    python3 -B laser.py facts FILE [--write]                            find the lines that the prover is missing about places in lists
     python3 -B laser.py safety FILE [FUNCTION ...]                   local safety without a termination claim
     python3 -B laser.py check FILE [LAW or FUNCTION ...]                both at once, for laws too: what is proved, and what to repair first
     python3 -B laser.py same  FILE [FUNCTION ...]                       show that a `fast` body always does what the plain one does
@@ -777,7 +776,7 @@ def run(path):
         return sp.run([exe], env=outside()).returncode
 
 
-TAKEN = {"explain": ("stops",), "inputs": ("stops",), "write": ("facts",), "old": ("ask", "time"), "prove": ("ask",), "names": ("check", "stops", "safety", "doubt", "show"), "blocks": ("ask",), "keep": ("ask", "stops", "safety"), "flags": ("build", "show", "time", "where"), "ran": ("show", "where", "doubt"), "runs": ("show",),
+TAKEN = {"explain": ("stops",), "inputs": ("stops",), "old": ("ask", "time"), "prove": ("ask",), "names": ("check", "stops", "safety", "doubt", "show"), "blocks": ("ask",), "keep": ("ask", "stops", "safety"), "flags": ("build", "show", "time", "where"), "ran": ("show", "where", "doubt"), "runs": ("show",),
          "whole": ("build",), "parts": ("build",), "notes": ("build",), "tried": ("build",), "cores": ("build", "run", "show", "time", "stops", "safety", "check"), "js": ("build",), "wasm": ("build",), "target": ("build",), "before": ("build",), "o": ("build",)}       # what somebody asks for and nobody does would look as if it had been done
 
 
@@ -810,7 +809,7 @@ def main():
         return helped(sys.argv[2:])
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("--believe-same", action="store_true", help="ship a fast body if `same` finds it the same")
-    a.add_argument("what", choices=["run", "ask", "doubt", "stops", "facts", "safety", "check", "same", "build", "show", "time", "where", "held", "effects"])
+    a.add_argument("what", choices=["run", "ask", "doubt", "stops", "safety", "check", "same", "build", "show", "time", "where", "held", "effects"])
     limits = a.add_mutually_exclusive_group()
     limits.add_argument("--no-extern", action="append", metavar="ENTRY", help="require ships no extern for this public function")
     limits.add_argument("--allow", choices=["none"], help="with build: exclude foreign code, devices, assembly and system randomness from S input")
@@ -821,7 +820,6 @@ def main():
     a.add_argument("--seed", type=int, default=0)
     a.add_argument("--jobs", type=int, default=AT_ONCE[0], metavar="N", help="how many laws or questions at the same time")
     a.add_argument("--explain", metavar="ENTRY", help="with stops: show one public function's proof assumptions and open calls")
-    a.add_argument("--write", action="store_true", help="with facts: write what is missing into the program")
     a.add_argument("--inputs", action="store_true", help="with stops: run each function with an open check, and show what breaks it and whether C can do that")
     a.add_argument("--prove", type=int, default=0, metavar="N", help="also ask the prover, for arrays of up to N elements")
     a.add_argument("--in", dest="names", default="", metavar="NAME,NAME", help="with doubt, stops, safety and show --runs: only these files")
@@ -940,11 +938,6 @@ def does(a):
             return report(sys.modules[__name__], a.file, a.law, only_in(a.file, a.names), 10 if a.seconds is None else a.seconds, a.keep)
         if a.what == "stops":
             return which(a.file, a.law, only_in(a.file, a.names), a.seconds or 10, a.keep, a.explain, a.inputs)
-        if a.what == "facts":
-            if not CBMC:
-                raise Mistakes("this takes the prover that comes with Kani: cargo install kani-verifier")
-            from facts import facts
-            return facts(sys.modules[__name__], a.file, a.write, a.seconds or 10)
         if a.what == "held":
             from held import listed
             return 0 if listed(a.file) else check(Program(a.file)) or 2

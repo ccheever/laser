@@ -1252,8 +1252,6 @@ def asked(cbmc, text, seconds, jobs=()):
         mark = about(text)
         if UNSEEN in text:                                  # what is in there reads nothing now, so it needs no places either
             text = BODY.sub(r"\1", text)
-        if "#define MINE(x)" in text:                       # see facts.py
-            text = re.sub(r"^#define ASKED\(x\) (.*)$", r"#define ASKED(x) (MINE(x) && (\1))", text, flags=re.M)
         c.write_text(placed(text, {int(k) for k in re.findall(r"#define G(\d+) 1", text)}))
         try:
             done = run([str(cbmc), str(c), "--function", "question", "--unwind", "66", "--unwinding-assertions", "--no-standard-checks", "--no-self-loops-to-assumptions",
