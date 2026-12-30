@@ -210,3 +210,28 @@ law l26(x, y: f32):                                                     //! hidd
 	assert x / y > 5e-16 or not (x > 0) or bits(y) ^ 0x5a5a1234 != 0x5421924f
 law l27(x, y: f32):                                                     //! proved
 	if x > 1 and y > 1 and x < 100 and y < 100: assert x / y > 0
+
+// Two looks at `xs[i]` with a write to `i` between them, by another name. An assert that nobody asks about goes without its look, and the second element was taken for the first. Found by a hunter on 2026-12-29.
+law l28(xs: u32[]):                                                     //! wrong
+	if xs.len < 5 or xs[4] != 0: return
+	var n: u32 = 1
+	edit i = n
+	let a = xs[i]
+	i = 4
+	assert xs[i] == 0
+	assert a == 0
+// The same in a function that is called twice, so everything after the second call was taken for true.
+fn as_told(xs: u32[], i, v: u32) -> u32:
+	needs i < xs.len and xs[i] == v
+	assert xs[i] == v
+	return xs[i]
+law l29(n: u32):                                                        //! hidden
+	let xs: u32[+] = [1, 2]
+	assert as_told(xs, 0, 1) == 1
+	assert as_told(xs, 1, 2) == 2
+	assert (n ^ 0x5bd1e995) *% 0x9e3779b1 != 77
+law l30(n: u32):                                                        //! proved
+	let xs: u32[+] = [1, 2]
+	assert as_told(xs, 0, 1) == 1
+	assert as_told(xs, 1, 2) == 2
+	assert as_told(xs, 0, 1) != as_told(xs, 1, 2)

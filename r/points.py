@@ -156,6 +156,7 @@ def places(sites, spots, known, kinds, values, counts, folds=(), pairs=True, mor
              " ".join(f"for (u32 k = 0; k < POINTS_{n}; k++) for (u32 m = 0; m < POINTS_{n}; m++) LESS_{n}[m][k] = P_{n}[m] < P_{n}[k]; values_{n}();" for n in values) + "}")
     there = {i: (n, k) for n, mine in per.items() for k, i in enumerate(mine[:MOST])}
     # A function that is seen through may come here more than once, and only the first time counts. What a fact calls doesn't count, or nothing would be left for the body.
+    # A look that this question goes without is another one all the same: it may be at another element, so what is known of the last one says nothing about it.
     L.append("static u32 hush;\n#define HUSH" + " hush++;" * (not more) + "\n#define HEARD" + " hush--;" * (not more))
     for i in sorted(spots):
         if i in there:
@@ -163,14 +164,15 @@ def places(sites, spots, known, kinds, values, counts, folds=(), pairs=True, mor
             is_ = f"static bool is{i}; ", f" is{i} = now{i} || i == P_{n}[{k + own}];"                 # a sum may be looked at again at the same end. If it is another one after all, nothing is known
             L.append(f"static bool been{i}, now{i}; {is_[0] * (n in folds)}static void seen{i}(u32 i) {{ now{i} = !been{i} && !hush; been{i} |= !hush; if (now{i}) __CPROVER_assume(i == P_{n}[{k + own}]);{is_[1] * (n in folds)} }}\n"
                      f"static void again{i}(u32 i) {{ if (!been{i}) seen{i}(i); else {{ now{i} = i == P_{n}[{k + own}];{f' is{i} = now{i};' * (n in folds)} }} }}\n"
+                     f"#define past{i}() now{i} = 0;{f' is{i} = 0;' * (n in folds)}\n"
                      f"#define SPOT{i}(at_, v, i) (now{i} ? (v).at[{k + own}] : at_(v, i))\n#define PUT{i}(put, set, v, i, e) (now{i} ? set(v, {k + own}, e) : put(v, i, e))"
                      + (f"\n#define FORE{i}(fore, v, j, what, i) (now{i} ? (v).pre[j][{k + own}] : fore(v, j, what, i))" if n in values else f"\n#define FORE{i}(fore, v, j, what, i) fore(v, j, what, i)")
                      + (f"\n#define FO{i}(v, x, or) (is{i} ? OF_##x((v).x[{k + own}], {k + own}) : (or))" if n in folds else ""))
         else:
-            L.append(f"#define seen{i}(i)\n#define again{i}(i)\n#define SPOT{i}(at, v, i) at(v, i)\n#define PUT{i}(put, set, v, i, e) put(v, i, e)\n#define FORE{i}(fore, v, j, what, i) fore(v, j, what, i)\n#define FO{i}(v, x, or) (or)")
+            L.append(f"#define seen{i}(i)\n#define again{i}(i)\n#define past{i}()\n#define SPOT{i}(at, v, i) at(v, i)\n#define PUT{i}(put, set, v, i, e) put(v, i, e)\n#define FORE{i}(fore, v, j, what, i) fore(v, j, what, i)\n#define FO{i}(v, x, or) (or)")
     L += [f"#define LANES_{n}(...)" + f" for (u32 j = 0; j < VALUES_{n}; j++) __CPROVER_assume(__VA_ARGS__);" * (n in values) for n in dict.fromkeys([*per, *values])]      # nobody may have counted these
     L.append("#define FO(s, v, x, or) FO##s(v, x, or)\n" + ("#define FOLD(j, ...) __VA_ARGS__\n" if folds and counts else "#define FOLD(...)\n") + "#define SPOT(s, at_, v, i) SPOT##s(at_, v, i)\n#define PUT(s, put, set, v, i, ...) PUT##s(put, set, v, i, (__VA_ARGS__))\n#define ELEMENT(k, at_, v, i) (v).at[k]\n#define FORE(s, fore, v, j, what, i) FORE##s(fore, v, j, what, i)\n"
              + ("#define ITEMS(n, x, ...) for (u32 j = 0; j < VALUES_##n; j++) x = x && (__VA_ARGS__);\n"
                 "#define LANES(n, ...) LANES_##n(__VA_ARGS__)\n"
                 "#define ZEROS(n, j, many) (VAL_##n[j] ? 0 : (many))" if counts else "#define ITEMS(n, x, ...) x = x && nondet_bool();\n#define LANES(...)\n#define ZEROS(n, j, many) 0"))
-    return "\n".join([*L, f"#define AGAIN(s, i) {'again##s((u32)(i));' if kinds.get('c') else ''}", *(f"#define SEEN{k}(i, n, j) {'seen##i((u32)(j));' if mine else ''}" for k, mine in kinds.items()), "#ifdef NO_FACTS\n#define TAKEN(k, ...)\n#else\n#define TAKEN(k, ...) __VA_ARGS__ k##_now();\n#endif"]) + "\n"
+    return "\n".join([*L, f"#define AGAIN(s, i) {'again##s((u32)(i));' if kinds.get('c') else ''}", *(f"#define SEEN{k}(i, n, j) {'seen##i((u32)(j));' if mine else 'past##i()'}" for k, mine in kinds.items()), "#ifdef NO_FACTS\n#define TAKEN(k, ...)\n#else\n#define TAKEN(k, ...) __VA_ARGS__ k##_now();\n#endif"]) + "\n"
