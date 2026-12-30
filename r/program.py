@@ -857,7 +857,7 @@ class Program:
             if self.reals(t):
                 pass
             elif self.size(t):
-                L = [f"return !memcmp(a, b, {self.size(t)});"]
+                L = [keys.equal_words(self, t) or f"return !memcmp(a, b, {self.size(t)});"]
             elif (loan(t) or listed(t)) and self.size(t[1]):
                 L = [f"return a->len == b->len && (!a->len || alike_(a->p, b->p, a->len * (u64){self.size(t[1])}));"]
             text = f"static bool {name}(const {c} *a, const {c} *b) {{ {' '.join(L)} return 1; }}"
@@ -1267,5 +1267,6 @@ class Program:
         return gives[1], f"got_.why ? ({self.c(t)}){int(n)}{'ll' if n < 0 else 'ull'} : $(got_.x)"
 
 
+import keys
 import raw
 import generic                                              # at the end, because it needs what stands above

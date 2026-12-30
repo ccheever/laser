@@ -11,3 +11,11 @@ Written 2026-12-29, 16:20, before anybody of this round began. The first round a
 - **What it can show:** with four a side only a large difference. What A and B say about a cause is checked against the transcripts, with the same script for all (`effort.py`).
 - **What is unfair, and to whom:** Laser was improved since with what the first round had shown, so for this task it is ahead of itself. A second task that nobody has tuned for decides whether a saving is more than that. It isn't written yet, and gets rules of its own before anybody begins.
 - **B is better than A** if its mean cost is at least 20 % lower with no more defects at the first hand-in and libraries no slower than 5 % in the geometric mean. The goal that Charlie Cheever set, half of Rust's cost, is $2.38 on this task.
+
+## Amendment 1, 2026-12-29, 16:54
+
+Nobody had handed in. The three that were at work had paid $6.8 and $7.6 (Laser) and $6.1 (Rust) so far, and I had seen that. The [panel](../../../llp/0068.040.003-two-tasks-three-sides.rfc.md#what-the-reviews-changed) had read the rules above, and all three objected to one of them.
+
+- **Four fresh authors for Rust, and none of the old ones,** wherever the first two come out. Two begin beside arm A and two beside arm B. The rule above would have chosen the comparison by its result.
+- **What A and B say about each other** is for getting to know the changes. Whether they are worth it is decided on the second task ([0068.040.003](../../../llp/0068.040.003-two-tasks-three-sides.rfc.md)), as I know this one too well.
+- Half of what Rust costs is half of what these four pay, and no longer $2.38.

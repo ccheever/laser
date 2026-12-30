@@ -56,6 +56,36 @@ def text(t):
     return isinstance(t, tuple) and t[0] in ("loan", "list", "array") and t[1] == "u8"
 
 
+def leaves(g, t, way="", at=0):
+    """The words of something that is nothing but words: the way to each in C, how wide it is, and which byte it begins at."""
+    if isinstance(t, str):
+        return [(way, g.size(t), at)]
+    if t[0] not in ("struct", "array"):
+        return [(way, 0, at)]                               # a vector
+    out = []
+    for n, x in g.fields(t) if t[0] == "struct" else [(f"a[{i}]", t[1]) for i in range(t[2])]:
+        out += leaves(g, x, f"{way}.{cid(n) if t[0] == 'struct' else n}", at)
+        at += g.size(x)
+    return out
+
+
+def equal_words(g, t):
+    """C that compares two small things by their words, or None if they aren't small. Clang makes words of a `memcmp` too, but after it has decided which loops get
+    vectors, and it keeps in memory what could stay in registers. One or two words are compared as they are, more as the fewest words that they fill. LLP 0068.039.000."""
+    size = g.size(t)
+    if not size or size > 16:
+        return None
+    words = leaves(g, t)
+    if len(words) <= 2 and all(w and at % w == 0 and size % w == 0 for _, w, at in words):
+        return f"return {' & '.join(f'(a->{way[1:]} == b->{way[1:]})' for way, _, _ in words)};"
+    parts, at = [], 0
+    while at < size:
+        parts.append((at, next(w for w in (8, 4, 2, 1) if at + w <= size)))
+        at += parts[-1][1]
+    read = lambda x: " ".join(f"u{8 * w} {x}{at}; memcpy(&{x}{at}, (const u8 *){x} + {at}, {w});" for at, w in parts)
+    return f"{read('a')} {read('b')} return {' & '.join(f'(a{at} == b{at})' for at, _ in parts)};"
+
+
 def mixing(g):
     for n, c in MIX.items():
         g.helpers.setdefault(n, c)
@@ -71,6 +101,8 @@ def hashing(g, t):
         L = "return hash_word_((u64)*a, s);"
     elif loan(t) or listed(t):
         L = f"return hash_bytes_(a->p, a->len * (u64){g.size(t[1])}, s);" if g.size(t[1]) else f"s = hash_word_(a->len, s); for (u32 i = 0; i < a->len; i++) s = {hashing(g, t[1])}(&a->p[i], s); return s;"
+    elif t[0] == "struct" and g.size(t) in (1, 2, 4, 8):    # as large as a word. An array isn't hashed like one, as it is equal to a piece
+        L = f"u{8 * g.size(t)} x; memcpy(&x, a, {g.size(t)}); return hash_word_(x, s);"
     elif g.size(t):                                         # its words lie side by side
         L = f"return hash_bytes_(a, {g.size(t)}, s);"
     elif t[0] == "array":
