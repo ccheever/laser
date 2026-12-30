@@ -92,10 +92,10 @@ def on_whom(x, fns):
         seen.add(n)
         types += [t for _, _, t in g.params(g.decls[n])]
         for m, through in g.proof_edges.get(n, {}).items():
-            if through:
+            if through or g.decls[m][0] != "extern" and g.fold(g.decls[m]):      # of a sum over a list (folds.py) it looks into the last turn, which has kept its facts if the call came back
                 todo.append(m)
                 inside.add(m)
-            else:
+            if not through:
                 others.add(m)
                 types += [t for mode, _, t in g.params(g.decls[m]) if mode != "read"] + [g.function(g.decls[m])["gives"]]
     has = lambda kind: [m for m in others - asked if facts(g.decls[m][5], kind)]
