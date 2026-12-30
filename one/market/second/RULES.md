@@ -29,3 +29,25 @@ Nobody has handed in yet. The three authors have paid $13.0 and $12.6 (Laser) an
 - So there is no arm B on this task, and nothing is said here about whether the changes help. RFCs that name arm B as their test are judged on the second task instead, with the same limits.
 - "Programs that nobody had seen" are those of a1 and a2, and what the authors of arm A hand in for the second task.
 - What a1, a2 and r1 cost and hand in is told as it is.
+
+## What came out, 2026-12-29, 21:00
+
+| | a1, Laser | a2, Laser | r1, Rust |
+|---|---:|---:|---:|
+| Wrong in 10,000 scripts with seed 1, at the first hand-in | 0 | 0 | 0 |
+| Wrong in 10,000 scripts with seed 2 | 0 | 0 | 0 |
+| Dollars | 23.43 | 18.86 | 17.86 |
+| Calls | 174 | 144 | 108 |
+| Refused builds | 15 | 13 | 5 |
+| Time against r1 (95 % of new samples of the rounds) | 0.857 (0.850 to 0.874) | 0.817 (0.795 to 0.822) | 1 |
+
+All three are right, both Laser libraries are faster, and the mean author in Laser paid 1.18 times what the one in Rust paid. In the first round that was 1.44 times. With two authors and one, neither ratio is told from luck. The time is that of the processor on a quiet M4 Pro, 15 rounds of five workloads, all in turns ([speed.csv](speed.csv), `python3 ../first/ratios.py speed.csv`). Nearly all of the lead is one workload, `apart`, with 0.57 and 0.35 of Rust's time. In the other four they lie between 0.92 and 1.06.
+
+**What everybody paid** is three to four times what the authors of the first round paid, in both languages. Amendment 2 says why this round ended there.
+
+**What the judge overlooked.** `check.py` never has more than 36 different prices in one script. `doubt --ran` found that, on the hand-in of a2: a whole branch of its price levels could be taken out, and all scripts were still right ([0068.038.003](../../../llp/0068.038.003-do-the-tests-notice.rfc.md#what-came-out)). [wide.py](wide.py) makes scripts with 80 to 5,000 prices. All eleven libraries of both rounds are right in 138 of those, with seeds 1 and 2.
+
+**Two limits that `SPEC.md` doesn't have,** found by a fresh agent that looked for inputs:
+
+- a1 stops with "there is no memory left" if the answer to a single command is longer than 1 GiB. It takes a text of 676 MB, with 36 million orders and one that trades with all of them. Its notes don't say so.
+- a1 and a2 stop if they are lent 2 GiB or more for the answer, because no piece in Laser is that long. Both authors say this in their notes. Lent less, both say how long the answer is.

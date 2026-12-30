@@ -1,0 +1,226 @@
+kind,round,library,seconds,cpu
+busy,0,a1.dylib,0.064777,0.064772
+busy,0,r1.dylib,0.055429,0.055426
+busy,0,a2.dylib,0.051306,0.051289
+busy,1,a2.dylib,0.050510,0.050507
+busy,1,a1.dylib,0.048798,0.048795
+busy,1,r1.dylib,0.052665,0.052645
+busy,2,a2.dylib,0.050221,0.050217
+busy,2,r1.dylib,0.051919,0.051914
+busy,2,a1.dylib,0.047823,0.047819
+busy,3,r1.dylib,0.052326,0.052302
+busy,3,a1.dylib,0.048323,0.048320
+busy,3,a2.dylib,0.050251,0.050226
+busy,4,a2.dylib,0.049870,0.049866
+busy,4,a1.dylib,0.048272,0.048268
+busy,4,r1.dylib,0.052074,0.052050
+busy,5,a2.dylib,0.049948,0.049945
+busy,5,r1.dylib,0.052179,0.052176
+busy,5,a1.dylib,0.048720,0.048717
+busy,6,r1.dylib,0.051334,0.051331
+busy,6,a2.dylib,0.050457,0.050453
+busy,6,a1.dylib,0.050759,0.050755
+busy,7,r1.dylib,0.052529,0.052513
+busy,7,a2.dylib,0.049950,0.049946
+busy,7,a1.dylib,0.047888,0.047885
+busy,8,a2.dylib,0.051035,0.050928
+busy,8,r1.dylib,0.056228,0.056226
+busy,8,a1.dylib,0.049500,0.049498
+busy,9,r1.dylib,0.051880,0.051876
+busy,9,a2.dylib,0.050268,0.050265
+busy,9,a1.dylib,0.047359,0.047341
+busy,10,a2.dylib,0.050351,0.050349
+busy,10,r1.dylib,0.051768,0.051752
+busy,10,a1.dylib,0.047628,0.047625
+busy,11,r1.dylib,0.052335,0.052333
+busy,11,a1.dylib,0.047336,0.047318
+busy,11,a2.dylib,0.049644,0.049641
+busy,12,a2.dylib,0.049886,0.049884
+busy,12,r1.dylib,0.051703,0.051685
+busy,12,a1.dylib,0.047958,0.047955
+busy,13,a1.dylib,0.047213,0.047195
+busy,13,a2.dylib,0.050755,0.050752
+busy,13,r1.dylib,0.052582,0.052579
+busy,14,r1.dylib,0.052126,0.052107
+busy,14,a2.dylib,0.049692,0.049689
+busy,14,a1.dylib,0.048041,0.048037
+near,0,a1.dylib,0.049735,0.049717
+near,0,r1.dylib,0.051646,0.051643
+near,0,a2.dylib,0.054121,0.054103
+near,1,r1.dylib,0.050604,0.050601
+near,1,a1.dylib,0.046939,0.046936
+near,1,a2.dylib,0.050793,0.050789
+near,2,a2.dylib,0.051235,0.051232
+near,2,r1.dylib,0.050306,0.050290
+near,2,a1.dylib,0.047732,0.047729
+near,3,a2.dylib,0.050668,0.050651
+near,3,a1.dylib,0.047009,0.047005
+near,3,r1.dylib,0.049901,0.049899
+near,4,a2.dylib,0.049495,0.049476
+near,4,r1.dylib,0.050473,0.050471
+near,4,a1.dylib,0.050093,0.050091
+near,5,a1.dylib,0.047088,0.047071
+near,5,a2.dylib,0.052836,0.052834
+near,5,r1.dylib,0.050208,0.050195
+near,6,a2.dylib,0.051668,0.051666
+near,6,a1.dylib,0.052886,0.052880
+near,6,r1.dylib,0.055135,0.055084
+near,7,a1.dylib,0.050210,0.050171
+near,7,a2.dylib,0.056720,0.056682
+near,7,r1.dylib,0.055470,0.055444
+near,8,r1.dylib,0.055813,0.055793
+near,8,a2.dylib,0.055256,0.055251
+near,8,a1.dylib,0.048253,0.048231
+near,9,a1.dylib,0.048049,0.048036
+near,9,r1.dylib,0.049534,0.049519
+near,9,a2.dylib,0.051052,0.051048
+near,10,a1.dylib,0.050734,0.050731
+near,10,a2.dylib,0.051719,0.051717
+near,10,r1.dylib,0.052107,0.052096
+near,11,r1.dylib,0.050350,0.050348
+near,11,a1.dylib,0.048598,0.048577
+near,11,a2.dylib,0.051351,0.051327
+near,12,r1.dylib,0.054571,0.054566
+near,12,a1.dylib,0.053820,0.053814
+near,12,a2.dylib,0.054972,0.054959
+near,13,a2.dylib,0.055016,0.055000
+near,13,r1.dylib,0.052577,0.052563
+near,13,a1.dylib,0.050136,0.050125
+near,14,a2.dylib,0.053454,0.053435
+near,14,a1.dylib,0.048195,0.048173
+near,14,r1.dylib,0.050995,0.050992
+one price,0,a2.dylib,0.056061,0.056048
+one price,0,a1.dylib,0.048929,0.048914
+one price,0,r1.dylib,0.048400,0.048397
+one price,1,a1.dylib,0.045100,0.045079
+one price,1,r1.dylib,0.048773,0.048770
+one price,1,a2.dylib,0.052425,0.052420
+one price,2,r1.dylib,0.049382,0.049379
+one price,2,a1.dylib,0.044748,0.044731
+one price,2,a2.dylib,0.051427,0.051424
+one price,3,r1.dylib,0.049071,0.049058
+one price,3,a2.dylib,0.051945,0.051941
+one price,3,a1.dylib,0.045453,0.045449
+one price,4,r1.dylib,0.048313,0.048311
+one price,4,a1.dylib,0.045513,0.045510
+one price,4,a2.dylib,0.051853,0.051841
+one price,5,a1.dylib,0.044525,0.044523
+one price,5,r1.dylib,0.048024,0.048021
+one price,5,a2.dylib,0.050451,0.050447
+one price,6,r1.dylib,0.048769,0.048766
+one price,6,a2.dylib,0.051212,0.051195
+one price,6,a1.dylib,0.046219,0.046217
+one price,7,a2.dylib,0.052158,0.052156
+one price,7,r1.dylib,0.049327,0.049309
+one price,7,a1.dylib,0.045898,0.045896
+one price,8,r1.dylib,0.048502,0.048499
+one price,8,a2.dylib,0.050886,0.050871
+one price,8,a1.dylib,0.054636,0.054633
+one price,9,r1.dylib,0.047970,0.047953
+one price,9,a2.dylib,0.051532,0.051528
+one price,9,a1.dylib,0.046133,0.046131
+one price,10,a1.dylib,0.045440,0.045423
+one price,10,a2.dylib,0.051630,0.051628
+one price,10,r1.dylib,0.049328,0.049312
+one price,11,a2.dylib,0.051117,0.051113
+one price,11,r1.dylib,0.049998,0.049995
+one price,11,a1.dylib,0.052694,0.052683
+one price,12,a1.dylib,0.049046,0.049030
+one price,12,a2.dylib,0.058381,0.058380
+one price,12,r1.dylib,0.054683,0.054677
+one price,13,r1.dylib,0.052030,0.052015
+one price,13,a2.dylib,0.056202,0.056138
+one price,13,a1.dylib,0.047927,0.047901
+one price,14,a2.dylib,0.053731,0.053729
+one price,14,a1.dylib,0.046109,0.046093
+one price,14,r1.dylib,0.049968,0.049966
+apart,0,a2.dylib,0.041662,0.041657
+apart,0,a1.dylib,0.064448,0.064434
+apart,0,r1.dylib,0.115577,0.115562
+apart,1,a2.dylib,0.040193,0.040189
+apart,1,r1.dylib,0.112674,0.112670
+apart,1,a1.dylib,0.075446,0.075428
+apart,2,a2.dylib,0.042080,0.042074
+apart,2,r1.dylib,0.141216,0.141168
+apart,2,a1.dylib,0.080657,0.080650
+apart,3,a1.dylib,0.091229,0.091214
+apart,3,a2.dylib,0.039034,0.039031
+apart,3,r1.dylib,0.110451,0.110433
+apart,4,r1.dylib,0.113271,0.113268
+apart,4,a2.dylib,0.039470,0.039451
+apart,4,a1.dylib,0.061697,0.061692
+apart,5,a2.dylib,0.040395,0.040391
+apart,5,r1.dylib,0.127352,0.127334
+apart,5,a1.dylib,0.071306,0.071303
+apart,6,r1.dylib,0.111213,0.111197
+apart,6,a1.dylib,0.082931,0.082915
+apart,6,a2.dylib,0.039721,0.039719
+apart,7,a2.dylib,0.038335,0.038316
+apart,7,r1.dylib,0.110355,0.110351
+apart,7,a1.dylib,0.068445,0.068421
+apart,8,a1.dylib,0.065492,0.065472
+apart,8,a2.dylib,0.040561,0.040558
+apart,8,r1.dylib,0.110594,0.110573
+apart,9,a1.dylib,0.079074,0.078209
+apart,9,r1.dylib,0.115071,0.115055
+apart,9,a2.dylib,0.039053,0.039050
+apart,10,r1.dylib,0.132847,0.132832
+apart,10,a1.dylib,0.081095,0.081091
+apart,10,a2.dylib,0.040924,0.040922
+apart,11,a1.dylib,0.079962,0.079952
+apart,11,a2.dylib,0.042472,0.042465
+apart,11,r1.dylib,0.142584,0.142550
+apart,12,r1.dylib,0.133772,0.133760
+apart,12,a1.dylib,0.071369,0.071367
+apart,12,a2.dylib,0.043377,0.043375
+apart,13,r1.dylib,0.136895,0.136054
+apart,13,a1.dylib,0.069913,0.069903
+apart,13,a2.dylib,0.039329,0.039314
+apart,14,a1.dylib,0.063577,0.063555
+apart,14,r1.dylib,0.113407,0.113391
+apart,14,a2.dylib,0.039340,0.039337
+leave,0,a2.dylib,0.049716,0.049703
+leave,0,r1.dylib,0.049072,0.049069
+leave,0,a1.dylib,0.046385,0.046382
+leave,1,r1.dylib,0.045881,0.045862
+leave,1,a1.dylib,0.045280,0.045278
+leave,1,a2.dylib,0.046774,0.046771
+leave,2,a2.dylib,0.046067,0.046050
+leave,2,a1.dylib,0.045585,0.045582
+leave,2,r1.dylib,0.047014,0.047007
+leave,3,a2.dylib,0.047087,0.047083
+leave,3,r1.dylib,0.046523,0.046520
+leave,3,a1.dylib,0.053810,0.053792
+leave,4,r1.dylib,0.045377,0.045374
+leave,4,a2.dylib,0.046558,0.046555
+leave,4,a1.dylib,0.045631,0.045613
+leave,5,a1.dylib,0.045549,0.045546
+leave,5,r1.dylib,0.045903,0.045899
+leave,5,a2.dylib,0.046938,0.046934
+leave,6,a1.dylib,0.045488,0.045484
+leave,6,r1.dylib,0.046180,0.046175
+leave,6,a2.dylib,0.047105,0.047088
+leave,7,r1.dylib,0.047897,0.047895
+leave,7,a1.dylib,0.047425,0.047422
+leave,7,a2.dylib,0.045811,0.045795
+leave,8,a2.dylib,0.048129,0.048126
+leave,8,r1.dylib,0.050943,0.050940
+leave,8,a1.dylib,0.049045,0.049042
+leave,9,a1.dylib,0.049898,0.049887
+leave,9,r1.dylib,0.050229,0.050227
+leave,9,a2.dylib,0.049289,0.049284
+leave,10,r1.dylib,0.049143,0.049137
+leave,10,a1.dylib,0.047034,0.047030
+leave,10,a2.dylib,0.047703,0.047700
+leave,11,a1.dylib,0.052533,0.052521
+leave,11,a2.dylib,0.047468,0.047465
+leave,11,r1.dylib,0.050183,0.050169
+leave,12,a2.dylib,0.049042,0.049040
+leave,12,a1.dylib,0.047509,0.047508
+leave,12,r1.dylib,0.047277,0.047273
+leave,13,r1.dylib,0.052773,0.052764
+leave,13,a1.dylib,0.051009,0.050992
+leave,13,a2.dylib,0.050008,0.049967
+leave,14,r1.dylib,0.047798,0.047786
+leave,14,a2.dylib,0.050645,0.050574
+leave,14,a1.dylib,0.063523,0.063382

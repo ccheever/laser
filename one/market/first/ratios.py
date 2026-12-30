@@ -1,13 +1,13 @@
-"""What speed.csv says: ratios.py. Processor time against the middle of the four Rust ones in the same round, then over all rounds and kinds. In brackets where 95% of new samples of the rounds lie."""
-import csv, math, random, statistics as st
+"""What speed.csv says: ratios.py [FILE], or the one beside this. Processor time against the middle of the four Rust ones in the same round, then over all rounds and kinds. In brackets where 95% of new samples of the rounds lie."""
+import csv, math, random, statistics as st, sys
 from collections import defaultdict
 from pathlib import Path
 random.seed(1)
 t = defaultdict(dict)
-for r in csv.DictReader(open(Path(__file__).with_name("speed.csv"))):
-    t[r["kind"], int(r["round"])][r["library"]] = float(r["cpu"])
+for r in csv.DictReader(open(sys.argv[1] if sys.argv[1:] else Path(__file__).with_name("speed.csv"))):
+    t[r["kind"], int(r["round"])][r["library"].split(".")[0]] = float(r["cpu"])
 kinds, rounds, libs = list(dict.fromkeys(k for k, _ in t)), sorted({n for _, n in t}), list(next(iter(t.values())))
-rust, ours = [x for x in libs if x[:4] == "rust" and "again" not in x], [x for x in libs if x[0] == "s" and "again" not in x]
+rust, ours = [x for x in libs if x[0] == "r" and "again" not in x], [x for x in libs if x[0] in "sa" and "again" not in x]
 mean = lambda xs: math.exp(st.mean(map(math.log, xs)))
 for r in t.values():
     base = mean(r[x] for x in rust)
