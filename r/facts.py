@@ -677,15 +677,19 @@ class Search:
             return any(same(y) and y.text.endswith(f" < {m[1]}.len") for y in lines)
         return False
 
-    def fewer(self, lines, closed, until):
-        """Each line is left out once, those next to the open places first. Lines that help different functions are tried together."""
+    def related(self, lines, closed):
+        """Only the lines that have to do with places that close, and how far each is away from one."""
         far = self.used(lines, closed)
         keep = {x for x in far if not self.follows(x, far)}
-        left, fails, silent = self.ask(keep)
-        if fails or any(k in left for k in closed) or silent - self.silent:
-            keep, far = set(lines), {x: far.get(x, 0) for x in lines}
-        todo = [*sorted(self.checks), *sorted(keep, key=lambda x: (far[x], x))]
-        self.note(f"{len(keep)} of these lines have to do with the places that close")
+        return (set(lines), {x: far.get(x, 0) for x in lines}) if self.worse(keep, self.checks, closed) else (keep, far)
+
+    def worse(self, keep, checks, closed):
+        """Is any of this open again, or not shown any more?"""
+        left, fails, silent = self.ask(keep, checks)
+        return bool(fails or silent - self.silent or any(k in left for k in closed))
+
+    def fewer(self, todo, keep, closed, until):
+        """Each of these lines, or checks, is left out once. Those that help different functions are tried together."""
         while todo and time.time() < until:
             some, taken = [], set()
             for x in list(todo):
@@ -697,63 +701,106 @@ class Search:
             left, fails, silent = self.ask(keep - set(some), self.checks.keys() - set(some))
             hurt = {k[0] for k in closed if k in left} | {n for sites in fails.values() for n, _ in sites} | silent - self.silent
             out = {x for x in some if not self.touches(x) & hurt} if hurt <= taken else set()
-            keep, self.checks = keep - out, {k: v for k, v in self.checks.items() if k not in out}
+            rest = lambda out: (keep - out, {k: v for k, v in self.checks.items() if k not in out})
+            if out and len(out) < len(some) and self.worse(*rest(out), closed):         # what stays may need them, and wasn't there just now
+                for x in sorted(out, key=str):
+                    out = out - {x} if self.worse(*rest({x}), closed) else out
+                    if x in out:
+                        keep, self.checks = rest({x})
+            keep, self.checks = rest(out)
             self.note(f"{len(out)} of {len(some)} aren't needed, {len(todo)} to go")
         return keep
 
+    def as_it_is(self, until):
+        """The lines that hold as the program is, and what they close."""
+        lines, closed = self.hold(set(self.guessed))
+        if not closed:
+            return set(), []
+        keep, far = self.related(lines, closed)
+        self.note(f"{len(keep)} of these lines have to do with the places that close")
+        return self.hold(self.fewer(sorted(keep, key=lambda x: (far[x], x)), keep, closed, until))
+
+    def if_checked(self, until):
+        """The checks that nobody makes yet, with the lines that would hold then and what they would close."""
+        self.find_doors()
+        if not self.checks:
+            return set(), []
+        lines, closed = self.hold(set(self.guessed))
+        if not closed:
+            return set(), []
+        keep, _ = self.related(lines, closed)
+        self.fewer(sorted(self.checks), keep, closed, until)
+        return keep, closed
+
+
+def records(g, t):
+    """The names of all records in something."""
+    out, todo = set(), [t]
+    while todo:
+        t = todo.pop()
+        if isinstance(t, tuple) and not (t[0] == "struct" and t[1] in out):
+            out |= {t[1]} if t[0] == "struct" else set()
+            todo += [x for _, x in g.fields(t)] if t[0] == "struct" else t[1:]
+    return out
+
 
 def reached(laser, x, path, wheres):
-    """Which of the new checks a run breaks, and what the `pub` function was given that it began with."""
-    from inputs import found, sought, told
+    """Which of the new checks a run breaks that began at a `pub` function, and what that was given."""
+    from inputs import by_c, found, sought
     codes = {n: some for n, all_ in sought(x).items() if (some := {k for k in all_ if k[0] >> 24 == ASSERT and k[0] & 0xffffff in wheres})}
     try:
         ways = found(laser, path, codes, x.g.under)[0] if codes else {}
     except laser.Mistakes:                                  # there are no runs for this program
         return {}
-    pub = {d[2] for d in x.g.fns("pub")}
-    return {wheres[code & 0xffffff]: f"{n}({told(text, False)})" for (code, _), by in ways.items() for n, text in by.items() if n in pub}
+    return {wheres[code & 0xffffff]: told for (code, _), by in ways.items() if (told := by_c(x.g, by))}
 
 
 def facts(laser, path, write=False, seconds=10):
-    """Tells what is missing, or writes it into the program."""
+    """Tells what is missing, or writes it into the program. What nobody checks yet is only told, because it is for the author to say what should happen there."""
     start = time.time()
     g = laser.program(path)
     look_at_all(g)
     laser.check(g)
     note = lambda x: print(f"{time.time() - start:4.0f} s: {x}", file=sys.stderr, flush=True)
+    late = lambda: time.time() + max(20, LONGER * (time.time() - start))
     with tempfile.TemporaryDirectory() as folder:
         s = Search(laser.CBMC, path, seconds, folder, note)
         if not s.places:
             return print(f"No place in a list is open, so no line would help. {len(s.open)} other checks may fail" if s.open else "No check is open") or 0
-        s.find_doors()
-        lines, closed = s.hold(set(s.guessed))
-        few = s.fewer(lines, closed, time.time() + max(20, LONGER * (time.time() - start))) if closed else set()
-        few, closed = s.hold(few) if few else (few, closed)
-        if not closed:
-            print(f"{len(s.places)} places in lists may not be there, and no line that this knows closes one of them. `stops --inputs` shows what breaks them ({time.time() - start:.0f} s)")
-            return 1
+        few, closed = s.as_it_is(late())
         left, fails, silent = s.ask(few, last=True)         # as `stops` will see it
         if fails:
             raise Wrong(next(iter(fails)).at, "the prover shows this line alone and not with the others: " + next(iter(fails)).text)
-        shut, doors = [k for k in s.open if k not in left and k[0] not in silent], defaultdict(list)
-        for at, text in sorted(s.checks):
+        shut, new, where = [k for k in s.open if k not in left and k[0] not in silent], s.copy.put(join(few), {})[0], s.r.g.where
+        more, then = s.if_checked(late())
+        doors = defaultdict(list)
+        for at, text in sorted(s.checks) if set(then) - set(closed) else ():
             doors[at].append(text)
-        where = s.r.g.where
-        stands = lambda at: len(set().union(*(s.checks[at, t] for t in doors[at])))
-        broken = reached(laser, s.last, s.copy.main, {new - 1: old for old, new in s.copy.moved.items() if old in doors})
-        print(f"{len(s.places)} places in lists may not be there, of {len(s.open)} open checks. {len(join(few))} lines close {len(shut)} of them, {len([k for k in shut if k[1] == INDEX])} in lists" +
-              (f", if {'this is' if len(doors) == 1 else 'these are'} checked, because nobody vouches for what comes in there:" if doors else ":"))
+        if doors:
+            s.ask(more, last=True)
+            broken = reached(laser, s.last, s.copy.main, {new - 1: old for old, new in s.copy.moved.items() if old in doors})
+        gained = set(then) - set(closed)
+        print(f"{len(s.places)} places in lists may not be there, of {len(s.open)} open checks" + ". No line that this knows closes one. `stops --inputs` shows what breaks them" * (not few and not doors))
+        if doors:
+            print(f"Nobody makes sure of what comes in {'here' if len(doors) == 1 else f'at these {len(doors)} places'}. If it isn't so, what should happen?")
         for at in sorted(doors):
-            print(f"  {where(at)}: assert {' and '.join(doors[at])}      ({stands(at)} places stand on it)")
-            if at in broken:
-                print(f"    C can break it, so that is a case of its own: {broken[at]}. Write `if not (\u2026): return \u2026` there")
+            on = {k[2] for k in then} & {p[1] for t in doors[at] for p in s.checks[at, t]}
+            print(f"  {where(at)}: {' and '.join(doors[at])}      ({len(on)} places in lists stand on it)")
+            print(f"    {broken[at]} breaks it, so say it there: `if not (\u2026): return \u2026`" if at in broken else "    No short run broke it. If it can happen, `if not (\u2026): return \u2026`. If you know that it can't, `assert \u2026` says so")
+        if doors:
+            print(f"Answer that first and ask again. Then about {len(join(more))} lines close {len(gained) + len(closed)} places. " + (f"As the program is, {len(join(few))} lines close {len(closed)}:" if few else "As the program is, no line closes one"))
+        elif few:
+            print(f"{len(join(few))} lines close {len(closed)} of them, and {len(shut)} checks in all:")
         for x in sorted(join(few), key=lambda x: (x.at, x.kind)):
             print(f"  {where(x.at)} {'record' if x.kind == 'each' else 'loop in' if x.kind == 'keep' else 'fn'} {x.owner}: {'' if x.kind == 'each' else x.kind + ' '}{x.text}")
-        if write:
-            for at, new in s.copy.put(join(few), s.checks)[0].items():
-                if new != s.copy.text[at]:
-                    s.r.path_of(at << 16).write_text("\n".join(new))
-            print(f"All of this is written into the program now, and `stops` shows it ({time.time() - start:.0f} s)." + (" An `assert` can stop a program that went on before, so run your tests" if doors else ""))
-        else:
-            print(f"`facts {path.name} --write` writes all of this into the program ({time.time() - start:.0f} s)." + (" An `assert` can stop a program that went on before. Instead of it you can write what else should happen" if doors else ""))
-    return 0
+        if kept := sorted({x.owner for x in few if x.kind == "each"} & set().union(*(records(s.r.g, t) for d in s.r.g.fns("pub") for _, _, t in s.r.g.params(d)))):
+            print(f"C can hold {' and '.join(kept)}, so {'this is' if len(kept) == 1 else 'these are'} true as long as it hands back what this program left there")
+        if few and write:
+            for at, text in new.items():
+                if text != s.copy.text[at]:
+                    s.r.path_of(at << 16).write_text("\n".join(text))
+            print("They are in the program now, and `stops` shows them")
+        elif few:
+            print(f"`facts {path.name} --write` writes them into the program")
+        note("done")
+    return 0 if few or doors else 1

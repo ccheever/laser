@@ -16,7 +16,7 @@ from body import Body
 from bounded import outside
 from generic import Given, said, tidiers
 from names import AT_ONCE, LONG, MEMORY, NEEDS, Name
-from program import waits
+from program import loan, waits
 from syntax import Wrong
 from telling import open_check
 
@@ -136,6 +136,16 @@ def found(laser, path, codes, under, seed=0):
     return ways, len(out)
 
 
+def by_c(g, by, whole=False):
+    """What C can do to get to a check, if one of these runs shows it. C never looks into a record with a list in it, so there only a run counts that began with an empty one."""
+    for n, text in by.items():
+        if g.decls[n][0] == "pub":
+            given = dict(re.findall(r"^  ([A-Za-z]\w*) = (.*(?:\n(?!  ).*)*)", text, re.M))
+            if not any(brief(given.get(p, "")) for _, p, t in g.params(g.decls[n]) if g.owns(t[1] if loan(t) else t)):
+                return f"{said(n)}({told(text, whole)})"
+    return None
+
+
 def add(laser, path, x):
     """Puts behind each open check what breaks it, and gives a line about all of them. What C can break is a mistake, so that is said there once more."""
     codes = sought(x)
@@ -143,17 +153,17 @@ def add(laser, path, x):
         ways, tried = found(laser, path, codes, x.g.under) if codes else ({}, 0)
     except laser.Mistakes as e:
         return f"There were no runs: {e}"
-    pub, outer = {d[2] for d in x.g.fns("pub")}, {}
+    outer = {}
     for d in x.fns:
         for k, code in sorted(codes.get(d[2], {}).items()) if d[2] in x.told else ():
             by = ways.get(k, {})
-            who = next((n for n in by if n in pub), d[2] if d[2] in by else next(iter(by), None))
+            outside, who = by_c(x.g, by, bool(x.only)), d[2] if d[2] in by else next(iter(by), None)
             if not who:
                 continue
-            text, line = told(by[who], bool(x.only)), f"    {x.g.where(code & 0xffffff)}: {open_check(d, code)}"
-            more = f". C can do that: {said(who)}({text})" if who in pub else f", if {said(who)} is given {text}"
-            if who in pub:
-                outer[f"{x.g.where(code & 0xffffff)} by {said(who)}"] = 1
+            line = f"    {x.g.where(code & 0xffffff)}: {open_check(d, code)}"
+            more = f". C can do that: {outside}" if outside else f", if {said(who)} is given {told(by[who], bool(x.only))}"
+            if outside:
+                outer[f"{x.g.where(code & 0xffffff)} by {outside.split('(')[0]}"] = 1
             x.told[d[2]] = "\n".join(y.replace(" (or not: no answer in time)", "") + more if y.startswith(line) and ", if " not in y and ". C can" not in y else y for y in x.told[d[2]].split("\n"))
     every = len(set().union(*codes.values()))
     if not every:

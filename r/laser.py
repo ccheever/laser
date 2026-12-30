@@ -2,7 +2,8 @@
 
     python3 -B laser.py ask   FILE [LAW ...] [--old FILE] [--prove N]   look for an input that breaks a law
     python3 -B laser.py doubt FILE [FILE ...] --in NAME,NAME ...          plant small mistakes, and tell which ones no law notices
-    python3 -B laser.py stops FILE [FUNCTION ...] [--in NAME,NAME]      ask the prover which checks can fail, function by function
+    python3 -B laser.py stops FILE [FUNCTION ...] [--in NAME,NAME]      ask the prover which checks can fail, function by function. With --inputs also what breaks them
+    python3 -B laser.py facts FILE [--write]                            find the lines that the prover is missing about places in lists
     python3 -B laser.py safety FILE [FUNCTION ...]                   local safety without a termination claim
     python3 -B laser.py check FILE [LAW or FUNCTION ...]                both at once, for laws too: what is proved, and what to repair first
     python3 -B laser.py same  FILE [FUNCTION ...]                       show that a `fast` body always does what the plain one does

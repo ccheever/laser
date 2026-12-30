@@ -4,6 +4,8 @@
 
 `stops FILE` lists what can go wrong, function by function, and `check FILE` does the same for laws. This page says how to tell them what they can't see.
 
+**Two commands do much of it.** [`stops FILE --inputs`](#an-input-that-breaks-it) tells what can really happen from what is only not known, and [`facts FILE --write`](#lines-that-are-missing) writes the lines for the second kind.
+
 # Which checks can fail
 
 `ask` runs the program. `stops` hands every function to the prover instead,
@@ -75,6 +77,40 @@ fn place_of(keys: u64[], key: u64) -> u32:
 - It says nothing about C, or about functions that `wait`. If C calls one of
   your `pub` functions, it does not see that circle.
 - A function without an answer in `--seconds` is on the list as well.
+
+## An input that breaks it
+
+`stops FILE --inputs` runs every function that has something on the list, with what `needs` and `each` allow, and shows the smallest thing that broke it:
+
+```
+shop.lsr:7 put: 1 of 1 checks may fail
+    shop.lsr:7: there is no such element, if put is given s.items = [], i = 0
+shop.lsr:25 change: 1 of 4 checks may fail
+    shop.lsr:26: this is called without what it needs, shop.lsr:9. C can do that: change(i = 1)
+```
+
+- **`C can do that`** means that a run began at that `pub` function and came there. So this is a mistake in the program as it ships, and those are counted in the last line.
+- **`if put is given …`** says what this function would have to be handed. Ask yourself if one of its callers can do so. If not, `needs` says it.
+- No input is no proof. It means that a second or so of runs found none.
+- `stops FILE put --inputs` is about one function, and shows long inputs whole.
+
+## Lines that are missing
+
+Most of what is on the list is a place in a list: a number that came out of a record, or was handed on by three functions. `facts FILE` follows it back, guesses `needs`, `gives`, `keep` and `each` on the way, and says which of them
+hold and close something. `--write` puts them into the program:
+
+```
+3 places in lists may not be there, of 3 open checks. 5 lines close 3 of them, 3 in lists, if this is checked, because nobody vouches for what comes in there:
+  shop.lsr:26: assert i < s.items.len and j < s.items.len      (3 places stand on it)
+    C can break it, so that is a case of its own: change(i = 1). Write `if not (…): return …` there
+  shop.lsr:3 record Shop: each i in items: i.next < items.len
+  shop.lsr:7 fn put: needs i < s.items.len
+```
+
+- **The facts** are ordinary lines. `stops` asks about them as about yours, and `build` leaves them out. Whoever doubts one takes it away.
+- **The `assert`** is another thing. It stands where a number comes in from C or out of a text, and it ships. So decide what should happen there. Nearly always that is a refusal and not a stop. Run your tests again after it.
+- It only knows about places in lists, and only says that they are there, not that they are the right ones. Where a number means one thing in one row and another in the next, as in a tree, somebody still has to say why.
+- It takes a few minutes for a program of 700 lines, and remembers its answers.
 
 ## Safety without a termination claim
 

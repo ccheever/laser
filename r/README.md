@@ -75,7 +75,7 @@ If the same key has to come again, say `x % 8` in the law, so that few are drawn
 4. **`doubt FILE --in NAME`** makes small mistakes in the program and lists those that no law notices. Each asks for one more command, or one more `assert`.
 5. **Fast.** Give it a `fn main():` that makes a large input and works on it. `where FILE` runs that and lists the lines that take the time. `show FILE NAME` says which checks are left in a loop, and if it has vectors. Change one thing. Then `ask FILE --old OLD.lsr` says
    if each function still answers as before, and `time FILE NAME LAW --old OLD.lsr` if it is faster.
-6. **Shown.** `stops FILE` lists every check that some input can fail. If that can happen, put an `else:` in its line or an `if` before it. If it can't, [say why](#what-has-to-hold). It is done when all functions *fail no check*.
+6. **Shown.** `stops FILE` lists every check that some input can fail. If that can happen, put an `else:` in its line or an `if` before it. If it can't, [say why](#what-has-to-hold). `--inputs` shows what breaks them, and `facts FILE --write` writes most of the lines that say why. It is done when all functions *fail no check*.
 
 ## Commands
 
@@ -88,6 +88,8 @@ If the same key has to come again, say `x % 8` in the law, so that few are drawn
 | `ask FILE [LAW …]` | only the runs: look for an input that breaks a law, for `--seconds` each, and show the smallest. Each `pub` function has a law without writing one: `NAME_never_stops` |
 | `ask … --old OLD` | also ask whether each function that changed still answers as it did in OLD |
 | `stops FILE [FUNCTION …] [--in NAMES]` | list every check that can fail for some input. `--in cache` is only about what stands in `cache.lsr` |
+| `stops FILE --inputs` | the same, with what each function was given when a check failed, and whether C can bring that about |
+| `facts FILE [--write]` | find the `needs`, `gives`, `keep` and `each` that show places in lists to be there, and the one check that they stand on |
 | `doubt FILE … --in NAMES` | make small mistakes in these files, one at a time, and tell which ones no law notices |
 | `run FILE` | run its `main` |
 | `build FILE -o OUT` | a library (`.dylib`, `.so`) or plain C (`.c`), at `-O3` and with every check left in, and what others need to call its `pub` functions: a module for Rust (`.rs`), a header for C (`.h`) |

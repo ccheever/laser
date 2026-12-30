@@ -48,7 +48,8 @@ law what_is_put_is_there(edit s: Shelf, item: Item):    // is run with values of
 | `check FILE` | first and last. Runs the laws and asks the prover. One line for each law, and for each function with something open |
 | `check FILE put what_is_put_is_there` | the same for these, and much faster |
 | `ask FILE LAW --seconds 10` | only the runs, with the smallest input that breaks the law. `note "at", at` in the law or the function shows a value |
-| `stops FILE [FUNCTION]` | every check that some input can fail |
+| `stops FILE [FUNCTION]` | every check that some input can fail. With `--inputs` also such an input, if runs find one |
+| `facts FILE [--write]` | the lines that `stops` is missing to know that places in lists are there |
 | `build FILE -o OUT.c`, `… -o OUT.dylib` | what ships. It refuses what is wrong, and no check is taken out for want of a proof |
 | `ask FILE --old OLD.lsr` | does each function that changed still answer as in the copy from before? The best question after a change that should change nothing |
 | `show FILE [FUNCTION]` | instructions, vectors and checks that are left, for each loop. `--ran 'COMMAND {}'` runs a command with the library in the place of `{}` and counts them |
