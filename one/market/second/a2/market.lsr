@@ -1,0 +1,616 @@
+// A matching engine: `run` reads a text with commands, one on each line, and writes a text with answers.
+//
+// It reads all commands before it does the first one. So ids, names and prices can become numbers of orders, owners and price
+// levels, and from then on nothing has to be searched for: a command finds all that it needs in arrays, and these places can
+// be asked for ahead of time.
+use map
+use sort
+
+const NONE = 0                                          // the number of no order. So a record of zeros is an empty one
+const LONGEST = 0xffffffff                              // answer that the result of `run` can tell
+const AHEAD = 16                                        // commands. What one needs is asked for so long before its turn
+
+pub fn run(text: u8[], edit out: u8[]) -> u32:          // how long the whole answer is, also if it doesn't fit into `out`
+	var m: Market
+	var commands = commands_in(text, edit m)
+	find_orders(m, edit commands)
+	make_levels(edit m, edit commands)
+	for c, i in commands:
+		m.ask_for(commands, i + AHEAD)
+		m.do(edit out, c)
+		if m.said > LONGEST: return LONGEST
+	return u32(m.said)
+
+fn ask_for(m: Market, commands: Command[], i: u32):     // what command i is going to look at, so it doesn't wait for memory
+	if i >= commands.len: return
+	read c = commands[i]
+	soon(m.orders, c.order)
+	soon(m.owners.entries, c.owner)
+	soon(m.levels, m.level_at(c.price))
+	read o = m.orders[commands[i - AHEAD / 2].order]    // this one has come by now
+	soon(m.orders, o.ahead)
+	soon(m.orders, o.behind)
+	soon(m.owners.entries, o.owner)
+	soon(m.levels, o.level)
+
+// ---------------------------------------------------------------- The market
+record Market:
+	orders: Order[+]                                    // in the order in which they come
+	owners: Map[Name, Owner]
+	levels: Level[+]                                    // by price. The first and the last one are only ends and never have an order
+	low, high: u32                                      // all prices lie between them
+	taken: Marks                                        // the levels with orders, and both ends
+	buy, sell: u32                                      // the best level of each side, or its end. All buyers rest below all sellers
+	said: u64                                           // how long the answer is so far
+
+record Order:
+	id, owner, level: u32
+	left: u32                                           // 0 if it doesn't rest
+	ahead, behind: u32                                  // its neighbours at the same level
+	older: u32                                          // the order of the same owner that came before it
+
+record Owner:
+	resting: u32                                        // so many orders
+	newest: u32                                         // the order that came last
+	bought, sold: u64
+	cash: Cash
+
+record Cash: high, low: u64                             // one number of 128 bits, with a sign
+
+record Level:
+	price, count: u32
+	sum: u64                                            // of what its orders have left
+	first, last: u32
+
+fn level_at(m: Market, price: u32) -> u32: return price -% m.low +% 1       // `price` is that of a command
+
+fn do(edit m: Market, edit out: u8[], c: Command):
+	match c.verb:
+		Buy, Sell:
+			let buying = c.verb == Verb.Buy
+			let at = m.level_at(c.price)
+			m.arrive(edit out, c)
+			let left = m.trade(edit out, c.order, c.qty, buying, at)
+			if left > 0: m.rest(c.order, at, left, buying)
+		NowBuy, NowSell:
+			let buying = c.verb == Verb.NowBuy
+			m.arrive(edit out, c)
+			let left = m.trade(edit out, c.order, c.qty, buying, m.levels.len - 2 if buying else 1)
+			if left > 0: m.say(edit out, "unfilled ", [c.id, left])
+		Cancel:
+			let left = m.orders[c.order].left
+			if left == 0: return m.refuse(edit out, Why.Unknown)
+			m.say(edit out, "cancelled ", [c.id, left])
+			m.remove(c.order)
+		Change:
+			let o = m.orders[c.order]
+			if o.left == 0: return m.refuse(edit out, Why.Unknown)
+			m.say(edit out, "changed ", [c.id])
+			let at = m.level_at(c.price)
+			if at == o.level and c.qty <= o.left: return m.lower(c.order, o.left - c.qty)
+			let buying = o.level <= m.buy
+			m.remove(c.order)
+			let left = m.trade(edit out, c.order, c.qty, buying, at)
+			if left > 0: m.rest(c.order, at, left, buying)
+		Leave: m.leave(edit out, c.owner)
+		Best: m.best(edit out)
+		Depth: m.depth(edit out, c.qty)
+		Owner: m.tell(edit out, c.owner)
+		Refused: m.refuse(edit out, c.why)
+
+fn arrive(edit m: Market, edit out: u8[], c: Command):
+	m.say(edit out, "ok ", [c.id])
+	edit owner = m.owners.entries[c.owner].value
+	m.orders[c.order].older = owner.newest
+	owner.newest = c.order
+
+// Order `n` trades up to `qty`, at level `worst` or a better one. Gives what is left of that.
+fn trade(edit m: Market, edit out: u8[], n, qty: u32, buying: bool, worst: u32) -> u32:
+	let id = m.orders[n].id
+	let owner = m.orders[n].owner
+	var left = qty
+	while left > 0:
+		let at = m.sell if buying else m.buy
+		if (at > worst if buying else at < worst): break
+		let first = m.levels[at].first
+		let other = m.orders[first]
+		soon(m.orders, other.behind)
+		if other.owner == owner:
+			m.say(edit out, "cancelled ", [other.id, other.left])
+			m.remove(first)
+			continue
+		let some = min(left, other.left)
+		let price = m.levels[at].price
+		m.say(edit out, "trade ", [id, other.id, price, some])
+		edit buyer = m.owners.entries[owner if buying else other.owner].value
+		buyer.bought += some
+		pay(edit buyer.cash, u64(some) * price)
+		edit seller = m.owners.entries[other.owner if buying else owner].value
+		seller.sold += some
+		earn(edit seller.cash, u64(some) * price)
+		left -= some
+		if some == other.left: m.remove(first)
+		else: m.lower(first, some)
+	return left
+
+fn lower(edit m: Market, n, by: u32):                   // it has less left, and keeps its place
+	m.orders[n].left -= by
+	m.levels[m.orders[n].level].sum -= by
+
+fn rest(edit m: Market, n, at, left: u32, buying: bool):        // behind all others at this level
+	edit level = m.levels[at]
+	edit o = m.orders[n]
+	m.owners.entries[o.owner].value.resting += 1
+	o.level = at
+	o.left = left
+	o.ahead = level.last
+	o.behind = NONE
+	if level.last != NONE: m.orders[level.last].behind = n
+	else:
+		level.first = n
+		m.taken.mark(at)
+		if buying: m.buy = max(m.buy, at)
+		else: m.sell = min(m.sell, at)
+	level.last = n
+	level.count += 1
+	level.sum += left
+
+fn remove(edit m: Market, n: u32):                      // it doesn't rest any more
+	let o = m.orders[n]
+	m.orders[n].left = 0
+	m.owners.entries[o.owner].value.resting -= 1
+	edit level = m.levels[o.level]
+	level.count -= 1
+	level.sum -= o.left
+	if o.ahead != NONE: m.orders[o.ahead].behind = o.behind
+	else: level.first = o.behind
+	if o.behind != NONE: m.orders[o.behind].ahead = o.ahead
+	else: level.last = o.ahead
+	if level.count > 0: return
+	m.taken.unmark(o.level)
+	if o.level == m.buy: m.buy = m.taken.previous(o.level)
+	if o.level == m.sell: m.sell = m.taken.next(o.level)
+
+fn leave(edit m: Market, edit out: u8[], who: u32):
+	var resting: u32[+]                                 // the newest one first
+	var at = m.owners.entries[who].value.newest
+	while at != NONE:
+		if m.orders[at].left > 0: resting.add(at)
+		at = m.orders[at].older
+	m.owners.entries[who].value.newest = NONE           // so no `leave` passes them a second time
+	for i in 0..<resting.len:
+		let n = resting[resting.len - 1 - i]
+		m.say(edit out, "cancelled ", [m.orders[n].id, m.orders[n].left])
+		m.remove(n)
+	var line: u8[LINE]
+	var len = add_text(edit line, 0, "left ")
+	len = add_name(edit line, len, m.owners.entries[who].key)
+	len = add_number(edit line, len, resting.len)
+	m.put_line(edit out, edit line, len)
+
+fn best(edit m: Market, edit out: u8[]):
+	var line: u8[LINE]
+	var len = add_text(edit line, 0, "best ")
+	for at in [m.buy, m.sell]:
+		if m.levels[at].count == 0: len = add_text(edit line, len, "- - ")
+		else:
+			len = add_number(edit line, len, m.levels[at].price)
+			len = add_number(edit line, len, m.levels[at].sum)
+	m.put_line(edit out, edit line, len)
+
+fn depth(edit m: Market, edit out: u8[], most: u32):
+	var at = m.buy
+	for _ in 0..<most:
+		if m.levels[at].count == 0: break
+		m.say(edit out, "B ", [m.levels[at].price, m.levels[at].sum, m.levels[at].count])
+		at = m.taken.previous(at)
+	at = m.sell
+	for _ in 0..<most:
+		if m.levels[at].count == 0: break
+		m.say(edit out, "S ", [m.levels[at].price, m.levels[at].sum, m.levels[at].count])
+		at = m.taken.next(at)
+	m.put(edit out, "end\n")
+
+fn tell(edit m: Market, edit out: u8[], who: u32):
+	let owner = m.owners.entries[who].value
+	var line: u8[LINE]
+	var len = add_text(edit line, 0, "owner ")
+	len = add_name(edit line, len, m.owners.entries[who].key)
+	len = add_number(edit line, len, owner.resting)
+	len = add_number(edit line, len, owner.bought)
+	len = add_number(edit line, len, owner.sold)
+	len = add_cash(edit line, len, owner.cash)
+	m.put_line(edit out, edit line, len)
+
+fn refuse(edit m: Market, edit out: u8[], why: Why):
+	match why:
+		Command: m.put(edit out, "error command\n")
+		Words: m.put(edit out, "error words\n")
+		Number: m.put(edit out, "error number\n")
+		Name: m.put(edit out, "error name\n")
+		Side: m.put(edit out, "error side\n")
+		Zero: m.put(edit out, "error zero\n")
+		Used: m.put(edit out, "error used\n")
+		Unknown: m.put(edit out, "error unknown\n")
+
+fn pay(edit c: Cash, sum: u64):
+	c.high -%= u64(c.low < sum)
+	c.low -%= sum
+fn earn(edit c: Cash, sum: u64):
+	c.low +%= sum
+	c.high +%= u64(c.low < sum)
+
+// A set of numbers. It takes a few steps to find the next one, however far away that is.
+record Marks: tiers: u64[+][5]                          // bit i of tier 0: is i in it? Bit i of the others: has word i of the tier below any bit?
+
+fn marks(many: u32) -> Marks:                           // none yet, and all will be below `many`
+	var m: Marks
+	var n = many
+	for edit tier in m.tiers:
+		n = n / 64 + 1
+		tier.add_many(n, 0)
+	return m
+
+fn mark(edit m: Marks, n: u32):
+	var i = n
+	for edit tier in m.tiers:
+		let was = tier[i / 64]
+		tier[i / 64] = was | u64(1) << i % 64
+		if was != 0: return
+		i /= 64
+
+fn unmark(edit m: Marks, n: u32):
+	var i = n
+	for edit tier in m.tiers:
+		tier[i / 64] &= ~(u64(1) << i % 64)
+		if tier[i / 64] != 0: return
+		i /= 64
+
+fn next(m: Marks, n: u32) -> u32:                       // or n, if it is the last one
+	var i = n
+	for t in 0..<5:
+		let above = m.tiers[t][i / 64] >> i % 64 >> 1
+		if above != 0:
+			i += 1 + trailing(above)
+			for k in 0..<t: i = i * 64 + trailing(m.tiers[t - 1 - k][i])
+			return i
+		i /= 64
+	return n
+
+fn previous(m: Marks, n: u32) -> u32:                   // or n, if it is the first one
+	var i = n
+	for t in 0..<5:
+		let below = m.tiers[t][i / 64] <<% (63 - i % 64) <<% 1
+		if below != 0:
+			i -= 1 + leading(below)
+			for k in 0..<t: i = i * 64 + 63 - leading(m.tiers[t - 1 - k][i])
+			return i
+		i /= 64
+	return n
+
+// ---------------------------------------------------------------- From text to commands
+sum Verb: Buy, Sell, NowBuy, NowSell, Cancel, Change, Leave, Best, Depth, Owner, Refused
+sum Why: Command, Words, Number, Name, Side, Zero, Used, Unknown
+
+record Command:
+	verb: Verb
+	why: Why                                            // it is refused
+	_: u8[2]
+	id, order, owner: u32
+	price: u32                                          // or its number among all prices, if they are far apart: see `make_levels`
+	qty: u32                                            // or the N of `depth`
+
+const WORDS = 5                                         // the most that a command has
+record Word: from, to: u32                              // text[from..<to]
+record Line:
+	count: u32                                          // of its words, also of those that `words` has no room for
+	end: u32                                            // where its \n is, or the end of the text
+	words: Word[WORDS]
+
+record Block: spaces, ends: u64                         // of 64 bytes of the text. Bit i: is byte i a space, and does a line end there?
+
+fn commands_in(text: u8[], edit m: Market) -> Command[+]:       // their orders and owners go into `m`
+	let blocks = blocks_of(text)
+	var commands: Command[+]
+	commands.room(text.len / 8)                         // most lines are longer than that,
+	m.orders.room(text.len / 24)                        // and those with new orders than that
+	m.orders.add(Order())
+	m.low = 0xffffffff
+	var at: u32 = 0
+	while at < text.len:
+		let line = line_at(text, blocks, at)
+		at = line.end + 1
+		if line.count == 0: continue
+		match command_of(text, line, edit m):
+			Fine(c): commands.add(c)
+			Failed(why):
+				var c: Command
+				c.refused(why)
+				commands.add(c)
+	return commands
+
+fn refused(edit c: Command, why: Why):
+	c.verb = Verb.Refused
+	c.why = why
+
+fn command_of(text: u8[], line: Line, edit m: Market) -> Command or Why:
+	var c: Command
+	read first = line.words[0]
+	c.verb = try verb_of(text[first.from..<first.to])
+	if line.count != words_of(c.verb): return Why.Words
+	match c.verb:
+		Buy, Sell, NowBuy, NowSell:
+			c.id = try number(text, line.words[1])
+			let who = try name(text, line.words[2])
+			if c.verb == Verb.NowBuy: c.verb = try side(text, line.words[3])
+			else: c.price = try price(text, line.words[3], edit m)
+			c.qty = try number(text, line.words[4])
+			if c.qty == 0: return Why.Zero
+			c.owner = m.owners.entry(who)
+			c.order = m.orders.len
+			m.orders.add(Order(id: c.id, owner: c.owner, level: 0, left: 0, ahead: NONE, behind: NONE, older: NONE))
+		Cancel: c.id = try number(text, line.words[1])
+		Change:
+			c.id = try number(text, line.words[1])
+			c.price = try price(text, line.words[2], edit m)
+			c.qty = try number(text, line.words[3])
+			if c.qty == 0: return Why.Zero
+		Leave, Owner: c.owner = m.owners.entry(try name(text, line.words[1]))
+		Depth: c.qty = try number(text, line.words[1])
+		Best, Refused: pass
+	return c
+
+fn verb_of(word: u8[]) -> Verb or Why:                  // `now` is NowBuy until its side is read
+	if word == "buy": return Verb.Buy
+	if word == "sell": return Verb.Sell
+	if word == "cancel": return Verb.Cancel
+	if word == "change": return Verb.Change
+	if word == "now": return Verb.NowBuy
+	if word == "best": return Verb.Best
+	if word == "owner": return Verb.Owner
+	if word == "depth": return Verb.Depth
+	if word == "leave": return Verb.Leave
+	return Why.Command
+
+fn words_of(verb: Verb) -> u32:
+	match verb:
+		Buy, Sell, NowBuy, NowSell: return 5
+		Change: return 4
+		Cancel, Leave, Depth, Owner: return 2
+		Best, Refused: return 1
+
+fn side(text: u8[], w: Word) -> Verb or Why:
+	if text[w.from..<w.to] == "buy": return Verb.NowBuy
+	if text[w.from..<w.to] == "sell": return Verb.NowSell
+	return Why.Side
+
+fn price(text: u8[], w: Word, edit m: Market) -> u32 or Why:
+	let n = try number(text, w)
+	m.low = min(m.low, n)
+	m.high = max(m.high, n)
+	return n
+
+fn blocks_of(text: u8[]) -> Block[+]:                   // and an empty one behind them, because `line_at` looks at two
+	var blocks: Block[+]
+	blocks.room(text.len / 64 + 2)
+	for piece in text by 64:
+		let bytes = u8x64(piece, 0)
+		blocks.add(Block(spaces: bytes.eq(u8x64(' ')).bits(), ends: bytes.eq(u8x64('\n')).bits()))
+	blocks.add(Block())
+	return blocks
+
+fn line_at(text: u8[], blocks: Block[], at: u32) -> Line:
+	read a = blocks[at / 64]
+	read b = blocks[at / 64 + 1]
+	let by = at % 64
+	let ends = a.ends >> by | b.ends <<% 1 <<% (63 - by)                // of the 64 bytes from `at` on
+	if ends == 0: return long_line(text, at)
+	let spaces = a.spaces >> by | b.spaces <<% 1 <<% (63 - by)
+	let len = trailing(ends)
+	let inside = ~spaces & (u64(1) <<% len) -% 1        // the bytes of words
+	var edges = inside ^ inside <<% 1                   // where each word begins, and behind where it ends
+	var line: Line
+	line.end = at + len
+	line.count = ones(edges) / 2
+	for edit w in line.words:
+		w.from = at + trailing(edges)
+		edges &= edges -% 1
+		w.to = at + trailing(edges)
+		edges &= edges -% 1
+	return line
+
+fn long_line(text: u8[], at: u32) -> Line:              // the same for any length
+	var line: Line
+	var i = at
+	while i < text.len and text[i] != '\n':
+		let from = i
+		while i < text.len and text[i] != ' ' and text[i] != '\n': i += 1
+		if i == from:
+			i += 1
+			continue
+		if line.count < WORDS: line.words[line.count] = Word(from:, to: i)
+		line.count += 1
+	line.end = i
+	return line
+
+const PLACES: u8[16] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+const TENS: u8[16] = [100, 10, 1, 0, 100, 10, 1, 0, 100, 10, 1, 0, 100, 10, 1, 0]
+const ONES: u8[16] = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]
+
+fn sixteen(text: u8[], from: u32) -> u8x16:             // the bytes from there on, and zeros behind the text
+	if text.len - from >= 16: return u8x16(text[from..+16])
+	return u8x16(text[from..<text.len], 0)
+
+fn number(text: u8[], w: Word) -> u32 or Why:
+	let len = w.to - w.from
+	if len > 10: return Why.Number
+	let to_end = u8x16(PLACES) -% u8x16(u8(16 - len))   // moves the word there, and puts zeros in front
+	let digits = (sixteen(text, w.from) -% u8x16('0')).look(to_end)
+	if digits.ge(u8x16(10)).any(): return Why.Number
+	let fours = digits.dot(u8x16(TENS)) *% u32x4(10) +% digits.dot(u8x16(ONES))     // the value of each 4 digits. A weight is a byte, so none is 1000
+	let small = u32(u64(fours[1]) *% E8 +% u64(fours[2] *% 10000 +% fours[3])) else: return Why.Number
+	return small
+
+record Name: low, high: u64                             // its bytes, and zeros behind them
+
+fn name(text: u8[], w: Word) -> Name or Why:
+	let len = w.to - w.from
+	if len > 16: return Why.Name
+	let v = sixteen(text, w.from)
+	let letter = ((v | u8x16(32)) -% u8x16('a')).lt(u8x16(26))
+	let digit = (v -% u8x16('0')).lt(u8x16(10))
+	let behind = u8x16(PLACES).ge(u8x16(u8(len)))
+	if not (letter | digit | v.eq(u8x16('_')) | behind).all(): return Why.Name
+	let halves = (v & ~behind) as u64x2
+	return Name(low: halves[0], high: halves[1])
+
+// ---------------------------------------------------------------- From ids and prices to orders and levels
+record Slot: id, order: u32                             // a free one has order NONE
+
+// The first new order with an id is accepted, whatever the market looks like then. So all others can be refused here.
+fn find_orders(m: Market, edit commands: Command[]):
+	var many: u32 = 1
+	while many < 2 * m.orders.len: many *= 2
+	var slots: Slot[+]
+	slots.add_many(many, Slot())
+	let seed = secret()
+	for i in 0..<commands.len:
+		if i + AHEAD < commands.len: soon(slots, first_slot(slots, commands[i + AHEAD].id, seed))
+		edit c = commands[i]
+		match c.verb:
+			Buy, Sell, NowBuy, NowSell:
+				edit slot = slots[slot_of(slots, c.id, seed)]
+				if slot.order == NONE: slot = Slot(id: c.id, order: c.order)
+				else: c.refused(Why.Used)
+			Cancel, Change: c.order = slots[slot_of(slots, c.id, seed)].order
+			_: pass
+
+fn first_slot(slots: Slot[], id: u32, seed: u64) -> u32: return u32(hash(id, seed) & slots.len - 1)
+
+fn slot_of(slots: Slot[], id: u32, seed: u64) -> u32:   // where this id is, or the free slot where it would be
+	var at = first_slot(slots, id, seed)
+	while slots[at].order != NONE and slots[at].id != id: at = at + 1 & slots.len - 1
+	return at
+
+record Priced: price, command: u32
+fn price_of(p: Priced) -> u64: return p.price
+
+fn make_levels(edit m: Market, edit commands: Command[]):
+	m.levels.add(Level())
+	if m.low <= m.high and m.high - m.low < 2 * m.orders.len:           // one for each price in between
+		m.levels.room(m.high - m.low + 2)
+		for i in 0..<m.high - m.low + 1: m.levels.add(level(m.low + i))
+	else:                                               // only for prices that are there. Commands get their numbers instead: 0, 1, 2, …
+		var all: Priced[+]
+		all.room(commands.len)
+		for c, i in commands:
+			match c.verb:
+				Buy, Sell, Change: all.add(Priced(price: c.price, command: i))
+				_: pass
+		by_digits(edit all, price_of)
+		m.levels.room(all.len + 1)
+		for p, i in all:
+			if i == 0 or all[i - 1].price != p.price: m.levels.add(level(p.price))
+			commands[p.command].price = m.levels.len - 2
+		m.low = 0
+	m.levels.add(Level())
+	m.buy = 0
+	m.sell = m.levels.len - 1
+	m.taken = marks(m.levels.len)
+	m.taken.mark(m.buy)
+	m.taken.mark(m.sell)
+
+fn level(price: u32) -> Level: return Level(price:, count: 0, sum: 0, first: NONE, last: NONE)
+
+// ---------------------------------------------------------------- Answers
+const LINE = 160                                        // bytes are enough for any line
+
+inline fn say(edit m: Market, edit out: u8[], what: u8[], numbers: u64[]):          // a line
+	if m.said + LINE <= out.len:
+		edit line = out[u32(m.said)..+LINE] as u8[LINE]
+		m.said += add_line(edit line, what, numbers)
+	else:
+		var line: u8[LINE]
+		let len = add_line(edit line, what, numbers)
+		m.put(edit out, line[0..<len])
+
+fn put_line(edit m: Market, edit out: u8[], edit line: u8[LINE], len: u32):         // its last byte is a space
+	line[len - 1] = '\n'
+	m.put(edit out, line[0..<len])
+
+fn put(edit m: Market, edit out: u8[], text: u8[]):
+	if m.said + text.len <= out.len: out[u32(m.said)..+text.len] = text
+	m.said += text.len
+
+fn add_line(edit to: u8[LINE], what: u8[], numbers: u64[]) -> u32:
+	var at = add_text(edit to, 0, what)
+	for n in numbers: at = add_number(edit to, at, n)
+	to[at - 1] = '\n'
+	return at
+
+// Each of these writes something from `at` or `from` on, and gives the place behind it. Names and numbers end with a space.
+fn add_text(edit to: u8[LINE], at: u32, text: u8[]) -> u32:
+	to[at..+text.len] = text
+	return at + text.len
+
+fn add_name(edit to: u8[LINE], at: u32, name: Name) -> u32:
+	to[at..+8] as u64 = name.low
+	to[at + 8..+8] as u64 = name.high
+	let len = 8 - leading(name.low) / 8 if name.high == 0 else 16 - leading(name.high) / 8
+	to[at + len] = ' '
+	return at + len + 1
+
+fn add_number(edit to: u8[LINE], from: u32, n: u64) -> u32:
+	var at = from
+	if n < E8: at = add_short(edit to, at, u32(n))
+	else if n < E8 * E8:
+		at = add_short(edit to, at, u32(n / E8))
+		at = add_eight(edit to, at, u32(n % E8))
+	else:
+		at = add_short(edit to, at, u32(n / (E8 * E8)))
+		at = add_eight(edit to, at, u32(n / E8 % E8))
+		at = add_eight(edit to, at, u32(n % E8))
+	to[at] = ' '
+	return at + 1
+
+fn add_cash(edit to: u8[LINE], from: u32, cash: Cash) -> u32:
+	var at = from
+	var c = cash
+	if c.high >> 63 == 1:
+		to[at] = '-'
+		at += 1
+		c = Cash(high: 0, low: 0)
+		pay(edit c, cash.low)
+		c.high -%= cash.high
+	var eights: u32[4]                                  // the last 8 digits, those before them, …
+	var many: u32 = 0
+	while c.high > 0 or c.low >= E8:
+		let a = (c.high % E8) << 32 | c.low >> 32
+		let b = (a % E8) << 32 | c.low & 0xffffffff
+		c = Cash(high: c.high / E8, low: a / E8 << 32 | b / E8)
+		eights[many] = u32(b % E8)
+		many += 1
+	at = add_short(edit to, at, u32(c.low))
+	for i in 0..<many: at = add_eight(edit to, at, eights[many - 1 - i])
+	to[at] = ' '
+	return at + 1
+
+const E8 = 100000000                                    // numbers are written 8 digits at a time
+const ZEROS = 0x3030303030303030
+
+fn add_short(edit to: u8[LINE], at, n: u32) -> u32:     // without zeros in front
+	let digits = eight(n)
+	let zeros = trailing(digits | 1 << 56) / 8          // the last digit stays
+	to[at..+8] as u64 = (digits | ZEROS) >> 8 * zeros
+	return at + 8 - zeros
+
+fn add_eight(edit to: u8[LINE], at, n: u32) -> u32:
+	to[at..+8] as u64 = eight(n) | ZEROS
+	return at + 8
+
+fn eight(n: u32) -> u64:                                // its 8 digits, each in a byte, and the first one in the lowest
+	let fours = u64(n / 10000) | u64(n % 10000) << 32
+	let hundreds = fours *% 10486 >> 20 & 0x7f0000007f  // both halves / 100
+	let twos = hundreds | (fours -% hundreds *% 100) <<% 16
+	let tens = twos *% 103 >> 10 & 0xf000f000f000f      // all four quarters / 10
+	return tens | (twos -% tens *% 10) <<% 8

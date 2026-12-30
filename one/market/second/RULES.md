@@ -41,7 +41,7 @@ Nobody has handed in yet. The three authors have paid $13.0 and $12.6 (Laser) an
 | Refused builds | 15 | 13 | 5 |
 | Time against r1 (95 % of new samples of the rounds) | 0.857 (0.850 to 0.874) | 0.817 (0.795 to 0.822) | 1 |
 
-All three are right, both Laser libraries are faster, and the mean author in Laser paid 1.18 times what the one in Rust paid. In the first round that was 1.44 times. With two authors and one, neither ratio is told from luck. The time is that of the processor on a quiet M4 Pro, 15 rounds of five workloads, all in turns ([speed.csv](speed.csv), `python3 ../first/ratios.py speed.csv`). Nearly all of the lead is one workload, `apart`, with 0.57 and 0.35 of Rust's time. In the other four they lie between 0.92 and 1.06.
+The programs and notes are in [a1](a1), [a2](a2) and [r1](r1). All three are right, both Laser libraries are faster, and the mean author in Laser paid 1.18 times what the one in Rust paid. In the first round that was 1.44 times. With two authors and one, neither ratio is told from luck. The time is that of the processor on a quiet M4 Pro, 15 rounds of five workloads, all in turns ([speed.csv](speed.csv), `python3 ../first/ratios.py speed.csv`). Nearly all of the lead is one workload, `apart`, with 0.57 and 0.35 of Rust's time. In the other four they lie between 0.92 and 1.06.
 
 **What everybody paid** is three to four times what the authors of the first round paid, in both languages. Amendment 2 says why this round ended there.
 

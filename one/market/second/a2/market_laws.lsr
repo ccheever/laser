@@ -1,0 +1,335 @@
+// What has to hold for market.lsr: `python3 r/laser.py ask market_laws.lsr --seconds 10`
+use market
+use text as t
+
+fn answer(text: u8[]) -> u8[+]:
+	var none: u8[+]
+	let len = run(text, edit none)
+	var out: u8[+]
+	out.add_many(len, 0)
+	let again = run(text, edit out)
+	assert again == len
+	return out
+
+law trading():
+	assert answer("sell 1 ann 10 5\nsell 2 bob 10 5\nsell 3 cat 11 5\nbuy 4 cat 11 12\nbest\ndepth 9\nowner cat\nowner bob") ==
+		"ok 1\nok 2\nok 3\nok 4\ntrade 4 1 10 5\ntrade 4 2 10 5\ncancelled 3 5\nbest 11 2 - -\nB 11 2 1\nend\nowner cat 1 10 0 -100\nowner bob 0 0 5 50\n"
+	assert answer("buy 1 ann 10 5\nnow 2 bob sell 7\nnow 3 bob buy 1") == "ok 1\nok 2\ntrade 2 1 10 5\nunfilled 2 2\nok 3\nunfilled 3 1\n"
+
+law changing():                                         // 1 keeps its place with less, and loses it with more
+	assert answer("buy 1 ann 10 5\nbuy 2 bob 10 5\nchange 1 10 4\nnow 3 cat sell 1\nchange 1 10 4\nnow 4 cat sell 1") ==
+		"ok 1\nok 2\nchanged 1\nok 3\ntrade 3 1 10 1\nchanged 1\nok 4\ntrade 4 2 10 1\n"
+	assert answer("buy 9 ann 1 1\nbuy 8 ann 1 1\nbuy 7 ann 1 1\nchange 9 2 2\ncancel 8\nleave ann") ==
+		"ok 9\nok 8\nok 7\nchanged 9\ncancelled 8 1\ncancelled 9 2\ncancelled 7 1\nleft ann 2\n"
+
+law refusing():
+	assert answer("Buy\nbest 1\n\n   \nbuy 1x a- 1 0\nbuy 1 a- 1x 0\nnow 1 a by 0\nbuy 1 a 1 0\nbuy 1 a 1 4294967296") ==
+		"error command\nerror words\nerror number\nerror name\nerror side\nerror zero\nerror number\n"
+	assert answer("buy 01 a 1 1\nbuy 1 a 1 1\ncancel 1\ncancel 1\nbuy 1 a 1 1\nchange 1 1 0\nchange 1 1 1\nchange 2 1 1") ==
+		"ok 1\nerror used\ncancelled 1 1\nerror unknown\nerror used\nerror zero\nerror unknown\nerror unknown\n"
+
+// The specification as a plain market, which looks at all orders for each question.
+const OWNERS = 3                                        // a, b and c
+const NOBODY = 0xffffffff
+
+record One:
+	id, owner, price, left: u32
+	turn: u32                                           // since when it rests at its price
+	buys: bool
+	_: u8[3]
+
+record Plain:
+	orders: One[+]                                      // all that were ever accepted
+	turns: u32
+	bought, sold: u64[OWNERS]
+	cash: i64[OWNERS]
+	out: u8[+]
+
+fn says(edit p: Plain, what: u8[], numbers: u64[]):
+	p.out.add_all(what)
+	for n in numbers:
+		p.out.add(' ')
+		p.out.t_add_number(n)
+	p.out.add('\n')
+
+fn better(a, b: u32, buys: bool) -> bool: return a > b if buys else a < b
+
+fn first(p: Plain, buys: bool) -> u32:                  // which one the other side trades with next
+	var best: u32 = NOBODY
+	for o, i in p.orders:
+		if o.left == 0 or o.buys != buys: continue
+		if best != NOBODY:
+			read b = p.orders[best]
+			if better(b.price, o.price, buys) or b.price == o.price and b.turn < o.turn: continue
+		best = i
+	return best
+
+fn trades(edit p: Plain, n: u32, any_price: bool):
+	while p.orders[n].left > 0:
+		let o = p.orders[n]
+		let i = p.first(not o.buys)
+		if i == NOBODY: return
+		let other = p.orders[i]
+		if not any_price and better(other.price, o.price, o.buys): return
+		if other.owner == o.owner:
+			p.says("cancelled", [other.id, other.left])
+			p.orders[i].left = 0
+			continue
+		let some = min(o.left, other.left)
+		p.says("trade", [o.id, other.id, other.price, some])
+		p.orders[n].left -= some
+		p.orders[i].left -= some
+		let buyer = o.owner if o.buys else other.owner
+		let seller = other.owner if o.buys else o.owner
+		p.bought[buyer] += some
+		p.sold[seller] += some
+		p.cash[buyer] -= i64(some) * i64(other.price)
+		p.cash[seller] += i64(some) * i64(other.price)
+
+fn comes(edit p: Plain, id, owner, price, qty: u32, buys, now: bool):
+	if qty == 0: return p.says("error zero", [])
+	for o in p.orders:
+		if o.id == id: return p.says("error used", [])
+	p.says("ok", [id])
+	p.turns += 1
+	p.orders.add(One(id:, owner:, price:, left: qty, turn: p.turns, buys:))
+	let n = p.orders.len - 1
+	p.trades(n, now)
+	if not now or p.orders[n].left == 0: return
+	p.says("unfilled", [id, p.orders[n].left])
+	p.orders[n].left = 0
+
+fn resting(p: Plain, id: u32) -> u32:
+	for o, i in p.orders:
+		if o.id == id and o.left > 0: return i
+	return NOBODY
+
+fn cancels(edit p: Plain, id: u32):
+	let i = p.resting(id)
+	if i == NOBODY: return p.says("error unknown", [])
+	p.says("cancelled", [id, p.orders[i].left])
+	p.orders[i].left = 0
+
+fn changes(edit p: Plain, id, price, qty: u32):
+	if qty == 0: return p.says("error zero", [])
+	let i = p.resting(id)
+	if i == NOBODY: return p.says("error unknown", [])
+	p.says("changed", [id])
+	let stays = price == p.orders[i].price and qty <= p.orders[i].left
+	p.orders[i].price = price
+	p.orders[i].left = qty
+	if stays: return
+	p.turns += 1
+	p.orders[i].turn = p.turns
+	p.trades(i, false)
+
+fn leaves(edit p: Plain, owner: u32):
+	var many: u32 = 0
+	for i in 0..<p.orders.len:
+		let o = p.orders[i]
+		if o.owner != owner or o.left == 0: continue
+		p.says("cancelled", [o.id, o.left])
+		p.orders[i].left = 0
+		many += 1
+	p.out.add_all("left ")
+	p.out.add(u8('a' + owner))
+	p.says("", [many])
+
+fn all_at(p: Plain, price: u32, buys: bool) -> u64[2]:  // the sum of their quantities, and how many there are
+	var all: u64[2]
+	for o in p.orders:
+		if o.left > 0 and o.buys == buys and o.price == price:
+			all[0] += o.left
+			all[1] += 1
+	return all
+
+fn tells_best(edit p: Plain):
+	p.out.add_all("best")
+	for buys in [true, false]:
+		let i = p.first(buys)
+		if i == NOBODY: p.out.add_all(" - -")
+		else:
+			let price = p.orders[i].price
+			p.out.add(' ')
+			p.out.t_add_number(price)
+			p.out.add(' ')
+			p.out.t_add_number(p.all_at(price, buys)[0])
+	p.out.add('\n')
+
+fn tells_depth(edit p: Plain, most: u32):
+	for buys in [true, false]:
+		var last: u32 = NOBODY
+		for _ in 0..<most:
+			var at: u32 = NOBODY                        // the best one that is worse than the last
+			for o, i in p.orders:
+				if o.left == 0 or o.buys != buys: continue
+				if last != NOBODY and not better(p.orders[last].price, o.price, buys): continue
+				if at == NOBODY or better(o.price, p.orders[at].price, buys): at = i
+			if at == NOBODY: break
+			let all = p.all_at(p.orders[at].price, buys)
+			p.says("B" if buys else "S", [p.orders[at].price, all[0], all[1]])
+			last = at
+	p.says("end", [])
+
+fn tells_owner(edit p: Plain, owner: u32):
+	var many: u64 = 0
+	for o in p.orders: many += u64(o.left > 0 and o.owner == owner)
+	p.out.add_all("owner ")
+	p.out.add(u8('a' + owner))
+	for n in [i64(many), i64(p.bought[owner]), i64(p.sold[owner]), p.cash[owner]]:
+		p.out.add(' ')
+		p.out.t_add_number(n)
+	p.out.add('\n')
+
+law like_a_plain_market(edit luck: Luck):
+	var p: Plain
+	var text: u8[+]
+	let step = [1, 1, 64, 5000, 100000000][any(edit luck, 5)]
+	let prices = [1, 3, 10, 40][any(edit luck, 4)]
+	let lowest = [0, 7, 0xffffffff - (prices - 1) * step][any(edit luck, 3)]
+	let ids = [5, 20, 100][any(edit luck, 3)]
+	for _ in 0..<any(edit luck, 80):
+		let id = any(edit luck, ids)
+		let owner = any(edit luck, OWNERS)
+		let price = lowest + any(edit luck, prices) * step
+		let qty = any(edit luck, 9)
+		let buys = any(edit luck, 2) == 0
+		let what = any(edit luck, 20)
+		match what:
+			0..+9: text.add_all("buy" if buys else "sell")
+			9: text.add_all("now")
+			10, 11: text.add_all("cancel")
+			12..+4: text.add_all("change")
+			16: text.add_all("leave")
+			17: text.add_all("best")
+			18: text.add_all("depth")
+			_: text.add_all("owner")
+		text.add(' ')
+		if what < 16:
+			text.t_add_number(id)
+			text.add(' ')
+		if what < 10 or what == 16 or what == 19: text.add(u8('a' + owner))
+		text.add(' ')
+		if what == 9: text.add_all("buy" if buys else "sell")
+		else if what < 9 or what >= 12 and what < 16: text.t_add_number(price)
+		text.add(' ')
+		if what < 10 or what >= 12 and what < 16 or what == 18: text.t_add_number(qty)
+		text.add('\n')
+		match what:
+			0..+9: p.comes(id, owner, price, qty, buys, false)
+			9: p.comes(id, owner, 0, qty, buys, true)
+			10, 11: p.cancels(id)
+			12..+4: p.changes(id, price, qty)
+			16: p.leaves(owner)
+			17: p.tells_best()
+			18: p.tells_depth(qty)
+			_: p.tells_owner(owner)
+	let given = answer(text)
+	note "text", text
+	note "should be", p.out
+	note "is", given
+	assert given == p.out
+
+// Mostly bytes that belong into a word, sometimes any others, and often those next to the right ones.
+fn odd_text(edit luck: Luck, good: u8[]) -> u8[+]:
+	var text: u8[+]
+	for _ in 0..<any(edit luck, 200):
+		let c = good[any(edit luck, good.len)]
+		match any(edit luck, 30):
+			0: text.add(u8(any(edit luck, 256)))
+			1: text.add(c +% 1)
+			2: text.add(c -% 1)
+			_: text.add(c)
+	return text
+
+fn odd_word(edit luck: Luck, text: u8[], most: u32) -> Word:
+	let from = any(edit luck, text.len)
+	return Word(from:, to: from + 1 + any(edit luck, min(text.len - from, most)))
+
+law numbers(edit luck: Luck):
+	let text = odd_text(edit luck, "0123456789")
+	if text.len == 0: return
+	let w = odd_word(edit luck, text, 12)
+	var right = w.to - w.from <= 10
+	var n: u64 = 0
+	for c in text[w.from..<w.to]:
+		right = right and c >= '0' and c <= '9'
+		n = n *% 10 +% u64(c -% '0')
+	match number(text, w):
+		Fine(x): assert right and x == n
+		Failed(why): assert why == Why.Number and not (right and n <= 0xffffffff)
+
+law names(edit luck: Luck):
+	let text = odd_text(edit luck, "abcmnxyzABCMNXYZ0189_")
+	if text.len == 0: return
+	let w = odd_word(edit luck, text, 18)
+	read word = text[w.from..<w.to]
+	var right = word.len <= 16
+	for c in word: right = right and (c >= 'a' and c <= 'z' or c >= 'A' and c <= 'Z' or c >= '0' and c <= '9' or c == '_')
+	match name(text, w):
+		Fine(x):
+			assert right
+			var line: u8[LINE]
+			let len = add_name(edit line, 0, x)
+			assert line[0..<len - 1] == word and line[len - 1] == ' '
+		Failed(why): assert not right and why == Why.Name
+
+law lines(edit luck: Luck):                             // the fast way finds the same words as the plain one
+	let text = odd_text(edit luck, "ab  \n")
+	let blocks = blocks_of(text)
+	var at: u32 = 0
+	while at < text.len:
+		let a = line_at(text, blocks, at)
+		let b = long_line(text, at)
+		assert a.count == b.count and a.end == b.end
+		for i in 0..<min(a.count, WORDS): assert a.words[i] == b.words[i]
+		at = a.end + 1
+
+law writes_numbers(any_one: u64):
+	for n in [any_one, 0, 99999999, 100000000, 9999999999999999, 10000000000000000, 0xffffffffffffffff]:
+		var line: u8[LINE]
+		let len = add_number(edit line, 0, n)
+		let back = add_cash(edit line, len, Cash(high: 0, low: n))
+		assert line[0..<len] == line[len..<back]
+
+law writes_cash(high, low: u64):                        // what stands there is the same number, and has no zeros in front
+	var line: u8[LINE]
+	let len = add_cash(edit line, 0, Cash(high:, low:))
+	let minus = high >> 63 == 1
+	read digits = line[u32(minus)..<len - 1]
+	assert minus == (line[0] == '-') and line[len - 1] == ' ' and (digits[0] != '0' or digits.len == 1)
+	var n = Cash(high: 0, low: 0)
+	for c in digits:
+		assert c >= '0' and c <= '9'
+		let a = (n.low & 0xffffffff) * 10 + (c - '0')
+		let b = (n.low >> 32) * 10 + (a >> 32)
+		n = Cash(high: n.high *% 10 +% (b >> 32), low: b <<% 32 | a & 0xffffffff)
+	if minus:
+		let down = n
+		n = Cash(high: 0 -% down.high, low: 0)
+		pay(edit n, down.low)
+	assert n == Cash(high:, low:)
+
+law neighbours(edit luck: Luck):                        // against a plain row
+	let many = 2 + any(edit luck, 9000)
+	var m = marks(many)
+	var row: bool[+]
+	row.add_many(many, false)
+	for n in [0, many - 1]:
+		m.mark(n)
+		row[n] = true
+	for _ in 0..<any(edit luck, 30):
+		let n = any(edit luck, many)
+		if n == 0 or n == many - 1: continue
+		if row[n]: m.unmark(n)
+		else: m.mark(n)
+		row[n] = not row[n]
+	let from = any(edit luck, many)
+	if from + 1 < many:
+		var n = from + 1
+		while not row[n]: n += 1
+		assert m.next(from) == n
+	if from > 0:
+		var n = from - 1
+		while not row[n]: n -= 1
+		assert m.previous(from) == n
