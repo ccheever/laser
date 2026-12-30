@@ -210,7 +210,7 @@ def main():
             bad.append(f"show has what is believed and not what ships: {got[:600]}")
         Path(d, "g.lsr").write_text(re.search(r"## A device.*?```lsr\n(.*?)```", (R / "guide/machine.md").read_text(), re.S)[1] + "pub fn main_():\n	var s = Serial(room: 1)\n	put(edit s, 65)\n")
         got = laser(d, "stops", "g.lsr")
-        if got[0] or "instructions of put do" not in got[1] or "made in main_" not in got[1] or "of stack beside what put takes, which nobody has counted" not in got[1]:
+        if got[0] or "instructions of put do" not in got[1] or "made in main_" not in got[1] or "KB beside what put takes, which nobody has counted" not in got[1]:
             bad.append(f"the guide: {got[1]}")
         if not QEMU:
             print("no qemu-system-aarch64 here, so nobody looked whether the kernel runs. `brew install qemu` has it")

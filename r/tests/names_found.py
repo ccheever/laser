@@ -197,7 +197,7 @@ ASKED = [
     (WRONG_WAY, None, "ask main.lsr right --seconds 0.05", 1, ["this is not so when it fails, main.lsr:4"], []),
     (WRONG_WAY, None, "stops main.lsr at", 1, ["main.lsr:4: this is not so when it fails"], []),
     (GETS, None, "stops main.lsr get", 1, ["main.lsr:2 get: 1 of 2 checks may fail"], []),
-    (ROOM, None, "stops main.lsr", 0, ["at most 32 KB of stack"], []),
+    (ROOM, None, "stops main.lsr", 0, ["Stack: at most 32 KB"], []),
     (ITER.format(1).replace("record Row: a", "fn iter(x: u32) -> u32: return x\nrecord Row: a"), ITER.format(2), "ask main.lsr leave_as_before made_as_before --old old/main.lsr --seconds 0.05", 1,
      ["\nleave_as_before: "], ["not compared"]),
 ]

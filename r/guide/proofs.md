@@ -10,10 +10,20 @@
 each by itself, and lists the checks in it that can fail for some input:
 
 ```
-tree.lsr:94 walk: 1 of 26 checks may fail
-    tree.lsr:115: the number does not fit
-55 of 57 functions fail no check, whatever they are given (2.8 s)
+ring.lsr:7 push: 2 of 4 checks may fail
+    ring.lsr:10: the result does not fit
+    ring.lsr:9: the result does not fit
+ring.lsr:11 pop: 1 of 5 checks may fail
+    ring.lsr:13: there is no such element
+Shown: arithmetic 2 of 4, places in lists 1 of 2
+Open: 3 checks in 2 of 2 functions, push and pop
+Stack: at most 1 KB
+0 of 2 functions fail no check, whatever they are given (0.7 s)
 ```
+
+The last lines say how much of each kind is shown and where most of the rest is. They name each `needs`, `gives`,
+`keep` and `each` that is open itself, because whatever counts on it holds only if it does. There is no share
+for the whole program: 97 % shown says nothing of the other 3.
 
 It is a list and not a gate. Nothing is refused because something is on it,
 and every check stays in what ships. Answers are remembered, so after a change

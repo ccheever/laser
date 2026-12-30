@@ -1,0 +1,120 @@
+"""The last lines of `stops` and `check`: how much is shown of each kind of check, where the rest is, and what all of that stands on. LLP 0068.038.001.
+
+A share is only about one kind, and there is none for the whole program: 97 % shown says nothing of the other 3. The list of open checks comes before this, and what is said here never takes its place."""
+from collections import Counter
+from types import SimpleNamespace
+
+from each import facts_of
+from generic import said
+from names import ASSERT, COPY, CUT, EACH, FAILS, FIT, GIVES, INDEX, KEEP, KINDS, LEFT, LONG, MEMORY, NEEDS, OVER, SUM, TRY, TWO, VALUE, VIEW, line_in
+from program import called
+from stops import DEEP, ends
+
+WORDS = {"arithmetic": (SUM, FIT), "places in lists": (INDEX,), "pieces": (CUT,), "what a function needs": (NEEDS,), "loops that end": (LONG,)}
+# These are only named if one of them is open.
+MORE = {"asserts": (ASSERT,), "what a function gives": (GIVES,), "what holds when one fails": (FAILS,), "what a loop keeps": (KEEP,), "what a record says of its elements": (EACH,), "things that lie apart": (TWO,),
+        "equal lengths": (COPY,), "bytes seen as something else": (VIEW,), "what a law tries": (TRY,)}
+NEVER = {VALUE, LEFT, OVER}                                 # what cannot fail in any program that builds, so it would only make the rest look better. If one does fail, that is told all the same
+FACTS = {NEEDS, GIVES, FAILS, KEEP, EACH}
+MOST = 5                                                    # facts, names
+
+
+def counted(x, fns):
+    """What `look` has found about the checks of these functions. That there is enough memory nobody can show, so it is no part of this."""
+    out = SimpleNamespace(all=Counter(), open=Counter(), late=0, where=Counter(), facts={}, unasked=[])
+    for d in fns:
+        if d[2] not in x.marks:
+            out.unasked.append(d[2])
+            continue
+        checks, got = [c for c in x.marks[d[2]] if c[0] >> 24 != MEMORY], x.got.get(d[2])
+        checks = [c for c in checks if c[0] >> 24 not in NEVER or isinstance(got, dict)]
+        out.all.update(c[0] >> 24 for c in checks)
+        among = lambda c, rows: any(int(a) == c[0] and (not b or int(b[0]) == c[1]) for a, *b in rows)
+        for c in checks:
+            if not isinstance(got, dict) or among(c, got["open"]):
+                why = "no answer in time" if not isinstance(got, dict) or among(c, got.get("late", ())) else ""
+                out.open[c[0] >> 24] += 1
+                out.late += bool(why)
+                out.where[d[2]] += 1
+                if c[0] >> 24 in FACTS:                     # what somebody needs, or what a record says, stands elsewhere
+                    at = (c[1] or c[0]) & 0xffffff
+                    out.facts[at] = out.facts.get(at, why) and why
+    return out
+
+
+def few(names, most=MOST):
+    """As in a sentence."""
+    names = [*names[:most], f"{len(names) - most} more"] if len(names) > most else list(names)
+    return " and ".join([", ".join(names[:-1]), names[-1]] if names[1:] else names)
+
+
+def share(name, shown, all_):
+    """In percent only if there are many, and never 100 if one is open."""
+    return f"{name} {shown} of {all_}" + (f" ({min(99, round(100 * shown / all_))} %)" if shown < all_ and all_ >= 100 else "")
+
+
+def fact(g, at):
+    """A fact as it stands in the program, and whose it is."""
+    d = max((d for d in g.decls.values() if d[0] != "file" and isinstance(d[1], int) and d[1] <= at and d[1] >> 16 == at >> 16), key=lambda d: d[1])
+    line = g.texts[at >> 16].split("\n")[line_in(g, at) - 1].split("//")[0].strip()
+    return f"{g.where(at)} {said(d[2]).split('[')[0]} {line[:100]}{'…' * (len(line) > 100)}"
+
+
+def from_c(g, fns):
+    """The records with facts that C hands to these functions, each with how many it has."""
+    out, seen, todo = {}, set(), [t for d in fns if d[0] == "pub" for _, _, t in g.params(d)]
+    while todo:
+        t = todo.pop(0)
+        if not isinstance(t, tuple) or t in seen:
+            continue
+        seen.add(t)
+        if t[0] == "struct" and facts_of(g, t):
+            out[said(t[1])] = len(g.decls[t[1]][4])
+        todo += [t[1]] if t[0] in ("array", "loan", "list", "or") else [x for _, x in g.fields(t)] if t[0] == "struct" else [x for _, fs in g.cases(t) for _, x in fs] if t[0] == "enum" else []
+    return out
+
+
+def stands(x, fns):
+    """These lines, for functions about which `look` has found out what it could."""
+    g, n, many = x.g, counted(x, fns), len(fns)
+    named = {w: ks for w, ks in {**WORDS, **MORE, **{KINDS[k]: (k,) for k in n.open if not any(k in ks for ks in [*WORDS.values(), *MORE.values()])}}.items()
+             if sum(n.all[k] for k in ks) and (w in WORDS or any(n.open[k] for k in ks))}
+    rest = sum(v for k, v in n.all.items() if k not in NEVER and not any(k in ks for ks in named.values()))
+    others = f"all {rest} checks" if not named else "and one other" if rest == 1 else f"and all {rest} others"
+    if named or rest:
+        yield "Shown: " + ", ".join([share(w, sum(n.all[k] - n.open[k] for k in ks), sum(n.all[k] for k in ks)) for w, ks in named.items()] + [others] * bool(rest))
+    open_, most = sum(n.open.values()), n.where.most_common(3)
+    if open_ and many > 1:
+        where = few([said(k) for k in n.where]) if len(n.where) <= 3 else f"the most in {few([f'{said(k)} ({v})' for k, v in most])}"
+        some = lambda k: "All of that" if k == open_ else f"{k} of the {open_}"
+        yield (f"Open: {open_} check{'s' * (open_ > 1)} in {len(n.where)} of {many} functions, {where}" + f". {some(n.late)} only because there was no answer in time" * bool(n.late))
+    if n.unasked:
+        yield f"Nobody could ask about {len(n.unasked)} of {many} functions, so their checks are in no share: {few([said(k) for k in n.unasked])}"
+    if n.facts:                                             # @ref LLP 0068.038.001#what-changes — a check is only shown if the facts that it counts on hold
+        rows = [fact(g, at) + f" ({why})" * bool(why) for at, why in sorted(n.facts.items())]
+        yield f"This holds only if {'these facts do, and they are open themselves' if rows[1:] else 'this fact does, and it is open itself'}: " + "; ".join(rows[:MOST] + [f"and {len(rows) - MOST} more"] * (len(rows) > MOST))
+    if theirs := from_c(g, fns):
+        them, sum_ = "them" if theirs.keys() - [*theirs][:1] else "it", sum(theirs.values())
+        yield f"C has to hand back {few([*theirs])} as this program left {them}, and may not use {them} again after a stop: {sum_} fact{'s' * (sum_ > 1)} {'are' if sum_ > 1 else 'is'} about {them}"
+    if x.stack:
+        yield "Stack: " + ". ".join(depth(x))
+
+
+def depth(x):
+    """How much stack these functions take, and through whom nobody can know that."""
+    g, got = x.g, x.got
+    endless = [d for d in x.every if g.circle(d[2]) and not ends(g, d[2], got) and (not isinstance(got.get(d[2]), dict) or got[d[2]]["again"])]      # also if nobody has an answer about it
+    who = {d[2] for d in endless}
+    reach = sorted(n for n in x.stack if who & (g.under(n) | {n}))              # whoever leads to one that may call itself for ever
+    if reach:
+        rings, all_ = {}, set().union(*(g.under(n) | {n} for n in reach))
+        again = lambda d: got[d[2]]["again"] if isinstance(got.get(d[2]), dict) else []
+        for d in sorted((d for d in endless if d[2] in all_), key=lambda d: not again(d)):         # one for each ring, and if somebody knows it, the call that goes round
+            rings.setdefault(frozenset(g.circle(d[2])), f"{said(d[2])} at {g.where(int(again(d)[0][0]) & 0xffffff if again(d) else d[1])}")
+        yield f"{few([said(n) for n in reach])} may go deeper than {DEEP} calls, through {few([*rings.values()], 3)}"
+    rest = {n: b for n, b in x.stack.items() if n not in reach}
+    if rest:
+        under = {k for n in rest for k in g.under(n) | {n}}
+        others = sorted({said(n) for n in under | set().union(*(called(g.decls[k][5]) for k in under if k in g.decls)) if n in g.raw or g.decls.get(n, " ")[0] == "extern"})
+        yield (f"{'All others take at' if reach else 'at'} most {-(-max(rest.values()) // 1024)} KB" +
+               (f" beside what {few(others)} {'takes' if len(others) == 1 else 'take'}, which nobody has counted" if others else ""))

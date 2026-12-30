@@ -422,7 +422,7 @@ fn round(edit t: Two, edit k: u32) -> u32:
 pub fn go(edit t: Two, edit k: u32) -> u32: return round(edit t, edit k)
 """)
         named, endless = ("".join(laser("stops", f"{n}.lsr", "--seconds", 60, cwd=d)[1:]) for n in ("named", "endless"))
-    return ("" if "0.8 MB of stack" in named else f"  1001 calls take more than this: {named}\n") + ("" if "cannot be asked" in endless and "KB of stack" not in endless and "depends on what they are given: go" in endless else f"  nobody knows this: {endless}\n")
+    return ("" if "0.8 MB of stack" in named else f"  1001 calls take more than this: {named}\n") + ("" if "cannot be asked" in endless and " KB" not in endless and "Stack: go may go deeper than 1000 calls, through round at endless.lsr:6" in endless else f"  nobody knows this: {endless}\n")
 
 
 def same_of_a_sum():

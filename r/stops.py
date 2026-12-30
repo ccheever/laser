@@ -38,13 +38,12 @@ from race import NUMBERS, UNSEEN, Race
 from remember import CODE, Said, place, read, remembered, run
 from products import Products
 from progress import Progress, rankings
-from question import LOUD, Asked, question, written
-from program import REALS, Program, called, cid, listed, loan, long_, number, real, say, vec, waits, word
+from question import LOUD, Asked, question, written          # `LOUD` and `question` also for whoever looks for them here
+from program import Program, called, cid, listed, loan, long_, number, real, say, vec, waits, word
 from pure import Pure
 from raw import begun, on_word
 from reals import SUMS
 from share import SharesShown
-from syntax import Wrong
 from telling import at_the_door, open_check
 from unseen import BODY, only_words
 
@@ -1358,11 +1357,14 @@ def look(cbmc, path, only, names, seconds, keep=None, room=None, laws=(), explai
     called_so = {n for d in g.fns("fn", "pub", "law") for n in called(d[5]) if n[-5:] == "_fast"} if g.fast else ()       # somebody may call it by its name
     every = [d for d in g.fns("fn", "pub") if d[2] in only or d[2][:-5] not in g.fast or d[2][-5:] != "_fast" or d[2] in called_so]
     fns = [d for d in every if (not only or d[2] in only) and (not names or Path(g.files[d[1] >> 16]).stem in names)]
-    asked, told, got = Asked(g), {}, {}
+    asked, marks, told, got = Asked(g), {}, {}, {}          # `marks`: all checks that are in a question
 
     def ask(pool, these):
-        for d, (text, answer, why) in zip(these, written(g, these, lambda text: None if query else known_before(cbmc, text), keep)):
-            (told if why else asked.texts)[d[2]] = why or text
+        for d, (text, answer, its, why) in zip(these, written(g, these, lambda text: None if query else known_before(cbmc, text), keep)):
+            if why:
+                told[d[2]] = why
+                continue
+            asked.texts[d[2]], marks[d[2]] = text, its
             if answer:
                 got[d[2]] = answer
         these, late = [d[2] for d in these if d[2] in asked], time.perf_counter() + PATIENT
@@ -1417,8 +1419,9 @@ def in_vain(x):
 
 def stops(*args, **more):
     """The same, in words."""
+    from stands import stands
     x = look(*args, **more)
-    g, fns, every, told, got, stack, needs, before, start = x.g, x.fns, x.every, x.told, x.got, x.stack, x.needs, x.before, x.start
+    g, fns, told, got, needs, before, start = x.g, x.fns, x.told, x.got, x.needs, x.before, x.start
     for line in once_each(g, [(d, told[d[2]]) for d in fns if d[2] in told and d[2] not in x.only_deep], x.names or x.only or STD in g.path.resolve().parents):
         print(line)
     for ring in dict.fromkeys(frozenset(x.deep[n]) for n in x.deep):
@@ -1430,11 +1433,6 @@ def stops(*args, **more):
         for line in nearly(g, ring, got):
             print(line)
     closed = len([d for d in fns if d[2] not in told])
-    endless = {d[2] for d in every if g.circle(d[2]) and not ends(g, d[2], got) and (not isinstance(got.get(d[2]), dict) or got[d[2]]["again"])}      # also if nobody has an answer about it
-    reach = {n for n in stack if endless and endless & (g.under(n) | {n})}             # whoever leads to one that may call itself for ever
-    stack = {n: x for n, x in stack.items() if n not in reach}
-    if reach:
-        print(f"{len(reach)} may lead to more than {DEEP} calls in one another, so how much stack they take depends on what they are given: {', '.join(sorted(reach))}")
     for line in x.leads[:8]:
         print(line)
     if needs:
@@ -1447,9 +1445,9 @@ def stops(*args, **more):
             print(f"It also takes each device to be as it is made in {', '.join(map(said, first))}")
     at_the_door(g, [d for d in fns if d[2] not in told])
     in_vain(x)
-    others = sorted({said(n) for f in stack for n in g.under(f) | {f} | set().union(*(called(g.decls[k][5]) for k in g.under(f) | {f} if k in g.decls)) if n in g.raw or g.decls.get(n, " ")[0] == "extern"})
-    more = f" beside what {', '.join(others[:4])}{f' and {len(others) - 4} more' * (len(others) > 4)} {'takes' if len(others) == 1 else 'take'}, which nobody has counted" if others else ""
-    print(f"{closed} of {len(fns)} functions fail no check, whatever they are given{stack and f', and take at most {-(-max(stack.values()) // 1024)} KB of stack{more}' or ''}{f'. {len(x.only_deep)} more fail none but how deep they call' * bool(x.only_deep)} ({time.perf_counter() - start:.1f} s" + (f", {before} known from before)" if before else ")"))
+    for line in stands(x, fns):
+        print(line)
+    print(f"{closed} of {len(fns)} functions fail no check, whatever they are given{f'. {len(x.only_deep)} more fail none but how deep they call' * bool(x.only_deep)} ({time.perf_counter() - start:.1f} s" + (f", {before} known from before)" if before else ")"))
     if x.explain is not None:
         from explain import report
         report(x)

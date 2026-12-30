@@ -87,6 +87,7 @@ def check(laser, path, only=(), names=(), seconds=None, runs_for=1.0, seed=0, st
     """`strict` is for `stops`: whatever stays open gives a bad exit code, and not only what a run has broken."""
     if not laser.CBMC:
         raise laser.Mistakes("this takes the prover that comes with Kani: cargo install kani-verifier")
+    from stands import stands
     from stops import at_the_door, in_vain, look
     start, room = time.perf_counter(), None if only or names else laser.stack(path)
     g, other = laser.program(path), laser.program(path)
@@ -180,6 +181,8 @@ def check(laser, path, only=(), names=(), seconds=None, runs_for=1.0, seed=0, st
         print(said(f"{len(fine)} of {number(len(mine_), 'function')} proved to fail no check{': ' + ', '.join(fine) if 0 < len(fine) <= 12 else ''}" + (f". {len(needs)} stop if there is no memory left" if needs else "")))
     at_the_door(g, [d for d in m.fns("pub") if d[2] in fine])
     in_vain(x)
+    for line in stands(x, [d for d in x.fns if d[2] in mine_]):
+        print(line)
     print(f"({time.perf_counter() - start:.1f} s)")
     return bad or int(strict and bool(open_ or told.keys() & {*mine_}))
 

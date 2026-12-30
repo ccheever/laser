@@ -22,6 +22,7 @@ from unseen import blind
 
 LOUD = "#undef stops\n#define stops(at, more) ({ if (ASKED(at)) __CPROVER_assert(0, \"at \" #at \" \" #more); __CPROVER_assume(0); })"
 QUIET = f"#undef stops\n#define stops(at, more) {NO}"      # a function that is seen through has its own question
+ENTRY = "void question(void)"
 COUNTED = [re.compile(x) for x in (                         # what has a number for the whole program
     r"(\b(?:SEEN\w*|SPOT|PUT|AGAIN|FORE|FO)\()(\d+)(?=,)",  # a place that is looked at: points.py
     r"(\bknown)(\d+)",                                      # a fact about all elements: content.py and each.py
@@ -71,7 +72,7 @@ def question(g, d):
         given.append(f"{g.c(t)} p_{n} = {g.helper('any', t)}();")
         args.append(f"p_{n}" if loan(t) or g.small(t) and mode == "read" else f"&p_{n}")
     text = "\n".join([QUIET, *blind(g, g.bodies(calls[1:])), LOUD, f"static {made['head']} {{\n{made['text']}\n}}",
-                      f"void question(void) {{ ANY1 = any_u32(); ANY2 = any_u32(); __CPROVER_assume(ANY1 <= MOST && ANY2 <= MOST); choose(); //CHOOSE\n{' '.join(given)} {g.cname(d)}({', '.join(args)}); COMES_BACK }}"])
+                      f"{ENTRY} {{ ANY1 = any_u32(); ANY2 = any_u32(); __CPROVER_assume(ANY1 <= MOST && ANY2 <= MOST); choose(); //CHOOSE\n{' '.join(given)} {g.cname(d)}({', '.join(args)}); COMES_BACK }}"])
     text, head, middle, last = folding(g, text, lambda: zeros(g, text))
     more = machinery(g, text)
     text = text.replace("//CHOOSE", "FOLD(0, choose_folds();)" if last else "")
@@ -135,23 +136,30 @@ class Asked(Mapping):
         return len(self.texts)
 
 
+def checks(text):
+    """The checks of the function that this question is about, each with its number and that of the fact that it is about, or 0. What has a number of the kind 0 is a call, and no check. How deep calls go
+    that come back to their function is no check either, and `stands.depth` tells of it. What a fold calls comes after the function, and has its own question."""
+    own = text[text.index(LOUD) + len(LOUD):text.index(ENTRY)]
+    return tuple(dict.fromkeys((int(a), int(b or 0)) for a, b in re.findall(r'"deep [^"]*"|\bAT\((\d+)\)(?:, AT\((\d+)\))?', own) if a and int(a) >> 24))
+
+
 def written(g, fns, there, keep=None):
-    """For each of these functions its question, what is known about that from before, and why it cannot be asked. `there(text)` looks for an answer. Of a question that has one the text is left out."""
+    """For each of these functions its question, what is known about that from before, its checks, and why it cannot be asked. `there(text)` looks for an answer. Of a question that has one the text is left out."""
     def one(d):
         try:
             text = question(g, d)
         except Wrong as e:
-            return None, None, f"cannot be asked, because {e.what}"
+            return None, None, (), f"cannot be asked, because {e.what}"
         if keep:
             keep.mkdir(exist_ok=True)
             (keep / f"{d[2]}.c").write_text(text)
-        return text, None, None
+        return text, None, checks(text), None
 
     def all_of(lot):
         out = []
-        for text, _, why in map(one, lot):
+        for text, _, its, why in map(one, lot):
             got = text and there(text)
-            out.append((None if got else text, got, why))
+            out.append((None if got else text, got, its, why))
         return out
     # @ref LLP 0068.038.001#what-changes — nothing guesses from the source which questions a change can have touched, so all are written, and quickly
     many = min(12, AT_ONCE[0], len(fns) // LOT)

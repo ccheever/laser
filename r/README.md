@@ -38,7 +38,7 @@ To change a program, read [this short page](guide/changing.md). To write one, th
 
 | | |
 | --- | --- |
-| `check FILE [LAW …]` | **all that is known**, one line for each law and for each function with something open. It runs the laws and asks the prover at the same time |
+| `check FILE [LAW …]` | **all that is known**: a line for each law and each function with something open, then how much is shown. It runs the laws and asks the prover |
 | `ask FILE [LAW …]` | only the runs: look for an input that breaks a law, for `--seconds` each, and show the smallest. Each `pub` function has a law without writing one: `NAME_never_stops` |
 | `ask … --old OLD` | also ask whether each function that changed still answers as it did in OLD |
 | `stops FILE [FUNCTION …] [--in NAMES]` | list every check that can fail for some input. `--in cache` is only about what stands in `cache.lsr` |
