@@ -9,6 +9,8 @@ Written 2026-12-29, 19:20, by Claude Opus 5.6. Nobody has begun, the changes to 
 - **They begin in two waves of six,** two of each side in each. The second begins when the first has handed in.
 - **At most $12 each,** at list prices, counted with [effort.py](../market/second/effort.py), and looked at every ten minutes. Whoever has paid that is stopped, and counts with what is in the folder then. The task says how much there is, and to hand in what is there before it is used up.
 
+**Frozen on 2026-12-29, 22:10.** B is `r/` at `91c3479d65`. The full suite passed there, 408 of 408. I hadn't opened the task until then, and nobody else who works on Laser has. [laser_for.py](laser_for.py) makes both folders from git.
+
 ## Done, and who says so
 
 1. **Right.** `check.py` with 6,000 scripts and seed 1 when an author hands in. If something is wrong, the author hears that, with the lines printed, at most three times. At the end seed 2, which nobody hears about. Also, after all have handed in, `check.py` itself is looked at with `doubt --ran` on the hand-ins of B. (Added on 2026-12-29, 19:50, before anybody began: that command isn't in Laser any more, so it comes from the tag `tried/doubt-ran`.) What it never reaches is told, and what scripts for that find is told as well, for every side.
