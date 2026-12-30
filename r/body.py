@@ -15,7 +15,7 @@ from lists import MOVES, Lists
 from once import Once
 from names import ALL, ASSERT, COPY, FIT, NO_CASE, OVER, PLACES, SUM, TRY, TWO, VALUE, Frame, Name, Quiet, along, below, bound, dies, ends_with, facts, free, leaves, line_in, meet, nodes, piece, tries, uses
 from naming import no_function
-from special import SPECIAL, Special
+from special import SPECIAL, Special, only_a_hint
 from program import BITS, CHECKED, REALS, cid, fraction, gap, holds, lanes, listed, loan, number, promise, real, say, vec, word
 from places import Places
 from share import Shares
@@ -168,7 +168,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
 
     def plant(self, at, what):
         """The number of a small mistake that a run can switch on, to see whether a law notices. Or 0, if nobody asked."""
-        if self.sure or at in OURS or self.g.files[at >> 16] not in self.g.doubt:
+        if self.sure or at in OURS or self.g.files[at >> 16] not in self.g.doubt or only_a_hint(self.path[-1], self.g):
             return 0
         self.g.planted.append((at, what, self.d[2]))
         return len(self.g.planted)

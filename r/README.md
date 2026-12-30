@@ -90,7 +90,7 @@ If the same key has to come again, say `x % 8` in the law, so that few are drawn
 | `stops FILE [FUNCTION …] [--in NAMES]` | list every check that can fail for some input. `--in cache` is only about what stands in `cache.lsr` |
 | `stops FILE --inputs` | the same, with what each function was given when a check failed, and whether C can bring that about |
 | `facts FILE [--write]` | find the `needs`, `gives`, `keep` and `each` that show places in lists to be there, and the one check that they stand on |
-| `doubt FILE … --in NAMES` | make small mistakes in these files, one at a time, and tell which ones no law notices |
+| `doubt FILE … --in NAMES` | make small mistakes, and tell which ones no law notices, or with `--ran 'COMMAND {}'` no test |
 | `run FILE` | run its `main` |
 | `build FILE -o OUT` | a library (`.dylib`, `.so`) or plain C (`.c`), at `-O3` and with every check left in, and what others need to call its `pub` functions: a module for Rust (`.rs`), a header for C (`.h`) |
 | `show FILE [NAME …]` | what became of each function and loop: instructions, vectors, and the checks that are left |

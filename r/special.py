@@ -18,6 +18,14 @@ static u8 times_(u8 x, u8 y) { u8 r = 0; for (u32 i = 0; i < 4; i++) { if (y >> 
 ROUND = "#define turn_(x, n) ((x) >> (n) | (x) << (32 - (n)))"
 
 
+def only_a_hint(frame, g):
+    """Are we in a statement that only has to do with time and memory, `soon(…)` or `xs.room(…)`? No law and no test of what comes out could notice a small mistake in there."""
+    s = frame.stmts[frame.at] if frame.stmts and frame.at < len(frame.stmts) else [""]
+    if s[0] != "do" or s[2][0] != "call":
+        return False
+    return s[2][2][0] == "name" and s[2][2][2] == "soon" and "soon" not in g.decls or s[2][2][0] == "dot" and s[2][2][3] == "room"
+
+
 def two(name, gives, params, plain, fast, when=""):
     """The plain meaning, and what ships."""
     if not fast:

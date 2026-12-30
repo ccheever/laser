@@ -2,6 +2,7 @@
 
     python3 -B laser.py ask   FILE [LAW ...] [--old FILE] [--prove N]   look for an input that breaks a law
     python3 -B laser.py doubt FILE [FILE ...] --in NAME,NAME ...          plant small mistakes, and tell which ones no law notices
+    python3 -B laser.py doubt FILE [FUNCTION ...] --ran COMMAND         the same for your own test, in any language: run it with {} as the library, once for each mistake
     python3 -B laser.py stops FILE [FUNCTION ...] [--in NAME,NAME]      ask the prover which checks can fail, function by function. With --inputs also what breaks them
     python3 -B laser.py facts FILE [--write]                            find the lines that the prover is missing about places in lists
     python3 -B laser.py safety FILE [FUNCTION ...]                   local safety without a termination claim
@@ -359,6 +360,21 @@ def ask(path, only=(), old=None, seconds=1.0, seed=0, most=0, blocks=False, keep
     return bad
 
 
+def named(g, names):
+    """These files of a program, as `--in` says them."""
+    return {f for f in g.files if f.removeprefix("std/") in {n + g.path.suffix for n in names} or f in names}
+
+
+def mistakes(g):
+    """What each small mistake is, by its number: the file, the line, the function, what is wrong, and which one of those that are the same in one line. And what stands in these lines."""
+    many, keys, lines = {}, {}, {}
+    for k, (at, what, who) in enumerate(g.planted, 1):      # each specialization and repeated operation retains its own identity
+        many[at, what, who] = many.get((at, what, who), 0) + 1
+        keys[k] = g.files[at >> 16], line_in(g, at), str(who), what, many[at, what, who]
+        lines[keys[k][:2]] = g.texts[at >> 16].split("\n")[keys[k][1] - 1].strip()
+    return keys, lines
+
+
 def doubt(paths, only, names, seconds, seed):
     """Laws that never break may be true, or may not look. So make one small mistake after another in these files.
     It counts as noticed if any law in any of the files with laws breaks, so each one tries what is left."""
@@ -367,7 +383,7 @@ def doubt(paths, only, names, seconds, seed):
     state, lines, unavailable = {}, {}, set()               # (0: no replay, 1: surviving, 2: noticed), unsupported, unreplayable, limits
     for path in paths:
         g = program(path)
-        g.doubt = {f for f in g.files if f.removeprefix("std/") in {n + path.suffix for n in names} or f in names}
+        g.doubt = named(g, names)
         if not g.doubt:
             raise Mistakes(f"say `--in` which files to doubt: {', '.join(sorted(set(g.files)))}")
         laws = whole(g, all_named(g, only))
@@ -378,11 +394,8 @@ def doubt(paths, only, names, seconds, seed):
             c, exe, n = Path(d, "doubt.c"), str(Path(d, "doubt")), min(8, AT_ONCE[0])
             c.write_text(source(g, laws))
             check(g)
-            many, keys = {}, {}
-            for k, (at, what, who) in enumerate(g.planted, 1):      # each specialization and repeated operation retains its own identity
-                many[at, what, who] = many.get((at, what, who), 0) + 1
-                keys[k] = g.files[at >> 16], line_in(g, at), str(who), what, many[at, what, who]
-                lines[keys[k][:2]] = g.texts[at >> 16].split("\n")[keys[k][1] - 1].strip()
+            keys, new = mistakes(g)
+            lines.update(new)
             if not keys:
                 raise Mistakes(f"{path}: no small mistakes were planted; no mutation trials ran")
             left = [str(k) for k, key in keys.items() if state.get(key, (0, 0, 0, 0))[0] != 2]
@@ -764,7 +777,7 @@ def run(path):
         return sp.run([exe], env=outside()).returncode
 
 
-TAKEN = {"explain": ("stops",), "inputs": ("stops",), "write": ("facts",), "old": ("ask", "time"), "prove": ("ask",), "names": ("check", "stops", "safety", "doubt", "show"), "blocks": ("ask",), "keep": ("ask", "stops", "safety"), "flags": ("build", "show", "time", "where"), "ran": ("show", "where"), "runs": ("show",),
+TAKEN = {"explain": ("stops",), "inputs": ("stops",), "write": ("facts",), "old": ("ask", "time"), "prove": ("ask",), "names": ("check", "stops", "safety", "doubt", "show"), "blocks": ("ask",), "keep": ("ask", "stops", "safety"), "flags": ("build", "show", "time", "where"), "ran": ("show", "where", "doubt"), "runs": ("show",),
          "whole": ("build",), "parts": ("build",), "notes": ("build",), "tried": ("build",), "cores": ("build", "run", "show", "time", "stops", "safety", "check"), "js": ("build",), "wasm": ("build",), "target": ("build",), "before": ("build",), "o": ("build",)}       # what somebody asks for and nobody does would look as if it had been done
 
 
@@ -815,7 +828,7 @@ def main():
     a.add_argument("--blocks", action="store_true", help="name the blocks that no law reached")
     a.add_argument("--keep", type=Path, metavar="FILE.c", help="keep the C that was asked. With stops or safety a folder")
     a.add_argument("--flags", default="", help="for the C compiler, with build, show and where")
-    a.add_argument("--ran", default="", metavar="COMMAND", help="with show and where: run this with {} as the library, and tell how often each part ran, or where the time goes")
+    a.add_argument("--ran", default="", metavar="COMMAND", help="with show, where and doubt: run this with {} as the library, and tell how often each part ran, where the time goes, or which small mistakes it doesn't notice")
     a.add_argument("--runs", type=Path, metavar="FOLDER", help="with show: what programs built with --tried left in that folder, which they do if LASER_RUNS=FOLDER is in their environment: sums that went round, and arms that nobody took")
     a.add_argument("--whole", action="store_true", help="with build: all of the program as one piece of C, however large, and nothing in it from a build before. That takes longer")
     a.add_argument("--parts", action="store_true", help="with build -o NAME.o, while you work on it: compile only what has changed. What ships is faster without")
@@ -885,6 +898,8 @@ def does(a):
         return no("WebAssembly has one core here, so --cores says nothing")
     if a.law and a.what in ("build", "run", "where"):
         return no(f"{a.what} takes all of the file, so {', '.join(a.law)} says nothing here")
+    if a.what == "doubt" and a.ran and (a.seconds is not None or a.seed or any(x.endswith(a.file.suffix) for x in a.law)):
+        return no("doubt --ran runs your command once for each small mistake in one program, so --seconds, --seed and a second file say nothing here")
     if a.what == "build" and not (a.o or a.wasm):
         return no("build needs to know where to: -o NAME.dylib, .c, .o, .h or .rs")
     if a.parts and (a.o is None or a.o.suffix != ".o" or a.whole or a.target or a.js or a.wasm):
@@ -909,6 +924,9 @@ def does(a):
             return report(sys.modules[__name__], a.file, a.law)
         if a.what == "ask":
             return ask(a.file, a.law, a.old, 1.0 if a.seconds is None else a.seconds, a.seed, a.prove, a.blocks, a.keep)
+        if a.what == "doubt" and a.ran:
+            from outside import doubt as by_command
+            return by_command(sys.modules[__name__], a.file, a.law, only_in(a.file, a.names), a.ran)
         if a.what == "doubt":
             more = [Path(x) for x in a.law if x.endswith(a.file.suffix)]
             return doubt([a.file, *more], [x for x in a.law if not x.endswith(a.file.suffix)], only_in(a.file, a.names), a.seconds or 1.0, a.seed)

@@ -738,6 +738,7 @@ def main():
         jobs["dispatch questions"] = lambda: script("../../one/dispatch/test_cases.py")
         jobs["machine budgets"] = lambda: script("../../one/budgets/test.py")
     jobs["doubt.py"] = lambda: script("doubt.py")
+    jobs["outside.py"] = lambda: script("outside.py")
     jobs = {n: f for n, f in jobs.items() if not sys.argv[1:] or any(x in n for x in sys.argv[1:])}
     def told(f):                                            # one that breaks is wrong, and the rest is run all the same
         try:
