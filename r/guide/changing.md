@@ -1,6 +1,6 @@
 # Changing a program
 
-For whoever has a program in S before them and wants to change it. This page is enough for most changes. [The first page](../README.md) has the whole language, and is there to be searched.
+For whoever has a program in S before them and wants to change it. This page is enough for most changes, and `python3 -B laser.py help WORD …` finds the rest in the guide. [The first page](../README.md) has the whole language.
 
 ## Read it
 
@@ -89,6 +89,8 @@ says so where you declare it. As parameters and variables all of these names are
 | `… looks at s.items, and put, further on in this call, changes them` | work the second one out in a line of its own before |
 | `two names for one place, and one may change it` | `stops` sees that `m[a..<b]` and `m[b..<c]` lie apart if it knows `a <= b <= c`. Else `let ok = merge(…) else: return` |
 | `this has a list, and two cannot own it` | `copy(x)`, or `take(edit x)`, which leaves an empty one. In a `for` or `match` the name is only another word for the place |
+| `the result does not fit`, `the number does not fit` | a larger type, as in `u64(a) * b`, or `+%` if it may go round, or an `else:` in its line. A fact is worked out with checks too, so `result - from == n` also needs `result >= from` in front. `f64(n)` stops if no float is equal to `n`, and `rounded(n)` takes the nearest one |
+| `there is no such element` | the number is too large. If that can't happen, `needs i < xs.len`, else an `else:` in the line |
 | `wanted u32, found u64` | `u32(x)`, which stops if it doesn't fit, or `u32(x) else: …` in a line with `let` |
 | `here nobody looks at that and all goes on` | `return fail(…)`. A door for C, which can't fail, says `let _ = fail(…)` and leaves in the next line, with a constant or with what it was handed |
 | `wanted u32, found u32 or Fault` | `try f()`, or `let x = f() else: …` |
@@ -101,12 +103,15 @@ says so where you declare it. As parameters and variables all of these names are
 - **`inline fn walk(xs: u32[], back: bool)`** that is called with `true` in one place and with `false` in another becomes two loops, and neither asks for `back` any more.
 - **Vectors** are types like `f32x4`. A record or a list keeps their words: `base: f32[4]`, `g.base[0..+4] = v` and `f32x4(g.base[0..+4])`. `min` and `max` take them, `x += y` works, and `d.narrow()` makes the nearest smaller floats.
   A function gives two of them back through `edit a, edit b: f32x4`, or as a record of words. `inline`, both cost nothing. [More](machine.md)
+- **Put what is large last in a record.** Small fields behind a large array take more instructions, each time that somebody uses them. `show` says where.
 - What is rare goes into a function of its own, in an arm that returns what it gives. Else the common way saves registers for it.
 
 ## Memory
 
-- If there is no memory left, `xs.add(x)` stops the program, or takes the `else:` in its line.
+- If there is no memory left, `xs.add(x)` stops the program, or takes the `else:` in its line. `ask` lets memory run out only where somebody waits for it so, and tells where it did.
+  `stops` says once how many functions ask for memory. `copy` always stops then.
 - A list that is full moves to twice its room, or to what is asked for if that is more, and to at least 4 elements. While it moves, both are there. `xs.room(n)` before the first `add` asks once.
 - Up to 4,096 bytes it asks for the next power of two, above that for just as much as it needs.
-- What lists give back stays with the thread for the next ones: up to 32 pieces of each size up to 4,096 bytes, some 260 KB in all. So under a tight limit a list that grew in steps has left its smaller pieces there.
+- Small pieces of memory stay with the thread when a list gives them back, and the next list takes them: up to 32 pieces of each size up to 4,096 bytes, some 260 KB in all. So many short lists need no arena, and under a tight limit a list that grew in steps has left its smaller pieces there.
+- `var x: T = unset` is for large arrays of words that are written before they are read. `ask` fills them with junk, and the prover with anything, so a law that depends on it breaks.
 - No list, piece or thing that C hands over has more than 0x7fffffff elements. A `pub fn` stops at more.

@@ -235,6 +235,9 @@ It says one of four things, and what to repair first if it isn't the first of th
 - **`fails` says what holds when a function fails**, and `result` is then what went wrong: `fails result != No.Full or t.rows.len == t.most`. That nothing has happened is `fails t.rows == old(t.rows)`.
 - What only calls long functions that say nothing of what they give is open, and `check` names them. So a law asks for `gives`, and those need `keep`: begin with the law.
 - `stops` and `ask --prove` know floats too. Long chains of products and roots may take the prover too long, and then it says so.
+- Laws are given lists of any length. While they run, a list moves each time it grows, what it leaves behind is spoiled, and at the end nothing may be left over.
+- `Luck` is what a law and its models draw from: `any(edit luck, n)` is any number below n, and `odd(edit luck, n)` is nearly always 0.
+- `wait` lets a function stop in the middle, and a law look there at its names and at where it is. A function that `wait`s can be lent a list and can't own one.
 - A law can be about a heap of 4 GiB, `edit h: Heap` with a `u64[0x20000000]` in it. It is all zeros then, but for up to eight places.
 
 ## Follow an open proof

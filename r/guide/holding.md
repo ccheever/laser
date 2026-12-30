@@ -38,6 +38,8 @@ m.hold(x)
 m.drop(was)
 ```
 
+`with m.hold(x):` undoes what `hold` did on every way out of its block, also `try`. In `hold` stands `undone by drop(held)`, two more functions.
+
 `m.held()` is also the name of the next place: a function that writes there, `m.b[at..+8]`, changes what is held, and S follows that.
 
 ## What S can't see
@@ -97,7 +99,7 @@ also if another object begins there. A place that you count yourself, `m.place(b
 
 ## A build that finds out
 
-For all of that there is a tried build. Say in the collector, or in any store that hands out room, what nobody may touch:
+For all of that there is a tried build. It finds a write past the end of an object, and whoever still uses one that is gone. Say in the collector, or in any store that hands out room, what nobody may touch:
 
 ```
 fn give_back(edit m: Store, at, n: u32):

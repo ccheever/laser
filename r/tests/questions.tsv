@@ -1,0 +1,68 @@
+# What authors asked, or found out only by trying: 40 questions for tests/help.py, and 20 more that are kept apart. LLP 0068.040.000.
+# Written down on 2026-12-29 at 9fba3b4827, before there was a `help`. How they were chosen: the notes of authors in one/ first, then the LLPs by number.
+# From each the questions in the order in which they stand there, at most ten, and only those that the guide, the library or the compiler had an answer to on that day. The first 60.
+# Each third one is `apart`: nobody looks at how `help` does there before its order of answers is finished.
+# asked: a run of words out of what the author wrote, without ` and *. answer: a part of the line that answers it, word for word. where: in r/, on that day. said: what the author wrote, and source: where.
+# Read as well, and without words of authors: one/market/first, one/port, one/typed, one/budgets, one/tasks, LLP 0068.036.000. More words that had an answer stood in the LLPs and the two notes: 67 in all.
+# Not here, as nothing answered them: `else if`, that a `const` stands only at the top, `sin` and `pow`, `continue` for an outer loop, variables that belong to a file.
+for	asked	answer	where	said	source
+test	position of a case and not its number	In memory it is which case it is, 0, 1, 2, in one byte	guide/building.md	C gets the position of a case and not its number.	one/plain/README.md
+test	match something that can fail	its arms are `Fine(x): …` and `Failed(why): …`	README.md	How to `match` something that can fail. It is `Fine(x)` and `Failed(why)`; I guessed 25 names.	one/plain/README.md
+apart	x as u64	`u8(x)`, `u64(x)`, `i32(x)` make one of another size, with a check	README.md	`u64(x)` and `u32(x)` turn one word into another. I tried `x as u64` first	one/plain/README.md
+test	an array is a pointer and a u32 length	For C a loan is a pointer and a `size_t` for its length	guide/building.md	What C sees: an array is a pointer and a `u32` length	one/plain/README.md
+test	no pub function can give back T or Fault or a list	It gives a word or nothing back, and writes the rest into something that it was lent	README.md	no `pub` function can give back `T or Fault` or a list	one/plain/README.md
+apart	the order of operators	What binds more tightly comes first	README.md	the order of operators (`a & b == 0` is `(a & b) == 0`)	one/plain/README.md
+test	what type var n = 0 has	`var n = 0` is a `u32`, unless the number needs more	README.md	what type `var n = 0` has	one/plain/README.md
+test	for x in xs	goes through a list, a piece, an array or what a call gives	README.md	that `for x in xs` does not exist	one/plain/README.md
+apart	how to swap or fill	To swap, `let was = xs[i]`, `xs[i] = xs[j]`, `xs[j] = was`. To fill a list, `xs.add_many(n, 0)`	README.md	and how to swap or fill	one/plain/README.md
+test	hidden gaps	`build` says where it has gaps that nobody wrote	guide/building.md	*No hidden gaps* holds only for records of words.	one/plain/README.md
+test	record of zeros	`Page()` is a record of zeros and empty lists. With anything in it, every field but a list has to be there.	README.md	`Member()` and `Node()` for a record of zeros: `Member also needs from, hash, to, value`.	one/json/s/LOG.md
+apart	a list or a piece is used here, and what comes after it in the same line may change a list	That can go into a `let` on the line before	body.py	`a list or a piece is used here, and what comes after it in the same line may change a list`	one/json/s/LOG.md
+test	gives on a function that can fail	If the function can fail, `gives` speaks only of when it didn't.	guide/proofs.md	`gives` on a function that can fail works, and means *if it didn't fail*.	one/json/s/LOG.md
+test	word for before	is what an `edit` parameter, or a field in one, was when the function began	guide/proofs.md	**There is no word for *before*.** `gives d.xs.len >= old(d.xs.len)`: `there is no function old`.	one/json/s/LOG.md
+apart	called each other	each of them takes `left: u32`, `needs left <= 1000`	guide/proofs.md	`value` and `many` called each other, so that made 1,026 calls, and the limit is 1,000.	one/json/s/LOG.md
+test	the result does not fit	So `result - from == n` also needs `result >= from` in front	guide/proofs.md	`gives result <= text.len and result - from == all.len` makes the caller fail: `the result does not fit`	one/json/s/LOG.md
+test	no answer in the 10 s	**`no answer in time`** says nothing about the program. Try `--seconds 60`.	guide/changing.md	six functions had no answer in the 10 s that are the default	one/json/s/LOG.md
+apart	edit plain, spaced	`edit a, b: T` lends both	README.md	`fn make_string(edit plain, spaced: u8[+], …)` lends only `plain` for changing.	one/json/s/LOG.md
+test	one process for each law	how many laws or questions at the same time	laser.py	`ask` starts one process for each law, 22 here, whatever the machine is doing. There is no option for fewer.	one/json/s/LOG.md
+test	stops at a null	stops at a null (a length of 0 may have one)	guide/building.md	The guide says that a door "stops at a null". With length 0 it doesn't	one/json/s/LOG.md
+apart	word with 128 bits	the upper half of a product	guide/machine.md	There is no word with 128 bits, so sums of money are two words and a division by hand	llp/0068.015-matching-engine-trial.research.md
+test	where the time goes	run its `main` and list the lines that take the time	README.md	Nothing shows where the time goes, by function or line.	llp/0068.015-matching-engine-trial.research.md
+test	a value in place of a failure	To go on, `let v = xs[i] else: 0` or `v = f() else: 0`.	README.md	`let x = f() else 0`, a value in place of a failure, isn't there.	llp/0068.015-matching-engine-trial.research.md
+apart	main can't print	It speaks in `run`, and in what `ask` shows.	guide/building.md	`main` can't print, and nothing says that `note` does	llp/0068.015-matching-engine-trial.research.md
+test	above 0x7fffffff	No list or piece has over 0x7fffffff elements.	README.md	`out_len` above 0x7fffffff stops the program, and nobody found a way around it	llp/0068.015-matching-engine-trial.research.md
+test	[7; n]	for many equal values make an empty list and then `x.add_many(how_many, value)`	syntax.py	`f([])` is refused, and so is `[7; n]`	llp/0068.019-less-in-the-way.rfc.md
+apart	a record together with its own list	are the same thing, and one may change it. The function can look for	body.py	`put(edit g, g.a)`: a record together with its own list	llp/0068.019-less-in-the-way.rfc.md
+test	Lists of loans	so no record, sum, array or result can hold one	README.md	Lists of loans, `[a, b]` of two texts	llp/0068.019-less-in-the-way.rfc.md
+test	Numbers of one type that mean different things	A place in one list and a place in another are both a `u32`, and nobody hears about it if you swap them.	guide/machine.md	**Numbers of one type that mean different things.**	llp/0068.020-what-is-rough.research.md
+apart	Only -o x.dylib uses what is kept	take **`-o x.o --parts`**, which costs as little as a `.dylib`	guide/building.md	**Only `-o x.dylib` uses what is kept.** `-o x.o` and `-o x.c` never do	llp/0068.020-what-is-rough.research.md
+test	a table of functions	so it can't be kept or stand in a table. Write a `match` over a number that says which one	program.py	`const ALL: fn(…)[N]`, a table of functions, ends in a Python traceback	llp/0068.020-what-is-rough.research.md
+test	large array before small fields	Put what is large last	laser.py	A large array before small fields makes each use of these three instructions longer.	llp/0068.020-what-is-rough.research.md
+apart	pieces in the arms of a match	An arm may say a piece, and if every arm gives a constant back, a table ships that nobody had to write	guide/building.md	No pieces in the arms of a `match`, so a table came from a script of its own	llp/0068.025.002-a-parser-in-s.research.md
+test	Constants and places in a struct	**Constants that C has already** come from C	guide/building.md	**Constants and places in a `struct`** are written down a second time.	llp/0068.027-writing-in-laser-s.research.md
+test	needs a name afterwards, it saves registers at its start	What is rare goes into a function of its own, in an arm that returns what it gives.	guide/changing.md	If a function calls something in its last, rare arm and needs a name afterwards, it saves registers at its start, on every way.	llp/0068.027-writing-in-laser-s.research.md
+apart	guess(c) for "this is rare"	`guess` keeps a jump and no more: it doesn't say that something is rare	guide/building.md	Neon took `guess(c)` for "this is rare" and put it in front of rare arms.	llp/0068.027-writing-in-laser-s.research.md
+test	C handed over something wrong	It looks at what C hands it, and stops at a null	guide/building.md	`C handed over something wrong, heap.lsr:289`, when it runs	llp/0068.027-writing-in-laser-s.research.md
+test	whole takes 2, not 1	`whole(x)` cuts to an `i64` and never stops: NaN is 0	README.md	`whole takes 2, not 1`	llp/0068.027-writing-in-laser-s.research.md
+apart	read again after each write to that heap	After each write to the same heap its fields are loaded again	guide/machine.md	`read o = heap.b[…]` is read again after each write to that heap. Nothing says so	llp/0068.027-writing-in-laser-s.research.md
+test	gives back two values	A function gives two of them back through `edit a, edit b: f32x4`, or as a record of words.	guide/changing.md	No function gives back two values	llp/0068.027-writing-in-laser-s.research.md
+test	try between hold and drop	undoes what `hold` did on every way out of its block, also `try`	README.md	`try` between `hold` and `drop` leaves something on the stack, and nothing warns.	llp/0068.028-better-to-write-in.research.md
+apart	a +% n <<% k	A sum beside a shift needs parentheses.	README.md	`a +% n <<% k` is `(a +% n) <<% k`.	llp/0068.028-better-to-write-in.research.md
+test	the place of a field in its record	how many lie in front of that field	guide/machine.md	the place of a field in its record as a constant	llp/0068.028-better-to-write-in.research.md
+test	two pieces that lie apart	is shown to be fine if the numbers say that the pieces lie apart	guide/proofs.md	`f(edit xs[a..<b], edit xs[b..<c])` for two pieces that lie apart	llp/0068.028-better-to-write-in.research.md
+apart	pub fn that gives u64 or Thrown	What C gets then stands at the sum, once: `sum Thrown for C u64(1): Thrown`	guide/building.md	a `pub fn` that gives `u64 or Thrown`	llp/0068.028-better-to-write-in.research.md
+test	there is no function split	fn split(text, by: u8[]) -> Part[+]:	std/text.lsr	`there is no function split`	llp/0068.028-better-to-write-in.research.md
+test	a step that can be 0	**`may go on for ever`** is right if a step can be 0	guide/changing.md	a loop with a step that can be 0	llp/0068.028-better-to-write-in.research.md
+apart	as the checker isn't built	Without `lake build` in `r/blocks` plain loops ship	guide/building.md	a loop that ships one turn at a time, as the checker isn't built	llp/0068.028-better-to-write-in.research.md
+test	f: fn(edit m: Cage, u32) -> u32	It may be given a function that changes something	guide/machine.md	`f: fn(edit m: Cage, u32) -> u32`	llp/0068.028-better-to-write-in.research.md
+test	a write past the end of an object	there every access to such bytes ends the program, also one by C	guide/holding.md	a write past the end of an object, inside the heap	llp/0068.029-what-nobody-notices.research.md
+apart	a quick way that is never taken	**Functions that never ran, and arms that nobody took.**	guide/holding.md	a quick way that is never taken, and all answers are right	llp/0068.029-what-nobody-notices.research.md
+test	a sum with +% or -% that went round	**Sums that went round,**	guide/holding.md	a sum with `+%` or `-%` that went round, and wasn't meant to	llp/0068.029-what-nobody-notices.research.md
+test	the same loop three times, for three kinds of element	For elements of several kinds, write the loop once for any type and a `match` with a line for each kind	guide/machine.md	the same loop three times, for three kinds of element	llp/0068.029-what-nobody-notices.research.md
+apart	Copying within one array	copies within a list, also if the two overlap	guide/building.md	**Copying within one array.** `h.b[to..+n] = h.b[from..+n]` is `memmove`. The guide doesn't say so.	llp/0068.029-what-nobody-notices.research.md
+test	\u{fffd}	`\u{20ac}` is a character, `\xe9` one byte	guide/building.md	`"\u{fffd}"`	llp/0068.029.012-small-gaps-again.rfc.md
+test	four bits for each lane	give four bits for each of 16 lanes	guide/machine.md	`e.marks()`: four bits for each lane, the cheap form on Arm64	llp/0068.029.012-small-gaps-again.rfc.md
+apart	puts texts together	three texts behind each other	std/text.lsr	`said(edit to, a, b, c)` puts texts together	llp/0068.029.012-small-gaps-again.rfc.md
+test	f64 to f16	the nearest float of 16 bits	std/floats.lsr	an exact way from `f64` to `f16`	llp/0068.029.012-small-gaps-again.rfc.md
+test	the number does not fit	`f64(n)` stops if no float is equal to `n`, and `rounded(n)` takes the nearest one	README.md	`f64(i)` that isn't exact | the number does not fit	llp/0068.029.012-small-gaps-again.rfc.md
+apart	needs in a law	`pub` functions and laws have no `needs`, because nobody would make sure of it	guide/proofs.md	`needs` in a law	llp/0068.029.012-small-gaps-again.rfc.md

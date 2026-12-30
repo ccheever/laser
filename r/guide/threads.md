@@ -25,6 +25,7 @@ six reviews in a row found serious mistakes in it. So use `--cores` where the sp
 threads, and no lock to forget. The compiler refuses what could tell the difference, with `--cores` and without:
 
 - **A turn changes only its own element,** and what it makes itself. It can't use the list that all of them change, also not by another name. Give it what it needs before: `let n = d.count` for a word, `read other = d.other` for another list.
+- **Pieces of so many elements:** `for row, at in xs by 80:` goes through pieces of 80 elements, and `at` is the number of the first one in there. The last piece may be shorter.
 - **Or it adds to something that all share, and doesn't look at it:** `n += x`, `counts[x] -= 1`, `best = max(best, x)`, `seen[k] |= bit`, `found = f(x) or found`, with `+ - +% -% *% | & ^ min max and or`, always
   the same one for the same thing. That is a word, a field, or an element of a list of words, and a function may do it with a list that it is lent. `if x > best: best = x` looks at it, so write `max`. Floats only have `min` and `max`: what they
   add up to depends on the order, so let each piece have a sum in a list of its own, and add those up. A sum that doesn't fit stops where the plain loop stops.

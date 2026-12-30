@@ -2,7 +2,7 @@
 
 [The guide](../README.md) comes first.
 
-**Lanes.** `u8x16` is sixteen bytes side by side. There are vectors of 64, 128, 256 and 512 bits of every word and float: `i16x8`, `f32x4`, `u64x8`. No feature of the
+**Lanes.** `u8x16` is sixteen bytes side by side. There are vectors of 64, 128, 256 and 512 bits of every word and float: `i16x8`, `u32x4`, `f32x4`, `u64x8`. No feature of the
 processor is asked for: what is wider than its registers takes several.
 
 | | |
@@ -54,19 +54,22 @@ pub fn nth(h: Heap, data, i: u32) -> u64:
   `read l = h.b[r..+size(List)] as List`, and `h.b[l.items +% i *% 8..+8] as u64` is its `i`th value. `offset_of(List.len)` is for the one place that a function of your own wants as a number.
 - **A list inside of it** that begins at `data` is `read xs = h.b[u64(data)..+0x800000000] as f64[0x100000000]`, and `xs[i]` with an `i: u32` takes no check, if the heap has room for 4 + 32 GB. That is one instruction less than `h.b[data +% i *% 8..+8]`, because the 8 becomes a part of the load. Only the room for addresses has to be yours, not memory. A piece of a constant length from 2³¹ on is always an array, never a slice.
 - **Numbers, too, can be seen as other numbers:** `x as u64` are the bits of an `f64` or an `i64`, and `h.b[r..+4] as u32 = x` writes without a name.
-  `size(Plan)` is how many bytes a record takes, and `offset_of(Plan.items)` how many lie in front of that field.
+  `size(Plan)` is how many bytes a record takes, and `offset_of(Plan.items)` how many lie in front of that field, its place in the record.
 - **All of it has to be there,** and be yours: whoever lends a `Heap` lends 4 GB and 1 MB that can be read and written. C reserves them with one `mmap`, and a page counts only once somebody touches it. What is behind a page that nobody may touch isn't lent.
 - With 0x80000000 elements or more an array can be read and written by the element and by the piece, and `for` goes over it. It can't be lent, copied, compared or shown as a whole, and a record that holds one can only be lent: `clear(edit h)` makes all of it zeros. From there on `.len` is a `u64`.
 - Laws run with such a heap as with any other. **A proof doesn't know what is in it:** it takes each element for any, and after each write again. So `stops` can show that no check fails, and that a name for a piece holds what was written to it, but not that something is still there later. For a heap in words it can.
 
 ## Numbers that are not to be mixed up
 
-A place in one list and a place in another are both a `u32`, and nobody hears about it if you swap them. `record Slot: n: u32` is a number that only goes where a `Slot` is
+Two numbers of one type can mean different things. A place in one list and a place in another are both a `u32`, and nobody hears about it if you swap them. `record Slot: n: u32` is a number that only goes where a `Slot` is
 wanted. In a function that becomes part of its caller it costs nothing. Any other is handed its place and not the number: an engine that had it in every signature
 needed up to 5 % more instructions. Take it for the one or two kinds that you would mix up, most of all for *a value or a sign that there is none*, and write functions like
 `next(at: Slot) -> Slot` for what you do with them.
 
 ## What ships
+
+`inline fn` always becomes part of whoever calls it, and with a line `ships` at its start a function never does. `ships no check, no call, 12 a turn` also promises that no check is left, that
+it calls nothing, and that a turn takes at most 12 instructions, and `no memory` that nothing asks for any. `build` fails if that isn't so.
 
 Clang decides which functions become a part of their callers. Where you know better, one line at the start of a function says so, beside `needs` and `gives`:
 
