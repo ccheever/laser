@@ -8,7 +8,6 @@ and rank_is_all(x) is false. is_plain(x) says that there is no list in x. Both a
 
 `unique` gives a number that nothing else in this process has, nor most likely in any other: so the id of a thing fits no other thing, also not in a copy."""
 from program import cid, listed, loan, number, real, say, word
-from special import word_text
 
 KEYED = {"hash": 2, "rank": 1, "rank_is_all": 1, "is_plain": 1, "unique": 0}
 MIX = {                                                     # a large program is several C files, and each takes from here by name what it needs
@@ -121,6 +120,7 @@ class Keys:
     def keyed(self, name, args, at):
         g = self.g
         if name == "unique":
+            from special import word_text                   # not above: `lanes` and `special` would each need the other one first
             for n, c in ("secret_u64", word_text(g, "secret", "u64")), ("unique_", UNIQUE):
                 g.helpers.setdefault(n, c)
             return "u64", self.drawn()
