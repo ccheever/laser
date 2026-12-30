@@ -108,8 +108,8 @@ def on_whom(x, fns):
     text = lambda g, n: g.function(g.decls[n])["text"]
     kinds = lambda n: {int(c) >> 24 for c in re.findall(r"\bAT\((\d+)\)", text(g, n))} - {0, MEMORY, *NEVER}
     plain, records = g.plain, {f"{g.plain.prefix}{g.plain.c(t)}": said(t[1]) for t in with_facts(g, types)}
-    inside = [n for n in inside - asked if FACTS & kinds(n)]
     only = [n for n in only_asked(g, [g.decls[n][5] for n in seen] + [facts(g.decls[n][5], k) for n in others for k in ("needs", "gives", "fails")]) - asked if kinds(n)]
+    inside = [n for n in inside - asked if FACTS & kinds(n) and n not in only]                  # what those check has the facts in it
     left = {d[2]: {records[n] for n in re.findall(r"\beach\d+_(\w+)\(", text(plain, d[2])) if n in records} for d in x.every if d[2] not in {*asked, *inside}} if records else {}
     left = {n: them for n, them in left.items() if them}
     who = lambda names, one, more: f"{few(sorted(map(said, names)), 4)} {more if names[1:] else one}"
