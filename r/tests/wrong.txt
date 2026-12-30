@@ -49,7 +49,7 @@ law names():
 	let e = min(1, y: 2)                        //! nothing here is called y
 law failures():
 	let a = try plain(1)                        //! u32 cannot fail, so there is nothing to try
-	find(1)                                     //! this can fail. Say `try`, or look at what it gives
+	find(1)                                     //! this can fail. `try find(1)` hands the failure on, `let _ = find(1) else: …` says what to do then, and `assert fine(find(1))` stops there
 	1 + 1                                       //! this does nothing
 	let b = nothing(1)                          //! this gives nothing, so there is nothing to call b
 	let c = fine(plain(1))                      //! u32 cannot fail
@@ -1187,7 +1187,7 @@ fn again(edit m: Cage, xs: u64[], x: u64) -> u64:
 	var n = x
 	n += get(x) else: 0                         //! another value behind `else:` is for a name or a field. With `+=` first `let v = … else: …`
 	m.h.w[0] = get(x) else: 0                   //! another value behind `else:` is for a name or a field. Here the place itself can be missing, so first `let v = … else: …` and then store it
-	get(x)                                      //! this can fail. Say `try`, or look at what it gives
+	get(x)                                      //! this can fail. `try get(x)` hands the failure on, `let _ = get(x) else: …` says what to do then, and `assert fine(get(x))` stops there
 	get(x) else: 0                              //! what follows `else` has to leave: return, break or continue
 	return n
 fn piece_else(xs, ys: u32[]) -> u32:

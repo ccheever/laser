@@ -511,6 +511,13 @@ fn h(x: u32) -> u32 or Fault: return Some(x)  ~>  fn h(x: u32) -> u32 or Fault: 
 	z = x.wrapping_add(y)  ~>  	z = x +% y
 	z = may(x).unwrap()  ~~  there is no `unwrap`. `let y = may(x) else: 0`
 	let v = may(x).unwrap_or(7)  ~>  	let v = may(x) else: 7
+	let v = may(x) catch 7  ~>  	let v = may(x) else: 7
+fn h(x: u32) -> u32: ¦ 	return may(x) else: 7  ~>  fn h(x: u32) -> u32: ¦ 	let y = may(x) else: 7 ¦ 	return y
+	inline fn h(v: u32) -> u32: return v  ~~  a function stands outside of all others, at the edge, and what h needs from in here is handed to it
+record S: ¦ 	a: u32 or Fault  ~~  such as `sum Maybe: Some(x: u32), Nothing`
+	for v in reversed(xs): z += v  ~>  	for k2 in 0..<xs.len: ¦ 		let v = xs[xs.len - 1 - k2] ¦ 		z += v
+	match may(x): ¦ 		Ok(v): z = v ¦ 		Err(_): pass  ~>  	match may(x): ¦ 		Fine(v): z = v ¦ 		Failed(_): pass
+	may(x)  ~~  `try may(x)` hands the failure on, `let _ = may(x) else: …` says what to do then, and `assert fine(may(x))` stops there
 fn h(x: u32) -> u32: return may(x) or 7  ~>  fn h(x: u32) -> u32: ¦ 	let y = may(x) else: 7 ¦ 	return y
 	z = may(x) + 1  ~>  	let y2 = may(x) else: 0 ¦ 	z = y2 + 1
 	let v = may(x) ¦ 	z = v + 1  ~>  	let v = may(x) else: 0 ¦ 	z = v + 1

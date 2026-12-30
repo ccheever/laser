@@ -305,6 +305,9 @@ UNREAD = rows([
     ("", r"^(\t*|.*:\s+)(raise|throw)\s+(?:new\s+)?(?=\S)", "{1}return ", "for `{2}` write `return`, as a failure is given back:"),
     ("", rf"^(\t*|.*:\s+)({PRINTS})\s*\((.*\bf\".*)\)$", noted, ""),
     ("", r"^(\t*|.*:\s+)(print|echo|puts)\s+(?=[^\s(=:,.\[])", "{1}note ", "what says what something is, is a `note`:"),
+    ("found '(?:catch|orelse)'", r"((?:\breturn|\b(?:let|var)\s+<N>(?:\s*:\s*[^=]+?)?\s*=)\s*)(<O>)\s+(?:catch|orelse)\s+(<I>)$", or_else, ""),
+    ("found 'else'", r"(\breturn)\s+(<O>)\s+else\s*:\s*(\S.*)$", or_else, ""),
+    ("found 'or'", r"^(\t+)(<N>)\s*:\s*(\w+(?:\[[^\]]*\])*)\s+or\s+(\w+)$", None, "only what a function gives can fail. A part of a record that may be missing is a sum of its own, such as `sum Maybe: Some(x: {3}), Nothing`"),
     ("", r"^(\t*)(try|catch|except|finally)\b[^:(]*(?:\(<I>\))?\s*:$", None, "there is no `{2}:`. What can fail says so in its type, `-> u32 or Fault`. `try f(x)` hands a failure on, and `let y = f(x) else: return` says what happens then"),
     # Declarations.
     ("^cannot read '[@#]", r"^(?:@|#\[).*$", "// {0}", "how a function is built stands in front of its `fn`, `pub` or `inline`, or in its first lines, `ships`. A test is a `law`"),
@@ -321,6 +324,7 @@ UNREAD = rows([
     ("", r"^use\s+std\s*(?:\.|/)\s*", "use ", "the library needs no `std` in front:"),
     ("", r"^(use\s+<N>)\s*[./].*$", "{1}", "a `use` names a file, and all of its names are there then:"),
     ("", r"^\t+(?:pub\s+)?fn\s+(\w+)\s*\(", method, ""),
+    ("found 'fn'", r"^\t+(?:(?:pub|inline)\s+)*fn\s+(<N>)", None, "a function stands outside of all others, at the edge, and what {1} needs from in here is handed to it"),
     ("", r"^(?:pub\s+)?fn\s+(<N>)\s*\(\s*(?:&\s*)?(?:mut\s+|edit\s+)?self\s*[,)]", None, SELF),
     ("found 'impl'", r"^impl\b", None, "there is no `impl`. A function stands by itself and takes the record like anything else, `fn get(r: R)`, and then `r.get()` calls it"),
     ("", r"^((?:(?:pub|inline|extern)\s+)?fn\s+<N>)\s*(?:<[^<>]*>|\[[^\[\]]*\])\s*(?=\()", "{1}", "a function doesn't list its types. One capital letter in what it takes stands for any type:"),
@@ -794,6 +798,10 @@ MEANT = rows([
     (r"^there is no function|^this cannot be called$", r"(<O>)\.wrapping_(add|sub|mul)\((<I>)\)", wrapping, ""),
     (r"^there is no function|^this cannot be called$", r"(<O>)\.(?:unwrap|expect|unwrap_or_default)\(", None, "there is no `unwrap`. `let y = {1} else: 0` goes on with another value if it fails, and `try {1}` hands the failure on"),
     (r"^there is no function|^this cannot be called$", r"((?:\breturn|\b(?:let|var)\s+<N>(?:\s*:\s*[^=]+?)?\s*=)\s*)(<O>)\.unwrap_or\((<I>)\)$", or_else, ""),
+    (r"^there is no function reversed$", r"^(\t*)for\s+(<N>)\s+in\s+reversed\((<P>)\)\s*:\s*(.*)$", "{1}for {k} in 0..<{3}.len:\n{1}\tlet {2} = {3}[{3}.len - 1 - {k}]\n{1}\t{4}",
+     "a loop only counts up, so whoever goes through a list from its end turns the number round:"),
+    (r" has Fine, Failed, and no (?:Ok|Some|Err|Error)$", r"^(\t*)(Ok|Some|Err|Error)\b", lambda c, m: c.put(m[1] + {"Ok": "Fine", "Some": "Fine"}.get(m[2], "Failed") + c.text[m.end():len(c.bare)], "what went well is `Fine` here, and what didn't is `Failed`:"), ""),
+    (r"^this can fail\. Say", r"^(\t*|.*:\s+)(<P>)$", None, "this can fail. `try {2}` hands the failure on, `let _ = {2} else: …` says what to do then, and `assert fine({2})` stops there"),
     (r"^wanted bool, found .* or \w+$", r"((?:\breturn|\b(?:let|var)\s+<N>(?:\s*:\s*[^=]+?)?\s*=)\s*)(<O>)\s+or\s+(\S+)$", or_else, ""),
     (r"^wanted ([^ ]+), found \1 or \w+$|^([^ ]+) or \w+ and \2 do not go together$|^([^ ]+) and \3 or \w+ do not go together$", r"", may_fail, ""),
     # Values.
