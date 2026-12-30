@@ -82,8 +82,9 @@ def from_c(g, fns):
 
 
 def on_whom(x, fns):
-    """Whose word is taken, of those that weren't asked: what somebody gives, what holds when he fails, and what he leaves in a record. A question sees through some functions, and then it is the word of those behind them."""
-    g, asked, seen, todo, others, types = x.g, {d[2] for d in fns if d[2] in x.marks}, set(), [d[2] for d in fns], set(), []      # nor of those about whom nobody could ask
+    """Whose word is taken, of those that weren't asked: what somebody gives, what holds when he fails, and what he leaves in a record. A question sees through some functions. It believes the facts in there, too,
+    such as what one hands to somebody who needs something, and it takes the word of those behind them."""
+    g, asked, seen, todo, others, inside, types = x.g, {d[2] for d in fns if d[2] in x.marks}, set(), [d[2] for d in fns], set(), set(), []      # nor of those about whom nobody could ask
     while todo:
         n = todo.pop()
         if n in seen:
@@ -93,16 +94,19 @@ def on_whom(x, fns):
         for m, through in g.proof_edges.get(n, {}).items():
             if through:
                 todo.append(m)
+                inside.add(m)
             else:
                 others.add(m)
                 types += [t for mode, _, t in g.params(g.decls[m]) if mode != "read"] + [g.function(g.decls[m])["gives"]]
     has = lambda kind: [m for m in others - asked if facts(g.decls[m][5], kind)]
+    text = lambda g, n: g.function(g.decls[n])["text"]
     plain, records = g.plain, {f"{g.plain.prefix}{g.plain.c(t)}": said(t[1]) for t in with_facts(g, types)}
-    left = {d[2]: {records[n] for n in re.findall(r"\beach\d+_(\w+)\(", plain.function(plain.decls[d[2]])["text"]) if n in records} for d in x.every if d[2] not in asked} if records else {}
+    inside = [n for n in inside - asked if FACTS & {int(c) >> 24 for c in re.findall(r"\bAT\((\d+)\)", text(g, n))}]
+    left = {d[2]: {records[n] for n in re.findall(r"\beach\d+_(\w+)\(", text(plain, d[2])) if n in records} for d in x.every if d[2] not in {*asked, *inside}} if records else {}
     left = {n: them for n, them in left.items() if them}
     who = lambda names, one, more: f"{few(sorted(map(said, names)), 4)} {more if names[1:] else one}"
     return [f"what {who(names, 'gives', 'give')}" for names in [has("gives")] if names] + [f"what holds when {who(names, 'fails', 'fail')}" for names in [has("fails")] if names] + \
-        [f"what {who([*left], 'leaves', 'leave')} in {few(sorted(set().union(*left.values())))}"] * bool(left)
+        [f"what {who([*left], 'leaves', 'leave')} in {few(sorted(set().union(*left.values())))}"] * bool(left) + [f"the facts in {who(inside, '', '')}".rstrip()] * bool(inside)
 
 
 def stands(x, fns):

@@ -419,8 +419,27 @@ fn odd(xs: u32[]) -> u32:                                   // no question can b
 fn five(xs: u32[]):
 	let y = odd(xs)
 	assert y < 10
+fn made() -> Tree:
+	var t: Tree
+	t.nodes.add(Node(next: 100))
+	return t
+fn six(i: u32) -> u32:                                      // what others leave in a Tree is nothing to it
+	let t = made()
+	if i >= t.nodes.len: return 0
+	return t.nodes[t.nodes[i].next].next
+fn picky(i: u32) -> u32:
+	needs i < 10
+	return i
+fn hands(i: u32) -> u32: return picky(i)
+fn seven(i: u32):
+	let y = hands(i)
+	assert y < 10
+fn eight(i: u32) -> u32:
+	if i > 9: return 0
+	return picky(i)
 """
-NAMED = {"one": "what small gives", "two": "what within[u8] gives", "three": "what holds when set fails", "four": "what spoil leaves in Tree", "alone": "", "one small": "", "one through": "what small gives", "four spoil": "", "five": "what odd gives", "five odd": "what odd gives", "one three four": "what small gives, what holds when set fails and what spoil leaves in Tree"}
+NAMED = {"one": "what small gives", "two": "what within[u8] gives", "three": "what holds when set fails", "four": "what made and spoil leave in Tree", "alone": "", "one small": "", "one through": "what small gives", "four spoil": "what made leaves in Tree", "four spoil made": "", "five": "what odd gives", "five odd": "what odd gives", "one three four": "what small gives, what holds when set fails and what made and spoil leave in Tree",
+         "six": "the facts in made", "six made": "", "seven": "the facts in hands", "seven hands": "", "eight": "", "four six": "what spoil leaves in Tree and the facts in made"}
 
 
 def on_whose_word(folder):
