@@ -2,7 +2,7 @@
 
 [The guide](../README.md) comes first.
 
-`use map` takes `map.lsr` beside your file, or the one in `r/std` if there is none. If one of yours could mean the same, S says so. `laser.py help NAME` shows the head of a function and what it is for.
+`use map` takes `map.lsr` beside your file, or the one in `r/std` if there is none. If one of yours could mean the same, S says so. In there each function has its head and what it is for.
 
 | `use` | what is there |
 | --- | --- |

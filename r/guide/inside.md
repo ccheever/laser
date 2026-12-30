@@ -17,7 +17,6 @@ about and what it is worth.
 | The prover | `stops.py`, `question.py` for what it is asked, `stands.py` for the last lines, `content.py` and `points.py` for elements, `guess.py`, `folds.py` and `pure.py` for what functions give, `products.py`, `lawful.py`, `bounded.py` and `check.py` for laws, `race.py` and `remember.py`. `clock.py` limits how long a proof may work, `until.py` is `--within`, and `beside.py` starts a process for something else meanwhile |
 | `same` | `same.py`, `ir.py` for what Clang makes of the two bodies, `terms.py` |
 | JavaScript | `js.py`, `js_units.py`, `js_laid.py` for objects and columns, `js_types.py`, `js_ts.py`, `js_glue.py`, `js_wasm.py`, and `one/js/bridge` is the part for Ibex |
-| Answers about the language | `help.py`, out of these pages, the library, the options and the messages. It has no list of its own: if it doesn't find something, write that line where it belongs, in the words in which somebody asks. `tests/questions.tsv` has questions that authors had |
 | `std/` | the library, in S, with its laws in `std/laws` |
 
 `judged.py` is what happens around a judged loop. **From source to a core that the checker reads, `lower.py` and `own.py`, is the step that nobody proves**, and both sides of a proof go through it. So whoever changes how `body.py` finds a type

@@ -12,7 +12,6 @@
     python3 -B laser.py show  FILE [NAME ...]                           the machine code of that library, beside its lines of R
     python3 -B laser.py from-c FILE.h -o NAME.lsr NAME ...             constants for S that C works out, and a check that they stay the same
     python3 -B laser.py where FILE [--ran COMMAND]                      run its `main`, and tell which lines take the time, copy and ask for memory
-    python3 -B laser.py help  WORD ...                                  what the guide, the library and the messages say about that
 
 `--prove N` also hands the same C to the CBMC that comes with Kani, for arrays of up to N elements.
 
@@ -792,9 +791,6 @@ def main():
     if sys.argv[1:2] == ["from-c"]:                         # it reads C, and no program
         from fromc import main as from_c
         return from_c(sys.argv[2:])
-    if sys.argv[1:2] == ["help"]:
-        from help import main as helped
-        return helped(sys.argv[2:])
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("--believe-same", action="store_true", help="ship a fast body if `same` finds it the same")
     a.add_argument("what", choices=["run", "ask", "doubt", "stops", "safety", "check", "same", "build", "show", "time", "where", "held", "effects"])

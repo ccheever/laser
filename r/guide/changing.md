@@ -1,6 +1,6 @@
 # Changing a program
 
-For whoever has a program in S before them and wants to change it. This page is enough for most changes, and `python3 -B laser.py help WORD …` finds the rest in the guide. [The first page](../README.md) has the whole language.
+For whoever has a program in S before them and wants to change it. This page is enough for most changes, and `grep -rn WORD guide std` finds the rest. [The first page](../README.md) has the whole language.
 
 ## Read it
 

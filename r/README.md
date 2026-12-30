@@ -3,9 +3,8 @@
 A small systems language with one question: **can this `assert` fail?** You write the plain program with ordinary checks. Everything else, a law, a fact, a faster body, stands beside it
 and can be taken away again without changing an answer.
 
-**This page is all that you have to read before a first program.** For the rest ask `python3 -B laser.py help WORD …`. It looks through the guide, the library and the messages of the compiler, and gives in at most
-250 words what fits best, and where that stands: `help add_all`, `help sort by key`, `help HashMap` for a word from elsewhere, or the words of a message. If that isn't it, ask with another word, or look at the
-page that it names. `help` alone lists the subjects.
+**This page is all that you have to read before a first program.** The [rest of the guide](#the-rest-of-the-guide) has a page for each subject, and `grep -rn WORD r/guide r/std` finds the line for a word, also for
+one [from elsewhere](guide/elsewhere.md) like `HashMap`, `malloc` or `size_t`.
 To change a program that is there, read [this short page](guide/changing.md) and not this one.
 
 ## A whole program
@@ -83,7 +82,6 @@ If the same key has to come again, say `x % 8` in the law, so that few are drawn
 
 | | |
 | --- | --- |
-| `help WORD …` | what the guide, the library and the messages say about that |
 | `check FILE [LAW …]` | **all that is known** from runs and the prover, one line for each law and each function with something open |
 | `ask FILE [LAW …]` | only the runs: look for an input that breaks a law, for `--seconds` each, and show the smallest. Each `pub` function has a law without writing one: `NAME_never_stops` |
 | `ask … --old OLD` | also ask whether each function that changed still answers as it did in OLD |

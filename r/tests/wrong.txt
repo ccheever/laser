@@ -1819,3 +1819,10 @@ law two(x: u32):
 	assert nothing(edit y) == nothing(edit y) //! this gives nothing to compare. What a function gives stands behind `->`, as in `fn f(x: u32) -> u32:`
 	let same = nothing(edit y) == nothing(edit y) //! this gives nothing to compare. What a function gives stands behind `->`, as in `fn f(x: u32) -> u32:`
 	if nothing(edit y) != nothing(edit y): return //! this gives nothing to compare. What a function gives stands behind `->`, as in `fn f(x: u32) -> u32:`
+--------
+// Why something has no size, and which function there isn't, also behind a `.`.
+sum K: A, B(n: u32)
+record R: k: K
+fn one() -> u32: return u32(size(K)) //! K is a sum, and a sum has no size that a file could rely on. Only numbers have one, and records and arrays of them
+fn two() -> u32: return u32(size(R)) //! R has k, which is a sum, and a sum has no size that a file could rely on. Only numbers have one, and records and arrays of them
+fn three(x: u32) -> u32: return x.wrapping_add(1) //! there is no function wrapping_add
