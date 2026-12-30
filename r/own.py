@@ -664,7 +664,7 @@ class Turn:
 
     def wrapped(self, op, t, x, y, at=None):
         """What does not fit is dropped."""
-        x, y = self.plain(t, self.at_hand(x)), self.plain(t, self.at_hand(y))
+        x, y = self.plain(t, self.at_hand(x)), self.plain("u32" if op == "<<%" else t, self.at_hand(y))
         if op == "<<%":
             return self.op(t, f"wrap_{t}($0,$1)", x, y)
         n = BITS[t]

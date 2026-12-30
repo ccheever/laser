@@ -1,0 +1,25 @@
+// `xs[i] <<% i` in a loop that takes many turns at once: the number of the turn was cut to the type of `xs[i]`, so turn 256 shifted a byte by 0. With u64 the C didn't build. The engine of a JavaScript runtime found it.
+pub fn bytes(xs: u8[], edit out: u8[]) -> u32:
+	for i in 0..<out.len:
+		if i < xs.len: out[i] = xs[i] <<% i
+	var n = 0
+	for x in out: n +%= x
+	return n
+pub fn halves(xs: u16[], edit out: u16[]) -> u32:
+	for i in 0..<out.len:
+		if i < xs.len: out[i] = xs[i] <<% i
+	var n = 0
+	for x in out: n +%= x
+	return n
+pub fn words(xs: u32[], edit out: u32[]) -> u32:
+	for i in 0..<out.len:
+		if i < xs.len: out[i] = xs[i] <<% i
+	var n = 0
+	for x in out: n +%= x
+	return n
+pub fn longs(xs: u64[], edit out: u64[]) -> u32:
+	for i in 0..<out.len:
+		if i < xs.len: out[i] = xs[i] <<% i
+	var n: u64 = 0
+	for x in out: n +%= x
+	return u32(n >> 32)

@@ -13,7 +13,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 LASER = HERE.parent / "laser.py"
-u8, u32, u64 = ctypes.c_uint8, ctypes.c_uint32, ctypes.c_uint64
+u8, u16, u32, u64 = ctypes.c_uint8, ctypes.c_uint16, ctypes.c_uint32, ctypes.c_uint64
 
 
 def b(*xs):
@@ -93,6 +93,8 @@ CASES = {                                                   # what is asked of t
     "const_loses_type": [(lambda l: l.consts(), 0), (lambda l: l.lets(), 0), (lambda l: l.consts_not(), 65534), (lambda l: l.lets_not(), 65534)],
     "elses_share": [(lambda l, f=f, x=x: big(getattr(l, f), x), want) for f, x, want in (("large_of", 1, 0x100000001), ("large_of", 0, 0x300000003), ("half_of", 1, 60000), ("half_of", 0, 1001),
                                                                                          ("two_of", 1, 0x200000002), ("two_of", 0, 0x400000004), ("real_of", 1, 50), ("real_of", 0, 25), ("names", 1, 0x100000001 + 3 + 60000), ("names", 0, 1001 + 8 + 1002))],
+    "shift_by_turn": [(lambda l: l.bytes(*b(*[3] * 700), *b(*[9] * 700)), 509), (lambda l: l.halves(*reals(u16, *[3] * 66000), *reals(u16, *[9] * 66000)), 131069),
+                      (lambda l: l.words(*reals(u32, *[1] * 700), *reals(u32, *[9] * 700)), -1), (lambda l: l.longs(*reals(u64, *[1] * 700), *reals(u64, *[9] * 700)), -1)],
     "names_in_c": [(lambda l: l.index(*b(7, 8, 9), u8(9)), 2), (lambda l: l.era(5), 4), (lambda l: l.era(0), STOPS), (lambda l: l.apart(5), 15), (lambda l: l.f32(5, 3), 8), (lambda l: l.signal((u64 * 2)(), 3), 2)],
 }
 
