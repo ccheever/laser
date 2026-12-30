@@ -9,7 +9,7 @@ import sys
 import proves                                               # which finds the compiler as well
 import folds
 import points
-import stops
+import question
 from folds import Fold, FoldsShown
 from grows import changed
 
@@ -145,7 +145,7 @@ def plant_text(old, new):
 
     def both():
         job()
-        stops.folding = folds.folding                       # which has its own name for it
+        question.folding = folds.folding                    # which has its own name for it
     return both
 
 

@@ -1,6 +1,7 @@
 """The C behind `ask`: each law as a function that draws what it is given, and the laws that nobody has to write."""
 import os
 import re
+from functools import cache
 from pathlib import Path
 
 from body import Body
@@ -195,8 +196,14 @@ def source(g, laws):
         f'#ifndef PROVE\n#include "{HERE}/runner.h"\n#endif\n'])
 
 
+@cache
+def type_named(x):
+    """Which type this C declares. To look for that at the end of each text takes long, and a program has the same ones for each of its functions."""
+    return re.search(r"(\w+)( __attribute__\(\(vector_size\(\d+\)\)\))?;(\n#endif)?$", x).group(1)
+
+
 def types_of(g):
-    return {re.search(r"(\w+)( __attribute__\(\(vector_size\(\d+\)\)\))?;(\n#endif)?$", x).group(1): x for x in g.types}
+    return {type_named(x): x for x in g.types}
 
 
 def needed(parts, text):

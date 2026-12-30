@@ -67,8 +67,8 @@ class Mistakes(Exception):
 
 def only_in(path, names):
     """The files that `--in` names, `sort` or `sort.lsr`. With one that isn't there nobody would be asked about anything, and that could look like an answer."""
-    names, there = [Path(n).stem for n in names.split(",") if n], {Path(f).stem for f in program(path).files}
-    if missing := sorted(set(names) - there):
+    names = [Path(n).stem for n in names.split(",") if n]
+    if names and (missing := sorted(set(names) - {Path(f).stem for f in program(path).files})):
         raise Mistakes(f"--in {', '.join(missing)}: {path.name} doesn't use such a file")
     return names
 
@@ -505,8 +505,9 @@ def says_law(path, names):
 def which(path, only, names, seconds, keep, explain=None):
     if not CBMC:
         raise Mistakes("this takes the prover that comes with Kani: cargo install kani-verifier")
-    from stops import stops
-    g = program(path)
+    from stops import Plain, stops
+    takes = None if only or names else stack(path)          # that takes as long as all the rest, so it begins now
+    check(g := Plain(path))
     look_at_all(g)
     check(g)
     only = one_of(g, only)
@@ -520,7 +521,17 @@ def which(path, only, names, seconds, keep, explain=None):
         explain = roots[0]
         if only and explain not in only or names and Path(g.files[g.decls[explain][1] >> 16]).stem not in names:
             raise Mistakes("--explain needs a public function among those selected")
-    return stops(CBMC, path, only, names, seconds, keep=keep, explain=explain, room=None if only or names else lambda: room(path))
+    return stops(CBMC, path, only, names, seconds, keep=keep, explain=explain, room=takes, plain=g)
+
+
+def stack(path):
+    """`room` in a process of its own. Gives what to call with how deep calls go, for how much stack each function takes and for what leads to memory."""
+    from beside import Beside
+
+    def job(told):
+        all_ = room(path)
+        return all_(told()), getattr(all_, "leads", [])
+    return Beside(job).end
 
 
 def room(path):
@@ -543,18 +554,9 @@ def room(path):
     for d in more:                                          # nobody calls them, so the compiler would drop them
         doors[g.cname(d)] = d[2]
         text = text.replace(f"static {g.made[g.cname(d)]['head']}", g.made[g.cname(d)]["head"])
-    with tempfile.TemporaryDirectory() as d:
-        c = Path(d, "room.c")
-        c.write_text(text)
-        compile_([*SHIPPED, "-fPIC", "-S", "-fstack-usage", "-o", Path(d, "room.s"), c])
-        frames = {name.rsplit(":", 1)[1].removeprefix("\1_").removeprefix("\1"): int(size) for name, size, _ in (x.split("\t") for x in Path(d, "room.su").read_text().splitlines())}
-        code = Path(d, "room.s").read_text()
-    names, calls, now = {x: n for n in frames for x in (n, f"_{n}")}, {n: set() for n in frames}, None
-    for line in code.splitlines():
-        if line[:1].strip():
-            now = names.get(line.split(":")[0].strip('"'), now)
-        elif now and not line.lstrip().startswith("."):
-            calls[now] |= {names[w] for w in re.findall(r"[\w.$]+", line)[1:] if w in names}
+    from leads import POOL, frames as frames_, list_
+    leads = POOL.submit(list_, sys.modules[__name__], g, text)                  # Clang has to look twice, and that takes as long as all the rest
+    frames, calls = frames_(sys.modules[__name__], text)
     runs = {n for n in frames if n[:4] == "run_"}            # what `at once` hands out is called from in there, which none of these lines says
     for n in runs:
         frames[n] += sum(frames.get(x, 0) for x in ("many_", "turns_", "part_", "ahead_once_"))      # they are gone if no loop has that many turns
@@ -588,8 +590,7 @@ def room(path):
         """With how deep the calls of those can go that call themselves."""
         deep.update(how)
         return {name: most(n) + (WAITS if "many_" in under(n) | {n} else 0) for n, name in doors.items() if n in frames}
-    from leads import list_
-    deep, all_.leads = {}, list_(sys.modules[__name__], g, text)
+    deep, all_.leads = {}, leads.result()
     return all_
 
 

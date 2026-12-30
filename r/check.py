@@ -15,6 +15,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from beside import Beside
 from bounded import bounded, outside, whole as whole_
 from generic import STD, adopt, once_each, one_of, ours, said
 from laws import all_of, alone, look_at_all, source, whole
@@ -87,7 +88,7 @@ def check(laser, path, only=(), names=(), seconds=None, runs_for=1.0, seed=0, st
     if not laser.CBMC:
         raise laser.Mistakes("this takes the prover that comes with Kani: cargo install kani-verifier")
     from stops import at_the_door, in_vain, look
-    start = time.perf_counter()
+    start, room = time.perf_counter(), None if only or names else laser.stack(path)
     g, other = laser.program(path), laser.program(path)
     look_at_all(other)
     laser.check(other)
@@ -107,9 +108,9 @@ def check(laser, path, only=(), names=(), seconds=None, runs_for=1.0, seed=0, st
         fns += [d[2] for d in g.fns("fn", "pub") if any(g.cname(d) in reached(g, calls) for _, _, calls in laws)]
     ask = [n for n in mine if not waits(g.decls[n][5])]
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(max(2, min(8, AT_ONCE[0]))) as pool:
-        ran = pool.submit(runs, laser, path, g, laws, folder, runs_for, seed) if laws else None
-        x = look(laser.CBMC, path, sorted({*fns, *ask}) if only else [], names, seconds or 10, room=None if only or names else lambda: laser.room(path), laws=ask)
-        ran = ran.result() if ran else {}
+        ran = Beside(lambda told: runs(laser, path, g, laws, folder, runs_for, seed) if laws else {})
+        x = look(laser.CBMC, path, sorted({*fns, *ask}) if only else [], names, seconds or 10, room=room, laws=ask)
+        ran = ran.end()
         m, told, calls = x.g, x.told, {n: c for n, _, c in laws}
         seen = {d[2] for d in x.fns}
         told.update({n: "nobody asked about it" for n in ask if n not in seen and n not in told})      # so nobody has shown it
