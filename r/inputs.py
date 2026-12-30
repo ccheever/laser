@@ -55,10 +55,10 @@ def flat(name, text):
 
 def parts(text):
     """What stands between the commas, but not between those of what is inside."""
-    out, deep, quote = [""], 0, None
-    for i, c in enumerate(text):
+    out, deep, quote, skip = [""], 0, None, False
+    for c in text:
         if quote:
-            quote = None if c == quote and text[i - 1] != "\\" else quote
+            quote, skip = None if c == quote and not skip else quote, c == "\\" and not skip
         elif c in "\"'":
             quote = c
         deep += (c in "([") - (c in ")]") if not quote else 0

@@ -96,9 +96,18 @@ def said():
     return [f"broken.lsr:{n}: wanted {want.get(n)}, and it says {got.get(n)}" for n in sorted(want.keys() | got.keys()) if want.get(n) is None or not got.get(n, "").endswith(want[n])] + ([] if want else ["broken.lsr says nothing"])
 
 
+def page():
+    """Does it say to the program in the guide what the guide says that it does?"""
+    program, answer = re.search(r"^## An input that breaks it$.*?^```lsr\n(.*?)^```$.*?^```text\n(.*?)^```$", (HERE.parent / "guide/proofs.md").read_text(), re.S | re.M).groups()
+    with tempfile.TemporaryDirectory() as folder:
+        Path(folder, "shop.lsr").write_text(program)
+        done = sp.run([sys.executable, "-B", HERE.parent / "laser.py", "stops", "shop.lsr", "--inputs"], cwd=folder, capture_output=True, text=True).stdout
+    return [f"guide/proofs.md shows `{line.strip()}`, and that isn't said" for line in answer.splitlines() if line not in done.splitlines()]
+
+
 def main():
     found = tried = 0
-    wrong = [] if sys.argv[1:] else said()
+    wrong = [] if sys.argv[1:] else said() + page()
     for file in sys.argv[1:] or FILES:
         a, b, bad = one(file)
         found, tried, wrong = found + a, tried + b, wrong + bad

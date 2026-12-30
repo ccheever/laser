@@ -287,8 +287,9 @@ static void seek_(u32 i, double limit) {
     enum { ALL_ = sizeof sought / sizeof *sought };
     static bool found[ALL_];
     patience_ = 0.25;
-    for (double end = now_() + limit; now_() < end;) {
-        fresh = 1, rare = 4u << next_() % 7, len = 0;
+    bool first_ = 1;                                        // the first run is given nothing but zeros and empty lists: nothing smaller can break anything, and C can always do that
+    for (double end = now_() + limit; first_ || now_() < end; first_ = 0) {
+        fresh = !first_, rare = 4u << next_() % 7, len = 0;
         if (rare > 128) rare = 0;
         memset(hits, 0, sizeof hits);
         if (keeps && next_() % 4) vary_();

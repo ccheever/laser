@@ -38,3 +38,9 @@ fn low(h: Heap, _at: u32) -> u32:
 fn above(a, b: u32) -> u32: return a - b                    //! if above is given b = 1
 
 pub fn start(edit s: Shop): s.items.add(Item())
+
+record Row: text: u8[+], at: u32
+
+pub fn quoted(r: Row): assert r.text.len != 1 or r.text[0] != '"'     //! if quoted is given r.text = "\""
+
+pub fn slash(r: Row): assert r.text.len != 1 or r.text[0] != '\\'     //! if slash is given r.text = "\\"

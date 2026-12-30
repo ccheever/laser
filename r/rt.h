@@ -359,11 +359,11 @@ static inline bool eq_bool(const bool *a, const bool *b) { return *a == *b; }
 static inline bool eq_Luck(const Luck *a, const Luck *b) { return 1; }
 static inline void show_bool(const bool *a) { printf(*a ? "true" : "false"); }
 static inline void show_Luck(const Luck *a) { printf("..."); }
-static inline bool show_text(const u8 *p, u64 n) {          // bytes that are letters are shown as text, up to the zeros at the end
+static inline bool show_text(const u8 *p, u64 n) {          // bytes that are letters are shown as text, up to the zeros at the end, and as a program would write it
     while (n && !p[n - 1]) n--;
     for (u64 i = 0; i < n; i++) if ((p[i] < 32 || p[i] > 126) && p[i] != 9 && p[i] != 10 && p[i] != 13) return 0;
     if (n) putchar('"');
-    for (u64 i = 0; i < n && i < 2000; i++) p[i] < 32 ? (void)printf("\\%c", "tn..r"[p[i] - 9]) : (void)putchar(p[i]);
+    for (u64 i = 0; i < n && i < 2000; i++) p[i] < 32 ? (void)printf("\\%c", "tn..r"[p[i] - 9]) : (void)printf(p[i] == '"' || p[i] == '\\' ? "\\%c" : "%c", p[i]);
     if (n) putchar('"');
     return n;
 }

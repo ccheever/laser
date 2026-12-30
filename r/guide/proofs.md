@@ -80,19 +80,34 @@ fn place_of(keys: u64[], key: u64) -> u32:
 
 ## An input that breaks it
 
-`stops FILE --inputs` runs every function that has something on the list, with what `needs` and `each` allow, and shows the smallest thing that broke it:
+`stops FILE --inputs` runs every function that has something on the list, with whatever `needs` and `each` allow, and shows the smallest thing that broke it. In a program like this:
 
-```
-shop.lsr:7 put: 1 of 1 checks may fail
-    shop.lsr:7: there is no such element, if put is given s.items = [], i = 0
-shop.lsr:25 change: 1 of 4 checks may fail
-    shop.lsr:26: this is called without what it needs, shop.lsr:9. C can do that: change(i = 1)
+```lsr
+record Item: next, size: u32
+record Shop: items: Item[+], last: u32
+
+fn size_after(s: Shop, i: u32) -> u32: return s.items[s.items[i].next].size
+
+pub fn enter(edit s: Shop): s.items.add(Item())
+
+pub fn change(edit s: Shop, i: u32) -> u32:
+	s.items[0].size = 3
+	return size_after(s, i)
 ```
 
-- **`C can do that`** means that a run began at that `pub` function and came there. So this is a mistake in the program as it ships, and those are counted in the last line.
-- **`if put is given …`** says what this function would have to be handed. Ask yourself if one of its callers can do so. If not, `needs` says it.
+it says, beside what `stops` says anyway:
+
+```text
+shop.lsr:4 size_after: 1 of 2 checks may fail
+    shop.lsr:4: there is no such element, if size_after is given s = Shop(items: [], last: 0), i = 0
+shop.lsr:8 change: 1 of 3 checks may fail
+    shop.lsr:9: there is no such element. C can do that: change(s = Shop(items: [], last: 0), i = 0)
+```
+
+- **`C can do that`** means that a run began at that `pub` function and came there. So this is a mistake in the program as it ships, and those are counted in the last line. C only has empty records of a kind that has a list in it, because it never looks into one. If another call has to fill it first, it says `if change is given …` and leaves it to you.
+- **`if size_after is given …`** says what this function would have to be handed. Ask yourself if one of its callers can do so. If not, `needs` says it.
 - No input is no proof. It means that a second or so of runs found none.
-- `stops FILE put --inputs` is about one function, and shows long inputs whole.
+- `stops FILE change --inputs` is about one function, and shows long inputs whole.
 
 ## Lines that are missing
 
