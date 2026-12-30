@@ -1,7 +1,8 @@
 """May a function be given what `stops --inputs` shows, and does that break the check? python3 -B tests/broken.py [FILE …]. LLP 0068.038.002.
 
 Runs look for a way to every check of these programs, whether `stops` can show it or not. Each input is then written behind the program as a law of its own, with an `assert` for what the
-function needs, and with records that are made as anybody makes them, so what they say of their lists is looked at. That law has to stop at the same check."""
+function needs, and with records that are made as anybody makes them, so what they say of their lists is looked at. That law has to stop at the same check.
+And in broken.lsr it says behind each line what may be said of it. "C can do that" is a word that has to be true."""
 import re
 import subprocess as sp
 import sys
@@ -86,9 +87,18 @@ def one(file):
     return len(found), len(laws), wrong
 
 
+def said():
+    """Is what stands behind each open check what broken.lsr says, and is nothing else open?"""
+    path = HERE / "broken.lsr"
+    done = sp.run([sys.executable, "-B", HERE.parent / "laser.py", "stops", path, "--inputs"], capture_output=True, text=True).stdout
+    want = {n: line.split("//!")[1].strip() for n, line in enumerate(path.read_text().split("\n"), 1) if "//!" in line}
+    got = {int(n): rest for n, rest in re.findall(r"^    broken\.lsr:(\d+): (.*)", done, re.M)}
+    return [f"broken.lsr:{n}: wanted {want.get(n)}, and it says {got.get(n)}" for n in sorted(want.keys() | got.keys()) if want.get(n) is None or not got.get(n, "").endswith(want[n])] + ([] if want else ["broken.lsr says nothing"])
+
+
 def main():
     found = tried = 0
-    wrong = []
+    wrong = [] if sys.argv[1:] else said()
     for file in sys.argv[1:] or FILES:
         a, b, bad = one(file)
         found, tried, wrong = found + a, tried + b, wrong + bad
