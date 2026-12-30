@@ -9,6 +9,8 @@ What [LLP 0068.037](../../llp/0068.037-what-sets-laser-apart.rfc.md) and the doc
 | `pairs.lsr`, `loops.lsr`, `free.lsr` | functions in pairs: `NAME_w` with plain numbers, `NAME_k` or `NAME_s` with an abstraction |
 | `table.py [FOLDER]` | builds these and counts what each pair compiles to. For [0068.039](../../llp/0068.039-abstractions-that-cost-nothing.research.md) |
 | `race.c`, `race_eq.c`, `race_more.c` | the times of those that differ |
+| `records.c`, `records_more.c`, `race_records.c` | three ways to compare small records, for [0068.039.000](../../llp/0068.039.000-free-and-kept-free.rfc.md) |
+| `builds.py FILE FOLDER` | one matching engine without checks, without those that are shown, with `restrict`, a profile, and aligned loops |
 | `shell.py IN.c OUT.c`, `pairs.py ROUNDS OLD NEW` | puts a shell around each function that is handed a number with `edit`, in C that `build` wrote, and races two libraries of the matching engine in pairs. For [0068.029.009](../../llp/0068.029.009-numbers-come-back-in-registers.rfc.md) |
 | `forms/` | 42 lines that agents write from habit, one file each. `before.tsv` has what the compiler says to each |
 

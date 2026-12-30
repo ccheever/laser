@@ -18,7 +18,7 @@ def main(path, seconds=10):
         if q is None:
             none.append(n); continue
         body = q[q.index(S.LOUD):]
-        codes = {int(c) for c in re.findall(r"\bAT\((\d+)\)", body)}
+        codes = {int(c) for c in re.findall(r"\bAT\((\d+)\)", body) if int(c) >> 24}       # 0 is a call, and that is no check
         got = x.got.get(n)
         for c in codes:
             allof[c >> 24] += 1
