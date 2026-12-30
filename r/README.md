@@ -3,34 +3,79 @@
 A small systems language with one question: **can this `assert` fail?** You write the plain program with ordinary checks. Everything else, a law, a fact, a faster body, stands beside it
 and can be taken away again without changing an answer.
 
-```
-fn push(edit r: Ring, x: u32) or Fault:
+**This page is all that you have to read before a first program.** For the rest ask `python3 -B laser.py help WORD …`. It looks through the guide, the library and the messages of the compiler, and gives in at most
+250 words what fits best, and where that stands: `help add_all`, `help sort by key`, `help HashMap` for a word from elsewhere, or the words of a message. If that isn't it, ask with another word, or look at the
+page that it names. `help` alone lists the subjects.
+To change a program that is there, read [this short page](guide/changing.md) and not this one.
+
+## A whole program
+
+```lsr
+sum Fault: Full, Empty
+record Ring:                                            // at most four numbers, and the oldest leaves first
+	items: u32[4]
+	from, len: u32
+fn sound(r: Ring) -> bool: return r.from < 4 and r.len <= 4
+fn push(edit r: Ring, x: u32) or Fault:                 // may change `r`, and gives nothing back, or a Fault
+	needs sound(r)                                      // whoever calls it makes sure of this
+	gives sound(r)                                      // and may count on this
 	if r.len == 4: return Fault.Full
 	r.items[(r.from + r.len) % 4] = x
 	r.len += 1
+fn pop(edit r: Ring) -> u32 or Fault:
+	needs sound(r)
+	gives sound(r)
+	if r.len == 0: return Fault.Empty
+	let x = r.items[r.from]
+	r.from = (r.from + 1) % 4
+	r.len -= 1
+	return x
 
 law a_full_ring_takes_no_more(edit r: Ring, x: u32):    // is given anything at all
-	if r.from >= 4 or r.len > 4: return                 // there are no such rings
+	if not sound(r): return                             // there are no such rings
 	let before = r
 	if push(edit r, x) == Fault.Full: assert r == before
+
+sum Command: Push(x: u32), Pop
+law like_a_list(commands: Command[]):                   // any commands, and any number of them
+	var r: Ring
+	var model: u32[+]                                   // does the same, and is too simple to be wrong
+	for c in commands:
+		match c:
+			Push(x):
+				if model.len == 4: assert push(edit r, x) == Fault.Full
+				else:
+					assert fine(push(edit r, x))
+					model.add(x)
+			Pop:
+				if model.len == 0: assert pop(edit r) == Fault.Empty
+				else: assert pop(edit r) == model.remove(0)
 ```
 
 Everything that could go wrong is checked while the program runs: a result that does not fit, an index, a piece, a division, two names for one place. A check that fails stops the
 program. Nothing but [holding](guide/holding.md) is refused for want of a proof, and no proof takes a check away.
 
-To change a program, read [this short page](guide/changing.md). To write one, this one. The others:
+**Write a law like `like_a_list` for every program.** Each command is done to the program and to a model, a list that is searched from its beginning or whatever else is slow and simple, and all answers are
+compared. So nobody has to think of the cases, and no generator or harness has to be built beside it. With `r.items[r.len] = x` in `push`, `check` says:
 
-| | |
-| --- | --- |
-| [Proofs](guide/proofs.md) | when `stops` lists what you know can't happen: `needs`, `gives`, `keep`, `each`, laws for all lengths |
-| [Blocks](guide/blocks.md) | when one loop is too slow: many turns at once, or in instructions, if it is proved to be the same |
-| [Machine](guide/machine.md) | vectors, single instructions, hashes, devices, what ships |
-| [Calls and limits](guide/limits.md) | what a call reaches and a build may contain |
-| [Threads](guide/threads.md) | `at once` and `tasks:` for several cores, with `build --cores`, `shared` for words that others change |
-| [Holding](guide/holding.md) | beside a collector: who holds what |
-| [JavaScript](guide/javascript.md) | a library for Node, Bun, browsers and Ibex |
-| [Optimizers](guide/optimizers.md) | show that a pass changes nothing |
-| [Building](guide/building.md) | C, other machines, what is kept, loops, clocks |
+```text
+like_a_list: the assert is false, ring.lsr:39 (3 runs, 0.000 s)
+  commands = [Command.Push(0), Command.Pop, Command.Push(1), Command.Pop]
+  left:  Fine(0)
+  right: 1
+```
+
+If the same key has to come again, say `x % 8` in the law, so that few are drawn.
+
+## From the first build to a fast and shown program
+
+1. **Write all of it plainly**, with such a law beside it.
+2. **`build FILE -o OUT.c`** until nothing is refused. It lists many mistakes at once, so mend them all before you ask again.
+3. **`check FILE`**, and mend what is broken. What is only *open* can wait.
+4. **`doubt FILE --in NAME`** makes small mistakes in the program and lists those that no law notices. Each asks for one more command, or one more `assert`.
+5. **Fast.** Give it a `fn main():` that makes a large input and works on it. `where FILE` runs that and lists the lines that take the time. `show FILE NAME` says which checks are left in a loop, and if it has vectors. Change one thing. Then `ask FILE --old OLD.lsr` says
+   if each function still answers as before, and `time FILE NAME LAW --old OLD.lsr` if it is faster.
+6. **Shown.** `stops FILE` lists every check that some input can fail. If that can happen, put an `else:` in its line or an `if` before it. If it can't, [say why](#what-has-to-hold). It is done when all functions *fail no check*.
 
 ## Commands
 
@@ -38,6 +83,7 @@ To change a program, read [this short page](guide/changing.md). To write one, th
 
 | | |
 | --- | --- |
+| `help WORD …` | what the guide, the library and the messages say about that |
 | `check FILE [LAW …]` | **all that is known**, one line for each law and for each function with something open. It runs the laws and asks the prover at the same time |
 | `ask FILE [LAW …]` | only the runs: look for an input that breaks a law, for `--seconds` each, and show the smallest. Each `pub` function has a law without writing one: `NAME_never_stops` |
 | `ask … --old OLD` | also ask whether each function that changed still answers as it did in OLD |
@@ -51,6 +97,33 @@ To change a program, read [this short page](guide/changing.md). To write one, th
 
 - An answer is *broken*, with the smallest input and what happened on the way, *always*, for every input there is, or *not found*, with how many runs it tried. That says nothing if the law doesn't look, so try `doubt`.
 - Plain `for i in …` loops over arrays that call only small functions do many turns at a time, in vectors, with all their checks. So write the plain loop first, and look with `show` before you write a faster one.
+
+## Elsewhere you write, here you write
+
+What is refused most often. [Words from elsewhere](guide/elsewhere.md) has more.
+
+| Elsewhere | Here |
+| --- | --- |
+| `&&`, `\|\|`, `!x` | `and`, `or`, `not x` |
+| `elif x:`, `else if (x) {` | `else if x:` |
+| `if a: y = 1 else: y = 2` | `y = 1 if a else 2`, or two lines |
+| `struct P`, `class P`, `enum K` | `record P:`, `sum K: A, B` |
+| `i++` | `i += 1` |
+| `0..n`, `range(n)`, `xs[1..]` | `0..<n`, `xs[1..<xs.len]` |
+| `reversed(xs)`, `(0..n).rev()` | `for i in 0..<n:`, and in it `xs[n - 1 - i]` |
+| `loop:`, `while let x = xs.pop():` | `while true:`, `while xs.len > 0:` |
+| `len(xs)`, `xs.len()`, `x.min(y)` | `xs.len`, `min(x, y)` |
+| `xs.push(x)`, `xs.append(x)` | `xs.add(x)` |
+| `x as u32`, `(uint32_t)x` | `u32(x)` |
+| `c == "a"`, `let s = "abc"` | `c == 'a'`, `read s = "abc"` |
+| `/* … */`, `# …` | `// …` |
+| `a; b`, `{ … }`, four spaces | a line for each, and one tab further in after a `:` |
+| `const N = 4` in a function | the same at the top of the file |
+| `assert x > 0, "too small"` | `note "too small", x` in the line before |
+| `Wrong(why: x)` for a new value | `Command.Wrong(why: x)` |
+| `return match k:` | `return` in each arm |
+| `return (a, b)`, `let (a, b) = f()` | a record: `return Found(at:, value:)` |
+| `print(x)` | `note "x", x` |
 
 ## The language in one page
 
@@ -84,46 +157,31 @@ A block stands one **tab** further in after a `:`, and `a if c else b` is a valu
 - A line goes on inside brackets, and after a comma or an operator. Any other line that
   stands further in without a `:` above it is refused, and so are spaces.
 - `Page(sum: 1, body:)` makes a record, and `body:` is short for `body: body`.
+- `Page()` is a record of zeros and empty lists. With anything in it, every field but a list has to be there.
 - `match x:` takes a sum, a number or something that can fail. Its arms are
   `Int(n): …`, `Null, Missing: …`, `'a'..+26, '_': …` and `_: …`, and none may be left out.
 - Words are `u8` to `u64` and `i8` to `i64`. A smaller one grows without being
   asked, and `u8(x)`, `u64(x)`, `i32(x)` make one of another size, with a check. `+% -% *% <<%` drop what does not fit, others check. In `u64(1) <<% n` the number needs its type. `>>` keeps the sign. Short
   forms: `x +%= 1`, `x <<%= 3`. Floats have a [part of their own](#floats).
-- What binds more tightly comes first: `* / % *%`, then `+ - +% -%`, then `<< >> <<%`, `&`, `| ^`, then `== < <=` and the others, `not`, `and`, `or`. So `x & 7 == 0` means `(x & 7) == 0`. A sum beside a shift needs parentheses.
+- **The order of operators.** What binds more tightly comes first: `* / % *%`, then `+ - +% -%`, then `<< >> <<%`, `&`, `| ^`, then `== < <=` and the others, `not`, `and`, `or`. So `x & 7 == 0` means `(x & 7) == 0`. A sum beside a shift needs parentheses.
 - `for x in xs:` goes through a list, a piece, an array or what a call gives, `for x in xs[1..<n]:` through a part of it, `for x, i in xs:` counts along, `for edit x in xs:` changes the elements where they lie, and `for i in 0..<n:` only counts.
-  `for row, at in xs by 80:` goes through pieces of 80 elements, and `at` is the number of the first one in there. The last piece may be shorter.
   `x` is a name for the place, so nothing is copied.
-- `let` is a value that stays, `var` one that changes. `var n = 0` is a `u32`, unless the number needs more, so write `var sum: u64 = 0`. `var i, j: u32` are two zeros.
-- `Page()` is a record of zeros and empty lists. With anything in it, every field but a list has to be there.
+- `let` is a value that stays, `var` one that changes. `var n = 0` is a `u32`, unless the number needs more, so write `var sum: u64 = 0`. `var x, y: T` start as zeros.
 - `x[a..<b]` and `x[a..+n]` are pieces. `read y = …` and `edit y = …` name a
   place. Everything else is a copy. A loan ends with the call or the block that it
   is for, so no record, sum, array or result can hold one.
+- `edit a, b: T` lends both, and `b, edit a: T` only `a`.
 - `try f()` passes a failure on, `fine(f())` asks for it, `match` takes it
   apart: its arms are `Fine(x): …` and `Failed(why): …`. A failure that nobody takes is refused.
-- `with m.hold(x):` undoes what `hold` did on every way out of its block, also `try`. In `hold` stands `undone by drop(held)`, two more functions.
-- To swap, `let was = xs[i]`, `xs[i] = xs[j]`, `xs[j] = was`. To fill a list, `xs.add_many(n, 0)`. To fill what is there, `clear(edit xs)` for zeros, or a loop.
-- No list or piece has over 0x7fffffff elements. So `i + 1` fits if `i` was the number of one.
 - **An `else:` takes the checks in its line**, behind `let`, `read p = …`, `edit p = …`, `xs[i] = …` or a call. With `let v = f(xs[i]) else: return`,
   an `i` that is too large returns. A check inside of `f` still stops.
-  Lines may stand below it, if the last one leaves. To go on, `let v = xs[i] else: 0` or `v = f() else: 0`.
-- `var x, y: T` start as zeros. `var x: T = unset` is for large arrays of words
-  that are written before they are read. `ask` fills them with junk, and the
-  prover with anything, so a law that depends on it breaks.
+  Lines may stand below it, if the last one leaves, or it gives another value in place of the failure. To go on, `let v = xs[i] else: 0` or `v = f() else: 0`.
+- To swap, `let was = xs[i]`, `xs[i] = xs[j]`, `xs[j] = was`. To fill a list, `xs.add_many(n, 0)`. To fill what is there, `clear(edit xs)` for zeros, or a loop.
+- No list or piece has over 0x7fffffff elements. So `i + 1` fits if `i` was the number of one.
 - A constant without a type, `const FRAMES = 512`, is a number that takes the type of what is next to it. With a fraction it is an `f64`, so beside an `f32` say `const HALF: f32 = 0.5`. With a type, `const MASK: u16 = 255`, it is that everywhere. `const SIZES: u16[] = [4, 8]` counts them.
-- A local name hides a constant of the same name. A `note` may only look.
-- `extern fn` is written in C, in the file of the same name with `.c`.
-- `secret()` is a `u64` from the system that nobody can guess, to start a hash that strangers can't fill with collisions. In a law it is any number.
-- `edit a, b: T` lends both, and `b, edit a: T` only `a`.
-- A name is the file's own or of one that it uses. Another, like a storage core's `FRAMES`, is from the
-  file that puts the program together. For that, [say](guide/building.md#names) `open FRAMES`.
-- `Luck` is what a law and its models draw from: `any(edit luck, n)` is any
-  number below n, and `odd(edit luck, n)` is nearly always 0.
-- `wait` lets a function stop in the middle, and a law look there at its names and at
-  where it is.
+- A name is the file's own or of one that it uses. A local name hides a constant of the same name.
 - A `pub fn` is what others call: C, Rust, Swift, JavaScript. It looks at what it is handed, and stops at nulls and overlaps. It gives a word or nothing back, and writes the rest into something that it was lent. [More](guide/building.md#c-and-rust)
-- `inline fn` always becomes part of whoever calls it, and with a line `ships` at its start a function never does. `ships no check, no call, 12 a turn` also promises that no check is left, that
-  it calls nothing, and that a turn takes at most 12 instructions, and `no memory` that nothing asks for any. `build` fails if that isn't so. [More](guide/machine.md#what-ships)
-- `if guess(c):` stays a jump, so the processor guesses `c` and doesn't wait. That pays if it is nearly always right.
+- `extern fn` is written in C, in the file of the same name with `.c`.
 
 ## What has to hold
 
@@ -187,49 +245,23 @@ law children_come_first(edit t: Tree, word: u8[]):
 - **One owner.** What has a list in it has one owner, and `let b = a` is refused. `copy(a)` makes another one. `take(edit a)`
   hands it over and leaves an empty one, so nothing is ever in a state of having been moved away. A function that gives back one of its own just says `return a`.
 - **It ends with its name**, with the owner around it, or when something else takes its place. Nobody writes that.
-- **Small pieces of memory stay with the thread** when a list gives them back, at most some 260 KB, and the next list takes them. So many short lists need no arena.
 - **A name for a place is over once its list may have moved, ended or been written over**, whether that happens here or in a function that you call, however deep.
   Then name the place again. Whoever is lent `edit nodes: Node[]` can't make the list longer, so names stay. Writing a word in place ends no name.
 - **There are no lifetimes, and no function gives back a loan.** It gives back a number, and its caller goes there again. A tree is a list of nodes with numbers, because no type
   contains itself, also not through a list.
 - An owner in a `match` is a name for the place, as in `One(tree): grow(edit tree)`, and no copy.
-- If there is no memory left, the program stops. `xs.add(x) else: return Fault.Full` takes care of it. `ask` lets memory run out only where somebody waits for it so, and tells where it did.
-  `stops` says once how many functions ask for memory. `copy` always stops then.
-- Laws are given lists of any length. While they run, a list moves each time it grows, what it leaves behind is spoiled, and at the end nothing may be left over.
-- A function that `wait`s can be lent a list and can't own one.
+- If there is no memory left, the program stops. `xs.add(x) else: return Fault.Full` takes care of it.
 
 ## One text for many types
 
-```lsr
-record Stack[T]:
-	items: T[+]
-	most: u32                                       // as many as there ever were
-fn push(edit s: Stack[T], x: T):
-	gives s.items.len > 0
-	s.items.add(copy(x))
-	s.most = max(s.most, s.items.len)
-fn largest(xs: T[], key: fn(T) -> u32) -> u32:      // the number of the first one with the largest key
-	needs xs.len > 0
-	gives result < xs.len
-	var best: u32 = 0
-	for x, i in xs:
-		if key(x) > key(xs[best]): best = i
-	return best
-fn length(word: u8[+]) -> u32: return word.len
-law longest(a, b: u8[]):
-	var words: Stack[u8[+]]
-	words.push(a)                                   // the same as push(edit words, a)
-	words.push(b)
-	let i = largest(words.items, length)
-	assert words.items[i].len == max(a.len, b.len) and words.most == 2
-```
+**One capital letter in a type stands for any type:** `record Stack[T]: items: T[+]`, `fn largest(xs: T[], key: fn(T) -> u32) -> u32`. Whoever uses the record says which type, `Stack[u32]`, and a function finds it out. `key` is given a function by its name.
+**`x.f(a)` is `f(x, a)`** for any function `f`, and `edit` goes without saying. The file where the record of `x` stands comes first. [More](guide/types.md#one-text-for-many-types)
 
-- **One capital letter in a type stands for any type.** A record lists its letters, and whoever uses it says which types they are: `Stack[u32]`. A function lists nothing. What its letters are follows from what it is given.
-- Each type that is used gets a copy, and that is an ordinary function or record for `ask`, `check`, `stops`, `doubt`, `show`, C and JavaScript. `stops FILE push` is about all copies, and `stops FILE 'push[u32]'` about one.
-- What a function does with its `x: T` has to work for the types that it is used with, and there is nothing to write about that. If it doesn't, the message has your line first, and then the line in the function and the types.
-- In such a function, `copy(x)` and `take(edit x)` are right for every type: a word is just copied. Write `let y: T = copy(x)`, because without the `T` a copied `u32[4]` is a list. An `x: T` that is only read may be given a `u8[]` where `T` is `u8[+]`.
-- `key: fn(T) -> u32` is given a function by its name. It is filled in like a type, so the call costs nothing. It can't bring values of its own along: if it needs some, write the loop.
-- **`x.f(a)` is `f(x, a)`** for any function `f`, and `edit` goes without saying. The file where the record of `x` stands comes first.
+## Floats
+
+`f64` and `f32`. What you write is what is done: each operation is rounded by itself, to the nearest, on every machine. Nothing stops: `1 / x` may be `inf`, and `inf - inf` is `nan`.
+**A float and a word never mix by themselves.** `f64(n)` stops if no float is equal to `n`, and `rounded(n)` takes the nearest one. `u32(x)` stops for a fraction, so say which way it goes: `u32(floor(x))`.
+A law compares with `alike(a, b)`, where NaN is like NaN. [More](guide/types.md#floats)
 
 ## The library
 
@@ -255,37 +287,28 @@ fn report(text: u8[]) -> u8[+]:                     // each word and how often i
 law counted(): assert report("a b  a") == "b 1\na 2\n"
 ```
 
-| `use` | what is there |
+| `use` | the most used of [what is there](guide/library.md) |
 | --- | --- |
-| `map` | `Map[K, V]`: any key without floats, and a key `u8[+]` is asked for with any `u8[]`. `m.set(k, v)`, `m.get(k)` gives a copy or `Missing.NotThere`, `m.get_or(k, v)`, `m.has(k)`, `m.remove(k)`: was it there? `m.entries` is a list of `Entry[K, V]` with `key` and `value`, in the order in which keys came in. `m.find(k)` is a number in there, or `Missing.NotThere`, and `m.entry(k)` too, but makes a new one of zeros if there is none. `remove` keeps the order and moves all that is behind. `remove_unordered` puts the last one there, at once. Once `m.entries` is sorted, a map doesn't find its keys any more, so sort a copy |
-| `sort` | `sort(edit xs)` for numbers and texts, `sort_by(edit xs, key)`, `sort_with(edit xs, before)`. What is equal keeps its order. `search(xs, x)`: the first place in a sorted list that is not less. `reverse(edit xs)` |
-| `text` | `out.add_number(n)` for every kind of number, a float with the fewest digits that read back as it, `out.add_fixed(x, 2)` with the nearest two digits, and of two that are as near the even one, `out.add_hex(n, 8)`, `out.add_char(c)` in UTF-8. `to_u64(text)` takes only digits, `to_i64` and `to_f64` also a sign, and all give a number, or `NotANumber.NoNumber` or `.TooLarge`. `index_of(text, what)` or `Absent.NotFound`, `starts_with`, `ends_with`, `split(text, by)` gives `Part`s, and `trim(text)` one: `text[p.from..<p.to]`. `out.said(a, b, c)` adds three texts, `join(texts, by)`, `is_space(c)`, `is_utf8(text)`, `char_size(text)` |
-| `pool` | `Pool[T]`: `let id = p.insert(x)`, `p.at(id)` gives its number in `p.places`, or `Stale.Gone`: `p.places[i].value`. `p.get(id)` gives a copy, `p.has(id)`, `p.remove(id)` gives it back. `p.count` is how many there are. An `Id` that is out of date is noticed, also in another pool or a copy |
-| `heap` | `Heap[K, V]`: `h.push(k, v)`, `h.pop()` gives the `Item` with the smallest `key`, or `Empty.Nothing`. Before that it is `h.items[0]`, if `h.items.len > 0` |
-| `bits` | `Bits`: `b.set(n)`, `b.unset(n)`, `b.has(n)`, `b.count()`, `b.next(from)` or 0xffffffff, `b.join(other)`, `b.keep_common(other)` |
-| `floats` | `copysign(x, sign)`, `bits16_of(x)`, a float of 16 bits, rounded once |
+| `map` | `Map[K, V]`: `m.set(k, v)`, `m.get(k)` or `Missing.NotThere`, `m.get_or(k, v)`, `m.has(k)`, `m.remove(k)`, `m.entries` with `key` and `value` in the order in which keys came in, and `m.entry(k)`, the number of one in there, made of zeros if there was none |
+| `sort` | `sort(edit xs)`, `sort_by(edit xs, key)`, `sort_with(edit xs, before)`, `search(xs, x)` in a sorted list, `reverse(edit xs)` |
+| `text` | `out.add_number(n)`, `out.add_fixed(x, 2)`, `to_u64(text)`, `to_f64(text)`, `index_of(text, what)`, `starts_with`, `split(text, by)`, `trim(text)`, `join(texts, by)` |
+| `heap` | `Heap[K, V]`: `h.push(k, v)`, and `h.pop()` gives the `Item` with the smallest `key`, or `Empty.Nothing` |
+| `pool` | `Pool[T]`: `p.insert(x)` gives an `Id` for as long as `x` is there, `p.get(id)`, `p.at(id)`, `p.remove(id)` |
+| `bits`, `floats`, `line` | sets of numbers, `copysign` and floats of 16 bits, messages between tasks |
 
-- A law is given only maps, pools and heaps that are in order. For a record of your own, where `each` can't say all that has to hold, write `fn tidy(edit r: R)` beside it: it puts right what a law is given.
-- What a map, a sort and a pool ask of any type is there for your own functions too: `hash(x, seed)`, `<` between texts, `rank(x)`, which is a `u64` in the order of `x`, and `unique()`, a number that nothing else gets.
+## The rest of the guide
 
-## Floats
+None of it is needed for a first program.
 
-`f64` and `f32`. What you write is what is done: each operation is rounded by itself, to the nearest, on every machine.
-
-```
-fn mean(xs: f64[]) -> f64:
-	var sum: f64 = 0
-	for x in xs: sum += x
-	return sum / f64(xs.len) if xs.len > 0 else 0
-law of_two(a, b: f64):
-	let xs: f64[2] = [a, b]
-	assert alike(mean(xs), (0 + a + b) / 2)
-```
-
-- Nothing stops: `1 / x` may be `inf`, and `inf - inf` is `nan`. Those two are names, unless you use the names yourself. If they must not be there, ask `is_finite(x)` or `is_nan(x)`.
-- `nan == nan` is false and `0 == -0` is true, as everywhere. **`alike(a, b)`** asks whether two values are the same: NaN is like NaN, and 0 is not like -0. A law nearly always wants that.
-- `floor`, `ceil`, `trunc`, `nearest` (halves to the even side), `sqrt`, `abs` (also for `i8` to `i64`), `min` and `max` (NaN if one is NaN), `min_number` and `max_number` (the other one then), and
-  `fused(a, b, c)`, which is `a * b + c` and rounds once. Nobody fuses for you.
-- **A float and a word never mix by themselves.** `f64(n)` stops if no float is equal to `n`, and `rounded(n)` takes the nearest one. `u32(x)` stops for a fraction, so say which way it goes:
-  `u32(floor(x))`. `whole(x)` cuts to an `i64` and never stops: NaN is 0. `f32(x)` rounds an `f64`.
-- `bits(x)` is the word with the same bits, and `of_bits(w)` the way back. There is one NaN: `bits` never gives another.
+| | |
+| --- | --- |
+| [Proofs](guide/proofs.md) | when `stops` lists what you know can't happen: `needs`, `gives`, `keep`, `each`, laws for all lengths |
+| [Library](guide/library.md), [types](guide/types.md) | all functions of the library, any type, floats |
+| [Blocks](guide/blocks.md) | when one loop is too slow: many turns at once, or in instructions, if it is proved to be the same |
+| [Machine](guide/machine.md) | vectors like `u8x16`, single instructions, `inline` and `ships`, hashes, devices |
+| [Calls and limits](guide/limits.md) | what a call reaches and a build may contain |
+| [Threads](guide/threads.md) | `at once` and `tasks:` for several cores, with `build --cores`, `shared` for words that others change |
+| [Holding](guide/holding.md) | beside a collector: who holds what |
+| [JavaScript](guide/javascript.md) | a library for Node, Bun, browsers and Ibex |
+| [Optimizers](guide/optimizers.md) | show that a pass changes nothing |
+| [Building](guide/building.md) | C, other machines, what is kept, loops, clocks |

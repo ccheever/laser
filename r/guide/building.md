@@ -91,8 +91,10 @@ instead, if a clock says that this matters.
 `-o x.o` and `-o x.c` are one piece. Laser S only looks at what you changed, but Clang starts from nothing. While you work on a program that you link yourself, take **`-o x.o --parts`**, which costs as little as a `.dylib`.
 For 7,000 lines a change took 0.8 seconds of work, where the whole takes 6. Two programs that we measured ran as fast in parts, and one of 75,000 lines took 1 % more cycles, because Clang sees less at once. So ship the whole. For a release, `--whole` also leaves alone what was kept from builds before.
 
-**To look at values** while you search for a mistake, write `note "after the loop", at, xs`. It speaks in `run`, and in what `ask` shows. What you build says nothing, unless you
+**To look at values** while you search for a mistake, write `note "after the loop", at, xs`. It speaks in `run`, and in what `ask` shows. A `note` may only look. What you build says nothing, unless you
 `build` with `--notes`: then it speaks on the error output, and all loops run turn by turn.
+
+**A jump that stays.** `if guess(c):` stays a jump, so the processor guesses `c` and doesn't wait. That pays if it is nearly always right.
 
 **The loop of an interpreter** runs as fast as one in C with a function for each instruction (`control/loop`), if you
 - **fetch first, and end the loop with the `match`.** Then each arm goes straight to the next one with a jump of its own, and a processor guesses those much better. With anything behind the `match`, all arms share one jump.

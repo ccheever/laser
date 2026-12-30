@@ -342,28 +342,27 @@ def beside():
 
 def guide():
     """The programs in the guide do what it says."""
-    parts = {f: re.findall(r"^```(\w*)\n(.*?)^```$", (HERE.parent / f).read_text(), re.S | re.M) for f in ("README.md", "guide/proofs.md", "guide/blocks.md")}
-    ring, page, place, tree, mean = [x for tag, x in parts["README.md"] if not tag]
+    parts = {f: re.findall(r"^```(\w*)\n(.*?)^```$", (HERE.parent / f).read_text(), re.S | re.M) for f in ("README.md", "guide/proofs.md", "guide/blocks.md", "guide/types.md", "guide/changing.md")}
+    page, place, tree = [x for tag, x in parts["README.md"] if not tag]
+    [mean] = [x for tag, x in parts["guide/types.md"] if not tag]
     _, longer, sorting, doc, laws = [x for tag, x in parts["guide/proofs.md"] if not tag]
     block, fast = [x for tag, x in parts["guide/blocks.md"] if not tag]
     assert place == longer, "README.md and guide/proofs.md begin with the same example"
-    parts = parts["README.md"]
+    whole = [x for f in ("README.md", "guide/types.md", "guide/changing.md") for tag, x in parts[f] if tag == "lsr"]
     with tempfile.TemporaryDirectory() as d:
-        Path(d, "ring.lsr").write_text("record Ring:\n\titems: u32[4]\n\tfrom, len: u32\nsum Fault: Full, Empty\n" + ring)
         Path(d, "model.lsr").write_text("const NOTHING = 0\n")
         Path(d, "page.lsr").write_text(page)
         Path(d, "tree.lsr").write_text(tree)
         Path(d, "place.lsr").write_text(place)
         Path(d, "sorting.lsr").write_text(sorting)
         Path(d, "mean.lsr").write_text(mean)
-        got = [laser("ask", f"{n}.lsr", *ASK.split(), cwd=d) for n in ("ring", "page", "tree", "mean")] + [laser("stops", "place.lsr", cwd=d), laser("stops", "sorting.lsr", "--seconds", 100, cwd=d)]
+        got = [laser("ask", f"{n}.lsr", *ASK.split(), cwd=d) for n in ("page", "tree", "mean")] + [laser("stops", "place.lsr", cwd=d), laser("stops", "sorting.lsr", "--seconds", 100, cwd=d)]
         Path(d, "laws.lsr").write_text("record Row:\n\tkey: u64\n\tvalue: u32\nrecord Table: rows: Row[+]\n" + laws)
         code, out, err = laser("check", "laws.lsr", "--seconds", 60, cwd=d)
         got.append((code or "what_is_added_counts: proved" not in out or "2 of 2 functions" not in out, out, err))
         Path(d, "fast.lsr").write_text(fast)
         got.append(laser("same", "fast.lsr", cwd=d))
-        short = re.findall(r"^```lsr\n(.*?)^```$", (HERE.parent / "guide/changing.md").read_text(), re.S | re.M)
-        for i, x in enumerate([x for tag, x in parts if tag == "lsr"] + short):          # each of these is a whole program
+        for i, x in enumerate(whole):                       # each of these is a whole program
             Path(d, f"whole{i}.lsr").write_text(x)
             got.append(laser("ask", f"whole{i}.lsr", *ASK.split(), cwd=d))
         Path(d, "block.lsr").write_text(block)
@@ -727,7 +726,7 @@ def main():
                      "show rare.lsr": lambda: command("show rare.lsr", 0, ["one: .*, saves 4 registers also where nothing is called", "split: ", "always: "], ["the shortest way"]) + command("show rare.lsr one split always", 0, [r"  the shortest way without a call has 1\d instructions. The calls: c_slow \(rare.lsr:8\)$", "    if they are rare"], ["split: .*saves", "always: .*saves"]),
                      "show seen.lsr": seen, "time clock.lsr": lambda: command("time clock.lsr most much --old clock.lsr", 0, [r"most in much: [\d,]+ ns a call, and [\d,]+ in clock.lsr. That is \d\.\d\d \["], []),
                      "time clock.lsr (2)": lambda: command("time clock.lsr most nothing --old clock.lsr", 2, ["there is no function most or no law nothing in clock.lsr"], [])})
-    for test in ("explanations.py", "locations.py", "proof_trials.py", "modular_progress.py", "safety.py"):
+    for test in ("explanations.py", "locations.py", "proof_trials.py", "modular_progress.py", "safety.py", "help.py"):
         jobs[test] = lambda test=test: script(test)
     if hasattr(os, "fork"):
         jobs["edits.py"] = lambda: script("edits.py")
