@@ -87,11 +87,11 @@ class Looking:
             os.waitpid(pid, 0)
 
     def end(self, until=None):
-        """What is wrong, once that is known. Nothing if there is another mistake in the program, which the rest tells. If it isn't known at `until`, by `time.monotonic()`, it says so."""
+        """What is wrong, once that is known. Nothing if there is another mistake in the program, which the rest tells. None if it isn't known at `until`, by `time.monotonic()`, and then it says so."""
         if self.child and until and not select.select([self.child[1]], [], [], max(0, until - time.monotonic()))[0]:
             self.stop()
             print("Who holds what is not known yet")
-            return []
+            return None
         if self.child:
             (pid, out), self.child = self.child, None
             with os.fdopen(out, "rb") as f:

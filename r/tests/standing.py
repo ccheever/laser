@@ -278,7 +278,7 @@ def in_so_many_seconds(folder):
     found, held.found = held.found, lambda path: time.sleep(60)
     start, said = time.monotonic(), told("stops", path, "--within", "1")
     held.found = found
-    if "Who holds what is not known yet" not in said[1] or time.monotonic() - start > 9:
+    if said[0] != 1 or "1 of 1 functions fail no check" not in said[1] or "Who holds what is not known yet" not in said[1] or time.monotonic() - start > 9:
         wrong(f"--within 1 says of who holds what: {said}")
     if (said := told("stops", path, "--within", "60"))[0] != 2 or "so it has to say how it lets go" not in said[2]:
         wrong(f"with enough time who holds what is wrong, and `stops` says {said}")
