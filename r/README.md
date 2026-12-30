@@ -199,7 +199,7 @@ fn place_of(keys: u64[], key: u64) -> u32:
 	return at
 ```
 
-These are checks in every run of `ask`, `stops` lists them if they can fail, and `build` leaves them out. `each x in xs[0..<at]: x < key` says it of all elements, `old(xs)` is what an `edit` parameter
+These are checks in every run of `ask`, `stops` lists them if they can fail, and `build` leaves them out. It also lists loops that may never end. A search in a table is shown to end if it counts its turns, `for _ in 0..<slots.len:` with a `return` inside, and one along a chain with `and many < next.len` in its `while`. `each x in xs[0..<at]: x < key` says it of all elements, `old(xs)` is what an `edit` parameter
 was at the start, and `fails …` is what holds if the function fails. A record says what holds for its lists in the same way, `each n in nodes: n.next < nodes.len`, and then whoever reads a node may count on it.
 [Proofs](guide/proofs.md) has the rest.
 

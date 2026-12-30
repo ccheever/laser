@@ -60,7 +60,7 @@ law what_is_put_is_there(edit s: Shelf, item: Item):    // is run with values of
 - **It can't, and callers know why.** `needs i < xs.len` at the start of the function. Then `stops` asks each caller, who may need the same line, up to the one who knows it.
 - **It can't, and a loop knows why.** `keep at <= xs.len` as the first line of the loop.
 - **It can't, and the record knows why.** `each i in items: …` in the record.
-- **`may go on for ever`** is right if a step can be 0, as in `at +%= step`. `stops` wants to see one number that goes up in every turn, or down. If a loop ends for another reason, the line stays there and is no mistake.
+- **`may go on for ever`** is right if a step can be 0, as in `at +%= step`. `stops` wants to see one number that goes up in every turn, or down. If a loop ends for another reason, the line stays there and is no mistake. To have it shown, count the turns: a search in a table goes `for _ in 0..<slots.len:`, with the way out inside, and one along a chain `while at < next.len and many < next.len:`, with `many += 1` in it.
 - **`no answer in time`** says nothing about the program. Try `--seconds 60`.
 
 **Don't write an `else:` only to please `stops`.** If you are sure that an index is right, `needs` or `assert` say so, and a run tells you when you were wrong. An `else: return` hides it.
