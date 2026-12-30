@@ -1,0 +1,182 @@
+// Dye Shuttle, as SPEC.md has it. NOTES.md says what is shown about this file, and how.
+//
+// A state is 96 bytes: a pot and a hop count for each of 16 shuttles, then a next pot and a tint for each of 32 pots.
+// So a setting with the tag t goes to the bytes 2t and 2t + 1, whether it is for a shuttle or for a pot.
+// Nothing here counts on a state to be in order: a pot is always taken `& 31`, and that changes nothing in one that is.
+
+// ds_set
+
+// What is wrong with the first triple that is wrong, or 0.
+fn fault(p: u8[]) -> i32:
+	var at: u32 = 0
+	while p.len - at >= 3:
+		let tag = p[at]
+		if tag > 47: return -2
+		if p[at + 1] > 31: return -3
+		if tag < 16 and p[at + 2] > 7: return -4
+		at += 3
+	return 0
+
+fn apply(edit s: u8[96], p: u8[]):
+	var at: u32 = 0
+	while p.len - at >= 3:
+		let to = 2 * u32(min(p[at], 47))
+		s[to] = p[at + 1]
+		s[to + 1] = p[at + 2]
+		at += 3
+
+pub fn laser_set(edit s: u8[96], p: u8[]) -> i32:
+	ships no memory, no extern
+	if p.len % 3 != 0: return -1
+	let why = fault(p)
+	if why == 0: apply(edit s, p)
+	return why
+
+// Pots
+
+inline fn next(s: u8[96], pot: u32) -> u32: return u32(s[32 + 2 * (pot & 31)]) & 31
+
+// The pot after `hops` links. Up to three take no jump, as nobody could guess it.
+inline fn moved(s: u8[96], pot, hops: u32) -> u32:
+	gives result < 32
+	var at = pot & 31
+	let one = next(s, at)
+	at = one if hops > 0 else at
+	let two = next(s, at)
+	at = two if hops > 1 else at
+	let three = next(s, at)
+	at = three if hops > 2 else at
+	if hops > 3:
+		for _ in 3..<hops:
+			keep at < 32
+			at = next(s, at)
+	return at
+
+// ds_pull
+
+// All lengths added up, or what is wrong with the first descriptor that is wrong.
+fn printed(table: u8[], pool: u32) -> i64:
+	needs pool <= 0x7fffffff
+	gives result >= -7
+	var sum: u64 = 0
+	var at: u32 = 0
+	while table.len - at >= 9:
+		keep sum <= u64(at) << 31
+		if table[at] > 15: return -6
+		let both = table[at + 1..+8] as u64
+		if (both & 0xffffffff) + (both >> 32) > u64(pool): return -7
+		sum += both >> 32
+		at += 9
+	return i64(sum)
+
+// A byte x turns the tint t into t + (t ^ x) + 1 = 2 * (t & ~x) + x + 1. So each byte moves what was there before up by
+// a bit, and after eight bytes nothing is left of the tint before them: the tint in front of any byte is worked out from
+// the eight bytes before it, whatever one begins with. It begins with 255, which the first of them turns into ~x, and
+// goes on with t - (t ^ ~x), which is the same as above.
+//
+// The tints before each byte of `now`. Both are given as complements, and `before` is what stands in front of `now`.
+inline fn tints(before, now: u8x16) -> u8x16:
+	let both = before.join(now)
+	var t = both.order(8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23)
+	t = t -% (t ^ both.order(9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24))
+	t = t -% (t ^ both.order(10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25))
+	t = t -% (t ^ both.order(11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26))
+	t = t -% (t ^ both.order(12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27))
+	t = t -% (t ^ both.order(13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28))
+	t = t -% (t ^ both.order(14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29))
+	return t -% (t ^ both.order(15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30))
+
+// What leaves the tint `t` whatever was before it: a byte 255 leaves 0, and then t - 1 leaves t. As complements.
+inline fn leaves(t: u8) -> u8x16: return u16x8(u16(0 -% t) << 8) as u8x16
+
+const COUNT: u8[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+inline fn count_from(n: u32) -> u8x16: return u8x16(COUNT) +% u8x16(u8(n & 255))
+
+// 16 bytes from `at` on, and zeros for those behind the end. Then the last 16 are read and moved down, so nothing is read
+// that isn't in `xs`. (`u8x16(xs[at..<xs.len], 0)` says the same, but what ships for it reads over the end.)
+inline fn sixteen(xs: u8[], at: u32) -> u8x16:
+	needs xs.len >= 16 and at <= xs.len
+	if xs.len - at >= 16: return u8x16(xs[at..+16])
+	return u8x16(xs[xs.len - 16..+16]).look(count_from(at - (xs.len - 16)))
+
+// Prints all strips of `p`, whose pool begins at `pool`. `printed` has found nothing wrong with it.
+// `out` is as long as they are together, or 16 if that is less.
+fn print(edit s: u8[96], p: u8[], pool: u32, edit out: u8[]):
+	needs p.len >= 16 and out.len >= 16
+	needs pool >= 2 and pool <= p.len
+	read table = p[2..<pool]
+	read inks = p[pool..<p.len]
+	var last = u8x16(0)                                     // the 16 bytes in front of `at`
+	var at: u32 = 0
+	var d: u32 = 0
+	while table.len - d >= 9:
+		keep at <= out.len
+		let shuttle = 2 * (u32(table[d]) & 15)
+		let both = table[d + 1..+8] as u64
+		let offset = u32(both & 0xffffffff)
+		let length = u32(both >> 32)
+		d += 9
+		read strip = inks[offset..+length] else: return     // `printed` has looked, so these two are always there
+		edit to = out[at..+length] else: return
+		let pot = u32(s[shuttle]) & 31
+		var before = leaves(s[33 + 2 * pot])
+		var i: u32 = 0
+		while length - i >= 16:
+			let now = u8x16(strip[i..+16])
+			last = now ^ tints(before, ~now)
+			to[i..+16] = last
+			before = ~now
+			i += 16
+		// Less than 16 are left. What `dyed` has behind them is printed over by the next strips, or cut off here:
+		// 16 bytes are written, and none behind the end of `out`. So they may begin with some that are there already.
+		let now = sixteen(p, pool + offset + i)
+		let t = tints(before, ~now)
+		let dyed = now ^ t
+		let place = min(at + i, out.len - 16)
+		out[place..+16] = last.join(dyed).look(count_from(16 - (at + i - place)))
+		last = last.join(dyed).look(count_from(length - i))
+		s[33 + 2 * pot] = t.look(count_from(length - i))[0]
+		s[shuttle] = u8(moved(s, pot, u32(s[shuttle + 1])))
+		at += length
+
+// The same if `p` or all that is printed, which is as long as `q`, has less than 16 bytes: with room for 16.
+fn print_few(edit s: u8[96], p: u8[], pool: u32, edit q: u8[]):
+	needs pool >= 2 and pool <= p.len
+	var room: u8[16]
+	if p.len >= 16: print(edit s, p, pool, edit room)
+	else:
+		var whole: u8[16]
+		for i in 0..<16: whole[i] = p[i] if i < p.len else 0
+		print(edit s, whole, pool, edit room)
+	for i in 0..<16:
+		if i < q.len: q[i] = room[i]
+
+pub fn laser_pull(edit s: u8[96], p: u8[], edit q: u8[]) -> i32:
+	ships no memory, no extern
+	if p.len < 2: return -5
+	let pool = 2 + 9 * u32(p[0..+2] as u16)
+	if p.len < pool: return -5
+	let sum = printed(p[2..<pool], p.len - pool)
+	if sum < 0: return i32(sum)
+	if sum > i64(q.len): return -8
+	let total = u32(sum)
+	if total >= 16 and p.len >= 16: print(edit s, p, pool, edit q[0..<total])
+	else: print_few(edit s, p, pool, edit q[0..<total])
+	return i32(total)
+
+// ds_dip
+
+pub fn ds_dip(edit s: u8[96], mask: u16) -> i32:
+	ships no memory, no extern
+	var to, more: u8[16]                                    // where each shuttle is then, and what it adds there
+	for i in 0..<16:
+		let pot = u32(s[2 * i]) & 31
+		let there = moved(s, pot, u32(s[2 * i + 1]))
+		let tint = s[33 + 2 * pot]
+		let on = (u32(mask) >> i) & 1 == 1
+		to[i] = u8(there if on else pot)
+		more[i] = tint if on else 0
+	for i in 0..<16:
+		s[2 * i] = to[i]
+		s[33 + 2 * (u32(to[i]) & 31)] +%= more[i]
+	return 0

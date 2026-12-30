@@ -1,0 +1,130 @@
+// Dye Shuttle, as SPEC.md has it: 16 shuttles sit at 32 dye pots, print strips and take the dye along.
+// The three `pub` functions are what boundary.c calls. All of them look at what they are given
+// before they change anything.
+
+const SHUTTLES = 16
+const POTS = 32
+
+record Shuttle: pot, hops: u8
+record Pot: next, tint: u8
+record Printer:                                         // the 96 bytes of a printer, as they lie there
+	shuttles: Shuttle[SHUTTLES]
+	pots: Pot[POTS]
+record Setting: tag, pot, value: u8                     // three bytes of ds_set
+record Strip:                                           // nine bytes of ds_pull
+	shuttle: u8
+	offset, length: u8[4]
+
+sum Fault: Uneven, Tag, Pot, Hops, Short, Shuttle, Range, Room
+fn code(why: Fault) -> i32:
+	match why:
+		Uneven: return -1
+		Tag: return -2
+		Pot: return -3
+		Hops: return -4
+		Short: return -5
+		Shuttle: return -6
+		Range: return -7
+		Room: return -8
+
+// Any 96 bytes will do as a state. In one that came from ds_set each number of a pot is below 32,
+// and `% POTS` changes nothing.
+inline fn pot_of(n: u8) -> u32:
+	gives result < POTS
+	return n % POTS
+
+// The pot that lies `hops` links behind `from`.
+fn moved(p: Printer, from, hops: u8) -> u8:
+	var at = from
+	for _ in 0..<hops: at = p.pots[pot_of(at)].next
+	return at
+
+fn check_settings(settings: Setting[]) or Fault:
+	gives each x in settings: x.tag < SHUTTLES + POTS
+	for x, i in settings:
+		keep each y in settings[0..<i]: y.tag < SHUTTLES + POTS
+		if x.tag >= SHUTTLES + POTS: return Fault.Tag
+		if x.pot >= POTS: return Fault.Pot
+		if x.tag < SHUTTLES and x.value > 7: return Fault.Hops
+
+pub fn shuttle_set(edit s: u8[96], p: u8[]) -> i32:
+	ships no memory, no extern
+	read settings = p as Setting[] else: return code(Fault.Uneven)
+	match check_settings(settings):
+		Failed(why): return code(why)
+		Fine: pass
+	edit printer = s as Printer
+	for x in settings:
+		if x.tag < SHUTTLES: printer.shuttles[x.tag] = Shuttle(pot: x.pot, hops: x.value)
+		else: printer.pots[x.tag - SHUTTLES] = Pot(next: x.pot, tint: x.value)
+	return 0
+
+fn check_strips(strips: Strip[], pool, cap: u32) or Fault:
+	gives each x in strips: x.shuttle < SHUTTLES
+	gives each x in strips: u64(x.offset as u32) + (x.length as u32) <= pool
+	var sum: u64 = 0
+	for x, i in strips:
+		keep sum <= u64(i) << 32                        // so it always fits
+		keep each y in strips[0..<i]: y.shuttle < SHUTTLES
+		keep each y in strips[0..<i]: u64(y.offset as u32) + (y.length as u32) <= pool
+		if x.shuttle >= SHUTTLES: return Fault.Shuttle
+		if u64(x.offset as u32) + (x.length as u32) > pool: return Fault.Range
+		sum += x.length as u32
+	if sum > cap: return Fault.Room
+
+// Prints a strip and gives the tint after it. For each byte SPEC.md has
+//     out = byte ^ tint, tint = tint + out + 1
+// and as ~a = -a - 1, that is the same as this, with one step less from byte to byte:
+//     rest = ~tint, z = byte ^ rest, out = ~z, rest = rest + z
+fn print(edit out: u8[], strip: u8[], tint: u8) -> u8:
+	needs out.len == strip.len
+	var rest = ~tint
+	for byte, t in strip:
+		let z = byte ^ rest
+		out[t] = ~z
+		rest +%= z
+	return ~rest
+
+pub fn shuttle_pull(edit s: u8[96], p: u8[], edit q: u8[]) -> i32:
+	ships no memory, no extern
+	if p.len < 2: return code(Fault.Short)
+	let pool_at = 2 + 9 * u32(p[0..+2] as u16)
+	read strips = p[2..<pool_at] as Strip[] else: return code(Fault.Short)
+	read pool = p[pool_at..<p.len]
+	match check_strips(strips, pool.len, q.len):
+		Failed(why): return code(why)
+		Fine: pass
+	edit printer = s as Printer
+	var printed: u32 = 0
+	for x in strips:
+		let length = x.length as u32
+		// All lengths together are at most q.len, or check_strips had failed. So the `else` is never taken.
+		edit out = q[printed..+length] else: return code(Fault.Room)
+		edit shuttle = printer.shuttles[x.shuttle]
+		edit pot = printer.pots[pot_of(shuttle.pot)]
+		pot.tint = print(edit out, pool[x.offset as u32..+length], pot.tint)
+		shuttle.pot = moved(printer, shuttle.pot, shuttle.hops)
+		printed += length
+	return i32(printed)
+
+pub fn shuttle_dip(edit s: u8[96], mask: u16) -> i32:
+	ships no memory, no extern
+	edit printer = s as Printer
+	let was = printer                                   // all moves and tints are those from before the call
+	for x, i in was.shuttles:
+		if mask >> i & 1 == 1:
+			let to = moved(was, x.pot, x.hops)
+			printer.shuttles[i].pot = to
+			printer.pots[pot_of(to)].tint +%= was.pots[pot_of(x.pot)].tint
+	return 0
+
+// For runs: `print` against the words of SPEC.md.
+law prints_as_specified(strip: u8[], tint: u8):
+	var out: u8[+]
+	out.add_many(strip.len, 0)
+	let after = print(edit out, strip, tint)
+	var now = tint
+	for byte, t in strip:
+		assert out[t] == byte ^ now
+		now = now +% out[t] +% 1
+	assert after == now

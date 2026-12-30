@@ -94,6 +94,8 @@ fn place_of(keys: u64[], key: u64) -> u32:
 - It says nothing about C, or about functions that `wait`. If C calls one of
   your `pub` functions, it does not see that circle.
 - A function without an answer in `--seconds` is on the list as well.
+- **What isn't on the list,** since no check fails there: a function that asks for memory, which may run out. `stops` only says how many do, and with `ships no memory` in a
+  function `build` refuses that. And a word of `unset` memory that is read before it was written. For the prover it is any number.
 
 ## An input that breaks it
 
@@ -199,6 +201,8 @@ fn insert(edit xs: u32[], n: u32):                         // xs[0..<n] is sorte
 		at -= 1
 ```
 
+- **What else may be so stands inside of an `each`,** and not around it: `gives each t in ts: result != 0 or t.tag < 48`. `(each t in ts: …) or result != 0` is refused.
+- **A product in a `keep` is hard, and a shift isn't.** For a sum of many `u32`, `keep sum <= u64(i) << 32` is shown in half a second, and `keep sum <= u64(i) * 0xffffffff` not in a minute.
 - `each x, i in xs: x == from[i]` also has the number of the element. If what it says can't be worked out for an element, like `from[i]` past the end, the fact is broken there.
 - **`count(xs, v)`** is how many elements are `v`, and an ordinary function: `gives result == count(text, '\n')`, `keep n == count(text[0..<i], '\n')`. **`same_items(xs, ys)`**
   says that every value is as often in one as in the other. It stands only in facts and laws. Both take words, `bool` and sums without parts.

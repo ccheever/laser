@@ -8,8 +8,9 @@ shared pots and cycles. Get `stops` to find nothing in one complete path
 before investing in speed. Keep timing both workloads as you add paths.
 
 **Make the boundary boring.** A `pub fn` is a C function. `u8[]` and
-`edit q: u8[]` arrive as a pointer and a `uint32_t`, and `edit s: u8[96]`
-as a pointer. Before your code begins the library looks at them, and stops
+`edit q: u8[]` arrive as a pointer and a `size_t`, and `edit s: u8[96]`
+as a pointer. If C has a `uint32_t` there, put a function in C in between
+that hands it on. Before your code begins the library looks at them, and stops
 at a null with a length above zero, at places that overlap and at more
 than 2,147,483,647 elements. An empty piece may be null. All that is left
 to justify is that the caller keeps the contract. Move the work into small

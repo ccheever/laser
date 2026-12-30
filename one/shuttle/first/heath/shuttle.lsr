@@ -1,0 +1,168 @@
+// Dye Shuttle. SPEC.md says what the three calls do, and door.c is how C gets here.
+//
+// All that is remembered is a printer, and nothing here counts on what is in it: a pot is cut to a number below 32
+// wherever one is read, and nobody makes more than 7 hops.
+
+const LANES: u8[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+
+record Shuttle: pot, hops: u8
+record Pot: next, tint: u8
+record Printer:
+	shuttles: Shuttle[16]
+	pots: Pot[32]
+record Setting: tag, pot, value: u8                     // three bytes of what `shuttle_set` is given
+record Strip:                                           // nine bytes of what `shuttle_pull` is given
+	shuttle: u8
+	offset, length: u8[4]
+record Drop: pot, tint: u8
+
+// Where somebody at `from` is after so many hops. Each hop is made and then taken or not, because a jump would often be
+// guessed wrong. Only more than 3 hops are worth one.
+fn moved(pots: Pot[32], from, hops: u8) -> u8:
+	gives result < 32
+	var at = from & 31
+	for i in 0..<7:
+		keep at < 32
+		if i == 3 and hops <= 3: return at
+		let next = pots[at].next & 31
+		at = next if i < hops else at
+	return at
+
+// The error of the first setting that has one, or 0.
+fn unfit(settings: Setting[]) -> i32:
+	for x in settings:
+		if x.tag > 47: return -2
+		if x.pot > 31: return -3
+		if x.tag < 16 and x.value > 7: return -4
+	return 0
+
+pub fn shuttle_set(edit s: Printer, p: u8[]) -> i32:
+	ships no memory, no extern
+	if p.len % 3 != 0: return -1
+	read settings = p as Setting[]
+	let error = unfit(settings)
+	if error != 0: return error
+	edit places = s as Pot[48]                          // a shuttle's pot and hops lie like a pot's next and tint
+	for x in settings: places[x.tag] = Pot(next: x.pot, tint: x.value) else: return -2
+	return 0
+
+pub fn shuttle_dip(edit s: Printer, mask: u16) -> i32:
+	ships no memory, no extern
+	var drops: Drop[16]                                 // what goes to which pot: read for all before a tint changes
+	let many = ones(mask)
+	var left = u32(mask)
+	for j in 0..<many:
+		edit shuttle = s.shuttles[trailing(left) & 15]
+		let from = shuttle.pot & 31
+		let to = moved(s.pots, from, shuttle.hops)
+		drops[j] = Drop(pot: to, tint: s.pots[from].tint)
+		shuttle.pot = to
+		left &= left -% 1                               // without its lowest one
+	for drop in drops[0..<many]: s.pots[drop.pot & 31].tint +%= drop.tint
+	return 0
+
+// How many bytes the strips print, or the error of the first strip that has one, or of all of them together.
+fn measured(strips: Strip[], pool, room: u32) -> i32:
+	var sum: u64 = 0
+	for x in strips:
+		if x.shuttle > 15: return -6
+		if u64(x.offset as u32) + u64(x.length as u32) > pool: return -7
+		sum +%= u64(x.length as u32)                    // at most 65,535 times 2^31, so nothing is dropped
+	if sum > room: return -8
+	return i32(sum & 0x7fffffff)
+
+// How a strip is printed. Let m be ~tint. Then byte x is printed as ~(m ^ x), and the next m is m + (m ^ x), which is
+// x + 2 (m & ~x). So each byte moves whatever is older one bit up, and after 8 bytes nothing is left of it. These are the m
+// in front of each of the 16 bytes `x`, worked out from the 8 bytes before it, for all 16 at the same time.
+fn ahead(before, x: u8x16) -> u8x16:
+	let both = before.join(x)
+	var m = both.order(8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23)
+	m +%= m ^ both.order(9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24)
+	m +%= m ^ both.order(10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25)
+	m +%= m ^ both.order(11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26)
+	m +%= m ^ both.order(12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27)
+	m +%= m ^ both.order(13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28)
+	m +%= m ^ both.order(14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29)
+	m +%= m ^ both.order(15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30)
+	return m
+
+// The 16 bytes from `at` on, with zeros where `xs` is over. Near its end these are its last 16, moved down. It isn't
+// `u8x16(xs[at..<xs.len], 0)`, because what ships for that also loads up to 15 bytes behind `xs`: see NOTES.md.
+fn taken(xs: u8[], at: u32) -> u8x16:
+	needs xs.len >= 16 and at <= xs.len
+	let last = xs.len - 16
+	if at <= last: return u8x16(xs[at..+16])
+	return u8x16(xs[last..+16]).look(u8x16(LANES) +% u8x16(u8(at - last)))
+
+// Puts `x` to `at`, or as much of it as there is room for. What lies in front of `at` stays.
+fn put(edit to: u8[], at: u32, x: u8x16):
+	needs to.len >= 16 and at <= to.len
+	let last = to.len - 16
+	if at <= last: to[at..+16] = x
+	else:
+		let front = u8x16(u8(at - last))
+		to[last..+16] = u8x16(LANES).lt(front).pick(u8x16(to[last..+16]), x.look(u8x16(LANES) -% front))
+
+// Prints `length` bytes of `xs` from `offset` on to `at`, and gives the tint that is left. Up to 16 bytes of `to` behind
+// them get something, too. They belong to strips that come later and print over it.
+fn printed(xs: u8[], edit to: u8[], offset, at, length: u32, tint: u8) -> u8:
+	needs xs.len >= 16 and to.len >= 16
+	needs length <= xs.len and offset <= xs.len - length
+	needs length <= to.len and at <= to.len - length
+	var before = u8x16([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ~tint])     // 0 stays 0, and then comes the tint
+	var i: u32 = 0
+	while length - i >= 16:
+		keep i <= length
+		let x = u8x16(xs[offset + i..+16])
+		to[at + i..+16] = ~(ahead(before, x) ^ x)
+		before = x
+		i += 16
+	let x = taken(xs, offset + i)
+	let m = ahead(before, x)
+	put(edit to, at + i, ~(m ^ x))
+	return ~m.look(u8x16(u8(length - i)))[0]            // the lane behind the last byte
+
+// The same byte by byte, for when there are less than 16 to read or to write in the whole call.
+fn printed_few(xs: u8[], edit to: u8[], tint: u8) -> u8:
+	needs xs.len == to.len
+	var m = u32(~tint)
+	for x, i in xs:
+		let mix = m ^ x
+		to[i] = u8(~mix & 255)
+		m +%= mix
+	return u8(~m & 255)
+
+pub fn shuttle_pull(edit s: Printer, p: u8[], edit q: u8[]) -> i32:
+	ships no memory, no extern
+	let count = p[0..+2] as u16 else: return -5
+	let head = 2 + 9 * u32(count)
+	read strips = p[2..<head] as Strip[] else: return -5
+	read pool = p[head..<p.len] else: return -5
+	let total = measured(strips, pool.len, q.len)
+	if total < 0: return total
+	edit out = q[0..<u32(total)] else: return -8
+	var at: u32 = 0
+	for x in strips:                                    // no `else:` is taken in here, as `measured` has seen the same strips
+		keep at <= out.len
+		edit shuttle = s.shuttles[x.shuttle & 15]
+		let pot = shuttle.pot & 31
+		let tint = s.pots[pot].tint
+		let offset = x.offset as u32
+		let length = x.length as u32
+		read from = pool[offset..+length] else: return -7
+		edit to = out[at..+length] else: return -8
+		if p.len >= 16 and out.len >= 16: s.pots[pot].tint = printed(p, edit out, head + offset, at, length, tint)
+		else: s.pots[pot].tint = printed_few(from, edit to, tint)
+		shuttle.pot = moved(s.pots, pot, shuttle.hops)
+		at += length
+	return total
+
+// `ahead` gives what the bytes give one after the other, whatever `m` was 8 bytes before. `check` proves it for all there are.
+law one_after_the_other(older, xs: u8[16], start: u8):
+	var m = start
+	for x in older[8..<16]: m +%= m ^ x
+	var all: u8[16]
+	all[0..+16] = ahead(u8x16(older[0..+16]), u8x16(xs[0..+16]))
+	for x, i in xs:
+		assert all[i] == m
+		m +%= m ^ x

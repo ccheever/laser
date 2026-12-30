@@ -1,0 +1,30 @@
+// What shuttle.lsr says of the tints, for every tint and all bytes: python3 -B r/laser.py check laws.lsr
+use shuttle
+
+fn after(tint, x: u8) -> u8: return tint +% (tint ^ x) +% 1     // as SPEC.md has it
+
+// 16 lanes at the beginning of a strip have the tints that one byte after the other gives.
+law a_strip_begins(tint: u8, xs: u8[16]):
+	var lanes: u8[16]
+	lanes[0..+16] = tints(leaves(tint), ~u8x16(xs[0..+16]))
+	var t = tint
+	for i in 0..<16:
+		assert lanes[i] == t
+		t = after(t, xs[i])
+
+// And so have the next 16, whatever the tint was before the 16 bytes in front of them.
+law a_strip_goes_on(tint: u8, xs: u8[32]):
+	var lanes: u8[16]
+	lanes[0..+16] = tints(~u8x16(xs[0..+16]), ~u8x16(xs[16..+16]))
+	var t = tint
+	for i in 0..<16: t = after(t, xs[i])
+	for i in 0..<16:
+		assert lanes[i] == t
+		t = after(t, xs[16 + i])
+
+// The 16 bytes from `at` on, and zeros for those behind the end: for up to 48, so with each distance from both ends.
+law sixteen_are_these(all: u8[48], n, at, i: u32):
+	if n < 16 or n > 48 or at > n or i > 15: return
+	var lanes: u8[16]
+	lanes[0..+16] = sixteen(all[0..<n], at)
+	assert lanes[i] == (all[at + i] if i < n - at else 0)

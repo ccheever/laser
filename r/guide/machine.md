@@ -13,7 +13,7 @@ processor is asked for: what is wider than its registers takes several.
 | Floats | `+ - * /`, `sqrt`, `floor`, `ceil`, `trunc`, `nearest`, `abs`, `min`, `max`, `fused(a, b, c)` |
 | Ask | `x.lt(y)`, `le`, `gt`, `ge`, `eq`, `ne`: lanes of ones or zeros. `mask.pick(a, b)` takes from `a` where there are ones. `any()`, `all()`, `first()` and `last()` (its number, or how many lanes there are), `bits()` (a bit for each lane) |
 | One answer | `sum()` drops what doesn't fit, `total()` has room for all, `least()`, `most()`, and `x[2]` is one lane |
-| Move | `x.order(3, 2, 1, 0)`, also from two: `x.join(y).order(…)`. `low()`, `high()`, `evens(y)`, `odds(y)`, `even_pairs(y)`, `odd_pairs(y)`. `table.look(numbers)`: bytes from a table of 16 or more, and 0 for a number beyond it |
+| Move | `x.order(3, 2, 1, 0)`, also from two: `x.join(y).order(…)`. `low()`, `high()`, `evens(y)`, `odds(y)`, `even_pairs(y)`, `odd_pairs(y)`. `table.look(numbers)`: bytes from a table of 16 or more, and 0 for a number beyond it. `v[3]` takes a number that is known now, and for another one there is `v.look(u8x16(n))[0]` |
 | Other lanes | `x as u32x4`: the same bytes. `u16x8(bytes)`: each lane larger, `narrow()`: smaller, and drops what doesn't fit. `rounded()`: floats from words, `whole()`: words from floats, as near as they get, and NaN is 0. `whole(x)` does it for one number, an `i64` from an `f64` and an `i32` from an `f32`, in one instruction on Arm64. `x.dot(y)`: products of bytes, four and four added up |
 
 **Every hit of a block, on Arm64:** `bits()` takes eight instructions there. `let n = (hits as u16x8 >> 4).narrow()` and `(n.join(n) as u64x2)[0]` take two, and give four bits for each of 16 lanes.

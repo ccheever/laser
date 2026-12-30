@@ -168,10 +168,13 @@ fn class_of(c: u8) -> Class:
 - For whoever links with it, a `pub` function has its own name, and with `-flto` Clang can make it part of C that calls it. On a Mac that doesn't go for a name in Apple's headers, like
   `index`. In the `.c` write `DOOR(NAME)` for it, and compile that file on its own.
 - A `pub` function is a door. It looks at what C hands it, and stops at a null (a length of 0 may have one), at two
-  places that overlap if one of them may change, and at a case that the sum does not
+  places that overlap if one of them may change (an empty one overlaps nothing), and at a case that the sum does not
   have (C itself cuts a number down to one byte before that, so 256 arrives as 0). What stands in the memory behind it has to be zeros, or what S wrote there, and no door looks: a `bool` of 4 in a record or a slice
   reads memory that isn't yours. For C a loan is a pointer and a `size_t` for its length, `const uint8_t *xs, size_t n_xs`, a record that is lent
   is a pointer, and a case of a sum without parts is its number. In memory it is which case it is, 0, 1, 2, in one byte, or in two if there are more than 256 cases. A `pub` function gives a word or nothing back, so it writes everything else into something that it was lent.
+- **If C has a length of 32 bits,** `uint32_t n`, put a function in C in front: `int32_t put(const uint8_t *p, uint32_t n) { return take(p, n); }`. Don't declare `take` itself with a
+  `uint32_t`. What stands in the upper half of that register is anything, and the door looks at all 64 bits, so it would stop at a call that is right.
+- **Who compiles `OUT.c`** gives Clang `-O3 -fno-strict-aliasing`, as `build` does. A `FILE.c` beside FILE is only linked if FILE has an `extern fn`. Otherwise link it with `build FILE -o OUT.o`.
 - **A door that can fail** says so like any other function: `pub fn half(x: u32) -> u64 or Thrown:`. What C gets then stands at the sum, once: `sum Thrown for C u64(1): Thrown`.
   One that gives nothing, `pub fn take(edit h: Heap, n: u32) or Thrown:`, gives C a `bool` that is true if all went well. Who calls it from S gets the failure and has to take it, so nobody writes
   `else: return 1` behind each line, but `try`. C can't tell a good answer from a failure with the same number, so take one that no good answer has.

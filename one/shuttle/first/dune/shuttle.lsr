@@ -1,0 +1,173 @@
+// Dye Shuttle, as SPEC.md has it: 16 shuttles at 32 dye pots, in the 96 bytes of a printer.
+// C reaches the three `pub` functions through boundary.c. Each of them looks at everything that it
+// was given before it changes anything.
+
+record Pair: pot, value: u8                             // a shuttle's pot and hops, or a pot's next one and tint
+record Printer: pairs: Pair[48]                         // 16 shuttles, then 32 pots: the order of the tags of ds_set
+record Setting: tag, pot, value: u8                     // three bytes for ds_set
+record Row:                                             // nine bytes for ds_pull
+	shuttle: u8
+	from, len: u8[4]                                    // little-endian, like the processor
+
+fn length(r: Row) -> u32: return r.len as u32
+fn end(r: Row) -> u64: return u64(r.from as u32) + length(r)
+
+// The pot that is `hops` links away. `& 31` and `& 7` change nothing in a state that ds_set made.
+fn moved(s: Printer, pot, hops: u8) -> u8:
+	gives result < 32
+	var at = pot & 31
+	for i in 0..<u32(hops & 7):
+		keep at < 32
+		at = s.pairs[16 + at].pot & 31
+	return at
+
+// Prints `from` into `to` and gives the pot's new tint. A byte c prints c ^ t, and t becomes t + (c ^ t) + 1.
+// So u = ~t becomes u + (c ^ u), which is one step less, and here each turn waits for the one before.
+fn strip(edit to: u8[], from: u8[], tint: u8) -> u8:
+	needs to.len == from.len
+	var u = ~tint
+	for c, i in from:
+		let x = c ^ u
+		to[i] = ~x
+		u +%= x
+	return ~u
+
+fn wrong(x: Setting) -> i32:
+	if x.tag > 47: return -2
+	if x.pot > 31: return -3
+	if x.tag < 16 and x.value > 7: return -4
+	return 0
+
+// All lengths together. At most 65,535 of them, so nothing is dropped.
+fn total(rows: Row[]) -> u64:
+	var sum: u64 = 0
+	for r in rows: sum +%= length(r)
+	return sum
+
+// Only for the proof, in the `needs` of `printed`, so it isn't in the library: the rows up to any one
+// of them, and that one too, are never longer than all of them.
+fn summed(rows: Row[]) -> u64:
+	gives result == total(rows)
+	gives each r, i in rows: total(rows[0..<i]) + length(r) <= result
+	var sum: u64 = 0
+	for r, i in rows:
+		keep sum <= u64(i) << 32
+		keep sum == total(rows[0..<i])
+		keep each x, j in rows[0..<i]: total(rows[0..<j]) + length(x) <= sum
+		sum += length(r)
+	return sum
+
+sum Refused: Shuttle, Strip
+fn checked(rows: Row[], room: u32) -> u64 or Refused:
+	gives result == total(rows)
+	gives each r in rows: r.shuttle < 16 and end(r) <= room
+	var sum: u64 = 0
+	for r, i in rows:
+		keep sum == total(rows[0..<i])
+		keep each x in rows[0..<i]: x.shuttle < 16 and end(x) <= room
+		if r.shuttle > 15: return Refused.Shuttle
+		if end(r) > room: return Refused.Strip
+		sum +%= length(r)
+	return sum
+
+// Prints one strip into `q` from `at` on, moves its shuttle, and gives the place behind the strip.
+fn print(edit s: Printer, r: Row, pool: u8[], edit q: u8[], at: u32) -> u32:
+	needs r.shuttle < 16 and end(r) <= pool.len
+	needs u64(at) + length(r) <= q.len
+	gives result == at + length(r)
+	let n = length(r)
+	let i = r.shuttle
+	let shuttle = s.pairs[i]
+	let pot = shuttle.pot & 31
+	s.pairs[16 + pot].value = strip(edit q[at..+n], pool[r.from as u32..+n], s.pairs[16 + pot].value)
+	s.pairs[i].pot = moved(s, pot, shuttle.value)
+	return at + n
+
+fn printed(edit s: Printer, rows: Row[], pool: u8[], edit q: u8[]) -> u32:
+	needs each r in rows: r.shuttle < 16 and end(r) <= pool.len
+	needs summed(rows) <= q.len
+	gives result <= q.len
+	var at: u32 = 0
+	for r, i in rows:
+		keep at <= q.len
+		keep at == total(rows[0..<i])
+		at = print(edit s, r, pool, edit q, at)
+	return at
+
+pub fn ds_set(edit s: Printer, p: u8[]) -> i32:
+	ships no memory, no extern
+	read settings = p as Setting[] else: return -1      // if p.len isn't a multiple of three
+	for x, i in settings:
+		keep each y in settings[0..<i]: y.tag < 48
+		let why = wrong(x)
+		if why != 0: return why
+	for x in settings: s.pairs[x.tag] = Pair(pot: x.pot, value: x.value)
+	return 0
+
+pub fn ds_pull(edit s: Printer, p: u8[], edit q: u8[]) -> i32:
+	ships no memory, no extern
+	if p.len < 2: return -5
+	let size = 9 * u32(p[0..+2] as u16)
+	if p.len - 2 < size: return -5
+	read rows = p[2..+size] as Row[]
+	read pool = p[2 + size..<p.len]
+	match checked(rows, pool.len):
+		Failed(why): return -6 if why == Refused.Shuttle else -7
+		Fine(sum):
+			if sum > q.len: return -8
+			return i32(printed(edit s, rows, pool, edit q))
+
+pub fn ds_dip(edit s: Printer, mask: u16) -> i32:
+	ships no memory, no extern
+	var to, more: u8[16]                                // where each shuttle goes, and the tint that it brings there
+	var left = u32(mask)
+	while left != 0:
+		keep left <= 0xffff
+		let i = trailing(left)
+		left &= left - 1
+		let from = s.pairs[i].pot & 31
+		to[i] = moved(s, from, s.pairs[i].value)
+		more[i] = s.pairs[16 + from].value
+	left = mask
+	while left != 0:                                    // nothing has changed until all of that was known
+		keep left <= 0xffff
+		let i = trailing(left)
+		left &= left - 1
+		s.pairs[i].pot = to[i]
+		s.pairs[16 + (to[i] & 31)].value +%= more[i]
+	return 0
+
+// The same in the words of SPEC.md, for `check` and `ask`. Nothing below is in the library.
+law a_strip_is_as_written(edit to: u8[], from: u8[], tint: u8):
+	if to.len != from.len: return
+	let last = strip(edit to, from, tint)
+	var t = tint
+	for c, i in from:
+		assert to[i] == c ^ t
+		t = t +% to[i] +% 1
+	assert last == t
+law a_refused_set_changes_nothing(edit s: Printer, p: u8[]):
+	let before = s
+	if ds_set(edit s, p) != 0: assert s == before
+law a_refused_pull_changes_nothing(edit s: Printer, p: u8[], edit q: u8[]):
+	let before = s
+	let printed_before = copy(q)
+	if ds_pull(edit s, p, edit q) < 0: assert s == before and q == printed_before
+law a_dip_adds_what_each_shuttle_brings(edit s: Printer, mask: u16):
+	let before = s
+	assert ds_dip(edit s, mask) == 0
+	for pot in 0..<32:
+		var tint = before.pairs[16 + pot].value
+		for i in 0..<16:
+			let from = before.pairs[i].pot & 31
+			if (mask >> i) & 1 == 1 and moved(before, from, before.pairs[i].value) == pot: tint +%= before.pairs[16 + from].value
+		assert s.pairs[16 + pot].value == tint and s.pairs[16 + pot].pot == before.pairs[16 + pot].pot
+law the_worked_calls():
+	var s = Printer()
+	assert ds_set(edit s, [0, 1, 1, 0x11, 2, 0xfe, 0x12, 1, 5]) == 0
+	var q: u8[3]
+	assert ds_pull(edit s, [1, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 1, 3], edit q) == 2
+	assert q[0] == 0xff and q[1] == 0xfd and q[2] == 0
+	assert s.pairs[0].pot == 2 and s.pairs[17].value == 0xfc
+	assert ds_dip(edit s, 1) == 0
+	assert s.pairs[0].pot == 1 and s.pairs[17].value == 1 and s.pairs[18].value == 5

@@ -1,0 +1,192 @@
+// Dye Shuttle: 16 shuttles that sit at 32 pots of dye. SPEC.md says what each call has to do.
+//
+// The 96 bytes of a printer are 48 pairs. Pair i is shuttle i: its pot, and how many links it hops. Pair 16 + j is pot j: the next pot, and its tint.
+// ds_set lets in only pots below 32 and hops below 8. So the masks `& 31` change nothing, and nothing here depends on that: any 96 bytes are safe.
+
+record Setting:                                         // three bytes for ds_set
+	tag, pot, value: u8
+record Strip:                                           // nine bytes for ds_pull
+	shuttle: u8
+	offset, length: u8[4]
+record Links:                                           // where one, two and four links lead from each pot
+	one, two, four: u8[32]
+
+const COUNT: u8[16] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+const BITS: u8[16] = [1, 2, 4, 8, 16, 32, 64, 128, 1, 2, 4, 8, 16, 32, 64, 128]
+
+// ---- ds_set
+
+// 0, or what is wrong with the first setting that isn't right.
+fn look_at_settings(settings: Setting[]) -> i32:
+	for x in settings:
+		if x.tag > 47: return -2
+		if x.pot > 31: return -3
+		if x.tag < 16 and x.value > 7: return -4
+	return 0
+
+fn set(edit s: u8[96], p: u8[]) -> i32:
+	read settings = p as Setting[] else: return -1      // no multiple of three
+	let wrong = look_at_settings(settings)
+	if wrong != 0: return wrong
+	for x in settings:
+		if x.tag > 47: return -2                        // never, as all of them were looked at
+		s[2 * u32(x.tag)] = x.pot
+		s[2 * u32(x.tag) + 1] = x.value
+	return 0
+
+// ---- Moves
+
+inline fn links(s: u8[96]) -> Links:
+	gives true
+	let low = u8x16(s[32..+16]).evens(u8x16(s[48..+16]))
+	let high = u8x16(s[64..+16]).evens(u8x16(s[80..+16]))
+	let one = low.join(high) & u8x32(31)
+	let two = one.look(one)
+	var l: Links
+	l.one[0..+32] = one
+	l.two[0..+32] = two
+	l.four[0..+32] = two.look(two)
+	return l
+
+// Where a shuttle at `pot` is after its hops, at most seven. It always looks up as much, so the processor has no number of turns to guess.
+fn moved(l: Links, pot, hops: u8) -> u8:
+	let one = l.one[pot & 31]
+	let a = one if hops & 1 != 0 else pot
+	let two = l.two[a & 31]
+	let b = two if hops & 2 != 0 else a
+	let four = l.four[b & 31]
+	return four if hops & 4 != 0 else b
+
+// ---- ds_pull
+
+// How much is printed, or what is wrong with the strips.
+fn look_at_strips(strips: Strip[], pool: u8[], room: u32) -> i32:
+	needs room <= 0x7fffffff
+	gives result <= i32(room)
+	var sum: u64 = 0
+	for x, i in strips:
+		keep sum <= u64(i) << 32                        // so it always fits
+		if x.shuttle > 15: return -6
+		if u64(x.offset as u32) + u64(x.length as u32) > pool.len: return -7
+		sum += x.length as u32
+	if sum > room: return -8
+	return i32(u32(sum))
+
+// Prints a strip, and gives the tint that its pot has then.
+fn print(edit q: u8[], strip: u8[], tint: u8) -> u8:
+	needs q.len == strip.len
+	var t = tint
+	for i in 0..<strip.len:
+		let printed = strip[i] ^ t
+		q[i] = printed
+		t = t +% printed +% 1
+	return t
+
+// The tint before each of 16 bytes, if the first of them meets `tint`. The tint after a byte is before + (x ^ before) + 1 = before - ~(x ^ before),
+// and a bit of that needs only the lower bits of `before`. So each round sets one more bit right in all lanes, whatever stood there at first.
+inline fn tints(x: u8x16, tint: u8) -> u8x16:
+	let first = u8x16(tint)
+	var after = x +% u8x16(1)                           // here the lowest bit is right, and seven are left
+	for _ in 0..<7:
+		let before = first.join(after).order(15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30)
+		after = before -% ~(x ^ before)
+	return first.join(after).order(15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30)
+
+// The same as `print` for a strip of less than 16 bytes, that ends at `from` in p and at `to` in q, without a number of turns to guess.
+// It reads the 16 bytes that end where the strip ends, because those behind it need not be there.
+fn print_short(edit q: u8[], p: u8[], from, to, length, total: u32, tint: u8) -> u8:
+	needs length < 16 and from >= 16 and to >= 16
+	needs from <= p.len and to <= total and total <= q.len
+	let count = u8x16(COUNT)
+	let x = u8x16(p[from - 16..+16]).look(count +% u8x16(u8(16 - length)))
+	let before = tints(x, tint)
+	let printed = x ^ before
+	if total - to >= 16 - length: q[to - length..+16] = printed    // what is too much lies in the next strips, and they are printed later
+	else:                                               // the last strips: put it behind what is printed already
+		let old = u8x16(q[to - 16..+16])
+		let lane = count +% u8x16(u8(length))
+		q[to - 16..+16] = lane.lt(u8x16(16)).pick(old, printed.look(lane & u8x16(15)))
+	return before.look(u8x16(u8(length)))[0]
+
+fn pull(edit s: u8[96], p: u8[], edit q: u8[]) -> i32:
+	if p.len < 2: return -5
+	let start = 2 + 9 * u32(p[0..+2] as u16)
+	if p.len < start: return -5
+	read strips = p[2..<start] as Strip[] else: return -5
+	read pool = p[start..<p.len]
+	let many = look_at_strips(strips, pool, q.len)
+	if many < 0: return many
+	let total = u32(many)
+	let l = links(s)
+	var at: u32 = 0
+	for x in strips:
+		let length = x.length as u32
+		read strip = pool[x.offset as u32..+length] else: return -7    // never, and the next line neither, as all strips were looked at
+		if length > total - at: return -8
+		let from = start + (x.offset as u32) + length   // where the strip ends in p
+		let to = at + length                            // and in q
+		let shuttle = 2 * u32(x.shuttle & 15)
+		let place = 33 + 2 * u32(s[shuttle] & 31)
+		if length < 16 and from >= 16 and to >= 16: s[place] = print_short(edit q, p, from:, to:, length:, total:, tint: s[place])
+		else: s[place] = print(edit q[at..<to], strip, s[place])
+		s[shuttle] = moved(l, s[shuttle], s[shuttle + 1])
+		at = to
+	return many
+
+// ---- ds_dip
+
+fn dip(edit s: u8[96], mask: u16) -> i32:
+	let l = links(s)
+	let low = u8x16(s[0..+16])
+	let high = u8x16(s[16..+16])
+	let at = low.evens(high) & u8x16(31)
+	let hops = low.odds(high)
+	let tint = u8x16(s[32..+16]).odds(u8x16(s[48..+16])).join(u8x16(s[64..+16]).odds(u8x16(s[80..+16])))
+	let half = u8x16(u8(mask & 255)).join(u8x16(u8(mask >> 8))).order(0, 1, 2, 3, 4, 5, 6, 7, 16, 17, 18, 19, 20, 21, 22, 23)
+	let chosen = (half & u8x16(BITS)).ne(u8x16(0))
+	let a = (hops & u8x16(1)).ne(u8x16(0)).pick(u8x32(l.one).look(at), at)
+	let b = (hops & u8x16(2)).ne(u8x16(0)).pick(u8x32(l.two).look(a), a)
+	let c = (hops & u8x16(4)).ne(u8x16(0)).pick(u8x32(l.four).look(b), b)
+	let to = chosen.pick(c, at)
+	var tos, gifts: u8[16]
+	tos[0..+16] = to
+	gifts[0..+16] = tint.look(at) & chosen              // from the tints at entry, and 0 from who isn't chosen
+	s[0..+16] = to.join(hops).order(0, 16, 1, 17, 2, 18, 3, 19, 4, 20, 5, 21, 6, 22, 7, 23)
+	s[16..+16] = to.join(hops).order(8, 24, 9, 25, 10, 26, 11, 27, 12, 28, 13, 29, 14, 30, 15, 31)
+	for i in 0..<16: s[33 + 2 * u32(tos[i] & 31)] +%= gifts[i]
+	return 0
+
+// ---- For `ask` and `check`. Laws don't ship. test.py compares all of the library with a model of SPEC.md.
+
+// A short strip gives what the plain loop gives, and leaves alone what is printed already and what no strip will print.
+law short_as_plain(p, was: u8[40], tint: u8, from, to, length, more: u32):
+	if length > 15 or from < 16 or from > 40 or to < 16 or to > 40 or more > 40 - to: return
+	var a = was
+	var b = was
+	let plain = print(edit a[to - length..<to], p[from - length..<from], tint)
+	let short = print_short(edit b, p, from:, to:, length:, total: to + more, tint:)
+	assert short == plain
+	assert a[0..<to] == b[0..<to]
+	assert a[to + more..<40] == b[to + more..<40]
+
+// What is refused leaves the printer and the paper as they were.
+law refused_changes_nothing(edit s: u8[96], p: u8[], edit q: u8[4]):
+	let old_s = s
+	let old_q = q
+	if set(edit s, p) < 0: assert s == old_s
+	let now = s
+	if pull(edit s, p, edit q) < 0: assert s == now and q == old_q
+
+// ---- What door.c calls. A pointer and its length are a piece here.
+
+pub fn dye_set(edit s: u8[96], p: u8[]) -> i32:
+	ships no memory, no extern
+	return set(edit s, p)
+
+pub fn dye_pull(edit s: u8[96], p: u8[], edit q: u8[]) -> i32:
+	ships no memory, no extern
+	return pull(edit s, p, edit q)
+
+pub fn dye_dip(edit s: u8[96], mask: u16) -> i32:
+	ships no memory, no extern
+	return dip(edit s, mask)

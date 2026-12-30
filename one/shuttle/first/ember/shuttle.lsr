@@ -1,0 +1,93 @@
+// Dye Shuttle, as SPEC.md says it. C calls what is `pub`, in part through door.c. NOTES.md says what is shown and how.
+
+record Shuttle: pot, hops: u8                           // where it is, and how many links it moves
+record Pot: next, tint: u8
+record Printer:                                         // the 96 bytes at s
+	shuttles: Shuttle[16]
+	pots: Pot[32]
+record Setting: tag, pot, value: u8                     // three bytes that ds_set reads
+record Strip:                                           // nine bytes that ds_pull reads
+	shuttle: u8
+	from, size: u8[4]                                   // numbers with the low byte first
+
+// The pot that is `hops` links behind `pot`. In a printer that only the calls below have changed no pot has a number above
+// 31, so there `& 31` changes nothing. With it no bytes at all lead out of the printer.
+fn behind(s: Printer, pot, hops: u8) -> u8:
+	gives result < 32
+	var at = pot
+	for _ in 0..<hops: at = s.pots[at & 31].next
+	return at & 31
+
+// 0, or what is wrong with the first setting that is wrong.
+fn wrong_setting(settings: Setting[]) -> i32:
+	for x in settings:
+		if x.tag > 47: return -2
+		if x.pot > 31: return -3
+		if x.tag < 16 and x.value > 7: return -4
+	return 0
+
+pub fn set_door(edit s: u8[96], p: u8[]) -> i32:
+	ships no memory, no extern
+	read settings = p as Setting[] else: return -1      // if the length is no multiple of three
+	let wrong = wrong_setting(settings)
+	if wrong != 0: return wrong
+	edit places = s as Pot[48]                          // 16 shuttles and 32 pots, two bytes each, in the order of the tags
+	for x in settings:
+		if x.tag < 48: places[x.tag] = Pot(next: x.pot, tint: x.value)
+	return 0
+
+// 0, or what is wrong with the first strip that is wrong, or with all of them together.
+fn wrong_strip(strips: Strip[], pool, cap: u32) -> i32:
+	var sum: u64 = 0
+	for x, i in strips:
+		keep sum <= u64(i) <<% 32
+		if x.shuttle > 15: return -6
+		if u64(x.from as u32) + u64(x.size as u32) > pool: return -7
+		sum += x.size as u32
+	return -8 if sum > cap else 0
+
+// Prints one strip, and gives the tint after it. With rest = ~tint and y = c ^ rest, what is printed is c ^ tint = ~y, and as
+// ~a is -1 - a, the next tint + ~y + 1 is ~(rest + y). So each byte waits for one sum, and not for two.
+fn print(edit q: u8[], strip: u8[], first: u8) -> u8:
+	needs q.len == strip.len
+	var rest = ~first
+	for c, i in strip:
+		let y = c ^ rest
+		q[i] = ~y
+		rest +%= y
+	return ~rest
+
+pub fn pull_door(edit s: u8[96], p: u8[], edit q: u8[]) -> i32:
+	ships no memory, no extern
+	if p.len < 2: return -5
+	let k = u32(p[0..+2] as u16)
+	if p.len < 2 + 9 * k: return -5
+	read strips = p[2..+9 * k] as Strip[]
+	read pool = p[2 + 9 * k..<p.len]
+	let wrong = wrong_strip(strips, pool.len, q.len)
+	if wrong != 0: return wrong
+	edit printer = s as Printer
+	var done: u32 = 0
+	for x in strips:
+		keep done <= q.len
+		// Neither `else` ever happens, as wrong_strip has looked at the same bytes. The prover doesn't count on that.
+		read strip = pool[x.from as u32..+x.size as u32] else: return -7
+		edit out = q[done..+strip.len] else: return -8
+		edit shuttle = printer.shuttles[x.shuttle & 15]
+		let pot = shuttle.pot & 31
+		printer.pots[pot].tint = print(edit out, strip, printer.pots[pot].tint)
+		shuttle.pot = behind(printer, pot, shuttle.hops)
+		done += strip.len
+	return i32(done)
+
+pub fn ds_dip(edit s: u8[96], mask: u16) -> i32:
+	ships no memory, no extern
+	let before = s as Printer
+	edit after = s as Printer
+	for i in 0..<16:
+		if u32(mask) >> i & 1 == 1:
+			let from = before.shuttles[i].pot & 31
+			let to = behind(before, from, before.shuttles[i].hops)
+			after.shuttles[i].pot = to
+			after.pots[to].tint +%= before.pots[from].tint
+	return 0
