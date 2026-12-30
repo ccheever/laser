@@ -42,7 +42,7 @@ To change a program, read [this short page](guide/changing.md). To write one, th
 | `ask FILE [LAW …]` | only the runs: look for an input that breaks a law, for `--seconds` each, and show the smallest. Each `pub` function has a law without writing one: `NAME_never_stops` |
 | `ask … --old OLD` | also ask whether each function that changed still answers as it did in OLD |
 | `stops FILE [FUNCTION …] [--in NAMES]` | list every check that can fail for some input. `--in cache` is only about what stands in `cache.lsr` |
-| `doubt FILE … --in NAMES` | make small mistakes in these files, one at a time, and tell which ones no law notices |
+| `doubt FILE … --in NAMES` | make small mistakes, and tell which ones no law notices, or with `--ran 'COMMAND {}'` no test |
 | `run FILE` | run its `main` |
 | `build FILE -o OUT` | a library (`.dylib`, `.so`) or plain C (`.c`), at `-O3` and with every check left in, and what others need to call its `pub` functions: a module for Rust (`.rs`), a header for C (`.h`) |
 | `show FILE [NAME …]` | what became of each function and loop: instructions, vectors, and the checks that are left |
