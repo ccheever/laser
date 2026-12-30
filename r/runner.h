@@ -67,6 +67,9 @@ static __attribute__((unused)) void *zeros_(void *was, size_t bytes) {
     return p;
 }
 
+#ifdef SOUGHT
+static u32 from_;                                           // if this is a place, only what is called there counts
+#endif
 static int once_(void (*law)(void)) {
     at = 0, steps = 0, looked = 0, era = 0, deep = 0, tried++;
 #ifdef LISTS
@@ -82,6 +85,9 @@ static int once_(void (*law)(void)) {
 #endif
     era = 0;
     if (at < len) len = at;
+#ifdef SOUGHT
+    if (why && from_ && (!ends || trail[(ends - 1) & 255].at != from_)) return 0;       // it was called from somewhere else
+#endif
     return why == OLDER ? 0 : why;                          // the version before this one stopped, so it says nothing
 }
 static bool news_(void) {
@@ -273,7 +279,7 @@ static void doubt_(double limit, u32 n, char **which) {
 #ifdef SOUGHT
 // Which of these checks can this function be made to fail? Each is told once, and whatever else stops a run says nothing here. See inputs.py.
 static void seek_(u32 i, double limit) {
-    static const int sought[] = { SOUGHT };
+    static const struct { int why; u32 from; } sought[] = { SOUGHT };       // a function looks at what it needs, so for that it also says which call
     enum { ALL_ = sizeof sought / sizeof *sought };
     static bool found[ALL_];
     patience_ = 0.25;
@@ -282,18 +288,20 @@ static void seek_(u32 i, double limit) {
         if (rare > 128) rare = 0;
         memset(hits, 0, sizeof hits);
         if (keeps && next_() % 4) vary_();
+        from_ = 0;
         int why = once_(laws[i].run);
         if (!why) { if (news_()) keep_(); continue; }
-        u32 k = 0;
-        while (k < ALL_ && (found[k] || sought[k] != why)) k++;
+        u32 k = 0, call = ends ? trail[(ends - 1) & 255].at : 0;
+        while (k < ALL_ && (found[k] || sought[k].why != why || (sought[k].from && sought[k].from != call))) k++;
         if (k == ALL_) continue;
+        from_ = sought[k].from;
         double was = now_();
         u32 n = len;
         static Choice first[TAPE];
         memcpy(first, tape, n * sizeof *tape), fresh = 0;
         if (once_(laws[i].run) == why) {                // the same choices again, or it stands on something else
             found[k] = 1, len = n, memcpy(tape, first, n * sizeof *tape);
-            printf("\2%d\n", why), tell_(laws[i].run, why);
+            printf("\2%d %u\n", why, from_), tell_(laws[i].run, why);
         }
         end += now_() - was;
     }

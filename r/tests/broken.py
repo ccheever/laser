@@ -1,4 +1,4 @@
-"""May a function be given what `stops --inputs` shows, and does that break the check? python3 -B tests/inputs.py [FILE …]. LLP 0068.038.002.
+"""May a function be given what `stops --inputs` shows, and does that break the check? python3 -B tests/broken.py [FILE …]. LLP 0068.038.002.
 
 Runs look for a way to every check of these programs, whether `stops` can show it or not. Each input is then written behind the program as a law of its own, with an `assert` for what the
 function needs, and with records that are made as anybody makes them, so what they say of their lists is looked at. That law has to stop at the same check."""
@@ -26,7 +26,7 @@ def checks(g):
         end = next((at for at in starts if at > d[1]), d[1] | 0xffff)
         codes = {int(c) for c in re.findall(r"\b\d{8,}\b", g.function(d).get("text", ""))}
         if codes := {c for c in codes if 0 < c >> 24 < len(KINDS) and c >> 24 not in (MEMORY, LONG) and d[1] <= c & 0xffffff < end}:
-            out[d[2]] = codes
+            out[d[2]] = {(c, 0) for c in codes}
     return out
 
 
@@ -72,7 +72,7 @@ def one(file):
         g = laser.program(copy)
         codes = checks(g)
         ways, _ = inputs.found(laser, copy, codes, lambda n: set(codes))
-        found = [(code, n, given) for code, by in sorted(ways.items()) for n, given in by.items() if g.decls[n][1] >> 16 == 0]
+        found = [(code, n, given) for (code, _), by in sorted(ways.items()) for n, given in by.items() if g.decls[n][1] >> 16 == 0]
         laws = [(k, code, n, law) for k, (code, n, given) in enumerate(found) if "no memory left" not in given and "unset" not in given and (law := written(g, g.decls[n], k, given))]
         copy.write_text(text + "\n\n" + "\n\n".join(law for *_, law in laws) + "\n")
         done = sp.run([sys.executable, "-B", HERE.parent / "laser.py", "ask", copy, "--seconds", "0.05", *[f"replay_{k}" for k, *_ in laws]], capture_output=True, text=True)

@@ -15,7 +15,7 @@ import laws
 from body import Body
 from bounded import outside
 from generic import Given, said, tidiers
-from names import AT_ONCE, KINDS, LONG, MEMORY, Name
+from names import AT_ONCE, LONG, MEMORY, NEEDS, Name
 from program import waits
 from syntax import Wrong
 from telling import open_check
@@ -87,19 +87,28 @@ def text_of(k):
 def told(text, whole):
     """The input in one line, from what the run has printed."""
     given = re.findall(r"^  ([A-Za-z]\w*) = (.*(?:\n(?!  ).*)*)", text, re.M)
-    line = ", ".join(x for n, v in given for x in flat(n, v)) or "nothing but zeros"
+    short = ", ".join(f"{n} = {v}" for n, v in given)
+    line = ", ".join(x for n, v in given for x in flat(n, v)) or (short if len(short) <= 60 else "nothing but zeros")
     more = ", if there is no memory left" * ("there was no memory left" in text) + ", if unset memory holds something" * ("memory that is unset" in text)
     return (line if whole or len(line) <= LONGEST else line[:LONGEST - 1] + "\u2026") + more
 
 
+def key(code, *others):
+    """An open check as a run knows it: its number, and where it was called from. A function looks at what it needs by itself, so `stops` names the call and a run the fact."""
+    return (int(others[0]), int(code) & 0xffffff) if int(code) >> 24 == NEEDS and others else (int(code), 0)
+
+
 def sought(x):
-    """The open checks in the answer of `stops`: for each function its codes, without those about memory and how deep calls go."""
-    open_ = {d[2]: {int(c) for c, *_ in got["open"]} for d in x.fns if isinstance(got := x.got.get(d[2]), dict)}
-    return {n: some for n, codes in open_.items() if (some := {c for c in codes if c >> 24 not in (MEMORY, LONG)})}
+    """The open checks in the answer of `stops`: for each function what a run would call them, and their own numbers, without those about memory and how deep calls go."""
+    out = {}
+    for d in x.fns:
+        if isinstance(got := x.got.get(d[2]), dict) and (some := {key(*c): int(c[0]) for c in got["open"] if int(c[0]) >> 24 not in (MEMORY, LONG)}):
+            out[d[2]] = some
+    return out
 
 
 def found(laser, path, codes, under, seed=0):
-    """For each check that a run has broken: the functions that it was reached from, and what they were given."""
+    """For each check that a run has broken: the functions that it was reached from, and what they were given. `codes` says for each function what to look for: see `key`."""
     g = laser.program(path)
     laws.all_of(g)
     out, all_codes = [], sorted(set().union(*codes.values()))
@@ -115,7 +124,7 @@ def found(laser, path, codes, under, seed=0):
         return {}, 0
     with tempfile.TemporaryDirectory() as folder:
         c, exe = Path(folder, "inputs.c"), str(Path(folder, "inputs"))
-        c.write_text(f"#define SOUGHT {', '.join(map(str, all_codes))}\n" + laws.source(g, out))
+        c.write_text(f"#define SOUGHT {', '.join(f'{{{why}, {call}}}' for why, call in all_codes)}\n" + laws.source(g, out))
         laser.compile_(["-O1", "-o", exe, c, *laser.objects(path), *laser.STACK])
         with ThreadPoolExecutor(AT_ONCE[0]) as pool:
             runs = list(pool.map(lambda x: sp.run([exe, str(LONGER if g.decls[x[0]][0] == "pub" else SOON), str(seed), x[0]], stdout=sp.PIPE, text=True, errors="replace", env=dict(os.environ)).stdout, out))
@@ -123,7 +132,7 @@ def found(laser, path, codes, under, seed=0):
     for (name, _, _), text in zip(out, runs):
         for one in text.split("\2")[1:]:
             code, _, rest = one.partition("\n")
-            ways.setdefault(int(code), {})[name] = rest
+            ways.setdefault(tuple(map(int, code.split())), {})[name] = rest
     return ways, len(out)
 
 
@@ -136,8 +145,8 @@ def add(laser, path, x):
         return f"There were no runs: {e}"
     pub, outer = {d[2] for d in x.g.fns("pub")}, {}
     for d in x.fns:
-        for code in sorted(codes.get(d[2], ())) if d[2] in x.told else ():
-            by = ways.get(code, {})
+        for k, code in sorted(codes.get(d[2], {}).items()) if d[2] in x.told else ():
+            by = ways.get(k, {})
             who = next((n for n in by if n in pub), d[2] if d[2] in by else next(iter(by), None))
             if not who:
                 continue

@@ -1,0 +1,59 @@
+// Places in lists that nobody has said anything about. `facts` finds the lines that are missing, see missing.py.
+record Item: next, owner, size: u32
+record Owner: first, many: u32
+record Shop:
+	items: Item[+]
+	owners: Owner[+]
+	last: u32
+record Order: item, owner: u32
+
+fn put(edit s: Shop, i, size: u32): s.items[i].size = size
+
+fn chain(s: Shop, from: u32) -> u32:
+	var i = from
+	var n: u32 = 0
+	while i != 0 and n < 100:
+		i = s.items[i].next
+		n += 1
+	return n
+
+fn oldest(s: Shop, owner: u32) -> u32:                      // what a function gives is a place
+	return s.owners[owner].first
+
+fn sold(edit s: Shop, owner: u32) -> u32:
+	let i = oldest(s, owner)
+	if i == 0: return 0
+	put(edit s, i, 0)
+	return s.items[i].size
+
+fn order(s: Shop, item: u32) -> Order:                      // a record with places in it
+	return Order(item: item, owner: s.items[item].owner)
+
+fn done(edit s: Shop, o: Order):
+	put(edit s, o.item, 7)
+	s.owners[o.owner].many = 1
+
+fn enter(edit s: Shop, owner, size: u32):                   // a list gets longer, and its places stay
+	s.items.add(Item(owner: owner, size: size, next: s.owners[owner].first))
+	s.owners[owner].first = s.items.len - 1
+	s.last = s.items.len - 1
+
+fn shop(owners: u32) -> Shop:
+	var s = Shop(items: [Item()], owners: [Owner()], last: 0)
+	for _ in 0..<owners: s.owners.add(Owner())
+	return s
+
+fn all(edit s: Shop, owner, item: u32) -> u32:
+	enter(edit s, owner, 3)
+	let o = order(s, item)
+	done(edit s, o)
+	return chain(s, item) +% sold(edit s, owner) +% s.items[s.last].size
+
+pub fn trade(owners, owner, item: u32) -> u32:              // here they come in
+	if owners > 100: return 0
+	var s = shop(owners)
+	return all(edit s, owner, item)
+
+law keeps_an_eye(owners, owner, item: u32):
+	if owner >= owners or item != 0: return
+	assert trade(owners, owner, item) == trade(owners, owner, item)
