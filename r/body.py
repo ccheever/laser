@@ -619,7 +619,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
             if vec(t):
                 return self.method(t, c, f[3], args, at)
         if f[0] != "name":
-            self.fail(at, "this cannot be called" if f[0] != "dot" or f[3] not in MOVES else f"only a list that owns its elements has {f[3]}, like u32[+]")
+            self.fail(at, "this cannot be called" if f[0] != "dot" else f"only a list that owns its elements has {f[3]}, like u32[+]" if f[3] in MOVES else no_function(g, f[3]))
         name, mine = plain_word(g, f[2], at) or f[2], f[2] in g.decls and plain_word(g, f[2], at) is None
         need = OWN.get(name)
         if need is None and name not in g.decls and vec(t := lanes(name)):

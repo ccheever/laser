@@ -273,7 +273,7 @@ class Program:
             if text is None:
                 self.errors.append(Wrong(at, f"there is no file {path}, and the library has {', '.join(sorted(x.stem for x in generic.STD.glob('*' + path.suffix)))}"))
                 return
-        first = add_file(self, generic.file_name(self, path), text)
+        first = add_file(self, generic.file_name(self, path), getattr(text, "was", text))
         if len(self.files) > 256:
             self.errors.append(Wrong(first << 16 | 1, "a program has at most 256 files, and one of more than 65,000 lines counts as several"))
             return
@@ -474,10 +474,10 @@ class Program:
             t = self.once(d, lambda: self.type(d[3], d[1]))     # as many as stand there
             return (t[2] if t and t[0] == "array" and t[2] < 1 << 32 else None), None       # a number without a type, as in a function
         if kind == "size":
-            got = self.size(self.type(e[2], e[1], here))
-            if not got:
-                raise Wrong(e[1], f"{say(self.type(e[2], e[1], here))} has no size that a file could rely on")
-            return got, None
+            t = self.type(e[2], e[1], here)
+            if why := self.no_size(t):
+                raise Wrong(e[1], why)
+            return self.size(t), None
         if kind == "call" and e[2][0] == "name" and e[2][2] == "offset_of" and not here("offset_of") and e[2][2] not in self.decls:
             return self.offset(e, here), None
         if kind == "un" and e[2] in ("-", "~"):
@@ -725,6 +725,19 @@ class Program:
             parts = [self.size(x) for _, x in self.fields(t)] if self.decls[t[1]][0] == "struct" else [None]
             self.sizes[t[1]] = None if None in parts else sum(parts)
         return self.sizes[t[1]]
+
+    def no_size(self, t):
+        """Why nobody can rely on the size of this, with the part of a record that it lies at. Nothing if it has one."""
+        if self.size(t):
+            return ""
+        has, x, seen = "", t, []                            # a record may contain itself, and that is told elsewhere
+        while isinstance(x, tuple) and (x[0] == "array" or x[0] == "struct" and self.decls[x[1]][0] == "struct") and x not in seen:
+            seen.append(x)
+            n, x = ("", x[1]) if x[0] == "array" else next((n, x) for n, x in self.fields(x) if not self.size(x))
+            has += f".{n}" * bool(n)
+        kind = {"enum": "sum", "list": "list", "loan": "loan"}.get(x[0], say(x)) if isinstance(x, tuple) else x
+        what = f"{say(t)} has {has[1:]}, which is a {kind}, and a {kind}" if has else say(x) if kind == say(x) else f"{say(x)} is a {kind}, and a {kind}"
+        return f"{what} has no size that a file could rely on. Only numbers have one, and records and arrays of them"
 
     def offset(self, e, here):
         """`offset_of(Plan.items)`: how many bytes lie in front of this part of a record."""

@@ -11,6 +11,7 @@ about and what it is worth.
 | --- | --- |
 | Reading a program | `syntax.py`, `program.py` for declarations and types, `names.py`, `naming.py` for what a word means in its file, `generic.py` for one text for many types, `keys.py` for what a map asks of a key |
 | What functions do | `body.py`, `jumps.py` for a `match` at the end of a loop, `places.py`, `lists.py`, `reals.py`, `halves.py` for floats of 16 bits, `lanes.py`, `special.py` and `x86.py` for single instructions, `share.py`, `once.py` and `adds.py` for several cores |
+| What a refusal says | `habits.py`, once something is refused, and `habit_rows.py` for what hands bring along from other languages. A new habit is a row there and a line in `tests/habits.py`. No row makes anything build that is refused |
 | Facts | `every.py`, `each.py` for what a record says of its lists, `counts.py`, `change.py` |
 | C | `laws.py`, `rt.h`, `runner.h`, `units.py` for several C files, `kept.py` for what is known from before, `fold.py` for copies that are equal in C, `targets.py` for other machines, `bind.py` for what C and Rust need to call it, `fromc.py` for constants from C, `show.py`, `promised.py` and `leads.py` for what a function promises with `ships` |
 | Fast loops | `own.py` and `roomy.py` write down plain loops, `lower.py` blocks, `asm.py` those with instructions. `judge.py` asks the checker, which is `blocks/`. `tests/planted.py` makes mistakes in all this |
