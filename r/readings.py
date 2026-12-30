@@ -93,6 +93,7 @@ def after(stmts, s, then, out=()):
     return None
 
 
+NOTHING = "this gives nothing to compare. What a function gives stands behind `->`, as in `fn f(x: u32) -> u32:`"
 ONE_OF_TWO = "`… if … else …` chooses between two values. To do one of two things, write `if …:` and `else:`"
 
 
@@ -126,6 +127,8 @@ class Readings:
 
     def beside(self, op, x, t, y, t2, at):
         """Two values of the types `t` and `t2` with an operator between them."""
+        if t is t2 is None:
+            self.fail(at, NOTHING)
         t, t2 = may_fail(t) or t, may_fail(t2) or t2            # `get(n) == 300` is as false as `n == 300`
         self.lost(x, t, t2)
         self.lost(y, t2, t)

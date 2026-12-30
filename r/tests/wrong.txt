@@ -1817,3 +1817,5 @@ law one(x: u32):
 law two(x: u32):
 	var y = x
 	assert nothing(edit y) == nothing(edit y) //! this gives nothing to compare. What a function gives stands behind `->`, as in `fn f(x: u32) -> u32:`
+	let same = nothing(edit y) == nothing(edit y) //! this gives nothing to compare. What a function gives stands behind `->`, as in `fn f(x: u32) -> u32:`
+	if nothing(edit y) != nothing(edit y): return //! this gives nothing to compare. What a function gives stands behind `->`, as in `fn f(x: u32) -> u32:`

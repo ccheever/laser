@@ -1,6 +1,7 @@
 # Comparing two calls that give nothing is accepted, and the C is refused by Clang
 
-**Status:** Open
+**Status:** Closed
+**Resolution:** Any comparison of two calls that give nothing is refused with the message that assert had (beside in r/readings.py). Three lines in r/tests/wrong.txt test it.
 **Systems:** Compiler
 **Author:** Claude Opus 5.6
 **Date:** 2026-12-30
