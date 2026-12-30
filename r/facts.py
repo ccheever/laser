@@ -718,7 +718,7 @@ class Search:
             return set(), []
         keep, far = self.related(lines, closed)
         self.note(f"{len(keep)} of these lines have to do with the places that close")
-        return self.hold(self.fewer(sorted(keep, key=lambda x: (far[x], x)), keep, closed, until))
+        return self.hold(self.fewer(sorted(keep, key=lambda x: (far[x], x)), keep, closed, until()))
 
     def if_checked(self, until):
         """The checks that nobody makes yet, with the lines that would hold then and what they would close."""
@@ -729,7 +729,7 @@ class Search:
         if not closed:
             return set(), []
         keep, _ = self.related(lines, closed)
-        self.fewer(sorted(self.checks), keep, closed, until)
+        self.fewer(sorted(self.checks), keep, closed, until())
         return keep, closed
 
 
@@ -767,12 +767,12 @@ def facts(laser, path, write=False, seconds=10):
         s = Search(laser.CBMC, path, seconds, folder, note)
         if not s.places:
             return print(f"No place in a list is open, so no line would help. {len(s.open)} other checks may fail" if s.open else "No check is open") or 0
-        few, closed = s.as_it_is(late())
+        few, closed = s.as_it_is(late)
         left, fails, silent = s.ask(few, last=True)         # as `stops` will see it
         if fails:
             raise Wrong(next(iter(fails)).at, "the prover shows this line alone and not with the others: " + next(iter(fails)).text)
         shut, new, where = [k for k in s.open if k not in left and k[0] not in silent], s.copy.put(join(few), {})[0], s.r.g.where
-        more, then = s.if_checked(late())
+        more, then = s.if_checked(late)
         doors = defaultdict(list)
         for at, text in sorted(s.checks) if set(then) - set(closed) else ():
             doors[at].append(text)
