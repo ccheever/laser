@@ -36,10 +36,6 @@ class Model(stops.Model):
     # @ref LLP 0068.034.000#trial — no rank evidence or progress-dependent path pruning.
     partial = True
 
-    def __init__(self, *args):
-        super().__init__(*args)
-        self.proof_edges = {}
-
     def body(self, d):
         return self.laws.get(d[2], Proof)(self, d)
 

@@ -356,6 +356,54 @@ def writes(f):
         return os.write(f, b"") == 0
 
 
+# Whom an answer has to name, if only some are asked: also behind functions that a question sees through, for any type, for what holds when somebody fails, and for whoever changes a record.
+WORDS = """sum No: Full, Empty
+record Node: next: u32
+record Tree:
+	nodes: Node[+]
+	each n in nodes: n.next < nodes.len
+record Box[T]: xs: T[+]
+fn small(x: u32) -> u32:
+	gives result < 10
+	return x
+fn through(x: u32) -> u32: return small(x)
+fn within(b: Box[T], x: u32) -> u32:
+	gives result < 10
+	return x
+fn set(edit x: u32, to: u32) or No:
+	fails to > 100
+	if to > 5: return No.Full
+	x = to
+fn one(x: u32):
+	let y = through(x)
+	assert y < 10
+fn two(x: u32):
+	let b: Box[u8] = Box[u8]()
+	let y = b.within(x)
+	assert y < 10
+fn three(x: u32):
+	var n: u32 = 0
+	match set(edit n, x):
+		Fine: pass
+		Failed(why): assert x > 100
+fn four(t: Tree, i: u32) -> u32:
+	needs i < t.nodes.len
+	return t.nodes[t.nodes[i].next].next
+fn spoil(edit t: Tree): t.nodes.add(Node(next: 100))
+fn alone(x: u32) -> u32: return x / 2
+"""
+NAMED = {"one": "what small gives", "two": "what within[u8] gives", "three": "what holds when set fails", "four": "what spoil leaves in Tree", "alone": "", "one small": "", "one through": "what small gives", "four spoil": "", "one three four": "what small gives, what holds when set fails and what spoil leaves in Tree"}
+
+
+def on_whose_word(folder):
+    path = Path(folder, "words.lsr")
+    path.write_text(WORDS)
+    for names_, want in NAMED.items():
+        got = re.findall("This stands on (.*), and that wasn't asked about now", told("stops", path, *names_.split())[1])
+        if got != [want] * bool(want):
+            wrong(f"stops words.lsr {names_}: it stands on {want or 'nobody'}, and is told {got}")
+
+
 def main():
     question.FEW = question.LOT = 1
     names.AT_ONCE[0] = 4
@@ -378,6 +426,7 @@ def main():
             if forks != one or not seen:
                 wrong(f"{args[0]} {args[1].name}: several processes say {forks}, and one says {one}")
         facts_that_are_open(folder)
+        on_whose_word(folder)
         if sum(as_the_prover_lists(p, folder) for p in (ring, HERE / "where.lsr", HERE / "unseen.lsr")) < 3:
             wrong("nothing calls itself")
         in_so_many_seconds(folder)

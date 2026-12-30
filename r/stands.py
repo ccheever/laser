@@ -1,12 +1,13 @@
 """The last lines of `stops` and `check`: how much is shown of each kind of check, where the rest is, and what all of that stands on. LLP 0068.038.001.
 
 A share is only about one kind, and there is none for the whole program: 97 % shown says nothing of the other 3. The list of open checks comes before this, and what is said here never takes its place."""
+import re
 from collections import Counter
 from types import SimpleNamespace
 
 from each import facts_of
 from generic import said
-from names import ASSERT, COPY, CUT, EACH, FAILS, FIT, GIVES, INDEX, KEEP, KINDS, LEFT, LONG, MEMORY, NEEDS, OVER, SUM, TRY, TWO, VALUE, VIEW, line_in
+from names import ASSERT, COPY, CUT, EACH, FAILS, FIT, GIVES, INDEX, KEEP, KINDS, LEFT, LONG, MEMORY, NEEDS, OVER, SUM, TRY, TWO, VALUE, VIEW, facts, line_in
 from program import called
 from stops import DEEP, ends
 
@@ -62,18 +63,46 @@ def fact(g, at):
     return f"{g.where(at)} {said(d[2]).split('[')[0]} {line[:100]}{'…' * (len(line) > 100)}"
 
 
-def from_c(g, fns):
-    """The records with facts that C hands to these functions, each with how many it has."""
-    out, seen, todo = {}, set(), [t for d in fns if d[0] == "pub" for _, _, t in g.params(d)]
+def with_facts(g, todo):
+    """The records that say something of their elements, in these types and in what they hold."""
+    out, seen, todo = [], set(), list(todo)
     while todo:
         t = todo.pop(0)
         if not isinstance(t, tuple) or t in seen:
             continue
         seen.add(t)
-        if t[0] == "struct" and facts_of(g, t):
-            out[said(t[1])] = len(g.decls[t[1]][4])
+        out += [t] if t[0] == "struct" and facts_of(g, t) else []
         todo += [t[1]] if t[0] in ("array", "loan", "list", "or") else [x for _, x in g.fields(t)] if t[0] == "struct" else [x for _, fs in g.cases(t) for _, x in fs] if t[0] == "enum" else []
     return out
+
+
+def from_c(g, fns):
+    """Those that C hands to these functions, each with how much it says."""
+    return {said(t[1]): len(g.decls[t[1]][4]) for t in with_facts(g, [t for d in fns if d[0] == "pub" for _, _, t in g.params(d)])}
+
+
+def on_whom(x, fns):
+    """Whose word is taken, of those that weren't asked: what somebody gives, what holds when he fails, and what he leaves in a record. A question sees through some functions, and then it is the word of those behind them."""
+    g, asked, seen, todo, others, types = x.g, {d[2] for d in fns}, set(), [d[2] for d in fns], set(), []
+    while todo:
+        n = todo.pop()
+        if n in seen:
+            continue
+        seen.add(n)
+        types += [t for _, _, t in g.params(g.decls[n])]
+        for m, through in g.proof_edges.get(n, {}).items():
+            if through:
+                todo.append(m)
+            else:
+                others.add(m)
+                types += [t for mode, _, t in g.params(g.decls[m]) if mode != "read"] + [g.function(g.decls[m])["gives"]]
+    has = lambda kind: [m for m in others - asked if facts(g.decls[m][5], kind)]
+    plain, records = g.plain, {f"{g.plain.prefix}{g.plain.c(t)}": said(t[1]) for t in with_facts(g, types)}
+    left = {d[2]: {records[n] for n in re.findall(r"\beach\d+_(\w+)\(", plain.function(plain.decls[d[2]])["text"]) if n in records} for d in x.every if d[2] not in asked} if records else {}
+    left = {n: them for n, them in left.items() if them}
+    who = lambda names, one, more: f"{few(sorted(map(said, names)), 4)} {more if names[1:] else one}"
+    return [f"what {who(names, 'gives', 'give')}" for names in [has("gives")] if names] + [f"what holds when {who(names, 'fails', 'fail')}" for names in [has("fails")] if names] + \
+        [f"what {who([*left], 'leaves', 'leave')} in {few(sorted(set().union(*left.values())))}"] * bool(left)
 
 
 def stands(x, fns):
@@ -82,7 +111,7 @@ def stands(x, fns):
     named = {w: ks for w, ks in {**WORDS, **MORE, **{KINDS[k]: (k,) for k in n.open if not any(k in ks for ks in [*WORDS.values(), *MORE.values()])}}.items()
              if sum(n.all[k] for k in ks) and (w in WORDS or any(n.open[k] for k in ks))}
     rest = sum(v for k, v in n.all.items() if k not in NEVER and not any(k in ks for ks in named.values()))
-    others = f"all {rest} checks" if not named else "and one other" if rest == 1 else f"and all {rest} others"
+    others = ("the only check" if rest == 1 else f"all {rest} checks") if not named else "and one other" if rest == 1 else f"and all {rest} others"
     if named or rest:
         yield "Shown: " + ", ".join([share(w, sum(n.all[k] - n.open[k] for k in ks), sum(n.all[k] for k in ks)) for w, ks in named.items()] + [others] * bool(rest))
     open_, most = sum(n.open.values()), n.where.most_common(3)
@@ -96,6 +125,8 @@ def stands(x, fns):
     if n.facts:                                             # @ref LLP 0068.038.001#what-changes — a check is only shown if the facts that it counts on hold
         rows = [fact(g, at) + f" ({why})" * bool(why) for at, why in sorted(n.facts.items())]
         yield f"This holds only if {'these facts do, and they are open themselves' if rows[1:] else 'this fact does, and it is open itself'}: " + "; ".join(rows[:MOST] + [f"and {len(rows) - MOST} more"] * (len(rows) > MOST))
+    if others := on_whom(x, fns):
+        yield f"This stands on {few(others)}, and that wasn't asked about now"
     if theirs := from_c(g, fns):
         them, sum_ = "them" if theirs.keys() - [*theirs][:1] else "it", sum(theirs.values())
         yield f"C has to hand back {few([*theirs])} as this program left {them}, and may not use {them} again after a stop: {sum_} fact{'s' * (sum_ > 1)} {'are' if sum_ > 1 else 'is'} about {them}"

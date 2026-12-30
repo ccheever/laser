@@ -81,6 +81,7 @@ class Model(Points, Pure, Folds, Program):
         super().__init__(path)
         self.tables, self.writes, self.circles, self.begun = 0, {}, {}, set()      # writes: for each function, what of its parameters it may change
         self.direct, self.below, self.named, self.many = {}, {}, {}, 0          # who calls whom, and all that each one leads to
+        self.proof_edges = {}                               # for each function whom its question calls, and whether it sees through that one or takes its word
         self.sites, self.knowns, self.contents, self.kept_alive, self.values = 0, {}, {}, [], {}      # see content.py, points.py and counts.py
         self.any_facts = any(d[0] == "struct" and d[4] for d in self.decls.values())
         self.plain = plain or Plain(path)
@@ -902,8 +903,7 @@ class Proof(Progress, Guess, Content, EachShown, ChangesShown, CountsShown, Fold
     def enter(self, g, d, params, texts, lent, at):
         gives, names, now = g.function(d)["gives"], {}, set()
         clear = d[0] != "extern" and g.clear(d)
-        if hasattr(g, "proof_edges"):
-            g.proof_edges.setdefault(self.d[2], {})[d[2]] = clear
+        g.proof_edges.setdefault(self.d[2], {})[d[2]] = clear
         if waits(d[5]):
             self.fail(at, "a proof does not know what a function that waits may do")
         if d[0] != "extern":
@@ -1361,8 +1361,6 @@ def nearly(g, ring, got):
 def look(cbmc, path, only, names, seconds, keep=None, room=None, laws=(), explain=None, model=None, query=None, plain=None):
     """Ask about these functions, or about all of them, and tell what stays open. `room` is told how deep calls go and gives how much stack each takes and what leads to memory, and `laws` are asked about as well."""
     g, start = (model or Model)(path, plain), time.perf_counter()
-    if explain is not None:
-        g.proof_edges = {}
     if laws:
         from lawful import as_functions
         as_functions(g, laws)
@@ -1457,8 +1455,6 @@ def stops(*args, after=lambda x: None, **more):
         print(line)
     if needs:
         print(f"{len(needs)} of {len(fns)} functions ask for memory, and stop if there is none left")
-    if trusted := sorted({g.decls[n][2] for d in fns if d[2] not in told for n in called(d[5]) & g.decls.keys() if g.decls[n][0] in ("fn", "pub", "extern") and facts(g.decls[n][5], "gives")} - {d[2] for d in fns}):
-        print(f"This stands on what {', '.join(sorted(map(said, trusted))[:4])}{f' and {len(trusted) - 4} more' * (len(trusted) > 4)} {'gives' if len(trusted) == 1 else 'give'}, and that wasn't asked about now")
     if g.raw and (taken := on_word(g, names := [d[2] for d in fns if d[2] not in told])):
         print(f"This is so if the instructions of {', '.join(sorted(map(said, taken)))} do what {'the function says' if len(taken) == 1 else 'these functions say'}. Nobody has looked at them")
         if first := begun(g, names):
