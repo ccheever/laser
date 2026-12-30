@@ -3,7 +3,7 @@
 #define SEEN_(t, x) (x)
 #else
 static bool others_;
-#define SEEN_(t, x) ({ t seen_ = (x); others_ ? (t)pick_word(sizeof(t) * 8) : seen_; })
+#define SEEN_(t, x) ({ t seen_ = (t)(x); (t)(others_ ? (t)pick_word(sizeof(t) * 8) : seen_); })
 #endif
 // The place was looked at: it begins right for one step. In a record that has no gaps C wouldn't believe that, and would call a library instead.
 #define AT_(t, p) ({ t *at_ = (t *)&(p); at_; })

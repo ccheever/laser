@@ -23,6 +23,7 @@ from telling import open_check
 LONGEST, LONGER, SOON = 160, 1.5, 0.3                       # letters of an input, if nobody has asked for this function by its name, and seconds for each `pub` function and for each other
 DULL = re.compile(r'0|0\.0|false|""|\[\]|none')
 MADE = re.compile(r"([A-Za-z][\w.]*(?:\[[^()]*\])?)\((\w+: .*)\)", re.S)
+GIVEN = re.compile(r"^  (\w+)(?: = (.*(?:\n(?!  ).*)*)| is all zeros, but for((?:\n    .*(?:\n(?!  ).*)*)*))", re.M)      # the second is for what no stack has room for
 
 
 class Drawn(Body):
@@ -84,11 +85,20 @@ def text_of(k):
     return f"{m[1]}()" if (m := MADE.fullmatch(k)) else k
 
 
+def given(text):
+    """What a run was given, from what it has printed: for each name the value, and what in there isn't nothing or zero."""
+    out = {}
+    for n, value, few in GIVEN.findall(text):
+        rows = dict(x.split(" = ", 1) for x in few.split("\n    ")[1:])      # a place can be there twice, and then the last word counts
+        out[n] = (value or "zeros", flat(n, value) if value else [x for k, v in rows.items() for x in flat(k if k.startswith(n + "[") else f"{n}.{k}", v)])
+    return out
+
+
 def told(text, whole):
-    """The input in one line, from what the run has printed."""
-    given = re.findall(r"^  ([A-Za-z]\w*) = (.*(?:\n(?!  ).*)*)", text, re.M)
-    short = ", ".join(f"{n} = {v}" for n, v in given)
-    line = ", ".join(x for n, v in given for x in flat(n, v)) or (short if len(short) <= 60 else "nothing but zeros")
+    """The input in one line."""
+    got = given(text)
+    short = ", ".join(f"{n} = {v}" for n, (v, _) in got.items())
+    line = ", ".join(x for _, some in got.values() for x in some) or (short if len(short) <= 60 else "nothing but zeros")
     more = ", if there is no memory left" * ("there was no memory left" in text) + ", if unset memory holds something" * ("memory that is unset" in text)
     return (line if whole or len(line) <= LONGEST else line[:LONGEST - 1] + "\u2026") + more
 
@@ -140,8 +150,8 @@ def by_c(g, by, whole=False):
     """What C can do to get to a check, if one of these runs shows it. C never looks into a record with a list in it, so there only a run counts that began with an empty one."""
     for n, text in by.items():
         if g.decls[n][0] == "pub":
-            given = dict(re.findall(r"^  ([A-Za-z]\w*) = (.*(?:\n(?!  ).*)*)", text, re.M))
-            if not any(brief(given.get(p, "")) for _, p, t in g.params(g.decls[n]) if g.owns(t[1] if loan(t) else t)):
+            got = given(text)
+            if all(p in got and not got[p][1] for _, p, t in g.params(g.decls[n]) if g.owns(t[1] if loan(t) else t)):
                 return f"{said(n)}({told(text, whole)})"
     return None
 

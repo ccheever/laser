@@ -901,7 +901,7 @@ class Program:
             elif t[0] == "struct":
                 L = [f"x.{cid(n)} = pick_any({len(self.story(t))});" if n == "at" and self.story(t) else f"x.{cid(n)} = {sub(f)}();" for n, f in self.fields(t)] + settled(self, t) + generic.tidied(self, t)
             elif self.flat(t):
-                L = [f"x = pick_any({len(self.cases(t))});"]
+                L = [f"x = ({c})pick_any({len(self.cases(t))});"]
             else:
                 L = [f"x.tag = pick_any({len(self.cases(t))});"] + [f"if (x.tag == {i}) x.u.{cid(k)}.{cid(n)} = {sub(f)}();" for i, (k, fs) in enumerate(self.cases(t)) for n, f in fs]
             text = (f"static void {self.tidies[t]}({self.at(t)} *);\n" if t in self.tidies else "") + f"static {c} {name}(void) {{ {c} x = {{0}}; {' '.join(L)} return x; }}"

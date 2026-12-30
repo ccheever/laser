@@ -657,7 +657,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
             if isinstance(t, tuple) and t[:2] == ("or", None):      # 0, or the number of what went wrong
                 if 0 in g.numbers(t[2]):
                     self.fail(at, f"0 says that nothing failed, and {say(t[2])} uses it too")
-                return self.expr_as(name, "u32", f"({c}.why ? {g.helper('number', t[2])}({c}.why - 1) : 0u)", at)
+                return self.expr_as(name, "u32", f"({c}.why ? {g.helper('number', t[2])}(({g.c(t[2])})({c}.why - 1)) : 0u)", at)
             if not number(t) and t != "bool":
                 self.fail(at, f"{say(t)} is not a number")
             return self.expr_as(name, t, c, at)

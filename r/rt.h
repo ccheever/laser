@@ -398,7 +398,8 @@ static __attribute__((unused)) void *zeros_(void *was, size_t bytes);
 #else
 static u64 junk;                                            // 0, or what the next one is full of
 #define UNSET(x) unset(&(x), sizeof (x))
-static inline void unset(u8 *p, u64 n) {
+static inline void unset(void *all, u64 n) {
+    u8 *p = all;
     memcpy(p, &junk, n < 8 ? n : 8);
     for (u64 i = 8; i < n; i *= 2) memcpy(p + i, p, i < n - i ? i : n - i);
     junk *= 0x9e3779b97f4a7c15u;

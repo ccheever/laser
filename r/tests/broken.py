@@ -34,7 +34,7 @@ def checks(g):
 def written(g, d, n, text):
     """The law that gives this function what the run has given it."""
     text = re.sub(r"\(_\d+: 0, |, _\d+: 0(?=[,)])", lambda m: "(" * (m[0][0] == "("), text)      # a field without a name is zero if nobody names it
-    given = dict(re.findall(r"^  ([A-Za-z]\w*) = (.*(?:\n(?!  ).*)*)", text, re.M))
+    given = {n: value for n, (value, _) in inputs.given(text).items() if value != "zeros"}
     lines = g.texts[d[1] >> 16].split("\n")
     head = lines[(d[1] & 0xffff) - 1]
     types = dict(re.findall(r"(\w+): ([^,()]*(?:\([^()]*\))?[^,()]*)", head[head.index("(") + 1:head.rindex(")")]))
