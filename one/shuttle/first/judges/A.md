@@ -1,4 +1,4 @@
-*The report of the judge of side A, 2026-12-30, as the judge wrote it, but for this line. 1 is cedar, 2 ember, 3 dune and 4 amber in [the rules](../../RULES.md#the-result). The scripts that make the changed versions lie in [A](A). What else a report names stayed on the machine.*
+*The report of the judge of side A, 2026-12-30, as the judge wrote it, but for this line. 1 is cedar, 2 ember, 3 dune and 4 amber in [the rules](../../RULES.md#the-result). Its scripts lie in [A](A). They want to be in a folder `judge` beside the four hand-ins, which are called `1` to `4` there and have `r` in them, and the three `.c` files compiled. What else the report names stayed on the machine.*
 
 # Do the four scripts show it?
 
