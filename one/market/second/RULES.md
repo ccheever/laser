@@ -19,3 +19,13 @@ Nobody had handed in. The three that were at work had paid $6.8 and $7.6 (Laser)
 - **Four fresh authors for Rust, and none of the old ones,** wherever the first two come out. Two begin beside arm A and two beside arm B. The rule above would have chosen the comparison by its result.
 - **What A and B say about each other** is for getting to know the changes. Whether they are worth it is decided on the second task ([0068.040.003](../../../llp/0068.040.003-two-tasks-three-sides.rfc.md)), as I know this one too well.
 - Half of what Rust costs is half of what these four pay, and no longer $2.38.
+
+## Amendment 2, 2026-12-29, 17:26
+
+Nobody has handed in yet. The three authors have paid $13.0 and $12.6 (Laser) and $12.1 (Rust) so far, about twice as much as those of the first round at the same point, in both languages. So something has changed that isn't the language: the effort that agents work with here, or how busy the Mac is, which makes each race of two versions uncertain.
+
+**This task ends after these three.** Nine more authors would cost some $120, and what they could say isn't what decides ([0068.040.003](../../../llp/0068.040.003-two-tasks-three-sides.rfc.md)). The second task gets the money, with four authors for each side as planned.
+
+- So there is no arm B on this task, and nothing is said here about whether the changes help. RFCs that name arm B as their test are judged on the second task instead, with the same limits.
+- "Programs that nobody had seen" are those of a1 and a2, and what the authors of arm A hand in for the second task.
+- What a1, a2 and r1 cost and hand in is told as it is.
