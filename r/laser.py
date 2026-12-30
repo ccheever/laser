@@ -92,7 +92,8 @@ def check(g):
             g.errors.append(Wrong(g.decls[n][1], own_too(n)))
     told = sorted({(e.at, e.what) for e in g.errors + (g.old.errors if g.old else [])})
     if told:
-        raise Mistakes(said("\n".join(f"{g.where(at)}: {what}" for at, what in told)))
+        from habits import better                           # a right program never comes here
+        raise Mistakes(said("\n".join(better(g, [f"{g.where(at)}: {what}" for at, what in told]))))
 
 
 def program(path, old=None):
