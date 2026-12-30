@@ -75,7 +75,7 @@ If the same key has to come again, say `x % 8` in the law, so that few are drawn
 4. **`doubt FILE --in NAME`** makes small mistakes in the program and lists those that no law notices. Each asks for one more command, or one more `assert`.
 5. **Fast.** Give it a `fn main():` that makes a large input and works on it. `where FILE` runs that and lists the lines that take the time. `show FILE NAME` says which checks are left in a loop, and if it has vectors. Change one thing. Then `ask FILE --old OLD.lsr` says
    if each function still answers as before, and `time FILE NAME LAW --old OLD.lsr` if it is faster.
-6. **Shown.** `stops FILE` lists every check that some input can fail. If that can happen, put an `else:` in its line or an `if` before it. If it can't, [say why](#what-has-to-hold). `--inputs` shows what breaks them, and `facts FILE --write` writes most of the lines that say why. It is done when all functions *fail no check*.
+6. **Shown.** `stops FILE` lists every check that some input can fail. If that can happen, put an `else:` in its line or an `if` before it. If it can't, [say why](#what-has-to-hold). `--inputs` shows what breaks them. It is done when all functions *fail no check*.
 
 ## Commands
 
