@@ -1,0 +1,5 @@
+sum Fault: Zero
+fn g(x: u32) -> u32 or Fault: return x if x > 0 else Fault.Zero
+pub fn f(x: u32) -> u32:
+	let y = g(x) else: return 0
+	return y

@@ -1,0 +1,6 @@
+pub fn f(x: u32) -> u32:
+	let y = x
+	if x > 3:
+		let y = 4
+		return y
+	return y

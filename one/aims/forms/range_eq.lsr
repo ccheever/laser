@@ -1,0 +1,4 @@
+pub fn f(x: u32) -> u32:
+	var s: u32 = 0
+	for i in 0..x: s +%= i
+	return s

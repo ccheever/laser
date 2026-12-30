@@ -1,0 +1,90 @@
+// Each loop twice: `_w` over plain words, `_k` over the same words with a type of their own.
+record Cm: n: u32
+record Big: n: u64
+record Px: r, g, b, a: u8
+record Span: from, len: u32
+sum Side: Buy, Sell
+record Temp: c: f32
+
+pub fn sum_w(xs: u32[]) -> u64:
+	var s: u64 = 0
+	for x in xs: s +%= x
+	return s
+pub fn sum_k(xs: Cm[]) -> u64:
+	var s: u64 = 0
+	for x in xs: s +%= x.n
+	return s
+
+pub fn eq_w(xs: u32[], y: u32) -> u32:
+	var n: u32 = 0
+	for x in xs:
+		if x == y: n +%= 1
+	return n
+pub fn eq_k(xs: Cm[], y: u32) -> u32:
+	var n: u32 = 0
+	let w = Cm(n: y)
+	for x in xs:
+		if x == w: n +%= 1
+	return n
+pub fn eqf_k(xs: Cm[], y: u32) -> u32:              // the same with the field written out
+	var n: u32 = 0
+	for x in xs:
+		if x.n == y: n +%= 1
+	return n
+
+pub fn max_w(xs: u32[]) -> u32:
+	var m: u32 = 0
+	for x in xs: m = max(m, x)
+	return m
+pub fn max_k(xs: Cm[]) -> u32:
+	var m = Cm()
+	for x in xs: m = Cm(n: max(m.n, x.n))
+	return m.n
+
+pub fn find_w(xs: u64[], y: u64) -> u32:
+	for x, i in xs:
+		if x == y: return i
+	return xs.len
+pub fn find_k(xs: Big[], y: u64) -> u32:
+	let w = Big(n: y)
+	for x, i in xs:
+		if x == w: return i
+	return xs.len
+
+pub fn add_w(edit xs: u32[], by: u32):
+	for edit x in xs: x +%= by
+pub fn add_k(edit xs: Cm[], by: u32):
+	for edit x in xs: x.n +%= by
+pub fn addn_k(edit xs: Cm[], by: u32):              // a new one in its place
+	for edit x in xs: x = Cm(n: x.n +% by)
+
+pub fn copy_w(edit to: u32[], xs: u32[]):
+	if to.len != xs.len: return
+	for x, i in xs: to[i] = x
+pub fn copy_k(edit to: Cm[], xs: Cm[]):
+	if to.len != xs.len: return
+	for x, i in xs: to[i] = x
+
+pub fn same_w(a, b: u32[]) -> bool: return a == b
+pub fn same_k(a, b: Cm[]) -> bool: return a == b
+
+pub fn floats_w(xs: f32[]) -> f32:
+	var m: f32 = 0
+	for x in xs: m = max(m, x)
+	return m
+pub fn floats_k(xs: Temp[]) -> f32:
+	var m = Temp()
+	for x in xs: m = Temp(c: max(m.c, x.c))
+	return m.c
+
+fn side_u(x: u8) -> Side: return Side.Buy if x == 0 else Side.Sell
+pub fn sells_w(xs: u8[]) -> u32:
+	var n: u32 = 0
+	for x in xs:
+		if x == 1: n +%= 1
+	return n
+pub fn sells_k(xs: Side[]) -> u32:
+	var n: u32 = 0
+	for x in xs:
+		if x == Side.Sell: n +%= 1
+	return n

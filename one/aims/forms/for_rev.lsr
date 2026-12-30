@@ -1,0 +1,4 @@
+pub fn f(x: u32[]) -> u32:
+	var s: u32 = 0
+	for i in x.len>..0: s +%= x[i]
+	return s

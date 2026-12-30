@@ -1,0 +1,1 @@
+pub fn f(x, y: u32) -> bool: return x > 1 and y > 2 or x == 0

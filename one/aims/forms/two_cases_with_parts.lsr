@@ -1,0 +1,6 @@
+sum K: A(n: u32), B(n: u32), C
+fn g(k: K) -> u32:
+	match k:
+		A(n), B(n): return n
+		C: return 0
+pub fn f(x: u32) -> u32: return g(K.A(n: x))

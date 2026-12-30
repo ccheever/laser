@@ -1,0 +1,96 @@
+// The same work twice: with plain words, and with a type of its own for each kind of number.
+record Slot: n: u32
+record Off: n: u64
+record Len: n: u32
+record Pair: a, b: u32
+record Node:
+	next, value: u32
+record NodeS:
+	next: Slot
+	value: u32
+
+// 1. handing one over, to a function that isn't put in line
+fn get_w(xs: u32[], i: u32) -> u32:
+	ships
+	if i >= xs.len: return 0
+	return xs[i]
+fn get_s(xs: u32[], i: Slot) -> u32:
+	ships
+	if i.n >= xs.len: return 0
+	return xs[i.n]
+pub fn call_w(xs: u32[], i: u32) -> u32: return get_w(xs, i) +% get_w(xs, i ^ 1)
+pub fn call_s(xs: u32[], i: u32) -> u32: return get_s(xs, Slot(n: i)) +% get_s(xs, Slot(n: i ^ 1))
+
+// 2. giving one back
+fn next_w(xs: Node[], i: u32) -> u32:
+	ships
+	if i >= xs.len: return 0
+	return xs[i].next
+fn next_s(xs: NodeS[], i: Slot) -> Slot:
+	ships
+	if i.n >= xs.len: return Slot()
+	return xs[i.n].next
+pub fn walk_w(xs: Node[], from: u32, n: u32) -> u32:
+	var at = from
+	for _ in 0..<n: at = next_w(xs, at)
+	return at
+pub fn walk_s(xs: NodeS[], from: u32, n: u32) -> u32:
+	var at = Slot(n: from)
+	for _ in 0..<n: at = next_s(xs, at)
+	return at.n
+
+// 3. comparing
+pub fn same_w(a, b: u32) -> bool: return a == b
+fn eq_s(a, b: Slot) -> bool: return a == b
+pub fn same_s(a, b: u32) -> bool: return eq_s(Slot(n: a), Slot(n: b))
+pub fn count_w(xs: u32[], x: u32) -> u32:
+	var n: u32 = 0
+	for y in xs:
+		if y == x: n +%= 1
+	return n
+pub fn count_s(xs: Slot[], x: u32) -> u32:
+	var n: u32 = 0
+	let want = Slot(n: x)
+	for y in xs:
+		if y == want: n +%= 1
+	return n
+
+// 4. a loop over offsets
+pub fn sum_w(xs: u32[], from: u32) -> u32:
+	var at, sum: u32
+	at = from
+	while at < xs.len:
+		sum +%= xs[at]
+		at += 1
+	return sum
+pub fn sum_s(xs: u32[], from: u32) -> u32:
+	var at = Slot(n: from)
+	var sum: u32
+	while at.n < xs.len:
+		sum +%= xs[at.n]
+		at = Slot(n: at.n + 1)
+	return sum
+
+// 5. `edit` of a number, and of a type
+fn step_w(xs: u32[], edit at: u32) -> u32:
+	ships
+	if at >= xs.len: return 0
+	let x = xs[at]
+	at +%= x
+	return x
+fn step_s(xs: u32[], edit at: Slot) -> u32:
+	ships
+	if at.n >= xs.len: return 0
+	let x = xs[at.n]
+	at.n +%= x
+	return x
+pub fn steps_w(xs: u32[], from, n: u32) -> u32:
+	var at = from
+	var sum: u32
+	for _ in 0..<n: sum +%= step_w(xs, edit at)
+	return sum
+pub fn steps_s(xs: u32[], from, n: u32) -> u32:
+	var at = Slot(n: from)
+	var sum: u32
+	for _ in 0..<n: sum +%= step_s(xs, edit at)
+	return sum

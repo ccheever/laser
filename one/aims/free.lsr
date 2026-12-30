@@ -1,0 +1,132 @@
+// Each pair does the same work: `_w` with plain words, `_k` with the abstraction.
+use map
+record Id: n: u32
+record Pos: n: u64
+record Key: a, b: u32
+record Two: lo, hi: u64
+sum Fault: Bad, Worse
+sum Shape: Dot, Line(n: u32), Box(w: u32, h: u32)
+fn next(p: Pos) -> Pos: return Pos(n: p.n + 1)
+fn at_least(p: Pos, n: u64) -> bool: return p.n >= n
+
+// a method on a one-word record
+pub fn method_w(xs: u8[], from: u64) -> u64:
+	var p = from
+	while p < u64(xs.len) and xs[u32(p)] == ' ': p = p + 1
+	return p
+pub fn method_k(xs: u8[], from: u64) -> u64:
+	var p = Pos(n: from)
+	while not p.at_least(u64(xs.len)) and xs[u32(p.n)] == ' ': p = p.next()
+	return p.n
+
+// a key of two words, compared
+pub fn key_w(xs: Two[], a, b: u64) -> u32:
+	for x, i in xs:
+		if x.lo == a and x.hi == b: return i
+	return xs.len
+pub fn key_k(xs: Two[], a, b: u64) -> u32:
+	let k = Two(lo: a, hi: b)
+	for x, i in xs:
+		if x == k: return i
+	return xs.len
+
+// two halves of a word, compared
+pub fn half_w(xs: u64[], y: u64) -> u32:
+	var n: u32 = 0
+	for x in xs: n +%= u32(x == y)
+	return n
+pub fn half_k(xs: Key[], y: u64) -> u32:
+	var n: u32 = 0
+	let k = Key(a: u32(y & 0xffffffff), b: u32(y >> 32))
+	for x in xs: n +%= u32(x == k)
+	return n
+
+// a map from numbers, and from numbers of a kind
+pub fn map_w(xs: u32[]) -> u32:
+	var m: Map[u32, u32]
+	for x in xs: m.set(x, x)
+	return m.entries.len
+pub fn map_k(xs: u32[]) -> u32:
+	var m: Map[Id, u32]
+	for x in xs: m.set(Id(n: x), x)
+	return m.entries.len
+
+// a failure, and a number that means one
+fn digit_w(c: u8) -> u32:
+	ships
+	if c < '0' or c > '9': return 0xffffffff
+	return u32(c - '0')
+fn digit_k(c: u8) -> u32 or Fault:
+	ships
+	if c < '0' or c > '9': return Fault.Bad
+	return u32(c - '0')
+pub fn fail_w(xs: u8[]) -> u32:
+	var n: u32 = 0
+	for x in xs:
+		let d = digit_w(x)
+		if d == 0xffffffff: return n
+		n = n *% 10 +% d
+	return n
+pub fn fail_k(xs: u8[]) -> u32:
+	var n: u32 = 0
+	for x in xs:
+		let d = digit_k(x) else: return n
+		n = n *% 10 +% d
+	return n
+
+// a position that a function moves on, and one that it gives back
+fn skip_k(xs: u8[], edit at: u32):
+	ships
+	while at < xs.len and xs[at] == ' ': at += 1
+fn skip_w(xs: u8[], from: u32) -> u32:
+	ships
+	var at = from
+	while at < xs.len and xs[at] == ' ': at += 1
+	return at
+pub fn words_w(xs: u8[]) -> u32:
+	var at, n: u32
+	while at < xs.len:
+		at = skip_w(xs, at)
+		if at >= xs.len: break
+		n +%= 1
+		while at < xs.len and xs[at] != ' ': at += 1
+	return n
+pub fn words_k(xs: u8[]) -> u32:
+	var at, n: u32
+	while at < xs.len:
+		skip_k(xs, edit at)
+		if at >= xs.len: break
+		n +%= 1
+		while at < xs.len and xs[at] != ' ': at += 1
+	return n
+
+// a function that takes a function
+inline fn all(xs: u32[], good: fn(u32) -> bool) -> bool:
+	for x in xs:
+		if not good(x): return false
+	return true
+fn even(x: u32) -> bool: return x & 1 == 0
+pub fn given_w(xs: u32[]) -> bool:
+	for x in xs:
+		if not (x & 1 == 0): return false
+	return true
+pub fn given_k(xs: u32[]) -> bool: return all(xs, even)
+
+// a flag, and a sum of two cases
+sum Side: Buy, Sell
+fn sign_w(buy: bool, n: u64) -> u64:
+	ships
+	return n if buy else 0 -% n
+fn sign_k(s: Side, n: u64) -> u64:
+	ships
+	match s:
+		Buy: return n
+		Sell: return 0 -% n
+pub fn side_w(xs: u8[]) -> u64:
+	var n: u64 = 0
+	for x in xs: n +%= sign_w(x & 1 == 0, u64(x))
+	return n
+pub fn side_k(xs: u8[]) -> u64:
+	var n: u64 = 0
+	for x in xs: n +%= sign_k(Side.Buy if x & 1 == 0 else Side.Sell, u64(x))
+	return n

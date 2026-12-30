@@ -1,0 +1,4 @@
+pub fn f(x: u8) -> u8:
+	let v = u8x16(x)
+	let a = v as u8[16]
+	return a[3]

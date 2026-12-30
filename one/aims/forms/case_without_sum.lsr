@@ -1,0 +1,6 @@
+sum Command: Go, Wrong(why: u32)
+fn g(x: u32) -> Command: return Wrong(why: x)
+pub fn f(x: u32) -> u32:
+	match g(x):
+		Go: return 0
+		Wrong(why): return why

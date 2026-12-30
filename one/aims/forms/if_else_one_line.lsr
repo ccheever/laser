@@ -1,0 +1,4 @@
+pub fn f(x: u32) -> u32:
+	var y: u32 = 0
+	if x > 3: y = 1 else: y = 2
+	return y

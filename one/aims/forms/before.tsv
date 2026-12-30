@@ -1,0 +1,42 @@
+amp_amp	2	amp_amp.lsr:1: for `&&` write `and` 
+and_or_mix	0	
+assert_msg	2	assert_msg.lsr:2: expected one thing to assert, found the end of the line 
+case_without_sum	2	case_without_sum.lsr:2: there is no type Wrong 
+cast_as	2	cast_as.lsr:1: u64 has 8 bytes, and u32 has 4 
+char_cmp	2	char_cmp.lsr:2: u8 and u8[] do not go together 
+const_in_fn	2	const_in_fn.lsr:2: expected the end of the line, found 'A' 
+default_unset	0	
+docstring	2	docstring.lsr:3: expected a value, found '/' 
+elif	2	elif.lsr:3: expected the end of the line, found 'x' 
+for_rev	2	for_rev.lsr:3: for `..` write `..<` 
+hex_under	0	
+i32	0	
+if_else_one_line	2	if_else_one_line.lsr:3: this `else` would be for a check that fails, not for the `if`. Give what follows the `if` a line of its own 
+inc	2	inc.lsr:3: expected a value, found '+' 
+len_call	2	len_call.lsr:1: there is no function len 
+let_else_value	2	let_else_value.lsr:1: there is no type fail 
+let_else_value2	0	
+loop_word	2	loop_word.lsr:2: expected the end of the line, found ':' 
+mask_compare	0	
+match_arrow	2	match_arrow.lsr:4: expected a value, found 'match' 
+min_method	2	min_method.lsr:1: this cannot be called 
+mix_widths	0	
+name_reused	2	name_reused.lsr:4: y is already the name of something here 
+not_op	2	not_op.lsr:1: for `!` write `not` 
+plus_equals_wide	0	
+print	2	print.lsr:2: there is no function print. `note x` says what x is 
+push	2	push.lsr:3: a list has add, add_all, add_many, pop, remove, cut, room and len, and no push 
+range_eq	2	range_eq.lsr:3: for `..` write `..<` 
+record_missing_field	2	record_missing_field.lsr:4: P also needs b. Only P() with nothing in it is all zeros 
+return_if_else_fault	0	
+semicolon	2	semicolon.lsr:2: for `;` write a new line 
+shift_add	2	shift_add.lsr:1: a sum beside a shift can be read in two ways. This is `x << (1 + 2)`. Write that, or `(x << 1) + 2` 
+slice_to	2	slice_to.lsr:1: for `..` write `..<` 
+spaces	2	spaces.lsr:2: what belongs to a block stands one tab further in, and here are spaces 
+string_let	2	string_let.lsr:2: s would be a loan. Say `read s = …` or `edit s = …` 
+struct_word	2	struct_word.lsr:1: expected a declaration, found 'struct' 
+tuple	2	tuple.lsr:1: expected a name, found '(' tuple.lsr:3: expected a name, found '(' 
+two_cases_with_parts	2	two_cases_with_parts.lsr:4: a case with names stands alone 
+underscore_field	2	underscore_field.lsr:5: `_` is a gap in P and always zeros, so leave it out 
+vector_as_array	2	vector_as_array.lsr:3: u8x16 cannot be seen as u8[16]. Vectors are seen as others with as many bytes 
+while_let	2	while_let.lsr:5: expected a value, found 'let' 

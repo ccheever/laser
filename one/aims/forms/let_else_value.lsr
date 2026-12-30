@@ -1,0 +1,6 @@
+fn g(x: u32) -> u32 or fail:
+	if x == 0: fail
+	return x
+pub fn f(x: u32) -> u32:
+	let y = g(x) else: 7
+	return y

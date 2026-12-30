@@ -1,0 +1,4 @@
+pub fn f(x: u8[]) -> u64:
+	var n: u64 = 0
+	for b in x: n += b
+	return n

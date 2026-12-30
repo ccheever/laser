@@ -1,0 +1,6 @@
+record P:
+	a: u32
+	_: u32
+pub fn f(x: u32) -> u32:
+	let p = P(a: x, _: 0)
+	return p.a

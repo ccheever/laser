@@ -1,0 +1,7 @@
+record P:
+	a, b: u32
+pub fn f(x: u32) -> u32:
+	var p: P = unset
+	p.a = x
+	p.b = x
+	return p.a

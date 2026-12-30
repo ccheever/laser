@@ -1,0 +1,1 @@
+pub fn f(x, y: bool) -> bool: return x && y

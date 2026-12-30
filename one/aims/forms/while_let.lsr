@@ -1,0 +1,6 @@
+pub fn f(x: u32) -> u32:
+	var xs: u32[+]
+	xs.add(x)
+	var s: u32 = 0
+	while let y = xs.pop(): s +%= y
+	return s

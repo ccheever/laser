@@ -49,14 +49,13 @@ def study(f):
             cost[k]+=o*(OUT+READ*(n-i-1))/max(1,len(ks)); out["written for "+k]+=o/max(1,len(ks))
     cost["prompt and rest"]=total-sum(cost.values())
     return dict(calls=n,total=total,out=sum(x["use"].get("output_tokens",0) for x in calls),think=think_all,fails=fails,failcost=failcost,cost=cost,tok=out)
-if __name__=="__main__":
-    T=os.path.expanduser("~/.claude/projects/-Users-ccheever-projects-laser/aed3f51d-793c-415e-aa76-f3ef9a59feaf/subagents/agent-")
-    who=dict(s1="a9130d09528eb4649",s2="a5a0c659e2a44c218",s3="a8ce955b08a4f5bb4",s4="a81b5e5d9e35ccb6d",rust1="abd181c76655c38eb",rust2="a25a6482582083fd0",rust3="a7e39314cc1fad08c",rust4="ae5f96d7df8e8a6c2")
-    all_={k:study(T+v+".jsonl") for k,v in who.items()}
+if __name__=="__main__":                                    # effort.py NAME=TRANSCRIPT …, where those of one side begin with the same letter
+    all_={a.split("=",1)[0]:study(a.split("=",1)[1]) for a in sys.argv[1:]}
+    sides=sorted({k[0] for k in all_})
     keys=sorted({k for x in all_.values() for k in x["cost"]})
-    print(f"{'':28}"+"".join(f"{k:>8}" for k in who)+"   S mean  Rust mean")
+    print(f"{'':28}"+"".join(f"{k:>8}" for k in all_)+"".join(f"  mean {x}" for x in sides))
     def row(name,get,fmt="{:8.2f}"):
-        v=[get(x) for x in all_.values()]; print(f"{name:28}"+"".join(fmt.format(y) for y in v)+"  "+fmt.format(sum(v[:4])/4)+"  "+fmt.format(sum(v[4:])/4))
+        print(f"{name:28}"+"".join(fmt.format(get(x)) for x in all_.values())+"".join(fmt.format(sum(v)/len(v)) for v in ([get(x) for k,x in all_.items() if k[0]==side] for side in sides)))
     row("total $",lambda x:x["total"]); row("calls",lambda x:x["calls"],"{:8.0f}"); row("output tokens",lambda x:x["out"],"{:8.0f}"); row("of these thinking",lambda x:x["think"],"{:8.0f}"); row("refused builds",lambda x:x["fails"],"{:8.0f}"); row("$ output of refused",lambda x:x["failcost"])
     for k in keys: row("$ "+k,lambda x:x["cost"][k])
     for k in sorted({k for x in all_.values() for k in x["tok"]}): row(k[:28],lambda x:x["tok"][k],"{:8.0f}")

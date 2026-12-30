@@ -1,0 +1,4 @@
+pub fn f(x: u32) -> u32:
+	var xs: u32[+]
+	xs.push(x)
+	return xs.len

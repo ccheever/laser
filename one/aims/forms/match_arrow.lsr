@@ -1,0 +1,6 @@
+sum K: A, B
+pub fn f(x: u32) -> u32:
+	let k = K.A if x == 0 else K.B
+	return match k:
+		A: 1
+		B: 2

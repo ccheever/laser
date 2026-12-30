@@ -1,0 +1,15 @@
+# Evidence for the three aims
+
+What [LLP 0068.037](../../llp/0068.037-what-sets-laser-apart.rfc.md) and the documents below it measured on 2026-12-29, with `r/` at `a77b9a068c`.
+
+| File | What it is |
+|---|---|
+| `kinds.py FILE [SECONDS]` | how many checks of each kind a program has, and how many the prover has shown. For [0068.038](../../llp/0068.038-verification-while-you-work.research.md) |
+| `linked.lsr`, `linked_more.lsr` | the matching engine `../market/first/s3.lsr` with the facts written by hand that its open places need: 4 lines, and 29 more |
+| `pairs.lsr`, `loops.lsr`, `free.lsr` | functions in pairs: `NAME_w` with plain numbers, `NAME_k` or `NAME_s` with an abstraction |
+| `table.py [FOLDER]` | builds these and counts what each pair compiles to. For [0068.039](../../llp/0068.039-abstractions-that-cost-nothing.research.md) |
+| `race.c`, `race_eq.c`, `race_more.c` | the times of those that differ |
+| `shell.py IN.c OUT.c`, `pairs.py ROUNDS OLD NEW` | puts a shell around each function that is handed a number with `edit`, in C that `build` wrote, and races two libraries of the matching engine in pairs. For [0068.029.009](../../llp/0068.029.009-numbers-come-back-in-registers.rfc.md) |
+| `forms/` | 42 lines that agents write from habit, one file each. `before.tsv` has what the compiler says to each |
+
+What authors paid is in [../market/second](../market/second): `effort.py` and `split.py` read the transcripts of the agents, which are not in here.

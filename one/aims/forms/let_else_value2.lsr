@@ -1,0 +1,4 @@
+use text
+pub fn f(x: u8[]) -> u64:
+	let y = to_u64(x) else: 7
+	return y

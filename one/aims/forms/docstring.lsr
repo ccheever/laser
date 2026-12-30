@@ -1,0 +1,4 @@
+// ok
+pub fn f(x: u32) -> u32:
+	/* a comment */
+	return x

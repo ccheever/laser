@@ -1,0 +1,5 @@
+record P:
+	a, b: u32
+pub fn f(x: u32) -> u32:
+	let p = P(a: x)
+	return p.a +% p.b
