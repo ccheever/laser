@@ -327,7 +327,7 @@ class Program:
     def texts(self):
         s = "\n".join(["fn mix(h, x: u64) -> u64: return (h ^ x) *% 0x100000001b3 +% 11", "fn next(s: u64) -> u64: return (s ^ s >> 29) *% 0x9e3779b97f4a7c15 +% 77",
                        "fn zig(x: i64) -> u64: return u64(-1 - x) *% 2 +% 1 if x < 0 else u64(x) *% 2", *self.S]) + "\n"
-        rust = "\n".join(["#![deny(unsafe_code, warnings)]", "#![allow(unused_mut, unused_variables, unused_assignments, unused_imports, unused_parens, dead_code, non_upper_case_globals, non_snake_case, clippy::all)]", "mod it;", "use it::*;", "use std::sync::atomic::Ordering::Relaxed;",
+        rust = "\n".join(["#![deny(unsafe_code, warnings)]", "#![allow(unused_mut, unused_variables, unused_assignments, unused_imports, unused_parens, dead_code, non_upper_case_globals, non_snake_case, bindings_with_variant_name, clippy::all)]", "mod it;", "use it::*;", "use std::sync::atomic::Ordering::Relaxed;",
                           "thread_local!(static LOG: std::cell::Cell<[u64; 16]> = const { std::cell::Cell::new([0; 16]) });",
                           "fn mix(h: u64, x: u64) -> u64 { (h ^ x).wrapping_mul(0x100000001b3).wrapping_add(11) }", "fn next(s: &mut u64) -> u64 { *s = (*s ^ *s >> 29).wrapping_mul(0x9e3779b97f4a7c15).wrapping_add(77); *s }",
                           "fn zig(x: i64) -> u64 { if x < 0 { ((-1 - x) as u64).wrapping_mul(2).wrapping_add(1) } else { (x as u64).wrapping_mul(2) } }",
