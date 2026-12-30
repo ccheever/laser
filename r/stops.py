@@ -314,7 +314,8 @@ class Proof(Progress, Guess, Content, EachShown, ChangesShown, CountsShown, Fold
         self.were = set()                                   # pieces that hold what was there at some time, for `old`
         self.seen_once, self.first_of, self.telling = {}, {}, {}      # telling: of which record's list a piece is that somebody is given
         self.lent_lists = {n.c for n in self.given_names.values() if loan(n.t)}
-        self.starts = {c: "0" for c in self.lent_lists}     # see folds.py
+        inside = not loops(d[5]) and all(mode == "read" for mode, _, _ in d[3])     # callers may see through it, and hand it a piece that begins anywhere
+        self.starts = {} if inside else {c: "0" for c in self.lent_lists}           # see folds.py
         self.counts = any(x[0] == "call" and x[2][:1] == ("name",) and x[2][2] in ("count", "same_items") for x in nodes(d[5]))
         for n in self.path[0].names.values():
             self.roots[n.root] = n.t

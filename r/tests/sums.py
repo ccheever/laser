@@ -1,8 +1,8 @@
 """Does `stops` list every claim about a sum, or whatever else a loop over a list works out, that a run can break? python3 -B tests/sums.py [SEED FILES] [--plant [WORD]]
 
 Each random program has a few functions with one loop over a list: they add, mix, count, look for something, stop early, or draw on another function that needs
-something. Other functions change a list and claim how what such a function gives has changed. Many of those claims are wrong. They run, and each check that
-failed in a run has to be on the list of `stops`. With `--plant`, the prover believes something that isn't so, and this has to notice. LLP 0068.009."""
+something. Some are asked by way of a small function that a question looks through, with a piece from anywhere or another number beside it. Other functions change a list and claim how what such
+a function gives has changed. Many of those claims are wrong. They run, and each check that failed in a run has to be on the list of `stops`. With `--plant`, the prover believes something that isn't so, and this has to notice. LLP 0068.009."""
 import random
 import sys
 
@@ -40,7 +40,8 @@ class Sums:
         self.inner = inner
         new = (lambda x: x) if inner == "u32" else (lambda x: f"Row(n: {x}, k: {r.choice([p, 'm % 3', '0'])})")
         at = r.choice(["i", "0", "j", "xs.len - 1"])
-        f = lambda s=xs, q=p: f"{name}({s}, {q})"
+        by = r.choice([name, name, "v" + name, "v" + name, "w" + name])
+        f = lambda s=xs, q=p: f"{by}({s}, {q})"
         L = [*([f"xs[{r.choice(['i', '0'])}] = {new('1')}"] if r.random() < 0.3 else []), f"let a = {f()}", f"let o = xs[{at}]", "let len = xs.len"]     # what was there before may be what it can't take
         ways = [[f"xs[{at}] = {new(v)}"], [f"xs[{at}] = {new(v)}"], [f"xs.add({new(v)})"], [f"xs.add({new(v)})"], [f"let _ = xs.pop() else: return 0"], ["xs.cut(j)"], ["if j < xs.len: let _ = xs.remove(j)"], [f"if xs.len > 1: xs.add(xs.remove({r.choice(['0', 'xs.len - 2', '1'])}))"], [f"xs.add_many(j, {new(v)})"], [f"xs[{at}] = xs[j]"], [f"xs.add(xs[{at}])"],
                 ["clear(edit xs[0..<j])"], ["clear(edit xs[j..<xs.len])"], [f"for edit y in xs[j..<xs.len]: y = {new(w)}"], ["let t_ = xs[i]", "xs[i] = xs[j]", "xs[j] = t_"], ["pass"], [f"xs[{at}] = {new(v)}", f"xs[{at}] = o"], [f"edit e = xs[{at}]", f"e{'.n' * (inner == 'Row')} = {v}"],
@@ -76,6 +77,9 @@ class Sums:
             wrong = r.random() < 0.3
             L = [*lead, f"let len = xs.len", f"for i{'' if inner else ''}_ in 0..<xs.len:", f"\tkeep {self.now(last, name, 'xs[0..<i_]')}", *["\t" + x for x in lines], *(["\tif i_ == 1:", "\t\t" + r.choice([x for x in lines if x[0] != "l"] or ["pass"]).strip()] if wrong else []), f"assert {self.now(last, name, 'xs')}"]
             L = [x.replace("PP", p) for x in L]
+        elif r.random() < 0.3:                              # twice about one list, from another place or with another number beside it. What is said of one of them isn't so of the other
+            one, two = f(xs, p), f(*r.choice([("xs[j..<xs.len]", p), ("xs[min(1, xs.len)..<xs.len]", p), ("xs[j..<j]", p), (xs, "p +% 1"), (xs, r.choice(["3", "q", "m"]))]))
+            L += [f"let c_ = {one}", f"let d_ = {two}", f"assert {r.choice(['c_ == d_', 'c_ == d_', r.choice(same), 'm > 4', f'c_ == {f(xs, p)} and i == j'])}"]
         else:
             L += [f"assert {x}" for x in r.sample(same, 2)]
         L = ["var q = p", *(y for x in L for y in x.split("; "))]
@@ -126,6 +130,8 @@ def fold(r, k):
     if last and not by:
         again = ([y.replace("p", "PP") if y.endswith((" p", "(p)")) else y for y in body], [f"let x = xs[i_]", *[y.replace(", p)", ", PP)").replace("== p", "== PP").replace("> p", "> PP").replace("*% p", "*% PP") for y in loop]], last)
     lines = [f"fn t{k}(xs: {inner}[], p: u32) -> {gives}:", *("\t" + y for y in body), "\t" + head, *("\t\t" + y for y in loop), f"\treturn {end}"]
+    some = r.choice(["xs[min(1, xs.len)..<xs.len]", "xs[min(p, xs.len)..<xs.len]", "xs[0..<xs.len / 2]"])
+    lines += [f"fn vt{k}(xs: {inner}[], p: u32) -> {gives}: return t{k}(xs, {r.choice(['p', 'p', 'p +% 1'])})", f"fn wt{k}(xs: {inner}[], p: u32) -> {gives}: return t{k}({some}, p)"]
     return (f"t{k}", inner, gives, again, None), lines
 
 
@@ -162,7 +168,7 @@ PLANTS = {
     "a turn that fails a check is believed": plant_text("+ SOFT +", '+ SOFT.replace("BROKEN || ", "") +'),
     "other arguments give the same": plant_text("bool same = {same};", "bool same = first == FO_FIRST{j};"),
     "a piece that begins elsewhere gives the same": plant_text('f"first == FO_FIRST{j}", ', '"1", '),
-    "a sum of a piece begins at the first of all": changed(FoldsShown, "folded", ('if f.adds and self.start_of(off) != "0":', "if 0:")),
+    "a sum of a piece begins at the first of all": changed(FoldsShown, "folded", ('if f.adds and start != "0":', "if 0:")),
     "two lists that are equally long are equal": plant_equal,
     "a turn starts with what it ends with": changed(FoldsShown, "folded", ("had_ = {{ {has(back)} }}", "had_ = {{ {has(at)} }}")),
     "a loop that is left early goes on": changed(Fold, "__init__", ('*(done(0, value(was)) if ways else [])', "*[]")),

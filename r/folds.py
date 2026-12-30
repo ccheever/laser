@@ -186,6 +186,10 @@ class FoldsShown:
     def start_of(self, off):
         return re.sub(r"\b(\w+)\.off\b", lambda m: self.starts.get(m[1], m[0]), self.same_end(off))
 
+    def as_if_0(self, start):
+        """Two parameters that are equal have equal sums, so both have to be about the same sum, and that goes by its words. In the question about their own function both begin at 0."""
+        return re.sub(r"\b(\w+)\.off\b( \+ )?", lambda m: m[0] if m[1] not in self.lent_lists else "" if m[2] else "0", start)
+
     def folded(self, d, gives, r, names, texts):
         """Somebody asks what this function gives for a list. That is what its loop has at the end of it, and there the last turn is worked out."""
         g, f = self.g, self.g.fold(d)
@@ -198,29 +202,31 @@ class FoldsShown:
         (v, off), n, c = self.content(self.whole_place(p)), f"{p.c}.len", g.content(f.t)
         end = self.hold("u32", f"(u32)({off} + {n})")
         others = [t for (_, x, _), t in zip(d[3], texts) if x != f.root]
-        first = "0" if f.adds else self.start_of(off)
-        key = d[2], c, first, *others
+        start = self.start_of(off)
+        first = "0" if f.adds or off == "0" else self.hold("u32", f"(u32)({off})")
+        key = d[2], c, "0" if f.adds else self.as_if_0(start), *others
         j = g.uses_of.setdefault(key, len(g.uses_of))
         self.calls |= {g.cname(x) for x in (f.begin, f.step, f.end)}
         held = [t if t.startswith("&") else f"({t})" for t in others]
         S, more = g.c(f.state), "".join(f", {x}" for x in held)
 
         def there(i, x, real, *same):
-            """What the loop has when it gets to `i`, and that this follows from what it had one before. If the function did this turn (`real`, in C), no check of it failed."""
+            """What the loop has when it gets to `i`, and that this follows from what it had one before. If the function did this turn (`real`, in C), no check of it failed.
+            Two calls with the same words may be about other numbers, and then one of them isn't `mine`, and nothing is said about it."""
             at, last = self.see(f.t, i, "c", ("to", *same)), self.fresh("last")
             self.put(f"u32 {last} = {i} - 1;")
             back = self.see(f.t, last, "c", ("last", *same))
             element = self.hold(f.t, self.at(f.t, v, back))
             has = lambda s: " ".join(f"FO({s.spot}, {v}, fo${j}_{m}, any_{g.c(t)}())," for m, t in f.words)
             it = f"&{element}" if not g.small(f.t) else element
-            self.put(f"FOLD({j}, {x} = ({S}){{ {has(at)} }}; if ({i} == (u32)({first})) __CPROVER_assume({g.helper('same', f.state)}(&{x}, &FO_BEGIN{j}));"
-                     f" else if ({i} > (u32)({first})) {{ {S} had_ = {{ {has(back)} }}; bool was_ = BROKEN; BROKEN = 0; {S} now_ = {g.soft(f.step)}(&had_{more}, {it}, {i} - 1 - (u32)({first})); bool bad_ = BROKEN; BROKEN = was_;"
-                     f" __CPROVER_assume({f'!({real}) || !bad_ &&' if real else 'bad_ ||'} {g.helper('same', f.state)}(&{x}, &now_)); }})")
+            self.put(f"FOLD({j}, {x} = ({S}){{ {has(at)} }}; if (!{mine}) {{ }} else if ({i} == {first}) __CPROVER_assume({g.helper('same', f.state)}(&{x}, &FO_BEGIN{j}));"
+                     f" else if ({i} > {first}) {{ {S} had_ = {{ {has(back)} }}; bool was_ = BROKEN; BROKEN = 0; {S} now_ = {g.soft(f.step)}(&had_{more}, {it}, {i} - 1 - {first}); bool bad_ = BROKEN; BROKEN = was_;"
+                     f" __CPROVER_assume({f'!{real} || !bad_ &&' if real else 'bad_ ||'} {g.helper('same', f.state)}(&{x}, &now_)); }})")
         x, y, mine, e = self.fresh("so_far"), self.fresh("so_far"), self.fresh("mine"), self.fresh("gives")
-        self.put(f"FOLD({j}, bool {mine} = FO_MINE{j}((u32)({first}){more}); {S} {x}; {S} {y};)")
-        there(end, x, f"{mine} && {n}", self.start_of(off), self.length_of(p.c))       # it did none in an empty piece
-        if f.adds and self.start_of(off) != "0":
-            there(self.hold("u32", f"(u32)({off})"), y, None, self.start_of(off), self.moves)
+        self.put(f"FOLD({j}, bool {mine} = FO_MINE{j}({first}{more}); {S} {x}; {S} {y};)")
+        there(end, x, n, start, self.length_of(p.c))        # it did none in an empty piece
+        if f.adds and start != "0":
+            there(self.hold("u32", f"(u32)({off})"), y, None, start, self.moves)
             self.put(f"FOLD({j}, {' '.join(f'{x}.{m} = ({g.c(t)})({x}.{m} - {y}.{m});' for m, t in f.words)})")
         whole = f"{g.soft(f.begin)}({', '.join(held)})"
         plus = f"{S} from_ = {whole}; {' '.join(f'{x}.{m} = ({g.c(t)})({x}.{m} + from_.{m});' for m, t in f.words)}" if f.adds else ""

@@ -245,3 +245,40 @@ fn all_threes(xs: u32[], n: u32) -> u32:
 		if xs[i + 1] - xs[i] == 9: return i
 	return n
 law l31(): all_threes([1, 2, 5], 2)                                     //! wrong
+
+// What a question knows of a sum over a list is about one call of it: where its piece begins, and what else it was given. Another call may say the same words
+// about other numbers, and a function in between hands on a piece that begins anywhere.
+fn added_up(xs: u32[]) -> u32:
+	var s: u32 = 0
+	for x in xs: s +%= x
+	return s
+fn hashed(xs: u32[]) -> u32:
+	var h: u32 = 0
+	for x in xs: h = h *% 3 +% x
+	return h
+fn just_added(xs: u32[]) -> u32: return added_up(xs)
+fn just_hashed(xs: u32[]) -> u32: return hashed(xs)
+fn above_behind(xs: u32[], than: u32) -> u32:
+	needs xs.len > 0
+	return above(xs[1..<xs.len], than)
+fn hashed_from(xs: u32[], i: u32) -> u32:
+	needs i <= xs.len
+	return hashed(xs[i..<xs.len])
+law l32(xs: u32[]):                                                    //! wrong
+	if xs.len > 0: assert just_added(xs) == just_added(xs[1..<xs.len])
+law l33(xs: u32[]):                                                    //! wrong
+	if xs.len > 0: assert just_hashed(xs) == just_hashed(xs[1..<xs.len])
+fn above_3_and_8(xs: u32[], n: u32):
+	needs xs.len == 2 and xs[0] == 5
+	let _ = above_behind(xs, 3)
+	let _ = above_behind(xs, 8)
+	assert n < 7
+law l34(n: u32): above_3_and_8([5, 1], n)                              //! wrong
+fn all_and_none(xs: u32[], n: u32):
+	needs xs.len == 1 and xs[0] == 5
+	let _ = hashed_from(xs, 0)
+	let _ = hashed_from(xs, 1)
+	assert n < 7
+law l35(n: u32): all_and_none([5], n)                                  //! wrong
+law l36(xs: u32[]):                                                    //! proved
+	if xs.len > 3: assert just_added(xs[3..<4]) == xs[3]
