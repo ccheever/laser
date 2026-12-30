@@ -1,6 +1,6 @@
 # What a judge is told
 
-Written 2026-12-29, 21:10, before anybody has begun and before I have read the task. One fresh Opus 5.6 for the four hand-ins of each side, with the text below the line, in which only the folder is another one. No judge hears that there are other sides, or what is being compared.
+Written 2026-12-29, 21:00, before anybody has begun and before I have read the task. One fresh Opus 5.6 for the four hand-ins of each side, with the text below the line, in which only the folder is another one. No judge hears that there are other sides, or what is being compared.
 
 ---
 
