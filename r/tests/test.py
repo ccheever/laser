@@ -720,7 +720,7 @@ def main():
                  "tasks.py --plant": lambda: script("tasks.py", 1, 6, 10, "--plant"), "tasks_wrong.py": lambda: script("tasks_wrong.py"), "tasks_model.py": lambda: script("tasks_model.py")})
     jobs.update({"who_waits.py": lambda: script("who_waits.py", 500, random.randrange(1 << 20))})
     jobs.update({"added.py": lambda: script("added.py", 1, 3), "added.py --races": lambda: script("added.py", 50, 1, "--races"), "added.py --large": lambda: script("added.py", "--large"), "added.py --empty": lambda: script("added.py", "--empty")})
-    jobs.update({"stops lengths.lsr": lambda: stops("lengths.lsr"), "lengths.py": lambda: script("lengths.py", random.randrange(1 << 20)), "lengths.py --plant": lambda: script("lengths.py", "--plant")})
+    jobs.update({"stops lengths.lsr": lambda: stops("lengths.lsr"), "lengths.py": lambda: script("lengths.py", random.randrange(1 << 20)), "lengths.py --plant": lambda: script("lengths.py", "--plant"), "inputs.py": lambda: script("inputs.py")})
     if platform.machine() == "arm64":
         jobs.update({"instructions.py": lambda: script("instructions.py"), "free.py": lambda: script("free.py", random.randrange(1 << 20)), "glue.py": lambda: script("glue.py", 1, 75), "where.py": lambda: script("where.py"), "arm.py": lambda: script("arm.py", 40, 100)} if sys.platform == "darwin" else {})
         jobs.update({"show kinds.lsr": lambda: command("show kinds.lsr", 0, ["best_of: ", r"how_many_kinds: .*find\[u32, u32\]", r"    may stop at std/map.lsr:\d+: "], ["__"]),

@@ -1456,9 +1456,9 @@ def in_vain(x):
         print(f"What had no answer after {x.seconds:g} s of work isn't asked again. `--seconds {3 * x.seconds:g}` gives it more")
 
 
-def stops(*args, **more):
+def stops(*args, after=lambda x: None, **more):
     """The same, in words."""
-    x = look(*args, **more)
+    after(x := look(*args, **more))
     g, fns, every, told, got, stack, needs, before, start = x.g, x.fns, x.every, x.told, x.got, x.stack, x.needs, x.before, x.start
     for line in once_each(g, [(d, told[d[2]]) for d in fns if d[2] in told and d[2] not in x.only_deep], x.names or x.only or STD in g.path.resolve().parents):
         print(line)

@@ -136,12 +136,13 @@ static bool known_(void) {
     u64 *slot = &old[h & 65535];
     return *slot == h || (*slot = h, 0);
 }
+static double patience_ = 1;
 static void smaller_(void (*law)(void), int why) {
     static Choice best[TAPE];
     u32 n = len;
     memcpy(best, tape, n * sizeof *tape);
     fresh = 0;
-    double end = now_() + 1;
+    double end = now_() + patience_;
     #define TRY(change) { len = n; memcpy(tape, best, n * sizeof *tape); change; \
         if (!known_() && once_(law) == why && (len < n || (len == n && memcmp(tape, best, n * sizeof *tape)))) { n = len, memcpy(best, tape, n * sizeof *tape), more = 1; } }
     #define CUT(i, size) (memmove(tape + (i), tape + (i) + (size), (n - (i) - (size)) * sizeof *tape), len = n - (size))
@@ -269,6 +270,35 @@ static void doubt_(double limit, u32 n, char **which) {
     fflush(report_);
 }
 #endif
+#ifdef SOUGHT
+// Which of these checks can this function be made to fail? Each is told once, and whatever else stops a run says nothing here. See inputs.py.
+static void seek_(u32 i, double limit) {
+    static const int sought[] = { SOUGHT };
+    enum { ALL_ = sizeof sought / sizeof *sought };
+    static bool found[ALL_];
+    patience_ = 0.25;
+    for (double end = now_() + limit; now_() < end;) {
+        fresh = 1, rare = 4u << next_() % 7, len = 0;
+        if (rare > 128) rare = 0;
+        memset(hits, 0, sizeof hits);
+        if (keeps && next_() % 4) vary_();
+        int why = once_(laws[i].run);
+        if (!why) { if (news_()) keep_(); continue; }
+        u32 k = 0;
+        while (k < ALL_ && (found[k] || sought[k] != why)) k++;
+        if (k == ALL_) continue;
+        double was = now_();
+        u32 n = len;
+        static Choice first[TAPE];
+        memcpy(first, tape, n * sizeof *tape), fresh = 0;
+        if (once_(laws[i].run) == why) {                // the same choices again, or it stands on something else
+            found[k] = 1, len = n, memcpy(tape, first, n * sizeof *tape);
+            printf("\2%d\n", why), tell_(laws[i].run, why);
+        }
+        end += now_() - was;
+    }
+}
+#endif
 int main(int argc, char **argv) {
     double limit = argc > 1 ? atof(argv[1]) : 1;
     arc4random_buf(&salt_, sizeof salt_);
@@ -285,6 +315,10 @@ int main(int argc, char **argv) {
         rng = 88172645463325252u ^ (argc > 2 ? strtoull(argv[2], 0, 10) * 0x9e3779b97f4a7c15u : 0);
         memset(seen, 0, sizeof seen), keeps = 0, tried = 0;
         bool done = 0;
+#ifdef SOUGHT
+        seek_(i, limit);
+        continue;
+#endif
         if (argc > 4) {                                 // the prover's choices, to be played here
             len = 0;
             for (int k = 4; k < argc && len < TAPE; k++) tape[len++] = (Choice){ strtoull(argv[k], 0, 10) };

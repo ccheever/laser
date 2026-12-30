@@ -502,7 +502,7 @@ def says_law(path, names):
     return any(g.decls.get(m, " ")[0] == "law" for n in names for m in g.plan.all_called(n))
 
 
-def which(path, only, names, seconds, keep, explain=None):
+def which(path, only, names, seconds, keep, explain=None, inputs=False):
     if not CBMC:
         raise Mistakes("this takes the prover that comes with Kani: cargo install kani-verifier")
     from stops import stops
@@ -520,7 +520,11 @@ def which(path, only, names, seconds, keep, explain=None):
         explain = roots[0]
         if only and explain not in only or names and Path(g.files[g.decls[explain][1] >> 16]).stem not in names:
             raise Mistakes("--explain needs a public function among those selected")
-    return stops(CBMC, path, only, names, seconds, keep=keep, explain=explain, room=None if only or names else lambda: room(path))
+    from inputs import add
+    said_ = []
+    code = stops(CBMC, path, only, names, seconds, keep=keep, explain=explain, room=None if only or names else lambda: room(path), after=lambda x: inputs and said_.append(add(sys.modules[__name__], path, x)))
+    print(*said_, sep="\n", end="\n" * bool(said_))
+    return code
 
 
 def room(path):
@@ -758,7 +762,7 @@ def run(path):
         return sp.run([exe], env=outside()).returncode
 
 
-TAKEN = {"explain": ("stops",), "old": ("ask", "time"), "prove": ("ask",), "names": ("check", "stops", "safety", "doubt", "show"), "blocks": ("ask",), "keep": ("ask", "stops", "safety"), "flags": ("build", "show", "time", "where"), "ran": ("show", "where"), "runs": ("show",),
+TAKEN = {"explain": ("stops",), "inputs": ("stops",), "old": ("ask", "time"), "prove": ("ask",), "names": ("check", "stops", "safety", "doubt", "show"), "blocks": ("ask",), "keep": ("ask", "stops", "safety"), "flags": ("build", "show", "time", "where"), "ran": ("show", "where"), "runs": ("show",),
          "whole": ("build",), "parts": ("build",), "notes": ("build",), "tried": ("build",), "cores": ("build", "run", "show", "time", "stops", "safety", "check"), "js": ("build",), "wasm": ("build",), "target": ("build",), "before": ("build",), "o": ("build",)}       # what somebody asks for and nobody does would look as if it had been done
 
 
@@ -799,6 +803,7 @@ def main():
     a.add_argument("--seed", type=int, default=0)
     a.add_argument("--jobs", type=int, default=AT_ONCE[0], metavar="N", help="how many laws or questions at the same time")
     a.add_argument("--explain", metavar="ENTRY", help="with stops: show one public function's proof assumptions and open calls")
+    a.add_argument("--inputs", action="store_true", help="with stops: run each function with an open check, and show what breaks it and whether C can do that")
     a.add_argument("--prove", type=int, default=0, metavar="N", help="also ask the prover, for arrays of up to N elements")
     a.add_argument("--in", dest="names", default="", metavar="NAME,NAME", help="with doubt, stops, safety and show --runs: only these files")
     a.add_argument("--blocks", action="store_true", help="name the blocks that no law reached")
@@ -910,7 +915,7 @@ def does(a):
             from safety import report
             return report(sys.modules[__name__], a.file, a.law, only_in(a.file, a.names), 10 if a.seconds is None else a.seconds, a.keep)
         if a.what == "stops":
-            return which(a.file, a.law, only_in(a.file, a.names), a.seconds or 10, a.keep, a.explain)
+            return which(a.file, a.law, only_in(a.file, a.names), a.seconds or 10, a.keep, a.explain, a.inputs)
         if a.what == "held":
             from held import listed
             return 0 if listed(a.file) else check(Program(a.file)) or 2
