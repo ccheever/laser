@@ -153,7 +153,7 @@ class Facts:
             fails = s[0] == "fails"
             if fails and not either:
                 continue                                    # that was told where it stands
-            t, c = (self.gives[2], f"({v}.why - 1)") if fails else (self.gives[1], f"{v}.x") if either else (self.gives, v)
+            t, c = (self.gives[2], f"({self.g.c(self.gives[2])})({v}.why - 1)") if fails else (self.gives[1], f"{v}.x") if either else (self.gives, v)
             self.path = [Frame([], names=self.lent if names is None else names), Frame([], names={"result": Name(t, c, "read")} if t else {})]
             self.put(f"if ({'' if fails else '!'}{v}.why) {{" if either else "{")
             self.fact(s, act or self.stop(FACTS[s[0]], s[1]))

@@ -870,7 +870,7 @@ class Program:
             elif t[0] == "struct":
                 L = [f"printf(\"{generic.said(t[1])}(\");"] + [f"printf(\"{', ' if i else ''}{n}: \"); {sub(x)}(&a->{cid(n)});" for i, (n, x) in enumerate(self.fields(t))] + ["printf(\")\");"]
             elif t[0] == "or":
-                L = [f"if (a->why) {{ {self.c(t[2])} w = a->why - 1; {sub(t[2])}(&w); }} else {{ printf(\"Fine\"); " +
+                L = [f"if (a->why) {{ {self.c(t[2])} w = ({self.c(t[2])})(a->why - 1); {sub(t[2])}(&w); }} else {{ printf(\"Fine\"); " +
                      (f"printf(\"(\"); {sub(t[1])}(&a->x); printf(\")\"); " if t[1] else "") + "}"]
             else:
                 tag = "*a" if self.flat(t) else "a->tag"
@@ -1188,7 +1188,7 @@ class Program:
             if loan(t):
                 c = self.at(t[1])
                 outer += [f"{fixed}{c} *{n}", f"size_t {size}"]      # or C would cut a longer one down to 32 bits, and nobody would hear of it
-                inner.append(f"({self.c(t)}){{({c} *){n}, {size}}}")
+                inner.append(f"({self.c(t)}){{({c} *){n}, (u32){size}}}")
                 checks.append(f"if ({size} > MOST || __builtin_expect(!{n}, 0) && {size}) stops({size} > MOST ? {too_long} : {null(name)});")
                 areas.append((mode, n, f"{size} * (u64)sizeof *{n}"))
                 # The lists of its elements too. Two of these against each other would take the time of all pairs, so there whoever calls has to know.
@@ -1198,7 +1198,7 @@ class Program:
                 inner.append(n)
                 if self.flat(t) and self.numbers(t) != list(range(len(self.cases(t)))):       # C says the number of a case, and here it is which one
                     checks.append(f"{size} = {self.helper('case', t)}({n}); if ({size} >= {len(self.cases(t))}) stops({no_case});".replace(size, f"u32 {size}", 1))
-                    inner[-1] = size
+                    inner[-1] = f"({self.c(t)}){size}"
                 elif self.flat(t):
                     checks.append(f"if ({n} >= {len(self.cases(t))}) stops({no_case});")
             else:

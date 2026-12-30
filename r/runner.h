@@ -1,4 +1,8 @@
 // Look for choices that break a law, then for the smallest ones. All that a law was given, and every bit of luck,
+#ifdef __clang__
+#pragma clang diagnostic push                               // somebody has written this, and here C may do what it always does
+#pragma clang diagnostic ignored "-Weverything"
+#endif
 // is one tape of choices, so a failure can be played again, and zero is always the dull choice. Functions end in a `_`,
 // because an `extern` one may well be called `now` or `next`.
 #include <setjmp.h>
@@ -358,3 +362,6 @@ int main(int argc, char **argv) {
     if (getenv("BLOCKS")) for (u32 i = 0; i < BLOCKS; i++) if (seen[i]) printf("\1%u", i);
     return bad;
 }
+#ifdef __clang__
+#pragma clang diagnostic pop
+#endif

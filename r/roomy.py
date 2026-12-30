@@ -67,7 +67,7 @@ def roomy(b, body, begin, go, last):
     enter, slow, most, i = b.fresh("top"), b.fresh("slow"), b.fresh("most"), re.search(r"(\w+)\+\+;", text[0])[1]
     few = [f"({x}.room - {x}.len){f' / {n}' * (n > 1)}" for x, n in first.items()]
     b.out[begin:] = text[:2]
-    b.put(f"near {most} = 0; if ({i} < {last}) {{ {most} = (u64){last} - (u64){i}; {' '.join(f'if ({most} > {x}) {most} = {x};' for x in few)} }}")
+    b.put(f"near {most} = 0; if ({i} < {last}) {{ {most} = (near)((u64){last} - (u64){i}); {' '.join(f'if ({most} > {x}) {most} = (near)({x});' for x in few)} }}")
     fill = same(turn, i)
     if fill:                                                # C doesn't always see that, and then reads the value again each time
         b.put(f"FILL({fill[0]}, {most}, {fill[1]}); {i} += {most};")

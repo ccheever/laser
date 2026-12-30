@@ -525,7 +525,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         else:
             if not (isinstance(self.gives, tuple) and self.gives[0] == "or" and self.gives[2] == t[2]):
                 self.fail(e[1], f"this fails with {say(t[2])}, and {self.d[2]} does not say `or {say(t[2])}`")
-            why = f"({self.g.c(self.gives)}){{.why = {x}.why}}"
+            why = f"({self.g.c(self.gives)}){{.why = (u32){x}.why}}"
             says = facts(self.d[5], "fails")
             if self.owning() or says or self.torn() or self.undoes():
                 r = self.fresh()
@@ -1012,7 +1012,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
     def case_of(self, t, c, kind, case, names, at):
         """The C test for a case, and its parts."""
         if isinstance(t, tuple) and t[0] == "or" and kind is None:
-            parts = {"Fine": [(t[1], f"{c}.x")] if t[1] else [], "Failed": [(t[2], f"({c}.why - 1)")]}.get(case)
+            parts = {"Fine": [(t[1], f"{c}.x")] if t[1] else [], "Failed": [(t[2], f"({self.g.c(t[2])})({c}.why - 1)")]}.get(case)
             test = f"{c}.why == 0" if case == "Fine" else f"{c}.why != 0"
         else:
             if not (isinstance(t, tuple) and t[0] == "enum") or kind is not None and (kind != t[1] or type(kind) is Far) and self.g.decls.get(kind, " " * 3)[2] != t[1]:

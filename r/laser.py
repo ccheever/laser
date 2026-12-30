@@ -55,7 +55,7 @@ from units import TooMuch, compiled, one, units
 from syntax import Wrong
 
 CBMC = next(iter(sorted(Path.home().glob(".kani/kani-*/bin/cbmc"))[::-1]), None)
-CLANG = ["clang", "-w", "-fno-strict-aliasing", "-ffp-contract=off", "-I", str(HERE)]
+CLANG = ["clang", "-fno-strict-aliasing", "-ffp-contract=off", "-I", str(HERE)]
 SHIPPED = ["-O3", "-fno-stack-protector"]                  # every access is checked, so nothing can write over the stack
 STACK = ["-Wl,-stack_size,0x10000000"] if sys.platform == "darwin" else []
 
