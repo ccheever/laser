@@ -7,8 +7,10 @@ import json
 import marshal
 import os
 import re
+import select
 import signal
 import sys
+import time
 import zlib
 from bisect import bisect_right
 from contextlib import suppress
@@ -84,8 +86,12 @@ class Looking:
                 os.kill(pid, signal.SIGKILL)
             os.waitpid(pid, 0)
 
-    def end(self):
-        """What is wrong, once that is known. Nothing if there is another mistake in the program, which the rest tells."""
+    def end(self, until=None):
+        """What is wrong, once that is known. Nothing if there is another mistake in the program, which the rest tells. If it isn't known at `until`, by `time.monotonic()`, it says so."""
+        if self.child and until and not select.select([self.child[1]], [], [], max(0, until - time.monotonic()))[0]:
+            self.stop()
+            print("Who holds what is not known yet")
+            return []
         if self.child:
             (pid, out), self.child = self.child, None
             with os.fdopen(out, "rb") as f:

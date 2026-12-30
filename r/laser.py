@@ -854,7 +854,7 @@ def looked(a):
             made = Path(tempfile.mkdtemp())
             a.o, a.wasm, WHERE[0] = to[0] and made / to[0].name, to[1] and made, to[0]
         code = 0 if wrong else does(a)
-        wrong = wrong or look.end()                         # `stops` and `check` may have found something else, too
+        wrong = wrong or look.end(UNTIL[0])                 # `stops` and `check` may have found something else, too
         if code and "has ended without an answer" in "".join(wrong):
             wrong = []                                      # another mistake has confused it, and that one has been told
     finally:

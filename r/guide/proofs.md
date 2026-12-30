@@ -23,6 +23,10 @@ Stack: at most 1 KB
 0 of 2 functions fail no check, whatever they are given (0.7 s)
 ```
 
+It is a list and not a gate. Nothing is refused because something is on it,
+and every check stays in what ships. Answers are remembered, so after a change
+it only asks about what the change can have touched.
+
 The last lines say how much of each kind is shown and where most of the rest is. They name each `needs`, `gives`,
 `keep` and `each` that is open itself, because whatever counts on it holds only if it does. There is no share
 for the whole program: 97 % shown says nothing of the other 3.
@@ -30,10 +34,6 @@ for the whole program: 97 % shown says nothing of the other 3.
 `--within 10` ends after ten seconds and tells what is known by then. What a change has touched comes first, and
 each question gets one second before a hard one gets more. For the rest it says "not known yet", which is no "it may
 fail". All that was answered is kept, so the same command goes on from there. `check` takes it as well.
-
-It is a list and not a gate. Nothing is refused because something is on it,
-and every check stays in what ships. Answers are remembered, so after a change
-it only asks about what the change can have touched.
 
 A function is judged without a look into what it calls, unless that has no loop, no `edit` and no `gives`. So
 what changes something is a wall, even if it is one line: say in `gives` what it does, or let it take the old state

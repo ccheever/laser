@@ -17,7 +17,7 @@ import threading
 import time
 from contextlib import suppress
 
-AT_WORK = set()
+AT_WORK, ASKS = set(), b"?"                                 # what one of them says when it waits for us. No answer begins like that
 INSIDE = [False]                                            # in one of them, where nobody starts a group of his own
 
 
@@ -36,14 +36,16 @@ class Beside:
         self.job, self.child = job, None
         if not hasattr(os, "fork") or threading.active_count() > 1:
             return
-        ours, out = os.pipe()                               # what it says to us
-        in_, theirs = os.pipe()                             # and what we say to it
+        pipes = []
         try:
+            pipes += os.pipe()                              # what it says to us
+            pipes += os.pipe()                              # and what we say to it
             pid = os.fork()
         except OSError:                                     # there are as many as there may be
-            for x in ours, out, in_, theirs:
+            for x in pipes:
                 os.close(x)
             return
+        ours, out, in_, theirs = pipes
         if pid == 0:
             bad = 1
             try:
@@ -55,7 +57,7 @@ class Beside:
                 sys.stderr = said = io.StringIO()
                 heard = queue.SimpleQueue()
                 threading.Thread(target=listen, args=(os.fdopen(in_, "rb"), heard), daemon=True).start()
-                got = pickle.dumps((job(heard.get), said.getvalue()), pickle.HIGHEST_PROTOCOL)
+                got = pickle.dumps((job(lambda: os.write(out, ASKS) and heard.get()), said.getvalue()), pickle.HIGHEST_PROTOCOL)
                 with os.fdopen(out, "wb") as f:
                     f.write(got)
                 bad = 0
@@ -69,7 +71,7 @@ class Beside:
         AT_WORK.add(self)
 
     def end(self, what=None, until=None):
-        """What it has made. It is told `what`, if it asks. None if it isn't done at `until`, by `time.monotonic()`."""
+        """What it has made. It is told `what`, if it asks. None if at `until`, by `time.monotonic()`, it isn't done and doesn't wait for us either."""
         if self.child:
             ours, theirs = self.pipes
             with suppress(OSError):
@@ -79,7 +81,7 @@ class Beside:
                 return self.stop()
             got = ours.read()
             if self.gone() == 0:
-                got, said = pickle.loads(got)
+                got, said = pickle.loads(got.removeprefix(ASKS))
                 sys.stderr.write(said)
                 return got
         return self.job(lambda: what)

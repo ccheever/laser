@@ -23,6 +23,7 @@ sys.setrecursionlimit(10_000)
 
 import beside  # noqa: E402
 import clock  # noqa: E402
+import held  # noqa: E402
 import laser  # noqa: E402
 import leads  # noqa: E402
 import names  # noqa: E402
@@ -273,6 +274,14 @@ def in_so_many_seconds(folder):
             wrong("--within is there where nobody has asked for it, or takes 0")
     finally:
         laser.CBMC = real
+    path.write_text("extern fn collects(x: u32) -> u32: holds x\npub fn twice(x: u32) -> u32:\n\tholds x\n\treturn collects(x) ^ x\n")
+    found, held.found = held.found, lambda path: time.sleep(60)
+    start, said = time.monotonic(), told("stops", path, "--within", "1")
+    held.found = found
+    if "Who holds what is not known yet" not in said[1] or time.monotonic() - start > 9:
+        wrong(f"--within 1 says of who holds what: {said}")
+    if (said := told("stops", path, "--within", "60"))[0] != 2 or "so it has to say how it lets go" not in said[2]:
+        wrong(f"with enough time who holds what is wrong, and `stops` says {said}")
 
 
 def with_more_time(folder):
@@ -336,12 +345,26 @@ def beside_others():
     for last, here in (None, False), ("dies", True), ("half", True):
         if (got := beside.Beside(lambda told: job(told, last)).end(7)) != (here, 7):
             wrong(f"a process beside this one ({last or 'to its end'}): {got}")
-    fork, os.fork = os.fork, lambda: (_ for _ in ()).throw(OSError("no more of them"))
-    try:
-        if beside.side_by_side(lambda lot: (os.getpid() == ME, sum(lot)), [[1, 2], [3]]) != [(True, 3), (True, 3)]:
-            wrong("no process can be started, and the work isn't done here")
-    finally:
-        os.fork = fork
+    x = beside.Beside(lambda told: (told(), time.sleep(.2)))
+    time.sleep(1)
+    if (got := x.end(7, until=time.monotonic() - 1)) != (7, None):
+        wrong(f"a process that has only waited for us is stopped, although little was missing: {got}")
+    for what, some in ("fork", 0), ("pipe", 0), ("pipe", 1):    # the first ones are to be had
+        real, left, files = getattr(os, what), [some], os.listdir("/dev/fd")
+
+        def none_left(*args):
+            left[0] -= 1
+            if left[0] < 0:
+                raise OSError("no more of them")
+            return real(*args)
+        setattr(os, what, none_left)
+        try:
+            if beside.side_by_side(lambda lot: (os.getpid() == ME, sum(lot)), [[1, 2]]) != [(True, 3)]:
+                wrong(f"os.{what} fails, and the work isn't done here")
+        finally:
+            setattr(os, what, real)
+        if os.listdir("/dev/fd") != files:
+            wrong(f"os.{what} fails, and files stay open")
     if beside.AT_WORK:
         wrong("a process that nobody ended")
 
