@@ -5,6 +5,7 @@ What [LLP 0068.037](../../llp/0068.037-what-sets-laser-apart.rfc.md) and the doc
 | File | What it is |
 |---|---|
 | `kinds.py FILE [SECONDS]` | how many checks of each kind a program has, and how many the prover has shown. For [0068.038](../../llp/0068.038-verification-while-you-work.research.md) |
+| `within.py FOLDER FILE …` | after a change of one line, how much `stops --within 10` knows of what a run without a limit knows, and with `--nothing` how much after 10, 30 and 60 s from nothing. For [0068.038.001](../../llp/0068.038.001-where-a-program-stands.rfc.md) |
 | `linked.lsr`, `linked_more.lsr` | the matching engine `../market/first/s3.lsr` with the facts written by hand that its open places need: 4 lines, and 29 more |
 | `pairs.lsr`, `loops.lsr`, `free.lsr` | functions in pairs: `NAME_w` with plain numbers, `NAME_k` or `NAME_s` with an abstraction |
 | `table.py [FOLDER]` | builds these and counts what each pair compiles to. For [0068.039](../../llp/0068.039-abstractions-that-cost-nothing.research.md) |
