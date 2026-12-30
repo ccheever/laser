@@ -7,7 +7,7 @@ static u64 pick_word(u32 bits) { return next_() >> (64 - bits); }
 static u32 pick_any(u32 n) { return n ? next_() % n : 0; }
 static u32 pick_odd(u32 n) { return 0; }
 static u32 pick_len(u32 most) { return next_() % (most + 1); }
-static u64 worked_(void) { struct timespec t; clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t); return t.tv_sec * 1000000000ull + t.tv_nsec; }
+static u64 worked_(void) { struct timespec t; clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t); return (u64)t.tv_sec * 1000000000u + (u64)t.tv_nsec; }
 #define START() (within++ ? 0 : (began = worked_()))
 #define STOP() (--within ? 0 : (times++, spent += worked_() - began))
 static void scene_(void);

@@ -841,7 +841,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         for i, (mode, _, t) in enumerate(params) if told else ():
             if mode == "read" and g.flat(t):
                 i += sum(loan(x) for _, _, x in params[:i])
-                texts[i] = f"{g.helper('number', t)}({texts[i]})"
+                texts[i] = f"({g.hand(d, t)}){g.helper('number', t)}({texts[i]})"
         gives, c = g.function(d)["gives"], f"{g.cname(d)}({', '.join(texts)})"
         c = f"({g.hand(d, gives)}){g.helper('case', gives)}({c})" if told and g.flat(gives) else c
         before, after = (f"CALL({g.number_of(d[2])}, {self.code(0, at)}); ", " BACK();") if d[0] != "extern" and not g.apart else ("", "")
@@ -861,7 +861,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         if told and g.flat(gives):
             self.put(f"if ({x} >= {len(g.cases(gives))}) {self.stop(NO_CASE, at)};")
         if d[0] == "extern" and g.flat(gives):
-            x = self.hold(gives, x)
+            x = self.hold(gives, f"({g.c(gives)}){x}")
         return gives, x
 
     # Statements.

@@ -1164,7 +1164,7 @@ def answered(ask, text, seconds):
             alone = lambda c: ask("#define CONTENT\n" + UNSEEN + rough + NUMBERS.format(c) + with_(text, ()), seconds)
             first["open"] = [x for x in first["open"] if len(first["open"]) > 8 or (y := alone(x[0])) is None or not isinstance(y, dict) or y["open"]]
         rest = ask(rough + BACK + "#define SAYS(k) 1\n" + left(first) + with_(text, ()), seconds if first["open"] else min(SOON, seconds))
-        return {**rest, "looked": first["looked"]} if isinstance(rest, dict) else {**first, "back": True, "late": first["open"]}
+        return {**rest, "looked": first["looked"]} if isinstance(rest, dict) else {**first, "back": True, "unsure": 1, "late": first["open"]}
     got = race.run(other_checks)
     if isinstance(got, dict) and not got["open"] and not got["again"]:
         return got
@@ -1184,7 +1184,7 @@ def answered(ask, text, seconds):
     exact = ask("#define SAYS(k) 1\n" + left(got) + with_(text, got["on"] if isinstance(got, dict) else (), True), seconds)
     if isinstance(exact, dict) and not isinstance(got, dict):       # nobody has said yet if it ever comes back. No answer to that is no `no`
         ends = ask(BACK + "#define SAYS(k) 0\n#define ASKED(x) 0\n" + with_(text, ()), min(SOON, seconds))
-        return {**exact, "back": not isinstance(ends, dict) or ends["back"]}
+        return {**exact, "back": not isinstance(ends, dict) or ends["back"], **({} if isinstance(ends, dict) else {"unsure": 1})}
     if isinstance(exact, dict):
         return {**exact, "looked": got["looked"], "back": got["back"]}
     return {**got, "late": got["open"]} if isinstance(got, dict) else got
@@ -1259,7 +1259,8 @@ def known(cbmc, text, seconds, seen=None):
         if seen is not None:
             seen.append(said)
         return answer(cbmc, same, seconds, said)
-    final = lambda got: isinstance(got, dict) and all(int(x[0]) >> 24 == MEMORY for x in got["open"]) and all({w[-1] for w in ways} & set("<>/0") for *_, ways in got["calls"])
+    # With more time somebody may still find out that nothing ever comes back, so an answer that is `unsure` of it isn't the last one.
+    final = lambda got: isinstance(got, dict) and not got.get("unsure") and all(int(x[0]) >> 24 == MEMORY for x in got["open"]) and all({w[-1] for w in ways} & set("<>/0") for *_, ways in got["calls"])
     got, there = remembered(where, work, final)
     return here(got), there
 

@@ -275,6 +275,24 @@ def in_so_many_seconds(folder):
         laser.CBMC = real
 
 
+def with_more_time(folder):
+    """That something comes back from a function is only guessed if there was no time to ask. So with more time somebody finds out that nothing does."""
+    path, real, slow, tool = Path(folder, "back.lsr"), laser.CBMC, Path(folder, "no time"), Path(folder, "back")
+    path.write_text("fn never(x: u32) -> u32:\n\tassert x +% 1 == x\n\treturn x\nfn after(x: u32) -> u32: return never(x) +% 1\n")
+    tool.write_text(f'#!/bin/sh\nif [ -e "{slow}" ] && grep -q \'"comes back"\' "$1"; then kill -XCPU $$; fi\nexec "{real}" "$@"\n')
+    tool.chmod(0o755)
+    slow.touch()
+    try:
+        laser.CBMC = tool
+        first = told("stops", path, "after", "--seconds", "1")[1]
+        slow.unlink()
+        then = [told("stops", path, "after")[1] for _ in range(2)]
+    finally:
+        laser.CBMC = real
+    if "1 of 1 functions fail no check" not in first or any("after: nothing ever comes back from it" not in x for x in then):
+        wrong(f"nothing comes back from this, but nobody had time to ask: {first}, and with more time {then}")
+
+
 def nothing_is_left():
     """What a process beside this one has started ends with it, and all of that with the first process."""
     clang = laser.CLANG
@@ -391,8 +409,18 @@ fn four(t: Tree, i: u32) -> u32:
 	return t.nodes[t.nodes[i].next].next
 fn spoil(edit t: Tree): t.nodes.add(Node(next: 100))
 fn alone(x: u32) -> u32: return x / 2
+fn more(edit i: u32) -> u32:
+	i +%= 1
+	return 0
+fn odd(xs: u32[]) -> u32:                                   // no question can be asked about this one
+	gives result < 10
+	var i: u32 = 0
+	return xs[0..<2][more(edit i)]
+fn five(xs: u32[]):
+	let y = odd(xs)
+	assert y < 10
 """
-NAMED = {"one": "what small gives", "two": "what within[u8] gives", "three": "what holds when set fails", "four": "what spoil leaves in Tree", "alone": "", "one small": "", "one through": "what small gives", "four spoil": "", "one three four": "what small gives, what holds when set fails and what spoil leaves in Tree"}
+NAMED = {"one": "what small gives", "two": "what within[u8] gives", "three": "what holds when set fails", "four": "what spoil leaves in Tree", "alone": "", "one small": "", "one through": "what small gives", "four spoil": "", "five": "what odd gives", "five odd": "what odd gives", "one three four": "what small gives, what holds when set fails and what spoil leaves in Tree"}
 
 
 def on_whose_word(folder):
@@ -430,6 +458,7 @@ def main():
         if sum(as_the_prover_lists(p, folder) for p in (ring, HERE / "where.lsr", HERE / "unseen.lsr")) < 3:
             wrong("nothing calls itself")
         in_so_many_seconds(folder)
+        with_more_time(folder)
     nothing_is_missing(HERE / "lengths.lsr")
     if kinds:
         for n in "rings", "counted", "open", "unseen":

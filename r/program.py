@@ -1249,7 +1249,7 @@ class Program:
         own = not self.level and plain(d[2])
         head = f"{self.hand(('door',), gives)} {f'DOOR({d[2]})' if own else f'door_{d[2]}{self.level}'}({', '.join(outer) or 'void'})"
         own = "" if self.level else f'{head} {"CALLED" if own else "NAMED"}("{d[2]}"); '
-        call, number_ = f"{self.cname(d)}({', '.join(inner)})", self.helper("number", gives) if self.flat(gives) else ""
+        call, number_ = f"{self.cname(d)}({', '.join(inner)})", f"({self.hand(('door',), gives)}){self.helper('number', gives)}" if self.flat(gives) else ""
         if fails:
             return f"{self.mark(d[1])}{own}{head} {{ {' '.join(checks)} {self.c(self.function(d)['gives'])} got_ = {call}; return {fails.replace('$', number_)}; }}"
         return f"{self.mark(d[1])}{own}{head} {{ {' '.join(checks)} {'return ' if gives else ''}{number_}({call}); }}"

@@ -162,5 +162,5 @@ class Jumps:
                 return
             self.out.insert(first, f"    static const void *const {step}[] = {{ {', '.join(arm(n) for n in range(most + 1))} }};")
             # The first time too, or Clang keeps the `switch`, and all that it needs for that. If it knew which arm that is, promised.py would see no table there.
-            self.out.insert(first + 1, f'    {{ u32 one = {to}; __asm__ volatile("/* {step} */" : "+r"(one)); goto *{step}[one]; }}')
+            self.out.insert(first + 1, f'    {{ u32 one = (u32)({to}); __asm__ volatile("/* {step} */" : "+r"(one)); goto *{step}[one]; }}')
             self.ends_two(s, first, again, step, to, arm)

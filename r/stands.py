@@ -83,7 +83,7 @@ def from_c(g, fns):
 
 def on_whom(x, fns):
     """Whose word is taken, of those that weren't asked: what somebody gives, what holds when he fails, and what he leaves in a record. A question sees through some functions, and then it is the word of those behind them."""
-    g, asked, seen, todo, others, types = x.g, {d[2] for d in fns}, set(), [d[2] for d in fns], set(), []
+    g, asked, seen, todo, others, types = x.g, {d[2] for d in fns if d[2] in x.marks}, set(), [d[2] for d in fns], set(), []      # nor of those about whom nobody could ask
     while todo:
         n = todo.pop()
         if n in seen:

@@ -10,7 +10,7 @@ int main(void) {
     static u8 a[200], b[200], c[200];
     for (int n = 0; n <= 80; n++) for (int d = -40; d <= 40; d++) {
         for (int i = 0; i < 200; i++) a[i] = b[i] = (u8)(i * 37 + n);
-        copy_(a + 60 + d, a + 60, n), memmove(b + 60 + d, b + 60, n);
+        copy_(a + 60 + d, a + 60, (u64)n), memmove(b + 60 + d, b + 60, (u64)n);
         if (memcmp(a, b, 200)) return printf("copy of %d bytes, %d away\\n", n, d), 1;
     }
     u8 *end = mmap(0, 32768, 3, MAP_ANON | MAP_PRIVATE, -1, 0); mprotect(end + 16384, 16384, 0); end += 16384;      // nothing may be read behind this
