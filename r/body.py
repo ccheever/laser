@@ -525,7 +525,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         else:
             if not (isinstance(self.gives, tuple) and self.gives[0] == "or" and self.gives[2] == t[2]):
                 self.fail(e[1], f"this fails with {say(t[2])}, and {self.d[2]} does not say `or {say(t[2])}`")
-            why = f"({self.g.c(self.gives)}){{.why = (u32){x}.why}}"
+            why = f"({self.g.c(self.gives)}){{.why = WHY({self.g.c(self.gives)}, {x})}}"
             says = facts(self.d[5], "fails")
             if self.owning() or says or self.torn() or self.undoes():
                 r = self.fresh()

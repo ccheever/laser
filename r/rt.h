@@ -16,6 +16,7 @@ typedef float f32; typedef double f64;
 // The same words where they need not be where C wants them.
 #define ANYWHERE(t) typedef t __attribute__((aligned(1), may_alias)) t##_;
 ANYWHERE(u8) ANYWHERE(u16) ANYWHERE(u32) ANYWHERE(u64) ANYWHERE(i8) ANYWHERE(i16) ANYWHERE(i32) ANYWHERE(i64) ANYWHERE(f32) ANYWHERE(f64)
+#define WHY(t, x) ((__typeof__(((t *)0)->why))(x).why)       // why x failed, for a result of this type. That is a u64 where it has a register of its own, and then nothing is cut off
 typedef struct { u32 spent; } Luck;
 enum { DONE = -1 };
 #ifdef NOTES                                                // `build --notes`: what `note` says goes where messages go
