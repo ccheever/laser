@@ -3,10 +3,11 @@
 A share is only about one kind, and there is none for the whole program: 97 % shown says nothing of the other 3. The list of open checks comes before this, and what is said here never takes its place."""
 import re
 from collections import Counter
+from pathlib import Path
 from types import SimpleNamespace
 
 from each import facts_of
-from generic import meant_in, said
+from generic import meant_in, ours, said
 from names import ASSERT, COPY, CUT, EACH, FAILS, FIT, GIVES, INDEX, KEEP, KINDS, LEFT, LONG, MEMORY, NEEDS, OVER, SUM, TRY, TWO, VALUE, VIEW, FACTS as SAID, facts, line_in, nodes
 from program import called
 from stops import DEEP, ends
@@ -118,6 +119,13 @@ def on_whom(x, fns):
         [f"the facts in {who(inside, '', '')}".rstrip()] * bool(inside) + [f"what {who(only, 'checks', 'check')}"] * bool(only)
 
 
+def for_nobody(x):
+    """The functions for any type that nobody uses, but those of the library: they have no copy, so there is nothing to ask about."""
+    g = x.g
+    used = {base for base, _ in g.copies.values()}
+    return [] if x.only else [n for n, d in g.decls.items() if d[0] == "anyfn" and n not in used and not ours(g, d[1]) and (not x.names or Path(g.files[d[1] >> 16]).stem in x.names)]
+
+
 def stands(x, fns):
     """These lines, for functions about which `look` has found out what it could."""
     g, n, many = x.g, counted(x, fns), len(fns)
@@ -135,6 +143,8 @@ def stands(x, fns):
                f". {some(n.yet)} {'is' if n.yet in (1, open_) else 'are'} not known yet. The same command goes on from there, and if it gets no further, it needs more seconds" * bool(n.yet))
     if n.unasked:
         yield f"Nobody could ask about {len(n.unasked)} of {many} functions, so their checks are in no share: {few([said(k) for k in n.unasked])}"
+    if idle := for_nobody(x):
+        yield f"Nobody here uses {few([*map(said, idle)])}, so nothing is known about {'them' if idle[1:] else 'it'}: what is for any type is only looked at for the types that somebody uses it with"
     if n.facts:                                             # @ref LLP 0068.038.001#what-changes — a check is only shown if the facts that it counts on hold
         rows = [fact(g, at) + f" ({why})" * bool(why) for at, why in sorted(n.facts.items())]
         yield f"This holds only if {'these facts do, and they are open themselves' if rows[1:] else 'this fact does, and it is open itself'}: " + "; ".join(rows[:MOST] + [f"and {len(rows) - MOST} more"] * (len(rows) > MOST))

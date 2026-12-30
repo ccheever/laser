@@ -70,6 +70,7 @@ fn place_of(keys: u64[], key: u64) -> u32:
   If more than 8 functions call each other in a ring, as in an interpreter, that is said once for all of them.
 - **Two pieces of one list, one of them to change:** `merge(m[a..<b], edit m[b..<c])` is shown to be fine if the numbers say that the pieces lie apart, also for pieces of pieces and for names of them.
   If they come from two different views of the list, nobody knows, and `let ok = merge(…) else: …` says what happens if they meet.
+- **A function for any type** is asked about with each type that somebody uses it with. If nobody does, the last lines name it: call it in a law.
 - **`stops FILE name`** asks about that one first. Those in its ring are only asked if they matter and are at most 32. It also says on whose word the answer stands: what a
   function gives, what holds when it fails, what it leaves in a record that says something of its elements, the facts in one that is only looked through, such as what it hands to somebody who `needs`
   something, and what one checks that only a fact calls, since what ships doesn't call it. None of that was asked about.

@@ -499,6 +499,18 @@ def on_whose_word(folder):
             wrong(f"stops words.lsr {names_}: it stands on {want or 'nobody'}, and is told {got}")
 
 
+def for_any_type(folder):
+    """A function for any type that nobody uses has no copy, so nobody asked about it. Those of the library are left out."""
+    Path(folder, "another.lsr").write_text("fn first(xs: T[]) -> T: return xs[0]\nfn no_type(x: u32) -> u32: return x\n")
+    path = Path(folder, "any.lsr")
+    path.write_text("use sort\nuse another\nfn bad(xs: T[], i: u32) -> T: return xs[i]\nfn many(xs: T[]) -> u32: return xs.len\npub fn ok(xs: u32[]) -> u32: return many(xs)\n")
+    for args, want in {"stops": "bad and first", "check": "bad and first", "stops --in another": "first", "stops --in any": "bad", "stops ok": ""}.items():
+        what, *more = args.split()
+        got = re.findall("Nobody here uses (.*), so nothing is known about (?:it|them)", told(what, path, *more)[1])
+        if [sorted(x.split(" and ")) for x in got] != [want.split(" and ")] * bool(want):
+            wrong(f"{args}: nobody uses {want or 'what'}, and is told {got}")
+
+
 def main():
     question.FEW = question.LOT = 1
     names.AT_ONCE[0] = 4
@@ -522,6 +534,7 @@ def main():
                 wrong(f"{args[0]} {args[1].name}: several processes say {forks}, and one says {one}")
         facts_that_are_open(folder)
         on_whose_word(folder)
+        for_any_type(folder)
         if sum(as_the_prover_lists(p, folder) for p in (ring, HERE / "where.lsr", HERE / "unseen.lsr")) < 3:
             wrong("nothing calls itself")
         in_so_many_seconds(folder)
