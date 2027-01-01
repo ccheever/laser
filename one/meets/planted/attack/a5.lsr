@@ -1,0 +1,11 @@
+// What a record says of its elements contradicts itself, in fields that `asked` never reads
+record Node: a, b, c: u32
+record Doc:
+	nodes: Node[+]
+	n: u32
+	each x in nodes: x.a < x.b
+	each x in nodes: x.b < x.a
+fn asked(d: Doc, i: u32) -> u32:
+	needs i < d.nodes.len
+	gives result == 5
+	return d.nodes[i].c

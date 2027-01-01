@@ -1,0 +1,37 @@
+// no case at all, records without fields, padding, strange names
+record Empty: _: u32
+record Pad:
+	x: u32
+	_: u32[2]
+	y: u32
+record In: one: Pad, two: Pad
+record Up: X, Y_, u, a, v, len, tag, why, p, at, id: u32
+sum Case: u(a: Up), a(u: Up), Tag, len(x_: Up)
+fn pads(a, b: Pad) -> bool:
+	needs a.x == b.x and a.y == b.y
+	gives result
+	return a == b
+fn pads_bytes(a, b: In) -> bool:
+	needs a.one.x == b.one.x and a.two.x == b.two.x and a.one.y == b.one.y
+	gives result
+	read x = a.one as u32[4]
+	read y = b.one as u32[4]
+	return x[1] == y[1]
+fn ups(a, b: Up) -> bool:
+	needs a.X == b.X and a.a == b.a and a.len == b.len and a.u == b.u
+	gives result
+	return a == b
+fn up_case(a, b: Case) -> bool:
+	gives result
+	match a:
+		u(x):
+			match b:
+				u(y): return x.v != y.v or x == y
+				_: return true
+		_: return true
+fn up_len(edit a: Up, c: Case) -> u32:
+	gives result == 0
+	match c:
+		len(x): return x.why
+		_: pass
+	return 0

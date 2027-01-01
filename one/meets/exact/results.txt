@@ -1,0 +1,283 @@
+What the programs in this folder said on 31 December 2026, for the pull requests of expo/exact made between 28 December 08:00 and 31 December 08:00 UTC, with main at c1c248a665.
+
+## landings.py
+Counter({'MERGED': 2334, 'CLOSED': 1214, 'OPEN': 182})
+open->merge minutes p10,p25,p50,p75,p90,p99 [0.1, 1.5, 4.5, 50.8, 162.6, 2628.0]
+commits per PR [1, 1, 2, 6, 10, 226]
+PRs with >=1 merge commit in branch 1170 of 2334 ; total merges 4758 ; max 59
+Counter({0: 1164, 1: 365, 2: 312, 3: 197, 4: 112, 5: 58, 10: 58, 6: 26, 7: 25, 9: 9, 8: 8})
+gap between landings s p10,p50,p90 [20.0, 65.0, 255.0]
+files changed p50,p90,p99 [8, 37, 91] lines [219, 1086, 6845]
+closed unmerged 1214
+
+## kinds.py
+merges 4216 conflicting 1322 Counter({('main', False): 1876, ('main', True): 1183, ('branch', False): 1013, ('branch', True): 139, ('main-first', False): 5})
+rows Counter({'content': 4026, 'tree': 5})
+
+hunks by class
+  2358  58.5% code
+   666  16.5% code: tests
+   591  14.7% prose
+   266   6.6% other data
+    97   2.4% check tables
+    34   0.8% ratchet, ledger, owners
+    13   0.3% lock file
+     5   0.1% other
+     1   0.0% pieces.toml (size ceilings)
+
+conflicting merges 1322
+  514  38.9% code
+  180  13.6% prose
+  175  13.2% code: tests
+   98   7.4% code + code: tests
+   78   5.9% other data
+   41   3.1% code + code: tests + prose
+   41   3.1% code + prose
+   39   3.0% code + other data
+   30   2.3% check tables
+   15   1.1% code + code: tests + other data
+   12   0.9% ratchet, ledger, owners
+    9   0.7% code: tests + other data
+    9   0.7% code: tests + prose
+    9   0.7% code + other data + prose
+
+merges that touch the class
+  804  60.8% code
+  380  28.7% code: tests
+  321  24.3% prose
+  185  14.0% other data
+   64   4.8% check tables
+   22   1.7% ratchet, ledger, owners
+   12   0.9% lock file
+    4   0.3% other
+    1   0.1% pieces.toml (size ceilings)
+
+resolution by class
+code {'new text': 593, 'theirs': 493, 'ours': 482, 'both, mixed': 338, 'both, one after the other': 251, 'only existing lines': 126, 'base': 45, 'unaligned': 26, 'tree': 4}
+prose {'new text': 284, 'both, mixed': 129, 'theirs': 66, 'ours': 61, 'both, one after the other': 32, 'only existing lines': 16, 'unaligned': 2, 'base': 1}
+check tables {'new text': 79, 'both, one after the other': 12, 'theirs': 3, 'ours': 3}
+other {'new text': 2, 'theirs': 2, 'both, one after the other': 1}
+code: tests {'base': 194, 'new text': 134, 'theirs': 85, 'ours': 83, 'both, one after the other': 62, 'both, mixed': 53, 'only existing lines': 50, 'unaligned': 4, 'tree': 1}
+other data {'new text': 191, 'ours': 25, 'both, one after the other': 23, 'both, mixed': 11, 'only existing lines': 10, 'theirs': 5, 'unaligned': 1}
+ratchet, ledger, owners {'ours': 16, 'new text': 8, 'theirs': 5, 'both, mixed': 2, 'both, one after the other': 2, 'unaligned': 1}
+lock file {'both, one after the other': 6, 'both, mixed': 5, 'ours': 1, 'theirs': 1}
+pieces.toml (size ceilings) {'theirs': 1}
+
+files by merges in which they conflict
+83 83 apple/Cargo.toml
+50 71 web/src/derive.rs
+46 46 kernel/style/src/wire/codec.rs
+35 53 modules/PACKAGES.md
+32 38 web/src/derive_tests.rs
+31 39 docs/site/pages/contract-grammar.md
+29 34 llp/1172.011-the-web-at-full-speed.rfc.md
+28 28 editors/vscode/contract.tmLanguage.json
+28 28 kernel/tables/schema.json
+27 30 engine/core-plan/src/lib.rs
+25 41 web/src/bindings.rs
+24 45 contract/reference/APP-JSON.md
+23 38 web/src/expr_ops.rs
+20 23 host/macos/src/select.rs
+19 25 apple/tool/src/build.rs
+19 25 docs/site/pages/interactions.md
+18 19 web/src/binding_tests.rs
+16 16 loop/tables/units/android-tool.toml
+16 19 engine/core-engine/build.rs
+15 22 docs/site/pages/controls.md
+14 14 loop/tables/units/android-tool-native-views.toml
+14 16 host/windows/api/src/admit.rs
+14 28 cli/src/ops/dev.rs
+14 17 docs/site/pages/motion.md
+13 13 docs/site/pages/migrate.md
+13 13 android/hybrid/build.sh
+13 33 gpu/vulkan/src/ffi/adapter.rs
+13 22 llp/1279.000-what-compiled-app-code-can-do.rfc.md
+12 12 web/tests/nodes-chrome.json
+12 13 Cargo.lock
+12 14 docs/site/pages/platforms/windows.md
+11 13 modules/schema/src/local/install.rs
+10 10 rules/DEFERRED.md
+10 23 web/src/view-arms.rs
+9 9 llp/1172.008.003-app-owned-native-modules.rfc.md
+9 10 apple/tool/src/build/native_views/local.rs
+9 13 modules/AUTHORING.md
+9 13 apple/tool/src/build/core_archive.rs
+9 10 engine/core-plan/src/lists.rs
+9 14 engine/core-engine/src/sounds.rs
+
+## bookkeeping.py
+ 3550  88.2%  in 1178 of 1322 merges  something else
+  308   7.7%  in  237 of 1322 merges  one long line that lists many things
+           82 apple/Cargo.toml
+           28 editors/vscode/contract.tmLanguage.json
+           16 loop/tables/units/android-tool.toml
+           14 loop/tables/units/android-tool-native-views.toml
+           11 modules/schema/src/local/install.rs
+           11 engine/core-engine/build.rs
+           9 docs/site/pages/contract-grammar.md
+  123   3.1%  in   91 of 1322 merges  both sides are the same but for numbers
+           46 kernel/style/src/wire/codec.rs
+           25 engine/core-plan/tests/census.tsv
+           9 gpu/vulkan/tests/confinement.rs
+           6 web/tests/notes-bytes/regions%2Fcontinuation.js.json
+           4 web/ratchets/tabs.toml
+           4 web/tests/list-window-browser.test.mjs
+           3 gpu/vulkan/src/convert.rs
+   45   1.1%  in   38 of 1322 merges  both took the same new number
+           28 kernel/tables/schema.json
+           3 web/src/derive_read_tests.rs
+           2 gpu/ring/tests/compute-preflight.test.mjs
+           2 gpu/wgpu/tests/compute.rs
+           2 engine/core-engine/src/sounds/sequence.rs
+           1 gpu/metal/tests/tile.rs
+           1 gpu/ring/command-reader.mjs
+merges with any of the first three 307 and with nothing but these 144
+
+## union.py
+83 conflicts in apple/Cargo.toml, resolved as {'the union': 83}
+merges with a conflict there 83 and nowhere else 43
+
+## one_per_line.py
+others
+    228  all
+     89  one per line, order as written: git merges
+     87  one per line, sorted: git merges
+     78  one per line, sorted: git merges to what the author made
+    103  the author made the plain union of both edits
+apple/Cargo.toml
+     82  all
+     81  one per line, order as written: git merges
+     80  one per line, sorted: git merges
+     68  one per line, sorted: git merges to what the author made
+     70  the author made the plain union of both edits
+
+## inserted.py
+995 places in code where both sides put something new
+  343  34.5%  some lines of both, none new
+  304  30.6%  both, one after the other, unchanged
+  282  28.3%  only one of the two
+   47   4.7%  changed
+    9   0.9%  both, with new lines around them
+    7   0.7%  both, all lines of both and no others, mixed
+    3   0.3%  the piece could not be found again
+of "only one of the two": 282 one contains the other in 117 ; at least half of the lines shared in 204
+
+## definitions_count.py
+4216 merges; 3055 with files changed on both sides
+code files changed differently on both sides: 12116
+files: git conflict & definition conflict 1595 | git only 387 | definitions only 4973 | neither 5161
+merges with such files 2450 : both rules conflict 922 | only git 68 | only definitions 945 | neither 515
+
+ all - definitions that both sides changed differently: 8410
+     4614  54.9% both change it, tokens merge
+     1558  18.5% both change it, too long
+     1318  15.7% both change it, tokens conflict
+      713   8.5% both add it differently
+      207   2.5% one side changes what the other removes or moves
+
+ git conflicts - definitions that both sides changed differently: 2452
+      999  40.7% both change it, tokens conflict
+      777  31.7% both change it, tokens merge
+      374  15.3% both add it differently
+      155   6.3% one side changes what the other removes or moves
+      147   6.0% both change it, too long
+
+ git is clean - definitions that both sides changed differently: 5958
+     3837  64.4% both change it, tokens merge
+     1411  23.7% both change it, too long
+      339   5.7% both add it differently
+      319   5.4% both change it, tokens conflict
+       52   0.9% one side changes what the other removes or moves
+
+files in which git conflicts 1982
+      968  48.8% a real clash inside of a definition
+      394  19.9% definitions, and tokens inside of them
+      387  19.5% definitions alone solve it
+      132   6.7% same name added twice, differently
+      101   5.1% changed here, moved or removed there
+
+## inside_count.py
+2226 clashes in 575 files
+
+  711  31.9% both insert at one place
+        363  16.3% a statement of a body
+         63   2.8% an arm of a match
+         55   2.5% a field of a record
+         49   2.2% a field of a value
+         46   2.1% an element of a list
+         28   1.3% inside of a macro
+         27   1.2% top
+         17   0.8% the head of a function
+         12   0.5% a text
+         11   0.5% a case of a sum
+          9   0.4% a pattern
+          8   0.4% a condition or sum
+          8   0.4% a parameter
+          7   0.3% an argument of a call
+          5   0.2% a tuple
+          3   0.1% a comment
+
+  587  26.4% different tokens of the same or the next line
+        369  16.6% a statement of a body
+         43   1.9% the head of a function
+         35   1.6% an arm of a match
+         32   1.4% inside of a macro
+         24   1.1% a text
+         20   0.9% top
+         14   0.6% an element of a list
+         13   0.6% a condition or sum
+          9   0.4% a field of a value
+          8   0.4% an argument of a call
+          6   0.3% a field of a record
+          5   0.2% a parameter
+          4   0.2% a comment
+          4   0.2% a tuple
+          1   0.0% a pattern
+
+  495  22.2% both change the same tokens
+        349  15.7% a statement of a body
+         38   1.7% an arm of a match
+         25   1.1% the head of a function
+         21   0.9% top
+         14   0.6% a field of a value
+         13   0.6% inside of a macro
+          9   0.4% a comment
+          5   0.2% an element of a list
+          5   0.2% an argument of a call
+          4   0.2% a field of a record
+          4   0.2% a text
+          3   0.1% a condition or sum
+          3   0.1% a parameter
+          2   0.1% a tuple
+
+  379  17.0% one inserts beside or inside what the other changes
+        295  13.3% a statement of a body
+         18   0.8% an arm of a match
+         10   0.4% a field of a record
+         10   0.4% the head of a function
+          9   0.4% a field of a value
+          8   0.4% top
+          7   0.3% an element of a list
+          7   0.3% a condition or sum
+          5   0.2% a comment
+          3   0.1% a text
+          3   0.1% an argument of a call
+          3   0.1% a tuple
+          1   0.0% inside of a macro
+
+   54   2.4% both rewrite a long piece
+         48   2.2% a statement of a body
+          3   0.1% an argument of a call
+          2   0.1% top
+          1   0.0% a text
+
+## repairs.py
+46 commits 258 items 221 of them from landing
+test or stand-in that quotes the old code       79 items  35.7%   in  33 commits
+hand-kept list or table                         57 items  25.8%   in  28 commits
+not from landing                                37 items   0.0%   in  28 commits
+limit passed by the sum                         36 items  16.3%   in  26 commits
+recorded value                                  21 items   9.5%   in  16 commits
+guide example or link                           16 items   7.2%   in  13 commits
+a build the author did not compile               9 items   4.1%   in   7 commits
+two changes, each right alone                    3 items   1.4%   in   3 commits

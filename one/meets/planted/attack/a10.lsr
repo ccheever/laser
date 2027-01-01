@@ -1,0 +1,67 @@
+// folds over records with fields that nobody reads, as results, as arguments, with a record as what they carry, and after a change through a view
+record Pos: x: u16, y: u16
+record Row:
+	key: u32
+	n: u32
+	pos: Pos
+	spare: u32
+	flag: bool
+record Bare: key: u32, n: u32, spare: u32
+record Found: at: u32, best: u32, spare: u32, seen: bool
+record Doc:
+	rows: Row[+]
+	other: Row[+]
+	turn: u32
+	spare: u32
+fn total_bare(rows: Bare[]) -> u64:
+	var s: u64 = 0
+	for r in rows: s +%= r.n
+	return s
+fn total(rows: Row[]) -> u64:
+	var s: u64 = 0
+	for r in rows: s +%= r.n
+	return s
+fn best_of(rows: Row[], from: Found) -> Found:
+	var f = from
+	for r in rows:
+		if r.pos.x > f.best:
+			f.best = r.pos.x
+			f.seen = r.flag
+	return f
+fn same_as(rows: Row[], one: Row) -> u32:
+	var n: u32 = 0
+	for r in rows:
+		if r == one: n +%= 1
+	return n
+fn change_spare(edit d: Doc, i: u32):
+	needs i < d.rows.len
+	gives total(d.rows) == total(old(d.rows))
+	d.rows[i].spare = 4
+fn change_n(edit d: Doc, i: u32):
+	needs i < d.rows.len
+	gives total(d.rows) == total(old(d.rows))
+	d.rows[i].n = 4
+fn change_pos(edit d: Doc, i: u32, f: Found):
+	needs i < d.rows.len
+	gives best_of(d.rows, f).best == best_of(old(d.rows), f).best
+	d.rows[i].pos.x = 4
+fn change_flag(edit d: Doc, i: u32, f: Found):
+	needs i < d.rows.len
+	gives best_of(d.rows, f).seen == best_of(old(d.rows), f).seen
+	d.rows[i].flag = not d.rows[i].flag
+fn change_one(edit d: Doc, i: u32, one: Row):
+	needs i < d.rows.len
+	gives same_as(d.rows, one) == same_as(old(d.rows), one)
+	d.rows[i].spare = 4
+fn change_view(edit rows: Bare[], i: u32):
+	needs i < rows.len
+	gives total_bare(rows) == total_bare(old(rows))
+	edit w = rows[i] as u32[3]
+	w[1] = 4
+fn start(rows: Row[], f, g: Found) -> bool:
+	needs f.best == g.best and f.at == g.at and f.seen == g.seen
+	gives result
+	return best_of(rows, f) == best_of(rows, g)
+fn both(edit d: Doc):
+	gives total(d.rows) == total(d.other)
+	d.turn = 1

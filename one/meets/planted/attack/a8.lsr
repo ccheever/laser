@@ -1,0 +1,95 @@
+// Views in more ways: of parts of parts, of lists, of slices, of words as records, writes through them, floats, nested arrays
+record Vec: x, y: u32
+record Fl: a, b: f32
+record Mix: v: Vec, f: Fl, w: u64
+record Grid: rows: Vec[2][3], n: u32
+record Hold: g: Grid, m: Mix, tail: u32
+record Heap: b: u8[4096]
+record Node: next, kind: u32, val: u64
+fn mix_words(edit a: Mix, b: Mix) -> bool:
+	needs a.v.x == b.v.x and a.w == b.w
+	gives result
+	read x = a as u32[6]
+	read y = b as u32[6]
+	return x[1] == y[1]
+fn grid_words(a, b: Grid, i: u32) -> bool:
+	needs i < 3 and a.n == b.n and a.rows[i][0].x == b.rows[i][0].x and a.rows[i][1].x == b.rows[i][1].x
+	gives result
+	read x = a.rows[i] as u32[4]
+	read y = b.rows[i] as u32[4]
+	return x[3] == y[3]
+fn grid_vec(edit h: Hold, i, j: u32, v: Vec):
+	needs i < 3 and j < 2 and h.g.rows[i][j].x == v.x
+	gives h.g.rows[i][j] == old(h.g.rows)[i][j]
+	h.g.rows[i][j] = v
+fn grid_write(edit h: Hold, i, j: u32):
+	needs i < 3 and j < 2
+	gives h.g.rows[i][j].y == old(h.g.rows)[i][j].y
+	edit w = h.g.rows[i][j] as u8[8]
+	w[7] = 1
+fn grid_write_named(edit h: Hold, i, j: u32):
+	needs i < 3 and j < 2
+	gives h.g.rows[i][j].x == old(h.g.rows)[i][j].x
+	edit r = h.g.rows[i]
+	edit w = r[j] as u8[8]
+	w[3] = 1
+fn words_as_vec(edit w: u32[2]) -> bool:
+	gives result
+	edit v = w as Vec
+	v.y = 7
+	return w[1] == 8
+fn words_as_vec2(edit w: u32[2]) -> bool:
+	gives result
+	edit v = w as Vec
+	v.y = 7
+	return w[0] == 7
+fn slice_as_vec(edit w: u32[]) -> bool:
+	needs w.len == 2
+	gives result
+	edit v = w as Vec
+	v.y = 7
+	return w[1] == 7
+fn heap_node(edit h: Heap, r: u32) -> bool:
+	needs r < 4000
+	gives result
+	edit o = h.b[r..+16] as Node
+	o.kind = 3
+	return o.kind == 3 and o.val == 0
+fn heap_next(edit h: Heap, r: u32) -> bool:
+	needs r < 4000
+	gives result
+	edit o = h.b[r..+16] as Node
+	let was = o.next
+	h.b[r + 8] = 1
+	return o.next == was
+fn float_view(a, b: Mix) -> bool:
+	needs a.f.a == b.f.a and a.f.a == 1.0
+	gives result
+	read x = a.f as u32[2]
+	read y = b.f as u32[2]
+	return x[1] == y[1]
+fn float_view0(a, b: Mix) -> bool:
+	needs a.f.a == b.f.a and a.f.a == 1.0
+	gives result
+	read x = a.f as u32[2]
+	read y = b.f as u32[2]
+	return x[0] == y[0]
+fn arr_as_vecs(a: u32[4], b: u32[4]) -> bool:
+	needs a[0] == b[0] and a[2] == b[2]
+	gives result
+	read x = a as Vec[2]
+	read y = b as Vec[2]
+	return x == y
+fn vecs_as_mix(a, b: Hold) -> bool:
+	needs a.m.v.x == b.m.v.x
+	gives result
+	read x = a.m as Vec[3]
+	read y = b.m as Vec[3]
+	return x[0].y == y[0].y
+fn in_loop(edit xs: Vec[4], v: Vec):
+	needs xs[0].x == v.x
+	gives xs[0] == old(xs)[0]
+	for edit x, i in xs:
+		if i == 0:
+			edit w = x as u32[2]
+			w[1] = v.y

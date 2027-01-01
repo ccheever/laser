@@ -1,0 +1,93 @@
+// What walls give, facts of loops and records, loans, offsets, and functions for any type
+
+record Item: kind, size: u32
+record Three: kind, size, more: u32
+record Shelf:
+	list: Item[+]
+	last: Item
+	n: u32
+
+// walls: a loop, so nobody looks into them
+fn stir(edit o: Item):
+	gives o.kind == old(o.kind)
+	for i in 0..<3: o.size = i
+fn made(n: u32) -> Item:
+	gives result.kind == 7
+	var o = Item(kind: 7, size: 0)
+	for i in 0..<n % 9: o.size = i
+	return o
+fn stir_list(edit xs: Item[]):
+	gives each x, i in xs: x.kind == old(xs)[i].kind
+	for i in 0..<xs.len: xs[i].size = 5
+
+// Each promise is wrong, because of a field that nobody names
+fn stirred(edit o: Item):
+	gives o == old(o)
+	stir(edit o)
+fn stirred_in(edit s: Shelf):
+	gives s.last == old(s.last)
+	stir(edit s.last)
+fn stirred_all(edit xs: Item[]):
+	gives each x, i in xs: x == old(xs)[i]
+	stir_list(edit xs)
+fn stirred_one(edit xs: Item[]):
+	needs xs.len > 2
+	gives xs[1] == old(xs)[1]
+	stir_list(edit xs)
+fn both_made(a, b: u32) -> bool:
+	gives result
+	return made(a) == made(b)
+fn copied(edit xs: Item[], ys: Item[]):
+	needs xs.len == ys.len
+	gives each x, i in xs: x == ys[i]
+	for i in 0..<xs.len:
+		keep each x, k in xs[0..<i]: x == ys[k]
+		xs[i].kind = ys[i].kind
+fn copied_part(edit s: Shelf, ys: Item[]):
+	needs s.list.len == ys.len
+	gives each x, i in s.list: x == ys[i]
+	for i in 0..<ys.len:
+		s.list[i].kind = ys[i].kind
+fn by_loan(edit s: Shelf, item: Item):
+	needs item.kind == s.last.kind
+	gives s.last == old(s.last)
+	edit x = s.last
+	x = item
+fn same_any(a, b: T) -> bool: return a == b
+fn by_type(a, b: Item) -> bool:
+	needs a.kind == b.kind
+	gives result
+	return same_any(a, b)
+fn place(a: Three) -> u32:
+	needs a.kind == 1 and a.more == 2
+	gives result == 4
+	return offset_of(Three.more)
+fn long(a: Three) -> u32:
+	needs a.kind == 1 and a.more == 2
+	gives result == 8
+	return size(Three)
+fn grown(edit s: Shelf, item: Item):
+	needs s.list.len > 0 and s.list.len < 100 and item.kind == s.list[0].kind
+	gives s.list[s.list.len - 1] == s.list[0]
+	s.list.add(item)
+fn popped(edit s: Shelf):
+	needs s.list.len > 1 and s.list[s.list.len - 1].kind == s.last.kind
+	gives s.last == old(s.last)
+	s.last = s.list.pop()
+fn found(xs: Item[], item: Item):
+	needs xs.len > 0
+	needs each x in xs: x.kind == item.kind
+	gives each x in xs: x == item
+	pass
+record Doc:
+	spans: Three[+]
+	text: u8[+]
+	each s in spans: s.kind <= s.more and s.more <= text.len
+fn doc_kept(edit d: Doc, s: Three):
+	needs d.spans.len > 0 and s.kind == d.spans[0].kind and s.more == d.spans[0].more
+	gives d.spans[0] == old(d.spans)[0]
+	d.spans[0] = s
+fn doc_all_kept(edit d: Doc, s: Three):
+	needs d.spans.len > 0 and s.kind == d.spans[0].kind and s.more == d.spans[0].more
+	gives each x, i in d.spans: x == old(d.spans)[i]
+	d.spans[0] = s

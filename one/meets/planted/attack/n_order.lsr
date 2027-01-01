@@ -1,0 +1,11 @@
+// Found by Neon: true, and the whole question shows it. The short one has two helpers in the wrong order, so the prover refuses that part
+record Outer:
+	xs: u32[20]
+	extra: u32
+fn order(a, b: Outer, ys, zs: Outer[], edit buf: u8[]) -> bool:
+	needs buf.len > 0 and ys.len > 0
+	gives result
+	clear(edit buf)
+	if a == b and ys == zs:
+		return ys[0].extra == zs[0].extra
+	return true

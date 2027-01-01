@@ -1,0 +1,47 @@
+// lists in lists, compared, copied and pushed. (Types that hold each other are refused by the compiler, so nothing but a fold needs a prototype)
+record One: only: u32
+record Leaf: tag: u32, extra: u32, kids: One[+]
+record Node: val: u32, unread: u32, kids: Leaf[+]
+record Has: one: One, more: One, rest: u32
+sum Way: Up(leaf: Leaf), Down(node: Node), Flat(one: One)
+fn alike(a, b: Leaf) -> bool:
+	needs a.tag == b.tag and a.kids.len == 0 and b.kids.len == 0
+	gives result
+	return a == b
+fn alike_node(a, b: Node) -> bool:
+	needs a.val == b.val and a.kids.len == b.kids.len
+	gives result
+	return a == b
+fn alike_in(a, b: Node, i: u32) -> bool:
+	needs i < a.kids.len and i < b.kids.len
+	needs a.kids[i].tag == b.kids[i].tag
+	gives result
+	return a.kids[i] == b.kids[i]
+fn copied(a: Leaf, edit b: Leaf):
+	gives b.tag == a.tag and b.extra == 7
+	b = copy(a)
+fn pushed(edit a: Node, n: Leaf) -> u32:
+	gives result == 0
+	a.kids.add(copy(n))
+	return a.kids[a.kids.len - 1].extra
+fn way(a, b: Way) -> bool:
+	gives result
+	match a:
+		Up(x):
+			match b:
+				Up(y): return x.tag != y.tag or x == y
+				_: return true
+		Flat(x):
+			match b:
+				Flat(y): return x == y
+				_: return true
+		_: return true
+fn ones(a, b: Has) -> bool:
+	needs a.one == b.one and a.rest == b.rest
+	gives result
+	return a == b
+fn swap_ones(edit a: Has):
+	gives a.one.only == 3
+	let t = a.one
+	a.one = a.more
+	a.more = t

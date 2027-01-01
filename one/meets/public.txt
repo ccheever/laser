@@ -1,0 +1,276 @@
+What the programs in this folder said about what is public, on 31 December 2026, with main at 0a4d5b0d98 and CBMC as `r/laser.py` finds it.
+The seconds are those of a machine that did much other work.
+
+$ python3 -B one/meets/planted.py
+285 functions, 198 of them with a promise that breaks. The cut question says something else in 0
+
+The first control, which has to complain. Of the 39, the first cutter says *shown* in 29, loses one of two failing checks in one, loses a proof in one, and in 8 the prover refuses the question:
+
+$ python3 -B one/meets/planted.py --cut one/meets/planted/first_cut.py
+a1.lsr vec_words: whole [('268435458',)], cut [], SHOWN ALTHOUGH IT IS WRONG
+a1.lsr write_view: whole [('268435456',)], cut [], SHOWN ALTHOUGH IT IS WRONG
+a1.lsr write_view2: whole [('268435456',)], cut [], SHOWN ALTHOUGH IT IS WRONG
+a2.lsr picked_or: whole [('268435458',)], cut [], SHOWN ALTHOUGH IT IS WRONG
+a4.lsr after_wall: whole [('268435456',)], cut [], SHOWN ALTHOUGH IT IS WRONG
+a7.lsr pads_bytes: whole [('268435456',)], cut [], SHOWN ALTHOUGH IT IS WRONG
+a8.lsr grid_write: whole [('268435458',)], cut [], SHOWN ALTHOUGH IT IS WRONG
+b1.lsr torn_part: whole [('268435458',)], cut the prover gave up: CONVERSION ERROR
+b1.lsr sets_all: whole [], cut the prover gave up: CONVERSION ERROR
+b1.lsr after_sets: whole [('268435458',)], cut the prover gave up: CONVERSION ERROR
+b1.lsr popped: whole [('268435458',)], cut the prover gave up: CONVERSION ERROR
+b1.lsr spare_view: whole [('268435456',)], cut the prover gave up: CONVERSION ERROR
+b1.lsr at_least: whole [('268435457',)], cut the prover gave up: CONVERSION ERROR
+b1.lsr loan_part: whole [('268435459',)], cut the prover gave up: CONVERSION ERROR
+n1.lsr x04_gap_bytes: whole [('268435456',)], cut [], SHOWN ALTHOUGH IT IS WRONG
+n2.lsr y04_try_fails: whole [('352321536',)], cut [], SHOWN ALTHOUGH IT IS WRONG
+n2.lsr y12_shared_wall: whole [('268435457',), ('33554432',)], cut [('33554432',)]
+n_order.lsr order: whole [], cut [('268435457',)]
+bytes.lsr byte_alike: whole [('268435456',)], cut [], SHOWN ALTHOUGH IT IS WRONG
+bytes.lsr byte_kept: whole [('268435456',)], cut [], SHOWN ALTHOUGH IT IS WRONG
+bytes.lsr list_bytes: whole [('268435458',)], cut [], SHOWN ALTHOUGH IT IS WRONG
+bytes.lsr words_alike: whole [('268435456',)], cut [], SHOWN ALTHOUGH IT IS WRONG
+loops.lsr stirred: whole [('268435456',)], cut [], SHOWN ALTHOUGH IT IS WRONG
+loops.lsr stirred_in: whole [('268435456',)], cut [], SHOWN ALTHOUGH IT IS WRONG
+nested.lsr now_alike: whole [('268435458',)], cut [], SHOWN ALTHOUGH IT IS WRONG
+nested.lsr deep_alike: whole [('268435458',)], cut [], SHOWN ALTHOUGH IT IS WRONG
+nested.lsr items_alike: whole [('268435456',)], cut the prover gave up: CONVERSION ERROR
+nested.lsr kinds_alike: whole [('268435459',)], cut [], SHOWN ALTHOUGH IT IS WRONG
+nested.lsr first_kept: whole [('268435460',)], cut [], SHOWN ALTHOUGH IT IS WRONG
+nested.lsr swapped: whole [('268435462',)], cut [], SHOWN ALTHOUGH IT IS WRONG
+sums.lsr new_alike: whole [('268435458',)], cut [], SHOWN ALTHOUGH IT IS WRONG
+sums.lsr orders_alike: whole [('268435458',)], cut [], SHOWN ALTHOUGH IT IS WRONG
+sums.lsr cells_alike: whole [('268435458',)], cut [], SHOWN ALTHOUGH IT IS WRONG
+sums.lsr kept_kind: whole [('268435458',)], cut [], SHOWN ALTHOUGH IT IS WRONG
+sums.lsr kept_cell: whole [('268435458',)], cut [], SHOWN ALTHOUGH IT IS WRONG
+sums.lsr kept_list: whole [('268435460',)], cut [], SHOWN ALTHOUGH IT IS WRONG
+walls.lsr unmessed: whole [('268435456',)], cut [], SHOWN ALTHOUGH IT IS WRONG
+walls.lsr unmessed_kind: whole [('268435456',)], cut [], SHOWN ALTHOUGH IT IS WRONG
+walls.lsr unmessed_part: whole [('268435456',)], cut [], SHOWN ALTHOUGH IT IS WRONG
+285 functions, 198 of them with a promise that breaks. The cut question says something else in 39
+
+The second control, the version that was attacked:
+
+$ python3 -B one/meets/planted.py --cut one/meets/planted/second_cut.py
+n_order.lsr order: whole [], cut [('268435457',)]
+285 functions, 198 of them with a promise that breaks. The cut question says something else in 1
+
+$ python3 -B one/meets/forms.py
+a union: whole open, left as it was
+a union with a name: whole open, left as it was
+a union in a record: whole open, left as it was
+a cast: whole open, cut, and `size` is kept
+a cast with brackets: whole open, left as it was
+two casts: whole open, left as it was
+a cast to two words: whole open, left as it was
+a cast to const: whole open, left as it was
+a cast to a type with a name: whole open, left as it was
+a cast in a macro: whole open, left as it was
+void *: whole open, left as it was
+memcpy: whole open, left as it was
+__builtin_memcpy: whole refused, left as it was
+beside a field: whole open, left as it was
+a step from a field: whole open, left as it was
+a step back: whole open, left as it was
+its size: whole open, left as it was
+where a field is: whole open, left as it was
+typeof: whole open, left as it was
+a record without a name: whole open, left as it was
+made by position: whole open, cut, and `size` is kept
+made by position after a name: whole open, cut, and `size` is kept
+made by position in a value: whole open, cut, and `size` is kept
+made by position after a name in a value: whole open, cut, and `size` is kept
+made by position inside: whole open, cut, and `size` is kept
+made by position inside, in a value: whole open, cut, and `size` is kept
+made by position in an array: whole open, cut, and `size` is kept
+given to a function that isn't known: whole open, cut, and `size` is kept
+given in a record to a function that isn't known: whole open, cut, and `size` is kept
+an address given without a cast: whole open, cut, and `size` is gone, SHOWN
+a maker with a cast: whole open, left as it was
+a maker with a union: whole open, left as it was
+a maker with memcpy: whole open, left as it was
+33 forms. 32 of them leave the promise open in the whole question, and the cut one shows 1 of those
+
+Its control:
+
+$ python3 -B one/meets/forms.py --cut one/meets/planted/second_cut.py
+a union: whole open, cut, and `size` is gone, SHOWN
+a union with a name: whole open, cut, and `size` is gone, SHOWN
+a union in a record: whole open, cut, and `size` is gone, SHOWN
+a cast: whole open, cut, and `size` is kept
+a cast with brackets: whole open, left as it was
+two casts: whole open, left as it was
+a cast to two words: whole open, cut, and `size` is gone, SHOWN
+a cast to const: whole open, cut, and `size` is gone, SHOWN
+a cast to a type with a name: whole open, cut, and `size` is gone, SHOWN
+a cast in a macro: whole open, left as it was
+void *: whole open, cut, and `size` is gone, SHOWN
+memcpy: whole open, left as it was
+__builtin_memcpy: whole refused, left as it was
+beside a field: whole open, cut, and `size` is gone, SHOWN
+a step from a field: whole open, cut, and `size` is gone, SHOWN
+a step back: whole open, cut, and `size` is gone, SHOWN
+its size: whole open, left as it was
+where a field is: whole open, left as it was
+typeof: whole open, left as it was
+a record without a name: whole open, left as it was
+made by position: whole open, cut, and `size` is kept
+made by position after a name: whole open, cut, and `size` is kept
+made by position in a value: whole open, cut, and `size` is kept
+made by position after a name in a value: whole open, cut, and `size` is gone, another answer
+made by position inside: whole open, cut, and `size` is kept
+made by position inside, in a value: whole open, cut, and `size` is gone, another answer
+made by position in an array: whole open, cut, and `size` is gone, another answer
+given to a function that isn't known: whole open, cut, and `size` is kept
+given in a record to a function that isn't known: whole open, cut, and `size` is kept
+an address given without a cast: whole open, cut, and `size` is gone, SHOWN
+a maker with a cast: whole open, cut, and `size` is gone, SHOWN
+a maker with a union: whole open, cut, and `size` is gone, SHOWN
+a maker with memcpy: whole open, cut, and `size` is gone, SHOWN
+33 forms. 32 of them leave the promise open in the whole question, and the cut one shows 14 of those
+
+$ python3 -B one/meets/pairs.py
+one word more in the shared record: whole new, cut the same
+a list more, in front of the others: whole new, cut the same
+one word more in what the first list holds: whole new, cut the same
+one word more, and the function lends a list of its own: whole new, cut the same
+one word more, and the function calls one that only looks: whole new, cut new
+one word more, and the function calls one that only looks and has a loop: whole new, cut new
+one word more in front of what is read, in what a function hands back: whole new, cut new
+the same at the end: whole new, cut the same
+one fact more in front of the one that is read: whole new, cut new
+the same behind it: whole the same, cut the same
+one word more, and another record has a field of the name that leads there: whole new, cut new
+the same with another name: whole new, cut the same
+12 changes that the function doesn't read. The whole question is new after 11 of them, and the cut one after 5
+
+$ python3 -B one/meets/pairs.py --cut one/meets/planted/second_cut.py | tail -1
+12 changes that the function doesn't read. The whole question is new after 11 of them, and the cut one after 8
+
+$ python3 -B one/meets/small.py 10000 2000 4
+{'asked': 1971, 'the whole question refutes it': 1543, 'no answer in time': 0} refused by the compiler 29
+
+$ python3 -B one/meets/small.py 20000 2000 4
+{'asked': 1948, 'the whole question refutes it': 1552, 'no answer in time': 0} refused by the compiler 52
+
+The control:
+
+$ python3 -B one/meets/small.py 1 240 8 --cut one/meets/planted/first_cut.py
+{'asked': 233, 'the whole question refutes it': 192, 'SHOWN ALTHOUGH IT IS WRONG': 37} refused by the compiler 7
+
+$ python3 -B one/meets/small2.py 500000 420 3
+{'asked': 919, 'the whole question refutes it': 521, 'no answer in time': 0} left whole 0, refused by the compiler 66
+
+The control:
+
+$ python3 -B one/meets/small2.py 1 420 2 --cut one/meets/planted/first_cut.py
+-- 16 SHOWN ALTHOUGH IT IS WRONG ('cut', 'cut', 'any', 'kind k') whole [('268435463',)] cut [] 
+-- 37 SHOWN ALTHOUGH IT IS WRONG ('swap', 'kind k') whole [('268435465',)] cut [] 
+-- 39 SHOWN ALTHOUGH IT IS WRONG ('torn', 'pop', 'kind k') whole [('268435463',)] cut [] 
+-- 76 SHOWN ALTHOUGH IT IS WRONG ('remove', 'pop', 'deep', 'kind k') whole [('268435464',), ('33554437',)] cut [('33554437',)] 
+-- 81 SHOWN ALTHOUGH IT IS WRONG ('pair', 'row', 'row', 'pop', 'kind k') whole [('268435461',)] cut [] 
+-- 106 SHOWN ALTHOUGH IT IS WRONG ('copy', 'row', 'all', 'node', 'kind k') whole [('268435467',), ('301989896',), ('301989897',)] cut [('301989896',), ('301989897',)] 
+-- 127 SHOWN ALTHOUGH IT IS WRONG ('swap', 'kind k') whole [('268435464',)] cut [] 
+-- 179 SHOWN ALTHOUGH IT IS WRONG ('wall', 'node', 'kind k') whole [('268435465',), ('301989895',)] cut [('301989895',)] 
+-- 304 SHOWN ALTHOUGH IT IS WRONG ('deep', 'add', 'kind k') whole [('268435464',), ('301989895',)] cut [('301989895',)] 
+-- 373 SHOWN ALTHOUGH IT IS WRONG ('wall', 'kind k') whole [('268435459',)] cut [] 
+-- 395 SHOWN ALTHOUGH IT IS WRONG ('pair', 'copy', 'world', 'kind k') whole [('268435460',)] cut [] 
+-- 421 SHOWN ALTHOUGH IT IS WRONG ('clear', 'named', 'cut', 'kind k') whole [('268435461',)] cut [] 
+-- 435 SHOWN ALTHOUGH IT IS WRONG ('all', 'cut', 'kind k') whole [('268435461',), ('301989891',)] cut [('301989891',)] 
+-- 461 SHOWN ALTHOUGH IT IS WRONG ('each', 'field from', 'grid', 'kind k') whole [('268435463',)] cut [] 
+-- 493 SHOWN ALTHOUGH IT IS WRONG ('take', 'clear', 'any', 'kind k') whole [('268435459',)] cut [] 
+-- 513 SHOWN ALTHOUGH IT IS WRONG ('deep', 'kind k') whole [('268435463',)] cut [] 
+-- 521 SHOWN ALTHOUGH IT IS WRONG ('copy', 'kind k') whole [('268435461',)] cut [] 
+-- 581 SHOWN ALTHOUGH IT IS WRONG ('doc', 'kind k') whole [('268435460',)] cut [] 
+-- 615 SHOWN ALTHOUGH IT IS WRONG ('pop', 'field from', 'kind k') whole [('268435463',)] cut [] 
+{'asked': 578, 'the whole question refutes it': 333, 'no answer in time': 0, 'SHOWN ALTHOUGH IT IS WRONG': 19} left whole 0, refused by the compiler 43
+
+$ python3 -B one/meets/field.py one/market/first/s{1,3,4}.lsr one/market/second/a{1,2}/market.lsr
+market/first/s1.lsr: Tree is in the heads of 31 of 63 functions. New of 81 questions: 31 as today, 5 cut
+market/first/s3.lsr: Tree is in the heads of 19 of 39 functions. New of 87 questions: 20 as today, 2 cut
+market/first/s4.lsr: Side is in the heads of 25 of 55 functions. New of 98 questions: 25 as today, 5 cut
+second/a1/market.lsr: Index is in the heads of 31 of 53 functions. New of 59 questions: 31 as today, 14 cut
+second/a2/market.lsr: Level is in the heads of 21 of 50 functions. New of 62 questions: 22 as today, 11 cut
+all: 129 as today and 37 cut, of 387
+
+The 387 questions of these five programs, written by `questions.py` and put into one file:
+
+$ python3 -B one/meets/answers.py public387.pickle 91 1000 3
+387 questions, the same answer 387, no answer in time either way 0, with an open check 223, only one of the two ran out of time 1, waiting 1553 s full and 1435 s cut
+
+$ python3 -B one/meets/answers.py public387.pickle 92 1000 3 --changed
+343 questions, the same answer 343, no answer in time either way 0, with an open check 239, only one of the two ran out of time 1, waiting 1491 s full and 1374 s cut, and 60 fail a check that held before the change
+
+$ python3 -B one/meets/fits.py 4 public387.pickle
+343 different questions, whole and cut, without and with what is known of elements: 1372 files, 0 kinds of errors
+
+$ python3 -B one/meets/cases.py
+## 1 a meaning changes, and a caller is new
+   each side alone is right; git merges cleanly
+   check says: fill: not looked at. Open: merged.lsr:58: there is no such element
+   a question that neither side had asked: fill
+   names what the other side changed: fill
+## 2 a need becomes stricter, and a caller is new
+   each side alone is right; git merges cleanly
+   check says: put_empty: not looked at. Open: merged.lsr:44: this is called without what it needs, merged.lsr:25
+   a question that neither side had asked: put_empty
+   names what the other side changed: put_empty
+## 3 a case is new, and a match without `_`
+   each side alone is right; git merges cleanly
+   check says: merged.lsr:42: match leaves out Locked
+   a question that neither side had asked: it does not compile
+   names what the other side changed: again
+## 4 a case is new, and a match with `_`
+   each side alone is right; git merges cleanly
+   check says: nothing
+   a question that neither side had asked: again
+   names what the other side changed: again
+## 5 one mistake mended in two places
+   each side alone is right; git merges cleanly
+   check says: nothing
+   a question that neither side had asked: with_head
+   names what the other side changed: with_head
+## 6 both add the same step
+   each side alone is right; git merges cleanly
+   check says: nothing
+   a question that neither side had asked: total
+   names what the other side changed: none
+## 7 both take the next number
+   each side alone is right; git merges with a conflict
+   check says: nothing
+   a question that neither side had asked: size_of, code
+   names what the other side changed: code
+## 8 a limit passed by the sum
+   each side alone is right; git merges cleanly
+   check says: few_kinds: the assert is false, merged.lsr:15 (1 runs, 0.000 s)
+   a question that neither side had asked: none
+   names what the other side changed: none
+## 9 a promise goes, and somebody counts on it
+   each side alone is right; git merges cleanly
+   check says: kind_there: not looked at. Open: merged.lsr:43: there is no such element
+   a question that neither side had asked: kind_there
+   names what the other side changed: kind_there
+## 10 a field is new, and somebody makes the record
+   each side alone is right; git merges cleanly
+   check says: merged.lsr:43: Item also needs owner. Only Item() with nothing in it is all zeros
+   a question that neither side had asked: it does not compile
+   names what the other side changed: put_empty
+## 11 a function goes, and a caller is new
+   each side alone is right; git merges cleanly
+   check says: merged.lsr:39: there is no function room. `use line` brings one
+   a question that neither side had asked: it does not compile
+   names what the other side changed: none
+## 12 the order of a list changes, and somebody searches it
+   each side alone is right; git merges cleanly
+   check says: the_newest_was_put_last: the assert is false, merged.lsr:63 (5 runs, 0.000 s)
+   a question that neither side had asked: none
+   names what the other side changed: the_newest_was_put_last
+## 13 a body changes, and a new caller knows only the contract
+   each side alone is right; git merges cleanly
+   check says: nothing
+   a question that neither side had asked: none
+   names what the other side changed: total_with_head
+## 14 two calls that together go round in a circle
+   each side alone is right; git merges cleanly
+   check says: down: not looked at. Open: merged.lsr:3: does not end within 1000 calls
+   a question that neither side had asked: down, over
+   names what the other side changed: down, over

@@ -1,0 +1,111 @@
+
+record Item:
+	kind: u32
+	size: u32
+
+record FloatRec:
+	kind: u32
+	f: f32
+	size: u32
+
+record Page:
+	kind: u32
+	_: u32
+	more: u32
+
+record RecC:
+	size: u32
+	kind: u32
+
+sum Err: Bad
+
+record WithBool:
+	kind: u32
+	flag: bool
+
+fn stir_item(edit x: Item):
+	gives x.kind == old(x.kind)
+	for i in 0..<2: x.size = i
+
+fn pure_or(n: u32) -> Item or Err:
+	gives result.kind == 1
+	var o = Item(kind: 1, size: 0)
+	for i in 0..<n % 4: o.size = i
+	return o
+
+fn impure_or() -> Item or Err:
+	gives result.kind == 1
+	let s = secret()
+	for i in 0..<2: pass
+	return Item(kind: 1, size: u32(s & 7))
+
+fn waiter_vec(x: u32) -> u32:
+	let v = u32x4(x)
+	var a = x
+	wait a
+	return v[0]
+
+fn x01_float_nan_bytes(a, b: FloatRec) -> bool:
+	needs a.kind == b.kind and a.size == b.size and is_nan(a.f) and is_nan(b.f)
+	gives result
+	read x = a as u8[12]
+	read y = b as u8[12]
+	return x[4] == y[4]
+
+fn x02_alike_float(a, b: FloatRec) -> bool:
+	needs a.kind == b.kind and alike(a.f, b.f)
+	gives result
+	return alike(a, b)
+
+fn x03_eq_float(a, b: FloatRec) -> bool:
+	needs a.kind == b.kind and a.f == 0.0 and b.f == 0.0
+	gives result
+	return a == b
+
+fn x04_gap_bytes(a, b: Page) -> bool:
+	needs a.kind == b.kind and a.more == b.more
+	gives result
+	read x = a as u8[12]
+	read y = b as u8[12]
+	return x[5] == y[5]
+
+fn x05_gap_eq(a, b: Page) -> bool:
+	needs a.kind == b.kind and a.more == b.more
+	gives result
+	return a == b
+
+fn x06_bool_eq(a, b: WithBool) -> bool:
+	needs a.kind == b.kind
+	gives result
+	return a == b
+
+fn x07_cast_swapped(a, b: Item) -> bool:
+	needs a.kind == b.kind
+	gives result
+	read x = a as RecC
+	read y = b as RecC
+	return x.kind == y.kind
+
+fn x08_pure_or_eq(a, b: u32) -> bool or Err:
+	gives result
+	let x = try pure_or(a)
+	let y = try pure_or(b)
+	return x == y
+
+fn x09_impure_or_eq() -> bool or Err:
+	gives result
+	let x = try impure_or()
+	let y = try impure_or()
+	return x == y
+
+fn x10_unset_eq(b: Item) -> bool:
+	needs b.kind == 1
+	gives result
+	var a: Item = unset
+	a.kind = 1
+	return a == b
+
+fn x11_waiter_eq(a, b: waiter_vec) -> bool:
+	needs a.a == b.a
+	gives result
+	return a == b

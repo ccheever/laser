@@ -1,0 +1,124 @@
+
+record Item:
+	kind: u32
+	size: u32
+
+record Bag:
+	item: Item
+	n: u32
+
+record Mat:
+	m: Item[2][2]
+	pad: u32
+
+record Opt:
+	scale: u32
+	unused: u32
+
+record Big26:
+	f0, f1, f2, f3, f4, f5, f6, f7, f8, f9: u32
+	f10, f11, f12, f13, f14, f15, f16, f17, f18, f19: u32
+	f20, f21, f22, f23, f24, f25: u32
+
+record WithVague:
+	kind: u32
+	arr: u32[20]
+
+record OwnBox:
+	xs: u32[+]
+	item: Item
+
+sum Err: Bad
+
+// Wall that reads opt.unused in a fold!
+fn fold_opt(rows: Item[], opt: Opt) -> u64:
+	var s: u64 = 0
+	for r in rows: s +%= u64(r.kind) +% opt.unused
+	return s
+
+fn big_wall(x: Big26) -> u32:
+	var s: u32 = 0
+	for i in 0..<x.f25 % 5: s +%= i
+	return s
+
+fn undo_drop(edit b: Bag, was: u32):
+	for i in 0..<2: b.item.size = i
+	b.n = was
+fn undo_held(b: Bag) -> u32: return b.n
+fn undo_hold(edit b: Bag):
+	undone by undo_drop(undo_held)
+	b.n +%= 1
+
+fn fail_wall(edit a: Item) or Err:
+	for i in 0..<2: a.size = i
+	return Err.Bad
+
+fn y01_fold_opt(rows: Item[], o1, o2: Opt) -> bool:
+	needs rows.len > 0 and o1.scale == o2.scale
+	gives result
+	return fold_opt(rows, o1) == fold_opt(rows, o2)
+
+fn y02_big26_wall(a, b: Big26) -> bool:
+	needs a.f0 == b.f0
+	gives result
+	return big_wall(a) == big_wall(b)
+
+fn y03_with_undo(edit b: Bag):
+	gives b.item == old(b.item)
+	with b.undo_hold():
+		pass
+
+fn y04_try_fails(edit a: Item) or Err:
+	fails a == old(a)
+	try fail_wall(edit a)
+
+fn y05_mat_cast(a, b: Mat, i, j: u32) -> bool:
+	needs i < 2 and j < 2 and a.m[i][j].kind == b.m[i][j].kind
+	gives result
+	read x = a.m[i][j] as u8[8]
+	read y = b.m[i][j] as u8[8]
+	return x[5] == y[5]
+
+fn y06_vague_eq(a, b: WithVague) -> bool:
+	needs a.kind == b.kind
+	gives result
+	return a == b
+
+fn y07_overread_eq(bs, cs: u8[]) -> bool:
+	needs bs.len == 8 and cs.len == 8
+	gives result
+	let x = overread(bs[0..+8] as Item)
+	let y = overread(cs[0..+8] as Item)
+	if x.kind != y.kind: return true
+	return x == y
+
+fn y08_array_lit_eq(a, b: Item) -> bool:
+	needs a.kind == b.kind
+	gives result
+	let xs: Item[2] = [a, a]
+	let ys: Item[2] = [b, b]
+	return xs == ys
+
+fn y09_copy_own(a, b: OwnBox) -> bool:
+	needs a.xs.len == 0 and b.xs.len == 0 and a.item.kind == b.item.kind
+	gives result
+	let c = copy(a)
+	return c.item == b.item
+
+fn y10_clear_sub(edit b: Bag):
+	needs b.item.kind == 0
+	gives b.item == old(b.item)
+	clear(edit b.item)
+
+fn y11_for_fixed(edit a: Mat, it: Item):
+	needs a.m[0][0].kind == it.kind and a.m[0][1].kind == it.kind
+	gives a.m[0] == old(a.m)[0]
+	for edit x in a.m[0]:
+		x = it
+
+fn y12_shared_wall(edit a: Item):
+	gives a == old(a)
+	share_stir(shared a)
+
+fn share_stir(shared a: Item):
+	a.size.store(5)
