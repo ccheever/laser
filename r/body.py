@@ -758,7 +758,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
             self.fail(at, f"{name}{self.elsewhere(d, at)} takes {len(params)}, not {len(args)}{hides or self.besides(name, len(args))}")
         args, types = self.bare([n for _, n, _ in params], args), {n: t for _, n, t in params}
         if d[0] == "extern" and any(self.g.owns(t) for t in types.values()):
-            self.fail(at, "C is lent pieces and words, and nothing that has a list")
+            self.fail(at, "C is lent pieces and words, and nothing that has a list or stands for a device")
         self.kept_by_c(d, params, args)
         outer, self.lending = self.lending, []
         jobs = [lambda m=m, n=n, t=t, a=a: self.argument(m, n, t, a, at, lent) for (m, n, t), a in zip(params, args)]
@@ -815,6 +815,8 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
             if mode == "read" and g.flat(t):
                 i += sum(loan(x) for _, _, x in params[:i])
                 texts[i] = f"({g.hand(d, t)}){g.helper('number', t)}({texts[i]})"
+        if told:
+            self.for_c(params, texts, at)
         gives, c = g.function(d)["gives"], f"{g.cname(d)}({', '.join(texts)})"
         c = f"({g.hand(d, gives)}){g.helper('case', gives)}({c})" if told and g.flat(gives) else c
         before, after = (f"CALL({g.number_of(d[2])}, {self.code(0, at)}); ", " BACK();") if d[0] != "extern" and not g.apart else ("", "")
@@ -829,7 +831,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         if self.g.owns(gives):
             return gives, self.own(gives, c, before, after)
         x = self.fresh()
-        self.put(f"{before}{g.hand(d, gives)} {x} = {c};{after}")
+        self.put(f"{before}{g.hand(d, gives)} {x}{' __attribute__((aligned(16)))' * (told and isinstance(gives, tuple))} = {c};{after}")      # C may write it there by itself, and counts on that
         self.fixed.add(x)
         if told and g.flat(gives):
             self.put(f"if ({x} >= {len(g.cases(gives))}) {self.stop(NO_CASE, at)};")
@@ -1271,6 +1273,8 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
                     self.put("default:")
                     continue
                 if case not in left:
+                    if story and g.errors and case not in names_ and any(x[0] == "wait" and x[3] == case for x in nodes(g.decls[t[1]][5])):
+                        raise Quiet(here, "")           # it stands there, in lines that were refused
                     self.fail(here, f"{say(t)} has {', '.join(names_)}, and no {case}" if case not in names_ else f"{case} is here twice")
                 left.remove(case)
                 self.put(f"case {story[case] if story else cases.index(case)}:")

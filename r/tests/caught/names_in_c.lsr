@@ -1,5 +1,5 @@
 // Names that C's headers, macros or the runtime have, too.
-pub fn index(xs: u8[], x: u8) -> u32:
+pub fn found_at(xs: u8[], x: u8) -> u32:
 	for v, i in xs:
 		if v == x: return i
 	return xs.len
@@ -9,7 +9,7 @@ pub fn MOST(x: u32) -> u32: return x * 2
 pub fn f32(x, more: u32) -> u32: return x + more
 pub fn signal(edit xs: u32[+], x: u32) -> u32:
 	xs.add(x)
-	return index([1, 2, 3], u8(x))
+	return found_at([1, 2, 3], u8(x))
 // Each check says where it stands as `AT_1`, until the C is written out, and that was looked for in all of it, also in the name of a `pub fn`.
 sum AT_2: None, Some(x: u32)
 pub fn AT_1(xs: u8[]) -> u32: return u32(xs[1]) + 1

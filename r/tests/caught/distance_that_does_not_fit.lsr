@@ -13,4 +13,4 @@ fn by_product(xs: u8[]) -> u32:
 fast by_sum 16: pass
 fast by_product 16: pass
 pub fn summed(xs: u8[]) -> u32: return by_sum(xs)
-pub fn times(xs: u8[]) -> u32: return by_product(xs)
+pub fn multiplied(xs: u8[]) -> u32: return by_product(xs)

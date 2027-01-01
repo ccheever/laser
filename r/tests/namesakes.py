@@ -464,7 +464,7 @@ other:
 const cap = 7
 record Row: b: u32""",
     "words of the language in another file": """main: use text, log
-pub fn nan(x: u32) -> u32: return x
+fn nan(x: u32) -> u32: return x
 fn relaxed(x: u32) -> u32: return x
 record Ring: at: u32
 fn look(shared r: Ring) -> u32: return r.at.load(relaxed)

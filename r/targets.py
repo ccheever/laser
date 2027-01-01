@@ -132,7 +132,7 @@ def build_for(tool, path, out, flags, target, without=(), at=0x40080000):
         from js_wasm import compile_wasm
         g.errors += [Wrong(d[1], "a module calls its memory like this, so this needs another name to be `pub`") for d in g.fns("pub") if g.plan.outer.get(d[2], d[2]) == "memory"]
         tool.check(g)
-        compile_wasm(tool, "#define STOPPED(code) __builtin_trap()\n" + texts[0] + '\n#include "wasm/bare.h"\n', out, [*(flags or tool.SHIPPED), "-fvisibility=default"], tool.objects(path))
+        compile_wasm(tool, "#define STOPPED(code) __builtin_trap()\n" + texts[0] + '\n#include "wasm/bare.h"\n', out, [*tool.SHIP(flags), "-fvisibility=default"], tool.objects(path))
         tool.promised(g, texts[0], out)
         return 0
     if levels:
@@ -141,7 +141,7 @@ def build_for(tool, path, out, flags, target, without=(), at=0x40080000):
         for n, text in HEADERS.items() if linux else ():
             Path(d, n).parent.mkdir(exist_ok=True)
             Path(d, n).write_text(text)
-        about = [f"--target={clang_name}", *(["-nostdlibinc", "-isystem", d, *PROBED] if linux else []), *(flags or tool.SHIPPED), "-fPIC", "-c", "-fvisibility=" + ("hidden" if levels else "default")]
+        about = [f"--target={clang_name}", *(["-nostdlibinc", "-isystem", d, *PROBED] if linux else []), *tool.SHIP(flags), "-fPIC", "-c", "-fvisibility=" + ("hidden" if levels else "default")]
         jobs, made = [], []
         soon(tool, g, texts[0], [*tool.CLANG[1:], *(a for a in about if a != "-c")])
         for k, text in enumerate(texts):

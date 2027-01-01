@@ -17,18 +17,26 @@ LANES = r"([ui](?:8|16|32|64)|f32|f64)x(\d+)"
 CHECKED = {"+": "add", "-": "sub", "*": "mul", "/": "div", "%": "rem", "<<": "shl", ">>": "shr"}
 C_WORDS = set("auto break case char const continue default do double else enum extern float for goto if inline int long register restrict return short "
               "signed sizeof static struct switch typedef union unsigned void volatile while bool true false asm typeof errno stdin stdout stderr".split())
-# What a library calls itself, or Clang does for it, also out of an ordinary loop. A `pub` function of that name would take the place of the real one: `%` for floats is `fmod`.
 MOST, BYTES, SPACE = (1 << 31) - 1, 4_000_000_000, 1 << 47  # so many elements a piece can have, and so many bytes, or so many if an element has a megabyte: `LIMIT_` in rt.h
-# `needed` in tests/test.py looks at what libraries need, and that it stands here.
-TAKEN = set("abort arc4random_buf atol bcmp bzero calloc clock_gettime dlsym exit fprintf fputc fputs free fwrite getauxval getentropy getenv getrandom longjmp madvise malloc memccpy memchr memcmp memcpy "
-            "memmove mempcpy memrchr memset memset_pattern16 memset_pattern4 memset_pattern8 mmap munmap posix_memalign printf putchar puts realloc sched_yield setjmp siglongjmp sigsetjmp snprintf stpcpy "
-            "strcat strchr strcmp strcpy strlen strncmp strncpy strnlen sysconf sysctlbyname syscall vfprintf vsnprintf wcslen fmax fmaxf fmin "
-            "fminf ceil ceilf copysign copysignf fabs fabsf floor floorf fma fmaf fmod fmodf nearbyint nearbyintf rint rintf round roundeven roundevenf roundf sprintf sqrt sqrtf stpncpy strdup strlcat strlcpy "
-            "strncat trunc truncf vsprintf".split())
-# And of these Clang may call one instead of another: `pow(2, x)` becomes `exp2(x)`. So it goes by what a program takes from C.
-MATHS = {n + x for x in ("", "f", "l") for n in ("acos acosh acospi asin asinh asinpi atan atan2 atan2pi atanh atanpi cabs cbrt cos cosh cospi erf erfc exp exp10 exp2 expm1 fdim fmaximum fmaximum_num fminimum "
-         "fminimum_num fmod frexp hypot ilogb ldexp lgamma llrint llround log log10 log1p log2 logb lrint lround modf nextafter nexttoward pow powi remainder remquo scalbln scalbn sin sincos sincospi sinh sinpi "
-         "tan tanh tanpi tgamma").split()}
+# What C's library calls its own. Clang and LLVM go by these names (Builtins.td and TargetLibraryInfo.td, 22 and 23). Where C calls one they may take theirs, or another (`pow(2, x)` becomes `exp2(x)`), or count on what
+# it does: `access` changes nothing that it is given. And libraries call some themselves: `%` for floats is `fmod`. `needed` in tests/test.py looks at what those need, and that it stands here.
+BY_NAME = "C has a function called {0}, and Clang goes by that name: it takes that one, or counts on what it does. So this one needs another name"
+TAKEN = {n + x for x in ("", "f", "l") for n in ("acos acosh acospi asin asinh asinpi atan atan2 atan2pi atanh atanpi cabs cacos cacosh carg casin casinh catan catanh cbrt ccos ccosh ceil cexp cimag clog conj copysign cos cosh cospi cpow cproj creal "
+         "csin csinh csqrt ctan ctanh erf erfc exp exp10 exp2 expm1 fabs fdim finite floor fma fmax fmaximum fmaximum_num fmin fminimum fminimum_num fmod frexp hypot ilogb ldexp lgamma llrint llround log log10 "
+         "log1p log2 logb lrint lround modf nan nearbyint nextafter nexttoward pow powi remainder remquo rint round roundeven scalbln scalbn sin sincos sincospi sinh sinpi sqrt tan tanh tanpi tgamma trunc"
+         ).split()} | set("abort abs access aligned_alloc alloca arc4random_buf atexit atof atoi atol atoll bcmp bcopy bzero calloc chmod chown clearerr clock_gettime closedir ctermid dlsym execl execle execlp execv execvP "
+                         "execve execvp execvpe exit fclose fdopen feof ferror fflush ffs ffsl ffsll fgetc fgetc_unlocked fgetpos fgets fgets_unlocked fileno fiprintf flockfile fls flsl flsll fopen fopen64 fork fprintf fputc "
+                         "fputc_unlocked fputs fputs_unlocked fread fread_unlocked free fscanf fseek fseeko fseeko64 fsetpos fstat fstat64 fstatvfs fstatvfs64 ftell ftello ftello64 ftrylockfile funlockfile fwrite "
+                         "fwrite_unlocked getauxval getc getc_unlocked getchar getchar_unlocked getcontext getentropy getenv getitimer getlogin_r getpwnam getrandom gets gettimeofday htonl htons index iprintf isalnum isalpha "
+                         "isascii isblank iscntrl isdigit isgraph islower isprint ispunct isspace isupper isxdigit labs lchown llabs longjmp lstat lstat64 madvise malloc memalign memccpy memchr memcmp memcpy memmove mempcpy "
+                         "memrchr memset memset_pattern16 memset_pattern4 memset_pattern8 mkdir mktime mmap munmap ntohl ntohs open open64 opendir pclose perror popen posix_memalign pread printf pthread_create putc "
+                         "putc_unlocked putchar putchar_unlocked puts pvalloc pwrite qsort read readlink realloc reallocarray reallocf realpath remove rename rewind rindex rmdir savectx scanf sched_yield setbuf setitimer "
+                         "setjmp setvbuf siglongjmp sigsetjmp siprintf snprintf sprintf sscanf stat stat64 statvfs statvfs64 stdc_bit_ceil stdc_bit_floor stdc_bit_width stdc_count_ones stdc_count_zeros stdc_first_leading_one "
+                         "stdc_first_leading_zero stdc_first_trailing_one stdc_first_trailing_zero stdc_has_single_bit stdc_leading_ones stdc_leading_zeros stdc_memreverse8 stdc_rotate_left stdc_rotate_right stdc_trailing_ones "
+                         "stdc_trailing_zeros stpcpy stpncpy strcasecmp strcat strchr strcmp strcoll strcpy strcspn strdup strerror strlcat strlcpy strlen strncasecmp strncat strncmp strncpy strndup strnlen strpbrk strrchr "
+                         "strspn strstr strtod strtof strtok strtok_r strtol strtold strtoll strtoul strtoull strxfrm syscall sysconf sysctlbyname system times tmpfile tmpfile64 toascii tolower toupper umask uname ungetc "
+                         "unlink unsetenv utime utimes valloc vec_calloc vec_free vec_malloc vec_realloc vfork vfprintf vfscanf vprintf vscanf vsnprintf vsprintf vsscanf wcschr wcscmp wcslen wcsncmp wmemchr wmemcmp wmemcpy "
+                         "wmemmove write".split())
 
 
 def word(t):
@@ -1120,6 +1128,8 @@ class Program:
             try:
                 if loan(gives):
                     raise Wrong(d[1], "a loan cannot be given back")
+                if d[0] == "extern" and self.device(gives):
+                    raise Wrong(d[1], f"{say(gives)} stands for a device, and C has none to give: what is in it is only what we believe. The program makes it, and lends it with `edit`")
                 if d[0] == "extern" and isinstance(gives, tuple) and gives[0] == "or":
                     how = f"Declare it with `-> {say(gives[1])}`" if gives[1] else "Declare it without that"
                     raise Wrong(d[1], f"C and Rust give back words, and no `{say(gives)}`. {how}, and ask in a function around it whether it failed: `if …: return {say(gives[2])}.{self.cases(gives[2])[0][0]}`")
@@ -1267,10 +1277,8 @@ class Program:
             raise Wrong(d[1], f"C has a {n} of its own, so this one cannot be `pub`")
         if n == "stops":
             raise Wrong(d[1], "what S makes has a function called stops, which others look for. So this one needs another name to be `pub`")
-        if n in TAKEN or re.match("_|pthread_|os_unfair_|atomic_", n):
-            raise Wrong(d[1], f"C has a function called {n}, and what S makes calls it. So this one needs another name to be `pub`")
-        if n in MATHS and (by := [x for x in map(name, self.fns("extern")) if x in MATHS and x != n]):
-            raise Wrong(d[1], f"C has a function called {n}, and Clang may call it instead of {by[0]}, which this program takes from C. So this one needs another name to be `pub`")
+        if n in TAKEN or re.match("_|pthread_|os_unfair_|atomic_|objc_", n):
+            raise Wrong(d[1], f"{BY_NAME.format(n)} to be `pub`")
         outer, inner, checks, areas = [], [], [], []
         code = lambda k: f"{'AT$' * self.apart}{d[1] | k << 24}"
         at, no_case, too_long, lent = code(HOST), code(NO_CASE), code(TOO_LONG), [n for _, n, t in self.params(d) if self.lies(_, t)][:8]

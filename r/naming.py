@@ -135,7 +135,7 @@ class Unit:
                 self.uses.append((used, f"{as_}_" if as_ else "", words_of(given) if given else ()))
             else:
                 self.open.update((w, m.start()) for w in re.split(r"\s*,\s*", opened))
-        for w in re.findall(r"^raw[ \t]+(\w+)[ \t\d]*arm64:", text, re.M) if "\nraw " in text else ():      # instructions say other functions by the names that the linker has
+        for w in re.findall(r"^raw[ \t]+(\w+)[ \t\d]*arm64:", text, re.M) if "raw" in text else ():      # instructions say other functions by the names that the linker has
             if w in self.has and self.has[w][1] == "fn":
                 self.has[w] = self.has[w][0], "raw"
         self.near = []                                      # the files that it uses, and what it puts in front of their names. One may be there under two names

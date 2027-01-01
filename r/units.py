@@ -324,6 +324,19 @@ def compiler():
     return real, stamp(real), sdk
 
 
+PLAIN = re.compile(r"-(Wl,\S+|l[\w.+-]+|L\S+|[cwSI]|(?!\S*(?:profile|plugin|module|file|list|config))(?:[gfm][\w=.,+-]*|W[\w=.+-]*)|O\w*|[DU]\w+(?:=\S*)?|std=[\w:]+|-target=[\w.-]+|nostdlib\w*|isystem|Xclang|mllvm|vectorize-slp=false|inline-max-stacksize=\d+)")
+
+
+def lasting(flags):
+    """Do these flags say all that they mean? With one like `-include x.h` the file can be another one tomorrow, and the command stays the same. Then nothing is kept."""
+    return all(PLAIN.fullmatch(x) and not os.path.exists(x.split("=")[-1]) for x in flags if x not in (str(HERE), str(HERE / "wasm")))
+
+
+def around():
+    """What Clang takes from the environment."""
+    return [os.environ.get(x) for x in ("SDKROOT", "DEVELOPER_DIR", "CPATH", "C_INCLUDE_PATH", "CCC_OVERRIDE_OPTIONS", "MACOSX_DEPLOYMENT_TARGET")]
+
+
 def headers():
     return b"".join(p.read_bytes() for p in sorted([*HERE.glob("*.h"), *HERE.glob("wasm/*.h")]))
 
@@ -332,7 +345,7 @@ def compiled(units, flags, more, d, out, jobs, fail, other=None, placed=("-fPIC"
     """Compile each of these if nobody has yet, side by side, and link them. `more` are other things for the linker. Gives how many were new. `other` is a compiler for another kind of machine."""
     clang, mark, sdk = (other, f"{other} {os.stat(other).st_mtime_ns} {os.stat(other).st_size}", None) if other else compiler()
     env = {**os.environ, "SDKROOT": sdk} if sdk else dict(os.environ)
-    base = hashlib.sha256(repr((mark, os.uname().machine, flags)).encode() + headers())       # one `clang` can write code for several machines, and by itself for the one it runs on
+    base, lasts = hashlib.sha256(repr((mark, around(), os.uname().machine, flags)).encode() + headers()), lasting(flags)       # one `clang` can write code for several machines, and by itself for the one it runs on
     objects, taken, running, waiting, wrong = [], [], [], [], []
     for i, u in enumerate(units):
         h = base.copy()
@@ -340,7 +353,7 @@ def compiled(units, flags, more, d, out, jobs, fail, other=None, placed=("-fPIC"
         o = cache() / f"{h.hexdigest()[:40]}.o"
         c, mine = Path(d, f"{i}.c"), Path(d, f"{i}.o")
         objects.append(mine)
-        if i not in odd and have(o, mine):
+        if i not in odd and lasts and have(o, mine):
             taken.append(i)
             continue
         mine.unlink(missing_ok=True)
@@ -361,7 +374,7 @@ def compiled(units, flags, more, d, out, jobs, fail, other=None, placed=("-fPIC"
         code, said = settled(job.returncode, said, again, mine)
         if code:
             wrong.append(said)
-        else:
+        elif lasts:
             keep(o, mine.read_bytes())
     if wrong:
         fail("\n".join(wrong))

@@ -83,7 +83,7 @@ pub fn filled(m: Heap, edit out: Out, j: u16):
 	xs.add_many(32, m.b[k])
 	out.a[0..+32] = xs
 	out.a[63] = m.b[k + 0x100000001]
-pub fn times(m: Floats, edit out: Out, j: u16):
+pub fn multiplied(m: Floats, edit out: Out, j: u16):
 	let k = u64(j)
 	edit to = out.a[0..+32] as f64[]
 	let x = m.r[k]

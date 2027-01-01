@@ -1,5 +1,5 @@
 // The same mistake as in upper_half_of_a_mask.lsr, in loops that `fast` has proved.
-pub fn times(xs: u64[], ys: u64[]) -> u64:
+pub fn products(xs: u64[], ys: u64[]) -> u64:
 	if ys.len < 9: return 0
 	let n: u32 = ys.len - 4
 	var s: u64 = 0
@@ -15,7 +15,7 @@ pub fn times(xs: u64[], ys: u64[]) -> u64:
 		b = (b ^ (b <<% 13)) +% ((b >> 7) ^ (b <<% 17))
 		s = s ^ a *% m ^ b *% m
 	return s
-fast times 2: pass
+fast products 2: pass
 pub fn sums(xs: u64[], ys: u64[]) -> u64:
 	if ys.len < 9: return 0
 	let n: u32 = ys.len - 4

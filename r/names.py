@@ -39,14 +39,30 @@ def by_cores(texts):
     return any(("once" in x or "tasks:" in x) and TWO_WORDS.search(COMMENT.sub(lambda m: m[0][:m.start(1) - m.start()], x)) for x in texts)
 
 
+WROTE = [re.compile(rb"(?m)^(?:\xef\xbb\xbf)?" + x) for x in (rb"// [^`\n]*`laser\.py build(?: --\w+)?` wrote this[.:]", rb"#ifdef __clang__ +// what a program has written needs no advice on style\b")]   # headers and the rest, and C
+
+
+def written_here(p):
+    """Did `build` write this file? Whatever it says then isn't the program's own."""
+    with open(p, "rb") as f:
+        return bool(WROTE[p.suffix == ".c"].search(f.read()))       # also behind a licence that somebody has put in front
+
+
+def its_c(p):
+    """The file in C beside a program that has its `extern` functions, if there is one. What `build` has put there under this name is none."""
+    c = p.with_suffix(".c")
+    return c if c.is_file() and not written_here(c) else None
+
+
 # Why a program stops. The number goes along with the place, so that whoever reads it knows which check it was.
 KINDS = ["", "the assert is false", "there is no such element", "there is no such piece", "the result does not fit", "the number does not fit",
          "two names for one place, and one may change it", "the function ends without a value", "these bytes cannot be seen like that",
          "the lengths differ", "does not end", "it was over", "C handed over something wrong", "a `try` failed", "it draws more than there is room for",
          "this is called without what it needs", "this is not what it gives", "this is not kept", "there is no memory left", "some memory is left over, which is a mistake in the tool",
          "an element would not be as its record says", "this is not so when it fails",
-         *(f"C handed over something wrong: {x}" for x in ("a null", "two things that overlap, and one may change", "a number that is no case of the sum", "a piece with more than 2147483647 elements or 4000000000 bytes"))]
-ASSERT, INDEX, CUT, SUM, FIT, TWO, VALUE, VIEW, COPY, LONG, OVER, HOST, TRY, MANY, NEEDS, GIVES, KEEP, MEMORY, LEFT, EACH, FAILS, NULL, OVERLAP, NO_CASE, TOO_LONG = range(1, len(KINDS))
+         *(f"C handed over something wrong: {x}" for x in ("a null", "two things that overlap, and one may change", "a number that is no case of the sum", "a piece with more than 2147483647 elements or 4000000000 bytes")),
+         "what C or Rust is lent begins at no multiple of its size, and may not be read there"]
+ASSERT, INDEX, CUT, SUM, FIT, TWO, VALUE, VIEW, COPY, LONG, OVER, HOST, TRY, MANY, NEEDS, GIVES, KEEP, MEMORY, LEFT, EACH, FAILS, NULL, OVERLAP, NO_CASE, TOO_LONG, UNEVEN = range(1, len(KINDS))
 # A door also says which of the things it was handed: 64 + i is a null for the i-th, and from 72 on it is two that overlap, 1 and 0, 2 and 0, 2 and 1, and so on. See DOORS in rt.h.
 EIGHT, BOTH = 64, 72
 

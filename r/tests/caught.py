@@ -84,7 +84,7 @@ def by_proof(f, how):
     """For how many turns is what a proved loop gives another number than here?"""
     out = []
     for n in range(5, 40):
-        want, ms, two = 0, [MASKED[i * 7 % 4] + i for i in range(n)], (lambda x, m, k: x * m) if how == "times" else lambda x, m, k: x + k * m
+        want, ms, two = 0, [MASKED[i * 7 % 4] + i for i in range(n)], (lambda x, m, k: x * m) if how == "products" else lambda x, m, k: x + k * m
         for i, m in enumerate(ms):
             want ^= (two(mix(i, 1), m & 0xffffffffffff, 3) ^ two(mix(i + 1, 1), m & 0xffffffffffff, 5)) & (1 << 64) - 1
         out += [n] * (big(f, *reals(u64, *ms), *reals(u64, *range(n + 4))) != want)
@@ -256,7 +256,7 @@ def in_a_heap(f, k, n):
 
 SPREAD = {                                                  # what each in spread_from_far.lsr has read far behind `k`: the byte or the lowest one of a word that is `at` there
     **dict.fromkeys(("in_all", "through_an_array", "through_a_copy", "left_in_an_array", "one_for_all", "written_out", "filled", "how_many"), lambda at, k: at(k + (1 << 32) + 1)), **dict.fromkeys(("every_other", "in_turns", "shorter"), lambda at, k: at(k + (1 << 32) + 32)),
-    **dict.fromkeys(("words_in_all", "floats_in_all", "times"), lambda at, k: at(k + (1 << 29) + 1)), "by_a_list": lambda at, k: at(k + (1 << 29) + 1) ^ at(k + (1 << 29) + 2), "if_so": lambda at, k: 9 if at(k + (1 << 32) + 1) else 3}
+    **dict.fromkeys(("words_in_all", "floats_in_all", "multiplied"), lambda at, k: at(k + (1 << 29) + 1)), "by_a_list": lambda at, k: at(k + (1 << 29) + 1) ^ at(k + (1 << 29) + 2), "if_so": lambda at, k: 9 if at(k + (1 << 32) + 1) else 3}
 
 
 def spread_out(f, k, all_):
@@ -264,8 +264,8 @@ def spread_out(f, k, all_):
     def call(lib):
         m, yes = mmap.mmap(-1, (1 << 33) + 256), f == "if_so"
         for g in 0, 1 << 32:
-            m[g:g + 128] = bytes((i + g // 7 & 3) == 0 if yes else (i * 167 + g // 3 + 13 & 255) >> (f in ("floats_in_all", "times") and i % 8 == 7) * 2 for i in range(128))
-        there = lambda i: m[i * 8 if f in ("words_in_all", "by_a_list", "floats_in_all", "times") else i]
+            m[g:g + 128] = bytes((i + g // 7 & 3) == 0 if yes else (i * 167 + g // 3 + 13 & 255) >> (f in ("floats_in_all", "multiplied") and i % 8 == 7) * 2 for i in range(128))
+        there = lambda i: m[i * 8 if f in ("words_in_all", "by_a_list", "floats_in_all", "multiplied") else i]
         want, out = SPREAD[f](there, k), (u8 * 64)(*(i * 7 & 255 for i in range(64)))
         getattr(lib, f)((u8 * len(m)).from_buffer(m), out, ctypes.c_uint16(k), *[u32(40)] * (f == "shorter"))
         return bytes(out) if all_ else out[63] == want or f"{out[63]}, not {want}"
@@ -515,7 +515,7 @@ CASES = {                                                   # what is asked of t
     "wait_not_over": [(lambda l, n=n: l.last(*b(1, 7, 7), n), None) for n in range(5)],
     "add_all_neighbour": [(lambda l, size=size: sum(l.wrong(12, i, j, size) != 0 for i in range(12) for j in range(12) if i != j), 0) for size in (4, 64, 1024, 16384)],
     "door_inner_record": [(lent_twice(*x), STOPS) for x in (("flat_new", "flat_grow", 0), ("inner_new", "inner_grow", 0), ("inner_new", "inner_write", 0), ("two_new", "two_write", 0), ("many_new", "many_write", 34), ("deep_new", "deep_write", 678), ("box_new", "box_write", 1))] + [(two_of_many, 4)],
-    "door_edit_sum": [(lambda l, n=n: l.changed(ctypes.byref(u8(n))), want) for n, want in ((0, 1), (1, 2), (2, STOPS), (99, STOPS))] + [(lambda l: l.read(10), 1), (lambda l: l.read(0), STOPS)],
+    "door_edit_sum": [(lambda l, n=n: l.changed(ctypes.byref(u8(n))), want) for n, want in ((0, 1), (1, 2), (2, STOPS), (99, STOPS))] + [(lambda l: l.seen(10), 1), (lambda l: l.seen(0), STOPS)],
     "failing_call_beside_a_fraction": [(lambda l, n=n: l.tenths(*reals(ctypes.c_float, *[0.1] * n)), n) for n in (10, 16, 64, 100)],
     "f32_constant_as_f64": [(lambda l, n=n: filled(l.squares, ctypes.c_double, reals(ctypes.c_double, *[0.0] * n)), [float(ctypes.c_float(0.1).value) ** 2]) for n in (15, 40, 200)],
     "abs_of_whole_numbers": [(lambda l: l.far(*whole(*[3, -6, 9, -5] * 20)), 40), (lambda l: l.far(*whole(*[-(1 << 31), 9] * 32)), 32),
@@ -544,7 +544,7 @@ CASES = {                                                   # what is asked of t
     "falls_by_other_words": [(lambda l: turns(l.no_min, 64, lambda k: 63 - k << 26), [])],
     "sums_that_take_away": [(lambda l, f=f, n=n: big(getattr(l, f), *reals(u32, *range(1, n + 1))) & 0xffffffff, ((5 - n * (n + 1) // 2) * 31 + (2 if n > 1 else 1000)) % (1 << 32)) for f in ("less", "plus_a_minus") for n in (1, 7, 64, 200)]
         + [(lambda l, n=n: big(l.down, *b(*(i % 4 for i in range(n)))) & 255, -(n // 2) % 256) for n in (4, 16, 64, 200, 600)],
-    "distance_that_does_not_fit": [(lambda l, f=f, n=n: getattr(l, f)(*b(*[1] * n)), want) for f, n, want in (("summed", 400, 0), ("summed", 500, STOPS), ("times", 600, 0), ("times", 700, STOPS))],
+    "distance_that_does_not_fit": [(lambda l, f=f, n=n: getattr(l, f)(*b(*[1] * n)), want) for f, n, want in (("summed", 400, 0), ("summed", 500, STOPS), ("multiplied", 600, 0), ("multiplied", 700, STOPS))],
     "four_gigabytes_behind": [(far_behind("field", 4), [0x0f0f] * 4 + [0xff])]
         + [(far_behind(f), [0x0f0f, 0x0f0f, 0xff]) for f in ("part", "known_element", "element", "of_rows", "of_many", "steps_together", "half_a_row", "by_a_factor", "by_a_shift", "there_and_back", "masked",
                                                                                 "ends", "from_a_table", "by_an_and", "by_a_quotient", "shifted_by_nothing", "under_a_name", "first_of_all", "first_of_one")]
@@ -570,7 +570,7 @@ CASES = {                                                   # what is asked of t
         + [(lambda l, k=k: words(l.known, k), [3 * x, 5 * x]) for k in MASKED for x in (((k | 0xffffffffffffff00) - 1) & 0x1ffffffff,)]
         + [(lambda l, f=f, more=more, k=k: big(getattr(l, f), *reals(u32, *range(96)), *more, u64(k)), (4560 - 96 * (k & 0xffffffffffff)) % (1 << 64)) for f, more in (("set_anew", ()), ("set_anew_in_blocks", ((u8 * 96)(), 96))) for k in MASKED]
         + [(lambda l: words(l.as_many_turns, (1 << 32) + 5), low((1 << 32) + 5, lambda s, x: s + 3 * x, lambda s, x: s + 5 * x))],
-    "upper_half_in_a_proof": [*((lambda l, f=f: by_proof(getattr(l, f), f), []) for f in ("times", "sums")), *((lambda l, f=f, n=n, k=k: taken_off(getattr(l, f), n, k), True) for f, n in (("from_outside", 96), ("twice_from_outside", 192)) for k in MASKED)],
+    "upper_half_in_a_proof": [*((lambda l, f=f: by_proof(getattr(l, f), f), []) for f in ("products", "sums")), *((lambda l, f=f, n=n, k=k: taken_off(getattr(l, f), n, k), True) for f, n in (("from_outside", 96), ("twice_from_outside", 192)) for k in MASKED)],
     "two_tables_in_one": [(looked_up, [])],
     "known_lanes_joined": [(joined, [])],
     "checks_beside_each_other": [(lambda l: beside(l.four, ctypes.c_int16, u32, True), [])]
@@ -605,7 +605,7 @@ CASES = {                                                   # what is asked of t
         + [(lambda l: truth(l.called, 0x7f800001, 0xbf800000, 0), True), (lambda l: truth(l.called, 0xbf800000, 0xff800001, 0), True)]
         + [(lambda l, j=j: l.copied(*reals(u32, *[0x7f800001 if i == j else 0xbf800000 if i == 2 else 0x3f800000 for i in range(64)]), (u32 * 64)(), 64, ctypes.c_float(0)), STOPS) for j in (6, 18, 34, 50, 63)],
     "nan_that_signals_in_halves": [(lambda l, i=i, j=j: truth(l.halves, *reals(u16, *[0x7c01 if k == i else 0xbc00 if k == j else 0x3c00 for k in range(16)])), True) for k in range(8) for i, j in ((k, k + 8), (k + 8, k))],
-    "names_in_c": [(lambda l: l.index(*b(7, 8, 9), u8(9)), 2), (lambda l: l.era(5), 4), (lambda l: l.era(0), STOPS), (lambda l: l.apart(5), 15), (lambda l: l.f32(5, 3), 8), (lambda l: l.signal((u64 * 2)(), 3), 2),
+    "names_in_c": [(lambda l: l.found_at(*b(7, 8, 9), u8(9)), 2), (lambda l: l.era(5), 4), (lambda l: l.era(0), STOPS), (lambda l: l.apart(5), 15), (lambda l: l.f32(5, 3), 8), (lambda l: l.signal((u64 * 2)(), 3), 2),
                    (lambda l: l.AT_1(*b(7, 8, 9)), 9), (lambda l: l.AT_0(*b(7, 8, 9), 2), 10), (lambda l: l.AT_0(*b(7, 8, 9), 3), STOPS)],
     "rows_of_gigabytes": [(rows_apart(f), []) for f in ("rows", "one_known", "named", "lent", "cut", "turns")],
     "low_part_and_one": [(by_low_part(f), []) for f in ("cut_out", "moved", "by_zeros", "by_least", "by_match", "by_call", "or_else", "small_sum", "of_a_float", "small_record", "small_array", "joined",

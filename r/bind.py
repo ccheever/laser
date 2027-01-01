@@ -268,9 +268,9 @@ class Rust(Side):
             self.asked(d)
         if asked:
             for mut, ptr, how in ("", "*const ", ""), ("_mut", "*mut ", "mut "):
-                sure = "assert!(p.is_aligned(), \"Laser S lends words that begin at no multiple of their size, and Rust can't hold them\")"
-                self.L += [f"unsafe fn __one{mut}<'a, T>(p: {ptr}T) -> &'a {how}T {{ {sure}; unsafe {{ &{how}*p }} }}",
-                           f"unsafe fn __some{mut}<'a, T>(p: {ptr}T, n: u32) -> &'a {how}[T] {{ if n == 0 {{ return &{how}[]; }} {sure}; unsafe {{ ::core::slice::from_raw_parts{mut}(p, n as ::core::primitive::usize) }} }}"]
+                # where they begin, the program has asked before it lends them
+                self.L += [f"unsafe fn __one{mut}<'a, T>(p: {ptr}T) -> &'a {how}T {{ unsafe {{ &{how}*p }} }}",
+                           f"unsafe fn __some{mut}<'a, T>(p: {ptr}T, n: u32) -> &'a {how}[T] {{ if n == 0 {{ return &{how}[]; }} unsafe {{ ::core::slice::from_raw_parts{mut}(p, n as ::core::primitive::usize) }} }}"]
         return "\n".join([f"// What {self.path.name} has for Rust. `laser.py build` wrote this. Say `mod {Path(name).stem};`, and link with the library.", "pub use __s::*;",
                           "#[allow(unsafe_code, unused, nonstandard_style, improper_ctypes, improper_ctypes_definitions, clippy::all)] #[rustfmt::skip]", "mod __s {", *self.L,
                           "mod __c { use super::*; unsafe extern \"C\" {", *doors, "} }", "}"]) + "\n"
@@ -360,7 +360,7 @@ class C(Side):
             elif g.small(t) and mode == "read":
                 out.append(self.of(t, n, False))
             else:
-                out.append(fixed + self.of(t, n if t[0] == "array" else f"*{n}"))
+                out.append(fixed + (self.of(t[1], f"{n}[{t[2] if d[0] == 'extern' else f'__least({t[2]})'}]") if t[0] == "array" else self.of(t, f"*{n}")))      # then C warns whoever has less than that
         gives, n = self.gives(d), self.safe(d[2])
         while n in self.taken or n in self.said_so or n != d[2] and n in g.decls and self.safe(n) == n:       # `class_` gets another name too
             n += "_"
@@ -393,6 +393,7 @@ class C(Side):
                 raise Wrong(self.macros[min(odd)], f"in C, {min(odd)} is how a case looks in memory, and something else is called that too. One of them needs another name")
         return "\n".join([f"// What {self.path.name} has for C and C++. `laser.py build` wrote this. A .c with an `extern fn` in it includes this too, and then C looks if it is the right one.", "#pragma once",
                           "#include <assert.h>", "#include <stdbool.h>", "#include <stddef.h>", "#include <stdint.h>", "#ifdef __cplusplus", 'extern "C" {', "#endif",
+                          *["#ifdef __cplusplus", "#define __least(n) n", "#else", "#define __least(n) static n", "#endif"] * any("__least(" in x for x in self.L),
                           *["#define __from_s1(x) #x", "#define __from_s2(x) __from_s1(x)", "#define __from_s(name) __asm__(__from_s2(__USER_LABEL_PREFIX__) #name)"] * any("__from_s(" in x for x in self.L),
                           *self.L, "#ifdef __cplusplus", "}", "#endif"]) + "\n"
 

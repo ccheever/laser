@@ -6,7 +6,7 @@ write to it, like at anything else. There are five things that can be done with 
 
 Nothing that is only read or edited can be such a place. So `read` still says that nothing changes, and `edit` that nobody else is there. Threads come from outside, through `pub`
 functions: nothing in here begins one, and `at once` has no part in this."""
-from names import INDEX, PLACES, Name, Wrong, nodes
+from names import INDEX, PLACES, UNEVEN, Name, Wrong, nodes
 from program import BITS, listed, loan, say, word
 
 # How much else becomes certain with a step, as C calls it: for looking, for writing, and for both.
@@ -90,6 +90,19 @@ class Shares:
         """It has to begin where its words can be changed in one step."""
         c = f"(uintptr_t){c}{'.p' * loan(t)} % {w}"
         self.put(f"if ({self.unheard(c)}) {self.otherwise_stop(INDEX, at)};")
+
+    def for_c(self, params, texts, at):
+        """C may read a word only where it may begin, and counts on that. A variable begins right, and so do a list, a table and what has no name. But nobody knows it of bytes that are seen as words, of a
+        part of a record whose words lie side by side, and of what was lent to this function. And an empty list lies nowhere, but C may ask for a place, as `nonnull` and `memcpy` do."""
+        from js_types import layout
+        k = 0
+        for mode, _, t in params:
+            much, to = f"{texts[k + 1]} && " if loan(t) else "", layout(self.g, t[1] if loan(t) else t)[1] if mode != "shared" and self.g.lies(mode, t) else 1
+            if to > 1:
+                self.put(f"if ({much}(uintptr_t){texts[k]} % {to}) {self.stop(UNEVEN, at)};")
+            if loan(t):
+                texts[k] = f"LENT({texts[k]}, {texts[k + 1]})"
+            k += 1 + loan(t)
 
     def kept_by_c(self, d, params, args):
         """C may keep a place and give it to a thread. So what it is lent like that has to be shared here too, however many calls lie between. A law stands for those outside who share

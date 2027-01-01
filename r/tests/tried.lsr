@@ -15,7 +15,7 @@ pub fn room(edit m: Store, n: u32) -> u32:
 pub fn give_back(edit m: Store, at, n: u32):
 	if at > 60000 or n > 4096: return
 	poison(m.bytes[at..+n])
-pub fn write(edit m: Store, at, x: u32):
+pub fn put(edit m: Store, at, x: u32):
 	if at > 65532: return
 	m.bytes[at..+4] as u32 = x
 pub fn read_it(m: Store, at: u32) -> u32:
@@ -25,7 +25,7 @@ law keeps(edit m: Store, n, x: u32):
 	begin(edit m)
 	let at = room(edit m, n)
 	if at == 0xffffffff or n < 4: return
-	write(edit m, at, x)
+	put(edit m, at, x)
 	assert read_it(m, at) == x
 pub fn sums(x, y: u32) -> u32:
 	let a = x -% y                                     // goes round

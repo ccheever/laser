@@ -48,8 +48,8 @@ from disk import NotText, begin, cache as kept_in, keep, move, outside, text_of,
 from generic import STD, adopt, all_named, called_by, one_of, ours, said
 from joins import ASKS, FRAME, FRAMES, NO_SLP, PROBED, WATCHED, settled, too_large
 from laws import ROOM, all_of, law, library, look_at_all, never_stops, source, tables, whole
-from names import ANEW, AT_ONCE, CORES, KINDS, LONG, MADE, MANY, NOTES, TRIED, by_cores, line_in
-from program import Program, waits, word
+from names import ANEW, AT_ONCE, CORES, KINDS, LONG, MADE, MANY, NOTES, TRIED, by_cores, its_c, line_in, written_here
+from program import BY_NAME, TAKEN as OF_C, Program, waits, word
 from show import BYTES, counted, show
 from telling import exact, far_from_c, missing as not_found, stood_in
 from units import TooMuch, compiled, one, units
@@ -58,6 +58,8 @@ from syntax import Wrong
 CBMC = next(iter(sorted(Path.home().glob(".kani/kani-*/bin/cbmc"))[::-1]), None)
 CLANG = ["clang", "-fno-strict-aliasing", "-ffp-contract=off", *NO_SLP, *FRAMES, *([] if ASKS else PROBED), "-I", str(HERE)]
 SHIPPED = ["-O3", "-fno-stack-protector"]                  # every access is checked, so nothing can write over the stack
+LAST = ["-fno-strict-aliasing", "-fno-fast-math", "-ffp-contract=off"]      # what the numbers need stands behind what somebody asks for
+SHIP = lambda flags: [*SHIPPED, *flags, *LAST]               # of several that say the same thing Clang takes the last one, so another `-O` counts. Who says where a header lies doesn't ask for a slow library
 LINES = ["-gline-tables-only"]                              # for `show` and `where`. With names too, Clang keeps a note for each variable of each copy of a function: 16 that call the one before twice took for ever
 STACK = ["-Wl,-stack_size,0x10000000"] if sys.platform == "darwin" else []
 
@@ -235,10 +237,19 @@ def objects(path):
             continue
         seen.add(p)
         t = text_of(p)
-        text += [p.parent / (n + p.suffix) for n in re.findall(r"^use +(\w+)", t, re.M)]
-        if re.search(r"^extern +fn", t, re.M) and p.with_suffix(".c").exists():
-            out.append(p.with_suffix(".c"))
+        text += [p.parent / (n + p.suffix) for n in re.findall(r"^use[ \t]+(\w+)", t, re.M)]
+        if re.search(r"^extern[ \t]+fn", t, re.M) and (c := its_c(p)):
+            out.append(c)
+            if own := bodies(c, c.stat().st_mtime_ns) & OF_C:       # whoever calls them: this C, another file of the program, or what S makes
+                raise Mistakes("\n".join(f"{c.name}: {BY_NAME.format(n)}" for n in sorted(own)))
     return out
+
+
+@cache
+def bodies(c, _):
+    """The functions that a file in C writes for everybody, and not as `static`. If Clang can't read it alone, because something in `--flags` belongs to it, what looks like one counts."""
+    done = sp.run(["clang", "-S", "-emit-llvm", "-O0", "-w", "-I", str(HERE), "-o", "-", str(c)], capture_output=True, text=True, errors="replace")
+    return {*(re.findall(r"(?m)^(?!static\b|\s)[^\n;{}()]*?(\w+)\s*\([^;{}]*\)\s*\{", text_of(c)) if done.returncode else re.findall(r'^define (?!internal |available_externally )[^@\n]*@"?(?:\\01_?)?(\w+)', done.stdout, re.M))}
 
 
 def compiling(args, how=(WATCHED,)):
@@ -668,19 +679,19 @@ def build(path, out, flags, whole_=False, without=(), parts=False):
         promised(g, text, out)
         return out.write_text(STYLE + "#define NOTES\n" * NOTES[0] + "#define TRIED\n" * TRIED[0] + text) and 0
     from leads import soon
-    how = [*CLANG[1:], *(flags or ()), *["-DNOTES"] * NOTES[0]]
+    how = [*CLANG[1:], *(flags or ()), *LAST, *["-DNOTES"] * NOTES[0]]
     soon(sys.modules[__name__], g if isinstance(text, str) else text[0].parts.g, text, how)
     if apart_:
         def fail(said):
             raise Mistakes(disliked(said))
         with tempfile.TemporaryDirectory() as d:
-            compiled(text, [*CLANG[1:], *(flags or SHIPPED), "-fvisibility=default"], objects(path), d, out, AT_ONCE[0], fail, linked=("-r",) if parts else (*shared(out), "-fPIC"))
+            compiled(text, [*CLANG[1:], *SHIP(flags), "-fvisibility=default"], objects(path), d, out, AT_ONCE[0], fail, linked=("-r",) if parts else (*shared(out), "-fPIC"))
         bad = other(g, out)
         return build(path, out, flags, whole_, (*without, *bad), parts) if bad else promised(text[0].parts.g, text, out, how=how) or 0
     with tempfile.TemporaryDirectory() as d:
         c = Path(d, out.stem + ".c")
         c.write_text(text)
-        compile_([*(flags or SHIPPED), *apart(text), *shared(out), "-fPIC", "-fvisibility=default", "-o", out, c, *objects(path)])
+        compile_([*SHIP(flags), *apart(text), *shared(out), "-fPIC", "-fvisibility=default", "-o", out, c, *objects(path)])
     bad = other(g, out)
     return build(path, out, flags, whole_, (*without, *bad)) if bad else promised(g, text, out, how=how) or 0
 
@@ -695,7 +706,7 @@ def seen(path, names, flags, ran):
     with tempfile.TemporaryDirectory() as d:
         c, s = Path(d, "show.c"), Path(d, "show.s")
         c.write_text(text)
-        compile_([*(flags or SHIPPED), *apart(text), "-fPIC", *LINES, "-S", *(["-mllvm", "-aarch64-enable-compress-jump-tables=false"] if ran else []), "-o", s, c])
+        compile_([*SHIP(flags), *apart(text), "-fPIC", *LINES, "-S", *(["-mllvm", "-aarch64-enable-compress-jump-tables=false"] if ran else []), "-o", s, c])
         text, counts = s.read_text(errors=BYTES), None
         if ran:
             lib, out = Path(d, path.stem + ".dylib"), Path(d, "counts")
@@ -753,7 +764,7 @@ def layouts(path, name, scene, folder, flags, plain=False):
     text, c, o, out = library(g, scene=g.decls[scene]), folder / "time.c", folder / "time.o", []
     check(g)
     c.write_text(text)
-    compile_([*(flags or SHIPPED), *apart(text), "-fPIC", "-c", "-o", o, c])
+    compile_([*SHIP(flags), *apart(text), "-fPIC", "-c", "-o", o, c])
     names = re.findall(r" [tT] (\S+)$", sp.run(["nm", str(o)], capture_output=True, text=True).stdout, re.M)
     for i in range(4):
         order, lib = folder / f"order{i}", folder / f"{i}.dylib"
@@ -858,7 +869,7 @@ def main():
             return code
 
 
-TEXTS, OURS = (".c", ".h", ".rs", ".mjs", ".mts"), re.compile(rb"`laser\.py build[^`\n]*` wrote this|what a program has written needs no advice on style")
+TEXTS = ".c", ".h", ".rs", ".mjs", ".mts"
 
 
 def looked(a):
@@ -890,7 +901,7 @@ def looked(a):
             into = a.wasm or a.o.parent
             into.mkdir(parents=True, exist_ok=True)
             all_ = sorted(made.iterdir())
-            if lost := [str(into / f.name) for f in all_ if f.suffix in TEXTS and (into / f.name).is_file() and not OURS.search((into / f.name).read_bytes()[:600])]:
+            if lost := [str(into / f.name) for f in all_ if f.suffix in TEXTS and (into / f.name).is_file() and not written_here(into / f.name)]:
                 code = no(f"{' and '.join(lost)}: there is a file with this name that Laser hasn't written, so it stays as it is, and nothing is built. Take another name for one of the two")
             for f in all_ * (not code):
                 move(f, into / f.name)
@@ -980,7 +991,7 @@ def does(a):
             from bind import BEFORE, bind
             BEFORE[0] = a.before
             return bind(sys.modules[__name__], a.file, a.o)
-        flags = [*(a.flags.split() or SHIPPED), "-DNOTES"] if a.notes else a.flags.split()
+        flags = [*SHIP(a.flags.split()), "-DNOTES"] if a.notes else a.flags.split()
         if a.parts:
             return build(a.file, a.o, flags, parts=True)
         from targets import build_for, machine, native

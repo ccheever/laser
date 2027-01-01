@@ -1,6 +1,12 @@
 // What every program stands on: words, the checks on them, and `stops`.
-#ifdef __clang__
-#pragma clang fp contract(off)                             // who compiles this C may not say it, and each operation is rounded by itself
+#ifdef __clang__                                            // each operation on floats is rounded by itself, in the order that stands there, though who compiles this C may not say so.
+#pragma clang fp contract(off) reassociate(off)            // `float_control(precise, on)` would say more, but then `fma` is a call, as it has to set `errno`
+#if __clang_major__ >= 18
+#pragma clang fp reciprocal(off)
+#endif
+#endif
+#if __FINITE_MATH_ONLY__ || __ARM_FP_FAST
+#error "floats can be infinite or no number here, and each operation is rounded by itself, so this C can't have -ffast-math, -Ofast, -ffp-model=fast, -ffinite-math-only or -funsafe-math-optimizations"
 #endif
 #include <stdbool.h>
 #include <stdint.h>
@@ -13,6 +19,7 @@
 typedef uint8_t u8; typedef uint16_t u16; typedef uint32_t u32; typedef uint64_t u64;
 typedef int8_t i8; typedef int16_t i16; typedef int32_t i32; typedef int64_t i64;
 typedef float f32; typedef double f64;
+_Static_assert(_Alignof(struct { u8 a; u64 b; }) == _Alignof(u64), "with -fpack-struct the parts of a record would lie elsewhere than its header says");
 // The same words where they need not be where C wants them.
 #define ANYWHERE(t) typedef t __attribute__((aligned(1), may_alias)) t##_;
 ANYWHERE(u8) ANYWHERE(u16) ANYWHERE(u32) ANYWHERE(u64) ANYWHERE(i8) ANYWHERE(i16) ANYWHERE(i32) ANYWHERE(i64) ANYWHERE(f32) ANYWHERE(f64)
@@ -427,6 +434,7 @@ typedef u32 near;                                           // where a piece beg
 #else
 #define SIZED(x) ((x).len <= MOST ? (void)0 : abort())
 #endif
+#define LENT(p, n) ((n) ? (p) : (__typeof__(p))16)            // what has no elements may lie nowhere, or where no word may begin. C may ask for a place, so it gets one
 static inline u32 wix(u32 i, u32 n, int at) { if (__builtin_expect(i >= n, 0)) stops(at); return i; }
 static inline u64 ix(u64 i, u64 n, int at) { if (__builtin_expect(i >= n, 0)) stops(at); return i; }
 #if __SIZEOF_POINTER__ == 4                                 // what whoever calls lays at the very end of 4 GB would end at 0

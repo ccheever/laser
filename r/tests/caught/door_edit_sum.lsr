@@ -4,7 +4,7 @@ pub fn changed(edit c: Color) -> u32:
 	match c:
 		Red: return 1
 		_: return 2
-pub fn read(c: Color) -> u32:
+pub fn seen(c: Color) -> u32:
 	match c:
 		Red: return 1
 		Green: return 2

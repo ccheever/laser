@@ -52,7 +52,7 @@ def bare(tool, g, text, out, flags, at):
     with tempfile.TemporaryDirectory() as d:
         c, o = Path(d, f"{out.stem}.c"), Path(d, "o.o")
         c.write_text(text)
-        done = sp.run(["clang", *BARE, "-nostdlibinc", "-isystem", str(here / "wasm"), "-I", str(here), *(flags or tool.SHIPPED), "-w", "-c", "-o", str(o), str(c)], capture_output=True, text=True)
+        done = sp.run(["clang", *BARE, "-nostdlibinc", "-isystem", str(here / "wasm"), "-I", str(here), *tool.SHIP(flags), "-w", "-c", "-o", str(o), str(c)], capture_output=True, text=True)
         if not done.returncode:
             done = sp.run([tool_for(tool, "ld.lld"), "-e", "start", f"-Ttext={at:#x}", "-z", "max-page-size=4096", "--gc-sections", "-o", str(out), str(o)], capture_output=True, text=True)
     if done.returncode:
