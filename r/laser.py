@@ -44,10 +44,11 @@ import generic
 from beside import INSIDE, Beside
 from bounded import prove
 from clock import UNTIL
-from disk import begin, cache as kept_in, keep, move, outside, text_of, was_kept
+from disk import NotText, begin, cache as kept_in, keep, move, outside, text_of, was_kept
 from generic import STD, adopt, all_named, called_by, one_of, ours, said
+from joins import ASKS, FRAME, FRAMES, NO_SLP, PROBED, WATCHED, settled, too_large
 from laws import ROOM, all_of, law, library, look_at_all, never_stops, source, tables, whole
-from names import ANEW, AT_ONCE, CORES, KINDS, LONG, MANY, NOTES, TRIED, by_cores, line_in
+from names import ANEW, AT_ONCE, CORES, KINDS, LONG, MADE, MANY, NOTES, TRIED, by_cores, line_in
 from program import Program, waits, word
 from show import BYTES, counted, show
 from telling import exact, far_from_c, missing as not_found, stood_in
@@ -55,8 +56,9 @@ from units import TooMuch, compiled, one, units
 from syntax import Wrong
 
 CBMC = next(iter(sorted(Path.home().glob(".kani/kani-*/bin/cbmc"))[::-1]), None)
-CLANG = ["clang", "-fno-strict-aliasing", "-ffp-contract=off", "-I", str(HERE)]
+CLANG = ["clang", "-fno-strict-aliasing", "-ffp-contract=off", *NO_SLP, *FRAMES, *([] if ASKS else PROBED), "-I", str(HERE)]
 SHIPPED = ["-O3", "-fno-stack-protector"]                  # every access is checked, so nothing can write over the stack
+LINES = ["-gline-tables-only"]                              # for `show` and `where`. With names too, Clang keeps a note for each variable of each copy of a function: 16 that call the one before twice took for ever
 STACK = ["-Wl,-stack_size,0x10000000"] if sys.platform == "darwin" else []
 
 
@@ -239,30 +241,45 @@ def objects(path):
     return out
 
 
-def compiling(args):
-    return sp.Popen([*CLANG, *map(str, args)], stderr=sp.PIPE, text=True, start_new_session=not INSIDE[0])
+def compiling(args, how=(WATCHED,)):
+    return sp.Popen([*CLANG, *map(str, args), *how], stderr=sp.PIPE, text=True, start_new_session=not INSIDE[0])
 
 
-def compile_(args, job=None):
-    job = job or compiling(args)
-    said = job.communicate()[1]
-    if job.returncode:
+def ended(job, args):
+    """Whether this was compiled, and what Clang said. If that isn't good yet, it is compiled again: see joins.py."""
+    def done(job):
+        said = job.communicate()[1]
+        return job.returncode, said
+    code, said = settled(*done(job), lambda how: done(compiling(args, how)), args[args.index("-o") + 1] if "-o" in args else None)
+    return not code, said
+
+
+def compile_(args):
+    fine, said = ended(compiling(args), args)
+    if not fine:
         raise Mistakes(disliked(said))
 
 
+ITS_OWN = "what S makes for this program has a {0} of its own, so `pub fn {0}` needs another name"
+
+
 def disliked(said):
+    if large := too_large(said, FRAME, "no function may keep more than"):
+        return large
     taken = re.search(r"symbol '_?(\w+)' is already defined|duplicate symbol '_?(\w+)'|duplicate symbol: (\w+)", said)
     if taken:
         name = next(filter(None, taken.groups()))
-        return f"what S makes has a {name} of its own, so `pub fn {name}` needs another name"
+        return ITS_OWN.format(name)
     taken = re.search(r"error: (?:conflicting types for|redefinition of|static declaration of|non-static declaration of) '(\w+)'", said)
+    if taken and MADE.fullmatch(taken[1]):
+        return ITS_OWN.format(taken[1])
     if taken:
         return f"the headers of the system have another {taken[1]}, so this one needs another name. A function in C can have one and call it"
     if names := sorted(not_found(said)):
         return f"nobody has {' and '.join([', '.join(names[:-1])] * (len(names) > 1) + names[-1:])}. What is `extern` is written in C, in the file of the same name with `.c`"
     if "No space left on device" in said:
         raise OSError(errno.ENOSPC, "")
-    return "the C compiler does not like what Laser S wrote:\n" + "\n".join(x for x in said.splitlines() if "error" in x or "Undefined" in x or "_" in x)[:1500]
+    return "the C compiler does not like what Laser S wrote:\n" + "\n".join(sorted((x for x in said.splitlines() if "error" in x or "Undefined" in x or "_" in x), key=lambda x: "error" not in x))[:1500]
 
 
 # Most mistakes break a law within a few hundred runs. A build that is slow but soon there finds those, while the better
@@ -313,8 +330,8 @@ def ask(path, only=(), old=None, seconds=1.0, seed=0, most=0, blocks=False, keep
 
         def done(job, how):
             """Once more with a body for each function of C that isn't here."""
-            said = job.communicate()[1]
-            if job.returncode:
+            fine, said = ended(job, how)
+            if not fine:
                 text = stood_in(g, c.read_text(), said)
                 if not text:
                     raise Mistakes(disliked(said))
@@ -387,9 +404,8 @@ def doubt(paths, only, names, seconds, seed):
                 raise Mistakes(f"{path}: no small mistakes were planted; no mutation trials ran")
             left = [str(k) for k, key in keys.items() if state.get(key, (0, 0, 0, 0))[0] != 2]
             how = ["-O1", "-o", exe, c, *objects(path), *STACK]
-            job = compiling(how)
-            errors = job.communicate()[1]
-            if job.returncode:
+            fine, errors = ended(compiling(how), how)
+            if not fine:
                 text = stood_in(g, c.read_text(), errors)
                 if not text:
                     raise Mistakes(f"{path}: doubt could not compile; no mutation results\n{disliked(errors)}")
@@ -615,6 +631,13 @@ def unproved(g, path):
         print(f"{odd} loop{'s' * (odd > 1)} may do one turn at a time where many at once would be faster: the checker that proves it is not built. Run `lake build` in r/blocks", file=sys.stderr)
 
 
+def ours_too(g, text):
+    """Is a door called like something that the compiler makes for this very program? Whoever compiles the C would hear of it, and not know why."""
+    for d in g.fns("pub"):
+        if MADE.fullmatch(d[2]) and re.search(rf"(?<!DOOR\()(?<!\")\b{d[2]}\b", text):
+            raise Mistakes(f"{g.where(d[1])}: {ITS_OWN.format(d[2])}")
+
+
 WHERE = [None]                                              # where what is being built will lie
 
 
@@ -630,8 +653,6 @@ def build(path, out, flags, whole_=False, without=(), parts=False):
     text, g = text if isinstance(text, tuple) else (text, None)
     if not text:
         g = ready(path, without=without)
-        if g.raw:
-            raise Mistakes(f"{', '.join(g.raw)}: what is `raw` ships only for a machine that you name, as in `--target arm64-bare -o NAME.elf` or `-o NAME.o`")
         try:
             text = library(g, apart=apart_)
         except TooMuch:
@@ -639,8 +660,11 @@ def build(path, out, flags, whole_=False, without=(), parts=False):
                 raise Mistakes("this program is too large to be built in parts. Build it without --parts") from None
             return build(path, out, flags, True, without)
         check(g)
+        if g.raw or g.devices:
+            raise Mistakes(f"{', '.join([*g.raw, *sorted(g.devices)])}: what is `raw` ships only for a machine that you name, as in `--target arm64-bare -o NAME.elf` or `-o NAME.o`")
     unproved(g or text[0].parts.g, path)
     if out.suffix == ".c":
+        ours_too(g, text)
         promised(g, text, out)
         return out.write_text(STYLE + "#define NOTES\n" * NOTES[0] + "#define TRIED\n" * TRIED[0] + text) and 0
     from leads import soon
@@ -671,7 +695,7 @@ def seen(path, names, flags, ran):
     with tempfile.TemporaryDirectory() as d:
         c, s = Path(d, "show.c"), Path(d, "show.s")
         c.write_text(text)
-        compile_([*(flags or SHIPPED), *apart(text), "-fPIC", "-g", "-S", *(["-mllvm", "-aarch64-enable-compress-jump-tables=false"] if ran else []), "-o", s, c])
+        compile_([*(flags or SHIPPED), *apart(text), "-fPIC", *LINES, "-S", *(["-mllvm", "-aarch64-enable-compress-jump-tables=false"] if ran else []), "-o", s, c])
         text, counts = s.read_text(errors=BYTES), None
         if ran:
             lib, out = Path(d, path.stem + ".dylib"), Path(d, "counts")
@@ -834,6 +858,9 @@ def main():
             return code
 
 
+TEXTS, OURS = (".c", ".h", ".rs", ".mjs", ".mts"), re.compile(rb"`laser\.py build[^`\n]*` wrote this|what a program has written needs no advice on style")
+
+
 def looked(a):
     """Does it, and looks meanwhile if anybody holds what has to be held: see held.py. If nobody does, nothing stays of what was built."""
     if a.what not in ("build", "run", "check", "stops", "safety") or not a.file.is_file():
@@ -862,13 +889,18 @@ def looked(a):
         if not code:
             into = a.wasm or a.o.parent
             into.mkdir(parents=True, exist_ok=True)
-            for f in sorted(made.iterdir()):
+            all_ = sorted(made.iterdir())
+            if lost := [str(into / f.name) for f in all_ if f.suffix in TEXTS and (into / f.name).is_file() and not OURS.search((into / f.name).read_bytes()[:600])]:
+                code = no(f"{' and '.join(lost)}: there is a file with this name that Laser hasn't written, so it stays as it is, and nothing is built. Take another name for one of the two")
+            for f in all_ * (not code):
                 move(f, into / f.name)
         shutil.rmtree(made, ignore_errors=True)
     return code
 
 
 def does(a):
+    if "-flto" in a.flags:
+        a.flags += " -Wl,-mllvm,-vectorize-slp=false"       # or Clang makes vectors of code without a loop after all, when it links
     for p in (a.file, a.old):
         if p and p.suffix == ".lsrr":
             return no(f"{p}: Laser's files end in .lsr since 29 December 2026. All in a repository at once: git ls-files '*.lsrr' | while read -r f; do git mv \"$f\" \"${{f%r}}\"; done")
@@ -878,6 +910,8 @@ def does(a):
         return no(f"{a.what} has no use for {' and '.join(odd)}")
     if a.within is not None and not 0 < a.within <= 86400:
         return no("--within is a number of seconds, more than 0 and at most a day")
+    if a.what == "build" and a.o and a.o.suffix == ".lsr":
+        return no(f"-o {WHERE[0] or a.o}: that is the name of a program. Say what is to be made, as in `-o {a.o.stem}.dylib`, .so, .o or .c")
     if a.wasm and a.target:
         return no("--wasm FOLDER is for JavaScript and says for which machine already. Without JavaScript it is `--target wasm32 -o NAME.wasm`")
     if a.cores and (a.wasm or a.target == "wasm32"):
@@ -971,6 +1005,8 @@ if __name__ == "__main__":
     try:
         sys.exit(main())
     except Exception as e:                                  # a mistake in here, or a full disk. 1 would say that something is wrong with the program
+        if isinstance(e, NotText):
+            sys.exit(print(e, file=sys.stderr) or 2)
         if isinstance(e, OSError) and e.errno == errno.ENOSPC:
             sys.exit(print("the disk is full, so this isn't done", file=sys.stderr) or 2)
         traceback.print_exc()

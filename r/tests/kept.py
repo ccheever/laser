@@ -54,6 +54,10 @@ def asked(path, r, where):
         g, laws = kept.kept_laws(path, only, law, never_stops)
     except (kept.NotKept, Wrong):
         return False
+    except KeyError as e:                                   # a change took a part out of the library's own `Line`, and `tasks:` goes by their names
+        if e.args[0] in ("sender", "way", "receiver"):
+            return False
+        raise
     try:
         h = laser.program(path)
         plain = whole(h, generic.all_named(h, only))
@@ -197,6 +201,8 @@ FAR = [                                                     # changes that have 
     ("the program has a record of the library now", "copies", NEW, "record Map[K, V]:\n\tone: K\n\ttwo: V"),
     ("what was the name of something in a function is one in the library now", "map", NEW, "fn at(x: u32) -> u32: return x"),
     ("what stands behind a dot can be something else, which can't run at once with others", "map", NEW, "fn weight(x: u32) -> u32:\n\tvar a: u8[+]\n\ta.room(x) else: return 1\n\treturn 0"),
+    ("what others may say behind a dot, which the library tells at its top", "map", "By a dot: find, has, get, get_or, entry, set,", "By a dot: find, has, get, get_or, entry,"),
+    ("what others may mean, which stands there as well", "sort", "// For others: sort, sort_by,", "// For others: sort,"),
     ("a constant of the library", "map", "const FEW = 8", "const FEW = 4"),
     ("the body of a function for any type", "map", "hash(key, seed) >> 32", "hash(key, seed) >> 31 & LOW"),
     ("a mistake in the body of a function for any type", "map", "u32(hash(key, seed) >> 32)", "hash(key, seed) >> 32"),
@@ -204,6 +210,8 @@ FAR = [                                                     # changes that have 
     ("a function that is no longer for any type", "copies", "fn twice(x: T) -> T", "fn twice(x: u32) -> u32"),
     ("a letter that is a type now", "copies", NEW, "record T:\n\tn: u32"),
     ("another function is filled in", "copies", "sort_by(edit xs, weight)", "sort_by(edit xs, other)\n\nfn other(s: Spot) -> u32: return s.y"),
+    ("a function two calls away puts what each turn has into the same place", "copies", "xs[i * 4] = x", "xs[0] = x"),
+    ("a function calls the one that calls it", "copies", "i, last: u32) -> u32: return last", "i, last: u32) -> u32: return leap(xs, i, last)"),
     ("a line more above everything", "map", "// A map", "//\n// A map"),
     ("a line more above a value that comes late", "copies", "// Values that come late", "//\n// Values that come late"),
     ("a function of C takes another number", "outside", "plain(x: u32) -> u32", "plain(x: u64) -> u32"),
@@ -220,6 +228,7 @@ FAR = [                                                     # changes that have 
     ("it is no longer there", "outside", "extern fn second(x: u32) -> u32\n", ""),
     ("it stands somewhere else in the file", "outside", "extern fn plain(x: u32) -> u32\nextern fn looks(s: Spot, xs: u8[]) -> bool", "extern fn looks(s: Spot, xs: u8[]) -> bool\nextern fn plain(x: u32) -> u32"),
     ("it stands in another file twice", "outside_more", NEW, "extern fn plain(x: u32) -> u32"),
+    ("only somebody calls it whom nobody calls, and a loop has a variable with its name", "outside", NEW, "extern fn t1(x: u32) -> u32\nfn nobody(x: u32) -> u32: return t1(x)\npub fn mixed(edit xs: u32[]):\n\tfor edit x in xs: x ^= x >> 3 & 9"),
     ("S makes something with the name of one that is called by a function that is kept", "outside", NEW, "pub fn nine(n: u8) -> u32:\n\tvar xs: u8[+]\n\txs.add(n)\n\treturn xs.len"),
     ("its name is one that C has for something else", "outside", "extern fn second(x: u32) -> u32", "extern fn second(x: u32) -> u32\nextern fn memcpy(x: u32) -> u32\npub fn seven() -> u32: return memcpy(1)"),
 ]

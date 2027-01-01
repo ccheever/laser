@@ -202,6 +202,16 @@ pub fn from_on(x: Row[], from: u32) -> Row[+]:         // a piece of columns is 
 pub fn turn_from(edit x: Row[], from: u32):
 	turn_Row(edit x[from..<x.len])
 
+pub fn row_at(x: Row[], i: u64) -> f64:                // an index with more bits than a column's length has
+	let r = x[i]
+	read s = x[i]
+	return r.price if r.price > 0 else s.price
+pub fn row_or(x: Row[], i: u32) -> f64:
+	let r = x[i] else: return -7
+	return r.price
+pub fn row_put(edit x: Row[], i: u64, by: Row):
+	x[i] = by
+
 pub fn turn_u8(edit x: u8[]):
 	for i in 0..<x.len / 2:
 		let a = x[i]
@@ -438,6 +448,17 @@ pub fn rows_wait(edit rows: Row[]) -> u32:
 	done()
 	return rows.len
 
+fn turn_one(edit x: bool): x = not x
+pub fn rows_turned(edit rows: Row[], edit xs: f64[], edit four: u32[4]):       // in columns a `bool` is a byte
+	for edit r, i in rows:
+		turn_one(edit r.active)
+		r.id = r.id +% 1
+		if i < xs.len: xs[i] = f64(i) + 0.5
+	for edit x in four: x = x +% 7
+	done()
+
+pub fn bag_room(edit b: Bag, n: u32): b.xs.room(n)
+
 pub fn map_three(edit xs: f64[3]):
 	for i in 0..<3:
 		xs[i] = each(x: xs[i], i: i)
@@ -457,3 +478,71 @@ pub fn bag_look(b: Bag) -> f64:
 	for x, i in b.xs:
 		sum += each(x: f64(x), i: i)
 	return sum
+
+pub fn over_a_call(n: u32) -> u32:                         // what lies on the stack while this waits for JavaScript
+	var a: u32[64]
+	for i in 0..<64: a[i] = i
+	done()
+	var sum = n
+	for i in 0..<64: sum += a[i * 7 % 64]
+	return sum
+
+pub fn on_the_stack(k: u32) -> u32:
+	var a: u32[64]
+	for i in 0..<64: a[i] = k +% i
+	var sum: u32
+	for i in 0..<64: sum = sum *% 31 +% a[i * 7 % 64]
+	return sum
+
+// Small numbers that go to the right, each by a number of its own. For WebAssembly, LLVM 22 and 23 leave above them what should be cut off: LLP 0068.007.
+pub fn moved(by: u8[], edit out: u8[]):
+	for i in 0..<min(by.len, out.len): out[i] = 200 >> (by[i] & 7)
+
+pub fn moved_sums(xs: u16[], edit out: u16[]):
+	for i in 0..<min(xs.len, out.len): out[i] = (xs[i] +% 40000) >> (xs[i] & 15)
+
+pub fn moved_lanes(by: u8[16], edit out: u8[16]):
+	out[0..+16] = u8x16(200) >> (u8x16(by) & u8x16(7))
+
+pub fn moved_parts(ys, ks: u32[]) -> u32:                  // all words are large, but Clang takes lanes of 8 bits for it
+	var n: u64
+	for i in 0..<min(ys.len, ks.len): n += (u64(ys[i] & 255) >> (ks[i] & 7)) & 3
+	return u32(n)
+
+pub fn moved_back(x: u8[16], y: u8[1], edit out: u8[16]):  // `(1 << x) <= y` becomes `y >> x`
+	let k = u8x16([144, 118, 4, 3, 252, 7, 2, 1, 217, 16, 161, 3, 127, 15, 160, 2])
+	out[0..+16] = (u8x16(1) <<% u8x16(x)).le(u8x16(y[0]) <<% k)
+
+// Clang makes a shift of 128 bits of this product, and calls a function for it.
+pub fn far_up(k: u32, y: u64) -> u64: return high(rotl(9223372036854775808, k & 63), y)
+
+// A list that is only read. JavaScript gives a place and a length, as for `u32[]`.
+record Seat: row: u32, free: bool
+pub fn list_sum(xs: u32[+]) -> u32:
+	var s: u32 = 0
+	for x in xs: s +%= x
+	return s
+pub fn seats_free(seats: Seat[+], names: u8[+]) -> u32:
+	var n: u32 = names.len
+	for s in seats: n +%= s.row if s.free else 0
+	return n
+
+pub fn moved_top(x: u8[16], y: u16[8], edit out: u8[16], edit wide: u16[8]):      // LLVM 23 makes the same shift of these two
+	out[0..+16] = u8x16(1) <<% (u8x16(7) -% (u8x16(x) & u8x16(7)))
+	wide[0..+8] = u16x8(1) <<% ~u16x8(y)
+
+// Nothing over nothing is a NaN. LLVM up to 23 takes it for 0 where it knows both beforehand.
+pub fn over_nothing(xs: f64[5], a: f64[8], b: f64[8], by: i64[8], edit out: f64[8]):
+	let q = i64x8(1).ne(i64x8(0)).pick(f64x8(xs[0..<5], 0) / f64x8(0.0), f64x8(5.0))
+	out[0..+8] = q.even_pairs(i64x8(by).ne(i64x8(0)).pick(f64x8(a), f64x8(b)))
+
+// The first one of two zeros. LLVM 22 takes the other one there, as if `<=` were `<`.
+pub fn lower(x: f64[], y: f64[], edit out: f64[]):
+	for i in 0..<min(min(x.len, y.len), out.len): out[i] = x[i] if x[i] <= y[i] else y[i]
+
+pub fn lower_lanes(x: f64[2], y: f64[2], edit out: f64[2]):
+	out[0..+2] = f64x2(x).le(f64x2(y)).pick(f64x2(x), f64x2(y))
+
+// One question to 32 lanes, made of two halves. LLVM 22 puts the answers of the halves together wrongly there.
+pub fn all_set(x: u8[16], y: u8[16]) -> bool: return u8x16(x).join(u8x16(y)).all()
+pub fn how_many(x: u8[16], y: u8[16], z: u8[32]) -> u8: return 0 -% u8x16(x).join(u8x16(y)).lt(u8x32(z)).sum()

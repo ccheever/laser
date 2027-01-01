@@ -23,7 +23,8 @@ inductive Out (w : Nat)
   | stop (place : Nat)
   deriving DecidableEq
 
-/-- What outlives a turn: the variables from before the loop, and the memory. No two pieces overlap. -/
+/-- What outlives a turn: the variables from before the loop, and the memory. No two pieces overlap, unless both are only read: then a block
+may not change them either, see `Read.strays`. -/
 structure St (Γ : Sig) where
   var : (x : Nat) → BitVec (Γ.var x)
   mem : (p : Nat) → Nat → BitVec (Γ.mem p)

@@ -1,0 +1,46 @@
+// Clang makes products of sums, of shifts, and of what is taken from 0. Some Clangs then lose the upper half of `k & 0xffffffffffff`, as in upper_half_of_a_mask.lsr. Nothing in here is a `*`, and there is no loop.
+const LOW: u64 = 0xffffffffffff
+inline fn mix(x: u64) -> u64:
+	let y = (x ^ (x <<% 13)) +% ((x >> 7) ^ (x <<% 17))
+	return (y ^ (y <<% 5)) +% ((y >> 9) ^ (y <<% 31))
+pub fn by_lanes(k: u64, edit out: u64[]):
+	let v = u64x2(k & LOW)
+	out[0..+2] = (v <<% u64x2([1, 2])) +% v
+pub fn two_words(k: u64, edit s: u64[]):
+	let x = k & LOW
+	let a = mix(s[0])
+	let b = mix(s[1])
+	s[0] = a +% x +% x +% x
+	s[1] = b +% x +% x +% x +% x +% x
+pub fn more_of_it(k: u64, edit s: u64[]):
+	let x = k & LOW
+	var a = s[0] +% x +% x +% x +% x +% x +% x +% x
+	var b = s[1] +% x +% x +% x +% x +% x +% x +% x +% x +% x +% x +% x
+	a = mix(a)
+	b = mix(b)
+	s[0] = a +% x +% x +% x +% x +% x +% x +% x
+	s[1] = b +% x +% x +% x +% x +% x +% x +% x +% x +% x +% x +% x
+pub fn from_nothing(k: u64, edit s: u64[]):
+	let x = k & LOW
+	let a = mix(s[0])
+	let b = mix(s[1])
+	s[0] = a +% (0 -% (x <<% 1)) -% x
+	s[1] = b +% (0 -% (x <<% 2)) -% x
+pub fn both_halves(k: u64, edit s: u64[]):
+	let x = k & LOW
+	let a = mix(s[0])
+	let b = mix(s[1])
+	s[0] = a +% ((x <<% 48) | x)
+	s[1] = b +% ((x <<% 50) | x)
+pub fn added_up(k: u64, edit s: u64[]):
+	let v = u64x2(k & LOW)
+	let a = mix(s[0])
+	let b = mix(s[1])
+	s[0] = a +% v.sum() +% v[0]
+	s[1] = b +% v.sum() +% v.sum() +% v[1]
+pub fn with_signs(k: u64, edit out: i64[]):
+	let v = i64x2(i64(k & LOW))
+	out[0..+2] = (v <<% i64x2([1, 2])) +% v
+pub fn taken_from(k: u64, edit out: i64[]):
+	let v = i64x2(i64(k & LOW))
+	out[0..+2] = i64x2([0, 7]) -% (v <<% i64x2([1, 2])) -% v

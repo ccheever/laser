@@ -1,0 +1,68 @@
+// The same mistake as in upper_half_of_a_mask.lsr. Here Clang learns late that something is cut off: when it has written out some turns, or found out what is in a table. Whoever had asked it before that heard that there is nothing.
+const LOW: u64 = 0xffffffffffff
+const MASKS: u64[] = [0xffffffffffff, 0xffffffffffffffff]
+record R: a, b, k, j: u64
+inline fn mix(x: u64) -> u64:
+	let y = (x ^ (x <<% 13)) +% ((x >> 7) ^ (x <<% 17))
+	return (y ^ (y <<% 5)) +% ((y >> 9) ^ (y <<% 31))
+fn every_second(edit rs: R[]):
+	for i in 0..<rs.len:
+		let x = rs[i].k & LOW if i & 1 == 0 else rs[i].k
+		let a = mix(rs[i].a)
+		let b = mix(rs[i].b)
+		rs[i].a = a *% x
+		rs[i].b = b *% x
+fn from_a_table(edit rs: R[]):
+	for i in 0..<rs.len:
+		let x = rs[i].k & MASKS[i & 1]
+		let a = mix(rs[i].a)
+		let b = mix(rs[i].b)
+		rs[i].a = a *% x
+		rs[i].b = b *% x
+pub fn sixteen(edit xs: u64[]):
+	edit rs = xs[0..+64] as R[16]
+	every_second(edit rs)
+pub fn twelve(edit xs: u64[]):
+	edit rs = xs[0..+48] as R[12]
+	every_second(edit rs)
+pub fn thirty_two(edit xs: u64[]):
+	edit rs = xs[0..+128] as R[32]
+	every_second(edit rs)
+pub fn table_of_twelve(edit xs: u64[]):
+	edit rs = xs[0..+48] as R[12]
+	from_a_table(edit rs)
+pub fn table_of_sixteen(edit xs: u64[]):
+	edit rs = xs[0..+64] as R[16]
+	from_a_table(edit rs)
+// Here the upper half is known, and it is 1. Only one that is 0 may get lost.
+pub fn known(k: u64, edit out: u64[]):
+	let x = ((k | 0xffffffffffffff00) -% 1) & 0x1ffffffff
+	out[0..+2] = u64x2(x) *% u64x2([3, 5])
+// A variable that gets the number anew in each turn, so it comes from outside of the loop and yet changes.
+pub fn set_anew(ys: u32[], k: u64) -> u64:
+	if ys.len < 96: return 0
+	read p = ys[0..<96]
+	var n: u64
+	var c = k & LOW
+	for i in 0..<p.len:
+		n +%= u64(p[i]) -% c
+		c = k & LOW
+	return n
+pub fn set_anew_in_blocks(ys: u32[], edit out: u8[], k: u64) -> u64:
+	var n: u64
+	var c = k & LOW
+	for i in 0..<min(ys.len, out.len):
+		let y = ys[i]
+		n +%= u64(y) -% c
+		c = k & LOW
+		if (k >> 63) > k: out[i] = u8(y)
+	return n
+// How many turns there are is such a number too, and Clang works out what two sums have in the end.
+pub fn as_many_turns(k: u64, edit s: u64[]):
+	var a = s[0]
+	var b = s[1]
+	for _ in 0..<(k & LOW):
+		a +%= 3
+		b +%= 5
+	s[0] = a
+	s[1] = b

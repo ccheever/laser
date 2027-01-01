@@ -1,0 +1,42 @@
+// `a < c or b < c` was false although `b < c`, if `a` was a NaN that signals: one that came as bits, before any operation has touched it. Clang asks the smaller of `a` and `b` once, but Arm's `fminnm` gives NaN for such a one, and not the other number. LLVM 24 is to be the first without it. Random loops found it.
+pub fn either(xs: f32[], c: f32) -> bool:
+	let a = xs[0]
+	let b = xs[1]
+	return a < c or b < c
+pub fn turned(xs: f32[], c: f32) -> bool:
+	let a = xs[0]
+	let b = xs[1]
+	return c > a or b < c
+pub fn neither(xs: f64[], c: f64) -> bool:
+	let a = xs[0]
+	let b = xs[1]
+	return not (not (a < c) and not (b < c))
+pub fn returns(xs: f64[], c: f64) -> bool:
+	let a = xs[0]
+	let b = xs[1]
+	if a <= c: return true
+	if b <= c: return true
+	return false
+fn below(x: f32, c: f32) -> bool: return x < c
+pub fn called(a: u32, b: u32, c: u32) -> bool: return below(of_bits(a), of_bits(c)) or below(of_bits(b), of_bits(c))
+pub fn scaled(xs: f32[], c: f32) -> bool:
+	let a = xs[0]
+	let b = xs[1]
+	return a * 1.0 < c or -b > c
+pub fn lanes(xs: f32[], c: f32) -> bool:
+	let a = f32x4(xs[0..+4])
+	let b = f32x4(xs[4..+4])
+	return (a.lt(f32x4(c)) | b.lt(f32x4(c))).any()
+pub fn found(xs: f32[], c: f32) -> bool:
+	for x in xs:
+		if x < c: return true
+	return false
+pub fn counted(xs: f64[], c: f64) -> bool:
+	var some = false
+	for x in xs:
+		if c > x: some = true
+	return some
+pub fn copied(xs: f32[], edit out: f32[], c: f32):
+	for i in 0..<xs.len:
+		out[i] = xs[i]
+		assert not (c >= xs[i])

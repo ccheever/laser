@@ -34,7 +34,7 @@ from within import all_filled
 HEAD = re.compile(r"\n(?:(use|open|held|const|type|record|sum|law|fast|raw)|(?:(pub|extern|inline)[ \t]+)?(fn))[ \t]+(\w+)")      # see BEGINS in naming.py
 SHIPS = re.compile(r"\bships\b")
 NOTE = re.compile(r"""^([^"'\n]*?)//.*""", re.M)              # what it says is no name, but where there is a quote in front of it, that isn't sure
-PLACED = re.compile(r"\bAT_(\w+)\.(\d+)\.")
+PLACED = re.compile(r"\bAT\$(\w+)\.(\d+)\.")
 KINDS = {"record": "struct", "sum": "enum"}
 DATA = ("struct", "enum", "const", "type")
 SHARE = 30_000                                              # letters of S that are worth a process
@@ -343,6 +343,9 @@ class Kept(Program):
         g.copies, g.stems, g.before, g.ours, g.sums = self.copies, self.stems, self.before, self.ours, self.sums
         return g
 
+    def in_text(self, name):
+        return name in self.slices
+
     def taken(self, name):
         self.before.pop(name, None)                         # whoever makes it now looks at it as if it were new
         return name in self.decls
@@ -398,17 +401,18 @@ class Kept(Program):
             start = self.starts[bisect_right(self.starts, at) - 1]
             if start not in self.whose:                     # in words that the file was given
                 raise KeyError(start)
-            return f"AT_{self.whose[start]}.{at - start | code >> 24 << 24}."
+            return f"AT${self.whose[start]}.{at - start | code >> 24 << 24}."
         return CODES.sub(one, text)
 
     def placed(self, text):
-        return PLACED.sub(lambda m: f"AT_{self.begins[m[1]] + int(m[2])}", text)
+        return PLACED.sub(lambda m: f"AT${self.begins[m[1]] + int(m[2])}", text)
 
     # What a declaration is, in a few bytes.
     def sum(self, name, whole):
         """`whole` is False if only the first line of a function matters. What a record or a constant mentions always matters. Of what a function mentions, records and constants do."""
-        if name[:1] == ".":                                 # which names end so, and in which files
-            return short(*(x for n in dict.get(self.ends_in, name[1:], ()) for x in (n, self.slices[n].way[0].name if n in self.slices else "")))
+        if name[:1] == ".":                                 # which names end so, in which files, and if these let others say it behind a dot
+            units = [(n, self.slices[n].way[0] if n in self.slices else NOTHING) for n in dict.get(self.ends_in, name[1:], ())]
+            return short(*(x for n, u in units for x in (n, u.name, str(name[1:] in u.dots))))
         if (name, whole) not in self.sums and (name in self.copies or name in self.before):
             base, types = self.copies.get(name) or self.before[name]
             types = [generic.written(t) for t in types]

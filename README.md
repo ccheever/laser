@@ -149,7 +149,7 @@ python3 -B r/laser.py ask r/examples/ring.lsr
 - **For `fast` bodies,** build the checker once with [Lean](https://lean-lang.org): `cd r/blocks && lake build`. Without it the plain loops ship.
 - **For colors in Vim and VS Code,** see [editors](editors/README.md).
 
-Then read [the language in one page](r/README.md), or [how to change a program](r/guide/changing.md) if there is one already. Both are written for agents and people alike.
+Then read [the language in one page](r/README.md), or [how to change a program](r/guide/changing.md) if there is one already. Both are written for agents, as Laser is.
 
 ## How far it is
 

@@ -1,0 +1,143 @@
+// Each function touches what it has closed before, and each in another way: see closed() in tried.py. A build with --tried has to say so, whatever reads or writes there.
+pub fn lanes_short(edit xs: u8[], n: u32) -> u32:
+	if xs.len < 64: return 0
+	poison(xs[0..<64])
+	let v = u8x16(xs[0..<n], 0)
+	unpoison(xs[0..<64])
+	return u32(v.total() & 0xffff)
+pub fn lanes_wide(edit xs: u8[]) -> u32:
+	if xs.len < 64: return 0
+	poison(xs[0..<64])
+	let v = u8x16(xs[0..<16])
+	unpoison(xs[0..<64])
+	return u32(v.total() & 0xffff)
+pub fn lanes_wider(edit xs: u8[]) -> u32:
+	if xs.len < 64: return 0
+	poison(xs[0..<64])
+	let v = u8x32(xs[0..<32])
+	unpoison(xs[0..<64])
+	return u32(v.total() & 0xffff)
+pub fn lanes_short_words(edit xs: u32[], n: u32) -> u32:
+	if xs.len < 16: return 0
+	poison(xs[0..<16])
+	let v = u32x4(xs[0..<n], 0)
+	unpoison(xs[0..<16])
+	return u32(v.total() & 0xffff)
+pub fn lanes_store(edit xs: u8[]):
+	if xs.len < 64: return
+	poison(xs[0..<64])
+	xs[0..+16] = u8x16(3)
+	unpoison(xs[0..<64])
+pub fn sum(edit xs: u8[]) -> u32:
+	if xs.len < 64: return 0
+	poison(xs[0..<64])
+	var s: u32 = 0
+	for x in xs[0..<64]: s +%= x
+	unpoison(xs[0..<64])
+	return s
+fn total(xs: u8[]) -> u32:
+	var s: u32 = 0
+	for i in 0..<xs.len: s +%= u32(xs[i])
+	return s
+fast total 16: pass
+fn first(xs: u8[]) -> u32:
+	for i in 0..<xs.len:
+		if xs[i] == 7: return i
+	return xs.len
+fast first 16:
+	let v = u8x16(xs[i..+16])
+	let hit = v.eq(u8x16(7))
+	if hit.any(): return i + hit.first()
+fn lines(text: u8[]) -> u32:
+	var n: u32 = 0
+	for i in 0..<text.len:
+		if text[i] == '\n': n += 1
+	return n
+fast lines 64 * 255 arm64:
+	enter:
+		movi nl.16b, #'\n'
+		movi a.2d, #0
+		movi b.2d, #0
+		movi c.2d, #0
+		movi d.2d, #0
+		mov t.w, #0xfff00000                             // a sum that may not fit is for the plain loop
+		cmp n.w, t.w
+		b.hi out
+	keep a.16b <= done and b.16b <= done and c.16b <= done and d.16b <= done
+	keep n.w <= 0xfff00000
+	ldp v0.q, v1.q, [text]
+	ldp v2.q, v3.q, [text, #32]
+	add text, text, #64
+	cmeq v0.16b, v0.16b, nl.16b
+	cmeq v1.16b, v1.16b, nl.16b
+	cmeq v2.16b, v2.16b, nl.16b
+	cmeq v3.16b, v3.16b, nl.16b
+	sub a.16b, a.16b, v0.16b
+	sub b.16b, b.16b, v1.16b
+	sub c.16b, c.16b, v2.16b
+	sub d.16b, d.16b, v3.16b
+	leave:
+		uaddlv v0.h, a.16b
+		uaddlv v1.h, b.16b
+		uaddlv v2.h, c.16b
+		uaddlv v3.h, d.16b
+		add v0.2d, v0.2d, v1.2d
+		add v2.2d, v2.2d, v3.2d
+		add v0.2d, v0.2d, v2.2d
+		fmov t.w, v0.s
+		add n.w, n.w, t.w
+pub fn first_fast(edit xs: u8[]) -> u32:
+	if xs.len < 64: return 0
+	poison(xs[0..<64])
+	let s = first(xs[0..<64])
+	unpoison(xs[0..<64])
+	return s
+pub fn count_arm(edit xs: u8[]) -> u32:
+	if xs.len < 64: return 0
+	poison(xs[0..<64])
+	let s = lines(xs[0..<64])
+	unpoison(xs[0..<64])
+	return s
+pub fn sum_fast(edit xs: u8[]) -> u32:
+	if xs.len < 64: return 0
+	poison(xs[0..<64])
+	let s = total(xs[0..<64])
+	unpoison(xs[0..<64])
+	return s
+pub fn added(edit xs: u8[], n: u32) -> u32:
+	var l: u8[+]
+	if xs.len < 64: return 0
+	l.add_many(100, 1)
+	l.cut(3)
+	poison(xs[0..<64])
+	l.add_all(xs[0..<n])
+	unpoison(xs[0..<64])
+	return l.len
+pub fn alike_ones(edit xs: u8[], ys: u8[], n: u32) -> bool:
+	if xs.len < 64: return false
+	poison(xs[0..<64])
+	let r = xs[0..<n] == ys[0..<n]
+	unpoison(xs[0..<64])
+	return r
+pub fn hashed(edit xs: u8[], n: u32) -> u64:
+	if xs.len < 64: return 0
+	poison(xs[0..<64])
+	let r = hash(xs[0..<n], 5)
+	unpoison(xs[0..<64])
+	return r
+pub fn ranked(edit xs: u8[], n: u32) -> u64:
+	if xs.len < 64: return 0
+	poison(xs[0..<64])
+	let r = rank(xs[0..<n])
+	unpoison(xs[0..<64])
+	return r
+pub fn copied(edit xs: u8[], edit to: u8[], n: u32):
+	if xs.len < 64: return
+	poison(xs[0..<64])
+	to[0..<n] = xs[0..<n]
+	unpoison(xs[0..<64])
+pub fn filled(edit xs: u8[], n: u32):
+	if xs.len < 64: return
+	poison(xs[0..<64])
+	clear(edit xs[0..<n])
+	unpoison(xs[0..<64])

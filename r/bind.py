@@ -35,7 +35,7 @@ class Side:
     """What both languages have in common: which types are needed, in which order, and what is checked."""
 
     def __init__(self, tool, path):
-        self.tool, self.path, self.L, self.done, self.checks, self.notes = tool, path, [], set(), [], []
+        self.tool, self.path, self.L, self.done, self.checks, self.notes, self.made = tool, path, [], set(), [], [], {}
         self.text, self.g = tool.known(path, tool.one) or (None, tool.program(path))
         g = self.g
         self.text = self.text or library(g, quick=False)
@@ -69,10 +69,20 @@ class Side:
         return self.g.to_c(d)[0] if d[0] == "pub" else self.g.function(d)["gives"]
 
     def a_list(self, t):
-        of = say(t[1])
-        n = "list_" + (of if of.isidentifier() else self.g.c(t[1]))      # a list of lists has brackets in its name
+        n = of = say(t[1])
+        if not of.isidentifier():                           # a list of lists has brackets in its name
+            n = self.g.c(t[1])
+            while n in self.g.decls:                        # and a record with that name may have a list of its own
+                n += "_"
+        return self.only(f"list_{n}", say(t))
+
+    def only(self, n, what, d=None):
+        """A name that is made here, for this and for nothing else."""
         if n in self.g.decls:
-            raise Wrong(self.g.decls[n][1], f"in Rust and C, {n} stands for {say(t)}, so this needs another name")
+            raise Wrong(self.g.decls[n][1], f"in Rust and C, {n} stands for {what}, so this needs another name")
+        other, at = self.made.setdefault(n, (what, d))
+        if other != what:
+            raise Wrong((d or at)[1], f"in Rust and C, {n} stands for {other} and for {what}, so one of them needs another name")
         return n
 
     def need(self, t, shared=False, place=False):
@@ -94,7 +104,7 @@ class Side:
         c = g.c(t)
         self.checks.append(f"_Static_assert(sizeof({c}) == {size}, \"{c}\");")
         if own:
-            return self.handle(t, self.name(t), size, f"end_{t[1] if d else f'list_{say(t[1])}'}")
+            return self.handle(t, self.name(t), size // to, to, f"end_{t[1] if d else f'list_{say(t[1])}'}")
         parts = [(n, x, at, f"{cid(n)}") for n, x, at in rows] if d[0] == "struct" else [(n, x, at, f"u.{cid(k)}.{cid(n)}") for k, fs in rows for n, x, at in fs]
         self.checks += [f"_Static_assert(__builtin_offsetof({c}, {way}) == {at}, \"{c} {way}\");" for _, _, at, way in parts]
         for _, x, *_ in parts:
@@ -157,9 +167,7 @@ class Rust(Side):
         if listed(t):
             return self.a_list(t)
         new = "Shared" * shared + t[1] + "At" * (place and self.odd.get(t, False))
-        if new != t[1] and new in self.g.decls:
-            raise Wrong(self.g.decls[new][1], f"in Rust and C, {new} stands for {t[1]} {'where threads share it' if shared else 'in memory'}, so this needs another name")
-        return self.safe(new)
+        return self.safe(new if new == t[1] else self.only(new, f"{t[1]} {'where threads share it' if shared else 'in memory'}", self.g.decls[t[1]]))
 
     def constant(self, name, t, v):
         if re.fullmatch(r"[xypn]|n_\w+", name) or any(n == name for d in self.doors + self.externs for _, n, _ in self.g.params(d)):
@@ -182,10 +190,10 @@ class Rust(Side):
             for a, b in (n, self.name(t)), (self.name(t), n):
                 self.L.append(f"impl ::core::convert::From<{a}> for {b} {{ fn from(__x: {a}) -> Self {{ match __x {{ {', '.join(f'{a}::{k} => Self::{k}' for k in all_)} }} }} }}")
 
-    def handle(self, t, n, size, end):
-        self.L += [*(self.told(self.g.decls[t[1]]) if t[0] != "list" else []), f"#[repr(C)] pub struct {n} {{ own: [u64; {size // 8}] }}",
+    def handle(self, t, n, many, to, end):
+        self.L += [*(self.told(self.g.decls[t[1]]) if t[0] != "list" else []), f"#[repr(C)] pub struct {n} {{ own: [u{8 * to}; {many}] }}",
                    'const _: () = assert!(::core::mem::size_of::<*const u8>() == 8, "lists have 16 bytes only where a pointer has 8");']
-        self.zeros(n, f"Self {{ own: [0; {size // 8}] }}")
+        self.zeros(n, f"Self {{ own: [0; {many}] }}")
         if end in self.g.finals:
             self.L.append(f"impl ::core::ops::Drop for {n} {{ fn drop(&mut self) {{ unsafe extern \"C\" {{ #[link_name = \"{end}\"] fn {end}(x: *mut {n}); }} unsafe {{ {end}(self) }} }} }}")
 
@@ -209,17 +217,20 @@ class Rust(Side):
         if shared:
             self.both.append(t)
 
-    def free_of_cases(self, n, t):
-        """A parameter that is called like a case of its type would be that case, in Rust."""
-        n = self.safe(n)
-        cases = {self.safe(k) for k, _ in self.g.cases(t)} if isinstance(t, tuple) and t[0] == "enum" else ()
-        return n + "_" if n.rstrip("_") in {"Some", "None", "Ok", "Err", *(k.rstrip("_") for k in cases)} else n      # and then `None_` has to be `None__`
+    def free_of_cases(self, params):
+        """The names of parameters. One that is called like a case of its type would be that case, in Rust, so it gets a `_`, and then `None_` has to be `None__`."""
+        cases, out = {"Some", "None", "Ok", "Err", *(k for _, _, t in params if isinstance(t, tuple) and t[0] == "enum" for k, _ in self.g.cases(t))}, []
+        for _, n, _ in params:
+            more = max((len(k) - len(k.rstrip("_")) + 1 for k in cases if k.rstrip("_") == n.rstrip("_")), default=0)
+            out.append(self.safe(n + "_" * more))
+        return out
 
     def signature(self, d):
         """For each parameter: its name, its type, and what goes through for it, each with its type."""
-        out, names = [], {self.free_of_cases(n, t) for _, n, t in self.g.params(d)}
-        for mode, n, t in self.g.params(d):
-            n, by, extern = self.free_of_cases(n, t), self.g.small(t) and not loan(t) and mode == "read", d[0] == "extern"
+        called, out = self.free_of_cases(self.g.params(d)), []
+        names = set(called)
+        for (mode, _, t), n in zip(self.g.params(d), called):
+            by, extern = self.g.small(t) and not loan(t) and mode == "read", d[0] == "extern"
             ty, ptr = self.name(t, mode == "shared", not by), "*mut " if mode == "edit" else "*const "
             if not loan(t):
                 out.append((n, ty if by else ("&mut " if mode == "edit" else "&") + ty, [(n, ty if by else ptr + ty, n)]))
@@ -272,7 +283,7 @@ class C(Side):
     words = CPP
 
     def __init__(self, *a):
-        self.words, self.cased, self.said_so, self.macros = CPP, set(), set(), {}
+        self.words, self.cased, self.said_so, self.macros = CPP, {}, set(), {}
         super().__init__(*a)
 
     def name(self, t, place=False):
@@ -281,9 +292,15 @@ class C(Side):
         name = Rust.name(self, t, False, place)
         return name if t[0] in ("array", "loan") else BEFORE[0] + name
 
-    def of(self, t, n, place=True):
-        """A declaration in C: what it is stands around the name."""
-        return self.of(t[1], f"{n}[{t[2]}]") if isinstance(t, tuple) and t[0] == "array" else f"{self.name(t, place)} {n}"
+    def of(self, t, n, place=True, parts=()):
+        """A declaration in C: what it is stands around the name. In C++ one of the `parts` beside it hides a type with the same name, unless that is said in another way."""
+        if isinstance(t, tuple) and t[0] == "array":
+            return self.of(t[1], f"{n}[{t[2]}]", True, parts)
+        c = self.name(t, place)
+        return f"{c if c not in parts else f'struct {c}' if not self.g.flat(t) or self.odd[t] else self.word_of(t)} {n}"
+
+    def word_of(self, t):
+        return f"uint{8 * layout(self.g, t)[0]}_t"
 
     def constant(self, name, t, v):
         said = f"{v}{'u' * (v >= 0)}{'ll' * (not -1 << 31 <= v < 1 << 32)}" if v > -1 << 63 else f"({v + 1}ll - 1)"      # C has no such number, only a minus in front of one that is too large
@@ -293,23 +310,23 @@ class C(Side):
         """The names of the cases, which C has beside everything else."""
         out = [f"{n}_{k}" for k, _ in self.g.cases(t)]
         for x in out:
-            if x in self.cased or self.g.decls.get(x, " ")[0] in ("struct", "enum", "const"):
+            if x in self.cased or self.g.decls.get(x[len(BEFORE[0]):], " ")[0] in ("struct", "enum", "const"):
                 raise Wrong(self.g.decls[t[1]][1], f"in C, {x} is a case of {t[1]} and something else too, so one of them needs another name")
-        self.cased.update(out)
+        self.cased.update(dict.fromkeys(out, t[1]))
         return out
 
     def cases(self, t, place):
         n = self.name(t, place)
-        word_ = f"uint{8 * layout(self.g, t)[0]}_t"
+        word_ = self.word_of(t)
         if place and self.odd[t]:                           # a type of its own, so that nobody takes one for the other
             names = self.names_of(t, n)
             self.macros.update(dict.fromkeys(names, self.g.decls[t[1]][1]))
-            self.L += [f"typedef struct {{ {word_} at; }} {n};", *(f"#define {k} (({n}){{{i}u}})" for i, k in enumerate(names))]
+            self.L += [f"typedef struct {n} {{ {word_} at; }} {n};", *(f"#define {k} (({n}){{{i}u}})" for i, k in enumerate(names))]
         else:
             self.L += [*self.told(self.g.decls[t[1]]), f"typedef {'uint32_t' if self.odd[t] else word_} {n};", f"enum {{ {', '.join(f'{k} = {i}u' for k, i in zip(self.names_of(t, n), self.g.numbers(t)))} }};"]
 
-    def handle(self, t, n, size, end):
-        self.L += [*(self.told(self.g.decls[t[1]]) if t[0] != "list" else []), f"typedef struct {n} {{ uint64_t own[{size // 8}]; }} {n};       // zeros at first",
+    def handle(self, t, n, many, to, end):
+        self.L += [*(self.told(self.g.decls[t[1]]) if t[0] != "list" else []), f"typedef struct {n} {{ uint{8 * to}_t own[{many}]; }} {n};       // zeros at first",
                    'static_assert(sizeof(void *) == 8, "lists have 16 bytes only where a pointer has 8");']
         self.L += [f"void {end}({n} *) __from_s({end});" if outward(self.g, end) != end else f"void {end}({n} *);"] * (end in self.g.finals)
 
@@ -317,7 +334,8 @@ class C(Side):
         n = self.name(t)
         if (t, not shared, False) in self.done:             # C has one type for both
             return
-        parts = lambda fs: " ".join(f"{self.of(x, self.safe(f))};" for f, x, _ in fs)
+        said = {self.safe(x) for k, fs in (rows if d[0] == "enum" else [("", rows)]) for x in [k, *(f for f, _, _ in fs)]}
+        parts = lambda fs: " ".join(f"{self.of(x, self.safe(f), parts=said)};" for f, x, _ in fs)
         inside = parts(rows) if d[0] == "struct" else f"uint32_t is; union {{ {' '.join(f'struct {{ {parts(fs)} }} {self.safe(k)};' for k, fs in rows if fs)} }} as;"
         self.L += [*self.told(d), f"typedef struct {'__attribute__((packed)) ' * packed}{n} {{ {inside} }} {n};"]
         if d[0] == "enum":
@@ -328,11 +346,15 @@ class C(Side):
     def door(self, d):
         g, out = self.g, []
         safe = lambda n: n + "_" if n.rstrip("_") in g.decls else self.safe(n)
-        names = {safe(n) for _, n, _ in g.params(d)}
-        for mode, n, t in g.params(d):
-            n, fixed = safe(n), "const " * (mode == "read")
+        names, called = set(), []
+        for _, n, _ in g.params(d):
+            n = next(x for i in range(len(names) + len(self.types) + 1) if (x := safe(n) + "_" * i) not in names | self.types)      # a parameter hides the type that is called like it from those behind it
+            names.add(n)
+            called.append(n)
+        for (mode, _, t), n in zip(g.params(d), called):
+            fixed = "const " * (mode == "read")
             if loan(t):
-                long = next(x for i in range(len(names) + 1) if (x := f"n_{n}{'_' * i}") not in names)
+                long = next(x for i in range(len(names) + len(self.types) + 1) if (x := f"n_{n}{'_' * i}") not in names | self.types)
                 names.add(long)
                 out += [fixed + self.of(t[1], f"(*{n})" if t[1][0] == "array" else f"*{n}"), f"{'uint32_t' if d[0] == 'extern' else 'size_t'} {long}"]
             elif g.small(t) and mode == "read":
@@ -340,7 +362,7 @@ class C(Side):
             else:
                 out.append(fixed + self.of(t, n if t[0] == "array" else f"*{n}"))
         gives, n = self.gives(d), self.safe(d[2])
-        while n in self.cased or n in self.said_so or n != d[2] and n in g.decls and self.safe(n) == n:       # `class_` gets another name too
+        while n in self.taken or n in self.said_so or n != d[2] and n in g.decls and self.safe(n) == n:       # `class_` gets another name too
             n += "_"
         self.said_so.add(n)                                 # the .c says the linker's name in the same way. Without that, LTO takes the two for different functions
         self.L += [*self.told(d), f"{self.name(gives) if gives else 'void'} {n}({', '.join(out) or 'void'}){f' __from_s({d[2]})' if n != d[2] or d[0] != 'extern' and not plain(n) else ''};"]
@@ -352,12 +374,17 @@ class C(Side):
             if n in g.plan.outer and BEFORE[0] + n in here:
                 both.setdefault(g.plan.outer[n], []).append(n)
         for w, those in both.items():
-            if len(those) > 1:
+            if len(those) > 1 and not any(n in g.plan.first.inside for n in those):      # what the first file has is called so: see `outward` in generic.py
                 why = f'__attribute__((unavailable("{w} is at {" and at ".join(g.where(g.decls[n][1]) for n in those)}, so here they are {" and ".join(BEFORE[0] + n for n in those)}")))'
                 out.append(f"enum {{ {BEFORE[0]}{w} {why} }};" if g.decls[those[0]][0] == "const" else f"typedef char {BEFORE[0]}{w} {why};")
         return ["#ifdef __has_attribute", "#if __has_attribute(unavailable)", *out, "#endif", "#endif"] if out else []
 
     def whole(self, name):
+        self.types = {x for line in self.L for x in re.findall(r"(\w+);", re.sub(r"\{.*\}|//.*", "", line)) if line.startswith("typedef")}
+        ends = {m[1] for line in self.L if (m := re.match(r"void (\w+)\(", line))}
+        self.taken = {*self.cased, *self.types, *(m[1] for line in self.L if (m := re.match(r"enum \{ (\w+) = ", line)))}
+        for x in sorted(self.cased.keys() & (self.types | ends)):       # names that nobody in the program has given to something
+            raise Wrong(self.g.decls[self.cased[x]][1], f"in C, {x} is a case of {self.cased[x]}, and {f'what ends a {x[4:]}' if x in ends else 'some list'} is called that too, so the case needs another name")
         for d in self.doors + self.externs:
             self.door(d)
         self.L += self.there_twice()

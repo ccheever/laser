@@ -1,0 +1,35 @@
+// The compiler makes loops that take many turns at once, and it read some things there otherwise than in the loop as it is written. The first two gave wrong numbers, and the others made C that no compiler takes. A hunter found them.
+const NONE: u8 = 0
+pub fn counter(xs: u32[], edit out: u32[]) -> u32:
+	for i in 0..<min(xs.len, out.len):
+		var s = xs[i]
+		for j in NONE..<4: s +%= u32(j -% 1)            // `j` is a u8 here, so that 0 - 1 is 255
+		out[i] = s
+	return out[0]
+sum Fault: Bad
+fn odd(x: u32) or Fault:
+	if x & 1 == 0: return Fault.Bad
+pub fn both_ways(xs: u32[], edit out: u32[]) -> u32:
+	for i in 0..<min(xs.len, out.len):
+		var v: u32 = 0
+		match odd(xs[i]):
+			Fine, Failed: v = 7
+		out[i] = v
+	return out[0]
+pub fn far_away(xs: u32[], a, b: u32, edit out: u32[]) -> u32:
+	for i in 0..<min(xs.len - 1, out.len):
+		let k = a +% b +% a +% b +% a +% b +% a +% b +% a +% b +% a +% b +% a +% b
+		out[i] = xs[(i + k) - 13]
+	return out[0]
+sum Color: Red = 10, Green = 20
+pub fn numbers(xs: u32[], edit out: u32[]) -> u32:
+	for i in 0..<min(xs.len, out.len):
+		let c = Color.Red if xs[i] == 9 else Color.Green
+		out[i] = u32(c)
+	return out[0]
+pub fn colored(xs: u32[], edit out: u32[]) -> u32:
+	var c = Color.Red
+	for i in 0..<min(xs.len, out.len):
+		out[i] = xs[i]
+		if xs[i] == 9: c = Color.Green
+	return u32(c)

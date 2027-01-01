@@ -37,6 +37,7 @@ REFUSED = [
     (f"*{B}pub fn g(x: u32) -> B[+]:\n\tvar all: B[+]\n\treturn all", "g: JavaScript holds each B by itself, because a `pub fn` changes one. So it has no lists of them"),
     ("extern fn ask(x: u32) -> u32[+]\npub fn f() -> u32: return ask(x: 1).len", "f: ask: ask would give u32[+], and JavaScript can only give a word back in the middle of a call"),
     ("extern fn ask(edit x: u32[])\npub fn f(edit x: u32[]): ask(edit x: x)", "f: ask: ask would change something of ours, and JavaScript is only shown it"),
+    ("*record Box:\n\tx: u32\nextern fn ask(b: Box) -> u32\npub fn more(edit b: Box): b.x +%= 1\npub fn f(b: Box) -> u32: return ask(b)", "f: ask: ask would be shown a Box, and JavaScript only has those that it holds itself"),
     ("pub fn memory(x: u32) -> u32: return x", "p.lsr:1: JavaScript needs the name memory for something else here"),
     ("record B:\n\tx: u32\npub fn end(edit b: B): b.x = 1", "p.lsr:3: `end` and `constructor` are there for every B in JavaScript, so no function that takes one first can have this name"),
     ("pub fn f(shared n: u64) -> u64: return n.add(1)", "f: other threads may change n meanwhile, and JavaScript lends nothing like that"),
@@ -163,6 +164,212 @@ def too_long(d):
     return bad
 
 
+def theirs(d):
+    """An array whose own `set` calls the module while results are copied back, a field that JavaScript would take for something else, and 3 MB on the stack."""
+    Path(d, "theirs.lsr").write_text("record Odd: __proto__, x: u32\npub fn fill(edit a, b: u32[]):\n\tfor i in 0..<a.len: a[i] = 1\n\tfor i in 0..<b.len: b[i] = 2\n"
+                                     "pub fn seen(xs: u32[]) -> u32: return xs.len\npub fn odd(xs: Odd[]) -> u32:\n\tvar n: u32 = 0\n\tfor x in xs: n +%= x.__proto__ +% x.x\n\treturn n\n"
+                                     "pub fn large(x: u8) -> u8:\n\tvar b: u8[3000000]\n\tfor i in 0..<b.len: b[i] = x\n\treturn b[b.len - 1]\n")
+    Path(d, "theirs.mjs").write_text("""globalThis.laser = { theirs: {} }
+const { fill, seen, odd, Odd, large } = await import('./out/theirs.mjs'), shim = await import('./shim/theirs.mjs')
+class Mine extends Uint32Array { set(xs, at) { for (let i = 0; i < 9; i++) seen(new Uint32Array(this.length).fill(999)); super.set(xs, at) } }
+for (const n of [4, 40000]) { const a = new Mine(n), b = new Uint32Array(n); fill(a, b); console.log(a.every((x) => x === 1), b.every((x) => x === 2)) }
+for (const c of [Odd.columns(2), shim.Odd.columns(2)]) { c.__proto__[1] = 7; console.log(Object.keys(c).join(), odd(c)) }
+console.log(large(9))
+""")
+    Path(d, "shim").mkdir()
+    said = build("theirs.lsr", "--wasm", "out", cwd=d)[1] + build("theirs.lsr", "--js", "-o", "shim/theirs.dylib", cwd=d)[1]
+    return said + ends("what is theirs", "node", "theirs.mjs", cwd=d, want="true true\ntrue true\n__proto__,x 7\n__proto__,x 7\n9\n")
+
+
+LATE = """record Flag: on: bool, n: u32
+pub fn sum(xs: bool[], ys: u32[]) -> u32:
+	var s: u32 = 0
+	for b in xs:
+		let v = u32(b)
+		assert v == 0 or v == 1
+		if b: s +%= 1
+		if not b: s +%= 10
+	for y in ys: s +%= y
+	return s
+pub fn turned(edit xs: bool[], ys: u32[]):
+	for i in 0..<xs.len: xs[i] = not xs[i]
+	if ys.len > 1 and xs.len > 0: xs[0] = ys[0] > 0
+pub fn four(edit xs: bool[4], ys: u32[]) -> u32:
+	var s: u32 = 0
+	for b in xs: s +%= u32(b)
+	xs[0] = ys.len > 1
+	return s
+pub fn rows(xs: Flag[], ys: u32[]) -> u32:
+	var s: u32 = 0
+	for x in xs: s +%= u32(x.on) *% x.n
+	for y in ys: s +%= y
+	return s
+pub fn change(edit xs: Flag[], ys: u32[]) -> u32:
+	var s: u32 = 0
+	for i in 0..<xs.len:
+		s +%= u32(xs[i].on)
+		xs[i].on = not xs[i].on
+	return s +% ys.len
+"""
+LATELY = """import { sum, turned, four, rows, change, Flag, memory } from './out/late.mjs'
+const say = (f) => { try { return String(f()) } catch (e) { return e.message } }
+const late = (then) => { const ys = [0]; Object.defineProperty(ys, 0, { get() { then(); return 0 } }); return ys }
+const ours = () => { const xs = memory.array(Uint8Array, 4); xs.set([0, 1, 1, 0]); return xs }, copy = () => Uint8Array.of(0, 1, 1, 0)
+const table = () => { const c = Flag.columns(3); c.on.set([1, 0, 1]), c.n.set([5, 6, 7]); return c }
+const mixed = () => { const on = memory.array(Uint8Array, 3); on.set([1, 0, 1]); return { on, n: Uint32Array.of(5, 6, 7) } }
+for (const x of [2, 1]) for (const [f, new_] of [[sum, ours], [turned, ours], [four, ours], [sum, copy], [rows, table], [change, table], [rows, mixed], [change, mixed]]) {
+  const a = new_(), on = a.on ?? a
+  console.log(f.name, say(() => f(a, late(() => on[1] = x))), [...on].join(''))
+}
+"""
+
+
+def bools_late(d):
+    """What lies in the memory of the module already is looked at when no getter of another argument can write to it any more."""
+    Path(d, "late.lsr").write_text(LATE)
+    Path(d, "late.mjs").write_text(LATELY)
+    no = lambda f, x: f"{f}: xs{x}[1]: expected 0 or 1, found 2"
+    want = [f"sum {no('sum', '')} 0210", f"turned {no('turned', '')} 0210", f"four {no('four', '')} 0210", "sum 22 0210", *(f"{f} {no(f, '.on')} 121" for f in ("rows", "change", "rows", "change")),
+            "sum 22 0110", "turned undefined 1001", "four 2 0110", "sum 22 0110", "rows 18 111", "change 4 000", "rows 18 111", "change 4 000"]
+    return build("late.lsr", "--wasm", "out", cwd=d)[1] + "".join(ends(f"bools that change late, in {x}", x, "late.mjs", cwd=d, want="\n".join(want) + "\n") for x in HOSTS)
+
+
+GROWN = """record Row: a: u32
+pub fn first(r: Row, edit xs: u32[], ys: u32[]) -> u32:
+	xs[0] = 7
+	return ys[0] +% r.a
+pub fn last(edit xs: u32[], ys: u32[], r: Row) -> u32:
+	xs[0] = 7
+	return ys[0] +% r.a
+pub fn beside(edit xs: u32[], ys: u32[], more: u8[]) -> u32:
+	xs[0] = 7
+	return ys[0] +% more[0]
+pub fn columns(edit rs: Row[], ys: u32[], more: u8[]) -> u32:
+	rs[0].a = 7
+	return ys[0] +% more[0]
+extern fn ping(n: u32) -> u32
+record Lists: xs, ys: u32[+]
+record Four: more: u32[+], four: u32[4]
+pub fn asks(edit xs: u32[]) -> u32:
+	xs[0] += 1
+	return ping(xs.len) +% xs[0]
+pub fn lists(r: Lists) -> u32: return r.xs[0] +% r.ys[r.ys.len - 1]
+pub fn four(r: Four) -> u32: return r.more[0] +% r.four[3]
+pub fn known(more: u32[], edit xs: u32[4]) -> u32:
+	xs[0] += 1
+	return more[0] +% xs[3]
+pub fn known_js(more: u32[], edit xs: u32[4]) -> u32:
+	xs[0] += 1
+	return ping(more[0]) +% xs[3]
+pub fn one_column(more: u32[], edit xs: u32[]) -> u32:
+	xs[0] += 1
+	return more[0] +% xs[xs.len - 1]
+pub fn meet_known(more: u32[], xs: u32[4], edit ys: u32[]) -> u32:
+	ys[0] += 1
+	return more[0] +% xs[0]
+pub fn meet_js(more: u32[], edit xs, ys: u32[]) -> u32:
+	xs[0] += 1
+	ys[1] += 1
+	return ping(more[0])
+pub fn meet_rows(more: u32[], rs: Row[], edit ys: u32[]) -> u32:
+	ys[0] += 1
+	return ping(more[0]) +% rs[0].a
+"""
+GROWS = """const { Memory } = WebAssembly
+WebAssembly.Memory = function (x) { if (x.initial > 256) throw new RangeError('so much is not there'); return new Memory(x) }
+const { first, last, beside, columns, memory } = await import('./out/grown.mjs')
+const say = (f) => { try { return String(f()) } catch (e) { return e.message } }
+for (const [name, f] of [['first', (r, x, y) => first(r, x, y)], ['last', (r, x, y) => last(x, y, r)]]) for (const size of [4, 16]) {
+  const all = new ArrayBuffer(8, { maxByteLength: 64 }), xs = new Uint32Array(all, 4), ys = new Uint32Array(all, 0, 1), zs = new Uint32Array(all, 4)
+  const small = new ArrayBuffer(4, { maxByteLength: 64 }), a = new Uint32Array(small), b = new Uint32Array(small, 4)
+  console.log(name, say(() => f({ a: 1 }, xs, ys)), xs[0], say(() => f({ a: 1 }, xs, zs)), say(() => f({ get a() { small.resize(size); return 1 } }, a, b)), a[0])
+}
+const less = new ArrayBuffer(32, { maxByteLength: 64 }), xs = new Uint32Array(less, 0, 4)
+console.log('less', say(() => last(xs, new Uint32Array(less, 0, 8), { get a() { less.resize(16); return 1 } })), xs[0])
+for (const [f, most] of [[beside, 40_000_000], [columns, 120_000_000]]) for (const size of [1, most]) {
+  const xs = memory.array(Uint32Array, 4), [one, two] = [0, 1].map(() => new Uint32Array(xs.buffer, xs.byteOffset, 4))
+  console.log(f.name, size, say(() => f(f === columns ? { a: one } : one, two, new Uint8Array(size))))
+}
+const { asks, lists, four, memory: ours } = await import('./out/grown.mjs?again')
+let n = 3_000_000                                           // each is twice the one before, so there is never room for a copy, and the memory grows while this call takes its arguments
+for (const f of [(x) => asks(x, { ping: (n) => n }), (x) => lists({ xs: x, ys: [1, 2, 3] }), (x) => lists({ xs: new Uint32Array(n).fill(4), ys: x }), (x) => four({ more: new Uint32Array(n).fill(4), four: x })]) {
+  n *= 2
+  const x = ours.array(Uint32Array, f.toString().includes('four: x') ? 4 : n)
+  x[0] = 10, x[x.length - 1] = 20
+  console.log('ours', say(() => f(x)), x.length, ours.renew(x)[0])
+  ours.free(x)
+}
+// The same again with more forms, each in a module of its own, as the last memory has room by now.
+const js = { ping: (n) => n }, forms = {
+  known: [(m, x, more) => m.known(more, x)], known_js: [(m, x, more) => m.known_js(more, x, js)],
+  column: [(m, x, more) => m.one_column(more, x), 1], in_object: [(m, x, more) => m.columns({ a: x }, [5], Uint8Array.from(more)), 1],
+  meet_known: [(m, x, more) => m.meet_known(more, x, x)], meet_js: [(m, x, more) => m.meet_js(more, x, x, js)], meet_rows: [(m, x, more) => m.meet_rows(more, { a: x }, x, js)], meet_column: [(m, x, more) => m.meet_rows(more, { a: x }, x, js), 1],
+  part: [(m, x, more) => m.one_column(more, x.subarray(1))], part_js: [(m, x, more) => m.known_js(more, x.subarray(0), js)],
+}
+for (const [name, [f, column]] of Object.entries(forms)) for (const size of [4, 9_000_000]) {
+  const m = await import(`./out/grown.mjs?${name}${size}`), rows = m.Row.columns(4), x = column ? rows.a : m.memory.array(Uint32Array, 4)
+  x.set([10, 20, 30, 40])
+  const said = say(() => f(m, x, new Uint32Array(size).fill(3)))
+  console.log(name, size, said, x.length, [...column ? rows.a : m.memory.renew(x)].join())
+  if (column) console.log(say(() => m.memory.free(x)), say(() => m.memory.renew(x)[3]))
+}
+"""
+
+
+def grown(d):
+    """Two arrays that look at the rest of one buffer don't meet, but a getter of another argument can make that longer, and then they do. So this is asked last. And it can make it shorter, or the memory of the
+    module has to grow for another argument: then nobody sees any more that they did meet, and where they were was noted."""
+    Path(d, "grown.lsr").write_text(GROWN)
+    Path(d, "grown.mjs").write_text(GROWS)
+    meet = lambda f: f"{f}: ys is the same memory as xs, and one of them may change"
+    want = "".join(f"{f} 1 7 {meet(f)} {end}\n" for f in ("first", "last") for end in (f"stopped: there is no such element, grown.lsr:{4 if f == 'first' else 7} 7", f"{meet(f)} 0"))
+    want += f"less {meet('last')} 0\n" + "".join(f"{f} {n} {f}: ys is the same memory as {x}, and one of them may change\n" for f, x, most in (("beside", "xs", 40000000), ("columns", "rs.a", 120000000)) for n in (1, most))
+    want += "ours 6000011 0 11\nours 13 0 10\nours 24 0 10\nours 24 0 10\n"
+    met = lambda f, a, b: f"{f}: {b} is the same memory as {a}, and one of them may change"
+    gone = "known_js: xs: expected a Uint32Array with 4 elements, because this may change, found Uint32Array. It shows the memory of this module as it was before it grew, so make it anew, from what memory.renew gives"
+    for name, said, first in (("known", "43", 11), ("known_js", "43", 11), ("column", "43", 11), ("in_object", "8", 7), ("meet_known", met("meet_known", "xs", "ys"), 10), ("meet_js", met("meet_js", "xs", "ys"), 10),
+                              ("meet_rows", met("meet_rows", "rs.a", "ys"), 10), ("meet_column", met("meet_rows", "rs.a", "ys"), 10), ("part", "43", 10), ("part_js", ("43", gone), (11, 10))):
+        for i, size in enumerate((4, 9000000)):
+            one = lambda x: x[i] if type(x) is tuple else x
+            want += f"{name} {size} {one(said)} {(4, 0)[i]} {one(first)},{21 if name == 'part' else 20},30,40\n"
+            want += "memory.free: this is no array from memory.array, or it is given back already 40\n" * (name in ("column", "in_object", "meet_column"))
+    return build("grown.lsr", "--wasm", "out", cwd=d)[1] + "".join(ends(f"a buffer that grows, in {x}", x, "grown.mjs", cwd=d, want=want) for x in HOSTS)
+
+
+def grows_always(d):
+    """The same calls to a module whose memory never grows and to one whose memory always does."""
+    said = build(HERE / "js/growing.lsr", "--wasm", "out", cwd=d)[1]
+    shutil.copy(HERE / "js/growing.mjs", d)
+    for x in HOSTS:
+        done = run([x, "growing.mjs", "1", str(min(8000, max(3000, 10 * COUNT)))], LONG, cwd=d)
+        said += "" if re.search(r"calls: \d{4,} ran, \d{3,} were refused by both, \d+ had a part that got lost, 0 wrong\n$", done.stdout) else f"growing.mjs in {x}: {done.stdout[-3000:]}{done.stderr[-1500:]}\n"
+    return said
+
+
+def named_alike(d):
+    """Two types that are one for C, and a function that is called as one of them is there. What JavaScript hears about it has the names of the program, however it is built."""
+    Path(d, "alike.lsr").write_text("record UserId: v: u32\nrecord PostId: v: u32\nfn same(x: T) -> T: return x\npub fn T_UserId(u: UserId, G_PostId: PostId) -> u32: return same(u).v +% same(G_PostId).v\n")
+    said, got = "", []
+    for how in ["--whole"], []:
+        said += build("alike.lsr", "--js", "-o", "alike.dylib", *how, cwd=d)[1]
+        got.append(run([sys.executable, "-c", "import ctypes, sys; print(ctypes.string_at(ctypes.addressof(ctypes.c_char.in_dll(ctypes.CDLL(sys.argv[1]), 'js_about'))).decode())", Path(d, "alike.dylib")], LONG).stdout)
+    for text in got:
+        f, = json.loads(text)["functions"]
+        said += "" if (f["name"], *(p["type"] for p in f["takes"])) == ("T_UserId", "UserId", "PostId") else f"this should have the names of the program: {text}"
+    return said
+
+
+def broken(d):
+    """LLVM 22 itself breaks on this question to lanes. So it is built once more without optimization, in one piece and in several."""
+    Path(d, "asks.lsr").write_text("pub fn differ(a, b: u32[4]) -> bool: return u32x4(a).gt(u32x4(b)).add_sat(u32x4(b)).ne(u32x4(b)).all()\n")
+    Path(d, "says.mjs").write_text("import { differ } from './out/asks.mjs'\nconst u = (...x) => Uint32Array.of(...x)\nconsole.log(differ(u(1, 2, 3, 4), u(0, 1, 2, 3)), differ(u(1, 2, 3, 4), u(0, 1, 3, 3)))\n")
+    bad = ""
+    for how in ["--whole"], []:
+        code, said = build("asks.lsr", "--wasm", "out", *how, cwd=d)
+        bad += ends(f"a question that breaks Clang, built {how}", "node", "says.mjs", cwd=d, want="true false\n") + (f"{how}: {said}\n" if code else "")
+    return bad
+
+
 def build(file, *how, cwd=None, env={}):
     done = run([sys.executable, "-B", R / "laser.py", "build", file, *how], LONG, cwd=cwd, env={**os.environ, **env})
     return done.returncode, done.stdout + done.stderr
@@ -175,7 +382,8 @@ def ends(what, *command, cwd, want=None):
     except sp.TimeoutExpired:
         return f"{what}: it does not end\n"
     if done.returncode or want is not None and done.stdout != want:
-        return f"{what}: it ended with {done.returncode}\n{(done.stdout + done.stderr)[-2500:]}\n"
+        said = "\n".join(x for x in (done.stdout + done.stderr).split("\n") if not x.endswith("% fine") or x.startswith("WRONG"))
+        return f"{what}: it ended with {done.returncode}\n{said[-2500:]}\n"
     return ""
 
 
@@ -265,11 +473,14 @@ def main():
         print(f"nothing was tried: {e}")
         return 0
     with tempfile.TemporaryDirectory(prefix="laser_js_") as d:
-        bad = refused(d) + from_typescript(d) + moved(d) + too_long(d) + all_end(d)
+        bad = refused(d) + from_typescript(d) + moved(d) + too_long(d) + broken(d) + theirs(d) + bools_late(d) + grown(d) + grows_always(d) + named_alike(d) + all_end(d)
         code, said = build(HERE / "js/kinds.lsr", "--wasm", d)
         if code or said:
             print(bad, said)
             return 1
+        Path(d, "ibex").mkdir()
+        code, said = build(HERE / "js/kinds.lsr", "--js", "-o", Path(d, "ibex/kinds.dylib"))      # nobody runs it here, but Clang has to like it
+        bad += said or "it doesn't build for Ibex\n" * bool(code)
         for f in ("table.mjs", "left.mjs", "right.mts"):
             shutil.copy(HERE / "js" / f, d)
         bad += "".join(ends(f"table.mjs in {x}", x, "table.mjs", count, cwd=d) for x in HOSTS)

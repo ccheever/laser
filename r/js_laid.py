@@ -64,7 +64,7 @@ class LaidBody(Body):
         p = self.object_list(xs)
         (_, i, _), (_, j, _) = self.together([lambda: ("u64", self.index(lo, at)), lambda: ("u64", self.index(hi, at))])
         s, else_ = self.fresh(), f"goto {self.orelse}" if self.orelse else self.stop(CUT, at)
-        self.put(f"u64 {s}i = {i}, {s}n = {j}; " + (f"if ({s}i > {p.c}.len || {s}n > {p.c}.len - {s}i) {else_};" if plus else f"if ({s}i > {s}n || {s}n > {p.c}.len) {else_}; {s}n -= {s}i;"))
+        self.put(f"u64 {s}i = {i}, {s}n = {j}; if ({self.unheard(f'{s}i > {p.c}.len || {s}n > {p.c}.len - {s}i' if plus else f'{s}i > {s}n || {s}n > {p.c}.len')}) {else_};" + ("" if plus else f" {s}n -= {s}i;"))
         starts = ["at"] if p.t[0] == "laid" else [cid(n) for n, _ in self.g.heard(p.t[1])]
         self.put(f"{self.g.c(p.t)} {s} = {p.c}; {' '.join(f'{s}.{x} += {s}i;' for x in starts)} {s}.len = (u32){s}n;")
         self.fixed.add(s)
@@ -81,10 +81,10 @@ class LaidBody(Body):
         i = self.index(i, at)
         if self.orelse:
             x = self.fresh()
-            self.put(f"u64 {x} = {i}; if ({x} >= {p.c}.len) goto {self.orelse};")
+            self.put(f"u64 {x} = {i}; if ({self.unheard(f'{x} >= {p.c}.len')}) goto {self.orelse};")
         else:
-            x = f"{self.near}ix({i}, {p.c}.len, {self.code(2, at)})"
-        return x if p.t[0] == "cols" else f"({p.c}.cage + {p.c}.at[{x}])", (LISTS[p.t[0]], p.t[1], p.c), p.mode
+            x = f"{self.near if p.t[0] == 'cols' else ''}ix({i}, {p.c}.len, {self.code(2, at)})"      # how many objects there are has 64 bits
+        return f"(u32){x}" if p.t[0] == "cols" else f"({p.c}.cage + {p.c}.at[{x}])", (LISTS[p.t[0]], p.t[1], p.c), p.mode
 
     def field(self, o, t, n, x):
         return f"{t[2]}.{cid(n)}[{o}]" if t[0] == "row" else f"js_read_{x}({t[2]}.cage, {o}, {t[2]}.{cid(n)})"
@@ -144,7 +144,14 @@ class LaidBody(Body):
             self.g.slow = slow
 
     def argument(self, mode, n, t, a, at, lent):
-        return (t, self.object_list(a[2] if a[0] == "edit" else a).c) if laid(t) else super().argument(mode, n, t, a, at, lent)
+        if laid(t):
+            return t, self.object_list(a[2] if a[0] == "edit" else a).c
+        t, c, *more = super().argument(mode, n, t, a, at, lent)
+        if t == "bool" and a[0] == "edit":
+            x = self.fresh()
+            self.put(f"bool *{x} = (bool *){c};")           # in a column it is a `byte`
+            c = f"&(*{x})"
+        return t, c, *more
 
     def call(self, g, name, args, at):
         d = g.decls.get(name)

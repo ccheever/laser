@@ -1,0 +1,17 @@
+// 2 ** 30 elements of 16 GB have 2 ** 64 bytes, and that was 0 where the door looks if two places overlap, and where a piece is seen as bytes. Nobody has so much, so C has handed over something wrong.
+record Chunk: b: u8[0x40000000]
+record Big: c: Chunk[16]
+pub fn overlaps(xs: Big[], edit out: u8[]) -> u8:
+	if xs.len == 0 or out.len == 0: return 0
+	out[0] = 42
+	return xs[0].c[0].b[0]
+pub fn as_bytes(xs: Big[]) -> u32:
+	read some = xs as u8[]
+	return some.len
+// And of a record with a `bool` a loan could have none at all, if it is larger than a gigabyte.
+record Flagged:
+	flag: bool
+	pad: u8[1100000000]
+pub fn one_of(xs: Flagged[]) -> bool:
+	if xs.len == 0: return false
+	return xs[0].flag

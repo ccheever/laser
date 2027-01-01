@@ -1,0 +1,46 @@
+// These blocks change what the function may only read, and put it back. The proof said yes: it takes `a` and `b` for two pieces, and they are the same one here. And no one can write to a text.
+fn both(a, b: u8[]) -> u32:
+	var n: u32 = 0
+	for i in 0..<a.len: n +%= u32(a[i]) +% u32(b[i])
+	return n
+fast both 16:
+	let x = u8x16(a[i..+16])
+	let _ = u8x16(b[i..+16])
+	if a[i] < 255:                                  // without an `if`, Clang finds out that all of this changes nothing
+		a[i..+16] = x ^ u8x16(1)
+	let y = u8x16(b[i..+16])
+	if b[i] < 255: a[i..+16] = x
+	else: a[i..+16] = x
+	n +%= u32(x.total()) +% u32(y.total())
+pub fn text_twice(xs: u8[]) -> u32: return both(xs, xs)
+fn by_instructions(a, b: u8[]) -> u32:
+	var n: u32 = 0
+	for i in 0..<a.len: n +%= u32(a[i]) +% u32(b[i])
+	return n
+fast by_instructions 16 arm64:
+	enter:
+		movi one.16b, #1
+	ldr v0.q, [a, i]
+	ldr v2.q, [b, i]
+	eor v1.16b, v0.16b, one.16b
+	str v1.q, [a, i]
+	ldr v2.q, [b, i]
+	str v0.q, [a, i]
+	uaddlv v3.h, v0.16b
+	uaddlv v4.h, v2.16b
+	fmov t.w, v3.s
+	fmov u.w, v4.s
+	add n.w, n.w, t.w
+	add n.w, n.w, u.w
+pub fn instructions_twice(xs: u8[]) -> u32: return by_instructions(xs, xs)
+fn total(xs: u8[]) -> u32:
+	var n: u32 = 0
+	for i in 0..<xs.len: n +%= u32(xs[i])
+	return n
+fast total 16:
+	let x = u8x16(xs[i..+16])
+	xs[i..+16] = x ^ u8x16(1)
+	if xs[i] == 0: xs[i..+16] = x
+	else: xs[i..+16] = x
+	n +%= u32(x.total())
+pub fn of_a_text(k: u32) -> u32: return total("0123456789abcdef0123456789abcdef") +% k

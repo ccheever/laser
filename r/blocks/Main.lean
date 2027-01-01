@@ -74,6 +74,15 @@ def aboutAsm {Γ : Sig} (a : Kept Γ) (h : Hints Γ) (body : List (Step Γ)) : L
       ["the block returns something, and the plain loop doesn't", "the block returns something else"]
         ++ cell b (symTurns false body a.k 0 p).2 "is not the same when the block returns")
 
+/-- Does a block change a piece that the loop itself only reads? The proof takes each piece for memory of its own. But two that are only read may be the same one, others may read them meanwhile, and a text lies where
+nobody can write. So a block that puts back what was there would still be wrong. -/
+def Read.strays (r : Read) : Option String :=
+  let into (l : List (Step r.p.Γ)) : List Nat := l.filterMap fun | .store _ _ p _ _ _ => some p | _ => none
+  let mine := into r.p.loop.body
+  let say (who : String) (l : List Nat) := (l.find? (! mine.contains ·)).map fun p => s!"{who}: the block changes mem {p} 0, and the plain loop only reads there"
+  (r.p.loop.parts.findSome? fun (k, b) => say s!"{k}" (into (b.getD [])))
+    <|> r.code.findSome? fun (_, f, _) => say s!"arm64 {f.asm.k}" (into (f.asm.enter ++ f.asm.block ++ f.asm.leave))
+
 /-- A rule that needs no solver, if one is broken. -/
 def broken {Γ : Sig} (a : Kept Γ) (h : Hints Γ) : Option String :=
   if a.shape h then none
@@ -93,8 +102,8 @@ partial def states (r : Read) : P (List String) := do
   let var := var.toArray; let mem := (mem.map List.toArray).toArray
   let σ : St p.Γ := { var := fun x => BitVec.ofNat _ (var.getD x 0), mem := fun q a => BitVec.ofNat _ ((mem.getD q #[]).getD a 0), len := fun q => (mem.getD q #[]).size, out := .go }
   let τ := r.full.run (fun i x l => BitVec.ofNat _ ((i + 7 * x + l + 1) * 0x9E3779B97F4A7C15F39CC0605CEDC835)) n lo σ
-  let out := match τ.out with
-    | .go => " ".intercalate ("0" :: (List.range p.vars).map fun x => s!"{(τ.var x).toNat}") | .ret v => s!"1 {v.toNat}" | .stop l => s!"{l + 2}"
+  let vars := fun (first : String) => " ".intercalate (first :: (List.range p.vars).map fun x => s!"{(τ.var x).toNat}")
+  let out := match τ.out with | .go => vars "0" | .ret v => s!"1 {v.toNat}" | .stop l => vars s!"{l + 2}"
   let mem := (List.range p.mems).map fun q => " ".intercalate ((List.range (τ.len q)).map fun a => s!"{(τ.mem q a).toNat}")
   return " | ".intercalate (out :: mem) :: (← states r)
 
@@ -114,6 +123,7 @@ def main (args : List String) : IO UInt32 := do
     let put (n : Nat) (e : String) (q : Q) := IO.FS.writeFile ((dir : System.FilePath) / s!"{n}.{e}") (AIG.toCNF q.bitblast.relabelNat).dimacs
     let r ← load file
     let p := r.p
+    if let some why := r.strays then throw (IO.userError why)
     for (_, f, _) in r.code do if let some why := broken f.asm f.hints then throw (IO.userError s!"arm64 {f.asm.k}: {why}")
     let qs := r.asks.flatten
     for ((q, sure), n) in (r.asks.flatMap (settle none)).zipIdx do
@@ -137,7 +147,7 @@ def main (args : List String) : IO UInt32 := do
       n := n + qs.length
     let blocks := (asked p).length
     let more := (List.range r.code.length).map fun j => (certs.getD (blocks + 2 * j) [], certs.getD (blocks + 2 * j + 1) [])
-    unless r.full.ok (certs.take blocks) more do IO.println "no"; return 1
+    unless r.strays.isNone && r.full.ok (certs.take blocks) more do IO.println "no"; return 1
     IO.println "yes"
     match r.print name with
     | .ok c => IO.print c; return 0

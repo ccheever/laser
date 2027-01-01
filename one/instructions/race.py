@@ -35,7 +35,7 @@ if __name__ == "__main__":
     checks, rounds = (sys.argv[2:] + ["2000", "61"][len(sys.argv) - 2:])[:2]
     random.seed(1)
     sp.run([sys.executable, "-B", R / "laser.py", "build", R / "tests/instructions.lsr", "-o", to / "s.c"], check=True)
-    sp.run(["clang", *FLAGS, "-fno-strict-aliasing", "-fno-stack-protector", "-I", R, "-c", "-o", to / "s.o", to / "s.c"], check=True)
+    sp.run(["clang", *FLAGS, "-mllvm", "-vectorize-slp=false", "-fno-builtin-memset", "-DNO_SLP", "-fno-strict-aliasing", "-fno-stack-protector", "-I", R, "-c", "-o", to / "s.o", to / "s.c"], check=True)
     libs = [*linked(to / "s.o", to, "s")]
     for form in range(FORMS):
         sp.run(["clang", *FLAGS, f"-DFORM={form}", "-c", "-o", to / "c.o", HERE / "kernels.c"], check=True)

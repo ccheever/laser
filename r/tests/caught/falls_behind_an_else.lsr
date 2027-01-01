@@ -1,0 +1,38 @@
+// The number of another turn, as in falls_from_turn_to_turn. A block runs only if no check in it can fail, and that is known before its first turn. So its steps didn't say what stands behind the `else`, and
+// whoever read them took these for loops that keep no such number. But if the check does fail, the loop runs as it was written, and then it does just that.
+pub fn same_element(xs: u8[]) -> u32:
+	let few: u32[4]
+	let far = xs.len
+	var last: u32 = 1
+	for i in 0..<xs.len:
+		let a = few[far] else: 4227858432 -% i *% 67108864
+		if xs[i] == 0: last = a
+	return last
+pub fn in_a_grid(xs: u8[]) -> u32:
+	let grid: u32[64][4]
+	let far = xs.len
+	var last: u32 = 1
+	for i in 0..<xs.len:
+		let a = grid[far][i] else: 4227858432 -% i *% 67108864
+		if xs[i] == 0: last = a
+	return last
+pub fn if_asked(xs: u8[]) -> u32:
+	let few: u32[4]
+	let far = xs.len
+	var last: u32 = 1
+	for i in 0..<xs.len:
+		if xs[i] == 0:
+			let a = few[far] else:
+				last = 4227858432 -% i *% 67108864
+				continue
+			last = a
+	return last
+fn at_or(few: u32[], far, i: u32) -> u32:
+	let v = few[far] else: return 4227858432 -% i *% 67108864
+	return v
+pub fn by_function(xs: u8[]) -> u32:
+	let few: u32[4]
+	var last: u32 = 1
+	for i in 0..<xs.len:
+		if xs[i] == 0: last = at_or(few, xs.len, i)
+	return last

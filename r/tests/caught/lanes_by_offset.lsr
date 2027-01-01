@@ -1,0 +1,10 @@
+// `v = v <<% offset_of(R.b)` was built and the shorter one was refused, as `offset_of` looks like a call.
+record R:
+	a: u8
+	b: u32
+pub fn shifted(xs: u32[]) -> u32:
+	var v = u32x4(xs[0..+4])
+	v <<%= offset_of(R.b)
+	var out: u32[4]
+	out[0..+4] = v
+	return out[1]

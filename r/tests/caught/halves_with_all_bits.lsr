@@ -1,0 +1,16 @@
+// LLVM 21 and 22, for Arm and WebAssembly. If lanes come from memory and go there as one number of 128 bits each, Clang also joins them as such numbers. Of `x | {all bits, C}` nobody needs the first half of x then, so it
+// is anything, and `anything | all bits` became anything as well. The first lane was 0xb847d0aa91b98007, the second one's, and not 0xffffffffffffffff. `x | y` is right in any other type, so nobody calculates in that one now.
+pub fn first_of_pairs(p0: u64[4], p1: u64[4], p2: u64[4], p3: u64[4], edit out: u64[4]):
+	let all_ = u64x4(18446744073709551615)
+	let known = u64x4([p1[0], 13278811457333067783, p1[2], 13675247514996178032])
+	let some = u64x4([0, p3[1], p3[2], 62])
+	out[0..+4] = all_.odd_pairs(known) | u64x4(p2).odd_pairs(some)
+pub fn in_four(p1: u64[8], p2: u64[8], edit out: u64[8]):
+	let every_second = ~u64x8([18446744073709551615, 0, 18446744073709551615, 0, 18446744073709551615, 0, 18446744073709551615, 0])
+	let some = u64x8([16383, 1, p1[2], 18446744073709551615, 1, p1[5], 1125899906842623, 562949953421312])
+	let more = u64x8([p2[0], 18446744073709551615, p2[2], 18446744073709551615, p2[4], 18446744073709551615, p2[6], 18446744073709551615])
+	out[0..+8] = every_second | some.even_pairs(more)
+pub fn shifted(p0: i64[4], p1: i64[4], edit out: i64[4]):
+	let some = i64x4([1125899906842624, p0[1], p0[2], -1011455889837213559])
+	let known = i64x4([-1, -1, -1, 140737488355327])
+	out[0..+4] = (some & i64x4(p1)) | (known >> 21)

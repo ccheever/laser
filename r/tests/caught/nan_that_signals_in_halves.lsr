@@ -1,0 +1,5 @@
+// As nan_that_signals, with floats of 16 bits: `a < c or b < c` was false for a lane although `b < c`. Clang's instruction for eight of those had a pattern that joins.py didn't know. It stands alone, because a file with another one of them is protected as a whole.
+pub fn halves(xs: u16[]) -> bool:
+	let a = of_bits16(u16x8(xs[0..+8]))
+	let b = of_bits16(u16x8(xs[8..+8]))
+	return (a.lt(f32x8(0.0)) | b.lt(f32x8(0.0))).any()

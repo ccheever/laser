@@ -282,6 +282,16 @@ law waits(n: u32):
 			_: assert false
 	assert rounds(edit r, n) == 101 and r.i == 1
 	assert rounds(edit r, n) == 2 * n
+fn seen_as(x: u16) -> i16:                                  // `as` gives the place a name, and in brackets it is about bytes as everywhere
+	wait (x as i16)
+	wait max(x as i16, 3) as Second
+	return (x as i16)
+law bytes_in_a_wait(x: u16):
+	var s: seen_as
+	assert seen_as(edit s, x) == (x as i16) and seen_as(edit s, x) == max(3, x as i16)
+	match s:
+		Second: pass
+		_: assert false
 
 // A name from before a `change` block, in the inner loop of a function that waits.
 record Hook: next: u32

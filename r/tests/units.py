@@ -2,6 +2,7 @@
 at the top, where only the numbers of lines change, the answer still has the right ones."""
 import os
 import re
+import shutil
 import subprocess as sp
 import sys
 import tempfile
@@ -130,7 +131,9 @@ fn odd(x: u32, y: u32) -> bool:
     for turn in range(40):
         (d / "main.lsr").write_text(TEXT.replace("sum >> 3", f"sum >> {turn % 31}").replace("x = i * n", f"x = i * n + {turn}"))
         say(d, {**tiny, "LASER_CACHE_MB": "1"}, "--flags=-O0", calls=CALLS[:1])
-    if not (d / "cache" / "clang").exists() and sys.platform == "darwin" or much() > 1.1 * 2 ** 20 or not list((d / "cache").glob("*.front")):
+    if shutil.which("clang") == "/usr/bin/clang" and sys.platform == "darwin" and not (d / "cache" / "clang").exists():
+        sys.exit("nobody has kept where Apple's Clang is")
+    if much() > 1.1 * 2 ** 20 or not list((d / "cache").glob("*.front")):
         sys.exit(f"{much()} bytes are kept, and there should be at most 1 MB")
     # A Clang that breaks on right C, as Clang 21 does now and then, makes a part slower and doesn't end the build.
     (d / "bin").mkdir()

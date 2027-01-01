@@ -10,7 +10,7 @@ def bare(lines):
     """Does nothing happen in these lines between the start of a loop and what follows it, in what ships?"""
     text = re.sub(r"(?m)^ *#line .*\n", "", "\n".join(lines) + "\n")
     text = re.sub(r"(?ms)^ *#ifndef SHIP\n.*?^ *#endif\n", "", text)
-    return bool(re.fullmatch(r"(    (\{|if \(!1\) goto \w+;|HIT\(\d+\);)\n)*", text))
+    return bool(re.fullmatch(r"(    (\{|if \(!1\) goto \w+;|HIT\(\d+\);|(if \(.*\) )?JUMP;)\n)*", text))
 
 
 class Jumps:
@@ -58,7 +58,7 @@ class Jumps:
             return
         (go, end), top, first, again, step, c, arm = outer.last
         begin = top - 1                                     # `go:;` stands there
-        head, mine = outer.top[1] + self.out[outer.top[0]:begin], lambda lines: set(re.findall(r"\bt\d+\w*", "\n".join(lines)))
+        head, mine = outer.top[1] + self.out[outer.top[0]:begin], lambda lines: set(re.findall(r"\bt\d+[a-zA-Z]*\b", "\n".join(lines)))      # and not `t1_`, which is a field
         if self.out[-1].endswith(f"}} goto {go}; {end}:;") and self.out[begin].endswith(f"{go}:;") and len(head) + len(again) <= 48 and not any(re.search(r"\w:;", x) for x in head) and not mine(head) & mine(self.out[top:]):
             self.by_table(first, end, [*head, *again], step, c, 2, arm)
 
@@ -110,7 +110,7 @@ class Jumps:
             most, to = (last + 1, f"{c} > {last}u ? {last + 1}u : {c}") if last < 4095 else (most, c)
         seen, spans, many, rest, again, first = {}, [], 0, "", self.next_turn(s) if most < 4096 and t[0] == "u" else None, len(self.out)
         step = self.fresh("step") if again else ""
-        self.put(f"switch ({c}) {{")
+        self.put(f"switch ({self.unrelated(t, c)}) {{")
         start, after = dict(self.over), []
         for k, (items, body) in enumerate(arms):
             self.over = dict(start)
@@ -140,7 +140,7 @@ class Jumps:
             mark = len(self.out)
             self.block(body, empty_at=items[0][1])
             if again and not leaves(body):
-                mine = lambda lines: set(re.findall(r"\bt\d+\w*", "\n".join(lines)))
+                mine = lambda lines: set(re.findall(r"\bt\d+[a-zA-Z]*\b", "\n".join(lines)))      # and not `t1_`, which is a field
                 assert not mine(again) & mine(self.out[mark:]), "an arm uses what only the top of the loop has"
                 self.out += [*again, f'    const void *to = {step}[{to}]; __asm__ volatile("/* {step}_{k} */" : "+r"(to)); goto *to; }}']
             self.put("} break;")

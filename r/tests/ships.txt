@@ -160,12 +160,12 @@ fn most(xs: u32[], wide: u32) -> u32:
 	return most
 pub fn f(xs: u32[], wide: u32) -> u32: return most(xs, wide)
 -------- no later: Clang works it out without a loop: there is no loop left
-fn sum(n: u32) -> u64:
+fn sum(n: u32) -> u32:
 	ships 9 a turn
-	var s: u64 = 0
+	var s: u32 = 0
 	for i in 0..<n: s +%= i
 	return s
-pub fn f(n: u32) -> u64: return sum(n)
+pub fn f(n: u32) -> u32: return sum(n)
 -------- no later: a loop that becomes memset: whether a loop is in there, nobody can tell
 fn zeros(edit xs: u8[], ys: u8[]) -> u32:
 	ships 20 a turn
@@ -269,10 +269,7 @@ pub fn count(text: u8[]) -> u32:
 fn mix(xs: u64[], ys: u64[]) -> u64:
 	ships 6 a turn
 	var s: u64 = 0
-	var i: u32 = 0
-	while i < xs.len and i < ys.len:
-		s = s ^ xs[i] ^ ys[i]
-		i += 1
+	for i in 0..<min(xs.len, ys.len): s = s ^ xs[i] ^ ys[i]
 	return s
 pub fn f(xs, ys: u64[]) -> u64: return mix(xs, ys)
 -------- yes later: a list that only shrinks asks for nothing

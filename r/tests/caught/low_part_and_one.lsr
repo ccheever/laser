@@ -1,0 +1,131 @@
+// `x if y > 1 else 1`, where y is the low part of x. For x86-64, Clang up to 23 makes `x + (y == 0)` of that, and looks through what cuts y out of x: for y = 0 it is x + 1 then, and not 1. Their issue 249352.
+// What y is a part of can be seen in many ways, or Clang finds out by itself, as in the last two loops. And what is asked of y can be said in many ways, too. tests/low_parts.py looks at what becomes of this for x86-64.
+record Half: a, b: u16
+fn choose(how: bool, x, y: T) -> T: return x if how else y
+pub fn cut_out(x: u64, edit low: u32[1]) -> u64:
+	let y = u32(x & 0xffffffff)
+	low[0] = y
+	return x if y > 1 else 1
+pub fn moved(c: u32, edit low: u32[1]) -> u64:
+	let x = c >> 16
+	let y = u8(x & 255)
+	low[0] = u32(y)
+	return u64(x if y >= 2 else 1)
+pub fn by_zeros(x: u64, edit low: u32[1]) -> u64:
+	let y = u32(x & 0xffffffff)
+	low[0] = y
+	return x if leading(y) < 31 else 1
+pub fn by_least(x: u64, edit low: u32[1]) -> u64:
+	let y = u32(x & 0xffffffff)
+	low[0] = y
+	return x if min(y, 2) == 2 else 1
+pub fn by_match(x: u64, edit low: u32[1]) -> u64:
+	let y = u32(x & 0xffffffff)
+	low[0] = y
+	var z: u64
+	match y:
+		0, 1: z = 1
+		_: z = x
+	return z
+pub fn by_call(x: u64, edit low: u32[1]) -> u64:
+	let y = u32(x & 0xffffffff)
+	low[0] = y
+	return choose(y != 0 and y != 1, x, 1)
+pub fn or_else(x: u64, edit low: u32[1]) -> u64:
+	let y = u32(x & 0xffffffff)
+	low[0] = y
+	return x if y > 1 else u64(max(y, 1))
+pub fn small_sum(x: u64, edit low: u32[1]) -> u64:
+	let a = u8(x & 15)
+	let b = u8(x >> 8 & 255)
+	let y = a +% b
+	low[0] = u32(y)
+	let z = u32(a) + u32(b)
+	return u64(z if y > 1 else 1)
+pub fn of_a_float(x: f64, edit low: u32[1]) -> u64:
+	let y = u32(bits(x) & 0xffffffff)
+	low[0] = y
+	return bits(x) if y > 1 else 1
+pub fn small_record(xs: Half[1], edit out: Half[1], edit low: u16[1]):
+	var x = xs[0]
+	let y = x.a
+	low[0] = y
+	var z = Half(a: 1, b: 0)
+	if y > 1: z = x
+	out[0] = z
+pub fn small_array(xs: u8[4], edit out: u8[4], edit low: u8[1]):
+	var x: u8[4]
+	x = xs[0..+4] as u8[4]
+	let y = x[0]
+	low[0] = y
+	var z: u8[4] = [1, 0, 0, 0]
+	if y > 1: z = x
+	out[0..+4] = z[0..+4]
+pub fn joined(xs: u8[4], edit low: u8[1]) -> u32:
+	let y = xs[0]
+	low[0] = y
+	let x = u32(xs[0]) | u32(xs[1]) << 8 | u32(xs[2]) << 16 | u32(xs[3]) << 24
+	return x if y > 1 else 1
+pub fn as_words(xs: u8[8], edit low: u32[1]) -> u64:
+	let x = xs[0..+8] as u64
+	let y = xs[0..+4] as u32
+	low[0] = y
+	return x if y > 1 else 1
+pub fn a_lane(xs: u8[16], edit low: u8[1]) -> u32:
+	let v = u8x16(xs)
+	let y = v[0]
+	low[0] = y
+	return (v as u32x4)[0] if y > 1 else 1
+pub fn in_turns(xs: u64[], edit out: u64[], edit low: u32[]):
+	for i in 0..<min(xs.len, min(out.len, low.len)):
+		let x = xs[i]
+		let y = u32(x & 0xffffffff)
+		low[i] = y
+		out[i] = x if y > 1 else 1
+pub fn that_stop(xs: u64[], edit out: u64[], edit low: u32[]):
+	for i in 0..<xs.len:
+		let x = xs[i]
+		let y = u32(x & 0xffffffff)
+		low[i] = y
+		out[i] = x if y > 1 else 1
+fn blocks(xs: u64[], edit out: u64[], edit low: u32[]):
+	for i in 0..<xs.len:
+		let x = xs[i]
+		let y = u32(x & 0xffffffff)
+		low[i] = y
+		out[i] = x if y > 1 else 1
+fast blocks 64: pass
+pub fn in_blocks(xs: u64[], edit out: u64[], edit low: u32[]): blocks(xs, edit out, edit low)
+pub fn else_one(x: u64, edit low: u32[1]) -> u64:
+	let y = u32(x & 0xffffffff)
+	low[0] = y
+	let z = y - 2 else: return 1
+	low[0] = z +% 2
+	return x
+pub fn as_a_float(x: u64, edit low: u32[1]) -> u64:
+	let y = u32(x & 0xffffffff)
+	low[0] = y
+	return x if f64(y) > 1.0 else 1
+pub fn as_a_small_float(x: u64, edit low: u32[1]) -> u64:
+	let y = u16(x & 0xffff)
+	low[0] = u32(y)
+	return x if f32(y) > 1.0 else 1
+pub fn as_a_rounded_float(x: u64, edit low: u32[1]) -> u64:
+	let y = u32(x & 0xffffffff)
+	low[0] = y
+	let z: f32 = rounded(y)
+	return x if z > 1.0 else 1
+pub fn two_products(edit out: u64[], edit low: u32[]):
+	for i in 0..<out.len:
+		let y = i *% 954437177
+		let x = u64(i) * 954437177
+		low[i] = y
+		out[i] = x if y > 1 else 1
+pub fn two_counters(edit out: u64[], edit low: u32[]):
+	var y: u32 = 0
+	var x: u64 = 0
+	for i in 0..<out.len:
+		low[i] = y
+		out[i] = x if y > 1 else 1
+		y +%= 954437177
+		x +%= 954437177

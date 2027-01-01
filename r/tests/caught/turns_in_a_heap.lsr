@@ -1,0 +1,46 @@
+// Loops over an array of more than 4 GB, in which a turn uses two places that are 4 GB and one element apart. A loop on vectors spreads the one that is the same in each turn, and some Clangs then read the neighbour of it for the other one.
+record Heap:
+	b: u8[0x200000100]
+	w: u64[0x40000100]
+pub fn known_bytes(m: Heap, edit out: u8[], k: u64):
+	for i in 0..<out.len: out[i] = m.b[u64(i)] ^ m.b[0] ^ m.b[0x100000001]
+pub fn known_words(m: Heap, edit out: u8[], k: u64):
+	for i in 0..<out.len: out[i] = u8((m.w[u64(i)] ^ m.w[0] ^ m.w[0x20000001]) & 255)
+pub fn one_from_outside(m: Heap, edit out: u8[], k: u64):
+	for i in 0..<out.len: out[i] = m.b[u64(i)] ^ m.b[k] ^ m.b[k + 0x100000001]
+pub fn words_from_outside(m: Heap, edit out: u8[], k: u64):
+	for i in 0..<out.len: out[i] = u8((m.w[u64(i)] ^ m.w[k] ^ m.w[k + 0x20000001]) & 255)
+pub fn both_by_turns(m: Heap, edit out: u8[], k: u64):
+	for i in 0..<out.len: out[i] = m.b[u64(i)] ^ m.b[u64(i) + 0x100000001]
+pub fn far_by_turns(m: Heap, edit out: u8[], k: u64):
+	let far = k + 0x100000001
+	for i in 0..<out.len: out[i] = m.b[k + u64(i)] ^ m.b[far + u64(i)]
+pub fn a_gigabyte(m: Heap, edit out: u8[], k: u64):
+	for i in 0..<out.len: out[i] = m.b[u64(i)] ^ m.b[u64(i) + 0x3fffffff + 0x40000001]
+pub fn written_far(edit m: Heap, edit out: u8[], k: u64):
+	let x = m.b[k]
+	for i in 0..<out.len: m.b[k + 0x100000001 + u64(i)] = x ^ out[i]
+	for i in 0..<out.len: out[i] = m.b[k + 0x100000001 + u64(i)]
+pub fn cut_down(edit m: Heap, edit out: u8[], k: u64):
+	for x, i in out: m.b[k + u64(i)] = u8((u32(x) + 300) & 255)
+	for i in 0..<out.len: out[i] = m.b[k + u64(i)] ^ m.b[k + 0x100000001]
+pub fn to_the_end(m: Heap, edit out: u8[], k: u64):
+	for i in 0..<out.len: out[i] = m.b[m.b.len - 200 + k + u64(i)]
+pub fn few_known(m: Heap, edit out: u8[], k: u64):
+	edit to = out[0..<32]
+	for i in 0..<32: to[i] = (to[i] ^ m.b[0]) +% m.b[0x100000001]
+pub fn few_from_outside(m: Heap, edit out: u8[], k: u64):
+	edit to = out[0..<32]
+	for i in 0..<32: to[i] = (to[i] ^ m.b[k]) +% m.b[k + 0x100000001]
+record Two: a, b: u64
+record Pairs: p: Two[0x20000100]
+pub fn pairs_by_turns(m: Pairs, edit out: u8[], k: u64):
+	for i in 0..<out.len: out[i] = u8((m.p[u64(i)].a ^ m.p[u64(i)].b ^ m.p[u64(i) + 0x10000002].a) & 255)
+pub fn pairs_from_outside(m: Pairs, edit out: u8[], k: u64):
+	let far = k + 0x10000002
+	for i in 0..<out.len: out[i] = u8((m.p[k + u64(i)].a ^ m.p[k + u64(i)].b ^ m.p[far + u64(i)].a) & 255)
+pub fn pairs_in_place(edit m: Pairs, edit out: u8[], k: u64):
+	for i in 0..<out.len:
+		m.p[k + u64(i)].a ^= 1
+		m.p[k + u64(i)].b ^= m.p[k + 0x10000002].a
+	for i in 0..<out.len: out[i] = u8((m.p[k + u64(i)].a ^ m.p[k + u64(i)].b) & 255)

@@ -111,7 +111,7 @@ fn room(edit m: Store, n: u32) -> u32:
 ```
 
 `build store.lsr -o store.c --tried` gives C for `clang -fsanitize=address`, and there every access to such bytes ends the program, also one by C. It says where, who had closed them and how many closings
-ago. In every other build these words are nothing, and `tried()` is `false`: the C is the same as without them.
+ago. In every other build these words are nothing, and `tried()` is `false`: the C is the same as without them. So a piece that isn't there stops only a tried build.
 
 - Give a place back late. Who still has the old number of it finds the new object otherwise, and that is open.
 - A read that may go too far, 16 bytes at a time up to the end of a text, is `overread(m.bytes[at..+16] as u64[2])`. Only this one read is let through.

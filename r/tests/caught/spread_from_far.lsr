@@ -1,0 +1,100 @@
+// Each way in which a program itself makes lanes of what it has loaded, or of what lies in memory, beside a read 4 GB and one element behind. With an index of 16 bits and an array for the results no check stands between the two. Clang up to 22 reads the neighbour then, if it sees both places.
+// So what becomes a lane goes through a register, and memory is only read and written in whole registers.
+record Heap:
+	b: u8[0x200000100]
+record Words: w: u64[0x40000100]
+record Floats: r: f64[0x40000100]
+record Flags: yes: bool[0x200000100]
+record Out: a: u8[64]
+
+pub fn in_all(m: Heap, edit out: Out, j: u16):
+	let k = u64(j)
+	out.a[0..+16] = u8x16(m.b[k])
+	out.a[63] = m.b[k + 0x100000001]
+pub fn words_in_all(m: Words, edit out: Out, j: u16):
+	let k = u64(j)
+	out.a[0..+16] = u64x2(m.w[k]) as u8x16
+	out.a[63] = u8(m.w[k + 0x20000001] & 255)
+pub fn floats_in_all(m: Floats, edit out: Out, j: u16):
+	let k = u64(j)
+	out.a[0..+16] = f64x2(m.r[k]) as u8x16
+	out.a[63] = u8(bits(m.r[k + 0x20000001]) & 255)
+pub fn by_a_list(m: Words, edit out: Out, j: u16):
+	let k = u64(j)
+	out.a[0..+16] = u64x2([m.w[k], 5]) as u8x16
+	out.a[16..+16] = u64x2([5, m.w[k + 1]]) as u8x16
+	out.a[63] = u8((m.w[k + 0x20000001] ^ m.w[k + 0x20000002]) & 255)
+pub fn every_other(m: Heap, edit out: Out, j: u16):
+	let k = u64(j)
+	let v = u8x32(m.b[k..+32])
+	out.a[0..+16] = v.low().evens(v.high()) ^ v.low().odds(v.high())
+	out.a[63] = m.b[k + 0x100000020]
+pub fn in_turns(edit m: Heap, edit out: Out, j: u16):
+	let k = u64(j)
+	let x = u8x16(out.a[0..+16])
+	let y = u8x16(out.a[16..+16])
+	m.b[k..+32] = x.join(y).order(0, 16, 1, 17, 2, 18, 3, 19, 4, 20, 5, 21, 6, 22, 7, 23, 8, 24, 9, 25, 10, 26, 11, 27, 12, 28, 13, 29, 14, 30, 15, 31)
+	out.a[63] = m.b[k + 0x100000020]
+pub fn through_an_array(m: Heap, edit out: Out, j: u16):
+	let k = u64(j)
+	var a: u8[16]
+	a[1] = 7
+	a[3] = m.b[k]
+	out.a[0..+16] = u8x16(a[0..+16]) ^ u8x16(out.a[16..+16])
+	out.a[63] = m.b[k + 0x100000001]
+pub fn through_a_copy(m: Heap, edit out: Out, j: u16):
+	let k = u64(j)
+	var a: u8[16]
+	a[1] = 7
+	a[3] = m.b[k]
+	var b = a
+	b[5] = 9
+	out.a[0..+16] = u8x16(b[0..+16])
+	out.a[16..+16] = a[0..+16]
+	out.a[63] = m.b[k + 0x100000001]
+pub fn left_in_an_array(m: Heap, edit out: Out, j: u16):
+	let k = u64(j)
+	var a: u8[16]
+	a[0..+16] = u8x16(out.a[16..+16])
+	a[3] = m.b[k]
+	var b = a
+	b[5] = 9
+	out.a[0..+16] = a[0..+16]
+	out.a[16..+16] = b[0..+16]
+	out.a[63] = m.b[k + 0x100000001]
+pub fn one_for_all(m: Heap, edit out: Out, j: u16):
+	let k = u64(j)
+	let v = u8x16(m.b[k..+16])
+	out.a[0..+16] = v.order(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+	out.a[63] = m.b[k + 0x100000001]
+pub fn shorter(m: Heap, edit out: Out, j: u16, n: u32):
+	let k = u64(j)
+	let v = u8x32(m.b[k..+min(n, 100)], 0)
+	out.a[0..+16] = v.low().evens(v.high())
+	out.a[63] = m.b[k + 0x100000020]
+pub fn written_out(m: Heap, edit out: Out, j: u16):
+	let k = u64(j)
+	let x = u8((m.b[k..+4] as u32) & 255)
+	out.a[0..+48] = [x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x]
+	out.a[63] = m.b[k + 0x100000001]
+pub fn filled(m: Heap, edit out: Out, j: u16):
+	let k = u64(j)
+	var xs: u8[+]
+	xs.add_many(32, m.b[k])
+	out.a[0..+32] = xs
+	out.a[63] = m.b[k + 0x100000001]
+pub fn times(m: Floats, edit out: Out, j: u16):
+	let k = u64(j)
+	edit to = out.a[0..+32] as f64[]
+	let x = m.r[k]
+	for i in 0..<to.len: to[i] = f64(i) * x
+	out.a[63] = u8(bits(m.r[k + 0x20000001]) & 255)
+pub fn if_so(m: Flags, edit out: Out, j: u16):
+	let k = u64(j)
+	let yes = m.yes[k]
+	for i in 0..<32: out.a[i] = 7 if yes else out.a[i]
+	out.a[63] = 9 if m.yes[k + 0x100000001] else 3
+pub fn how_many(m: Heap, edit out: Out, j: u16):
+	let k = u64(j)
+	out.a[62] = u8(count(out.a[0..+62], m.b[k]) & 255)
+	out.a[63] = m.b[k + 0x100000001]

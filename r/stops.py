@@ -34,6 +34,7 @@ from guess import SOON, Guess, apart, better, with_
 from names import AT_ONCE, ALL, FACTS, KINDS, LONG, MEMORY, MORE, NEEDS, NO_CASE, TWO, Frame, Name, dies, ends_with, facts, meet, nodes
 from keys import KeysShown
 from laws import look_at_all
+from lists import ListsShown
 from points import At, Points
 from race import NUMBERS, UNSEEN, Race
 from remember import CODE, Said, place, read, remembered, run
@@ -218,7 +219,7 @@ class Model(Points, Pure, Folds, Program):
         return f"__CPROVER_assume({x}.tag < {len(self.cases(t))});" + "".join(
             f" if ({x}.tag == {i}) {{ {self.fair(f, f'{x}.u.{cid(k)}.{cid(n)}')} }}" for i, (k, fs) in enumerate(self.cases(t)) for n, f in fs)
 
-    def helper(self, what, t):
+    def helper_for(self, what, t):
         """any: a value of this type, whatever it is. see: the one that has this content. get: an element of an array. same: do we
         know that these are the same? eq: what `==` says, which may be yes although we do not know it."""
         c = self.c(t)
@@ -226,7 +227,7 @@ class Model(Points, Pure, Folds, Program):
         if what == "alike" and not isinstance(t, str):      # nobody may count on more than `==` says of what has no floats
             what, name = ("alike", name) if self.reals(t) else ("eq", f"eq_{c}")
         if what == "number" or isinstance(t, str) or name in self.helpers:
-            return super().helper(what, t)
+            return super().helper_for(what, t)
         self.helpers[name] = ""
         sub = lambda x: self.helper(("alike" if real(x) else "eq") if what == "same" and isinstance(x, str) else what, x)
         if what == "any":
@@ -294,7 +295,7 @@ class Model(Points, Pure, Folds, Program):
         return name
 
 
-class Proof(Progress, Guess, Content, EachShown, ChangesShown, CountsShown, FoldsShown, KeysShown, SharesShown, Products, Body):
+class Proof(Progress, Guess, Content, EachShown, ChangesShown, CountsShown, FoldsShown, KeysShown, SharesShown, ListsShown, Products, Body):
     """What a function does, as a proof sees it.
 
     A place is `exact` if its C text is where it really is. Everything in a large array is not. `near` is the number of the
@@ -324,6 +325,29 @@ class Proof(Progress, Guess, Content, EachShown, ChangesShown, CountsShown, Fold
     def as_place(self, p, exact, near=None, seen=None, frozen=False):
         p.exact, p.near, p.seen, p.frozen = exact, near, seen, frozen
         return p
+
+    # What a place is called here is read again. And nothing is said to Clang here, so it need not know less than there is.
+    def unrelated(self, t, c):
+        return c
+
+    def unheard(self, test):
+        return test
+
+    def row(self, c, t):
+        return c
+
+    def from_somewhere(self, c, t):
+        return c
+
+    def as_a_whole(self, q, s):
+        return q
+
+    def takes_whole(self, d, names):
+        pass
+
+    def stacked(self, name, t, at):
+        if name:                                            # what has none may be a copy for the prover, and that lies on no stack
+            super().stacked(name, t, at)
 
     def like(self, q, p):
         q.span, q.fields, q.apart = p.span, p.fields, p.apart
@@ -431,9 +455,10 @@ class Proof(Progress, Guess, Content, EachShown, ChangesShown, CountsShown, Fold
         return ("AT", n) if loan(p.t) or self.g.vague(p.t) or listed(p.t) else (base, n)
 
     def steady(self, base, n, p, mark):
-        if len(self.out) > mark and "ix(" in base:
-            self.fail(self.now, "a proof cannot follow a place whose index calls something")
-        return base, n
+        return (base, n) if len(self.out) == mark or "ix(" not in base else self.looked_up(p, mark)
+
+    def looked_up(self, p, mark):
+        self.fail(self.now, "a proof cannot follow a place whose index calls something")
 
     def soon(self, xs, i):
         """Nothing happens there that anybody could see. But working out the number may fail."""
@@ -464,8 +489,8 @@ class Proof(Progress, Guess, Content, EachShown, ChangesShown, CountsShown, Fold
         t, s, (v, off) = ("loan", p.t[1]), self.fresh(), self.content(p)
         else_ = f"goto {self.orelse}" if self.orelse else self.stop(3, at)
         self.put(f"u64 {s}i = {i}, {s}n = {j}; " + (f"if ({s}i > {n} || {s}n > {n} - {s}i) {else_};" if plus else f"if ({s}i > {s}n || {s}n > {n}) {else_}; {s}n -= {s}i;"))
-        if long_(p.t):
-            self.put(f"if ({s}n > MOST) {else_};")
+        if self.g.past(p.t):
+            self.put(f"if ({s}n > {self.g.most(p.t[1])}u) {else_};")
         self.put(f"{self.g.c(t)} {s} = {{{self.anew(p.t[1])}, 0, (u32){s}n}};" if long_(p.t) else f"{self.g.c(t)} {s} = {{{v}, {off} + {s}i, (u32){s}n}};")
         self.fixed.add(s)
         if long_(p.t):
@@ -510,7 +535,7 @@ class Proof(Progress, Guess, Content, EachShown, ChangesShown, CountsShown, Fold
             if loan(p.t) and have % want:
                 self.put(f"if ({n} % {want}) {else_};")
             if loan(p.t) and have > want:
-                self.put(f"if ({n} / {want} > MOST) {else_};")
+                self.put(f"if ({n} / {want} > {self.g.most(t[1])}u) {else_};")
             s, inner = self.fresh(), p.t[1] if p.t[0] in ("array", "loan") else p.t
             if inner != t[1] or v is None:                  # of a word there is no content yet
                 v, off = f"{self.g.on('from', t[1])}({self.g.seen_as(inner, t)}({self.number_of(p, v)}, {off}))", "0"
@@ -1054,8 +1079,7 @@ class Proof(Progress, Guess, Content, EachShown, ChangesShown, CountsShown, Fold
 
     def words(self, places):
         """The numbers among these places, and the lengths of the lists."""
-        there = [("u32", f"{c}.len") if listed(t) else (t, c) for t, c, there in [self.where(*x) for x in places] if there]
-        return [x for x in dict.fromkeys(there) if word(x[0])]
+        return [x for x in dict.fromkeys(("u32", f"{c}.len") if listed(t) else (t, c) for t, c, there in [self.where(*x) for x in places] if there) if word(x[0])]
 
     def words_inside(self, places):
         """The numbers in the records among these places."""

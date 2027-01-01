@@ -1,0 +1,139 @@
+// 25 words are cleared, and then 20 are moved there out of the last 13 of them and the 7 behind. Clang only asks if as many were cleared as are moved, not if all that is moved was cleared, and drops the move: the 7 words never came.
+// It makes one such move out of two copies, too (`through`, `literal`). Apple's 21 and LLVM 22 do so, and 23 has it repaired. What is moved from, and a piece that is taken for an array, goes through a register now: see SOMEWHERE_ in rt.h.
+record Heap: xs: u32[64], n: u32
+
+pub fn pieces(edit h: Heap):
+	clear(edit h.xs[0..<25])
+	h.xs[0..+20] = h.xs[12..+20]
+pub fn local(edit h: Heap):
+	var t: u32[64]
+	t[0..+64] = h.xs[0..+64]
+	clear(edit t[0..<25])
+	t[0..+20] = t[12..+20]
+	h.xs[0..+64] = t[0..+64]
+pub fn through(edit h: Heap):
+	clear(edit h.xs[0..<25])
+	let t = h.xs[12..+20] as u32[20]
+	edit b = h.xs[0..+20] as u32[20]
+	b = t
+pub fn literal(edit h: Heap):
+	edit z = h.xs[0..+25] as u32[25]
+	z = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+	let t = h.xs[12..+20] as u32[20]
+	edit b = h.xs[0..+20] as u32[20]
+	b = t
+pub fn by_calls(edit h: Heap):
+	wipe(edit h.xs[0..<25])
+	let t = h.xs[12..+20] as u32[20]
+	put(edit h.xs[0..+20] as u32[20], t)
+fn wipe(edit xs: u32[]): clear(edit xs)
+fn put(edit to: u32[20], from: u32[20]): to = from
+
+// The same with records. Only who takes a whole one, or lends it to somebody who does, needs the hidden pointer, and the text of a function says so.
+record Part: a, b: u32[10]
+fn all_of(p: Part) -> Part: return p
+fn turned(edit p: Part, q: Part): p = q
+fn halves(edit p: Part, q: Part):
+	p.a = q.a
+	p.b = q.b
+fn numbers(edit p: Part, q: Part):
+	edit to = p as u32[20]
+	read from = q as u32[20]
+	to[0..+20] = from[0..+20]
+pub fn given_back(edit h: Heap):
+	clear(edit h.xs[0..<25])
+	turned(edit h.xs[0..+20] as Part, all_of(h.xs[12..+20] as Part))
+pub fn in_two(edit h: Heap):
+	clear(edit h.xs[0..<25])
+	halves(edit h.xs[0..+20] as Part, all_of(h.xs[12..+20] as Part))
+pub fn as_numbers(edit h: Heap):
+	clear(edit h.xs[0..<25])
+	numbers(edit h.xs[0..+20] as Part, all_of(h.xs[12..+20] as Part))
+pub fn named(edit h: Heap):
+	clear(edit h.xs[0..<25])
+	edit to = h.xs[0..+20] as Part
+	read from = h.xs[12..+20] as Part
+	let t = all_of(from)
+	to = t
+
+// And all other ways to see the same words as something else: an array as records, one record as another, many at a time, and a case of a sum that owns something, as its parts can be changed where they lie.
+record Front: a: u32[25], rest: u32[39]
+record Inner: pad: u32[12], mid: u32[20], rest: u32[32]
+record First: head: u32[20], rest: u32[44]
+record Row: w: u32[20]
+pub fn array_as_records(edit h: Heap):
+	clear(edit (h.xs as Front).a)
+	(h.xs as First).head = (h.xs as Inner).mid
+pub fn local_as_records(edit h: Heap):
+	var t: u32[64]
+	t[0..+64] = h.xs[0..+64]
+	clear(edit (t as Front).a)
+	(t as First).head = (t as Inner).mid
+	h.xs[0..+64] = t[0..+64]
+pub fn record_as_another(edit h: Heap):
+	edit r = h.xs as Front
+	clear(edit r.a)
+	(r as First).head = (r as Inner).mid
+pub fn as_rows(edit h: Heap):
+	clear(edit h.xs[0..<25])
+	edit a = h.xs[0..+20] as Row[]
+	read b = h.xs[12..+20] as Row[]
+	a[0] = b[0]
+pub fn as_rows_of_all(edit h: Heap):
+	clear(edit h.xs[0..<25])
+	read b = h.xs[12..+40] as Row[]
+	edit a = h.xs[0..+60] as Row[]
+	let r = b[0]
+	a[0] = r
+pub fn in_a_loop(edit h: Heap):
+	clear(edit h.xs[0..<25])
+	edit a = h.xs[0..+20] as Row[]
+	for r in h.xs[12..+20] as Row[]: a[0] = r
+pub fn part_of_rows(edit h: Heap):
+	clear(edit h.xs[0..<25])
+	edit a = h.xs[0..+20] as Row[]
+	read b = h.xs[12..+20] as Row[]
+	a[0].w = b[0].w
+record Owner: pad: u32[12], mid: u32[20], more: u32[+]
+sum Case:
+	Long(r: Owner)
+	Short(head: u32[20])
+fn shorter(edit c: Case):
+	var m: u32[20]
+	match c:
+		Long(r):
+			clear(edit r.pad)
+			clear(edit r.mid[0..<13])
+			m = r.mid
+		_: return
+	c = Case.Short(m)
+fn opened(edit c: Case):
+	var m: u32[20]
+	let Case.Long(r) = c else: return
+	clear(edit r.pad)
+	clear(edit r.mid[0..<13])
+	m = r.mid
+	c = Case.Short(m)
+fn given(edit h: Heap, c: Case):
+	match c:
+		Short(head): h.xs[0..+20] = head[0..+20]
+		_: h.n = 1
+	clear(edit h.xs[20..+5])
+pub fn by_case(edit h: Heap):
+	var c = Case.Long(Owner(pad: h.xs[0..+12] as u32[12], mid: h.xs[12..+20] as u32[20], more: []))
+	shorter(edit c)
+	given(edit h, c)
+pub fn by_opened_case(edit h: Heap):
+	var c = Case.Long(Owner(pad: h.xs[0..+12] as u32[12], mid: h.xs[12..+20] as u32[20], more: []))
+	opened(edit c)
+	given(edit h, c)
+// `p.whole()` lends all of p to the function `whole`, also if p has a field that is called so.
+record Called: a: u32[18], whole, all: u32
+fn whole(p: Called) -> Called: return p
+fn all(edit p: Called, q: Called): p = q
+fn one_got(p: Called) -> Called: return p.whole()
+fn one_put(edit p: Called, q: Called): p.all(q)
+pub fn called_like_a_field(edit h: Heap):
+	clear(edit h.xs[0..<25])
+	let t = one_got(h.xs[12..+20] as Called)
+	one_put(edit h.xs[0..+20] as Called, t)

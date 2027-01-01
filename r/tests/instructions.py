@@ -20,6 +20,7 @@ import asm  # noqa: E402
 import judge  # noqa: E402
 import laser  # noqa: E402
 from built import Fenced  # noqa: E402
+from joins import NO_SLP  # noqa: E402
 from program import Program  # noqa: E402
 
 TEXT = (HERE / "instructions.lsr").read_text()
@@ -293,7 +294,7 @@ def elsewhere():
     """C for others: on another processor it has the plain loop."""
     (SPACE / "c.lsr").write_text(TEXT)
     sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", SPACE / "c.lsr", "-o", SPACE / "c.c"], check=True)
-    done = sp.run(["clang", "-w", "-O1", "-arch", "x86_64", "-c", "-I", HERE.parent, "-o", SPACE / "c.o", SPACE / "c.c"], capture_output=True, text=True)
+    done = sp.run(["clang", "-w", "-O1", *NO_SLP, "-arch", "x86_64", "-c", "-I", HERE.parent, "-o", SPACE / "c.o", SPACE / "c.c"], capture_output=True, text=True)
     return [done.stderr[:500]] if done.returncode else []
 
 

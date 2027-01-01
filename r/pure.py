@@ -9,7 +9,7 @@ left, or looks at the bytes of numbers with a fraction may give another answer t
 import re
 
 from generic import plainly
-from names import nodes
+from names import all_or_none, nodes
 from program import cid, listed, loan, real, vec, waits, word
 
 CHANCE = re.compile(r"\b(SHORT\(|UNSET\(|unique_\(|secret_\w+\(|pick_\w+\(|draw_\w+\(|once_\w*\(|nondet_\w+\(|(LOAD|STORE|SWAP|SWAP_IF|ADD)_\()")
@@ -98,12 +98,13 @@ class Pure:
         keys = [k for t, c in args for k in self.keys(t, c)]
         name = f"same_{self.cname(d)}"
         if name not in self.helpers:
-            self.helpers[name] = ""
-            ks, use = ", ".join(f"u64 k{i}" for i in range(len(keys))) or "u64 k0", ", ".join(f"k{i}" for i in range(len(keys))) or "k0"
-            f, C, L = f"__CPROVER_uninterpreted_{name}", [], []
-            self.one_answer(gives, "r", f, ks, use, C, L)
-            self.helpers[name] = f"{' '.join(C)} static {self.c(gives)} {name}({ks}) {{ {self.c(gives)} r; {' '.join(L)} return r; }}"
-            self.helpers[name] = self.helpers.pop(name)     # after those that it calls
+            with all_or_none(self.helpers):
+                self.helpers[name] = ""
+                ks, use = ", ".join(f"u64 k{i}" for i in range(len(keys))) or "u64 k0", ", ".join(f"k{i}" for i in range(len(keys))) or "k0"
+                f, C, L = f"__CPROVER_uninterpreted_{name}", [], []
+                self.one_answer(gives, "r", f, ks, use, C, L)
+                self.helpers[name] = f"{' '.join(C)} static {self.c(gives)} {name}({ks}) {{ {self.c(gives)} r; {' '.join(L)} return r; }}"
+                self.helpers[name] = self.helpers.pop(name)     # after those that it calls
         return f"{name}({', '.join(keys) or '0'})"
 
     def one_answer(self, t, c, f, ks, use, C, L):

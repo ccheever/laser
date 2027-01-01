@@ -5,6 +5,8 @@ import tempfile
 from pathlib import Path
 
 LASER = Path(__file__).resolve().parent.parent / "laser.py"
+sys.path.append(str(LASER.parent))
+from joins import NO_SLP  # noqa: E402
 EDGE = 1 << 16
 BESIDE = "pub fn low(x: u32) -> u32:\n\tlet y = x\n\treturn 7 / y\n"
 MAIN = '#include <stdlib.h>\n#include "a.h"\nint main(int n, char **v) { u32 k = atoi(v[1]); return (k == 1 ? high(0) : k == 2 ? low(0) : k == 3 ? edge(0) : high(7) - 1) != 0; }\n'.replace("u32 k", "uint32_t k")
@@ -34,7 +36,7 @@ def main():
         (d / "a.lsr").write_text(text())
         (d / "main.c").write_text(MAIN)
         said = laser("build", "a.lsr", "-o", "a.c", "-o", "a.h")
-        done = sp.run(["clang", "-O1", "-w", "main.c", "a.c", "-o", "a"], cwd=d, capture_output=True, text=True)
+        done = sp.run(["clang", "-O1", "-w", *NO_SLP, "main.c", "a.c", "-o", "a"], cwd=d, capture_output=True, text=True)
         if done.returncode:
             print(said[:600] or done.stderr[:600])
             return 1

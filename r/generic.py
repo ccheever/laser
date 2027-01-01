@@ -6,6 +6,7 @@ sees nothing new. A copy that is never asked for is never looked at.
 
 The library is in std/, and `use map` finds it there if there is no such file beside the program. Its names never get in the way of those of a program: they are other
 names inside, and a program that has the same one means its own."""
+import hashlib
 import re
 from collections import Counter
 from functools import lru_cache
@@ -17,7 +18,7 @@ from naming import ANY, LAWS, NOTHING, Names
 from lists import MOVES
 from program import called, holds, listed, loan, named, number, say, vec, waits
 from share import STEPS
-from syntax import Far, Parser, Wrong, as_taken, own_names
+from syntax import TYPES, Far, Parser, Wrong, as_taken, own_names
 from within import filled as filled_in, typed, unfilled
 
 STD = Path(__file__).resolve().parent / "std"
@@ -180,7 +181,7 @@ def base(g, t):
 
 
 def any_record(g, t):
-    return isinstance(t, str) and g.decls.get(t, " ")[0] == "anystruct"
+    return isinstance(t, str) and t not in TYPES and t != "text" and g.decls.get(t, " ")[0] == "anystruct"      # a function may be called `u32`, and would be asked here for its own type
 
 
 def parts(g, t):
@@ -479,9 +480,26 @@ def with_types(name, types):
     return f"{said(name)}[{', '.join(said(say(t)) for t in types)}]"
 
 
+def odd(g, name):
+    """Could what the text calls so be a name that was put together?"""
+    return g.in_text(name) and bool(re.search(r"__|^_|_$|_l$|_\d+$", name) or name[:4] == "std_" and name[4:] in TYPES or g.in_text(f"std_{name}"))
+
+
+def unclear(g, t):
+    """Would the name of a copy leave open which type this is? `Two[X, Y__Z]` and `Two[X__Y, Z]` would look the same there, and so would a list of X and a record `X_l`, or `Box[u32][4]` and `Box[u32[4]]`. This may only
+    depend on what the text says, and not on which copies there are by now: a build that keeps parts makes them in another order, and has to come to the same names."""
+    many = isinstance(t, tuple) and t[0] in ("list", "array")
+    while isinstance(t, tuple) and t[0] in ("list", "array"):
+        t = t[1]
+    n = t if isinstance(t, str) else t[1] if t[0] in ("struct", "enum") else ""
+    return odd(g, n) or many and "__" in n
+
+
 def declare(g, d, by, at):
     """This copy among the declarations, and whether it is new there."""
     name = d[2] + "".join("__" + short(t) for t in by.values())
+    if odd(g, d[2]) or g.in_text(name) or any(unclear(g, t) for t in by.values()):
+        name += "_" + hashlib.sha256(repr(tuple(by.values())).encode()).hexdigest()[:8]
     if g.taken(name):
         if g.copies.get(name) != (d[2], tuple(by.values())):
             raise Wrong(at, f"there is something called {name} already")
@@ -638,16 +656,16 @@ def given(t):
 class Generic:
     """A part of Body: calls of functions for many types, and `x.f(a)` for `f(x, a)`."""
 
-    def what_type(self, e):
+    def what_type(self, e, want=None):
         """The type of what stands here, without doing it. Once for each place, or calls inside of calls would take for ever."""
-        if id(e) not in self.typed:
+        if (id(e), want) not in self.typed:
             n, fixed = self.n, set(self.fixed)
             place = e[0] in PLACES and self.const(e) is None and not self.is_case(e) and not self.odd_one(e)
             self.allowed = e if place else None             # this only looks, also at what threads share
-            t = self.dry(lambda: self.place(e).t if place else self.expr(e)[0])
+            t = self.dry(lambda: self.place(e).t if place else self.expr(e, want)[0])
             self.n, self.fixed = n, fixed
-            self.typed[id(e)] = e, t
-        return self.typed[id(e)][1]
+            self.typed[id(e), want] = e, t
+        return self.typed[id(e), want][1]
 
     def copy_for(self, g, d, args, at):
         """The copy that this call needs, and what is left to give to it: a function is filled in and not handed over."""
@@ -658,8 +676,8 @@ class Generic:
         bare = [a[2] if a[0] in ("edit", "shared") else a for a in self.bare([n for _, n, _ in params], args)]
         lone = lambda raw: isinstance(raw, str)
         some = [(raw, a, n) for (_, n, raw), a in zip(params, bare) if not function(raw) and letters(g, raw, d[1])]
-        for raw, a, n in sorted(some, key=lambda x: (lone(x[0]), self.loose(x[1]))):       # first what can only be one thing, and numbers last
-            if lone(raw) and raw in by and (raw in sure or self.loose(a)):
+        for raw, a, n in sorted(some, key=lambda x: (lone(x[0]), self.light(x[1]))):       # first what can only be one thing, and numbers last
+            if lone(raw) and raw in by and (raw in sure or self.light(a)):
                 continue
             if not lone(raw) and set(letters(g, raw, d[1])) <= sure:
                 continue
@@ -743,7 +761,7 @@ class Generic:
         if isinstance(want, tuple) and want[0] == "struct" and g.copies.get(want[1], (None,))[0] == d[2]:
             return (*e[:2], want[1], *e[3:])
         by, sure, fields = {}, set(), {n: t for n, _, t in d[4][3]}
-        for n, x in sorted(e[3], key=lambda y: self.loose(y[1])):
+        for n, x in sorted(e[3], key=lambda y: self.light(y[1])):
             if n in fields and not (x[0] == "list" and not x[2]):
                 learn(g, fields[n], self.what_type(x), by, sure, d[3])
         if set(d[3]) - set(by):

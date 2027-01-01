@@ -20,7 +20,7 @@ def one(text):
         for line in head.splitlines():
             kind, what = line[:1], line[2:]
             if kind == "$":
-                what, want = re.fullmatch(r"(.*?)(?: => (\d))?", what).groups()
+                what, want = re.fullmatch(r"(.*?)(?: => (\d+))?", what).groups()
                 try:
                     done = sp.run(re.sub(r"\blaser\b", lambda m: f"'{sys.executable}' -B '{HERE.parent / 'laser.py'}'", what), shell=True, cwd=d, capture_output=True, text=True, timeout=100, env={**os.environ, "LASER_HANDS": "4"})
                 except sp.TimeoutExpired:

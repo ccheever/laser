@@ -13,7 +13,7 @@ from pathlib import Path
 from clock import WALL, limited
 from disk import cache, keep
 
-BUILD = "the checker is not built. Run `lake build` in r/blocks"
+BUILD = "the checker is not built, or older than this compiler. Run `lake build` in r/blocks"
 HERE = Path(__file__).resolve().parent / "blocks"
 TOOL = HERE / ".lake/build/bin/blocks"
 NOT = {}                                                    # what it did not say yes to since this started: `build` may ask twice
@@ -31,11 +31,12 @@ def proved(g, name, blocks):
     from syntax import Wrong
     try:
         core = Program(g, g.decls[name], [(b[3], b[4]) for b in blocks])
+        text = core.text()
     except Beyond as e:
         return f"the core has no place for {e}"
     except (Wrong, LookupError, TypeError, ValueError, AttributeError) as e:      # nobody has looked at the program yet. If the mistake is there, it is told of when the plain loop is compiled
         return f"there is a mistake in it, or in the compiler: {e!r}"
-    say, _, c = ask(core.text(), name=f"loop_{name}")
+    say, _, c = ask(text, name=f"loop_{name}")
     if not c:
         return core.named(say)
     g.shown[name] = core, c
@@ -44,11 +45,11 @@ def proved(g, name, blocks):
 def ask(text, seconds=20, at=None, eager=False, name="loop"):
     """`yes`, or why not: `differs` and in what, or `no answer`. Then the folder with it all, and after a yes the C, a function with this name.
     With `eager` one difference is enough."""
-    if not TOOL.exists():
+    if not TOOL.exists() or b"only reads there" not in (tool := TOOL.read_bytes()):      # what it says since 2026-12-31, see `Read.strays` in Main.lean
         return BUILD, None, ""
     if at:
         return answer(text, seconds, Path(at), eager, name)
-    key = hashlib.sha256(b"\0".join([text.encode(), TOOL.read_bytes(), name.encode()])).hexdigest()[:32]
+    key = hashlib.sha256(b"\0".join([text.encode(), tool, name.encode()])).hexdigest()[:32]
     said, proofs = Path(KEPT or cache()) / f"{key}.yes", os.environ.get("LASER_PROOFS")
     for f in () if proofs else (said, HERE / "kept" / said.name):
         with suppress(OSError):

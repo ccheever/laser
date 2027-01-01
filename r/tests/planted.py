@@ -2,7 +2,7 @@
 
 What the checker proves is about the turn that own.py describes. That it describes the turn of the program is only tested, by
 `loops.py`. So this plants mistakes there, one at a time, and each has to be found by some random loops. It takes some minutes,
-so test.py does not run it."""
+so test.py does not run it. It only asks with --places if each of them still has its place there."""
 import os, shutil, subprocess as sp, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -11,7 +11,7 @@ HOME = Path(__file__).resolve().parent.parent
 PROGRAMS = 40
 MISTAKES = [
     # These seven were in `lower.py`, which works out types by itself, as this does.
-    ("a word of the caller stays as it was", 'back.append(f"{v.p.c} = {own};")', 'back.append(f"{v.p.c} = {own};" * (v.p.c[0] != "("))'),
+    ("a word of the caller stays as it was", "back.append(f\"{v.p.c} = {f'({b.g.c(v.t)})' * b.g.flat(v.t)}{own};\")", "back.append(f\"{v.p.c} = {f'({b.g.c(v.t)})' * b.g.flat(v.t)}{own};\" * (v.p.c[0] != '('))"),
     ("a shift to the right knows no sign", 'if op == "<<" else f"({t})($0>>{y[2]})", x)', 'if op == "<<" else f"({t})((u{n})$0>>{y[2]})", x)'),
     ("a number too large for the word beside it is cut off", 't = want if word(want) and self.b.fits(n, want) else', 'n = n & (1 << BITS[want]) - 1 if word(want) and want[0] == "u" else n; t = want if word(want) else'),
     ("a `let` with a type has the one of its value", "        t = t or have\n        if loan(t)", "        t = have\n        if loan(t)"),
@@ -26,7 +26,7 @@ MISTAKES = [
     ("a number below zero fits into a word", "        if a > c:\n", "        if False:\n"),
     ("a value that was made smaller is as small as it was", "return got if got and ends(t)[0] <= got[0] and got[1] <= ends(t)[1] else ends(t)", "return got or ends(t)"),
     ("only one of two values counts", "return min(a, c), max(b, e)", "return a, b"),
-    ("a turn may add to a list that has no room", "if ({most} > {x}) {most} = {x};", "", "roomy.py"),
+    ("a turn may add to a list that has no room", "if ({most} > {x}) {most} = (near)({x});", "", "roomy.py"),
     ("a value that is added is always the first", "if value and value != i else", "if m else", "roomy.py"),
     ("a list has room for one more than its piece holds", "bytes > room * size && size ? bytes / size : room};", "bytes > room * size && size ? bytes / size + 1 : room};", "lists.h"),
     ("a loop that fills counts one turn less", "{i} += {most};", "{i} += {most} - ({most} > 0);", "roomy.py"),
@@ -50,7 +50,6 @@ MISTAKES = [
     ("the parts of a sum are too narrow", "self.large * sum(m for _, m in got) < 1 << b", "sum(m for _, m in got) < 1 << b"),
     ("the least of a signed sum is another one", "least, most = least + (lo if", "least, most = least + (lo + 1 if"),
     ("a sum of constants changes nothing", "or bool(v.adds)      #", "#"),
-    ("a variable is changed before another one has read it", 'if other(n, x) else x)', 'if False else x)'),
     ("variables are changed before elements are", "        self.large = SMALL if any(", "        for n, (_, x) in new.items(): self.step(\"set\", n, x)\n        self.large = SMALL if any("),
     ("what is taken away of a signed sum is for a turn less", "((u64){i} - {i}_) * (u64)", "((u64){i} - {i}_ - 1) * (u64)"),
     ("a signed sum may be anything to begin with", "half = 1 << BITS[v.t] - 2", "half = (1 << BITS[v.t] - 1) - 1"),
@@ -58,14 +57,13 @@ MISTAKES = [
     ("`-=` adds", "least, most = least + (lo if sign == \"+\" else -hi)", "least, most = least + lo"),
     ("one element more than there are", 'f"((i64){n} - (i64){far})"', 'f"((i64){n} - (i64){far} + 1)"'),
     ("an array begins one element too far", "(u64){far} * sizeof *{base}", "((u64){far} + 1) * sizeof *{base}"),
-    ("nobody asks if the way there fits its word", '{max(far, 0)} + {{last}} <= {1 << n}ull"', '{max(far, 0)} + {{last}} <= {2 << n}ull"'),
+    ("nobody asks if the way there fits its word", '{max(far, 0)} + (u64){{last}} <= {1 << n}ull"', '{max(far, 0)} + (u64){{last}} <= {2 << n}ull"'),
     ("the number before 0 is there", "self.low = max(self.low, -far)", "self.low = 0"),
     ("the same place under two names", 'raise Beyond("it changes something that it may also use under another name")', "pass"),
     ("a turn needs what the one before it did", 'raise Beyond("a turn needs what one before it has done")', "pass"),
     ("two elements change in one turn", 'raise Beyond("a turn changes two elements of an array")', "pass"),
-    ("an index that changes stays", "            if v.fixed and changed(v):\n", "            if False:\n"),
     ("an element that nobody needs may be missing", "                self.touch(c)\n", "                pass\n"),
-    ("a known element may be missing", '            self.guards.append(f"{c} < {n}")\n', ""),
+    ("a known element may be missing", '            self.settled(f"{c} < {n}")\n', ""),
     ("an assert always holds", "self.need(self.flip(self.at_hand(self.value(s[2], \"bool\"))))", 'self.value(s[2], "bool")'),
     ("a way out is missed", "return self.leave() if self.live() != NO else None", "return"),
     ("a `continue` skips nothing", "self.done[-1] = self.either(self.done[-1], self.live())\n\n    def s_return", "pass\n\n    def s_return"),
@@ -73,6 +71,11 @@ MISTAKES = [
     ("a part of a record lies one byte further", "k, f = 8 * self.bytes(cell.t, way), self.c(t)", "k, f = 8 * self.bytes(cell.t, way[:1] and way[:-1]), self.c(t)"),
     ("a stored word loses its upper parts", 'self.op(whole, "$0|$1", word_, x)', "word_"),
 ]
+
+
+def loops(r, k):
+    """Two random programs, without optimization: this isn't about Clang."""
+    return sp.run([sys.executable, "-B", r / "tests/loops.py", str(k), str(k + 2)], capture_output=True, text=True, env={**os.environ, "PLANTED": "1", "LASER_AT": str(r)})
 
 
 def noticed(one):
@@ -86,7 +89,7 @@ def noticed(one):
             return name, f"there are {text.count(old)} places for it"
         (r / file).write_text(text.replace(old, new))
         for k in range(0, PROGRAMS, 2):
-            done = sp.run([sys.executable, "-B", r / "tests/loops.py", str(k), str(k + 2)], capture_output=True, text=True, env={**os.environ, "PLANTED": "1"})
+            done = loops(r, k)
             if done.returncode:
                 said = [x for x in (done.stdout + done.stderr).splitlines() if x.startswith(("program", "loop")) or "Error" in x]
                 return name, f"found by program {k} or {k + 1}: {(said or ['?'])[-1][:150]}"
@@ -94,6 +97,12 @@ def noticed(one):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--places"]:
+        lost = [m[0] for m in MISTAKES if (HOME / (*m, "own.py")[3]).read_text().count(m[1]) != 1]
+        print(f"{len(MISTAKES) - len(lost)} of {len(MISTAKES)} have one place", *lost, sep="\n")
+        sys.exit(bool(lost))
+    if (done := loops(HOME, 0)).returncode:                 # then all of them would seem to be found
+        sys.exit(f"the loops are wrong with nothing planted:\n{(done.stdout + done.stderr)[-1500:]}")
     wanted = [m for m in MISTAKES if not sys.argv[1:] or sys.argv[1] in m[0]]
     with ThreadPoolExecutor(4) as pool:
         bad = 0

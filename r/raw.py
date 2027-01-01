@@ -5,6 +5,7 @@ they need to know nothing of this file, but that each answer names whom it takes
 whole function and are called as C calls. Nobody looks at what they do."""
 import re
 
+from joins import NO_SLP
 from syntax import Wrong
 
 
@@ -35,7 +36,7 @@ def symbol(g, d, head):
     return f'extern {head} NAMED("{n}");\n__asm__(".text\\n.globl " NAME_1(__USER_LABEL_PREFIX__) "{n}\\n.balign {begins}\\n" NAME_1(__USER_LABEL_PREFIX__) "{n}:\\n"\n{code});'
 
 
-BARE = ["--target=aarch64-none-elf", "-ffreestanding", "-mgeneral-regs-only", "-mstrict-align", "-fno-pic", "-ffunction-sections", "-fdata-sections"]
+BARE = ["--target=aarch64-none-elf", "-ffreestanding", "-mgeneral-regs-only", "-mstrict-align", "-fno-pic", "-ffunction-sections", "-fdata-sections", *NO_SLP]
 
 
 def bare(tool, g, text, out, flags, at):

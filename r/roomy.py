@@ -9,14 +9,15 @@ both. C sees that some of the first can't fire. So this may be wrong about nothi
 """
 import re
 
+from rows import filled
 from syntax import Wrong
 
 LINES = 24                                                  # a longer turn has other things to do
 
 
 def lists(b, body):
-    """The places of the lists that each turn adds to, and how often."""
-    found = {}
+    """The places of the lists that each turn adds to, how often, and what is in them."""
+    found, kinds = {}, {}
     for s in body:
         e = s[2] if s[0] == "do" else ()
         if e[:1] == ("call",) and e[2][0] == "dot" and e[2][3] == "add" and len(e[3]) == 1:
@@ -30,8 +31,8 @@ def lists(b, body):
             except (Wrong, KeyError):                       # it is made in the turn, or gone after it
                 continue
             if p.mode in ("var", "edit") and p.t[0] == "list" and re.fullmatch(r"[\w.*()]+", p.c):
-                found[p.c] = found.get(p.c, 0) + 1
-    return found
+                found[p.c], kinds[p.c] = found.get(p.c, 0) + 1, p.t[1]
+    return found, kinds
 
 
 VALUE = r"([lp]\d*_\w+|\(\(\w+\)\d+u?ll\))"
@@ -48,7 +49,7 @@ def same(turn, i):
 
 def roomy(b, body, begin, go, last):
     """Look at a loop that has just been written, and put the first copy into it."""
-    first = lists(b, body)
+    first, kinds = lists(b, body)
     text = b.out[begin:]
     if not first or len(text) > LINES + 5 or any(x in line for line in text for x in ("&&step", "__asm__")):
         return
@@ -70,11 +71,11 @@ def roomy(b, body, begin, go, last):
     b.put(f"near {most} = 0; if ({i} < {last}) {{ {most} = (near)((u64){last} - (u64){i}); {' '.join(f'if ({most} > {x}) {most} = (near)({x});' for x in few)} }}")
     fill = same(turn, i)
     if fill:                                                # C doesn't always see that, and then reads the value again each time
-        b.put(f"FILL({fill[0]}, {most}, {fill[1]}); {i} += {most};")
+        b.put(f"{{ {filled(b.g, kinds[fill[0]], fill[1])} FILL({fill[0]}, {most}, one); }} {i} += {most};")
         b.out += text[2:]
         return
     b.put(f"goto {enter}; {names[go]}:; {i}++; {most}--; {enter}:;")
     b.put(f"if (!{most}{''.join(f' || {x}.room - {x}.len < {n}' for x, n in first.items())}) goto {slow};")
     b.out += [*text[2:at - 1], text[at], *copy]
     b.put(f"}} goto {names[go]}; {slow}:;")
-    b.out += [text[at - 1], *text[at:]]
+    b.out += text[2:]

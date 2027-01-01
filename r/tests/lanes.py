@@ -8,8 +8,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE.parent), str(HERE)]
+sys.path[:0] = [os.environ.get("LASER_AT") or str(HERE.parent), str(HERE)]
 import lanes
+from joins import NO_SLP
 from lanes import ASKS, COMPARE, LANEWISE, MIX, NARROW, ONCE, WIDER, fits, mask, wide
 from laws import library
 from program import BITS, REALS, Program, say
@@ -153,7 +154,7 @@ def canon(data, w):
 def built(d, name, c, flags=()):
     at, lib = Path(d, name + ".c"), Path(d, name + ".dylib")
     at.write_text(c)
-    done = sp.run(["clang", "-w", "-O3", "-fno-strict-aliasing", "-ffp-contract=off", *flags, "-shared", "-fPIC", "-I", str(HERE.parent), "-o", str(lib), str(at)], capture_output=True, text=True)
+    done = sp.run(["clang", "-w", "-O3", "-fno-strict-aliasing", "-ffp-contract=off", *NO_SLP, *flags, "-shared", "-fPIC", "-I", str(HERE.parent), "-o", str(lib), str(at)], capture_output=True, text=True)
     if done.returncode:
         raise SystemExit(done.stderr[:3000])
     return ctypes.CDLL(str(lib))

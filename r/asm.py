@@ -340,6 +340,7 @@ def judged(g, name, blocks, ask):
             core = Core(g, g.decls[name], blocks)
             if core.first:
                 raise Beyond("instructions for a loop that looks back")
+            whole = core.text()                             # which finds a list that it can't describe
         except Beyond as e:
             return None, [*said, (todo[0][1], f"{without}: the core has no place for {e}")]
         except (Wrong, LookupError, TypeError, ValueError, AttributeError) as e:      # as in `proved` in judge.py
@@ -355,7 +356,7 @@ def judged(g, name, blocks, ask):
         todo = [d for d in todo if d[3] in made]
         if not todo:
             break
-        say, _, c = ask(core.text() + "".join(texts.values()), name=f"loop_{name}")
+        say, _, c = ask(whole + "".join(texts.values()), name=f"loop_{name}")
         if c:
             g.code[name] = {f"more{j}_loop_{name}" if j else f"loop_{name}": b.words_ for j, b in enumerate(made.values())}
             return (core, c), said

@@ -1,0 +1,5 @@
+// On x86-64, Clang makes one table of the known lanes on both sides of `&` and `|`. If nothing of x was needed in one register, it said that the table is all ones there, and then that nobody needs it. So eleven of these came out as 0, or as whatever was in a register. It is seen only there.
+pub fn joined(x: u8[64], edit out: u8[64]):
+	let by = u8x64([0, 1, 1, 239, 1, 128, 127, 144, 127, 112, 15, 80, 17, 15, 15, 31, 63, 2, 0, 15, 177, 128, 16, 4, 2, 2, 0, 115, 31, 0, 165, 103, 29, 66, 120, 15, 2, 1, 2, 56, 8, 9, 2, 8, 118, 244, 219, 255, 0, 31, 201, 5, 15, 240, 95, 0, 80, 31, 15, 38, 98, 15, 31, 15])
+	let all = u8x64([3, 79, 42, 33, 247, 234, 0, 3, 15, 128, 63, 63, 32, 0, 1, 116, 160, 16, 120, 15, 15, 0, 1, 0, 1, 15, 0, 255, 1, 80, 3, 1, 31, 0, 178, 29, 127, 224, 111, 185, 127, 0, 15, 31, 31, 64, 231, 89, 12, 0, 208, 12, 95, 1, 0, 31, 0, 96, 15, 0, 0, 80, 15, 68])
+	out[0..+64] = (u8x64(x) <<% by) | all.gt(u8x64(0))

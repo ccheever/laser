@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
+from joins import NO_SLP
 from keys import KEYED
 from lanes import LANEWISE
 from reals import MATH
@@ -135,12 +136,12 @@ def headers(write=False):
         return 0
     import json
     from names import c_names
-    text = "".join(f"#include <{h}.h>\n" for h in "ctype errno math pthread sched setjmp stdatomic stdbool stddef stdint stdio stdlib string time unistd dlfcn sys/mman os/lock malloc/malloc".split())
+    text = "".join(f"#include <{h}.h>\n" for h in "ctype errno execinfo fcntl math pthread sched setjmp stdatomic stdbool stddef stdint stdio stdlib string time unistd dlfcn sys/file sys/mman os/lock malloc/malloc".split())
     clang = lambda *a: sp.run(["clang", *a, "-x", "c", "-"], input=text, capture_output=True, text=True, check=True).stdout
     names = set(re.findall(r"^#define (\w+)", clang("-E", "-dM"), re.M))
     for d in json.loads(clang("-Xclang", "-ast-dump=json", "-fsyntax-only"))["inner"]:
         names |= {x["name"] for x in [d, *d.get("inner", ())] if x.get("name") and x["kind"] in ("FunctionDecl", "VarDecl", "TypedefDecl", "EnumConstantDecl")}
-    names = {n for n in names if re.match("[a-z]", n)}
+    names = {n for n in names if re.match("[A-Za-z]", n)}       # those that begin with `_` no `pub` function can have
     if write:
         import textwrap
         Path(HERE.parent, "c_names.txt").write_text("Names in the headers of a Mac, written by `tests/names.py --headers write`\n" + textwrap.fill(" ".join(sorted(names)), 180, break_on_hyphens=False) + "\n")
@@ -166,7 +167,7 @@ def taken_in():
         Path(d, "read.c").write_text('#include "p.h"\n' + rest)
         for who in "said", "read":
             for how in "thin", "full":
-                clang = lambda *a: sp.run(["clang", "-O3", "-w", "-fvisibility=hidden", f"-flto={how}", *a], cwd=d, capture_output=True, text=True)
+                clang = lambda *a: sp.run(["clang", "-O3", "-w", *NO_SLP, "-Wl,-mllvm,-vectorize-slp=false", "-fvisibility=hidden", f"-flto={how}", *a], cwd=d, capture_output=True, text=True)
                 made = [clang("-c", "p.c"), clang("-c", f"{who}.c"), clang("p.o", f"{who}.o", "-o", "p")]
                 code = sp.run(["xcrun", "llvm-objdump", "-d", "--no-show-raw-insn", at("p")], capture_output=True, text=True).stdout.partition("<_main>:")[2].partition("\n\n")[0]
                 if any(x.returncode for x in made) or sp.run([at("p")]).returncode != 19 or not code or re.search(r"\sbl?\s", code):

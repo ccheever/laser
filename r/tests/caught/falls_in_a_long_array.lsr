@@ -1,0 +1,25 @@
+// The number that is kept is one of a row that falls, and the array has more elements than a u32 can count. See falls_from_turn_to_turn.lsr.
+pub fn kept(m: u8[0x100000000], at: u32, n: u32) -> u32:
+	var last: u32 = 1
+	for i in 0..<min(n, 64):
+		if m[u64(at & 0x7fffffff) + i] == 9: last = 4227858432 - i * 67108864
+	return last
+pub fn kept_of_words(m: u32[0x80000000], at: u32, n: u32) -> u32:
+	var last: u32 = 1
+	for i in 0..<min(n, 64):
+		if m[u64(at & 0x3fffffff) + i] == 9: last = 4227858432 - i * 67108864
+	return last
+// These keep nothing but a sum and a maximum, so they may become vectors
+pub fn total(m: u8[0x100000000], at: u64, n: u32) -> u64:
+	var sum: u64
+	for i in 0..<n: sum +%= u64(m[at + i])
+	return sum
+pub fn highest(m: u32[0x80000000], at: u64, n: u32) -> u32:
+	var top: u32
+	for i in 0..<n: top = max(top, m[at + i])
+	return top
+pub fn written(edit m: u8[0x100000000], at: u64, n: u32, x: u8):
+	for i in 0..<n: m[at + i] = x
+// Each turn needs what the one before it wrote
+pub fn along(edit m: u8[0x100000000], at: u64, n: u32):
+	for i in 0..<n: m[at + i + 1] = m[at + i] +% 1

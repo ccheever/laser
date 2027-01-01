@@ -154,13 +154,40 @@ def one_after_the_other(d):
     return bad
 
 
+NAMED = ["record Row: xs: u32[+]\nrecord Row_at1: n: u64, xs: u32[+]\npub fn fill(edit r: Row, edit s: Row_at1):\n\tr.xs.add(1)\n\ts.xs.add(2)\n", "pub fn look_at1(x: u32) -> u32: return x + 2\n",
+         "pub fn look(x: u32) -> u32: return x + 1\n", "pub fn look_at_1(x: u32) -> u32: return x + 3\n"]
+
+
+def versions(d):
+    """A function may be called like a version of another one. Asked on this machine, which gets the versions that a library for Linux has."""
+    bad, was = [], (targets.TARGETS["arm64-macos"], targets.asks)
+    targets.TARGETS["arm64-macos"], targets.asks = (was[0][0], targets.ARM), lambda *a: was[1](*a).replace("extern unsigned long getauxval(unsigned long);", "").replace("getauxval(16)", "~0ull")
+    try:
+        for k, parts in enumerate((NAMED, NAMED[::-1])):
+            at, out = Path(d, f"named{k}.lsr"), Path(d, f"named{k}.dylib")
+            at.write_text("".join(parts))
+            try:
+                targets.build_for(laser, at, out, [], "arm64-macos")
+            except laser.Mistakes as e:
+                bad.append(f"names that end like versions: {str(e)[:300]}")
+                continue
+            for level in "01":
+                code = f"import ctypes\nl = ctypes.CDLL({str(out)!r}); r, s = (ctypes.c_uint64 * 2)(), (ctypes.c_uint64 * 3)()\nl.fill(r, s); l.end_Row(r); l.end_Row_at1(s)\nprint(l.look(100), l.look_at1(100), l.look_at_1(100))"
+                said = sp.run([sys.executable, "-c", code], capture_output=True, text=True, env={**os.environ, "LASER_LEVEL": level})
+                if said.stdout != "101 102 103\n":
+                    bad.append(f"names that end like versions, level {level}: {said.stdout.strip()} {said.stderr[-200:]} (exit {said.returncode})")
+    finally:
+        targets.TARGETS["arm64-macos"], targets.asks = was
+    return bad
+
+
 def main():
     rows = [*ops.programs(), *ops.special()]
     with tempfile.TemporaryDirectory() as d:
         at = Path(d, "ops.lsr")
         at.write_text(ops.text(rows))
         if "--in" not in sys.argv:
-            bad = looks(d, rows) + (one_after_the_other(d) if sys.platform == "darwin" else [])
+            bad = looks(d, rows) + (one_after_the_other(d) if sys.platform == "darwin" else []) + (versions(d) if (sys.platform, os.uname().machine) == ("darwin", "arm64") else [])
             print("\n".join(bad) or f"{len(targets.TARGETS) - 1} machines, and no processor meets an instruction that it lacks")
             return bool(bad)
         here, there = sys.argv[sys.argv.index("--in") + 1].split("=")

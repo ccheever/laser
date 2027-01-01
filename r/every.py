@@ -111,7 +111,7 @@ class Facts:
         if id(e) in BEHIND:
             first = f"{self.path[-1].names[BEHIND[id(e)]].c} + 1"
             n, i = f"({n} - ({first}))", f"({first} + {k})"
-        self.put(f"for (u32 {k} = 0; {k} < {n}; {k} = {f'{some}_NEXT({k}, {n})' if some else f'{k} + 1'}) {{")
+        self.put(f"for (u32 {k} = 0; {k} < {n}; {k} = {f'{some}_NEXT({k}, {n})' if some else f'{k} + 1'}) {{ JUMP;")      # see rows.py
         self.one_of(e, i)
         was, self.path[-1].turns = self.path[-1].turns, True
         self.check(e[6], f"{{ if (showing) printf(\"  at element %u:\\n\", {i}); {act}; }}" if act.startswith("stops(") or act.startswith("{") else act, some)
@@ -153,7 +153,7 @@ class Facts:
             fails = s[0] == "fails"
             if fails and not either:
                 continue                                    # that was told where it stands
-            t, c = (self.gives[2], f"({self.g.c(self.gives[2])})({v}.why - 1)") if fails else (self.gives[1], f"{v}.x") if either else (self.gives, v)
+            t, c = (self.gives[2], f"({self.g.c(self.gives[2])})((u32){v}.why - 1)") if fails else (self.gives[1], f"{v}.x") if either else (self.gives, v)
             self.path = [Frame([], names=self.lent if names is None else names), Frame([], names={"result": Name(t, c, "read")} if t else {})]
             self.put(f"if ({'' if fails else '!'}{v}.why) {{" if either else "{")
             self.fact(s, act or self.stop(FACTS[s[0]], s[1]))
@@ -167,7 +167,7 @@ class Facts:
         got = self.find("old " + n)
         if not got:
             self.fail(at, f"old(…) is what one of the `edit` parameters was when the function began, and stands in `gives` and `keep`" + ("" if self.find(n.split(".")[0]) else f". There is no {n.split('.')[0]} here"))
-        return got.t, got.c
+        return got.t, self.placed(got.c, ())                  # a copy that nobody else has
 
     def keep_olds(self):
         for n in sorted(olds(self.d)):
@@ -175,6 +175,7 @@ class Facts:
             if not p or p.mode != "edit":
                 self.fail(self.d[1], f"old({n}): only what is lent to `edit` has been something else before")
             t, c = self.field_of(p.t, p.c, n)
+            c = p.known(c) if isinstance(t, str) else c
             if self.g.owns(t) or loan(t) and self.g.owns(t[1]):
                 self.fail(self.d[1], f"old({n}) would need a copy of all the lists in there, so name the one that is meant, as in old({n}.name)")
             self.lent["old " + n] = self.path[0].names["old " + n] = self.first(Name(t, c, "read"), cid(n.replace(".", "__")))

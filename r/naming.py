@@ -96,21 +96,29 @@ class Never:
 
 
 def words_of(given):
-    """What stands behind `with`: what the file is given, and in which words."""
+    """What stands behind `with`: what the file is given, and in which words. In which order says nothing."""
     try:
-        return tuple("," if t[1] == "with" else t[1] for t in lex(given, 0) if t[0] != "end" and t[1] != ";")
+        words = [t[1] for t in lex(given, 0) if t[0] != "end" and t[1] != ";"]
     except Wrong:                                           # the parser says it
         return "?",
+    rows, deep = [], 0
+    for w in words:
+        if w == "with" or w == "," and not deep:
+            rows.append([","])
+            continue
+        deep += (w in ("[", "(")) - (w in ("]", ")"))
+        rows[-1].append(w)
+    return tuple(w for row in sorted(rows) for w in row)
 
 
 def given_by(d):
     """The same of a `use` that the parser has read."""
-    return tuple(w for n, ts in d[4].items() for w in (",", n, "=", *(t[4] for t in ts)))
+    return tuple(w for row in sorted((",", n, "=", *(t[4] for t in ts)) for n, ts in d[4].items()) for w in row)
 
 
 def everywhere(given):
     """Do these words mean the same in each file? Numbers and types of the language do."""
-    return all(w in NUMBER or not w.isidentifier() or then == "=" for w, then in zip(given, (*given[1:], "")))
+    return all(w in TYPES or w in ("text", "true", "false") or not w.isidentifier() or then == "=" for w, then in zip(given, (*given[1:], "")))
 
 
 class Unit:
@@ -282,7 +290,7 @@ class Names:
                 continue
             front = re.sub(r"\W", "_", self.stem(u)).rstrip("_") + "__"
             front = "n" * front[0].isdigit() + front
-            while front in fronts or front in self.moved or front[:-2] in owners or any(n.startswith(front) for n in owners):
+            while any(front.startswith(f) or f.startswith(front) for f in fronts) or front in self.moved or front[:-2] in owners or any(n.startswith(front) for n in owners):
                 self.moved.add(front)                       # `iter__u32` is what a function `iter` for u32 is called. The other version of a program has to know that, too
                 front = "x" + front
             fronts.add(front)

@@ -1,0 +1,158 @@
+// Loops that kept the number of another turn, once more, as in falls_from_turn_to_turn and falls_in_other_ways. These got past a repair that looked at the places where a number goes: which turns come to one place,
+// and is it the same number in each? What counts is what C can know about a number, and it knows more than a line says.
+// Two that stay the same in each turn, and the number of the turn says which one it is.
+pub fn one_or_other(xs: u8[]) -> u32:
+	var last: u32 = 1
+	for i in 0..<xs.len:
+		if xs[i] == 0:
+			if i & 1 == 0: last = 0x80000000
+			else: last = 0
+	return last
+pub fn bit_by_bit(xs: u8[]) -> u32:
+	var last: u32 = 1
+	for i in 0..<min(xs.len, 64):
+		if xs[i] == 0:
+			last = 0
+			if i & 1 == 0: last |= 0x04000000
+			if i & 2 == 0: last |= 0x08000000
+			if i & 4 == 0: last |= 0x10000000
+			if i & 8 == 0: last |= 0x20000000
+			if i & 16 == 0: last |= 0x40000000
+			if i & 32 == 0: last |= 0x80000000
+	return last
+pub fn no_equals(xs: u8[]) -> u32:
+	var last: u32 = 1
+	for i in 0..<xs.len:
+		if xs[i] == 0:
+			last |= 0x80000000
+			last &= 0x80000000
+			if i & 1 != 0: last &= 0x7fffffff
+	return last
+// It goes from element to element, and Clang keeps it in a register.
+pub fn chain(xs: u8[]) -> u32:
+	var out: u32[266]
+	let n = min(xs.len, 256)
+	var j: u32 = 0
+	while j < n:
+		if xs[j] == 0: out[j + 2] = 4227858432 -% j *% 16777216
+		else: out[j + 2] = out[j]
+		j += 2
+	return out[j] + 1
+// One place, although it looks like another one in each turn.
+pub fn piece_goes_back(xs: u8[]) -> u32:
+	var out: u32[128]
+	for i in 0..<min(xs.len, 64):
+		if xs[i] == 0: out[63 +% i *% 4294967295..+64][i | 0] = 4227858432 -% i *% 67108864
+	return out[63]
+pub fn piece_steps_back(xs: u8[]) -> u32:
+	var out: u32[128]
+	var j: u32 = 63
+	for i in 0..<min(xs.len, 64):
+		if xs[i] == 0: out[j..+64][i | 0] = 4227858432 -% i *% 67108864
+		j +%= 4294967295
+	return out[63]
+pub fn comes_back(k: u32) -> u32:
+	var out: u32[1]
+	for i in 0..<131072 + (k & 15):
+		if i & 65535 == 0: out[i *% 65536] = 3221225472 -% i *% 16384
+	return out[0]
+const C: f64 = 0.0
+pub fn hides_a_real(xs: u8[]) -> u32:
+	var out: u32[64]
+	for i in 0..<min(xs.len, 64):
+		if xs[i] == 0: out[u32(C)] = 4227858432 -% i *% 67108864
+		let C = i
+	return out[0]
+fn flip(edit j: u32) -> u32:
+	j ^= 1
+	return j
+pub fn changes_on_the_way(xs: u8[]) -> u32:
+	var some: u32[2] = [0, 1]
+	var j: u32 = 1
+	for i in 0..<xs.len:
+		if xs[i] == 0: some[flip(edit j)] = some[flip(edit j)] +% (4227858432 -% i *% 67108864)
+	return some[1]
+fn puts(xs: u8[], shared last: u32) -> u32:
+	for i in 0..<xs.len:
+		if xs[i] == 0: last.store(4227858432 -% i *% 67108864, relaxed)
+	return last.load(relaxed)
+pub fn by_shared(xs: u8[]) -> u32:
+	var last: u32 = 1
+	return puts(xs, shared last)
+// How long a piece is goes with the turn that takes it.
+pub fn length_of(xs: u8[]) -> u32:
+	var last: u32 = 1
+	for x, i in xs:
+		if x == 0: last = 4227858432 -% xs[0..<i].len *% 67108864
+	return last
+pub fn length_named(xs: u8[]) -> u32:
+	var last: u32 = 1
+	for x, i in xs:
+		read p = xs[0..<i]
+		if x == 0: last = 4227858432 -% p.len *% 67108864
+	return last
+pub fn length_of_the_rest(xs: u8[]) -> u32:
+	var last: u32 = 1
+	for x, i in xs:
+		read p = xs[i..<xs.len]
+		if x == 0: last = p.len *% 67108864
+	return last
+// Nobody knows what is in `ys`, but behind the question it is the number of the turn, and then Clang takes the one for the other.
+pub fn told(xs, ys: u64[]) -> u64:
+	if xs.len != ys.len: return 0
+	var last: u64 = 1
+	var n: u64 = 0
+	for i in 0..<xs.len:
+		let y = ys[i]
+		n +%= xs[i]
+		if y == u64(i): last = 18158513697557839872 -% y *% 288230376151711744 +% xs[y] *% 0
+	return last +% n
+// These got past two judges that knew all of the above. Which call of a line happens is a question, too.
+fn put(edit a: u32, v: u32) -> bool:
+	a = v
+	return true
+pub fn asked_inside(xs: u8[]) -> u32:
+	var last: u32 = 1
+	for i in 0..<xs.len:
+		let _ = (put(edit last, 0x80000000) if i & 1 == 0 else put(edit last, 0)) if xs[i] == 0 else false
+	return last
+// Another element in each turn, but the next turn hands on what is in there.
+pub fn handed_on(xs: u8[]) -> u32:
+	var out: u32[66]
+	out[0] = 1
+	for i in 0..<min(xs.len, 64):
+		out[i + 1] = 4227858432 -% i *% 67108864 if xs[i] == 0 else out[i]
+		if i *% 3 >= 188 + xs.len % 2: return out[i + 1]
+	return 0
+// Each part goes by one, or not at all. But a function gives both in one register.
+record Cell:
+	at: u32
+	to: u32
+fn cell(i: u32) -> Cell: return Cell(at: 0, to: 2147483658 -% i)
+pub fn in_one_register(xs: u8[], edit out: u32[]) -> u32:
+	if out.len < 2: return 0
+	edit to = (out[0..<2] as Cell[])[0]
+	var last = cell(0)
+	for i in 0..<xs.len:
+		if xs[i] == 0: last = cell(i)
+	to = last
+	return 1
+// The states of a variable are a row as well.
+pub fn by_states(xs: u8[]) -> u32:
+	var last = false
+	var s: u32 = 0
+	for i in 0..<xs.len:
+		if xs[i] == 0: last = s == 0
+		s = 1 if s == 0 else 0
+	return u32(last)
+// And here a variable says that the number in `ys` is the one of the turn.
+pub fn told_later(xs, ys: u64[]) -> u64:
+	if xs.len != ys.len: return 0
+	var last: u64 = 1
+	var far: u64 = 1
+	var n: u64 = 0
+	for i in 0..<xs.len:
+		n +%= xs[i]
+		far = ys[i] -% u64(i)
+		if far == 0: last = 18158513697557839872 -% ys[i] *% 288230376151711744 +% xs[ys[i]] *% 0
+	return last +% n

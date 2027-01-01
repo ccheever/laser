@@ -13,6 +13,8 @@ CASES = [
     ("a way round over three files", "main.lsr:3: a cannot become part of whoever calls it, because it comes back to itself: a, b (two.lsr:1), c (three.lsr:2), a",
      {"main": "use two\nuse three\ninline fn a(n: u32) -> u32: return 0 if n == 0 else b(n - 1)\npub fn go(n: u32) -> u32: return a(n)\n", "two": "fn b(n: u32) -> u32: return c(n)\n",
       "three": "const Z = 0\nfn c(n: u32) -> u32: return a(n) + Z\n"}),
+    ("a record in itself, by way of an array and of another one", "main.lsr:1: A would contain itself", {"main": "record A: b: B[2]\nrecord B: a: A, n: u32\npub fn go(xs: A[], k: u32) -> u32: return xs[k].b[1].n\n"}),
+    ("a sum in itself", "main.lsr:1: T would contain itself", {"main": "sum T: Leaf, Two(a: T[2])\npub fn go(x: T) -> u32: return 1\n"}),
     ("a file is no value", "main.lsr:4: two is a file and no value, so what is in it is called by its name alone. If something else here has that name, `use two as t` puts `t_` in front of the ones in there",
      {"main": "use two\npub fn go(x: u32) -> u32:\n\tlet keys = x\n\treturn two.keys() + keys\n", "two": "fn keys() -> u32: return 1\n"}),
     ("what a method changes, in another file", "main.lsr:3: look (two.lsr:2) looks at b.w, and more, further on in this call, changes that. So give it a name first: `let x = more(…)`",
@@ -25,6 +27,16 @@ CASES = [
     ("open for what the file is given", "part.lsr:1: this file is given N by the one that uses it, so N is known here without `open`",
      {"main": "use part with T = u32, N = 3\nconst CAP = 7\npub fn go(a: u32) -> u32: return best(a)\n", "part": "open CAP, N\nfn best(a: T) -> u32: return CAP +% N +% a\n"}),
     ("a file doesn't have it", "main.lsr:2: world.lsr has no LATER", {"main": "use world as w\nconst A: u32 = w_LATER\npub fn go() -> u32: return A\n", "world": "const NOW: u32 = 3\n"}),
+    ("a copy that finds no memory in a line with an else", "main.lsr:7: if there is no memory left for a copy, the program stops, and no `else` takes that. So copy in a line before, or leave out the `else`, main.lsr:3 with T = Box",
+     {"main": "record Box: items: u8[+]\nfn many(edit xs: T[+], n: u32, v: T) -> u32:\n\txs.add_many(n, v) else: return 999\n\treturn xs.len\npub fn go(n: u32) -> u32:\n\tvar xs: Box[+] = []\n\treturn many(edit xs, n, Box())\n"}),
+    ("the same without a type that is given", "main.lsr:3: if there is no memory left for a copy, the program stops, and no `else` takes that. So copy in a line before, or leave out the `else`",
+     {"main": "record Box: items: u8[+]\nfn two(b: Box) -> u32:\n\tlet c = copy(b) else: return 7\n\treturn c.items.len\npub fn go() -> u32: return two(Box())\n"}),
+    *((f"no stack holds what is made here, {way}", "main.lsr:4: what is made here would need 128 MB of the stack, and none is that large. Whoever calls this can lend it: `edit x: Big`",
+       {"main": f"record Big: a, b: u8[0x4000000]\nfn peek(x: u8[], i: u32) -> u8: return x[i]\nfn look(b: Big, i: u32) -> u8: return b.a[i]\npub fn go(i: u32) -> u8: return {what}\n"})
+      for way, what in (("an element", "Big().a[i]"), ("a piece", "peek(Big().a, i)"), ("all of it", "look(Big(), i)"))),
+    *((f"a loop that changes what it goes through, {way}", "main.lsr:3: what the loop goes through is over in the next turn: what it leads to may have moved or ended at line 4. Change it after the loop, or go through a `copy`",
+       {"main": f"pub fn go(edit xs: u32[+], ys: u32[], n: u32) -> u32:\n\tvar s = n\n\tfor v in {what}:\n\t\txs.add(1)\n\t\ts +%= v\n\treturn s\n"})
+      for way, what in (("a piece", "xs[0..<min(n, xs.len)]"), ("one of two", "xs if n > 3 else ys"))),
     ("nor in a function", "main.lsr:2: world.lsr has no LATER", {"main": "use world as w\npub fn go() -> u32: return w_LATER\n", "world": "const NOW: u32 = 3\n"}),
 ]
 WIDE = "extern fn clock_now() -> u64\nfn wide(n: u64) -> f64: return f64(n)\nlaw exact(n: u64): assert wide(n) >= 0\npub fn go() -> f64:\n\tlet t = clock_now()\n\treturn "

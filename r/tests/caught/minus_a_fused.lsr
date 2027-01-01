@@ -1,0 +1,8 @@
+// `-fused(a, b, c)` became one instruction of Arm that works out `-(a * b) - c`. If nothing is left that is 0 and not -0, and one over it is inf and not -inf. LLVM's issue 188554.
+pub fn minus(a, b, c: f64) -> f64: return -fused(a, b, c)
+pub fn minus_small(a, b, c: f32) -> f32: return -fused(a, b, c)
+// It doesn't have to be written: a minus moves to where it costs least.
+pub fn over(a, b, c, v: f64) -> f64: return -(fused(a, b, c) / v)
+pub fn by_minus_one(a, b, c: f64) -> f64: return fused(a, b, c) * -1.0
+pub fn in_a_loop(xs: f64[], edit out: f64[]):
+	for i in 0..<min(xs.len, out.len): out[i] = 1.0 / -fused(xs[i], xs[i], -1.0)

@@ -17,7 +17,9 @@ from contextlib import suppress
 from pathlib import Path
 
 from disk import cache, have, keep
-from fold import alike, shape
+from fold import alike, like_a_part, renamed, shape
+from joins import WATCHED, settled
+from rings import back, turning
 from syntax import Wrong
 
 HERE = Path(__file__).resolve().parent
@@ -25,7 +27,7 @@ SMALL, LEAST, MOST = 2500, 24_000, 96_000                   # letters of C: a fu
 ALONE = 48_000                                              # a program with less than this isn't split
 if "LASER_UNITS" in os.environ:                             # for tests: units of a few functions, also in a small program
     SMALL, LEAST, MOST, ALONE = map(int, os.environ["LASER_UNITS"].split(","))
-WORDS, CODES = re.compile(r"[A-Za-z_]\w*"), re.compile(r"\bAT_(\d+)")
+WORDS, CODES = re.compile(r"[A-Za-z_]\w*"), re.compile(r"\bAT\$(\d+)")      # no name of a program has a $
 
 
 class TooMuch(Exception):
@@ -47,7 +49,7 @@ class Parts:
 
     def __init__(self, g, more, functions, walls, finals, once, shared, known={}, copies=()):
         self.g, self.more, self.functions, self.walls, self.finals, self.once, self.shared, self.pieces = g, more, functions, walls, finals, once, shared, dict(known)
-        self.copies, self.to, self.after = copies, {}, {}   # and what `fold` took away: which name stands for it now
+        self.copies, self.to, self.after, self.ways = copies, {}, {}, None      # and what `fold` took away: which name stands for it now
         self.starts = getattr(g, "starts", None) or sorted({g.decls[n][1] for n in g.order} | {b[1] for blocks in g.turned.values() for b in blocks} | {i << 16 for i in g.first})
         self.base = '#define SHIP 1\n#include "rt.h"'        # js_units.py has another one
         self.texts = {**shared, **{door(n): x for n, x in walls.items()}, **{end(n): x for n, x in finals.items()}}
@@ -57,14 +59,21 @@ class Parts:
         return f"{x['head']} {{\n{x['text']}\n}}" if x else self.texts[name]
 
     def text(self, name):
-        return self.now(name, self.written(name))
+        head, begin, rest = self.now(name, self.written(name)).partition("{\n" if name in self.functions else "\0")
+        return head + begin + turning(rest, self.back(name))
+
+    def back(self, name):
+        """Those of its calls that may lead back to this function: see rings.py."""
+        if self.ways is None:
+            self.ways = back({n: {self.to.get(m, m) for m in x["calls"]} for n, x in self.functions.items()})
+        return self.ways.get(name, [])
 
     def head(self, name):
         return self.now(name, self.functions[name]["head"])
 
     def used(self, text):
-        """The names in a piece of C that are declared in another one."""
-        return {x for x in WORDS.findall(text) if x in self.shared or x in self.functions}
+        """The names in a piece of C that are declared in another one. A function of C's may have the name of some variable in here, `t1`, so it has to be called."""
+        return {x for x in set(WORDS.findall(text)) if (x in self.shared or x in self.functions) and (self.shared.get(x, "")[:7] != "extern " or re.search(rf"\b{x}\(", text))}
 
     def split(self, code):
         at = code & 0xffffff
@@ -79,7 +88,7 @@ class Parts:
 
         def one(m):
             start, rest = self.split(int(m[1]))
-            return f"AT_{spots.setdefault(start, len(spots))}.{rest}"
+            return f"AT${spots.setdefault(start, len(spots))}.{rest}"
         return CODES.sub(one, text), list(spots)
 
     def piece(self, name):
@@ -97,7 +106,7 @@ class Parts:
         x = self.piece(name)
         if x[4] is None:                                    # it is from a time when this program had no copies
             self.pieces[name] = x = *x[:4], shape(name, self.loose(name)[0], self)
-        return None if name in self.functions and name not in self.copies else x[4][0], x[4][1], x[1]
+        return None if name in self.functions and name not in self.copies or like_a_part(name) else x[4][0], x[4][1], x[1]
 
     def fold(self):
         if self.copies & self.functions.keys():
@@ -115,7 +124,7 @@ class Parts:
         return any(n.startswith("G_") for n in seen)
 
     def now(self, name, text):
-        return renamed(text, self.to) if self.to and any(n in self.to for n in self.piece(name)[0]) else text
+        return renamed(text, lambda m: self.to.get(m[0], m[0])) if self.to and any(n in self.to for n in self.piece(name)[0]) else text
 
     def uses(self, name):
         if name not in self.after:
@@ -123,17 +132,12 @@ class Parts:
         return self.after[name]
 
     def hash(self, name):
-        x = self.piece(name)
+        x, ways = self.piece(name), self.back(name)
         gone = sorted((n, self.to[n]) for n in x[0] if n in self.to)
-        return hashlib.sha256(repr((x[2], gone)).encode()).hexdigest() if gone else x[2]
+        return hashlib.sha256(repr((x[2], gone, ways)).encode()).hexdigest() if gone or ways else x[2]
 
     def size(self, name):
         return self.piece(name)[3]
-
-
-def renamed(text, to):
-    """C with other names for some things. What the linker calls something stays as it is, and a program may call that what it likes."""
-    return "".join(x if i % 2 else WORDS.sub(lambda m: to.get(m[0], m[0]), x) for i, x in enumerate(re.split(r'((?:NAMED|CALLED|DOOR)\("?\w+"?\))', text)))
 
 
 def named(g):
@@ -324,11 +328,6 @@ def headers():
     return b"".join(p.read_bytes() for p in sorted([*HERE.glob("*.h"), *HERE.glob("wasm/*.h")]))
 
 
-# Three of 420 random programs, all of them right, broke Clang 21: in its pass that deletes loops, and in the one that makes vectors.
-BROKE = re.compile("frontend command failed|PLEASE submit a bug report|clang.* unable to execute command")
-CALMER = ["-O1", "-fno-vectorize", "-fno-slp-vectorize"], ["-O0"]
-
-
 def compiled(units, flags, more, d, out, jobs, fail, other=None, placed=("-fPIC",), linked=("-shared", "-fPIC"), odd=()):
     """Compile each of these if nobody has yet, side by side, and link them. `more` are other things for the linker. Gives how many were new. `other` is a compiler for another kind of machine."""
     clang, mark, sdk = (other, f"{other} {os.stat(other).st_mtime_ns} {os.stat(other).st_size}", None) if other else compiler()
@@ -346,7 +345,7 @@ def compiled(units, flags, more, d, out, jobs, fail, other=None, placed=("-fPIC"
             continue
         mine.unlink(missing_ok=True)
         c.write_text(u.text())
-        waiting.append(([clang, *flags, *placed, "-c", "-o", str(mine), str(c)], mine, o))
+        waiting.append(([clang, *flags, *placed, WATCHED, "-c", "-o", str(mine), str(c)], mine, o))
     new = len(waiting)
     waiting.sort(key=lambda x: -os.path.getsize(x[0][-1]))                 # the longest first
     while waiting or running:
@@ -354,13 +353,12 @@ def compiled(units, flags, more, d, out, jobs, fail, other=None, placed=("-fPIC"
             cmd, mine, o = waiting.pop(0)
             running.append((sp.Popen(cmd, env=env, stderr=sp.PIPE, text=True), cmd, mine, o))
         job, cmd, mine, o = running.pop(0)
-        said, code = job.communicate()[1], job.returncode
-        for calm in CALMER if code and BROKE.search(said) else ():
-            done = sp.run([*cmd, *calm], env=env, stderr=sp.PIPE, text=True)
-            said, code = done.stderr, done.returncode
-            if not code:
-                print(f"Clang itself broke on a part of this library, so that part was compiled with {' '.join(calm)} and may be slower", file=sys.stderr)
-                break
+
+        def again(how, cmd=cmd):
+            done = sp.run([*(x for x in cmd if x != WATCHED), *how], env=env, stderr=sp.PIPE, text=True)
+            return done.returncode, done.stderr
+        said = job.communicate()[1]
+        code, said = settled(job.returncode, said, again, mine)
         if code:
             wrong.append(said)
         else:

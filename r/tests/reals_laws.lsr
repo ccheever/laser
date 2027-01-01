@@ -82,3 +82,13 @@ law cut_to_a_word(x: f64, y: f32):
 	assert abs(y) >= 2147483648.0 or is_nan(y) or f64(whole(y)) == f64(trunc(y))
 law cut_grows(x, y: f64): assert whole(x) <= whole(y) or not (x <= y)
 law cut_is_not_down(x: f64): assert whole(x) == whole(floor(x))
+fn larger(x, y: T) -> T: return x if x > y else y
+law from_both_sides(x, y: f32, k: bool):                    // what is worked out from numbers alone takes the type of what is next to it
+	assert (0.1 * 3 == x) == (x == 0.1 * 3) and ((0.3 if k else 0.1) == x) == (x == (0.3 if k else 0.1)) and ((3 if k else 1) == x) == (x == (3 if k else 1))
+	assert (max(0.1, 0.3) == x) == (x == max(0.1, 0.3)) and (-(0.1 * 3) == x) == (x == -(0.1 * 3)) and (sqrt(0.1) < x) == (x > sqrt(0.1))
+	assert (rounded(16777217) == x) == (x == rounded(16777217)) and alike(0.1 * 3 * x, x * (0.1 * 3)) and alike(max(0.1 * 3, x), max(x, 0.1 * 3))
+	assert alike(0.1 * 3, x) == alike(x, 0.1 * 3) and alike(fused(0.1 * 3, x, y), fused(x, 0.1 * 3, y)) and alike(0.1 * 3 if k else x, x if not k else 0.1 * 3)
+	assert larger(0.1 * 3, x) == larger(x, 0.1 * 3) or is_nan(x)
+law three_tenths():
+	let x: f32 = 0.3
+	assert 0.1 * 3 == x and max(0.1, 0.3) == x and (0.3 if x > 0 else 0.1) == x

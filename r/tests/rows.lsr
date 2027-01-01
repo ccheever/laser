@@ -1,0 +1,69 @@
+// Which loops may Clang make vectors of? What a name ends with says it: `free` ones always, `asked` ones if this Clang does their sums right, and `held` ones never. See rows.py.
+record Pair: a, b: u32
+pub fn total_asked(xs: u32[]) -> u32:
+	var n: u32
+	for x in xs: n +%= x
+	return n
+pub fn largest_free(xs: u32[]) -> u32:
+	var n: u32
+	for x in xs: n = max(n, x)
+	return n
+pub fn any_free(xs: u32[], k: u32) -> bool:
+	var there = false
+	for x in xs: there = there or x == k
+	return there
+pub fn doubled_free(xs: u32[], edit out: u32[]):
+	for i in 0..<min(xs.len, out.len): out[i] = xs[i] *% 2
+pub fn latest_free(xs: u32[]) -> u32:
+	var last: u32
+	for x in xs: last = x ^ 7
+	return last
+pub fn one_of_two_free(xs: u32[]) -> u32:
+	var last: u32
+	for x in xs:
+		if x < 5: last = x
+		else: last = x +% 1
+	return last
+pub fn other_of_two_free(xs: u32[], k: u32) -> u32:
+	var last: u32
+	for x in xs:
+		if not (x < k): last = x *% 3
+		else:
+			last = 9
+	return last
+pub fn seen_free(xs: u32[], k: u32) -> u32:
+	var there: u32
+	for x in xs:
+		if x == k: there = 1
+	return there
+pub fn position_free(xs: u32[], k: u32) -> u32:
+	var last: u32
+	for x, i in xs: last = max(last, i + 1 if x == k else 0)
+	return last
+pub fn position_held(xs: u32[], k: u32) -> u32:
+	var last: u32
+	for x, i in xs:
+		if x == k: last = i
+	return last
+pub fn falls_held(xs: u32[]) -> u32:
+	var last: u32
+	for x, i in xs:
+		if x < 5: last = 4000000000 -% i *% 100000000
+	return last
+pub fn both_held(xs: u32[]) -> u32:
+	var n: u32
+	var last: u32
+	for x in xs:
+		n +%= x
+		last = last ^ n
+	return last
+pub fn wide_asked(xs: u32[]) -> u64:
+	var n: u64
+	for x in xs: n +%= u64(x)
+	return n
+pub fn parts_asked(xs: Pair[], k: u32) -> u32:
+	var n: u32
+	for x in xs:
+		if x.a > 1000000: return n
+		n +%= x.b
+	return n

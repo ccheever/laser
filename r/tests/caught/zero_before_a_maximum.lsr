@@ -1,0 +1,7 @@
+// If one side of a maximum can't be 0, LLVM 23 says that the sign of a 0 is nothing to it, and then it drops `+ 0.0` on the way there as well. So -0 stayed -0, where 0 comes out. LLVM 22 and Apple's 21 don't. Here y is 1.
+pub fn one(x: f32, y: f32) -> f32: return max(-1.0, x + 0.0) * y
+pub fn least(x: f64, y: f64) -> f64: return min(x + 0.0, 1.0) * y
+pub fn of_what_has_no_sign(x: f64, y: f64) -> f64: return min(abs(y), x + 0.0) * y
+pub fn lanes(x: f32[4], y: f32[4], edit out: f32[4]): out[0..+4] = max(f32x4([1.0, -1.0, -inf, -2.0]), f32x4(x) + f32x4(0.0)) * f32x4(y)
+pub fn turns(x: f32[], y: f32[], edit out: f32[]):
+	for i in 0..<min(min(x.len, y.len), out.len): out[i] = max(-1.0, x[i] + 0.0) * y[i]

@@ -1826,3 +1826,29 @@ record R: k: K
 fn one() -> u32: return u32(size(K)) //! K is a sum, and a sum has no size that a file could rely on. Only numbers have one, and records and arrays of them
 fn two() -> u32: return u32(size(R)) //! R has k, which is a sum, and a sum has no size that a file could rely on. Only numbers have one, and records and arrays of them
 fn three(x: u32) -> u32: return x.wrapping_add(1) //! there is no function wrapping_add
+--------
+// A line that is wrong in the middle of a choice, and after it what only `build` looks at: a `match` at the end of a loop in a loop.
+pub fn f(xs: u32[], a: u32) -> u32:
+	let other: u32 = nowhere //! there is no nowhere here
+	var n: u32 = a / 3
+	n ^= a / 5
+	n ^= a / 7
+	n ^= a / 9
+	n ^= a / 11
+	n ^= a / 13
+	n ^= a / 15
+	n ^= a / 17
+	n ^= a / 19
+	n ^= a / 21
+	n ^= a / 23
+	var w: u32 = 0
+	while w < 3:
+		w += 1
+		while n < 60:
+			n += 1
+			match a & 3:
+				0: break
+				1: n += 2
+				2: n += 3
+				_: n = a if a > 4 else xs[other]
+	return n

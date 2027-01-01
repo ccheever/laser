@@ -45,7 +45,7 @@ def build(tool, source, folder, label):
         raise RuntimeError('unmatched proof-tool configuration')
     lib = folder / (label + '.dylib')
     start = time.perf_counter_ns()
-    command(['clang', '-O3', '-dynamiclib', '-I', tool, c, '-o', lib])
+    command(['clang', '-O3', '-mllvm', '-vectorize-slp=false', '-fno-builtin-memset', '-DNO_SLP', '-dynamiclib', '-I', tool, c, '-o', lib])
     compile_ms = (time.perf_counter_ns() - start) / 1e6
     return c, lib, dict(frontend_ms=frontend, clang_ms=compile_ms, c_bytes=c.stat().st_size, library_bytes=lib.stat().st_size)
 
@@ -306,7 +306,7 @@ def measure(folder, normal, scratch, normal_c, scratch_c):
     words = {}
     prefixes = {}
     for label, c in (('normal', normal_c), ('scratch', scratch_c)):
-        obj = folder/(label+'.o');command(['clang','-O3','-c',c,'-o',obj])
+        obj = folder/(label+'.o');command(['clang','-O3','-mllvm','-vectorize-slp=false','-fno-builtin-memset','-DNO_SLP','-c',c,'-o',obj])
         symbols = command(['nm', obj]).stdout
         words[label] = {}
         for name in ('f_raw_get','f_named_get','f_scalar_get','f_blend','f_scalar_blend','read_named','read_scalar','mixing','mixing_scalar','lookup_named','lookup_scalar'):

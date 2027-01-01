@@ -16,8 +16,8 @@ from js_laid import Versions, byte, laid
 from js_types import RESERVED, ARRAYS, Unheard, hear, layout, tables, types
 from js_units import build_units, parts_of
 from laws import HERE, library
-from names import FIT, HOST, KINDS, MEMORY
-from program import Program, cid, listed, loan, number, real, say, waits, word
+from names import FIT, HOST, KINDS, MEMORY, all_or_none
+from program import MOST, Program, cid, listed, loan, number, real, say, waits, word
 from syntax import Wrong
 
 FAILED, THROWN = 0xfe000000, 0xff000000                     # what a door gives back besides a stop: a failure, and an error of JavaScript that goes through
@@ -63,7 +63,10 @@ class JsProgram(Versions, Program):
                 raise Unheard(f"{name} would give {say(gives)}, and JavaScript can only give a word back in the middle of a call")
             if any(mode == "edit" for mode, _, _ in own):
                 raise Unheard(f"{name} would change something of ours, and JavaScript is only shown it")
-            self.asks[name] = {"name": name, "takes": [{"name": n, "type": hear(self, raw, d[1])} for (_, n, _), (_, _, raw) in zip(own, d[3])], "gives": hear(self, d[4], d[1]) if d[4] else None}
+            takes = [{"name": n, "type": hear(self, raw, d[1])} for (_, n, _), (_, _, raw) in zip(own, d[3])]
+            if of := next((p["type"] for p in takes if str(p["type"]) in self.held), ""):
+                raise Unheard(f"{name} would be shown a {of}, and JavaScript only has those that it holds itself, because a `pub fn` changes one. Give it the parts that it needs")
+            self.asks[name] = {"name": name, "takes": takes, "gives": hear(self, d[4], d[1]) if d[4] else None}
         return self.asks[name]
 
     # Doors.
@@ -138,28 +141,30 @@ class JsProgram(Versions, Program):
             return f"l{i}"
         if loan(t):
             return f"({self.c(t)}){{({self.at(t[1])} *)(uintptr_t){v}, (u32){n}}}"
+        if listed(t):                                       # it is only read, so nobody asks whom it belongs to
+            return f"&({self.c(t)}){{({self.at(t[1])} *)(uintptr_t){v}, (u32){n}, (u32){n}}}"
         if number(t) or t == "bool" or self.flat(t):
             return f"({self.c(t)}){v}" if self.wasm else f"({t})of_bits_u64({v})" if real(t) else f"({self.c(t)}){v}"
         return f"({self.at(t)} *)js_it_({v})" if t[0] == "struct" and t[1] in self.held else f"({self.at(t)} *)(uintptr_t){v}"
 
     def before(self, d):
         """What a door does first: look at lengths, and take up lists that lie elsewhere."""
-        out, most = [], f"stops({'AT_' * self.apart}{d[1] | HOST << 24});"
+        out, most, many = [], f"stops({'AT$' * self.apart}{d[1] | HOST << 24});", lambda fields: min((self.most(x) for _, x in fields), default=MOST)
         for i, (_, _, t) in enumerate(self.params(d)):
             v, n = (f"p{i}", f"n{i}") if self.wasm else (f"a[{i}].v", f"a[{i}].n")
             if laid(t) and t[0] == "laid":
                 fields = self.heard(t[1])
-                out.append(f"const JsLaid *l{i}_ = (const JsLaid *)(uintptr_t){v}; {self.c(t)} l{i} = {{l{i}_->cage, l{i}_->at, l{i}_->len{''.join(f', l{i}_->fields[{k}]' for k in range(len(fields)))}}}; if (l{i}.len > MOST) {most}")
+                out.append(f"const JsLaid *l{i}_ = (const JsLaid *)(uintptr_t){v}; {self.c(t)} l{i} = {{l{i}_->cage, l{i}_->at, l{i}_->len{''.join(f', l{i}_->fields[{k}]' for k in range(len(fields)))}}}; if (l{i}.len > {many(fields)}u) {most}")
             elif laid(t):
                 fields = self.heard(t[1])
-                out.append(f"if ({n} > MOST) {most} void *const *l{i}_ = (void *const *)(uintptr_t){v}; {self.c(t)} l{i} = {{{', '.join(f'({byte(x) or self.at(x)} *)l{i}_[{k}]' for k, (_, x) in enumerate(fields))}, (u32){n}}};")
-            elif loan(t):
-                out.append(f"if ({n} > MOST) {most}")
+                out.append(f"if ({n} > {many(fields)}u) {most} void *const *l{i}_ = (void *const *)(uintptr_t){v}; {self.c(t)} l{i} = {{{', '.join(f'({byte(x) or self.at(x)} *)l{i}_[{k}]' for k, (_, x) in enumerate(fields))}, (u32){n}}};")
+            elif loan(t) or listed(t):
+                out.append(f"if ({n} > {self.most(t[1])}u) {most}")
         return out
 
     def door_text(self, d, name):
         made, params = self.function(d), self.params(d)
-        L, gives, stop = self.before(d), made["gives"], f"stops({'AT_' * self.apart}{d[1] | MEMORY << 24});"
+        L, gives, stop = self.before(d), made["gives"], f"stops({'AT$' * self.apart}{d[1] | MEMORY << 24});"
         fails = isinstance(gives, tuple) and gives[0] == "or"
         t, r = (gives[1], "r.x") if fails else (gives, "r")
         held = isinstance(t, tuple) and t[0] == "struct" and t[1] in self.held
@@ -185,14 +190,14 @@ class JsProgram(Versions, Program):
         if held and fails:
             L.append("else js_free_(o);")
         L += [f"{self.walk(params[i][2])}(js_it_({self.word(i)}), &js_owner_of_({self.word(i)})->blocks);" for i in owners] if len(owners) > 1 else [f"js_keep_({self.word(i)});" for i in owners]
-        why = f"r.why ? {FAILED}u | (r.why - 1) : 0" if fails else "0"
+        why = f"r.why ? {FAILED}u | ((u32)r.why - 1) : 0" if fails else "0"
         L = " ".join(filter(None, L))
         if not self.wasm:
             self.walls[self.cname(d)] = f"{self.mark(d[1])}JS_DOOR u32 {name}(const JsArg *a, void *out) {{ JS_CALL({why if fails else ''}, {L}) }}"
             return self.walls[self.cname(d)]
         outer = []
         for i, (_, _, x) in enumerate(params):
-            outer += [f"u32 p{i}", f"u32 n{i}"] if loan(x) or laid(x) else [f"{'f64' if real(x) else x if number(x) else 'u32'} p{i}"]
+            outer += [f"u32 p{i}", f"u32 n{i}"] if loan(x) or listed(x) or laid(x) else [f"{'f64' if real(x) else x if number(x) else 'u32'} p{i}"]
         back = "u32" if fails else self.back(t, held)
         self.walls[self.cname(d)] = f"{self.mark(d[1])}JS_DOOR {back} {name}({', '.join(outer) or 'void'}) {{ JS_CALL({why if fails else 'js_r_' if back != 'void' else ''}, {L}) }}"
         return self.walls[self.cname(d)]
@@ -226,27 +231,28 @@ class JsProgram(Versions, Program):
         """A C function that puts the blocks of this owner, however deep, on a list."""
         c, name = self.c(t), f"js_own_{self.c(t)}"
         if name not in self.walks:
-            self.walks[name] = ""
-            each = lambda x, place: f"{self.walk(x)}(&{place}, to);" if self.owns(x) else ""
-            if listed(t):
-                L = [f"for (u32 i = a->len; i--;) {{ {each(t[1], 'a->p[i]')} }}"] * self.owns(t[1]) + ["if (a->room) js_move_(a->p, to);"]
-            elif t[0] == "array":
-                L = [f"for (u32 i = 0; i < {t[2]}; i++) {{ {each(t[1], 'a->a[i]')} }}"]
-            elif t[0] == "struct":
-                L = [each(x, f"a->{cid(n)}") for n, x in self.fields(t)]
-            else:
-                L = [f"if (a->tag == {i}) {{ {' '.join(each(x, f'a->u.{cid(k)}.{cid(n)}') for n, x in fs)} }}" for i, (k, fs) in enumerate(self.cases(t))]
-            self.walks[name] = f"static void {name}({c} *a, JsBlock **to) {{ {' '.join(L)} }}"
-            self.walks[name] = self.walks.pop(name)         # after those that it calls
+            with all_or_none(self.walks):
+                self.walks[name] = ""
+                each = lambda x, place: f"{self.walk(x)}(&{place}, to);" if self.owns(x) else ""
+                if listed(t):
+                    L = [f"for (u32 i = a->len; i--;) {{ JUMP; {each(t[1], 'a->p[i]')} }}"] * self.owns(t[1]) + ["if (a->room) js_move_(a->p, to);"]
+                elif t[0] == "array":
+                    L = [f"for (u32 i = 0; i < {t[2]}; i++) {{ JUMP; {each(t[1], 'a->a[i]')} }}"]
+                elif t[0] == "struct":
+                    L = [each(x, f"a->{cid(n)}") for n, x in self.fields(t)]
+                else:
+                    L = [f"if (a->tag == {i}) {{ {' '.join(each(x, f'a->u.{cid(k)}.{cid(n)}') for n, x in fs)} }}" for i, (k, fs) in enumerate(self.cases(t))]
+                self.walks[name] = f"static void {name}({c} *a, JsBlock **to) {{ {' '.join(L)} }}"
+                self.walks[name] = self.walks.pop(name)         # after those that it calls
         return name
 
     @property
     def doors(self):
         return self.walls.keys()
 
-    def bodies(self, roots):
+    def bodies(self, roots, ships=False):
         """The doors come after these, and what the doors need comes before them."""
-        out = super().bodies(sorted({*self.doors, *(self.cname(d) for d in self.alone() if d[0] != "anyfn")}))
+        out = super().bodies(sorted({*self.doors, *(self.cname(d) for d in self.alone() if d[0] != "anyfn")}), ships)
         return [*(self.stub(i, n) for i, n in enumerate(self.asks)), *out, *self.walks.values()]
 
     def stub(self, i, name):
@@ -293,7 +299,7 @@ def for_js(g, path, wasm=False, apart=False):
                 g.errors.append(Wrong(g.decls[n][1], f"`end` and `constructor` are there for every {r} in JavaScript, so no function that takes one first can have this name"))
     if g.errors:
         return "", {}
-    about = {"form": 2, "kinds": [*KINDS[:HOST], "a list has more than 2147483647 elements", *KINDS[HOST + 1:]], "files": g.files, "first": g.first, "heap": {"small": 4, "yes": 39, "number": 8}, "records": records, "sums": sums, "functions": g.told, "asks": list(g.asks.values()), "shut": [{"name": n, "why": why} for n, why in g.not_told]}
+    about = {"form": 2, "kinds": [*KINDS[:HOST], "a list has more than 2147483647 elements or 4000000000 bytes", *KINDS[HOST + 1:]], "files": g.files, "first": g.first, "heap": {"small": 4, "yes": 39, "number": 8}, "records": records, "sums": sums, "functions": g.told, "asks": list(g.asks.values()), "shut": [{"name": n, "why": why} for n, why in g.not_told]}
     if apart:
         parts.finals["what both sides take for granted"] = "\n".join(checks)
         return parts, about
@@ -315,8 +321,8 @@ def seen(tool, g, about):
 def ready(tool, path, wasm, whole, without=()):
     """The program, its C, and what the other side has to know. The C is a text, or pieces if it can be several files and nobody wants the `whole` as one."""
     g = tool.ready(path, without=without)
-    if g.raw:
-        raise tool.Mistakes(f"{', '.join(g.raw)}: a library for JavaScript takes nothing that is `raw`")
+    if g.raw or g.devices:
+        raise tool.Mistakes(f"{', '.join([*g.raw, *sorted(g.devices)])}: a library for JavaScript takes nothing that is `raw`")
     try:
         text, about = for_js(g, path, wasm, not (whole or g.turned or g.asm or g.ships))      # blocks are proved for the C file that they are in
     except Wrong as e:
@@ -333,11 +339,11 @@ def ready(tool, path, wasm, whole, without=()):
 def build_js(tool, path, out, flags, whole, without=()):
     """`tool` is laser.py, as it runs."""
     g, text, about = ready(tool, path, False, whole or out.suffix == ".c", without)
-    said = json.dumps(seen(tool, g, about), separators=(",", ":")).replace("AT_", "\\u0041T_")      # which is a place in the C of a unit
+    said = json.dumps(seen(tool, g, about), separators=(",", ":")).replace("AT$", "\\u0041T$")      # which is a place in the C of a unit
     last = f"JS_DOOR const char js_about[] = {json.dumps(said)};\n"
     if out.suffix == ".c":
         tool.promised(g, text, out)
-        return out.write_text(text + last) and 0
+        return out.write_text(tool.STYLE + text + last) and 0
     with tempfile.TemporaryDirectory() as d:
         if not isinstance(text, str):
             if not build_units(tool, text, "", {"js_about": last}, [*tool.CLANG[1:], *(flags or tool.SHIPPED), "-fvisibility=hidden"], tool.objects(path), d, out, linked=(*tool.shared(out), "-fPIC")):

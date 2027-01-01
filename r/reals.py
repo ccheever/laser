@@ -1,11 +1,11 @@
 """Floats: what is written is what is done, each operation is rounded by itself, and none of them stops. What each of them gives is in rt.h, and one file in Rust
 says the same in another way: one/float/reference.rs."""
-import math, struct
+import math, re, struct
 from fractions import Fraction
 
-from generic import ours
+from generic import given, ours, plain_word
 from names import FIT
-from program import BITS, fraction, real, say, word
+from program import BITS, fraction, real, say, vec, word
 
 # What takes floats, and how many.
 MATH = {"floor": 1, "ceil": 1, "trunc": 1, "whole": 1, "nearest": 1, "sqrt": 1, "abs": 1, "is_nan": 1, "is_finite": 1, "bits": 1, "of_bits": 1, "rounded": 1, "fused": 3, "min_number": 2, "max_number": 2}
@@ -19,6 +19,15 @@ def gives(name, t):
     """What an operation on this float gives. A letter is a word of the same size."""
     to = GIVES.get(name, t)
     return to + t[1:] if len(to) == 1 else to
+
+
+WRITTEN = re.compile(r"[-(]*(0x[\da-f.]+p[-+]?\d+|\d[\d.]*(e[-+]?\d+)?)f?\)*|[-(]*INF_f\d\d\)*")
+
+
+def ordered(op, x, y):
+    """C that asks which of two floats is the smaller one. A NaN that signals mustn't get there: joins.py. A number that is written there is none."""
+    a, b = (WRITTEN.fullmatch(z) for z in (x, y))
+    return f"({x} {op} {y})" if a and b else f"(QUIET({x}) {op} {y})" if b else f"({x} {op} QUIET({y}))" if a else f"BOTH({x}, {op}, {y})"
 
 
 def rounded_to(x, t):
@@ -57,12 +66,63 @@ def same_real(n, t):
         return False
 
 
-class Reals:
-    """What a function does with floats, as a part of Body."""
+class Numbers:
+    """What numbers take from what is next to them. The C is written by Body, and own.py says what a turn does: both have to read this in the same way."""
 
     def loose(self, e):
         """Does this take its type from what is next to it?"""
-        return self.free(e) or e[0] == "str" or e[0] == "real" or e[0] == "un" and self.loose(e[3]) or self.odd_one(e)
+        return self.free(e) or e[0] in ("str", "real") or e[0] == "un" and self.loose(e[3]) or self.odd_one(e)
+
+    def untyped(self, e):
+        """Numbers alone, of which nobody has said how many bits they have."""
+        if e[0] == "pick":
+            return self.untyped(e[3]) and self.untyped(e[4])
+        if e[0] == "call" and e[2][0] == "name":
+            name = plain_word(self.g, e[2][2], e[1])
+            return name == "rounded" or (name in ("min", "max") and len(e[3]) == 2 or name in MATH and name not in GIVES and name != "of_bits") and all(self.untyped(x) for x in e[3])
+        return self.loose(e) or e[0] == "un" and e[2] == "-" and self.untyped(e[3]) or e[0] == "bin" and self.untyped(e[3]) and (e[2] in ("<<", ">>", "<<%") or self.untyped(e[4]))
+
+    def light(self, e):
+        """The same as `loose`, and also what is worked out from fractions alone."""
+        return self.loose(e) or self.untyped(e) and real(self.what_type(e))
+
+    def beside_it(self, a, b):
+        """What a takes from b, which stands behind it: `0.1 * 3 == x` has to be what `x == 0.1 * 3` is."""
+        t = given(self.what_type(b)) if not self.loose(a) and self.untyped(a) and not self.untyped(b) else None
+        return t if real(t[1] if vec(t) else t) else None
+
+    def alone(self, e):
+        """Numbers that nobody gave a type, if this is one or a choice between some."""
+        if e[0] != "pick":
+            return [e] * (self.loose(e) and e[0] != "str")
+        b = self.alone(e[4])                                # each side once, because a long chain of choices stands in here as often as it is deep
+        a = b and self.alone(e[3])
+        return a and a + b
+
+    def two_sides(self, a, b):
+        """Both sides of a choice, and first the one that says how many bits both have."""
+        late = self.loose(a) and not (fraction(a) and self.const(b) is not None) or self.alone(a) and not self.alone(b) or self.beside_it(a, b)
+        return ((1, b), (0, a)) if late else ((0, a), (1, b))
+
+    def from_side(self, x, y, t):
+        """The type that numbers alone take from the other side of a choice. What is wanted around both comes behind it, or `(y if c else -5) << 28` would be done in more bits than `y << 28`."""
+        t, some = given(t), self.alone(x)
+        return t if some and (real(t) or word(t) and all((n := self.const(e)) is not None and Numbers.has_room(n, t) for e in some)) and not self.alone(y) else None
+
+    @staticmethod
+    def has_room(n, t):
+        return -(1 << BITS[t] - 1) <= n < 1 << BITS[t] - 1 if t[0] == "i" else 0 <= n < 1 << BITS[t]
+
+    def two(self, a, b, want=None):
+        """Two operands, done in order. A number takes the type of what is next to it."""
+        if self.loose(a) and not (fraction(a) and self.const(b) is not None):
+            y = self.expr(b, want)
+            return self.expr(a, given(y[0])), y
+        return self.pair(a, b, self.beside_it(a, b) or want)
+
+
+class Reals(Numbers):
+    """What a function does with floats, as a part of Body."""
 
     def odd_one(self, e):
         return e[0] == "name" and e[2] in ("inf", "nan") and (e[2] not in self.g.decls or ours(self.g, e[1])) and not self.find(e[2])
@@ -85,8 +145,8 @@ class Reals:
             t, c = self.expr(args[0], None if name == "rounded" else "u32" if some == "f32" else "u64")
             if not (word(t) if name == "rounded" else t in ("u32", "u64")):
                 self.fail(at, f"{name} takes {'a word' if name == 'rounded' else 'the bits of a float, a u32 or a u64'}, not {say(t)}")
-            return (some, f"(({some}){c})") if name == "rounded" else ("f" + t[1:], f"of_bits_{t}({c})")
-        t = next((t for t in (self.dry(lambda: self.expr(x))[0] for x in args if not self.loose(x))), some)
+            return (some, f"(({some}){self.unrelated(t, c)})") if name == "rounded" else ("f" + t[1:], f"of_bits_{t}({c})")
+        t = next((self.what_type(x) for x in args if not self.untyped(x)), some)
         if name == "abs" and word(t) and t[0] == "i":       # it stops where -x does, for the lowest number there is
             x = f" {self.hold(t, self.value(args[0], t))}"
             self.bind(x, t, x[1:], "let")
@@ -100,9 +160,10 @@ class Reals:
 
     def equal_one(self, name, t, c, at):
         """The word that is equal to this float, or the other way round. It stops if there is none."""
+        c = self.unrelated(t, c)                            # a float that comes from a word is compared as one
         if self.orelse:
             r = self.fresh()
-            self.put(f"{name} {r}; if (!try_{name}_{t}({c}, &{r})) goto {self.orelse};")
+            self.put(f"{name} {r}; if ({self.unheard(f'!try_{name}_{t}({c}, &{r})')}) goto {self.orelse};")
             self.fixed.add(r)
             return name, r
         return name, f"to_{name}_{t}({c}, {self.code(FIT, at)})"

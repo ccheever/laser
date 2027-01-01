@@ -70,8 +70,9 @@ def inside(text):
 
 
 def choices(trace):
-    """What the prover chose, as the tape of a run: words, and arrays that it chose as a whole."""
+    """What the prover chose, as the tape of a run: words, and arrays that it chose as a whole. Before a float stands which way to draw one takes any bits: see `draw_f64` in rt.h."""
     for kind, v in re.findall(r"nondet_(\w+)=(.+)", trace):
+        yield from {"real_u64": ["8"], "real_u32": ["7"]}.get(kind, [])
         bits = int(re.search(r"\d+$", kind).group())
         yield from (str(int(x) & (1 << bits) - 1) for x in re.findall(r"-?\d+", v[:v.index("}")] if v[0] == "{" else v.split()[0]))
 
@@ -134,6 +135,6 @@ def prove(cbmc, g, law, c, exe, n):
             again = sp.run([exe, "0", "0", name, *junk, *choices(trace)], capture_output=True, text=True)
             if again.returncode == 1:
                 return again.stdout + f"  {took}\n", True
-        return f"{name}: the prover says {'; '.join(failures(more)[:3])} {took}\n", True
+        return f"{name}: the prover says that it can fail ({'; '.join(failures(more)[:3])}), but a run with what it chose doesn't, so the input isn't known {took}\n", True
     return f"{name}: " + {"late": f"the prover is still going after 60 s, with loops of up to {most} turns", "gave up": f"the prover gave up on loops of up to {most} turns: {more}",
                           "endless": f"the prover sees no end to a loop, even after {most} turns"}[how] + (f" {took}" if how == "endless" else "") + "\n", False

@@ -7,8 +7,8 @@ import re
 from names import FACTS, Name, nodes
 from program import listed, loan, say, word
 
-COUNT = """static u32 {n}(const {c} *p, u64 n, {t} v) {{ u32 r = 0; for (u64 i = 0; i < n; i++) r += p[i] == v; return r; }}"""
-ITEMS = """static u64 {n}(const {c} *p, u64 n) {{ u64 r = 0; for (u64 i = 0; i < n; i++) {{ u64 x = (u64)p[i] + salt_; x = (x ^ x >> 30) * 0xbf58476d1ce4e5b9;
+COUNT = """static u32 {n}(const {c} *p, u64 n, {t} v) {{ p = HIDDEN_(p), v = SPREAD_(v); u32 r = 0; for (u64 i = 0; i < n; i++) {{ if (!SUMS) JUMP; r += p[i] == v; }} return r; }}"""
+ITEMS = """static u64 {n}(const {c} *p, u64 n) {{ u64 r = 0; for (u64 i = 0; i < n; i++) {{ JUMP; u64 x = (u64)p[i] + salt_; x = (x ^ x >> 30) * 0xbf58476d1ce4e5b9;
     x = (x ^ x >> 27) * 0x94d049bb133111eb; r += x ^ x >> 31; }} return r; }}"""
 
 
@@ -55,13 +55,16 @@ class Counts:
             self.fail(at, "same_items(…) is for facts and laws. It looks at sums over both lists, and a program that goes on by that could be fooled")
         p, t = self.items(args[0], at, name)
         self.straight = id(args) in straight_of(self.g)
-        mark, used = self.marked(), p.places()
+        mark, used, lines = self.marked(), p.places(), len(self.out)
         if name == "count":
             v = self.value(args[1], t)
             self.in_use(used, mark)
-            return "u32", self.tally(p, t, v if self.settled(v) else self.hold(t, v), at)
+            v = v if self.settled(v) else self.hold(t, v)
+            self.from_before(p, lines)                      # so the list is looked up first, and what it has is counted last
+            return "u32", self.tally(p, t, v, at)
         q, t2 = self.items(args[1], at, name)
         self.in_use(used, mark)
+        self.from_before(p, lines)
         if t != t2:
             self.fail(at, f"one is a list of {say(t)}, and the other of {say(t2)}")
         return "bool", self.as_often(p, q, t, at)

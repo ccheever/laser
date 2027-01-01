@@ -7,7 +7,7 @@ from pathlib import Path
 from body import Body
 from fold import fold
 from generic import Given, SAID, called_by, leads_to, said, tidiers, twin
-from names import KINDS, LEFT, LONG, MANY, MEMORY, NOTES, Name
+from names import KINDS, LEFT, LONG, MANY, MEMORY, NOTES, Name, in_c
 from program import bare, loan, named, waits
 from syntax import Wrong
 
@@ -167,7 +167,7 @@ def whole(g, only=()):
 
 
 def tables(g):
-    files = ['\\1" "' * (k != first) + f for k, (f, first) in enumerate(zip(g.files, g.first))]      # see PLACE_OF in rt.h
+    files = ['\\1" "' * (k != first) + in_c(f) for k, (f, first) in enumerate(zip(g.files, g.first))]      # see PLACE_OF in rt.h
     text = lambda L: "{" + ", ".join(f'"{x}"' for x in L) + "}"
     told = KINDS if g.lists() or g.adds or g.fns("pub", "extern", "enum") else KINDS[:MEMORY]
     long = "#define LONG 1\n" * (sorted(g.first) != list(range(len(g.first))))
@@ -272,7 +272,7 @@ def library(g, start=None, marks=False, quick=None, scene=None, jumps=True, apar
         texts = [x["text"] for x in reached.values()]
         more = [f'#include "{h}"' for h, there in (("blocks.h", g.shown), ("lists.h", True), ("once.h", any("once_(" in t for t in texts))) if there]
         return write(Parts(g, more, reached, {g.cname(d): w for d, w in zip([d for d in doors if not waits(d[5])], walls)}, g.finals, any("once.h" in x for x in more), named(g), copies={g.cname(g.decls[c]) for c in g.copies}), tables)
-    bodies = g.bodies(roots + sorted(calls))
+    bodies = g.bodies(roots + sorted(calls), True)
     once = any("once_(" in b for b in [*bodies, text])
     more = [f'#include "{HERE}/blocks.h"'] * bool(g.shown) + [f'#include "{HERE}/lists.h"'] * g.lists() + [f'#include "{HERE}/once.h"'] * once
     if scene:

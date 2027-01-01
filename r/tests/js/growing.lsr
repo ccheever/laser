@@ -1,0 +1,123 @@
+// See growing.mjs.
+record Row: a: u32, on: bool
+record Four: xs: u32[4], n: u32, more: u32[+]
+sum Kind: Left, Right, Both
+sum Shape: Dot, Line(n: u32, on: bool, kind: Kind)
+record All:
+	n: u32
+	on: bool
+	kind: Kind
+	shape: Shape
+	name: text
+	xs: i16[+]
+	x: f64
+	far: i64
+	row: Row
+	few: Kind[3]
+	four: u32[4]
+	rows: Row[+]
+	kinds: Kind[+]
+	shapes: Shape[+]
+extern fn ping(n: u32) -> u32
+
+fn mix(s: u64, x: u64) -> u64: return rotl(s, 7) *% 0x9e3779b97f4a7c15 +% x
+
+fn words(s: u64, xs: u32[]) -> u64:
+	var t = s
+	for x in xs: t = mix(t, u64(x))
+	return t
+
+fn change(edit xs: u32[], by: u64):
+	for i in 0..<xs.len: xs[i] = xs[i] *% 31 +% i +% u32(by & 0xffff)
+
+pub fn lists(xs: u32[], ys: u8[], edit zs: u32[]) -> u64:
+	var s = words(1, xs)
+	for y in ys: s = mix(s, u64(y))
+	s = words(s, zs)
+	change(edit zs, s)
+	return s
+
+pub fn fixed(edit xs: u32[4], ys: u32[], edit zs: u32[4]) -> u64:
+	var s = words(2, xs[0..<4])
+	s = words(words(s, ys), zs[0..<4])
+	change(edit xs[0..<4], s)
+	change(edit zs[0..<4], s +% 1)
+	return s
+
+pub fn rows(rs: Row[], edit qs: Row[], xs: u32[]) -> u64:
+	var s = words(3, xs)
+	for r in rs: s = mix(s, u64(r.a) +% u64(u32(r.on)))
+	for i in 0..<qs.len:
+		s = mix(s, u64(qs[i].a) +% u64(u32(qs[i].on)))
+		qs[i].a = qs[i].a *% 7 +% u32(s & 0xff)
+		qs[i].on = not qs[i].on
+	return s
+
+pub fn record_(p: Four, edit xs: u32[], ys: u32[4]) -> u64:
+	var s = words(4, p.xs[0..<4])
+	s = words(words(words(s, p.more[0..<p.more.len]), xs), ys[0..<4]) +% u64(p.n)
+	change(edit xs, s)
+	return s
+
+pub fn waits(edit xs: u32[], edit ys: f64[], zs: u32[4]) -> u64:
+	var s = words(words(5, xs), zs[0..<4])
+	s +%= u64(ping(xs.len))
+	for i in 0..<ys.len:
+		s = mix(s, bits(ys[i]))
+		ys[i] = ys[i] * 0.5 + 1.0
+	change(edit xs, s)
+	return s
+
+pub fn waits_rows(edit xs: u32[4], edit rs: Row[], ys: bool[]) -> u64:
+	var s = words(6, xs[0..<4])
+	s +%= u64(ping(rs.len))
+	for y in ys: s = mix(s, u64(u32(y)))
+	for i in 0..<rs.len:
+		s = mix(s, u64(rs[i].a) +% u64(u32(rs[i].on)))
+		rs[i].a ^= 5
+	change(edit xs[0..<4], s)
+	return s
+
+pub fn flags(t: text, edit xs: u8[], ys: bool[], edit zs: bool[]) -> u64:
+	var s: u64 = 7
+	for b in t: s = mix(s, u64(b))
+	for y in ys: s = mix(s, u64(u32(y)))
+	for i in 0..<zs.len:
+		s = mix(s, u64(u32(zs[i])))
+		zs[i] = not zs[i]
+	for i in 0..<xs.len: xs[i] = xs[i] ^ 1
+	return s
+
+pub fn halves(edit xs: i16[], ys: i16[8], zs: i16[+]) -> i64:
+	var s: i64 = 8
+	for x in xs: s = s * 3 % 1000003 + i64(x)
+	for y in ys: s = s * 3 % 1000003 + i64(y)
+	for z in zs: s = s * 3 % 1000003 + i64(z)
+	for i in 0..<xs.len: xs[i] = -1 - xs[i]
+	return s
+
+pub fn twice(edit xs, ys: u32[]) -> u64:
+	let s = words(words(9, xs), ys)
+	change(edit xs, s)
+	change(edit ys, s +% 3)
+	return s
+
+fn of_shape(s: u64, x: Shape) -> u64:
+	match x:
+		Dot: return mix(s, 3)
+		Line(n, on, kind): return mix(mix(s, u64(n)), u64(u32(on)) * 4 + u64(u32(kind)))
+
+fn of_row(s: u64, r: Row) -> u64: return mix(s, u64(r.a) +% u64(u32(r.on)))
+
+pub fn getters(a: All, k: Kind, xs: u32[], h: Shape) -> u64:
+	var s = mix(mix(mix(10, u64(a.n)), u64(u32(a.on))), u64(u32(a.kind)))
+	s = of_shape(of_shape(s, a.shape), h)
+	for b in a.name: s = mix(s, u64(b))
+	for x in a.xs: s = mix(s, u64(u16(i32(x) + 32768)))
+	s = of_row(mix(mix(s, bits(a.x)), u64(a.far + 7)), a.row)
+	for x in a.few: s = mix(s, u64(u32(x)))
+	s = words(s, a.four[0..<4])
+	for x in a.rows: s = of_row(s, x)
+	for x in a.kinds: s = mix(s, u64(u32(x)))
+	for x in a.shapes: s = of_shape(s, x)
+	return words(mix(s, u64(u32(k))), xs)

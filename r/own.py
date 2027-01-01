@@ -13,9 +13,10 @@ import subprocess as sp
 
 from generic import given, led, ours, unsure
 from judge import TOOL
-from names import FACTS, Name, meet, nodes, leaves
+from names import FACTS, Name, leaves, meet, nodes, only_looks
 from program import BITS, REALS, cid, fraction, holds, lanes, listed, loan, long_, number, promise, real, vec, word
-from reals import MATH, gives
+from reals import MATH, Numbers, gives, ordered
+from rows import folds, hidden, of_some, right_with
 from special import WORDS, word_text
 from syntax import Wrong
 
@@ -23,7 +24,7 @@ LARGE, SMALL = 64, 16                                       # turns of a block. 
 MUCH = 60                                                   # turns that work out more than this win nothing
 STEPS, DEEP = 300, 8                                        # a turn with more than this stays plain, and so does one with more calls in each other
 INSIDE = "_in"                                              # a function that promises `no call` has its loops in itself
-FAR = 1 << 62                                               # no turn has a number like this, so `i + 64` always fits
+FAR = 1 << 61                                               # no turn has a number like this, so `i + 64` always fits, and so does the distance to the end of an array that begins as far behind
 NO, YES = ("c", "bool", 0), ("c", "bool", 1)
 
 
@@ -76,17 +77,22 @@ class Function:
         self.gives, self.ret = gives, ret
 
 
-class Turn:
+def inside(r, k):
+    """The C for this part of a variable."""
+    return f"{r.c}.{cid(k)}" if r.t[0] == "struct" else f"{r.c}.{k}" if r.t[0] == "or" else f"{r.c}.a[{k}]"
+
+
+class Turn(Numbers):
     """What one turn of a loop does."""
 
     def __init__(self, outer, s, t, carried):
         self.b, self.g, self.t, self.carried = outer, outer.g, t, carried
-        self.steps, self.tmps, self.made, self.defs = [], [], {}, []
-        self.vars, self.cells, self.pieces, self.masks, self.spans, self.sized = {}, {}, {}, {}, {}, {}
+        self.steps, self.tmps, self.made, self.defs, self.raw, self.stills = [], [], {}, [], {}, {}
+        self.vars, self.cells, self.pieces, self.masks, self.spans, self.sized, self.typed = {}, {}, {}, {}, {}, {}, {}
         self.where = outer.d                                # whose lines these are
         self.env, self.path, self.fn, self.deep, self.done, self.orelse = {s[2]: Ref(Slot(t, ("i", 0)), t)}, YES, None, 0, [NO], None
         self.guards, self.low, self.high = [], 0, {}        # what has to be so before the first turn, and how far the number of a turn is counted up or down
-        self.leaving = self.flags = False
+        self.leaving = self.flags = self.partly = self.few = False      # `partly`: the loop as it was written may do more than the steps say. `few`: a list that it goes along has only few elements
         self.block(s[5])
         self.ends()
 
@@ -110,14 +116,16 @@ class Turn:
 
     def op(self, t, text, *args):
         """An operation of C, with its operands as `$0` and `$1`. The text has to say all that this depends on, and it may not go wrong for any operand."""
-        args = [self.at_hand(x) for x in args]
+        args, raw = [self.at_hand(x) for x in args], text
         for k, x in enumerate(args):
             if x[0] == "c":
                 text, args[k] = text.replace(f"${k}", self.literal(x)), None
         t2 = self.c(t)
         a, b = [*[x if x is not None else 0 for x in args], 0, 0][:2]
         assert "i" not in (a and a[0], b and b[0]), "the number of a turn has to be a word first"
-        return self.tmp(t, ("op", BITS.get(t2, 1) if t2[0] in "ub" else 0, text, a, b), ("op", t2, text, a, b))
+        x = self.tmp(t, ("op", BITS.get(t2, 1) if t2[0] in "ub" else 0, text, a, b), ("op", t2, text, a, b))
+        self.raw.setdefault(x[1], raw)
+        return x
 
     def literal(self, x):
         _, t, v = x
@@ -146,15 +154,23 @@ class Turn:
         """Is one of these conditions the other one with `not` before it?"""
         return any(d[0] == "op" and d[2] == "!$0" and d[3] == y for x, y in ((a, b), (b, a)) for d in [self.how(x)])
 
+    def one_side(self, x, c, holds):
+        """This term, for a place where `c` holds, or where it doesn't: after `if c: x = 1` and `else: x = 2` nobody can see what `x` was."""
+        d = self.how(x)
+        if d[0] != "pick" or c in (NO, YES) or c != d[1] != self.flip(c):
+            return x
+        return d[2 if (c == d[1]) == holds else 3]
+
     def choice(self, t, c, a, b):
         """One of two terms."""
         a, b = self.at_hand(a), self.at_hand(b)
+        a, b = self.one_side(a, c, True), self.one_side(b, c, False)
         if c in (NO, YES) or a == b:
             return b if c == NO else a
         a, b = self.plain(t, a), self.plain(t, b)
         if t == "bool" and (a[0] == "c" or b[0] == "c"):
             return self.either(c, b) if a == YES else self.both(c, a) if b == NO else self.both(self.flip(c), b) if a == NO else self.either(self.flip(c), a)
-        return self.tmp(t, ("pick", c, a, b, t), ("pick", c, a, b, t))
+        return of_some(self, t, c, a, b) or self.tmp(t, ("pick", c, a, b, t), ("pick", c, a, b, t))
 
     def merge(self, t, c, a, b):
         """One of two values of any type."""
@@ -237,10 +253,11 @@ class Turn:
         if key not in self.pieces:
             c = self.g.at(cell.t)
             if way in ("whole", ()):
-                where, far, what = f"({t}_ *){cell.base}", "0", c
+                where, far, what = [f"({t}_ *){cell.base}", "", ""], "0", c
             else:
                 path = ".".join(f"a[{k}]" if isinstance(k, int) else k[1] if isinstance(k, tuple) else cid(k) for k in way)
-                where, far = f"({t}_ *)((u64){cell.base} + __builtin_offsetof({c}, {path}))", f"sizeof({c})"
+                where, far = [f"({t}_ *)((u8_ *)", cell.base, f" + __builtin_offsetof({c}, {path}))"], f"sizeof({c})"
+                where = where if self.g.takes(cell.t) >> 20 == 0 else ["".join(where), "", ""]
                 what = f"(({c} *)0)->{path}"
             self.sized[f"_Static_assert(sizeof({what}) == sizeof({t}), \"a turn reads what lies there\");"] = 1
             self.pieces[key] = len(self.pieces), t, far, where, cell.size
@@ -284,6 +301,11 @@ class Turn:
         elif c != NO:
             self.flags = True
             self.step("stop", max(8, w), c)
+
+    def settled(self, *what):
+        """This has to be so before the first turn of a block, so what an `else` does about it stands in no step."""
+        self.guards += what
+        self.partly = self.partly or self.orelse is not None
 
     def leave(self):
         """On to the loop as it was written, which will do whatever stands here."""
@@ -343,7 +365,9 @@ class Turn:
         if not (isinstance(t, tuple) and t[0] == "struct") or self.g.story(t):
             raise Beyond(f".{name}")
         x = dict(self.g.fields(t))[name]
-        return r.step(x, f"{r.c}.{cid(name)}", name) if isinstance(r, Name) else Ref(r.slot, x, (*r.way, name))
+        if isinstance(r, Name):
+            return r.step(x, f"{r.c}.{cid(name)}", name)
+        return Ref(r.slot, x, (*r.way, name))
 
     def element(self, r, e, at):
         _, i = self.expr(e, "u32")
@@ -354,9 +378,10 @@ class Turn:
             return Ref(r.slot, r.t[1], (*r.way, i[2]))
         if not (isinstance(r.t, tuple) and r.t[0] in ("array", "loan", "list")):
             raise Beyond("a part of a vector")
-        if long_(r.t):
-            raise Beyond("the array has more elements than a piece can have")
-        base, n = self.b.elements(r, at)
+        size = self.g.takes(r.t[1])
+        if size >> 20 or i[0] == "i" and self.g.far_apart(r.t) and abs(i[1]) * size >> 30:      # see HALVES in rt.h. Each other place has a pointer of its own, of which C knows nothing
+            raise Beyond("two elements that it uses are a gigabyte apart, or may be, and C doesn't see where such an element is")
+        base, n = self.b.elements(r, at, False)
         if "ix(" in base:
             raise Beyond("it looks for the array itself in each turn")
         if i[0] == "c" and r.t[0] == "array" and i[2] < r.t[2]:
@@ -364,15 +389,15 @@ class Turn:
         c = self.fixed(i)
         if c:                                               # the same one in each turn, so that it is there has to be known before
             self.stays((None, i))
-            self.guards.append(f"{c} < {n}")
+            self.settled(f"{c} < {n}")
             return r.step(r.t[1], f"{base}[{c}]", ("in", None) if listed(r.t) else None)
         if i[0] != "i":
             raise Beyond("it uses an element that has another number than the turn")
-        if r.t[0] == "array" and r.t[2] < 2 * SMALL:
-            raise Beyond("it never has many turns")
+        self.few |= r.t[0] == "array" and r.t[2] < 2 * SMALL
         if i[2:]:                                           # so far behind the first one the array begins, for this loop
             far = self.fixed(i[2])
             base, n = f"((u8 *)((u64){base} + (u64){far} * sizeof *{base}))", f"((i64){n} - (i64){far})"
+        self.settled()                                      # all turns of a block are inside
         key = r.root, r.way, base, i[1]
         if key not in self.cells:
             self.cells[key] = Cell(r.t[1], r, base, n, i[1], len(self.cells))
@@ -413,7 +438,7 @@ class Turn:
             return self.inside(Ref(self.var(r), r.t))
         if not isinstance(r.t, tuple) or r.t[0] not in ("struct", "array"):
             raise Beyond("a value that is no word and no small record")
-        return {k: self.read(r.step(x, f"{r.c}.{cid(k)}" if r.t[0] == "struct" else f"{r.c}.a[{k}]", k)) for k, x in self.parts(r.t)}
+        return {k: self.read(r.step(x, inside(r, k), k)) for k, x in self.parts(r.t)}
 
     def write(self, r, x):
         """This place gets a value, if the turn gets here at all."""
@@ -422,7 +447,7 @@ class Turn:
             if not self.flat(r.t):
                 x = self.opened(r.t, x)
                 for k, u in self.parts(r.t):
-                    self.write(r.step(u, f"{r.c}.{cid(k)}" if r.t[0] == "struct" else f"{r.c}.a[{k}]", k), x[k])
+                    self.write(r.step(u, inside(r, k), k), x[k])
                 return
             r = Ref(self.var(r), r.t)
         old = self.inside(r)
@@ -472,7 +497,7 @@ class Turn:
         if x[0] == "i" and to[0] == "u":
             return x
         if real(to) or t[0] == "i":
-            return self.op(to, f"({to})$0", self.plain(t, x))
+            return self.op(to, f"({to}){self.b.unrelated(t, '$0') if real(to) else '$0'}", self.plain(t, x))      # C asks the word if a float is compared that comes from one
         x = self.plain(t, x)
         return self.tmp(to, ("wide", BITS.get(t, 1), x, t), ("wide", to, x, t))
 
@@ -480,8 +505,15 @@ class Turn:
         """The number of a turn as a word."""
         return self.op(t, (f"$0{x[1]:+d}" if x[1] else "$0") + "+$1" * len(x[2:]), ("turn",), *x[2:]) if x[0] == "i" else x
 
+    def still(self, x):
+        """Is this the same in each turn? To ask once all steps are there."""
+        if x not in self.stills:
+            d = self.how(x)
+            self.stills[x] = x[0] == "c" or x[0] == "v" and x[1] not in self.changed or d[0] in ("op", "pick", "wide") and ("turn",) not in d and all(map(self.still, terms(d)))
+        return self.stills[x]
+
     def fixed(self, x):
-        """Is this the same in each turn? Then this is how C works it out before the first one."""
+        """The same while the steps are made, and how C works it out before the first turn. None if it isn't, or if that is long."""
         if x[0] == "c":
             return self.literal(x)
         if x[0] == "v":
@@ -489,16 +521,15 @@ class Turn:
             return None if ("moves", p.root, p.way, p.c) in self.carried or self.of(x).value != x else p.c
         if x[0] != "t":
             return None
-        d, t = self.how(x), self.tmps[x[1]]
-        if d[0] == "op" and d[3:] and ("turn",) not in d:
-            parts = [self.fixed(y) if y else "" for y in d[3:5]]
-            out = None if None in parts else re.sub(r"\$([01])", lambda m: parts[int(m[1])], d[2]).replace("`", " ")
-        elif d[0] in ("wide", "pick"):
-            parts = [self.fixed(y) for y in d[1 + (d[0] == "wide"):4 - (d[0] == "wide")]]
-            out = None if None in parts else parts[0] if d[0] == "wide" else f"{parts[0]} ? {parts[1]} : {parts[2]}"
-        else:
+        d, t, parts = self.how(x), self.tmps[x[1]], []
+        if d[0] not in ("op", "wide", "pick") or not d[3:] or ("turn",) in d:
             return None
-        return f"(({t})({out}))" if out and len(out) < 400 else None
+        for y in d[3:5] if d[0] == "op" else d[2:3] if d[0] == "wide" else d[1:4]:
+            parts.append(self.fixed(y) if y else "")
+            if parts[-1] is None:                           # and nobody looks further, or it would take forever where each step uses the one before twice
+                return None
+        out = re.sub(r"\$([01])", lambda m: parts[int(m[1])], d[2]).replace("`", " ") if d[0] == "op" else parts[0] if d[0] == "wide" else f"{parts[0]} ? {parts[1]} : {parts[2]}"
+        return f"(({t})({out}))" if len(out) < 400 else None
 
     def stays(self, x):
         """What this is worked out from may not change in the loop. That is seen at the end."""
@@ -512,11 +543,14 @@ class Turn:
         """So far away from the turn, in a word of `n` bits. The guards before the first turn say that it fits."""
         if far >= 1 << n:
             raise Beyond("a number that fits in no turn")
+        self.settled()
         self.low = max(self.low, -far)
         for x in more:
             c = self.fixed(x)
+            if not c:
+                raise Beyond("it takes too much to say where it looks")
             self.stays(x)
-            self.guards.append(f"(u64){c} + {max(far, 0)} + {{last}} <= {1 << n}ull" if n < 64 else f"{c} <= 1ull << 62 && {{last}} <= 1ull << 62")
+            self.settled(f"(u64){c} + {max(far, 0)} + (u64){{last}} <= {1 << n}ull" if n < 64 else f"{c} <= {FAR}ull && {{last}} <= {FAR}ull")
         if not more:
             self.high[n] = max(self.high.get(n, 0), far)
         return "i", far, *more
@@ -525,9 +559,6 @@ class Turn:
         if t == t2:
             return t, x, y
         return (t, x, self.wider(t, t2, y)) if holds(t, t2) else (t2, self.fit(t, x, t2), y)
-
-    def loose(self, e):
-        return self.free(e) or e[0] in ("str", "real") or e[0] == "un" and self.loose(e[3]) or self.odd_one(e)
 
     def odd_one(self, e):
         return e[0] == "name" and e[2] in ("inf", "nan") and (e[2] not in self.g.decls or ours(self.g, e[1])) and not self.here(e[2])
@@ -566,9 +597,9 @@ class Turn:
         inner = want[1] if isinstance(want, tuple) and want[0] in ("array", "loan") else None
         if listed(want) or not e[2] or len(e[2]) > 16:
             raise Beyond("a list that a turn makes")
-        first = self.expr(e[2][0], inner)
-        inner = inner or first[0]
-        return ("array", inner, len(e[2])), {k: self.value(x, inner) for k, x in enumerate(e[2])}
+        t, x = self.expr(e[2][0], inner)                     # once: a list in a list in a list would take for ever
+        inner = inner or t
+        return ("array", inner, len(e[2])), {0: self.fit(t, x, inner), **{k: self.value(y, inner) for k, y in enumerate(e[2][1:], 1)}}
 
     def led(self, e, what):
         """What this leads to if it is for many types, or goes by the type of a value. Only body.py fills those in: see generic.py."""
@@ -614,11 +645,7 @@ class Turn:
             if not word(t):
                 raise Beyond("a vector")
             return t, self.checked(op, t, x, self.value(b, "u32"))
-        if self.loose(a) and not (fraction(a) and self.const(b) is not None):
-            t2, y = self.expr(b, ask)
-            t, x = self.expr(a, given(t2))
-        else:
-            (t, x), (t2, y) = self.pair(a, b, ask)
+        (t, x), (t2, y) = self.two(a, b, ask)
         if vec(t) or vec(t2):
             raise Beyond("a vector")
         if op in ("==", "!="):
@@ -636,7 +663,8 @@ class Turn:
         d = self.how(x)
         if d[0] == "pick" and d[2][0] == d[3][0] == y[0] == "c" and not real(t):      # which of two it is: then ask that
             return self.choice("bool", d[1], self.compare(op, t, d[2], y), self.compare(op, t, d[3], y))
-        return self.op("bool", f"$0{op}$1", self.plain(t, x), self.plain(t, y))
+        two = [self.literal(z) if z[0] == "c" else self.b.unrelated(t, f"${k}") for k, z in enumerate((x, y))]
+        return self.op("bool", ordered(op, *two).replace(" ", "") if real(t) and op != "==" else op.join(two), self.plain(t, x), self.plain(t, y))
 
     def equal(self, t, x, t2, y, how="eq"):
         for u, p, v, q in ((t, x, t2, y), (t2, y, t, x)):
@@ -647,7 +675,7 @@ class Turn:
         if self.flat(t):
             t, x, y = self.alike(t, x, t2, y)
             if how == "alike" and real(t):
-                return self.op("bool", f"bits_{t}($0)==bits_{t}($1)", x, y)
+                return self.op("bool", f"{self.b.unrelated(None, f'bits_{t}($0)')}=={self.b.unrelated(None, f'bits_{t}($1)')}", x, y)
             return self.compare("==", t, x, y)
         if t != t2 or t[0] not in ("struct", "array"):
             raise Beyond("it compares more than words and small records")
@@ -655,12 +683,6 @@ class Turn:
         for k, u in self.parts(t):
             c = self.both(c, self.at_hand(self.equal(u, x[k], u, y[k], how)))
         return c
-
-    @staticmethod
-    def adds_up(text):
-        """Is this an operation where the order of many values doesn't matter, and that Clang has vectors for?"""
-        text = re.sub(r"\(\(\w+\)\d+u?ll\)|(?<!\$)\b[01]\b(?!\))", "$1", text) if text.count("$") == 1 else text
-        return bool(re.fullmatch(r"\$0[&|]\$1|\((u8|u16|u32|u64|i8|i16|i32|i64)\)\(\(u(32|64)\)\$0[+&|^]\(u\2\)\$1\)|(min|max)_[ui]\d+\(\$0,\$1\)", text))
 
     def wrapped(self, op, t, x, y, at=None):
         """What does not fit is dropped."""
@@ -698,7 +720,7 @@ class Turn:
             x, y = y, x
         if op in "+-" and x[0] == "i" and y[0] == "c" and abs(far := x[1] + (y[2] if op == "+" else -y[2])) < 1 << 31:
             if far < 0 and x[2:]:                           # then it is the other number that has to be so large, as the first turn may well be 0
-                self.guards.append(f"{self.fixed(x[2])} >= {-far}")
+                self.settled(f"{self.fixed(x[2])} >= {-far}")
                 return self.away(n, 0, (self.op(t, f"({t})($0{far:+d})", x[2]),))
             return self.away(n, far, x[2:])
         if op == "+" and x[0] == "i" and not x[2:] and self.fixed(y):
@@ -743,9 +765,9 @@ class Turn:
     def e_pick(self, e, want):
         _, at, cond, a, b = e
         c, sides = self.at_hand(self.value(cond, "bool")), {}
-        for k, x in ((1, b), (0, a)) if self.loose(a) and not (fraction(a) and self.const(b) is not None) else ((0, a), (1, b)):
+        for k, x in self.two_sides(a, b):
             sides[k] = self.under(self.flip(c) if k else c, lambda: self.expr(x, want))
-            want = want or sides[k][0]
+            want = self.from_side(a if k else b, x, sides[k][0]) or want or sides[k][0]
         (t, x), (t2, y) = sides[0], sides[1]
         if loan(t) or listed(t):
             raise Beyond("one of two pieces")
@@ -791,18 +813,20 @@ class Turn:
             return name, self.cast(name, t, x)
         if name in ("min", "max"):
             a, b = args[::-1] if self.loose(args[0]) else args
-            (t, x), (t2, y) = self.pair(a, b, want)
+            (t, x), (t2, y) = self.two(a, b, want)
             t, x, y = self.alike(t, x, t2, y)
             return t, self.op(t, f"{name}_{t}($0,$1)", self.plain(t, self.at_hand(x)), self.plain(t, self.at_hand(y)))
         if name == "rotl":
             t, x = self.expr(args[0], want)
             return t, self.op(t, f"rotl_{t}($0,$1)", self.plain(t, self.at_hand(x)), self.plain("u32", self.at_hand(self.value(args[1], "u32"))))
+        if name == "copy" and not g.owns(self.what_type(args[0])):      # what is for many types has to say it
+            return self.expr(args[0], want)
         if name == "fine":
             t, x = self.expr(args[0])
             return "bool", self.compare("==", "u32", self.opened(t, x)["why"], ("c", "u32", 0))
         if name == "alike":
             a, b = args[::-1] if self.loose(args[0]) else args
-            (t, x), (t2, y) = self.pair(a, b)
+            (t, x), (t2, y) = self.two(a, b)
             return "bool", self.equal(t, x, t2, y, "alike")
         if name in MATH and MATH[name] < 3:
             return self.math(name, args, want)
@@ -818,13 +842,20 @@ class Turn:
             return got, self.op(got, f"{what}({'$0,$1' if len(some) == 2 else '$0'})", *some)
         raise Beyond(f"a call of {name}")
 
+    def what_type(self, e):
+        """Once for each place, or calls inside of calls would take for ever. And nothing of it stays: who asks may stand before a choice, and then a check in here would count for all turns."""
+        if id(e) not in self.typed:
+            with only_looks([self, *([self.fn] if self.fn else [])], ("typed",)):      # a `try` ends the function that is being followed
+                self.typed[id(e)] = e, self.expr(e)[0]
+        return self.typed[id(e)][1]
+
     def math(self, name, args, want):
         some = want if real(want) else "f64"
         if name in ("rounded", "of_bits"):
             t, x = self.expr(args[0], None if name == "rounded" else "u32" if some == "f32" else "u64")
             x = self.plain(t, self.at_hand(x))
-            return (some, self.op(some, f"({some})$0", x)) if name == "rounded" else ("f" + t[1:], self.op("f" + t[1:], f"of_bits_{t}($0)", x))
-        t = next((t for t in (self.expr(x)[0] for x in args if not self.loose(x))), some)
+            return (some, self.op(some, f"({some}){self.b.unrelated(t, '$0')}", x)) if name == "rounded" else ("f" + t[1:], self.op("f" + t[1:], f"of_bits_{t}($0)", x))
+        t = next((self.what_type(x) for x in args if not self.untyped(x)), some)
         if name == "abs" and word(t) and t[0] == "i":       # the larger of x and -x, and there is no -x for the lowest number
             x = self.value(args[0], t)
             return t, self.op(t, f"max_{t}($0,$1)", self.plain(t, self.at_hand(x)), self.plain(t, self.at_hand(self.checked("-", t, ("c", t, 0), x))))
@@ -836,7 +867,7 @@ class Turn:
     def cast(self, to, t, x):
         """A number as another one. The loop is left if there is none that is equal."""
         if self.g.flat(t):
-            return self.cast(to, "u32", self.op("u32", f"{self.g.helper('number', t)}($0)", x))
+            return self.cast(to, "u32", self.op("u32", f"{self.g.helper('number', t)}(({self.g.c(t)})$0)", x))
         if not number(t) and t != "bool":
             raise Beyond("the number of something that may have failed")
         if t == to:
@@ -852,9 +883,9 @@ class Turn:
             return "c", to, x[2] if self.b.fits(x[2], to) else 0
         x = self.plain(t, x)
         if real(to) or real(t):
-            one = "try" if real(to) else "each"                 # which C can do on vectors
-            self.need(self.op("bool", f"({{{to}`r_;!{one}_{to}_{t}($0,&r_);}})", x), 32)
-            return self.op(to, f"({{{to}`r_=0;{one}_{to}_{t}($0,&r_);r_;}})", x)
+            one = f"{'try' if real(to) else 'each'}_{to}_{t}({self.b.unrelated(t, '$0')},&r_)"      # which C can do on vectors
+            self.need(self.op("bool", f"({{{to}`r_;!{one};}})", x), 32)
+            return self.op(to, f"({{{to}`r_=0;{one};r_;}})", x)
         (a, b), (c, d) = ends(to), self.span(t, x)
         if b < d:
             self.need(self.compare(">", t, x, ("c", t, b)), BITS[t])
@@ -1016,7 +1047,7 @@ class Turn:
                     c = rest
                 elif either:
                     failed = self.flip(self.compare("==", "u32", x["why"], ("c", "u32", 0)))
-                    c = failed if item[2] == "Failed" else self.flip(failed)
+                    c = self.either(c, failed if item[2] == "Failed" else self.flip(failed))
                     got = (t[2], self.wrapped("-", "u32", x["why"], ("c", "u32", 1))) if item[2] == "Failed" else (t[1], x.get("x"))
                     names = [(n, *got) for n in item[3] if n != "_"]
                 else:
@@ -1033,7 +1064,8 @@ class Turn:
         a, b = self.const(lo), self.const(hi)
         if a is None or b is None or b - a > 8:
             raise Beyond("there is another loop in it")
-        t, _, _ = self.alike(*self.expr(lo), *self.expr(hi))
+        (t, x), (t2, y) = self.pair(lo, hi)
+        t, _, _ = self.alike(t, x, t2, y)
         env = dict(self.env)
         self.done.append(NO)                                # after a `break`, and after a `continue`
         for k in range(a, b):
@@ -1082,9 +1114,7 @@ class Turn:
         self.sums = {v.n: self.sum(v) for v in self.vars.values() if v.adds}
         for c in list(self.cells.values()):
             self.store(c)
-        other = lambda n, x: x[0] == "v" and x[1] != n and x[1] in new or x[0] != "t" and any(other(n, y) for y in x[1:] if isinstance(y, tuple))
-        new = {n: (t, self.op(t, f"({self.c(t)})$0", x) if other(n, x) else x) for n, (t, x) in new.items()}
-        for n, (_, x) in new.items():                       # after all that needs what they were, and each other's too
+        for n, (_, x) in new.items():                       # after all that needs what they were. If one is made of another one that changes, `folds` takes no such turn
             self.step("set", n, x)
         self.changed = {a[0] for kind, *a in self.steps if kind in ("set", "add")}
         used = {(a[1], a[2]) if kind == "load" else (a[0], a[1]) for kind, *a in self.steps if kind in ("load", "store")}
@@ -1173,29 +1203,29 @@ class Turn:
             return None
         return {"+": (a + c, b + d), "-": (a - d, b - c), "%": (0, min(b, d - 1)), "/": (0, b // max(1, c)), "&": (0, min(b, d))}.get(op) or (min(a * c, a * d, b * c, b * d), max(a * c, a * d, b * c, b * d))
 
-    def over(self, x, sign, lo, hi):
-        """How far this is from the least one."""
+    def over(self, x, sign, lo, hi, deep=4):
+        """How far this is from the least one. Of picks of picks it only writes out a few: each may be asked for twice."""
         bits = (hi - lo).bit_length()
         if x[0] == "c":
             far = x[2] - lo if sign == "+" else hi - x[2]
             return "c", "u64", far if 0 <= far <= hi - lo else 0      # one that is too large never counts, as the block has not happened
         d = self.how(x)
-        if d[0] == "pick":
-            return "pick", d[1], self.over(d[2], sign, lo, hi), self.over(d[3], sign, lo, hi), "u64"
+        if d[0] == "pick" and deep:
+            return "pick", d[1], self.over(d[2], sign, lo, hi, deep - 1), self.over(d[3], sign, lo, hi, deep - 1), "u64"
         t = next(f"u{n}" for n in (8, 16, 32, 64) if bits <= n)
         return "low", max(1, bits), self.op(t, f"({t})((u64)$0-(u64)({lo}ll))" if sign == "+" else f"({t})((u64)({hi}ll)-(u64)$0)", x)
 
-    def bounded(self, t, x):
+    def bounded(self, t, x, deep=4):
         """The same term so that one sees how large it can be, and how large that is."""
         w = 1 if t == "bool" else BITS[t]
         if x[0] == "c":
             return x, x[2]
         d = self.how(x)
-        if d[0] == "pick":
-            (a, m), (b, n) = self.bounded(t, d[2]), self.bounded(t, d[3])
+        if d[0] == "pick" and deep:
+            (a, m), (b, n) = self.bounded(t, d[2], deep - 1), self.bounded(t, d[3], deep - 1)
             return ("pick", d[1], a, b, t), max(m, n)
         if d[0] == "wide":
-            return self.bounded(d[3], d[2])
+            return self.bounded(d[3], d[2], deep)
         n = self.masks.get(x, -1)
         if n >= 0:
             return ("low", n.bit_length(), x), (1 << n.bit_length()) - 1
@@ -1296,11 +1326,16 @@ def core(turn, sizes):
             + line("sizes", [f"{k} {int(once)}" for k, once in sizes]) + "\n".join(reversed(out)) + "\nend\n")
 
 
-def worth(turn, last):
-    """Why blocks of this are not likely to be faster, if so. Nothing here has to be right for an answer to be, and what it goes by was measured: LLP 0068.007."""
+def calm(turn):
+    """Can nothing stop in these turns? Then the checker prints a plain loop for any number of them."""
+    return not turn.leaving and not any(s[0] in ("stop", "add") for s in turn.steps)
+
+
+def worth(turn, all_):
+    """Why blocks of this are not likely to be faster, if so. `all_` is what rows.py says about its variables. Nothing here has to be right for an answer to be, and what it goes by was measured: LLP 0068.007."""
     if not turn.cells:
         return "it uses no element of an array"
-    stores, sets = [s for s in turn.steps if s[0] == "store"], {s[1]: s[2] for s in turn.steps if s[0] == "set"}
+    stores = [s for s in turn.steps if s[0] == "store"]
     far = {n for n, _, far, *_ in turn.pieces.values() if far != "0"}
     if any(s[1] in far for s in stores):
         return "it changes parts of large records, and there are no vectors for that"
@@ -1314,37 +1349,8 @@ def worth(turn, last):
         return "there is much to do in each turn, and nothing is won then"
     if far and any(d[0] == "op" and "(u64)$0*" in d[2] for d in map(turn.how, uses)):
         return "it multiplies numbers of 64 bits from parts of large records, and there are no vectors for that"
-
-    def needs(x, v):
-        """Does it take the variable to work this out?"""
-        return any(y == v or needs(turn.how(y), v) for y in terms(x))
-
-    def fixed(x):
-        """Is it the same in each turn?"""
-        d = turn.how(x)
-        return x[0] == "c" or x[0] == "v" and x[1] not in sets or d[0] in ("op", "pick") and ("turn",) not in d and all(map(fixed, terms(d)))
-
-    def gathers(x, v):
-        """Is this the variable with something more in it, where the order doesn't matter? Then a vector can have a part of it in each lane."""
-        if x == v:
-            return True
-        d = turn.how(x)
-        if uses.get(x, 0) != 1 or d[0] not in ("op", "pick"):
-            return False
-        if d[0] == "pick":
-            return not needs(d[1], v) and any(b == v and (gathers(a, v) or fixed(a)) for a, b in (d[2:4], d[3:1:-1]))
-        return turn.adds_up(d[2]) and any(a and gathers(a, v) and not (b and needs(b, v)) for a, b in (d[3:5], d[4:2:-1]))
-    def steady(x, v):
-        """Does it grow by the same number in each turn? Then C knows what it is in any turn."""
-        d = turn.how(x)
-        return d[0] == "op" and bool(re.search(r"\+", d[2])) and turn.adds_up(d[2]) and any(a == v and (not b or fixed(b)) for a, b in (d[3:5], d[4:2:-1]))
-    checks = turn.high or turn.low or turn.guards or any(s[0] == "add" or s[0] == "stop" and not fixed(s[2]) for s in turn.steps)
-    if not checks and (stores or sets) and all(c.size == last and c.off <= 0 for c in turn.cells.values()):
-        return "nothing in it can stop, so C makes vectors of it by itself"
-    for n, x in sets.items():
-        v = "v", n
-        if needs(x, v) and not steady(x, v) and not (gathers(x, v) and uses[v] <= 1 + (turn.how(x)[0] == "pick")):
-            return "a turn needs what the one before it has worked out"
+    if any(how == "*" or how and real(v.t) for v in turn.vars.values() for how in [all_.get(v.n)]):
+        return "a turn needs what the one before it has worked out"
     return None
 
 
@@ -1366,6 +1372,18 @@ def terms(x):
 UNBUILT = "the checker is not built. Run `lake build` in r/blocks"
 
 
+def turn_of(outer, s, t):
+    """What a turn of this loop does."""
+    if t[0] != "u":
+        raise Beyond("its turns have numbers that may be below zero")
+    carried = set()
+    while True:
+        try:
+            return Turn(outer, s, t, carried)
+        except Again as e:
+            carried.add(e.args[0])
+
+
 def ahead(outer, s, i, last, t):
     """C that does as many turns of this loop as it can, and leaves `i` where the loop as it was written has to go on. A loop that can be left may well be left soon, so
     there it also says how many turns to do as they were written before this."""
@@ -1374,21 +1392,13 @@ def ahead(outer, s, i, last, t):
         g.slow[at] = UNBUILT
         return [], 0
     try:
-        if t[0] != "u":
-            raise Beyond("its turns have numbers that may be below zero")
-        lo, hi = outer.const(s[3]), outer.const(s[4])
-        if None not in (lo, hi) and hi - lo < 2 * SMALL:
+        turn, lo, hi = turn_of(outer, s, t), outer.const(s[3]), outer.const(s[4])
+        if (turn.few or None not in (lo, hi) and hi - lo < 2 * SMALL) and not calm(turn):
             raise Beyond("it never has many turns")
-        carried = set()
-        while True:
-            try:
-                turn = Turn(outer, s, t, carried)
-                break
-            except Again as e:
-                carried.add(e.args[0])
-        hi = s[4]
-        why = worth(turn, turn.b.dry(lambda: outer.expr(hi, t))[1] if hi[0] == "dot" else last)
-        if why:
+        all_ = folds(turn)
+        if all_ is None:
+            raise Beyond("what it keeps from turn to turn is not just sums, maxima and the like, and Clang makes mistakes with that")
+        if why := "" if calm(turn) else worth(turn, all_):
             raise Beyond(why)
     except Beyond as e:
         g.slow[at] = str(e)
@@ -1397,19 +1407,19 @@ def ahead(outer, s, i, last, t):
         g.slow[at] = f"the compiler broke: {e!r}"
         g.refused.append(g.slow[at])
         return [], 0
-    return called(turn, i, last, t)
+    return called(turn, all_, i, last, t)
 
 
-def called(turn, i, last, t):
-    g, b = turn.g, turn.b
+def called(turn, all_, i, last, t):
+    g, b, runs = turn.g, turn.b, calm(turn)
     sizes = [(SMALL, True)] * turn.leaving + [(turn.large, False)] * (turn.large > SMALL) + [(SMALL, False)]
     said = core(turn, sizes)
-    name = f"own_{hashlib.sha256(said.encode()).hexdigest()[:16]}{INSIDE * bool(promise(b.d) and promise(b.d)[2])}"
+    name = f"own_{hashlib.sha256(said.encode()).hexdigest()[:16]}{INSIDE * bool(runs or promise(b.d) and promise(b.d)[2])}"
     g.own.setdefault(name, (said, b.now))
     out, put = [], lambda text: out.append(g.mark(b.now) + "    " + text)
     # An `i + n` that a turn works out has to fit its word. So there are no turns here for which it does not.
     top = min([FAR, *((1 << n) - far for n, far in turn.high.items())])
-    sure = [f"{i} < {last} && {last} - {i} >= {SMALL} && !FEW({last} - {i}, {LARGE})", *[f"{i} >= {turn.low}"] * bool(turn.low), *([f"{i} < {top}ull"] if top < 1 << BITS[t] else []), *dict.fromkeys(x.replace("{last}", last) for x in turn.guards)]
+    sure = [*right_with(turn, all_), f"{i} < {last}" + f" && {last} - {i} >= {SMALL} && !FEW({last} - {i}, {LARGE})" * (not runs), *[f"{i} >= {turn.low}"] * bool(turn.low), *([f"{i} < {top}ull"] if top < 1 << BITS[t] else []), *dict.fromkeys(x.replace("{last}", last) for x in turn.guards)]
     for v in turn.vars.values():
         if v.most:                                          # not too large to begin with
             half = 1 << BITS[v.t] - 2
@@ -1420,7 +1430,9 @@ def called(turn, i, last, t):
     if few:
         put(f"const u64 {i}_ = {i}, {i}_end = {top};")
         top = f"({i}_end - {i} < {min(few)}ull ? {i}_end : {i}_ + {min(few)}ull)"
-    args, back = [f"(i64){i}", f"(i64){top}"], []
+    ends_ = [f"HIDDEN_({x})" if BITS[t] == 64 else x for x in (i, top)]      # how many turns there are may stand in a product: see `HALVES` in rt.h
+    args, back = [f"(i64){x}" for x in ends_], []
+    was = lambda v: hidden(v.t, f"(u32){v.p.c}" if v.p.c.endswith(".why") else v.p.c)        # that may have a register of its own, but is no larger
     for v in turn.vars.values():
         if v.most:                                          # see Turn.shifted
             own = b.fresh("now")
@@ -1429,14 +1441,21 @@ def called(turn, i, last, t):
             back.append(f"{v.p.c} = ({v.t})((u64){v.p.c} + {own} + ((u64){i} - {i}_) * (u64)({v.shift}ll));")
         elif v.n in turn.changed:                           # its place is never told to anybody, or C would have to look there again and again
             own = b.fresh("now")
-            put(f"{turn.c(v.t)} {own} = {v.p.c};")
+            put(f"{turn.c(v.t)} {own} = {was(v)};")
             args.append(f"&{own}")
-            back.append(f"{v.p.c} = {own};")
+            back.append(f"{v.p.c} = {f'({b.g.c(v.t)})' * b.g.flat(v.t)}{own};")
         else:
-            args.append(v.p.c)
+            args.append(was(v))
     put(" ".join(turn.sized))
-    for _, _, _, where, size in turn.pieces.values():
-        args += [where, size]
+    rows = {}                                               # that parts lie in the same records is all that C may know: else it looks if they overlap, they do, and it makes no vectors
+    for _, _, _, (a, base, z), size in turn.pieces.values():
+        if not z:
+            args += [f"HIDDEN_({a}{base}{z})", size]
+            continue
+        if base not in rows:
+            rows[base] = b.fresh("rows")
+            put(f"__auto_type {rows[base]} = HIDDEN_({base});")
+        args += [f"{a}{rows[base]}{z}", size]
     put(f"{i} = ({t}){name}({', '.join(args)}); {' '.join(back)} }}")
     wide = max([8, *(BITS.get(t, REALS.get(t, 8)) for _, t, *_ in turn.pieces.values())])
     return out, turn.leaving and wide // 4

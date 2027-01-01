@@ -19,12 +19,13 @@ typedef struct { u64 up, dn; bool over; } Sum_;
 #define ADDS_CHECK(t, p, v, op, at) ({ t r_; if (__builtin_expect(__builtin_##op##_overflow(*(p), v, &r_), 0)) stops(at); *(p) = r_; })
 #define ADDS_WRAP_ONE(t, p, v, op, at) ((void)__atomic_fetch_##op((t *)(p), v, __ATOMIC_RELAXED))
 #define ADDS_CHECK_ONE(t, p, v, op, at) ({ t r_; if (__builtin_expect(__builtin_##op##_overflow(__atomic_fetch_##op((t *)(p), v, __ATOMIC_RELAXED), v, &r_), 0)) stops(at); })
-#define LEAST_(t, xs) ({ const __typeof__(*(xs).p) *p_ = (xs).p; t r_ = (xs).len ? p_[0] : 0; for (u32 i_ = 0; i_ < (xs).len; i_++) r_ = p_[i_] < r_ ? p_[i_] : r_; r_; })
-#define MOST_(t, xs) ({ const __typeof__(*(xs).p) *p_ = (xs).p; t r_ = (xs).len ? p_[0] : 0; for (u32 i_ = 0; i_ < (xs).len; i_++) r_ = p_[i_] > r_ ? p_[i_] : r_; r_; })
+#define LEAST_(t, xs) ({ const __typeof__(*(xs).p) *p_ = HIDDEN_((xs).p); t r_ = (xs).len ? p_[0] : 0; for (u32 i_ = 0; i_ < (xs).len; i_++) r_ = p_[i_] < r_ ? p_[i_] : r_; r_; })
+#define MOST_(t, xs) ({ const __typeof__(*(xs).p) *p_ = HIDDEN_((xs).p); t r_ = (xs).len ? p_[0] : 0; for (u32 i_ = 0; i_ < (xs).len; i_++) r_ = p_[i_] > r_ ? p_[i_] : r_; r_; })
 
 // Copies of a list. One that nobody works with waits for the next part of the turns. All stay until the end, and `all` leads through them.
 typedef struct Copy_ { struct Copy_ *all, *free; u64 even[6]; } Copy_;                   // and then the elements
 #define COPY_OF(c) ((void *)((c) + 1))
+#define ANEW_ __asm__ volatile("" : : : "memory")            // what others have written is looked up, and C doesn't know what it is: then it may make vectors of sums and products of it, see rows.py
 typedef struct { void *real; Copy_ *all, *free; u64 nothing; u32 len, size, lock; bool one; } Copies_;
 #if !CORES_
 #define ahead_once_(run, given, was, size, lists, n, sure, leads) 0

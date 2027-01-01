@@ -1,0 +1,23 @@
+// How long an array in an array is, is known without looking. But the program asks for an element, so it has to be there, and what says which one may stop, too. These said 2 for any element.
+record Rows: few: u32[2][4]
+pub fn at(k: u32) -> u32:
+	var grid: u32[2][4]
+	return grid[k].len
+pub fn divides(k: u32) -> u32:
+	var grid: u32[2][4]
+	return grid[10 / k].len
+pub fn of_a_record(k: u32) -> u32:
+	var rows: Rows
+	return rows.few[k].len
+pub fn asked(k: u32) -> u32:
+	var grid: u32[2][4]
+	return 7 if k > 9 and grid[k].len == 2 else 1
+// A question about the type of something doesn't need what stands there, but it has to be there.
+pub fn plain(k: u32) -> u32:
+	let grid: u32[4] = [1, 2, 3, 4]
+	return 1 if is_plain(grid[k]) else 0
+pub fn plain_part(k: u32) -> u32:
+	return 1 if is_plain(10 / k) else 0
+pub fn all_of_it(k: u32) -> u32:
+	let grid: u32[4] = [1, 2, 3, 4]
+	return 1 if rank_is_all(grid[k]) else 0

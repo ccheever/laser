@@ -5,6 +5,8 @@ import tempfile
 from pathlib import Path
 
 LASER = Path(__file__).parent.parent / "laser.py"
+sys.path.append(str(LASER.parent))
+from joins import NO_SLP  # noqa: E402
 S = """record Row:
 	n: u32
 	at: u32[64]
@@ -31,7 +33,7 @@ def main():
             subprocess.run([sys.executable, "-B", LASER, "build", "it.lsr", "-o", out], cwd=d, check=True, timeout=100)
         said = {}
         for how in ("", "-flto=thin", "-flto"):
-            done = subprocess.run(["clang", "-O3", "-w", *how.split(), "main.c", "out.c", "-I", LASER.parent, "-o", "a.out"], cwd=d, capture_output=True, text=True, timeout=100)
+            done = subprocess.run(["clang", "-O3", "-w", *NO_SLP, "-Wl,-mllvm,-vectorize-slp=false", *how.split(), "main.c", "out.c", "-I", LASER.parent, "-o", "a.out"], cwd=d, capture_output=True, text=True, timeout=100)
             if done.returncode:
                 bad += 1
                 print(f"{how or 'without LTO'}: it isn't linked: {done.stderr.strip().splitlines()[0]}")

@@ -6,8 +6,10 @@ everywhere else. A comparison gives lanes that are all ones or all zeros.
 Everything that is more than an operator has two texts. The first one is a loop over the lanes: that is what it means, and what the prover sees. The second
 one is for Clang, and `tests/lanes.py` holds it against the first."""
 import x86
+from names import all_or_none
 from program import BITS, REALS, cid, listed, loan, number, real, say, vec, word
-from reals import SUMS
+from reals import SUMS, ordered
+from rows import spread
 from special import LANED
 from syntax import TYPES
 
@@ -63,6 +65,11 @@ def shuffled(x, y, pick):
 
 def helper(g, what, t, to=None):
     """The C function for one of the things that need more than an operator. `to` is what it gives, if that isn't clear."""
+    with all_or_none(g.helpers):
+        return helper_for(g, what, t, to)
+
+
+def helper_for(g, what, t, to):
     c, (_, w, n) = g.c(t), t
     name = f"{'some' if what == 'any' else what}_{c}" + (f"_{g.c(to)}" if to else "")      # a proof has an `any` of its own
     if name in g.helpers:
@@ -73,9 +80,11 @@ def helper(g, what, t, to=None):
     down = lambda e: f"{w} r = x[0]; for (u32 i = 1; i < {n}; i++) r = {e}; return r;"
     half = lambda k: shuffled("x", "x", range(k * n // 2, (k + 1) * n // 2))
     U = "u" + str(wide(w))
+    hide = "WHOLE_LANES(x) " * (U == "u64" and not real(w))
+    ones = f"({m})x" if to and what in ASKS else f"({m})(x != 0)"      # or Clang, which doesn't see the comparison any more, would do one more
     gives, params, fast = c, f"{c} x", ""
     if what == "any":
-        gives, plain, fast = "bool", f"for (u32 i = 0; i < {n}; i++) if (x[i]) return 1; return 0;", "return __builtin_reduce_max(x) != 0;" if w[0] == "u" else f"return {helper(g, 'any', ('vec', 'u' + w[1:], n))}(({g.c(('vec', 'u' + w[1:], n))})x);"
+        gives, plain, fast = "bool", f"for (u32 i = 0; i < {n}; i++) if (x[i]) return 1; return 0;", "return PART_(__builtin_reduce_max(ASKED_(x))) != 0;" if w[0] == "u" else f"return {helper(g, 'any', ('vec', 'u' + w[1:], n))}(({g.c(('vec', 'u' + w[1:], n))})x);"
     elif what == "all":
         gives, plain, fast = "bool", f"for (u32 i = 0; i < {n}; i++) if (!x[i]) return 0; return 1;", f"return !{helper(g, 'any', mask(t))}(({m})(x == 0));"
     elif what in ("first", "last"):                         # and how many there are, if there is none
@@ -89,15 +98,15 @@ def helper(g, what, t, to=None):
         elif n * wide(w) == 128:                            # four bits of each byte fit one word
             for u in (("vec", "u16", 8), ("vec", "u8", 16), ("vec", "u8", 8)):
                 g.c(u)
-            fast = f"V8_u16 y; u64 m; V16_u8 z = (V16_u8)(x != 0); memcpy(&y, &z, 16); V8_u8 s = __builtin_convertvector(y >> 4, V8_u8); memcpy(&m, &s, 8); return {at(64 // n) if not up else f'(u32)(m ? __builtin_ctzll(m) : 64) / {64 // n}'};"
+            fast = f"V8_u16 y; u64 m; V16_u8 z = (V16_u8){ones}; memcpy(&y, &z, 16); V8_u8 s = __builtin_convertvector(y >> 4, V8_u8); memcpy(&m, &s, 8); return {at(64 // n) if not up else f'(u32)(m ? __builtin_ctzll(m) : 64) / {64 // n}'};"
         else:
-            fast = f"u64 m = 0; {c} z = ({c})(x != 0); memcpy(&m, &z, {n * wide(w) // 8}); return {at(wide(w))};"
+            fast = f"u64 m = 0; {c} z = ({c}){ones}; memcpy(&m, &z, {n * wide(w) // 8}); return {at(wide(w))};"
     elif what == "bits":                                    # one bit for each lane, the first one lowest
         gives, plain = "u64", f"u64 r = 0; for (u32 i = 0; i < {n}; i++) r |= (u64)(x[i] != 0) << i; return r;"
         b = g.c(("vec", "u8", n)) if fits("u8", n) else None
         if n > 16:                                          # neighbors are added up until each byte has the bits of eight
             q, full = g.c(("vec", "u8", 16)), range(16)
-            fast = f"{b} y = __builtin_convertvector(({m})(x != 0), {b}); const {q} bit = {{{', '.join(str(1 << i % 8) for i in full)}}}; "
+            fast = f"{b} y = __builtin_convertvector({ones}, {b}); const {q} bit = {{{', '.join(str(1 << i % 8) for i in full)}}}; "
             parts = []
             for k in range(n // 16):
                 fast += f"{q} a{k} = {shuffled('y', 'y', range(16 * k, 16 * k + 16))} & bit; "
@@ -112,10 +121,10 @@ def helper(g, what, t, to=None):
             fast += f"u64 r; memcpy(&r, &{parts[0]}, 8); return r{' & 0xffffffff' if n == 32 else ''};"
         elif n == 16:
             h = g.c(("vec", "u8", 8))
-            fast = (f"{b} y = __builtin_convertvector(({m})(x != 0), {b}) & ({b}){{{', '.join(str(1 << i % 8) for i in range(16))}}}; "
-                    f"return (u64)__builtin_reduce_add({shuffled('y', 'y', range(8))}) | (u64)__builtin_reduce_add({shuffled('y', 'y', range(8, 16))}) << 8;")
+            fast = (f"{b} y = __builtin_convertvector({ones}, {b}) & ({b}){{{', '.join(str(1 << i % 8) for i in range(16))}}}; "
+                    f"return (u64)__builtin_reduce_add(ASKED_({shuffled('y', 'y', range(8))})) | (u64)__builtin_reduce_add(ASKED_({shuffled('y', 'y', range(8, 16))})) << 8;")
         else:
-            fast = f"{m} y = ({m})(x != 0) & ({m}){{{', '.join(str(1 << i) for i in range(n))}}}; return (u64)({U})__builtin_reduce_add(y);"
+            fast = f"{m} y = {ones} & ({m}){{{', '.join(str(1 << i) for i in range(n))}}}; return (u64)({U})__builtin_reduce_add(ASKED_(y));"
     elif what == "sum" and real(w):                         # neighbors first, so the order is always this one
         gives, plain = w, f"for (u32 m = {n}; m > 1; m /= 2) for (u32 i = 0; i < m / 2; i++) x[i] = x[2 * i] + x[2 * i + 1]; return x[0];"
         k, last, fast = n, "x", ""
@@ -125,20 +134,27 @@ def helper(g, what, t, to=None):
             k, last = k // 2, f"h{k}"
         fast += f"return {last}[0] + {last}[1];"
     elif what == "sum":
-        gives, plain, fast = w, f"{U} r = 0; for (u32 i = 0; i < {n}; i++) r = ({U})(r + ({U})x[i]); return ({w})r;", f"return __builtin_reduce_add(x);"
+        gives, plain = w, f"{U} r = 0; for (u32 i = 0; i < {n}; i++) r = ({U})(r + ({U})x[i]); return ({w})r;"
+        fast = f"{hide}return __builtin_reduce_add(ASKED_(x));"
     elif what == "total":                                   # with room for all of them
         to_, sum_ = (w[0] + "64", w[0] + ("32" if BITS[w] < 32 else "64"))
         gives, plain = to_, f"{to_} r = 0; for (u32 i = 0; i < {n}; i++) r += x[i]; return r;"
-        fast = f"typedef {sum_} W __attribute__((vector_size({n * BITS[sum_] // 8}))); return __builtin_reduce_add(__builtin_convertvector(x, W));"
+        fast = f"typedef {sum_} W __attribute__((vector_size({n * BITS[sum_] // 8}))); return __builtin_reduce_add(ASKED_(__builtin_convertvector(x, W)));" if U != "u64" else f"return {helper(g, 'sum', t)}(x);"
     elif what in ("least", "most"):
         op = "min" if what == "least" else "max"
-        gives, plain, fast = w, down(f"{op}_{w}(r, x[i])"), f"return __builtin_reduce_{op}{'imum' if real(w) else ''}(x);"
+        gives, plain, fast = w, down(f"{op}_{w}(r, x[i])"), f"return __builtin_reduce_{op}{'imum(SIDE_(x))' if real(w) else '(ASKED_(x))'};"
     elif what in ("min", "max"):
-        params, plain, fast = f"{c} x, {c} y", each(f"{what}_{w}(x[i], y[i])"), f"return __builtin_elementwise_{what}{'imum' if real(w) else ''}(x, y);"
+        params, plain, fast = f"{c} x, {c} y", each(f"{what}_{w}(x[i], y[i])"), f"return __builtin_elementwise_{what}imum(SIDE_(x), SIDE_(y));" if real(w) else f"return __builtin_elementwise_{what}(x, y);"
+    elif what in ("plus", "minus", "times") and not real(w):      # for 64 bits see `whole_` in rt.h
+        op, u = next(o for o, x in SUMS.items() if x == what), g.c(("vec", U, n))
+        params, plain = f"{c} x, {c} y", each(f"({w})(({'u32' if wide(w) < 64 else 'u64'})x[i] {op} ({'u32' if wide(w) < 64 else 'u64'})y[i])")
+        hide += hide.replace("(x)", "(y)")
+        fast = f"{hide}return {'ADDED_' * (what != 'times')}(({c})(({u})x {op} ({u})y));"
+        fast = product(g, U, n, hide, fast, to) if what == "times" else fast
     elif what in SUMS.values():
-        params, plain, fast = f"{c} x, {c} y", each(f"{what}_{w}(x[i], y[i])"), f"return x {next(o for o, x in SUMS.items() if x == what)} y;"
+        params, plain, fast = f"{c} x, {c} y", each(f"{what}_{w}(x[i], y[i])"), f"return {'UNSEEN_(x)' if what == 'over' else 'x'} {next(o for o, x in SUMS.items() if x == what)} y;"      # 0 / 0: see rt.h
     elif what == "fused":
-        params, plain, fast = f"{c} x, {c} y, {c} z", each(f"fused_{w}(x[i], y[i], z[i])"), "return __builtin_elementwise_fma(x, y, z);"
+        params, plain, fast = f"{c} x, {c} y, {c} z", each(f"fused_{w}(x[i], y[i], z[i])"), "return FOUND_(__builtin_elementwise_fma(x, y, z));"
     elif what in ONCE:                                      # the smallest number with a sign stays what it is
         plain, fast = each(f"{what}_{w}(x[i])" if real(w) else f"x[i] < 0 ? ({w})-({U})x[i] : x[i]"), f"return __builtin_elementwise_{ONCE[what]}(x);"
     elif what in ("ones", "reverse_bits", "reverse_bytes"):
@@ -153,23 +169,23 @@ def helper(g, what, t, to=None):
         op, top, low = what[:3], f"({w})(({U})~({U})0 >> {int(w[0] == 'i')})", f"({U})1 << {BITS[w] - 1}" if w[0] == "i" else "0"
         over = {"addu": top, "subu": low, "addi": f"y[i] > 0 ? {top} : ({w})({low})", "subi": f"y[i] < 0 ? {top} : ({w})({low})"}[op + w[0]]
         params, plain = f"{c} x, {c} y", f"{c} r; for (u32 i = 0; i < {n}; i++) {{ {w} v; r[i] = __builtin_{op}_overflow(x[i], y[i], &v) ? {over} : v; }} return r;"
-        fast = f"return __builtin_elementwise_{what}(x, y);"
+        fast = f"{hide}{hide.replace('(x)', '(y)')}return ADDED_(__builtin_elementwise_{what}(x, y));"
     elif what == "avg":                                     # half of the sum and one more, with room for all of it
-        params, plain, fast = f"{c} x, {c} y", each(f"({w})((x[i] >> 1) + (y[i] >> 1) + ((x[i] | y[i]) & 1))"), f"return (x | y) - ((x ^ y) >> 1);"
+        params, plain, fast = f"{c} x, {c} y", each(f"({w})((x[i] >> 1) + (y[i] >> 1) + ((x[i] | y[i]) & 1))"), f"y = ONE_OF_(y); " + (f"return {helper(g, 'minus', t)}(x | y, (x ^ y) >> 1);" if hide else "return (x | y) - (SHIFTED_(x ^ y) >> 1);")
     elif what == "pick":
         x, y = g.c(to), g.c(mask(to))
-        gives, params, plain, fast = x, f"{c} x, {x} y, {x} z", "", f"return ({x})((({y})x & ({y})y) | (~({y})x & ({y})z));"
+        gives, params, plain, fast = x, f"{c} x, {x} y, {x} z", "", f"{y} m = ONE_OF_(({y})x); return ({x})((m & ({y})y) | (~m & ({y})z));"
         plain = fast
     elif what in ("left", "right"):                         # all by the same number. The prover misreads C's own operator for that
         u = g.c(("vec", "u" + w[1:], n))
         params, plain = f"{c} x, u32 k", each(f"({w})(({U})x[i] << k)" if what == "left" else "x[i] >> k")
-        fast = f"return ({c})(({u})x << ({U})k);" if what == "left" else f"return x >> ({w})k;"
+        fast = f"{hide}{u} r = SHIFTED_(({u})x) << ({U})k; return ({c})(__builtin_constant_p(k) ? r : SHIFTED_(r));" if what == "left" else f"{c} r = SHIFTED_(x) >> ({w})k; return __builtin_constant_p(k) ? r : SHIFTED_(r);"
     elif what in ("shl", "shr"):                            # each by as much as the other one says
         op, much = ("<<", "0") if what == "shl" else (">>", f"x[i] < 0 ? ({w})-1 : ({w})0" if w[0] == "i" else "0")
         params, plain = f"{c} x, {c} y", each(f"({U})y[i] >= {BITS[w]} ? {much} : ({w})(" + (f"(u64)({U})x[i]" if what == "shl" else "x[i]") + f" {op} ({U})y[i])")
         u = g.c(("vec", "u" + w[1:], n))
-        fast = (f"{u} s = ({u})y; return ({c})((({u})x << (s & {BITS[w] - 1})) & ({u})(s < {BITS[w]}));" if what == "shl" else f"{u} s = ({u})y; return ({c})((({u})x >> (s & {BITS[w] - 1})) & ({u})(s < {BITS[w]}));" if w[0] == "u"
-                else f"{u} s = ({u})y; s = ({u})(s < {BITS[w]}) & s | ({u})(s >= {BITS[w]}) & {BITS[w] - 1}; return x >> ({c})s;")
+        fast = (f"{hide}{u} s = ({u})y; return ({c})(SHIFTED_(SHIFTED_(({u})x) << (s & {BITS[w] - 1})) & ONE_OF_(({u})(s < {BITS[w]})));" if what == "shl" else f"{u} s = ({u})y; return ({c})(SHIFTED_(SHIFTED_(({u})x) >> (s & {BITS[w] - 1})) & ONE_OF_(({u})(s < {BITS[w]})));" if w[0] == "u"
+                else f"{u} s = ({u})y; s = (({u})(s < {BITS[w]}) & ONE_OF_(s)) | (({u})(s >= {BITS[w]}) & {BITS[w] - 1}); return SHIFTED_(SHIFTED_(x) >> ({c})s);")
     elif what == "cast":                                    # each lane as another word, one that has room for it, or without its upper half
         d, v = g.c(to), to[1]
         gives, plain, fast = d, each(f"({v})x[i]", d), f"return __builtin_convertvector(x, {d});"
@@ -198,7 +214,7 @@ def helper(g, what, t, to=None):
             regs = ", ".join(f"(Q8)({shuffled('x', 'x', range(16 * j, 16 * j + 16)) if r > 1 else 'x'})" for j in range(r))
             one = "q" if k == 16 else ""
             fast = (f"\n#if defined __aarch64__ && __has_builtin(__builtin_neon_vqtbl{r}{one}_v)\n    typedef __attribute__((neon_vector_type(16))) signed char Q8; typedef __attribute__((neon_vector_type({k}))) signed char K8;\n"
-                    f"    return ({i})__builtin_neon_vqtbl{r}{one}_v({regs}, (K8)y, {48 if k == 16 else 16});\n#else\n    {plain}\n#endif\n")
+                    f"    K8 r = (K8)__builtin_neon_vqtbl{r}{one}_v({regs}, (K8)y, {48 if k == 16 else 16}); return ({i}){'FOUND_(r)' if r == 2 else 'r'};\n#else\n    {plain}\n#endif\n")
     elif what == "dot":                                     # four neighbors of each, multiplied and added up
         d, s = g.c(to), to[1]
         gives, params = d, f"{c} x, {c} y"
@@ -219,17 +235,28 @@ def helper(g, what, t, to=None):
         L = [f'Q8 u{j}; __asm__("ldr %q0, [%1]" : "=w"(u{j}) : "r"({x}) : "memory");' for j, x in enumerate(at)]
         for j in range(k):                                  # which byte goes where. One that the piece doesn't have is looked for at 255, and there `tbl` finds a 0
             L.append(f"I8 i{j} = up + (u8)((u64)p & 15) | (I8)(up >= (I8){{}} + (u8)(many > {16 * j} ? many - {16 * j} : 0));")
-            L.append(f"{one} r{j} = ({one})__builtin_neon_vqtbl2{'q' * (size > 8)}_v(u{j}, u{j + 1}, (K8)i{j}, {48 if size > 8 else 16});")
-        fast = (f"{c} r; if (n >= {n}) {{ memcpy(&r, p, {size}); return r; }}\n    if (!n) return ({c}){{}};\n#if defined __aarch64__ && __has_builtin(__builtin_neon_vqtbl2q_v)\n"
+            L.append(f"{one} r{j} = FOUND_(({one})__builtin_neon_vqtbl2{'q' * (size > 8)}_v(u{j}, u{j + 1}, (K8)i{j}, {48 if size > 8 else 16}));")
+        fast = (f"{c} r; if (n >= {n}) {{ READ_(r, p); return r; }}\n    if (!n) return ({c}){{}};\n#if defined __aarch64__ && __has_builtin(__builtin_neon_vqtbl2q_v) && !defined ALL_SEEN\n"
                 f"    typedef __attribute__((neon_vector_type(16))) signed char Q8; typedef __attribute__((neon_vector_type({some}))) signed char K8; typedef u8 I8 __attribute__((vector_size({some})));\n"
                 f"    const I8 up = {{{', '.join(map(str, range(some)))}}}; const u64 many = n * sizeof({a}), first = (u64)p & ~15ull, last = ((u64)p + many - 1) & ~15ull;\n    "
-                + "\n    ".join(L) + f"\n    {joined(g, w, k) if k > 1 else 'r = r0;'} return r;\n#endif\n    r = ({c}){{}}; memcpy(&r, p, n * sizeof({a})); return r;")
+                + "\n    ".join(L) + f"\n    {joined(g, w, k) if k > 1 else 'r = r0;'} return r;\n#endif\n    r = ({c}){{}}; memcpy(&r, p, n * sizeof({a})); return UNSEEN_(r);")
     if x := x86.lanes(g, what, t, to, name):
         fast = f"\n#if defined __x86_64__ && ({x[0]})\n    {x[1]}\n#else\n{fast}\n#endif\n"
-    text = lambda x: f"static inline {gives} {name}({params}) {{ {x} }}"
+    text = lambda x: f"static {'INLINE' if what == 'times' else 'inline'} {gives} {name}({params}) {{ {x} }}"      # what is asked in a product is answered where it stands
     g.helpers[name] = text(plain) if fast == plain else f"#if defined PROVE || defined PLAIN\n{text(plain)}\n#else\n{text(fast)}\n#endif"
     g.helpers[name] = g.helpers.pop(name)
     return name
+
+
+def product(g, u, n, hide, seen, was):
+    """The C of a product of lanes. `hide` is for 64 bits, see `whole_` in rt.h. If C must not see two factors, ONE_FACTOR there, each register is multiplied by itself, and one of the two is hidden: a known one only if both are. If both
+    were made larger, from `was`, Arm has an instruction for that. It isn't the product which C looks at, so it may see what goes into that."""
+    k, half = max(1, n * wide(u) // 128), wide(u) // 2
+    v, last = g.c(("vec", u, n // k)), f"#if ONE_FACTOR\n    {hide}TIMES_({g.c(('vec', u, n // k))}, x, y) return x;\n#else\n    {seen}\n#endif\n"
+    if was and n * 2 * half >= 128:                         # of 64 bits C must not see both up to 22, see `whole_`
+        long = f"LONG_({v}, {g.c(('vec', was[1], n // k))}, {(48 if was[1][0] == 'u' else 32) + (half // 8).bit_length()}, x, y) return x;"
+        return f"\n#if {'HALVES' if half == 32 else 'ONE_FACTOR && defined __aarch64__'}\n    {long}\n#el{last[1:]}"
+    return "\n" + last
 
 
 def joined(g, w, k):
@@ -253,6 +280,8 @@ class Lanes:
         """All lanes the same, or each its own: `u8x16(7)`, `u8x16(text[i..+16])`. Or those of another vector as larger words, or a piece that may be shorter."""
         _, w, n = t
         c, x = self.g.c(t), args[0]
+        hidden = lambda v, y: v if self.is_constant(v) or y[0] == "at" and vec(self.what_type(y[2])) else spread(w, v)      # one lane of other lanes is nothing that comes from memory: see READ_ in rt.h
+        same = lambda v, was=None: self.larger(t, was, f"(({c}){{{', '.join([v if self.is_constant(v) else self.hold(w, hidden(v, x))] * n)}}})")
         if len(args) == 2:
             if self.const(args[1]) != 0:
                 self.fail(at, "what stands where the piece has no more elements is 0")
@@ -260,21 +289,18 @@ class Lanes:
             self.of_these(t, p, at)
             return t, self.shorter(t, p, at)
         if self.loose(x) and x[0] != "str":
-            v = self.value(x, w)
-            v = v if self.settled(v) else self.hold(w, v)
-            return t, f"(({c}){{{', '.join([v] * n)}}})"
+            return t, same(self.value(x, w))
         if x[0] == "list":
             if len(x[2]) != n:
                 self.fail(at, f"{say(t)} has {n} lanes, not {len(x[2])}")
             got = self.together([lambda y=y: (w, self.value(y, w)) for y in x[2]])
-            return t, f"(({c}){{{', '.join(y for _, y, _ in got)}}})"
-        from_ = self.dry(lambda: self.expr(x))[0]
+            return t, self.larger(t, None, f"(({c}){{{', '.join(hidden(v, y) for (_, v, _), y in zip(got, x[2]))}}})")
+        from_ = self.what_type(x)
         if vec(from_):
             return t, self.grown_lanes(t, from_, self.expr(x)[1], at)
         if number(from_):
-            v = self.value(x, w)
-            v = v if self.settled(v) else self.hold(w, v)
-            return t, f"(({c}){{{', '.join([v] * n)}}})"
+            made = x[0] == "call" and x[2] == ("name", x[2][1], w) and w not in self.g.decls and len(x[3]) == 1 and self.what_type(x[3][0])
+            return t, same(self.value(x, w), made)
         p = self.place(x)
         self.of_these(t, p, at)
         return t, self.loaded(t, p, at)
@@ -293,13 +319,30 @@ class Lanes:
             how = "`x.narrow()` gives the nearest smaller float in each" if less and real(t[1]) else "`x.narrow()` gives the lower half of each" if less else (
                 f"The same numbers are `x.{'rounded()`' if real(t[1]) else 'whole()`' + ', as i%d' % wide(t[1]) * (t[1][0] == 'u')}, and the same bits `x as {say(t)}`" if alike else f"The same bytes in other lanes are `x as {say(t)}`")
             self.fail(at, f"{say(have)} has no {'smaller' if less else 'larger'} lanes like those of {say(t)}. {how}" if have[2] == t[2] and (less or alike) else f"{say(have)} has no larger lanes like those of {say(t)}. The same bytes in other lanes are `x as {say(t)}`")
-        return f"{helper(self.g, 'cast', have, t)}({c})"
+        return self.larger(t, have[1], f"{helper(self.g, 'cast', have, t)}({c})")
+
+    def larger(self, t, was, c):
+        """This C makes lanes. Were they half as large before? Two such vectors have a product of their own. The same C may have said something else in a trial, so each time it is asked anew."""
+        self.half_as_large.pop(c, None)
+        if was and word(was) and was != "bool" and 2 * wide(was) == wide(t[1]):
+            self.half_as_large[c] = "vec", was, t[2]
+        return c
+
+    def stands_for(self, x, c):
+        """This name stands for that, and never changes. A `let` with an `else` stands for one of two things, so nothing more is known of it."""
+        self.fixed.add(x)
+        self.half_as_large.pop(x, None)
+        self.yes_or_no.discard(x)
+        if c in self.half_as_large:
+            self.half_as_large[x] = self.half_as_large[c]
+        if c in self.yes_or_no:
+            self.yes_or_no.add(x)
 
     def loaded(self, t, p, at):
         base, size = self.elements(p, at)
         self.long(size, t[2], at)
         r = self.fresh()
-        self.put(f"{self.g.c(t)} {r}; memcpy(&{r}, {base}, sizeof {r});")
+        self.put(f"{self.g.c(t)} {r}; READ_({r}, {base});")
         self.fixed.add(r)
         return r
 
@@ -309,7 +352,7 @@ class Lanes:
 
     def long(self, size, n, at):
         from body import COPY
-        self.put(f"if ({size} != {n}) {f'goto {self.orelse}' if self.orelse else self.stop(COPY, at)};")
+        self.put(f"if ({self.unheard(f'{size} != {n}')}) {f'goto {self.orelse}' if self.orelse else self.stop(COPY, at)};")
 
     def lay(self, p, t, v, at):
         """Put all lanes into a piece of an array."""
@@ -320,7 +363,7 @@ class Lanes:
         self.laid(p, t, v if self.settled(v) else self.hold(t, v), base)
 
     def laid(self, p, t, v, base):
-        self.put(f"memcpy({base}, &{v}, sizeof {v});")
+        self.put(f"WRITE_({base}, {v});")
 
     def lane(self, p, k, at):
         if k is None or not 0 <= k < p.t[2]:
@@ -364,10 +407,17 @@ class Lanes:
             self.fail(at, f"lanes drop what does not fit, so write {op}%")
         if op[0] not in "+-*&|^":
             self.fail(at, f"lanes have no {op}")
+        if op == "*%" or op in ("+%", "-%") and wide(t[1]) == 64:
+            was = self.half_as_large.get(x) if op == "*%" and self.half_as_large.get(x) == self.half_as_large.get(y) else None
+            return t, f"{helper(self.g, SUMS[op[0]], t, was)}({x}, {y})"
+        both = x in self.yes_or_no and y in self.yes_or_no
+        y = f"ONE_OF_({y})" if op in ("&", "|") else y      # see rt.h
         if t[1][0] == "i":                                  # C may do what it likes if one with a sign doesn't fit
             u = self.g.c(("vec", "u" + t[1][1:], t[2]))
-            return t, f"(({self.g.c(t)})(({u}){x} {op[0]} ({u}){y}))"
-        return t, f"({x} {op[0]} {y})"
+            return t, f"{'ADDED_' * (op[0] in '+-')}(({self.g.c(t)})(({u}){x} {op[0]} ({u}){y}))"
+        c = f"{'ADDED_' * (op[0] in '+-')}({x} {op[0]} {y})"
+        (self.yes_or_no.add if both and op in "&|^" else self.yes_or_no.discard)(c)      # asked anew each time, as in `larger`
+        return t, c
 
     def shifted(self, op, t, x, b, t2, y, at):
         if real(t[1]):
@@ -406,7 +456,10 @@ class Lanes:
             x = x if self.settled(x) else self.hold(t, x)
         if name in COMPARE:
             y = self.value(args[0], t)
-            return mask(t), f"(({g.c(mask(t))})({x} {COMPARE[name]} {y}))"
+            by = COMPARE[name]
+            asks = ordered(by, f"({x})", f"({y})") if real(w) and by[0] in "<>" else f"({x} {by} {y})"
+            self.yes_or_no.add(c := f"(({g.c(mask(t))}){'COMPARED_' if real(w) else 'CHOICE_'}({asks}))")
+            return mask(t), c
         if name in MIX:
             y, first = self.value(args[0], t), name.startswith("odd")
             pick = [i for k in range(0, n, 2) for i in (k + first, n + k + first)] if "pairs" in name else [i + first for i in range(0, 2 * n, 2)]
@@ -457,4 +510,4 @@ class Lanes:
             return to, f"{helper(g, 'look', t, to)}({x}, {y})"
         if name == "total" and BITS[w] == 64:
             self.fail(at, "no word has room for that: `sum` drops what does not fit")
-        return gives(t, name, ()), f"{helper(g, name, t)}({x})"
+        return gives(t, name, ()), f"{helper(g, name, t, t if name in ('bits', 'first', 'last') and x in self.yes_or_no else None)}({x})"

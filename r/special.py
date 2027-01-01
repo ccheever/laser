@@ -11,10 +11,10 @@ SPECIAL = {**WORDS, **{k: v[2] for k, v in BLOCKS.items()}, "soon": 2, " next_ta
 LANED = ("ones", "reverse_bits", "reverse_bytes")            # and lane by lane
 
 ARM = "defined __ARM_FEATURE_{} && defined __aarch64__"
-SBOX = """static const u8 sbox_[256] = {99,124,119,123,242,107,111,197,48,1,103,43,254,215,171,118,202,130,201,125,250,89,71,240,173,212,162,175,156,164,114,192,183,253,147,38,54,63,247,204,52,165,229,241,113,216,49,21,4,199,35,195,24,150,5,154,7,18,128,226,235,39,178,117,9,131,44,26,27,110,90,160,82,59,214,179,41,227,47,132,83,209,0,237,32,252,177,91,106,203,190,57,74,76,88,207,208,239,170,251,67,77,51,133,69,249,2,127,80,60,159,168,81,163,64,143,146,157,56,245,188,182,218,33,16,255,243,210,205,12,19,236,95,151,68,23,196,167,126,61,100,93,25,115,96,129,79,220,34,42,144,136,70,238,184,20,222,94,11,219,224,50,58,10,73,6,36,92,194,211,172,98,145,149,228,121,231,200,55,109,141,213,78,169,108,86,244,234,101,122,174,8,186,120,37,46,28,166,180,198,232,221,116,31,75,189,139,138,112,62,181,102,72,3,246,14,97,53,87,185,134,193,29,158,225,248,152,17,105,217,142,148,155,30,135,233,206,85,40,223,140,161,137,13,191,230,66,104,65,153,45,15,176,84,187,22};
-static u8 unbox_(u8 x) { for (u32 i = 0; i < 256; i++) if (sbox_[i] == x) return (u8)i; return 0; }
-static u8 twice_(u8 x) { return (u8)(x << 1 ^ (x >> 7) * 27); }
-static u8 times_(u8 x, u8 y) { u8 r = 0; for (u32 i = 0; i < 4; i++) { if (y >> i & 1) r ^= x; x = twice_(x); } return r; }"""
+SBOX = {"sbox_": "static const u8 sbox_[256] = {99,124,119,123,242,107,111,197,48,1,103,43,254,215,171,118,202,130,201,125,250,89,71,240,173,212,162,175,156,164,114,192,183,253,147,38,54,63,247,204,52,165,229,241,113,216,49,21,4,199,35,195,24,150,5,154,7,18,128,226,235,39,178,117,9,131,44,26,27,110,90,160,82,59,214,179,41,227,47,132,83,209,0,237,32,252,177,91,106,203,190,57,74,76,88,207,208,239,170,251,67,77,51,133,69,249,2,127,80,60,159,168,81,163,64,143,146,157,56,245,188,182,218,33,16,255,243,210,205,12,19,236,95,151,68,23,196,167,126,61,100,93,25,115,96,129,79,220,34,42,144,136,70,238,184,20,222,94,11,219,224,50,58,10,73,6,36,92,194,211,172,98,145,149,228,121,231,200,55,109,141,213,78,169,108,86,244,234,101,122,174,8,186,120,37,46,28,166,180,198,232,221,116,31,75,189,139,138,112,62,181,102,72,3,246,14,97,53,87,185,134,193,29,158,225,248,152,17,105,217,142,148,155,30,135,233,206,85,40,223,140,161,137,13,191,230,66,104,65,153,45,15,176,84,187,22};",
+        "unbox_": "static u8 unbox_(u8 x) { for (u32 i = 0; i < 256; i++) if (sbox_[i] == x) return (u8)i; return 0; }",
+        "twice_": "static u8 twice_(u8 x) { return (u8)(x << 1 ^ (x >> 7) * 27); }",
+        "times_": "static u8 times_(u8 x, u8 y) { u8 r = 0; for (u32 i = 0; i < 4; i++) { if (y >> i & 1) r ^= x; x = twice_(x); } return r; }"}
 ROUND = "#define turn_(x, n) ((x) >> (n) | (x) << (32 - (n)))"
 
 
@@ -94,7 +94,7 @@ static u32 next_task_u32(u32 can, u32 last) {
         if n < 64:
             return two(name, t, f"{t} x, {t} y", f"return ({t})((u64)x * y >> {n});", "")
         plain = "u64 a = (u32)x, b = x >> 32, c = (u32)y, d = y >> 32, m = (a * c >> 32) + b * c, k = (u32)m + a * d; return b * d + (m >> 32) + (k >> 32);"
-        return two(name, t, f"{t} x, {t} y", plain, "return (u64)((unsigned __int128)x * y >> 64);")
+        return two(name, t, f"{t} x, {t} y", plain, "return (u64)((unsigned __int128)whole_(x) * whole_(y) >> 64);")
     if what in ("crc32", "crc32c"):
         letter = {8: "b", 16: "h", 32: "w", 64: "d"}[n]
         poly = "0xedb88320u" if what == "crc32" else "0x82f63b78u"
@@ -149,12 +149,19 @@ class Special:
         piece = x[2] if x[0] == "as" else x[3][0] if x[0] == "call" and x[2][0] == "name" and lanes(x[2][2]) and len(x[3]) == 1 else ("",)
         if piece[0] != "cut":
             self.fail(at, "overread takes one piece of memory as a value, as in `overread(m.bytes[at..+8] as u64)` or `overread(u8x16(m.bytes[at..+16]))`")
-        if not TRIED[0]:
-            return self.expr(x, want)
-        t, (_, c) = self.dry(lambda: self.expr(x, want))[0], self.expr(piece)
-        v = self.fresh()
-        self.put(f"{self.g.c(t)} {v}; overread_(&{v}, {c}.p, sizeof {v});")
-        return t, v
+        t = self.what_type(x, want)
+        if loan(t) or self.g.owns(t):
+            self.fail(at, f"overread gives what stands there, and {say(t)} only says where something is")
+        if TRIED[0]:                                        # the bytes are copied past the guard, and with the copy all is as always, also what is asked
+            self.stacked("", t, at)
+            (lent, c), v = self.expr(piece), self.fresh()
+            c = self.hold(lent, c)
+            self.put(f"u8 {v}[sizeof({self.g.c(t)})]; overread_({v}, {c}.p, {c}.len * (u64)sizeof *{c}.p < sizeof {v} ? {c}.len * (u64)sizeof *{c}.p : sizeof {v});")
+            c = self.hold(lent, self.placed(f"(({self.g.c(lent)}){{({self.g.at(lent[1])} *){v}, {c}.len}})", ()))
+            self.bind(f" {c}", lent, c, "read", kind="line")
+            there = "name", at, f" {c}"
+            x = (*x[:2], there, *x[3:]) if x[0] == "as" else (*x[:3], [there])
+        return self.expr(x, want)
 
     def round_trip(self, op, t, x, y, at):
         """`build --tried` writes down which sums went round, and how often. The program goes on as always."""
@@ -179,20 +186,21 @@ class Special:
     def closing(self, name, x, at):
         """Nobody may read or write here from now on, or everybody again. Only `build --tried` knows about it. In all else it is nothing, so it may only look."""
         def job():
+            edits = len(self.edits)
             t, xs = self.expr(x)
+            if len(self.edits) > edits:
+                self.fail(at, f"what stands in `{name}` may only look, because it is there only in a build with --tried")
             if not loan(t) and not listed(t) and not (isinstance(t, tuple) and t[0] == "array"):
                 self.fail(at, f"{name} takes a piece of memory, as in `{name}(m.bytes[at..+n])`, not {say(t)}")
             t, xs = self.lend(t, xs)
             return t, xs if self.settled(xs) else self.hold(t, xs)
-        if tries([x]):
-            self.fail(at, f"what stands in `{name}` may only look, because it is there only in a build with --tried")
-        edits = len(self.edits)
+        from once import ordered
+        if tries([x]) or (out := ordered(self.g, [x])):
+            self.fail(at, f"what stands in `{name}` may only look, because it is there only in a build with --tried" + ("" if tries([x]) else f", and this asks for {out[1]}"))
         if not TRIED[0]:
             self.dry(job)
             return None, ""
         t, xs = job()
-        if len(self.edits) > edits:
-            self.fail(at, f"what stands in `{name}` may only look, because it is there only in a build with --tried")
         who = f', "{self.g.where(at)}"' if name == "poison" else ""
         self.put(f"{name}_({xs}.p, (u64){xs}.len * sizeof *{xs}.p{who});")
         return None, ""
@@ -225,8 +233,8 @@ class Special:
             t = "vec", w, n
             cs = [c for _, c, _ in self.together([lambda x=x: (t, self.value(x, t)) for x in args])]
             if f"{name}_" not in g.helpers:
-                if w == "u8" and "sbox_" not in g.helpers:
-                    g.helpers["sbox_"] = SBOX
+                if w == "u8":                               # each by its own name, as only what is named somewhere is written
+                    g.helpers.update({n: g.helpers.get(n, c) for n, c in SBOX.items()})
                 if w == "u32" and "turn_" not in g.helpers:
                     g.helpers["turn_"] = ROUND
                 g.helpers[f"{name}_"] = block_text(g, name)

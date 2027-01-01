@@ -13,6 +13,7 @@ from body import Body
 from generic import led, unsure
 from names import ASSERT, CUT, FACTS, FIT, INDEX, SUM, bound
 from program import BITS, fraction, holds, loan, real, say, vec, word
+from reals import Numbers
 
 ONE = ("lit", 1, 1)
 COMPARE = {"eq", "ne", "lt", "le", "gt", "ge"}
@@ -110,10 +111,13 @@ class Seen(Body):
             b = Seen(aside, d)
             b.types = g.seen[d[2]] = {"copies": aside.copies}
             b.whole()
+            if len(aside.errors) > len(g.errors):           # a line that is wrong would only be missing in here, and in the C too
+                del g.seen[d[2]]
+                raise aside.errors[len(g.errors)]
         return g.seen[d[2]]
 
 
-class Lower:
+class Lower(Numbers):
     """The steps of a plain body, or with `block` those of its block."""
 
     def __init__(self, g, loop, names, pieces, outer, hidden, types, gives, tmps, spots, block=False):
@@ -225,8 +229,9 @@ class Lower:
         """Two values as one type: the wider one, if both are words."""
         return (t, x, self.fit(t2, y, t)) if t == t2 or holds(t, t2) else (t2, self.fit(t, x, t2), y)
 
-    def loose(self, e):
-        return Body.loose(self, e)
+    def beside_it(self, a, b):
+        """What only floats take from what stands behind them."""
+        return None
 
     def odd_one(self, e):
         return False
@@ -250,9 +255,9 @@ class Lower:
     def e_pick(self, e, want):
         _, _, cond, a, b = e
         c, sides = self.hold(self.value(cond, "bool")[1]), {}
-        for k, x in ((1, b), (0, a)) if self.loose(a) and not (fraction(a) and self.const(b) is not None) else ((0, a), (1, b)):
+        for k, x in self.two_sides(a, b):
             sides[k] = self.under(flip(c) if k else c, lambda: self.expr(x, want))
-            want = want or sides[k][0]
+            want = self.from_side(a if k else b, x, sides[k][0]) or want or sides[k][0]
         t, x, y = self.alike(*sides[0], *sides[1])
         return t, ("pick", x[1], c, x, y)
 
@@ -368,7 +373,7 @@ class Lower:
     def far(self, e):
         """A distance, like `k * 16` in a loop that is written out. It stays far below what a `u32` holds."""
         n = self.const(e)
-        if n is None and e[0] == "bin" and e[2] in ("+", "*"):
+        if n is None and e[0] == "bin" and e[2] in ("+", "*") and None in (self.const(e[3]), self.const(e[4])):      # what two known numbers give would be known, if it did fit their type
             a, b = self.far(e[3]), self.far(e[4])
             n = None if a is None or b is None else a + b if e[2] == "+" else a * b
         elif n is None and e[0] == "name" and e[2] in self.names and self.names[e[2]][0] == "u32":      # a smaller word could be too small for the sum
@@ -378,8 +383,8 @@ class Lower:
     def off(self, e):
         if e[0] == "name" and e[2] in self.names and self.names[e[2]][1] == cut(0, 32, ("turn", 64)):
             return 0
-        if e[0] == "bin" and e[2] == "+" and self.far(e[4]) is not None:
-            return self.off(e[3]) + self.far(e[4])
+        if e[0] == "bin" and e[2] == "+" and self.far(e[4]) is not None and (n := self.off(e[3]) + self.far(e[4])) < 1 << 28:      # 2 GB: see HALVES in rt.h
+            return n
         raise Beyond("an element whose distance from the turn is not known")
 
     def load(self, e, i, n):
@@ -504,7 +509,7 @@ class Lower:
         getattr(self, "s_" + s[0], self.beyond)(s)
 
     def beyond(self, s):
-        raise Beyond(f"`{s[0]}`")
+        raise Beyond("a name for an element, as in `for x in xs`. Write `for i in 0..<xs.len` and `xs[i]`" if s[0] == "place" else f"`{s[0]}`")
 
     def s_let(self, s):
         _, at, name, t, e, other = s
@@ -547,6 +552,8 @@ class Lower:
             t, x, y = self.alike(t, x, *self.expr(hi, t))
         if t[0] == "i":
             raise Beyond("a loop in the loop that counts with a sign")
+        if x[0] != "lit" or y[0] != "lit":                  # `TWO + 1`, where TWO has a type: that is worked out, and may not fit
+            raise Beyond("a loop in the loop with an end that is worked out")
         was = self.names.get(name)
         for k in range(x[2], y[2]):
             self.names[name] = t, lit(BITS[t], k)
@@ -672,7 +679,7 @@ class Program:
     def named(self, say):
         """A message of the checker with the names from the source."""
         names = {i: n for n, (i, _) in self.outer.items()}, {i: n for n, (i, _) in self.pieces.items()}
-        say = re.sub(r"\bvar (\d+)", lambda m: names[0][int(m[1])], say)
+        say = re.sub(r"\bvar (\d+)", lambda m: names[0][int(m[1])], re.sub(r"^not read: uncaught exception: (?=\d+: the block)", "", say))
         return re.sub(r"\bmem (\d+) (\d+)", lambda m: f"{names[1][int(m[1])]}[i{f' + {m[2]}' if m[2] != '0' else ''}]", say)
 
     def text(self):

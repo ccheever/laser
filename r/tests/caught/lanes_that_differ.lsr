@@ -1,0 +1,82 @@
+// `x - c if x > c - 1 else 0` can be one instruction that stops at 0. But where c is 0, nothing is larger than c - 1, and what comes out is 0, not x. Clang asks if c and c - 1 are right for each lane, and forgets that one. So the first
+// element was wrong in loops with as many turns as a vector has lanes, where it knows the number of each turn. Up to version 23, on every machine. Now a loop that works with that number begins at a 0 that C doesn't know,
+// and of lanes it doesn't see what was added: see NOTHING_ and ADDED_ in rt.h.
+pub fn by_turns(xs: u8[16], edit out: u8[16]):
+	for i in 0..<16: out[i] = xs[i] -% u8(i & 15) if xs[i] > u8(i & 15) -% 1 else 0
+pub fn the_other_way(xs: u8[16], edit out: u8[16]):
+	for i in 0..<16: out[i] = 0 if xs[i] <= u8(i & 15) -% 1 else xs[i] -% u8(i & 15)
+pub fn in_two_vectors(xs: u8[16], edit out: u8[16]):
+	var ys: u8[32]
+	ys[0..+16] = xs[0..+16]
+	var zs: u8[32]
+	for i in 0..<32: zs[i] = ys[i] -% u8(i & 15) if ys[i] > u8(i & 15) -% 1 else 0
+	out[0..+16] = zs[0..+16]
+pub fn by_columns(xs: u8[16], edit out: u8[16]):
+	for r in 0..<2:
+		for i in 0..<8: out[r * 8 + i] = xs[r * 8 + i] -% u8(r * 8 + i & 15) if xs[r * 8 + i] > u8(r * 8 + i & 15) -% 1 else 0
+pub fn by_call(xs: u8[16], edit out: u8[16]): less(xs[0..<16], edit out[0..<16])
+fn less(xs: u8[], edit out: u8[]):
+	for i in 0..<xs.len: out[i] = xs[i] -% u8(i & 255) if xs[i] > u8(i & 255) -% 1 else 0
+const ROOF: u8[16] = [255, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+const FLOOR: u8[16] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+pub fn by_table(xs: u8[16], edit out: u8[16]):
+	for i in 0..<16: out[i] = xs[i] -% FLOOR[i] if xs[i] > ROOF[i] else 0
+pub fn by_hand(xs: u8[16], edit out: u8[16]):
+	let x = u8x16(xs[0..+16])
+	out[0..+16] = x.gt(u8x16([255, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14])).pick(x -% u8x16([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]), u8x16(0))
+pub fn from_tables(xs: u8[16], edit out: u8[16]):
+	let x = u8x16(xs[0..+16])
+	out[0..+16] = x.gt(u8x16(ROOF[0..+16])).pick(x -% u8x16(FLOOR[0..+16]), u8x16(0))
+pub fn by_and(xs: u8[16], edit out: u8[16]):
+	let x = u8x16(xs[0..+16])
+	out[0..+16] = x.gt(u8x16([255, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14])) & x -% u8x16([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15])
+pub fn by_what_is_left(xs: u8[16], edit out: u8[16]):
+	let x = u8x16(xs[0..+16])
+	let d = u8x16([255, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14])
+	out[0..+16] = x.sub_sat(d).ne(u8x16(0)).pick(x -% u8x16([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]), u8x16(0))
+pub fn by_the_smaller(xs: u8[16], edit out: u8[16]):
+	let x = u8x16(xs[0..+16])
+	let d = u8x16([255, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14])
+	out[0..+16] = min(x, d).ne(x).pick(x -% u8x16([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]), u8x16(0))
+pub fn by_a_product(xs: u8[16], edit out: u8[16]):
+	let x = u8x16(xs[0..+16])
+	out[0..+16] = (u8x16(0) -% x.gt(u8x16(ROOF[0..+16]))) *% (x -% u8x16(FLOOR[0..+16]))
+pub fn without_asking(xs: u8[16], edit out: u8[16]):
+	let x = u8x16(xs[0..+16])
+	let d = u8x16([255, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14])
+	out[0..+16] = min(x.sub_sat(d), u8x16(1)) *% (x -% u8x16([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]))
+pub fn by_all_ones(xs: u8[16], edit out: u8[16]):
+	let x = u8x16(xs[0..+16])
+	let d = u8x16([255, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14])
+	out[0..+16] = (u8x16(0) -% min(max(x, d) -% d, u8x16(1))) & x -% u8x16([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15])
+pub fn by_adding(xs: u8[16], edit out: u8[16]):
+	let x = u8x16(xs[0..+16])
+	let d = u8x16([255, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14])
+	out[0..+16] = (u8x16(0) -% min(x.sub_sat(d), u8x16(1))).pick(x +% u8x16([0, 255, 254, 253, 252, 251, 250, 249, 248, 247, 246, 245, 244, 243, 242, 241]), u8x16(0))
+pub fn by_large_lanes(xs: u8[16], edit out: u8[16]):         // each half by itself, lanes of 32 bits
+	var ys: u32[16]
+	for i in 0..<16: ys[i] = u32(xs[i])
+	for k in 0..<4:
+		let x = u32x4(ys[4 * k..+4])
+		let c = u32x4([0, 1, 2, 3]) +% u32x4(4 * k)
+		ys[4 * k..+4] = min(x.sub_sat(c -% u32x4(1)), u32x4(1)) *% (x -% c)
+	for i in 0..<16: out[i] = u8(ys[i])
+pub fn seen_as_bytes(xs: u8[16], edit out: u8[16]):
+	let x = u8x16(xs[0..+16])
+	let c = u64x2([0x0706050403020100, 0x0f0e0d0c0b0a0908]) as u8x16
+	let d = u64x2([0x06050403020100ff, 0x0e0d0c0b0a090807]) as u8x16
+	out[0..+16] = x.gt(d).pick(x -% c, u8x16(0))
+pub fn by_block(xs: u8[16], edit out: u8[16]): in_blocks(xs[0..<16], edit out[0..<16])
+fn in_blocks(xs: u8[], edit out: u8[]):
+	for i in 0..<xs.len:
+		let c = u8(i & 15)
+		out[i] = xs[i] -% c if xs[i] > c -% 1 else 0
+fast in_blocks 16: pass
+pub fn by_wide_block(xs: u8[16], edit out: u8[16]):
+	var ys, zs: u8[64]
+	for i in 0..<64: ys[i] = xs[i & 15]
+	in_wide_blocks(ys[0..<64], edit zs[0..<64])
+	out[0..+16] = zs[48..+16]
+fn in_wide_blocks(xs: u8[], edit out: u8[]):
+	for i in 0..<xs.len: out[i] = xs[i] -% u8(i & 15) if xs[i] > u8(i & 15) -% 1 else 0
+fast in_wide_blocks 64: pass

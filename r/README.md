@@ -95,7 +95,7 @@ If the same key has to come again, say `x % 8` in the law, so that few are drawn
 | `time FILE NAME LAW … --old OLD` | how long a call of `NAME` takes in these laws, against the one in OLD. Only on a Mac |
 
 - An answer is *broken*, with the smallest input and what happened on the way, *always*, for every input there is, or *not found*, with how many runs it tried. That says nothing if the law doesn't look, so try `doubt`.
-- Plain `for i in …` loops over arrays that call only small functions do many turns at a time, in vectors, with all their checks. So write the plain loop first, and look with `show` before you write a faster one.
+- Plain `for i in …` loops over arrays that call only small functions do many turns at a time, in vectors, with all their checks, if all that they keep from turn to turn is sums, maxima and the like. So the place of the last hit is `last = max(last, i + 1 if xs[i] == k else 0)`. Write the plain loop first, and look with `show` before you write a faster one.
 
 ## Elsewhere you write, here you write
 
@@ -162,9 +162,9 @@ A block stands one **tab** further in after a `:`, and `a if c else b` is a valu
 - Words are `u8` to `u64` and `i8` to `i64`. A smaller one grows without being
   asked, and `u8(x)`, `u64(x)`, `i32(x)` make one of another size, with a check. `+% -% *% <<%` drop what does not fit, others check. In `u64(1) <<% n` the number needs its type. `>>` keeps the sign. Short
   forms: `x +%= 1`, `x <<%= 3`. Floats have a [part of their own](#floats).
-- **The order of operators.** What binds more tightly comes first: `* / % *%`, then `+ - +% -%`, then `<< >> <<%`, `&`, `| ^`, then `== < <=` and the others, `not`, `and`, `or`. So `x & 7 == 0` means `(x & 7) == 0`. A sum beside a shift needs parentheses.
+- **The order of operators.** What binds more tightly comes first: `* / % *%`, then `+ - +% -%`, then `<< >> <<%`, `&`, `| ^`, then `== < <=` and the others, `not`, `and`, `or`. So `x & 7 == 0` means `(x & 7) == 0`. A sum beside a shift needs parentheses. In `n += f(edit n)`, `xs[n] = f(edit n)` and `rows[n].add(f(edit n))` the value is done first, and then the place.
 - `for x in xs:` goes through a list, a piece, an array or what a call gives, `for x in xs[1..<n]:` through a part of it, `for x, i in xs:` counts along, `for edit x in xs:` changes the elements where they lie, and `for i in 0..<n:` only counts.
-  `x` is a name for the place, so nothing is copied.
+  `x` is a name for the place, so nothing is copied, and it sees what the turn does to that place in another way.
 - `let` is a value that stays, `var` one that changes. `var n = 0` is a `u32`, unless the number needs more, so write `var sum: u64 = 0`. `var x, y: T` start as zeros.
 - `x[a..<b]` and `x[a..+n]` are pieces. `read y = …` and `edit y = …` name a
   place. Everything else is a copy. A loan ends with the call or the block that it
@@ -176,8 +176,8 @@ A block stands one **tab** further in after a `:`, and `a if c else b` is a valu
   an `i` that is too large returns. A check inside of `f` still stops.
   Lines may stand below it, if the last one leaves, or it gives another value in place of the failure. To go on, `let v = xs[i] else: 0` or `v = f() else: 0`.
 - To swap, `let was = xs[i]`, `xs[i] = xs[j]`, `xs[j] = was`. To fill a list, `xs.add_many(n, 0)`. To fill what is there, `clear(edit xs)` for zeros, or a loop.
-- No list or piece has over 0x7fffffff elements. So `i + 1` fits if `i` was the number of one.
-- A constant without a type, `const FRAMES = 512`, is a number that takes the type of what is next to it. With a fraction it is an `f64`, so beside an `f32` say `const HALF: f32 = 0.5`. With a type, `const MASK: u16 = 255`, it is that everywhere. `const SIZES: u16[] = [4, 8]` counts them.
+- No list or piece has over 0x7fffffff elements, or over 4,000,000,000 bytes if an element is smaller than a megabyte. So `i + 1` fits if `i` was the number of one.
+- A constant without a type, `const FRAMES = 512`, is a number that takes the type of what is next to it, like `5` in `x +% 5` or in `(x if c else 5) * y`. With a fraction it is an `f64`, so beside an `f32` say `const HALF: f32 = 0.5`. With a type, `const MASK: u16 = 255`, it is that everywhere. `const SIZES: u16[] = [4, 8]` counts them.
 - A name is the file's own or of one that it uses. A local name hides a constant of the same name.
 - A `pub fn` is what others call: C, Rust, Swift, JavaScript. It looks at what it is handed, and stops at nulls and overlaps. It gives a word or nothing back, and writes the rest into something that it was lent. [More](guide/building.md#c-and-rust)
 - `extern fn` is written in C, in the file of the same name with `.c`.
@@ -249,7 +249,7 @@ law children_come_first(edit t: Tree, word: u8[]):
 - **There are no lifetimes, and no function gives back a loan.** It gives back a number, and its caller goes there again. A tree is a list of nodes with numbers, because no type
   contains itself, also not through a list.
 - An owner in a `match` is a name for the place, as in `One(tree): grow(edit tree)`, and no copy.
-- If there is no memory left, the program stops. `xs.add(x) else: return Fault.Full` takes care of it.
+- If there is no memory left, the program stops. `xs.add(x) else: return Fault.Full` takes care of it. No `else:` does that for a `copy`.
 
 ## One text for many types
 

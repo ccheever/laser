@@ -3,6 +3,8 @@ import re, subprocess as sp, sys, tempfile
 from pathlib import Path
 
 LASER = Path(__file__).resolve().parent.parent / "laser.py"
+sys.path.append(str(LASER.parent))
+from joins import NO_SLP  # noqa: E402
 LONG = """record Heap: b: u8[0x100100000]
 record Near: b: u8[0xfffffff8]                      // here the end of 16 bytes is near 0 in 32 bits
 record Half: b: u8[0x80000000]
@@ -349,7 +351,7 @@ def built(d, text, main, flags, *names):
         code, said = laser(d, "build", "a.lsr", "-o", *how)
         if code or said:
             return said or f"build ends with {code}"
-    done = sp.run(["clang", "-w", "-fno-strict-aliasing", *flags, "main.c", "a.c", "-o", "a"], cwd=d, capture_output=True, text=True)
+    done = sp.run(["clang", "-w", "-fno-strict-aliasing", *NO_SLP, *flags, "main.c", "a.c", "-o", "a"], cwd=d, capture_output=True, text=True)
     done = done if done.returncode else sp.run(["./a"], cwd=d, capture_output=True, text=True)
     return done.stdout + done.stderr or (f"it ends with {done.returncode}" if done.returncode else "")
 
@@ -375,8 +377,10 @@ def main():
         bad += [f"a constant in front of the long array counts as long: {said}" for _, said in [laser(d, "build", "v.lsr", "-o", "v.c")] if said]
         Path(d, "x.lsr").write_text("const BIG: u8[0x100100000] = \"hello\"\npub fn f(i: u32) -> u8: return BIG[i]\n")
         bad += ["a table of 4 GB is taken"] * (not laser(d, "build", "x.lsr", "-o", "x.c")[0])
+        Path(d, "x.lsr").write_text("record Words: b: u64[0x20000008]\npub fn f(edit h: Words, g: Words): h = g\n")
+        bad += ["an array of 4 GB is copied"] * ("Words holds an array with more than 4,000,000,000 bytes, so it can only be lent" not in laser(d, "build", "x.lsr", "-o", "x.c")[1])
         for how in "h = Words()", "h = g":                  # no array is long here, but Clang would clear only what is over 4 GB
-            Path(d, "x.lsr").write_text(f"record Words: b: u64[0x20000008]\npub fn f(edit h: Words, g: Words): {how}\npub fn same(h, g: Words) -> bool: return h == g\n")
+            Path(d, "x.lsr").write_text(f"record Words:\n\ta: u64[0x10000008]\n\tb: u64[0x10000008]\npub fn f(edit h: Words, g: Words): {how}\npub fn same(h, g: Words) -> bool: return h == g\n")
             bad += [f"{how} is taken with 4 GB"] * ("Words has 4 GB" not in laser(d, "build", "x.lsr", "-o", "x.c")[1])
         bad += ["arrays of too many bytes are taken"] * (laser(d, "build", "w.lsr", "-o", "w.c")[1].count("TB") < 2)
         bad += [f"{how}: {said}" for how in ("-O0", "-O3") for said in [built(d, MANY, ASKED, [how])] if said]

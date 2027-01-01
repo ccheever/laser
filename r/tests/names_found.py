@@ -220,6 +220,8 @@ fn third(x: u32) -> u32: return step(x) +% Words(c: MOST).c - MOST"""
 SEEN = [
     (FAULTS.replace("-> u32 or Fault", "-> u32").replace("return Fault.Empty", "return 0"), "build main.lsr -o out.h --names S", "out.h", ["SWords;", "SMOST = 5", "uint32_t step)"]),
     (LOW.format(7), "build main.lsr -o out.h", "out.h", ["LOW = 7"]),
+    ("main: use a as m\nconst LOW: u32 = 2\nrecord Point: y: u64\npub fn b(p: Point) -> u64: return p.y +% u64(LOW)\na:\nconst LOW: u32 = 1\nrecord Point: x: u32\npub fn a(p: Point) -> u32: return p.x +% LOW", "build main.lsr -o out.h --names S_", "out.h",
+     ["} S_Point;", "S_LOW = 2", "} S_xa__Point;", "S_xa__LOW = 1"]),
     ("main: use a\npub fn go(x: u32) -> u32:\n\tvar xs: u32[+]\n\txs.add(x)\n\treturn xs.len\na: use b as i\nconst add = 1\nb:\nconst add = 2", "build main.lsr -o out.h", "out.h", ["go("]),
     (FAULTS, "build main.lsr --js -o out.mjs", "out.d.mts", ["Fault", "Words", "step: number"]),
     (FAULTS, "build main.lsr --wasm out", "out/main.mjs", ["Fault"]),
@@ -284,8 +286,9 @@ def seen(x):
         put(d, program)
         got, text = laser(d, *what.split())
         text = Path(d, file).read_text() if not got else text
+        wrong = "".join(sp.run(["clang", "-fsyntax-only", "-w", *how, Path(d, file)], capture_output=True, text=True).stderr for how in (["-xc"], ["-xc++", "-std=c++20"])) if not got and file.endswith(".h") else ""
     missing = [s for s in says if s not in text]
-    return f"{file} of {what}: {missing} is not in {text[:900]}\n" if got or missing or re.search(r"\b(?:main|three)__", text) else ""
+    return f"{file} of {what}: {missing} is not in {text[:900]}\n{wrong}" if got or missing or "error" in wrong or re.search(r"\b(?:main|three)__", text) else ""
 
 
 KINDS = {"u32": "u32", "f64": "f64", "i32": "i32", "bool": "bool", "u32[]": "u32", "u32[+]": "u32", "u32[4]": "u32", "text": "u8", "u32x4": "u32x4", "f64x2": "f64x2", "R": "u32", "Q": "u32", "S": "S", "Luck": "u32", "R[]": "R"}

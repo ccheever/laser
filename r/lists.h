@@ -61,11 +61,11 @@ static inline bool fits_(u64 n, u64 size) { return n * (size >> 16) < 1ull << 40
 // C often sees that the first `add` has to come here, and took all that follows for cold too.
 typedef struct { void *p; u64 room; } Grown_;
 __attribute__((noinline, preserve_most)) static Grown_ more_(void *p, u64 len, u64 room, u64 want, u64 size) {
-    if (want > MOST || !fits_(want, size)) return (Grown_){0, 0};
+    if (want > LIMIT_(size) || !fits_(want, size)) return (Grown_){0, 0};
     u64 was = room * size;
     room *= 2;
     room = room < want ? want : room;
-    room = room < 4 ? 4 : room > MOST ? MOST : room;
+    room = room < 4 ? 4 : room > LIMIT_(size) ? LIMIT_(size) : room;
     if (!fits_(room, size)) room = want;
     u64 bytes = PIECE_(room * size);
     return (Grown_){again_(p, len * size, was, bytes), bytes > room * size && size ? bytes / size : room};      // at least four elements fit, so what they take still says which size the piece has
@@ -74,10 +74,10 @@ __attribute__((noinline, preserve_most)) static Grown_ more_(void *p, u64 len, u
 #else
 __attribute__((cold, noinline)) static bool more_(void *list, u64 want, u64 size) {
     struct { void *p; u32 len, room; } *l = list;
-    if (want > MOST || !fits_(want, size)) return 0;
+    if (want > LIMIT_(size) || !fits_(want, size)) return 0;
     u64 room = l->room * 2ull;
     room = room < want ? want : room;
-    room = room < 4 ? 4 : room > MOST ? MOST : room;
+    room = room < 4 ? 4 : room > LIMIT_(size) ? LIMIT_(size) : room;
     if (!fits_(room, size)) room = want;
     u64 bytes = PIECE_(room * size);
     void *p = again_(l->p, l->len * size, l->room * size, bytes);

@@ -1,0 +1,16 @@
+// The turns that `fast` proves read an element whose number the loop itself never gets to. 200 and 200 are numbers of a u8 here, and so is their sum, which doesn't fit. It was worked out without any type.
+const A: u8 = 200
+fn by_sum(xs: u8[]) -> u32:
+	var s: u32
+	for i in 0..<xs.len:
+		if i + 400 < xs.len: s +%= xs[i + (A + A)]
+	return s
+fn by_product(xs: u8[]) -> u32:
+	var s: u32
+	for i in 0..<xs.len:
+		if i + 600 < xs.len: s +%= xs[i + 3 * A]
+	return s
+fast by_sum 16: pass
+fast by_product 16: pass
+pub fn summed(xs: u8[]) -> u32: return by_sum(xs)
+pub fn times(xs: u8[]) -> u32: return by_product(xs)

@@ -61,6 +61,6 @@ def lanes(g, what, t, to, name):
         q = f"typedef {w} Q_ __attribute__((vector_size(16))); struct {{ Q_ q[{k}]; }} all; "
         loads = " ".join(f'__asm__(MOVDQU_ " {16 * j}(%1), %0" : "=x"(all.q[{j}]) : "r"(p) : "memory");' for j in range(k))
         keep = f"r = ({c})(({m})r & ({m})(({m}){{{', '.join(map(str, range(n)))}}} < ({m}){{}} + (i{wide(w)})n));"
-        return "1", (f"{c} r; if (n >= {n}) {{ memcpy(&r, p, {size}); return r; }} if (n && ((u64)p & 4095) <= 4096 - {size}) {{ {q}{loads} memcpy(&r, &all, {size}); {keep} return r; }} "
-                     f"r = ({c}){{}}; memcpy(&r, p, n * sizeof({a})); return r;")
+        return "!defined ALL_SEEN", (f"{c} r; if (n >= {n}) {{ READ_(r, p); return r; }} if (n && ((u64)p & 4095) <= 4096 - {size}) {{ {q}{loads} memcpy(&r, &all, {size}); {keep} return r; }} "
+                     f"r = ({c}){{}}; memcpy(&r, p, n * sizeof({a})); return UNSEEN_(r);")
     return None

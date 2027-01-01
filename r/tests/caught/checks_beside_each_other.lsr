@@ -1,0 +1,42 @@
+// Clang makes vectors of code without a loop, too. Of `u32(x) else: 7` for a number with a sign it asks whether `x` is the same with 33 bits, and in lanes it lost one of these. Then nothing was ever asked, and -1 went on as 4294967295.
+// So it always hears `-mllvm -vectorize-slp=false` now, and rt.h demands that of everybody.
+pub fn four(ys: u32[32], xs: i16[32], edit out: u8[4]):
+	let a = u32(xs[7]) else: 7
+	let more = 15 < a
+	let b = u32(xs[6]) else: 7
+	let less = (823001088 | ys[8]) < b
+	let c = u32(xs[9]) else: 7
+	let few = (15 | ys[9]) < c
+	let d = u32(xs[8]) else: 7
+	let much = (823001088 | ys[10]) < d
+	out[0] = u8(more)
+	out[1] = u8(less)
+	out[2] = u8(few)
+	out[3] = u8(much)
+pub fn bytes(xs: i8[4], ys: u32[4], edit out: bool[4]):
+	let a = u32(xs[0]) else: 7
+	let b = u32(xs[1]) else: 7
+	let c = u32(xs[2]) else: 7
+	let d = u32(xs[3]) else: 7
+	out[0] = ys[0] < a
+	out[1] = ys[1] < b
+	out[2] = ys[2] < c
+	out[3] = ys[3] < d
+pub fn wide(xs: i32[4], ys: u64[4], edit out: bool[4]):
+	let a = u64(xs[0]) else: 7
+	let b = u64(xs[1]) else: 7
+	let c = u64(xs[2]) else: 7
+	let d = u64(xs[3]) else: 7
+	out[0] = ys[0] < a
+	out[1] = ys[1] < b
+	out[2] = ys[2] < c
+	out[3] = ys[3] < d
+pub fn shorts(xs: i16[4], ys: u32[4], edit out: bool[4]):
+	let a = u32(xs[0]) else: 7
+	let b = u32(xs[1]) else: 7
+	let c = u32(xs[2]) else: 7
+	let d = u32(xs[3]) else: 7
+	out[0] = ys[0] < a
+	out[1] = ys[1] < b
+	out[2] = ys[2] < c
+	out[3] = ys[3] < d

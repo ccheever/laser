@@ -1,0 +1,37 @@
+// Each of these rows has 4 GB. Where Clang asks itself if two of them may be the same place, it counts the size of a row in 32 bits, so 0 is left of it, and all rows are one place: `rows` gave 7 for every i and k.
+// Apple's 21, LLVM 22 and LLVM 23 do so for Arm, and Apple's for x86-64 as well. LLVM repaired it in November 2026. The address of such a row goes through a register now: see SOMEWHERE_ in rt.h.
+record Heap: n: u32, w: u8[4294967296][3]
+record Row: a: u8[4294967296]
+record Many: rows: Row[3]
+
+pub fn rows(edit h: Heap, i, k, j: u32) -> u8:
+	h.w[i % 3][j] = 5
+	h.w[k % 3][j] = 7
+	return h.w[i % 3][j]
+pub fn one_known(edit h: Heap, i, k, j: u32) -> u8:         // so are a row whose number is known, and one whose number isn't
+	h.w[1][j] = 5
+	h.w[(k +% 4 -% i) % 3][j] = 7
+	return h.w[1][j]
+pub fn named(edit m: Many, i, k, j: u32) -> u8:
+	edit a = m.rows[i % 3]
+	a.a[j] = 5
+	put(edit m.rows[k % 3], j, 7)
+	return m.rows[i % 3].a[j]
+fn put(edit r: Row, j: u32, x: u8): r.a[j] = x
+pub fn lent(edit m: Many, i, k, j: u32) -> u8: return both(edit m.rows[0..<3], i, k, j)
+pub fn cut(edit m: Many, i, k, j: u32) -> u8:
+	one(edit m.rows[i % 3..<3], j, 5)
+	one(edit m.rows[k % 3..<3], j, 7)
+	return m.rows[i % 3].a[j]
+fn both(edit rows: Row[], i, k, j: u32) -> u8:
+	rows[i].a[j] = 5
+	rows[k].a[j] = 7
+	return rows[i].a[j]
+fn one(edit rows: Row[], j: u32, x: u8): rows[0].a[j] = x
+pub fn turns(edit h: Heap, i, k, j: u32) -> u8:
+	for n in 0..<3: h.w[n][j] = u8(n) +% 10
+	h.w[k % 3][j] = 7
+	var s: u8 = 0
+	for n in 0..<3:
+		if n == i: s = h.w[n][j]
+	return s

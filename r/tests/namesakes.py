@@ -575,6 +575,22 @@ law right(x: u32):
 	var b = Bag(xs: [x])
 	let was = b.take()
 	assert was == x and b.take() == 7 and whole(b)""",
+    "a function that is called like one that the compiler calls by itself": """main:
+sum Err: Bad
+pub fn take(x: u32, y: u32) -> u32: return x +% y
+fn maybe(k: u32) -> u32[+] or Err:
+	if k == 0: return Err.Bad
+	return [k]
+law right(x: u32):
+	var xs: u32[+]
+	xs = maybe(x) else: [42]
+	assert xs[0] == (42 if x == 0 else x) and take(1, 2) == 3""",
+    "a function that is called like a type, and takes some of them": """main:
+fn f32(p: f32[2], q: f32[]) -> f32: return p[1] if q.len > 0 else q[0]
+fn u32(p: u32[4], q: u32) -> u32:
+	let a: u32 = 5
+	return p[1] +% a +% q
+law right(x: u32): assert u32([7, x, 1, 2], 1) == x +% 6 and f32([1, 2], [3]) == 2""",
     "names that only look like a type with lanes": """main: use one, two
 law right(x: u32): assert first(x) +% u32x5(x) == x *% 2 +% 8
 one:

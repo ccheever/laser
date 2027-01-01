@@ -272,6 +272,31 @@ for (const [f, t] of [['echo_list_Row', 'Row'], ['echo_list_Point', 'Point'], ['
     return [got, wanted, () => seen(v)]
   })
 }
+// This has to be the first one: whoever refused something before that would hide it.
+cell('a call after one that was refused', () => {
+  const js = { done() { try { S.half(new Uint32Array(3), 1) } catch (e) { S.on_the_stack(1000) } } }      // what stops in the middle leaves the stack of the one that waits as it is
+  return [`${attempt(() => S.over_a_call('x', js))} ${attempt(() => S.over_a_call(5, js))}`, "throws TypeError: over_a_call: n: expected a whole number from 0 to 4294967295, found 'x' 2021"]
+})
+// The memory grows while a function waits for JavaScript. All arrays in it lose it then, but what they showed lies where it was. This module is another one, because there is only room to grow once.
+const G = ibex ? S : await import('./kinds.mjs?grown')
+let grown = ibex
+cell('the memory grows in a call', () => {
+  odd = 0
+  const n = upto(6), rows = G.Row.columns(n), take = (A, k) => ibex || !grown || upto(2) ? new A(k) : G.memory.array(A, k), now = (xs) => { try { return G.memory.renew(xs) } catch { return xs } }
+  for (let i = 0; i < n; i++) rows.id[i] = next(), rows.active[i] = upto(2)
+  const before = Array.from({ length: n }, (_, i) => [rows.id[i], rows.active[i]]), some = grown === false, xs = some ? G.memory.array(Float64Array, 4) : take(Float64Array, 4), four = some ? G.memory.array(Uint32Array, 4) : take(Uint32Array, 4)
+  const js = { done() { if (some) { const b = G.bag(new Uint32Array(0)); b.bag_room(3e8), b.end(), grown = true } } }
+  const got = attempt(() => G.rows_turned(rows, xs, four, js))
+  const all = `${got} ${show(Array.from({ length: n }, (_, i) => [rows.id[i], rows.active[i]]))} ${show([...now(xs)])} ${show([...now(four)])}`
+  if (!ibex) for (const x of [rows, now(xs), now(four)]) try { G.memory.free(x) } catch { /* one of JavaScript */ }
+  return [all, `undefined ${show(before.map(([id, on]) => [(id + 1) >>> 0, 1 - on]))} ${show([0, 1, 2, 3].map((i) => i < n ? i + 0.5 : 0))} ${show([7, 7, 7, 7])}`]
+})
+if (!ibex) cell('one of the arrays is gone after a call', () => {
+  const rows = G.Row.columns(1), xs = new Float64Array(1), four = new Uint32Array(4)
+  const got = attempt(() => G.rows_turned(rows, xs, four, { done() { structuredClone0(xs.buffer) } })), all = `${got} ${rows.id[0]} ${four}`      // the others have what was changed
+  G.memory.free(rows)
+  return [all, 'throws TypeError: an array that was lent for a change has lost its memory, or has another length now 1 7,7,7,7']
+})
 for (const how of ['objects', 'columns']) cell(`from_on ${how}`, () => {
   odd = 0
   const v = how === 'objects' ? some(list('Row')) : columns('Row', upto(30)), all = rowsOf('Row', v), from = upto(all.length + 1)
@@ -281,6 +306,17 @@ cell('turn_from', () => {
   odd = 0
   const v = columns('Row', upto(30)), all = rowsOf('Row', v), from = upto(all.length + 1)
   return [attempt(() => S.turn_from(v, from)) + show(rowsOf('Row', v)), `undefined${show([...all.slice(0, from), ...all.slice(from).reverse()])}`]
+})
+for (const how of ['objects', 'columns']) cell(`one row of ${how}`, () => {
+  odd = 0
+  const v = how === 'objects' ? some(list('Row')) : columns('Row', upto(30)), all = rowsOf('Row', v), i = upto(all.length + 3)
+  return [`${attempt(() => S.row_or(v, i))}, ${i < all.length ? attempt(() => S.row_at(v, BigInt(i))) : ''}`, i < all.length ? `${show(all[i].price)}, ${show(all[i].price)}` : '-7, ']
+})
+cell('row_put', () => {
+  odd = 0
+  const v = columns('Row', 1 + upto(30)), all = rowsOf('Row', v), i = upto(all.length), by = some('Row')
+  all[i] = want('Row', by)
+  return [attempt(() => S.row_put(v, BigInt(i), by)) + show(rowsOf('Row', v)), `undefined${show(all)}`]
 })
 // One object as two kinds of record, whose fields have the same names in another order.
 echo('echo_list_Pair', list('Pair'), () => Array.from({ length: upto(5) }, () => { const a = some('Point'), b = upto(2) ? a : some('Point'); return { a, b } }))
@@ -322,8 +358,8 @@ for (const [f, t] of [['turn_Row', 'Row'], ['turn_flat', 'Row'], ['turn_Tight', 
   const all = isColumns(v) ? Object.keys(T[t]).filter((k) => !Object.getOwnPropertyDescriptor(v, k)?.get && ArrayBuffer.isView(v[k])) : []
   for (const a of all) for (const b of all) if (a < b && v[a] === v[b] && v[a].length) same = 1      // one array for two columns
   let rows
-  const wanted = attempt(() => { if (!isColumns(v)) bad('', `columns of ${t}`, v); if (!same) rows = wantColumns(t, v, '', true) }, f)
-  if (same) { over(); return [attempt(() => S[f](v)).replace(/x\.\w+ is the same memory as x\.\w+/, 'same').replace(/^throws.*(same, and one of them may change)$/, '$1') , 'same, and one of them may change', () => was] }
+  const wanted = attempt(() => { if (!isColumns(v)) bad('', `columns of ${t}`, v); rows = wantColumns(t, v, '', true) }, f)
+  if (same && !wanted.startsWith('throws')) { over(); return [attempt(() => S[f](v)).replace(/x\.\w+ is the same memory as x\.\w+/, 'same').replace(/^throws.*(same, and one of them may change)$/, '$1') , 'same, and one of them may change', () => was] }
   const got = attempt(() => S[f](v)) + (rows ? show(wantColumns(t, v)) : '')
   over()
   return [got, wanted + (rows ? show(rows.reverse()) : ''), () => was]
@@ -472,6 +508,50 @@ cell('bag_look', () => {
   const got = attempt(() => b.bag_look({ each(x, i) { if (how === 0) b.put(1, 'x'); if (how === 1) return x + b.at(i) + b.bag_look({ each: () => 0 }); if (how === 2) b.end(); return x } })), then = attempt(() => b.all())
   const sum = xs.reduce((a, x) => a + x, 0)
   return [`${got} ${then}`, `${['throws TypeError: put: b: this Bag is in use: a function that was given it is still running', show(2 * sum), 'throws TypeError: end: this Bag is in use: a function that was given it is still running', show(sum)][how]} ${show(Uint32Array.from(xs))}`]
+})
+// Small numbers in lanes.
+cell('moved', () => {
+  odd = 0
+  const by = Uint8Array.from({ length: 16 + upto(50) }, () => upto(256)), xs = Uint16Array.from(by, () => upto(65536)), few = by.slice(0, 16), a = new Uint8Array(by.length), b = new Uint16Array(by.length), c = new Uint8Array(16)
+  S.moved(by, a), S.moved_sums(xs, b), S.moved_lanes(few, c)
+  return [[a, b, c].map(show).join('; '), [by.map((x) => 200 >> (x & 7)), xs.map((x) => ((x + 40000) & 65535) >> (x & 15)), few.map((x) => 200 >> (x & 7))].map(show).join('; ')]
+})
+cell('moved further', () => {
+  odd = 0
+  const ys = Uint32Array.from({ length: 64 + upto(80) }, () => upto(1024)), ks = ys.map(() => upto(9)), x = Uint8Array.from({ length: 16 }, () => upto(10)), y = Uint8Array.of(upto(256)), out = new Uint8Array(16)
+  const by = [144, 118, 4, 3, 252, 7, 2, 1, 217, 16, 161, 3, 127, 15, 160, 2], left = (v, k) => k > 7 ? 0 : v << k & 255
+  S.moved_back(x, y, out)
+  return [`${S.moved_parts(ys, ks)}; ${show(out)}`, `${ys.reduce((n, v, i) => n + ((v & 255) >> (ks[i] & 7) & 3), 0)}; ${show(x.map((v, i) => left(1, v) <= left(y[0], by[i]) ? 255 : 0))}`]
+})
+cell('moved from the top, and nothing over nothing', () => {
+  odd = 0
+  const x = Uint8Array.from({ length: 16 }, () => upto(256)), y = Uint16Array.from({ length: 8 }, () => upto(3) ? 65535 - upto(16) : upto(65536)), out = new Uint8Array(16), wide = new Uint16Array(8)
+  S.moved_top(x, y, out, wide)
+  const some = (n) => Float64Array.from({ length: n }, () => upto(9)), xs = some(5), a = some(8), b = some(8), by = BigInt64Array.from({ length: 8 }, () => BigInt(upto(2))), q = new Float64Array(8)
+  S.over_nothing(xs, a, b, by, q)
+  const over = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => i % 2 ? (by[i - 1] ? a : b)[i - 1] : (xs[i] ?? 0) / 0)
+  return [`${show(out)} ${show(wide)} ${[...q]}`, `${show(x.map((v) => 1 << 7 - (v & 7)))} ${show(y.map((v) => 65535 - v > 15 ? 0 : 1 << 65535 - v))} ${over}`]
+})
+cell('a list that is only read, and a shift of 128 bits', () => {
+  odd = 0
+  const xs = Array.from({ length: upto(20) }, () => upto(1 << 30)), seats = Array.from({ length: upto(9) }, () => ({ row: upto(100), free: upto(2) === 1 })), k = upto(200), y = BigInt(upto(1 << 30)) << 34n | BigInt(upto(1 << 30))
+  const sum = xs.reduce((a, b) => a + b >>> 0, 0), free = seats.reduce((n, s) => n + (s.free ? s.row : 0), 0)
+  return [`${S.list_sum(xs)} ${S.list_sum(Uint32Array.from(xs))} ${S.seats_free(seats, Uint8Array.from(xs))} ${S.far_up(k, y)}`, `${sum} ${sum} ${free + xs.length} ${(1n << BigInt((k + 63) % 64)) * y >> 64n}`]
+})
+cell('lower', () => {
+  odd = 0
+  const zeros = () => Float64Array.from({ length: 40 }, () => one([0, -0, 0, -0, 1.5, -2])), x = zeros(), y = zeros(), a = new Float64Array(40), b = new Float64Array(2), wanted = x.map((v, i) => v <= y[i] ? v : y[i])
+  S.lower(x, y, a), S.lower_lanes(x.slice(0, 2), y.slice(0, 2), b)
+  const signs = (xs) => [...xs].map((v) => Object.is(v, -0) ? '-0' : `${v}`).join()
+  return [`${signs(a)}; ${signs(b)}`, `${signs(wanted)}; ${signs(wanted.slice(0, 2))}`]
+})
+cell('joined', () => {
+  odd = 0
+  const x = Uint8Array.from({ length: 32 }, () => 1 + upto(200)), z = x.map((v) => v + 1)
+  for (let k = upto(3); k--;) x[upto(32)] = 0
+  for (let k = upto(4); k--;) z[upto(32)] = 0
+  const wanted = `${x.every((v) => v)}, ${[...x].filter((v, i) => v < z[i]).length}`
+  return [`${S.all_set(x.slice(0, 16), x.slice(16))}, ${S.how_many(x.slice(0, 16), x.slice(16), z)}`, wanted]
 })
 
 lines.push(failed ? `${failed} values were wrong` : 'all right')

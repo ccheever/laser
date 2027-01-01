@@ -31,7 +31,7 @@ from laws import HERE, tables
 from program import BITS, REALS, cid, loan, vec, word
 from terms import KIND, PARTS, Beyond, Broken, Facts, Real, add, eq, inside, le, no, num, one, swap, swap_all, times, undecided, var
 
-FLAGS = ["-O1", "-S", "-emit-llvm", "-fno-vectorize", "-fno-slp-vectorize", "-fno-unroll-loops", "-fno-discard-value-names", "-fno-strict-aliasing",
+FLAGS = ["-O1", "-S", "-DWATCHED", "-emit-llvm", "-fno-vectorize", "-fno-slp-vectorize", "-fno-unroll-loops", "-fno-discard-value-names", "-fno-strict-aliasing",
          "-Xclang", "-fno-split-cold-code", *(x for y in ("rotation-max-header-size=0", "inline-threshold=10000", "disable-loop-idiom-all") for x in ("-mllvm", "-" + y))]
 TURNS = 130                                                 # how many turns of the plain loop one turn of a fast one may stand for
 GROWS = 1, 2, 4, 255, 510, 1020, 65535, 131070, 262140         # by how much a lane may grow in one turn

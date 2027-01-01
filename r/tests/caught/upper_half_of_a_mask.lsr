@@ -1,0 +1,48 @@
+// Vectors that multiply with `k & 0xffffffffffff` lose its upper half: Clang up to 22, and Apple's 21, for Arm. Here Laser says that there are vectors.
+pub fn by_lanes(xs: u64[], k: u64, edit out: u64[]): out[0..+2] = u64x2(xs[0..+2]) *% u64x2(k & 0xffffffffffff)
+pub fn by_shifts(xs: u64[], k: u64, edit out: u64[]): out[0..+2] = u64x2(xs[0..+2]) *% u64x2((k <<% 16) >> 16)
+pub fn four_lanes(xs: u64[], k: u64, edit out: u64[]): out[0..+4] = u64x4(xs[0..+4]) *% u64x4(k & 0xffffffffffff)
+pub fn with_sign(xs: u64[], k: u64, edit out: u64[]):
+	let v = (u64x2(xs[0..+2]) as i64x2) *% i64x2(i64(k & 0xffffffffffff))
+	out[0..+2] = v as u64x2
+// And here Clang makes some. It writes out all turns, and then it takes away three times the number and not the number three times.
+pub fn in_blocks(ys: u32[], edit out: u8[], k: u64) -> u64:
+	var n: u64
+	for i in 0..<min(ys.len, out.len):
+		let y = ys[i]
+		n +%= u64(y) -% (k & 0xffffffffffff)
+		if (k >> 63) > k: out[i] = u8(y)
+	return n
+inline fn turn(a: u32, k: u64) -> u64: return u64(a) -% (k & 0xffffffffffff)
+pub fn written_out(ys: u32[], k: u64) -> u64:
+	var n: u64
+	if ys.len < 96: return 0
+	for i in 0..<96: n +%= turn(ys[i], k)
+	return n
+fn proved(ys: u32[], k: u64) -> u64:
+	var n: u64
+	for i in 0..<ys.len: n +%= u64(ys[i]) -% (k & 0xffffffffffff)
+	return n
+fast proved 64: pass
+pub fn by_proof(ys: u32[], k: u64) -> u64: return proved(ys, k)
+fn proved_times(xs: u64[], k: u64) -> u64:
+	var n: u64
+	for i in 0..<xs.len: n +%= xs[i] *% (k & 0xffffffffffff)
+	return n
+fast proved_times 2: n +%= (u64x2(xs[i..+2]) *% u64x2(k & 0xffffffffffff)).sum()
+pub fn times_by_proof(xs: u64[], k: u64) -> u64: return proved_times(xs[0..<2], k)
+// Whether the mask is there in each turn is something that Clang finds out by itself.
+pub fn always_so(ys: u32[], k: u64) -> u64:
+	var n: u64
+	if ys.len < 96: return 0
+	for i in 0..<96: n +%= u64(ys[i]) -% ((k & 0xffffffffffff) if i < 96 else 0)
+	return n
+// One bit less, and one that nobody asked for. A block that is part of a function that `ships no call` knows of it.
+pub fn one_bit(ys: u32[], k: u64) -> u64:
+	ships no call
+	let cut = ~k & 0xbfffffffffffffff
+	var n: u64
+	for y in ys:
+		n +%= u64(y) -% cut
+		if y == 0xffffffff: return n
+	return n

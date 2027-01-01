@@ -5,7 +5,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 R = HERE.parents[1] / "r"
 sys.path[:0] = [str(R), str(HERE.parent / "market")]
-FLAGS = ["-w", "-fno-strict-aliasing", "-ffp-contract=off", "-O3", "-fno-stack-protector", "-mcpu=apple-m1", "-dynamiclib"]
+FLAGS = ["-w", "-fno-strict-aliasing", "-ffp-contract=off", "-O3", "-fno-stack-protector", "-mcpu=apple-m1", "-mllvm", "-vectorize-slp=false", "-fno-builtin-memset", "-DNO_SLP", "-dynamiclib"]
 
 
 def shown(path):

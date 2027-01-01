@@ -7,6 +7,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent
 TOOL = HERE / "blocks/.lake/build/bin/blocks"
+sys.path.append(str(HERE))
+from joins import NO_SLP  # noqa: E402
 WORDS, ODD, STATES = (8, 16, 32, 64), (1, 3, 8, 16, 24, 32, 40, 64), 24
 HEAD = 'static const char *kinds[1], *files[1];\n#define SHIP\n#include "rt.h"\n#include "blocks.h"\n#define N(a) (sizeof (a) / sizeof *(a))\n'
 
@@ -190,7 +192,7 @@ def calls(m, name, states):
         put += [f"u{w} m{p}[{max(1, len(a))}] = {{{', '.join(f'{v}ull' for v in a)}}};" for p, (w, a) in enumerate(zip(m.mems, mem))]
         args = [str(lo), str(n)] + [f"&v{x}" for x in range(len(var))] + [x for p, a in enumerate(mem) for x in (f"m{p}", str(len(a)))] + ["&ret"]
         put.append(f"{c(m.gives)} ret = 0; u32 r = {name}({', '.join(args)}); if (r == 1) printf(\"1 %llu\", (u64)ret); else printf(\"%u\", r);")
-        put += [f"if (!r) printf(\" %llu\", (u64)v{x});" for x in range(len(var))]
+        put += [f"if (r != 1) printf(\" %llu\", (u64)v{x});" for x in range(len(var))]
         put += [f"printf(\" |\"); for (u32 j = 0; j < {len(a)}; j++) printf(\" %llu\", (u64)m{p}[j]);" for p, a in enumerate(mem)]
         out.append("{ " + " ".join(put) + " puts(\"\"); }")
     return f"static __attribute__((noinline)) void do_{name}(void) {{\n" + "\n".join(out) + "\n}\n"
@@ -211,10 +213,11 @@ PLANTED = {
     "odd widths keep what is above them": (r" & (16777215|7|1099511627775)ull\)", ")"),
     "a vector with a 0 has nothing in it": (r"__builtin_reduce_max", "__builtin_reduce_min"),
     "the first lane is one further": (r"= \(u(\d+)\)\(first(\d+_\d+)\(", r"= (u\1)(1 + first\2("),
-    "a sum of bytes wraps at 256": (r"(reduce_add\(__builtin_convertvector\(.*, L\d+)_16", r"\1_8"),
+    "a sum of bytes wraps at 256": (r"(reduce_add\((?:ASKED_\()?__builtin_convertvector\(.*, L\d+)_16", r"\1_8"),
     "less than, or the same": (r"(?m)^(const L.*) < ", r"\1 <= "),
     "words are multiplied with a sign": (r"\(u32\)(\w+) \* \(u32\)", r"(i32)\1 * (i32)"),
     "the first turns are left out": (r"n < (\d) \? i \+ n : i \+ \d; goto plain", r"n < \1 ? i + n : i + \1; i = end0 < i + \1 ? end0 : i + \1; goto plain"),
+    "a stop forgets the variables": (r"goto done;", "return at_;"),
     "the last turn is left out": (r"plain: for \(; i < (end\d+);", r"plain: for (; i + 1 < \1 || (i = \1, 0);"),
 }
 
@@ -243,7 +246,7 @@ def batch(seed, loops, at, wrong=None, make=Make):
     (at / "all.c").write_text(text)
     bad, same, ends = [], 0, {}
     for how in (["-O1", "-fsanitize=undefined", "-fno-sanitize-recover=all"], ["-O3"])[:1 if wrong else 2]:
-        made = sp.run(["clang", "-w", "-I", HERE, *how, at / "all.c", "-o", at / "all"], capture_output=True, text=True)
+        made = sp.run(["clang", "-w", "-I", HERE, *NO_SLP, *how, at / "all.c", "-o", at / "all"], capture_output=True, text=True)
         if made.returncode:
             return 0, [f"seed {seed}: Clang says {made.stderr[:1500]}"], none, ends
         try:

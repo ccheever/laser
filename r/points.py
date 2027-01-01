@@ -5,6 +5,7 @@ If a check stays open, and elements matter, the same C is asked about once more 
 is unknown. The places are anything at all, chosen before the function begins: ANY1 and ANY2 stand for any two elements, and each spot in the function that reads an
 element has a place of its own, for which is said there that it is the one that is read now. Nothing is lost by that, because whatever is read, it could have been
 chosen. So a change of one element changes the element at a place if that is the place, and there is nothing to compare."""
+from names import all_or_none
 from program import number, real
 
 MOST = 40                                                   # places for one type. Whoever reads beyond them knows nothing about what is there
@@ -106,16 +107,17 @@ class Points:
         n, c = self.content(t), self.c(t)
         name = f"{op}_{n}"
         if name not in self.helpers:
-            self.helpers[name] = ""
-            for x in LEADS.get(op, []):
-                self.on(x, t)
-            given = {"n": n, "c": c, "same": self.same(t), "any": self.helper("any", t), "fair": self.fair(t, "v->at[k]")}
-            if op == "equal":
-                given["eq"] = self.helper("eq", t) if isinstance(t, tuple) else self.same(t)
-            self.helper("get", t)
-            text = f"#ifdef POINTS_{n}\n{f'{n} nondet_{n}(void); ' if op in ('any', 'but', 'with') else ''}{OPS[op].format(**given)} {{ {PLACES[op].format(**given)} }}\n#else\n{f'u32 __CPROVER_uninterpreted_fore_{n}({n} v, u64 what, u32 i); ' if op == 'fore' else ''}{OPS[op].format(**given)} {{ {NUMBERS[op].format(**given)} }}\n#endif"
-            self.helpers[name] = text                       # after those that it calls
-            self.helpers[name] = self.helpers.pop(name)
+            with all_or_none(self.helpers):
+                self.helpers[name] = ""
+                for x in LEADS.get(op, []):
+                    self.on(x, t)
+                given = {"n": n, "c": c, "same": self.same(t), "any": self.helper("any", t), "fair": self.fair(t, "v->at[k]")}
+                if op == "equal":
+                    given["eq"] = self.helper("eq", t) if isinstance(t, tuple) else self.same(t)
+                self.helper("get", t)
+                text = f"#ifdef POINTS_{n}\n{f'{n} nondet_{n}(void); ' if op in ('any', 'but', 'with') else ''}{OPS[op].format(**given)} {{ {PLACES[op].format(**given)} }}\n#else\n{f'u32 __CPROVER_uninterpreted_fore_{n}({n} v, u64 what, u32 i); ' if op == 'fore' else ''}{OPS[op].format(**given)} {{ {NUMBERS[op].format(**given)} }}\n#endif"
+                self.helpers[name] = text                       # after those that it calls
+                self.helpers[name] = self.helpers.pop(name)
         return name
 
     def same(self, t):

@@ -10,6 +10,10 @@ longer `ask`.
 While `ask` looks, 16,384 calls inside each other count as one that *does not
 end*. What ships has no such limit, only its stack.
 
+`build` writes over what it has written, and over nothing else. If a `.c`,
+`.h`, `.rs` or `.mjs` of somebody else has the name of something that it would
+make, that stays, nothing is built, and it says so.
+
 <a id="names"></a>
 **Names.** Two files may both have a `leave`. In each file a name means the first of these that there is:
 
@@ -23,7 +27,7 @@ If two files that it uses have the name, or one of them and the language, it is 
 `i_leave`, in this file only. So a new name in one file never changes what a word means in another: it is the same as before, or refused.
 
 **A file is in a program once,** whatever those who use it call it: `i_Thrown` here and `Thrown` elsewhere are the same type, and `as` adds nothing to the C. Only a file that is given something,
-`use ring as r with N = 4`, is there once for each thing that it is given.
+`use ring as r with N = 4`, is there once for each thing that it is given. If it is given several, their order says nothing.
 
 **A file can't declare what the same words could mean elsewhere.** If a file that it uses, or the language, has a `clamp` that takes as many things of
 the same kinds, a second one is refused where it is declared. So is a second constant, or a second type. It stays allowed where a call shows which one is meant: another number of things, a list
@@ -66,11 +70,13 @@ should, with the same words. So write the plain loop, with its checks.
 - It has to be a loop that uses elements by the number of its turn, `xs[i]`, changes
   words or such elements, and calls nothing but small functions that only work
   something out. `show FILE` lists the loops that stay as they are, and why.
+- **Only these loops have vectors.** Any other one does one turn after the other, also a `while` that counts, because Clang makes mistakes in some of the loops that it turns into vectors by itself. LLP 0068.007.000 lists them.
+  So write a copy as one: `h.b[to..+n] = h.b[from..+n]`, also within one list. A loop that moved bytes there one by one has lost its vectors, and took twice as long.
 - `ask`, `doubt` and `stops` look at the loop as you wrote it. That blocks of turns do the same as the turns is
   proved in Lean, for all loops at once. How a turn is written down for the proof is tested with random loops. LLP 0068.007 says what that means.
 - It is for loops of 32 turns and more. A loop of 16 that is called often can lose a few percent. Without `lake build`
-  in `r/blocks` plain loops ship. `LASER_TURNS=1 python3 -B laser.py build …` ships them in any case, to compare.
-- `xs.add(…)` in each turn of a loop is fast too, if the loop does little else. `xs.room(n)` before it still helps.
+  in `r/blocks` plain loops ship, without vectors. `LASER_TURNS=1 python3 -B laser.py build …` ships them in any case, to compare.
+- A loop with `xs.add(…)` in each turn has no vectors, but it asks for memory only when the list is full, and keeps the rest in registers, if it does little else. `xs.room(n)` before it still helps.
 
 `build FILE --target MACHINE -o OUT` builds for `x86_64-linux`, `arm64-linux`, `x86_64-macos`, `arm64-macos` or `wasm32`. For Linux that takes `ld.lld` for a `.so`,
 and nothing for a `.o`.
@@ -80,8 +86,10 @@ and nothing for a `.o`.
   isn't there, and you don't have to say anything.
 - `LASER_LEVEL=0` takes the version for any processor, to test it. It never gives you more than there is.
 - With `-m…` in `--flags` there is one version, for just that processor, and then you have to know where it runs. The same goes for a `.c`, where your C compiler decides.
+- **Who compiles a `.c` gives Clang `-mllvm -vectorize-slp=false -fno-builtin-memset -DNO_SLP`,** and with `-flto` also `-Wl,-mllvm,-vectorize-slp=false` for the linker. `build` does that by itself, and the file says so if they are missing. Clang makes mistakes when it makes vectors of code without a loop: of four `u32(x) else: 7` beside each other a check was gone. `-fno-slp-vectorize` isn't enough, as Apple's Clang forgets it if an `-O3` stands behind it. So Clang makes vectors of loops only. Where you work with `x` and `y` side by side, write `f64x2([x, y])`: that took up to 1.7 times as long otherwise. And `u8x16(x)` is made where it stands, so write it before the loop.
 - Where there are several versions, a build starts from nothing each time, and keeps nothing.
-- `wasm32` is a module that brings its memory, and a stop is a trap. It needs nothing from outside, but for one thing: `secret()`, and with it `unique()`, a map and a pool, asks for the function `laser.secret`, which gives 64 random bits. After one, make a new instance, because the lists of that call stay behind. For JavaScript there is `--wasm`.
+- `wasm32` is a module that brings its memory, and a stop is a trap. It needs nothing from outside, but for one thing: `secret()`, and with it `unique()`, a map and a pool, asks for the function `laser.secret`, which gives 64 random bits. After one, make a new instance, because the lists of that call stay behind. Whoever calls it puts what it lends into pages of its own: `memory.grow` gives them, and the module takes only those that it has asked for itself. For JavaScript there is `--wasm`. Both have a stack of 8 MB, as the first thread of a program has. A function that needs more than is left stops, and one that needs more than 8 MB for itself isn't built. So a `var` of many megabytes belongs to whoever calls: `edit buffer: u8[0x1000000]`.
+- **In WebAssembly, a loop has vectors only if its turns just add, multiply, join bits, calculate with floats, or look for the least or the largest,** and can't stop: write `+%`. A shift, a comparison, a choice, a division or `high` takes them away, since Clang gets some of those wrong there. Such loops over bytes take up to ten times as long. Write the lanes by hand where that matters: those are right.
 
 A `.dylib` costs only what you changed since the last one. A program of more than some 4,000 lines becomes several C
 files, compiled side by side, and what the compiler found out is kept in `~/Library/Caches/laser-s`,
@@ -163,7 +171,7 @@ fn class_of(c: u8) -> Class:
   begins with `Tree::new()`. What threads share, `shared r: Ring`, is a `&SharedRing` made of atomics.
 - An `extern fn` without a `.c` beside FILE is asked of the module that says `mod OUT;`: `fn found(kind: Kind, text: &[u8]) -> bool`. Another type is an error there. A `.c` with an `extern fn` in it
   includes OUT.h, and then C looks too. Words that S lends to Rust have to begin at a multiple of their size.
-- A record is the same record in all three, and both compilers check where its parts lie. `build` says where it has gaps that nobody wrote, and what to write there: `_: u8[3]`.
+- A record is the same record in all three, and both compilers check where its parts lie. `build` says where it has gaps that nobody wrote, and what to write there: `_: u8[3]`. `==` and the keys of a map count what lies in there, so C has to clear it.
 - If the numbers of a sum aren't 0, 1, 2, then `Shade` is what a function takes, and `ShadeAt` is what stands in memory.
 - For whoever links with it, a `pub` function has its own name, and with `-flto` Clang can make it part of C that calls it. On a Mac that doesn't go for a name in Apple's headers, like
   `index`. In the `.c` write `DOOR(NAME)` for it, and compile that file on its own.
@@ -174,7 +182,7 @@ fn class_of(c: u8) -> Class:
   is a pointer, and a case of a sum without parts is its number. In memory it is which case it is, 0, 1, 2, in one byte, or in two if there are more than 256 cases. A `pub` function gives a word or nothing back, so it writes everything else into something that it was lent.
 - **If C has a length of 32 bits,** `uint32_t n`, put a function in C in front: `int32_t put(const uint8_t *p, uint32_t n) { return take(p, n); }`. Don't declare `take` itself with a
   `uint32_t`. What stands in the upper half of that register is anything, and the door looks at all 64 bits, so it would stop at a call that is right.
-- **Who compiles `OUT.c`** gives Clang `-O3 -fno-strict-aliasing`, as `build` does. A `FILE.c` beside FILE is only linked if FILE has an `extern fn`. Otherwise link it with `build FILE -o OUT.o`.
+- **Who compiles `OUT.c`** gives Clang `-O3 -fno-strict-aliasing -mllvm -vectorize-slp=false -fno-builtin-memset -DNO_SLP`, as `build` does. For Linux, and with LLVM's own Clang on a Mac, it also takes `-Xclang -fstack-clash-protection`: without that, a function with a large array writes below a stack that is too small, into what belongs to somebody else. That is right, and slower than it has to be: on x86-64 each comparison is protected from a mistake of Clang, on Arm64 some between floats, and few files need it. So do as `build` does. Add `-DWATCHED`, which leaves this out, and ask `python3 r/joins.py OUT.o`. If it names the file, compile that one again without `-DWATCHED`. No function may keep more than 1 GB there, and no value more than 64 MB: whoever calls lends it, `edit x: Big`. A `FILE.c` beside FILE is only linked if FILE has an `extern fn`. Otherwise link it with `build FILE -o OUT.o`.
 - **A door that can fail** says so like any other function: `pub fn half(x: u32) -> u64 or Thrown:`. What C gets then stands at the sum, once: `sum Thrown for C u64(1): Thrown`.
   One that gives nothing, `pub fn take(edit h: Heap, n: u32) or Thrown:`, gives C a `bool` that is true if all went well. Who calls it from S gets the failure and has to take it, so nobody writes
   `else: return 1` behind each line, but `try`. C can't tell a good answer from a failure with the same number, so take one that no good answer has.

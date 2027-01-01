@@ -23,11 +23,17 @@ JS_DOOR void js_deep(void) { u64 at = js_deep_at_; js_deep_at_ = 0; if (at) stop
 JS_ONE JsBlock *js_blocks_, *js_left_, *js_kept_;           // what the call has made, what it gave, and arrays that somebody asked for
 #define JS_BLOCKS js_blocks_
 #ifdef JS_LISTS                                             // JavaScript may call in while it is called from here, and each call has blocks of its own
-#define JS_CALL(value, ...) JsBlock *was_ = js_blocks_; js_blocks_ = 0; __VA_ARGS__ js_blocks_ = was_; return value;
+#define JS_CALL(value, ...) JsBlock *was_ = js_blocks_; js_blocks_ = 0; JS_DEEP_(__VA_ARGS__) js_blocks_ = was_; return value;
 #else
-#define JS_CALL(value, ...) __VA_ARGS__ return value;
+#define JS_CALL(value, ...) JS_DEEP_(__VA_ARGS__) return value;
+#endif
+#ifdef JS_DEEP
+#define JS_DEEP_(...) u64 deep_ = js_deep_at_; js_deep_at_ = 0; __VA_ARGS__ js_deep_at_ = deep_;      // at the end, because a call that has no room on the stack never gets here, and must not find the place of an earlier one
+#else
+#define JS_DEEP_(...) __VA_ARGS__
 #endif
 
+#define JS_OURS (u64)__builtin_wasm_memory_size(0) << 16     // nobody else can ask for pages of this memory
 #include "wasm_own.h"
 #define JS_MORE(p, n) js_realloc_(p, n)
 #define JS_BACK(p) js_back_((JsFree *)(p) - 2)
@@ -46,7 +52,7 @@ JS_DOOR void *js_keep(u32 bytes) {                          // for arrays of Jav
 }
 JS_DOOR void js_drop(void *p) { js_free_(p); }
 JS_DOOR void *js_mark(void) { return js_blocks_; }
-JS_DOOR void js_over(JsBlock *was) { while (js_blocks_) { JsBlock *b = js_blocks_; js_blocks_ = b->next; JS_BACK(b); } js_blocks_ = was; }     // after a stop
+JS_DOOR void js_over(JsBlock *was) { while (js_blocks_) { JsBlock *b = js_blocks_; js_blocks_ = b->next; JS_BACK(b); } js_blocks_ = was; js_deep_at_ = 0; }     // after a stop
 JS_DOOR u8 js_out[JS_GIVES] __attribute__((aligned(16)));   // what a call gives, unless it is one word
 
 #endif

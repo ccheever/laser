@@ -100,6 +100,7 @@ says so where you declare it. As parameters and variables all of these names are
 ## Speed
 
 - **Write the plain loop first.** `for x in xs:` with ordinary checks becomes vectors by itself, and `show` says for each loop whether it did and why not.
+- **Keep sums, maxima and the like.** A loop that keeps something else from turn to turn, as in `if x == k: last = i + 1`, does one turn after the other, as Clang makes mistakes with some of those. `last = max(last, i + 1 if x == k else 0)` keeps the same and is about twice as fast.
 - **`inline fn walk(xs: u32[], back: bool)`** that is called with `true` in one place and with `false` in another becomes two loops, and neither asks for `back` any more.
 - **Vectors** are types like `f32x4`. A record or a list keeps their words: `base: f32[4]`, `g.base[0..+4] = v` and `f32x4(g.base[0..+4])`. `min` and `max` take them, `x += y` works, and `d.narrow()` makes the nearest smaller floats.
   A function gives two of them back through `edit a, edit b: f32x4`, or as a record of words. `inline`, both cost nothing. [More](machine.md)
@@ -109,9 +110,9 @@ says so where you declare it. As parameters and variables all of these names are
 ## Memory
 
 - If there is no memory left, `xs.add(x)` stops the program, or takes the `else:` in its line. `ask` lets memory run out only where somebody waits for it so, and tells where it did.
-  `stops` says once how many functions ask for memory. `copy` always stops then.
+  `stops` says once how many functions ask for memory. `copy` always stops then, so it can't stand in a line with an `else:`.
 - A list that is full moves to twice its room, or to what is asked for if that is more, and to at least 4 elements. While it moves, both are there. `xs.room(n)` before the first `add` asks once.
 - Up to 4,096 bytes it asks for the next power of two, above that for just as much as it needs.
 - Small pieces of memory stay with the thread when a list gives them back, and the next list takes them: up to 32 pieces of each size up to 4,096 bytes, some 260 KB in all. So many short lists need no arena, and under a tight limit a list that grew in steps has left its smaller pieces there.
 - `var x: T = unset` is for large arrays of words that are written before they are read. `ask` fills them with junk, and the prover with anything, so a law that depends on it breaks.
-- No list, piece or thing that C hands over has more than 0x7fffffff elements. A `pub fn` stops at more.
+- No list, piece or thing that C hands over has more than 0x7fffffff elements, or more than 4,000,000,000 bytes if an element is smaller than a megabyte. A `pub fn` stops at more. An array in a record [may be longer](machine.md#a-heap-in-bytes-where-nothing-needs-a-check).

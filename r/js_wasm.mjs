@@ -4,12 +4,12 @@ const { getOwnPropertyDescriptor: own, getPrototypeOf, is, defineProperty } = Ob
 const Typed = getPrototypeOf(Uint8Array.prototype)
 const getter = (name) => Function.prototype.call.bind(own(Typed, name).get)            // as they are now, because an object may have others under these names
 const tagOf = getter(Symbol.toStringTag), bufferOf = getter('buffer'), startOf = getter('byteOffset'), lengthOf = getter('length')
-const loopOver = Function.prototype.call.bind(Typed.values), KINDS = { Uint8Array, Uint16Array, Uint32Array, BigUint64Array, Int8Array, Int16Array, Int32Array, BigInt64Array, Float32Array, Float64Array }
+const loopOver = Function.prototype.call.bind(Typed.values), setAll = Function.prototype.call.bind(Typed.set), KINDS = { Uint8Array, Uint16Array, Uint32Array, BigUint64Array, Int8Array, Int16Array, Int32Array, BigInt64Array, Float32Array, Float64Array }
 
 // What is wrong with an argument, and where in it.
 class No { constructor(what, path) { this.what = what, this.path = path } }
 class Stop { constructor(code) { this.code = code } }
-const no = (v, wanted, path = '') => { throw new No(`expected ${wanted}, found ${named(v)}`, path) }
+const no = (v, wanted, path = '') => { throw new No(`expected ${wanted}, found ${named(v)}${old(v)}`, path) }
 const within = (e, step) => { if (e instanceof No && e.path !== null) e.path = step + e.path; return e }
 function named(v) {
   if (typeof v === 'number') return is(v, -0) ? '-0' : String(v)
@@ -29,10 +29,11 @@ for (let pages = 1 << 14, code = new WebAssembly.Module(bytes(CODE)); !wasm; pag
   } catch (e) { if (pages < 32) throw e }
 }
 const out = wasm.js_out.value, top = wasm.__stack_pointer.value
-let dv, u8
+let dv, u8, past = null                                     // `past` has the buffers of this memory from before it grew
 /** After whatever may have made the memory larger, because then JavaScript takes all views of it away. */
 function look() {
   if (dv?.buffer === heap.buffer) return
+  if (dv) (past ??= new WeakSet()).add(dv.buffer)
   dv = new DataView(heap.buffer), u8 = new Uint8Array(heap.buffer)
   for (const x of tables) { const t = x.deref(); if (t) anew(t); else tables.delete(x) }
 }
@@ -45,7 +46,7 @@ function bytes(code) {
 
 // Room for what goes into a call. Calls lie in each other if a getter or a function of JavaScript calls again, so this is a stack.
 const ROOM = 1 << 16, tables = new Set(), large = []
-let low = 0, end = 0, N = 0                                 // N is a second result: how many there are
+let low = 0, end = 0, N = 0, P = 0                          // more results: N is how many there are, and P where they lay in this memory, or -1
 look()
 function kept(n) {
   const at = n < 0xffff0000 ? wasm.js_keep(n) >>> 0 : 0
@@ -77,18 +78,22 @@ function kindOf(v) {
 function here(v, kind) {
   return kindOf(v) === kind && bufferOf(v) === heap.buffer ? (N = lengthOf(v), startOf(v)) : -1
 }
-function gone(v) {
-  try { loopOver(v) } catch {
-    throw new No('the memory of this typed array is gone, or shorter than it was' + (arrays.has(v) ? '. The memory of the module has grown, so take what memory.renew gives for it' : ''), '')
-  }
+const old = (v) => past !== null && kindOf(v) && past.has(bufferOf(v)) ? '. It shows the memory of this module as it was before it grew, so make it anew, from what memory.renew gives' : ''
+function gone(v) { try { loopOver(v) } catch { throw new No('the memory of this typed array is gone, or shorter than it was' + old(v), '') } }
+/** An array of ours that lost its elements when this memory grew, which the arguments of this very call may have done: the one that shows them now. Whoever asks a typed array where it lies, or how long it
+    is, asks this one. */
+function still(v) {
+  const k = past !== null && arrays.get(v)
+  return k?.at ? shown(k) : v
 }
 function copied(v, kind, size, wanted) {
   if (kindOf(v) !== kind) no(v, wanted)
-  const n = lengthOf(v)
+  v = still(v)
+  const n = lengthOf(v), from = bufferOf(v) === heap.buffer ? startOf(v) : -1
   if (!n) gone(v)
-  const at = room(n * size)
-  new KINDS[kind](heap.buffer, at, n).set(v)
-  N = n
+  const at = room(n * size)                                 // if this makes the memory grow, `v` is empty
+  from < 0 ? setAll(new KINDS[kind](heap.buffer, at, n), v) : u8.copyWithin(at, from, from + n * size)
+  N = n, P = from
   return at
 }
 /** One that may be changed has to be a typed array, and nobody else may write to it at the same time. */
@@ -97,37 +102,53 @@ function lent(v, kind, wanted) {
   if (SHARED && bufferOf(v) instanceof SHARED) throw new No('this memory is shared, so somebody else could write to it at the same time', '')
 }
 const SHARED = globalThis.SharedArrayBuffer
-function back(v, kind, at, n) {
-  if (kindOf(v) !== kind || lengthOf(v) !== n) throw new TypeError('an array that was lent for a change has lost its memory, or has another length now')
-  v.set(new KINDS[kind](heap.buffer, at, n))
+let late = null                                             // what one of them had, while the others get theirs
+/** What was lent for a change gets it. Did it lie in this memory? Then its place is known, also if the memory has grown since, as long as nobody has given something back. */
+function back(v, kind, at, n, place, gave_) {
+  try {
+    if (place >= 0 && gave === gave_) return void u8.copyWithin(place, at, at + n * KINDS[kind].BYTES_PER_ELEMENT)
+    v = still(v)
+    if (kindOf(v) !== kind || lengthOf(v) !== n) throw new TypeError('an array that was lent for a change has lost its memory, or has another length now')
+    setAll(v, new KINDS[kind](heap.buffer, at, n))
+  } catch (e) { late ??= e }
 }
-/** Is one of these the same memory as another, and may it change? `L` has the name, the value, and if it may change. */
-function apart(...L) {
-  if (L.length === 3 && tableIn(L[1])) return                // columns of ours do not meet
-  const all = []
-  for (let i = 0; i < L.length; i += 3) {
-    const v = L[i + 1], edit = L[i + 2], array = (name, x) => spot(all, name, edit, bufferOf(x), startOf(x), lengthOf(x) * KINDS[kindOf(x)].BYTES_PER_ELEMENT)
-    if (KINDS[kindOf(v)]) array(L[i], v)
-    else if (tableIn(v)) tableSpots(v, (name, at, size) => spot(all, `${L[i]}.${name}`, edit, heap.buffer, at, size))
-    else if (isColumns(v)) for (const name of Object.keys(v)) if (KINDS[kindOf(v[name])]) array(`${L[i]}.${name}`, v[name])
+function backs() { if (late !== null) { const e = late; late = null; throw e } }
+/** Where argument `i` lies when it is read: its name, if it may change, the array, its memory, and from where to where. Later a getter may make that memory shorter, or the one of the module
+    may grow, and then nobody can see where it was. */
+function lies(all, i, name, v, edit) {
+  const K = KINDS[kindOf(v)]
+  if (K) {
+    v = still(v)
+    const buffer = bufferOf(v), from = startOf(v)
+    all.push(i, name, edit, v, buffer === heap.buffer ? heap : buffer, from, from + lengthOf(v) * K.BYTES_PER_ELEMENT)
+  } else if (tableIn(v)) tableSpots(v, (one, at, size) => all.push(i, `${name}.${one}`, edit, null, heap, at, at + size))
+  else if (isColumns(v)) for (const one of Object.keys(v)) lies(all, i, `${name}.${one}`, v[one], edit)
+}
+const endOf = (x) => startOf(x) + lengthOf(x) * KINDS[tagOf(x)].BYTES_PER_ELEMENT
+/** Was one of these the same memory as another when they were read, or is it now, and may it change? */
+function apart(all) {
+  for (let x = 7; x < all.length; x += 7) for (let y = 0; y < x; y += 7) {
+    if (all[x + 4] !== all[y + 4] || !all[x + 2] && !all[y + 2]) continue
+    const now = all[x + 4] !== heap, a = all[x + 3], b = all[y + 3]
+    if (all[x + 5] < all[y + 6] && all[y + 5] < all[x + 6] || now && startOf(a) < endOf(b) && startOf(b) < endOf(a)) {
+      const [one, two] = all[x] < all[y] ? [y, x] : [x, y]
+      throw new No(`${all[one + 1]} is the same memory as ${all[two + 1]}, and one of them may change`, null)
+    }
   }
 }
-function columnsOf(v, names) {
-  if (!isColumns(v) || tableIn(v)) return v
+/** Columns of ours that are used where they lie, as `kind` says, or the arrays that stand in them now. Only here is it decided which, so all that comes later looks at the same ones. */
+function columnsOf(v, names, kind) {
+  if (!isColumns(v) || tableIn(v) && tableAt(v, kind) >= 0) return v
   const once = {}
   for (const name of names) defineProperty(once, name, { value: v[name], enumerable: true })
   return once
-}
-function spot(all, name, edit, buffer, from, size) {
-  const x = { name, edit, buffer, from, to: from + size }
-  for (const y of all) if ((edit || y.edit) && x.buffer === y.buffer && x.from < y.to && y.from < x.to) throw new No(`${name} is the same memory as ${y.name}, and one of them may change`, null)
-  all.push(x)
 }
 function many(v, n, size) {
   if (n * size > 1 << 26) for (let i = 0; i < n; i++) if (!(i in v)) no(undefined, 'something in each place', `[${i}]`)      // one with holes may say that it is longer than any memory
   return room(n * size)
 }
-function bools(v, at, n) { const i = wasm.js_odd(at, n) >>> 0; if (i < n) no(u8[at + i], '0 or 1', `[${i}]`) }
+/** What lies in this memory already is looked at when all arguments are there: until then a getter of another one could write to it. */
+function bools(at, n) { const i = wasm.js_odd(at, n) >>> 0; if (i < n) no(u8[at + i], '0 or 1', `[${i}]`) }
 
 // Texts. Most are short and have only letters of ASCII, and then a loop is faster than asking somebody else.
 const whole = (s) => s.isWellFormed ? s.isWellFormed() : !/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/.test(s)
@@ -184,27 +205,20 @@ if (Symbol.dispose) defineProperty(Held.prototype, Symbol.dispose, { value: Held
 // Columns that lie in this memory: an object with one typed array for each field, and a table that says where they are.
 let anew, tableIn, tableAt, tableFree, tableSpots
 class Columns {
-  #at = 0; #n = 0; #kind; #fields; #shown = []; #seen = new WeakRef(this)
+  #at = 0; #n = 0; #kind; #fields; #seen = new WeakRef(this)
   constructor(kind, fields, n) {
     if (!isInteger(n) || n < 0 || n > 0x7fffffff) throw new RangeError(`${kind}.columns: expected how many rows there are, found ${named(n)}`)
     let size = fields.length * 4 + 15 & -16
     const starts = fields.map(([, T]) => { const at = size; size += n * T.BYTES_PER_ELEMENT + 15; size -= size % 16; return at })
     this.#at = kept(size), this.#n = n, this.#kind = kind
     u8.fill(0, this.#at, this.#at + size)
-    this.#fields = fields.map(([name, T], i) => [name, T, this.#at + starts[i]])
+    this.#fields = fields.map(([name, T], i) => [name, { at: this.#at + starts[i], n, T, column: true }])
     fields.forEach((_, i) => dv.setUint32(this.#at + 4 * i, this.#at + starts[i], true))
     anew(this)
     tables.add(this.#seen)
   }
   static {
-    anew = (v) => {
-      if (!v.#at) return
-      v.#shown = v.#fields.map(([name, T, at]) => {
-        const xs = new T(heap.buffer, at, v.#n)
-        defineProperty(v, name, { value: xs, enumerable: true, configurable: true })
-        return xs
-      })
-    }
+    anew = (v) => { if (v.#at) for (const [name, k] of v.#fields) defineProperty(v, name, { value: shown(k), enumerable: true, configurable: true }) }
     tableIn = (v) => typeof v === 'object' && v !== null && #at in v
     tableAt = (v, kind) => {
       if (!(#at in v)) return -1
@@ -213,15 +227,16 @@ class Columns {
       N = v.#n
       return v.#at
     }
-    tableSpots = (v, each) => { for (const [name, T, at] of v.#fields) each(name, at, v.#at && v.#n * T.BYTES_PER_ELEMENT) }
+    tableSpots = (v, each) => { for (const [name, { at, n, T }] of v.#fields) each(name, at, at && n * T.BYTES_PER_ELEMENT) }
     tableFree = (v) => {
       gave++
       if (!(#at in v)) return false
       if (v.#at) wasm.js_drop(v.#at)
       v.#at = 0, tables.delete(v.#seen)
-      for (const xs of v.#shown) (freed ??= new WeakSet()).add(xs)      // the ones that were made here, whatever stands under these names by now
-      v.#shown = []
-      for (const [name, T] of v.#fields) defineProperty(v, name, { value: new T(0), enumerable: true, configurable: true })
+      for (const [name, k] of v.#fields) {
+        k.at = 0, (freed ??= new WeakSet()).add(k.now)      // the one that was made here, whatever stands under this name by now
+        defineProperty(v, name, { value: new k.T(0), enumerable: true, configurable: true })
+      }
       return true
     }
   }
@@ -234,14 +249,19 @@ let thrown = MADE, stale = false                            // an error of JavaS
 function failed(e, what, now, sp, mark) {
   if (now !== null) return e instanceof No ? new TypeError(now === undefined || e.path === null ? `${what}: ${e.what}` : `${what}: ${now}${e.path}: ${e.what}`) : e
   stale = true
-  wasm.__stack_pointer.value = sp, wasm.js_over(mark)       // a function that stops leaves its lists behind
+  wasm.__stack_pointer.value = sp
+  let deep = ''                                             // what comes back to itself, and was called last
+  try { wasm.js_deep() } catch (x) { if (x instanceof Stop) deep = place(x.code) }
+  wasm.js_over(mark)                                        // a function that stops leaves its lists behind
   stale = false
   look()
   if (e === thrown) return thrown = MADE, e
-  let code = e instanceof Stop ? e.code : 0
-  if (!code && (e instanceof RangeError || e instanceof WebAssembly.RuntimeError || e?.name === 'InternalError')) try { wasm.js_deep() } catch (x) { if (x instanceof Stop) code = x.code }      // the engine says that its stack is full, and this where
-  return code ? new Error(`stopped: ${WHY[code >>> 24]}, ${FILES[code >>> 16 & 255]}:${code - (FIRST[code >>> 16 & 255] << 16) & 0xffffff}`) : e
+  if (e instanceof Stop) return new Error(`stopped: ${place(e.code)}`)
+  if (e instanceof WebAssembly.RuntimeError && e.message.includes('nreachable'))      // see wasm_stack.py. It may be large arrays or too many calls
+    return new Error(`stopped: ${what} and what it calls keep more than the 8 MB that the stack has${deep && `. Of all that comes back to itself, this was called last, and it may be over by now: ${deep.slice(deep.indexOf(', ') + 2)}`}`)
+  return deep && (e instanceof RangeError || e instanceof WebAssembly.RuntimeError || e?.name === 'InternalError') ? new Error(`stopped: ${deep}`) : e      // the engine says that its stack is full
 }
+function place(code) { return `${WHY[code >>> 24]}, ${FILES[code >>> 16 & 255]}:${code - (FIRST[code >>> 16 & 255] << 16) & 0xffffff}` }
 function mend() { stale = false, wasm.__stack_pointer.value = top, wasm.js_over(0) }
 function fault(name, why) {
   const e = new Error(why)
@@ -258,25 +278,26 @@ const memory = {
   array(T, n) {
     if (!Object.values(KINDS).includes(T)) throw new TypeError('memory.array: the first argument is a kind of typed array, like Float64Array')
     if (!isInteger(n) || n < 0 || n > 0x7fffffff) throw new RangeError('memory.array: the second argument is how many elements it has')
-    const at = kept(n * T.BYTES_PER_ELEMENT), xs = new T(heap.buffer, at, n)
+    const at = kept(n * T.BYTES_PER_ELEMENT)
     u8.fill(0, at, at + n * T.BYTES_PER_ELEMENT)
-    arrays.set(xs, { at, n, T })
-    return xs
+    return shown({ at, n, T })
   },
-  renew(xs) {
-    const k = known(xs, 'renew')
-    if (bufferOf(xs) === heap.buffer) return xs
-    const again = new k.T(heap.buffer, k.at, k.n)
-    arrays.delete(xs), arrays.set(again, k)
-    return again
-  },
+  renew: (xs) => shown(known(xs, 'renew')),
   free(xs) {
     gave++
     if (typeof xs === 'object' && xs !== null && tableFree(xs)) return
-    wasm.js_drop(known(xs, 'free').at)
-    arrays.delete(xs), (freed ??= new WeakSet()).add(xs)
+    const k = known(xs, 'free')
+    wasm.js_drop(k.at)
+    k.at = 0, (freed ??= new WeakSet()).add(xs).add(k.now)
   },
 }
+/** The array that shows this place now. The ones before it know the place as well, but they have lost their memory. */
+function shown(k) {
+  if (!k.now || bufferOf(k.now) !== heap.buffer) arrays.set(k.now = new k.T(heap.buffer, k.at, k.n), k)
+  return k.now
+}
 function known(xs, what) {
-  return arrays.get(xs) ?? (() => { throw new TypeError(`memory.${what}: this is no array from memory.array, or it is given back already`) })()
+  const k = arrays.get(xs)
+  if (!k?.at || k.column && what === 'free') throw new TypeError(`memory.${what}: this is no array from memory.array, or it is given back already`)
+  return k
 }

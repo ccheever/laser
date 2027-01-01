@@ -104,7 +104,7 @@ def main():
             samples = []
             for _ in range(7):
                 start = time.perf_counter_ns()
-                run(['clang', opt, '-I', ROOT / 'r', '-c', folder / 'plain.c', '-o', folder / 'c.o'])
+                run(['clang', opt, '-mllvm', '-vectorize-slp=false', '-fno-builtin-memset', '-DNO_SLP', '-I', ROOT / 'r', '-c', folder / 'plain.c', '-o', folder / 'c.o'])
                 samples.append((time.perf_counter_ns() - start) / 1e6)
             result['stages_ms']['already_generated_C_to_object_' + opt] = samples
         for label, action in (

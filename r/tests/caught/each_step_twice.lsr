@@ -1,0 +1,126 @@
+// The compiler never got done with these. It asked of each number what it is made of, and here each one is made of the one before, twice.
+fn mix(last, x: u32) -> u32:
+	var h = last ^ x
+	h ^= h >> 16
+	h *%= 0x85ebca6b
+	h ^= h >> 13
+	h *%= 0xc2b2ae35
+	h ^= h >> 16
+	return h
+pub fn found(keys, slots: u32[], seed: u32) -> u32:
+	var many: u32
+	for k in keys:
+		var h = seed
+		for j in 0..<8: h = mix(h, k +% j)
+		if slots[h & 255] == k: many += 1
+	return many
+fn eight(x: u32) -> u32:
+	var a = x
+	for _ in 0..<8: a = a *% a +% 1
+	return a
+pub fn power(xs: u32[], k: u32, edit out: u32[]) -> u32:
+	var last: u32 = 1
+	for i in 0..<min(xs.len, out.len):
+		let a = eight(eight(eight(eight(k))))
+		out[i] = xs[i] +% a
+		if xs[i] < 5: last = a
+		last = max(last, eight(eight(eight(eight(xs[i])))))
+	return last
+// What is added is one of two, and each of these is one of the two before.
+fn swaps(edit a, b: u32, k: u32):
+	for j in 0..<8:
+		if k >> j & 1 == 1:
+			let was = a
+			a = b
+			b = was
+pub fn swapped(xs, ys: u32[]) -> u64:
+	var n: u64
+	for i in 0..<min(xs.len, ys.len):
+		var a = xs[i]
+		var b = ys[i]
+		swaps(edit a, edit b, xs[i])
+		swaps(edit a, edit b, ys[i])
+		swaps(edit a, edit b, xs[i] >> 8)
+		n += a
+	return n
+pub fn swapped_signs(xs, ys: i64[], ks: u32[]) -> i64:
+	var n: i64
+	for i in 0..<min(xs.len, min(ys.len, ks.len)):
+		var a = xs[i]
+		var b = ys[i]
+		for _ in 0..<3:
+			for j in 0..<8:
+				if ks[i] >> j & 1 == 1:
+					let was = a
+					a = b
+					b = was
+		n += a
+	return n
+fn f0(x: u32) -> u32: return x +% 1
+fn f1(x: u32) -> u32: return f0(x) +% f0(x)
+fn f2(x: u32) -> u32: return f1(x) +% f1(x)
+fn f3(x: u32) -> u32: return f2(x) +% f2(x)
+fn f4(x: u32) -> u32: return f3(x) +% f3(x)
+fn f5(x: u32) -> u32: return f4(x) +% f4(x)
+fn f6(x: u32) -> u32: return f5(x) +% f5(x)
+fn f7(x: u32) -> u32: return f6(x) +% f6(x)
+fn f8(x: u32) -> u32: return f7(x) +% f7(x)
+fn f9(x: u32) -> u32: return f8(x) +% f8(x)
+fn f10(x: u32) -> u32: return f9(x) +% f9(x)
+fn f11(x: u32) -> u32: return f10(x) +% f10(x)
+fn f12(x: u32) -> u32: return f11(x) +% f11(x)
+fn f13(x: u32) -> u32: return f12(x) +% f12(x)
+fn f14(x: u32) -> u32: return f13(x) +% f13(x)
+fn f15(x: u32) -> u32: return f14(x) +% f14(x)
+fn f16(x: u32) -> u32: return f15(x) +% f15(x)
+fn f17(x: u32) -> u32: return f16(x) +% f16(x)
+fn f18(x: u32) -> u32: return f17(x) +% f17(x)
+fn f19(x: u32) -> u32: return f18(x) +% f18(x)
+fn f20(x: u32) -> u32: return f19(x) +% f19(x)
+fn f21(x: u32) -> u32: return f20(x) +% f20(x)
+fn f22(x: u32) -> u32: return f21(x) +% f21(x)
+fn f23(x: u32) -> u32: return f22(x) +% f22(x)
+// How much a turn has to do is asked before several cores may take it.
+pub fn many_calls(edit xs: u32[]):
+	for edit x in xs at once: x = f23(x)
+// To see what type a number is, it was worked out, and so was each one in it.
+pub fn polynomial(x: f64) -> f64: return fused(fused(fused(fused(fused(fused(fused(fused(fused(fused(fused(fused(fused(fused(fused(fused(0.5, x, 0.25), x, 0.25), x, 0.25), x, 0.25), x, 0.25), x, 0.25), x, 0.25), x, 0.25), x, 0.25), x, 0.25), x, 0.25), x, 0.25), x, 0.25), x, 0.25), x, 0.25), x, 0.25)
+pub fn least(xs: f64[]) -> f64:
+	var n: f64
+	for x in xs: n += min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(x, 9.5), 10.5), 11.5), 12.5), 13.5), 14.5), 15.5), 16.5), 17.5), 18.5), 19.5), 20.5), 21.5), 22.5), 23.5), 24.5), 25.5), 26.5), 27.5), 28.5), 29.5), 30.5), 31.5), 32.5)
+	return n
+pub fn arms(x: u32) -> u32: return ((((((((((((((((((((((((x if x != 1 else 10) if x != 2 else 20) if x != 3 else 30) if x != 4 else 40) if x != 5 else 50) if x != 6 else 60) if x != 7 else 70) if x != 8 else 80) if x != 9 else 90) if x != 10 else 100) if x != 11 else 110) if x != 12 else 120) if x != 13 else 130) if x != 14 else 140) if x != 15 else 150) if x != 16 else 160) if x != 17 else 170) if x != 18 else 180) if x != 19 else 190) if x != 20 else 200) if x != 21 else 210) if x != 22 else 220) if x != 23 else 230) if x != 24 else 240)
+// The first of a list says what type the list has. It was worked out for that, and then once more.
+pub fn nested(xs: u32[]) -> u32:
+	var s: u32 = 0
+	for i in 0..<xs.len:
+		let a = [[[[[[[[[[[[[[[[[[[[[[[[[xs[i]]]]]]]]]]]]]]]]]]]]]]]]]]
+		s +%= a[0][0][0][0][0][0][0][0][0][0][0][0][0][0][0][0][0][0][0][0][0][0][0][0][0]
+	return s
+// A constant that is made of the one before.
+const C0 = 1
+const C1 = C0 + C0
+const C2 = C1 + C1
+const C3 = C2 + C2
+const C4 = C3 + C3
+const C5 = C4 + C4
+const C6 = C5 + C5
+const C7 = C6 + C6
+const C8 = C7 + C7
+const C9 = C8 + C8
+const C10 = C9 + C9
+const C11 = C10 + C10
+const C12 = C11 + C11
+const C13 = C12 + C12
+const C14 = C13 + C13
+const C15 = C14 + C14
+const C16 = C15 + C15
+const C17 = C16 + C16
+const C18 = C17 + C17
+const C19 = C18 + C18
+const C20 = C19 + C19
+const C21 = C20 + C20
+const C22 = C21 + C21
+const C23 = C22 + C22
+const C24 = C23 + C23
+pub fn constant() -> u32: return C24

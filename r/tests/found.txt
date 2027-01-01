@@ -1674,3 +1674,1672 @@ int a[S_ONE + S_one__REPEAT + S_two__REPEAT == 16 ? 1 : -1];
 ==== use.c
 #include "m.h"
 unsigned f(void) { return S_REPEAT; }
+
+-------- a loop over what the core has no place for keeps its plain form, and nothing falls over
+$ laser build p.lsr -o p.c => 0
+= p.lsr:7 a: the plain loop ships, without blocks: the core has no place for the type Pair
+==== p.lsr
+record Pair:
+	x: f64
+	y: f64
+pub fn a(xs: Pair[], edit out: u32[]):
+	for i in 0..<min(xs.len, out.len):
+		out[i] = 7
+fast a 16: pass
+
+-------- a loop in the loop counts to a constant with a type, and one more
+$ laser run p.lsr => 0
+$ laser build p.lsr -o p.c => 0
+= p.lsr:7 upto: the plain loop ships, without blocks: the core has no place for a loop in the loop with an end that is worked out
+==== p.lsr
+const TWO: u8 = 2
+pub fn upto(x: u8[], edit sum: u32):
+	for i in 0..<x.len:
+		for j in TWO - 2..<TWO + 1:
+			if x[i] == j: sum +%= 1
+			if x[i] == j -% 1: sum +%= 100
+fast upto 2: pass
+fn main() -> u32:
+	let xs: u8[8] = [0, 1, 2, 3, 0, 1, 255, 9]
+	var sum: u32
+	upto(xs, edit sum)
+	assert sum == 505
+	return 0
+
+-------- one step of AES alone, on a machine that has no instruction for it
+$ laser build p.lsr -o p.c && clang -DPLAIN -w -Werror=implicit-function-declaration -c p.c => 0
+==== p.lsr
+pub fn one(x: u8[16], edit out: u8[16]):
+	out[0..+16] = aes_back_key(u8x16(x))
+
+-------- Clang makes `exp2(x)` of `pow(2.0, x)`, so with that no `pub fn` is called like it, and without that one may be
+$ laser build p.lsr -o p.dylib => 2
+= p.lsr:3: C has a function called exp2, and Clang may call it instead of pow, which this program takes from C
+$ laser build two.lsr -o p.dylib => 2
+= e.lsr:1: C has a function called exp2, and Clang may call it instead of pow
+$ laser build alone.lsr -o p.dylib && python3 -c "import ctypes as c; f = c.CDLL('./p.dylib').exp2; f.restype, f.argtypes = c.c_double, [c.c_double]; print(f(3.0))"
+= ^4\.0
+==== p.lsr
+extern fn pow(x: f64, y: f64) -> f64
+pub fn other(x: f64) -> f64: return x
+pub fn exp2(x: f64) -> f64: return pow(2.0, x) + 1.0
+==== two.lsr
+use e as e
+extern fn pow(x: f64, y: f64) -> f64
+fn exp2(x: f64) -> f64: return e_exp2(x)
+pub fn go(x: f64) -> f64: return exp2(x) + pow(2.0, x)
+==== e.lsr
+pub fn exp2(x: f64) -> f64: return x + 1.0
+==== alone.lsr
+pub fn exp2(x: f64) -> f64: return x + 1.0
+
+-------- fields that are called like types in C, and like macros there
+$ laser build p.lsr -o p.dylib && python3 -c "import ctypes as c; L = c.CDLL('./p.dylib'); print(L.f(9), L.when(9), L.when(2), L.macros(1))"
+= ^31 9 0 12345679
+==== p.lsr
+record A_: x: u32
+record B_: x: u32
+record R: T_A, T_B: u32
+fn same(a: T) -> T: return a
+pub fn f(k: u32) -> u32:
+	let a = same(A_(x: k))
+	let b = same(B_(x: k / 2))
+	let r = R(T_A: a.x, T_B: b.x)
+	return r.T_A *% 3 +% r.T_B
+sum When:
+	NOTHING
+	LATER(at: u32)
+fn later(k: u32) -> When: return When.LATER(at: k) if k > 3 else When.NOTHING
+pub fn when(k: u32) -> u32:
+	match later(k):
+		LATER(at): return at
+		NOTHING: return 0
+record Macros: LATER, LATER_, ALL, all, NOTHING, FOUND, CHOICE, LANE: u32
+fn sum(m: Macros) -> u32: return ((((((m.LATER * 10 + m.LATER_) * 10 + m.ALL) * 10 + m.all) * 10 + m.NOTHING) * 10 + m.FOUND) * 10 + m.CHOICE) * 10 + m.LANE
+pub fn macros(k: u32) -> u32:
+	var m = Macros(LATER: k, LATER_: 2, ALL: 3, all: 4, NOTHING: 5, FOUND: 6, CHOICE: 7, LANE: 8)
+	m.LANE += m.LATER
+	return sum(m)
+
+-------- a door that is called like a macro of the headers
+$ laser build p.lsr -o p.dylib && python3 -c "import ctypes as c; L = c.CDLL('./p.dylib'); print(L.SEEK_SET(7), L.INT32_MAX(8))"
+= ^7 8
+==== p.lsr
+pub fn SEEK_SET(x: u32) -> u32: return x
+pub fn INT32_MAX(x: u32) -> u32: return x
+
+-------- a number on one side of a choice takes the type of the other side, whatever is wanted around both
+$ laser ask p.lsr right --seconds 0.2
+$ laser ask p.lsr one --seconds 0.2 => 1
+= the result does not fit
+$ laser ask p.lsr other --seconds 0.2 => 1
+= the result does not fit
+$ laser ask p.lsr deeper --seconds 0.2 => 1
+= the result does not fit
+$ laser build q.lsr -o q.dylib => 2
+= q.lsr:1: `\*%` works with the 32 bits of an? i32 here
+==== p.lsr
+pub fn a(x: i32, c: bool) -> i64: return (x if c else -5) << 28
+pub fn b(x: i32, c: bool) -> i64: return (-5 if c else x) << 28
+pub fn d(x: i32, c, e: bool) -> i64: return ((-5 if e else 7) if c else x) << 28
+pub fn real(x: f32, c: bool) -> f64: return (x if c else 5.0) * 3.3
+pub fn wide(x: u8, c: bool) -> u32: return x if c else 300
+pub fn below(x: u8, c: bool) -> i32: return x if c else -3
+law right(c: bool, x: f32, y: u8):
+	assert a(1, c) == (i32(1) if c else -5) * 268435456 and b(1, not c) == a(1, c) and d(1, c, true) == b(1, c)
+	assert is_nan(x) or real(x, true) == x * 3.3 and real(x, false) == 5.0 * f32(3.3)
+	assert wide(y, c) == (u32(y) if c else 300) and below(y, c) == (i32(y) if c else -3)
+law one(x: i32): assert a(x, true) >= -9223372036854775807
+law other(x: i32): assert b(x, false) >= -9223372036854775807
+law deeper(x: i32, e: bool): assert d(x, false, e) >= -9223372036854775807
+==== q.lsr
+pub fn wraps(x: i32, c: bool) -> i64: return (x if c else -5) *% 1000000
+
+-------- a module calls its memory `memory`
+$ laser build p.lsr --target wasm32 -o p.wasm => 2
+= p.lsr:1: a module calls its memory like this, so this needs another name to be `pub`
+$ laser build p.lsr -o p.dylib
+==== p.lsr
+pub fn memory(x: u32) -> u32: return x + 1
+
+-------- a parameter that is called like a type in C doesn't hide that from those behind it
+$ laser build p.lsr -o p.h && clang -std=c11 -Wall -Werror -c a.c && clang++ -x c++ -std=c++17 -Wall -Werror -c a.c
+$ laser build p.lsr -o p.h --names S_ && clang -std=c11 -Wall -Werror -c a.c && clang++ -x c++ -std=c++17 -Wall -Werror -c a.c
+==== p.lsr
+record int: a: u32
+record int_: a: u32
+sum class: no, yes(a: u32)
+pub fn f(int: u32, r: int) -> u32: return int +% r.a
+pub fn g(int, int_: u32, r: int, q: int_) -> u32: return int +% r.a +% int_ +% q.a
+pub fn h(class: u32, r: class, edit int: int, n_xs: u32, xs: u32[]) -> u32:
+	int.a = class +% n_xs +% xs.len
+	match r:
+		no: return 0
+		yes(a): return a
+==== a.c
+#include "p.h"
+
+-------- a door that is called like what the compiler makes for the types, comparisons and lists of this program hears so, and only if it does
+$ laser build p.lsr -o p.dylib => 2
+= what S makes for this program has a \w+ of its own, so `pub fn \w+` needs another name
+$ laser build p.lsr -o p.c => 2
+= p.lsr:4: what S makes for this program has a T_Pair of its own, so `pub fn T_Pair` needs another name
+$ laser build q.lsr -o q.dylib && python3 -c "import ctypes as c; L = c.CDLL('./q.dylib'); print(L.T_Pair(7), L.max_u32(8), L.order_of(9), L.mix_(10), L.K_TEN(11))"
+= ^7 8 9 10 11
+$ laser build q.lsr -o q.c && clang -w -c q.c -o q.o
+==== p.lsr
+record Pair: x, y: u32
+fn same(p, q: Pair) -> bool: return p == q
+fn lists(n: u32) -> u32: return n
+pub fn T_Pair(x, y: u32) -> u32: return 1 if same(Pair(x: x, y: y), Pair(x: 7, y: 8)) else 0
+==== q.lsr
+record Point: x, y: u32
+pub fn T_Pair(x: u32) -> u32: return x
+pub fn max_u32(x: u32) -> u32: return x
+pub fn order_of(x: u32) -> u32: return x
+pub fn mix_(x: u32) -> u32: return x
+pub fn K_TEN(x: u32) -> u32: return Point(x: x, y: 2).x
+
+-------- a parameter is called like another one with a `w` behind it
+$ laser build p.lsr -o p.dylib && python3 -c "import ctypes as c; L = c.CDLL('./p.dylib'); A = c.c_uint32 * 3; s, w = A(1, 2, 3), A(4, 5, 6); print(L.area(s, 4), L.put(s, w), s[2])"
+= ^7 6 6
+==== p.lsr
+record Screen: wide, high, left: u32
+pub fn area(s: Screen, sw: u32) -> u32: return s.left +% sw
+pub fn put(edit s: Screen, sw: Screen) -> u32:
+	s = sw
+	return s.left
+
+-------- a long chain of choices between numbers takes no longer than one between words, whichever way it is nested
+$ laser build p.lsr -o p.dylib && python3 -c "import ctypes as c; L = c.CDLL('./p.dylib'); print([L.of(x) for x in (0, 1, 29, 30)], L.low(5, 9), L.low(9, 5), L.left(3), L.left(99))"
+= ^\[11, 48, 64, 0\] 5 5 4 9
+==== p.lsr
+pub fn of(x: u32) -> u32:
+	return 11 if x == 0 else 48 if x == 1 else 85 if x == 2 else 122 if x == 3 else 159 if x == 4 else 196 if x == 5 else 233 if x == 6 else 15 if x == 7 else 52 if x == 8 else 89 if x == 9 else 126 if x == 10 else 163 if x == 11 else 200 if x == 12 else 237 if x == 13 else 19 if x == 14 else 56 if x == 15 else 93 if x == 16 else 130 if x == 17 else 167 if x == 18 else 204 if x == 19 else 241 if x == 20 else 23 if x == 21 else 60 if x == 22 else 97 if x == 23 else 134 if x == 24 else 171 if x == 25 else 208 if x == 26 else 245 if x == 27 else 27 if x == 28 else 64 if x == 29 else 0
+pub fn low(x, y: u32) -> u32:
+	return min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(y, x +% 19), x +% 12), x +% 5), x +% 24), x +% 17), x +% 10), x +% 3), x +% 22), x +% 15), x +% 8), x +% 1), x +% 20), x +% 13), x +% 6), x +% 25), x +% 18), x +% 11), x +% 4), x +% 23), x +% 16), x +% 9), x +% 2), x +% 21), x +% 14), x +% 7), x +% 0)
+pub fn left(x: u32) -> u32:
+	return ((((((((((((((((((((((((((9) if x != 25 else 26) if x != 24 else 25) if x != 23 else 24) if x != 22 else 23) if x != 21 else 22) if x != 20 else 21) if x != 19 else 20) if x != 18 else 19) if x != 17 else 18) if x != 16 else 17) if x != 15 else 16) if x != 14 else 15) if x != 13 else 14) if x != 12 else 13) if x != 11 else 12) if x != 10 else 11) if x != 9 else 10) if x != 8 else 9) if x != 7 else 8) if x != 6 else 7) if x != 5 else 6) if x != 4 else 5) if x != 3 else 4) if x != 2 else 3) if x != 1 else 2) if x != 0 else 1
+
+-------- what a record is called in a program doesn't decide if others can use its lists: a list of arrays or of lists has a name of its own
+$ laser build p.lsr -o p.h && clang -w -x c -fsyntax-only p.h && echo fine
+= ^fine
+$ laser build p.lsr -o p.rs && grep -o "^#.repr(C).. pub struct list_[A-Za-z0-9_]*" p.rs | sort | uniq -d | wc -l
+= ^ *0$
+==== p.lsr
+record A4_u32: x: u32
+record G_u32: x: u64
+record Two[T]: a, b: T
+record T_Two__u32: x: u64
+pub fn f(xs: u32[4][+], ys: A4_u32[+], zs: u32[+][+], ws: G_u32[+], us: Two[u32][+], vs: T_Two__u32[+]) -> u32:
+	return xs.len +% ys.len *% 10 +% zs.len *% 100 +% ws.len *% 1000 +% us.len *% 10000 +% vs.len *% 100000
+
+-------- a record called `std_u32`, and a function for any type that takes it and a u32
+$ laser build p.lsr -o p.dylib && python3 -c "import ctypes as c; L = c.CDLL('./p.dylib'); print(L.test(5), L.more(5))"
+= ^8 30
+==== p.lsr
+record std_u32: x: u8
+record std_u32x4: x: u8
+sum std_bool: A, B
+record Box[T]: v: T
+fn same(a: T) -> T: return a
+fn first(xs: T[]) -> T: return xs[0]
+fn both(a: Box[u32], b: Box[std_u32]) -> u32: return same(a.v) +% u32(same(b.v).x)
+pub fn test(a: u32) -> u32: return both(Box(v: a), Box(v: std_u32(x: 3)))
+fn four(a: u32x4) -> u32x4: return same(a)
+pub fn more(a: u32) -> u32:
+	let some: std_u32[2] = [std_u32(x: 2), std_u32(x: 9)]
+	let plain: u32[2] = [a, a]
+	return four(u32x4(a)).sum() +% u32(same(std_u32x4(x: 3)).x) +% (0 if same(std_bool.B) == std_bool.A or same(a < 1) else 0) +% first(some[0..<2]).x +% first(plain[0..<2])
+
+-------- a case or a part that is called like a type, which C++ would take for it from there on
+$ laser build p.lsr -o p.h && for l in c c++; do clang -w -x $l -fsyntax-only p.h && echo fine in $l; done
+= ^fine in c\nfine in c\+\+
+==== p.lsr
+record Point: x, y: u32
+sum Kind: A, B
+sum Other: C = 5, D = 9
+sum Shape:
+	Point(at: Point, k: Kind)
+	Kind(k: Kind, x: Point, o: Other)
+	Other(o: Other, xs: Kind[4], ys: Point[3])
+record Line:
+	Point: Point
+	b: Point
+	Kind: Kind
+	Other: Other
+	k: Kind
+	o: Other
+pub fn f(s: Shape, l: Line, edit Point: Point, p: Point, edit Kind: Kind, k: Kind) -> u32: return 1
+
+-------- names of cases, which C has beside all others, and a list or what ends a record is called like one
+$ laser build p.lsr -o p.h => 2
+= p.lsr:2: in C, list_G is a case of list, and some list is called that too
+$ laser build q.lsr -o q.h => 2
+= q.lsr:2: in C, end_G is a case of end, and what ends a G is called that too
+$ laser build r.lsr -o r.h --names S_ && clang -w -x c -fsyntax-only r.h && grep -c "S_A_\|S_few_" r.h
+= ^2$
+$ laser build s.lsr -o s.h --names S_ => 2
+= s.lsr:2: in C, S_A_few is a case of A and something else too
+==== p.lsr
+record G: x: u32
+sum list: G, H
+pub fn f(xs: G[+], how: list) -> u32: return xs.len if how == list.G else 1
+==== r.lsr
+record A: x, y: u64
+const few = 3
+pub fn S_A(x: A) -> u64: return x.x
+pub fn S_few(x: A) -> u64: return x.y
+==== s.lsr
+const A_few = 3
+sum A: few, more
+pub fn f(x: A) -> u32: return A_few if x == A.few else 1
+==== q.lsr
+record G: xs: u32[+]
+sum end: G, H
+pub fn f(edit x: G, how: end):
+	if how == end.G: x.xs.add(1)
+
+-------- a parameter of Rust that is called like a case, with a `_` or without
+$ laser build p.lsr -o p.rs && grep -o "pub fn f(.*other: u32)" p.rs | head -1
+= ^pub fn f.None__: A, None___: u32, type__: A, type___: A, other: u32.
+==== p.lsr
+sum A: None_, type, type_
+pub fn f(None: A, None_: u32, type: A, type_: A, other: u32) -> u32: return 1
+
+-------- `add_many` of something with a list, in a function for any type: what is copied has to stay as it is until the list is found
+$ laser build p.lsr -o p.dylib => 2
+= p.lsr:12: a list or a piece is used here, and what comes after it in the same line may change it
+$ laser build q.lsr -o q.dylib && MallocScribble=1 python3 -c "import ctypes as c; print(c.CDLL('./q.dylib').test())"
+= ^1034572
+==== p.lsr
+record Box:
+	xs: u32[+]
+fn emptied(edit v: T) -> u32:
+	clear(edit v)
+	var other: u32[+] = [999, 999, 999, 999]
+	return other.len - 4
+fn add(edit to: T[+][+], edit v: T):
+	to[emptied(edit v)].add_many(3, v)
+pub fn test(x: u32) -> u32:
+	var bs: Box[+][+] = [[]]
+	var v = Box(xs: [x, 20, 30, 40])
+	add(edit bs, edit v)
+	return bs[0][0].xs[0]
+==== q.lsr
+record Box:
+	xs: u32[+]
+fn fill(edit to: T[+], v: T):
+	to.add_many(3, v)
+fn itself(edit to: T[+]):
+	to.add_many(3, to[0])
+fn part(edit to: T[+][+], k: u32):
+	to[k].add_many(2, to[0][0])
+fn made(edit to: T[+], v: T):
+	to.add_many(3, copy(v))
+fn first(edit k: u32) -> u32:
+	k +%= 1
+	return k
+fn by(edit to: T[+][+], v: T):
+	var k: u32 = 0
+	to[first(edit k) - 1].add_many(first(edit k), v)
+pub fn test() -> u32:
+	var bs: Box[+]
+	bs.add(Box(xs: [1, 2, 3]))
+	fill(edit bs, Box(xs: [4, 5]))
+	itself(edit bs)
+	made(edit bs, Box(xs: [7]))
+	var cs: Box[+][+]
+	cs.add([Box(xs: [100])])
+	cs.add([])
+	part(edit cs, 0)
+	part(edit cs, 1)
+	by(edit cs, Box(xs: [1000]))
+	var n: u32 = bs.len * 100000 + cs[0].len * 10000 + cs[1].len * 1000
+	for b in bs:
+		for x in b.xs: n += x
+	for c in cs:
+		for b in c:
+			for x in b.xs: n += x
+	return n
+
+-------- `for` over one of two lists
+$ laser build p.lsr -o p.dylib && python3 -c "import ctypes as c; L = c.CDLL('./p.dylib'); print(L.test(5), L.test(2))"
+= ^6146407 341149
+==== p.lsr
+record Q: xs: u32[+], ys: u32[4]
+fn f(xs, ys: u32[], c: u32) -> u32:
+	var s: u32 = 0
+	for v in xs if c > 3 else ys: s = s *% 3 +% v
+	for v, i in xs if c > 3 else ys[1..<2]: s = s *% 3 +% v +% i
+	for v in (ys if c > 3 else xs)[0..<1]: s = s *% 5 +% v
+	for v in [c, c +% 1] if c > 3 else [c, 9]: s = s *% 5 +% v
+	for v in [1, 2, 3][0..<2] if c > 3 else ys: s = s *% 5 +% v
+	return s
+pub fn test(c: u32) -> u32:
+	let xs: u32[3] = [5, 6, 7]
+	let ys: u32[2] = [8, 9]
+	return f(xs[0..<3], ys[0..<2], c)
+
+-------- how long an array behind an index is, by a name: that is a number, and lies nowhere
+$ laser build p.lsr -o p.dylib && python3 -c "import ctypes as c; L = c.CDLL('./p.dylib'); print(L.f((c.c_uint32 * 20)(), c.c_size_t(4), 3))"
+= ^21
+$ laser stops p.lsr => 1
+= 0 of 1 functions fail no check
+==== p.lsr
+record Row: cells: u32[4], tag: u32
+pub fn f(rows: Row[], i: u32) -> u32:
+	read n = rows[i].cells.len
+	read all = rows.len
+	return n *% 4 +% all +% (1 if n > 3 else 0)
+
+-------- a shift by a constant of 64 and more is 0, as by 40 in a u32
+$ laser ask p.lsr shifts --seconds 0.2
+$ laser check q.lsr => 2
+= q.lsr:1: a u64 has 64 bits, so <<% 64 always gives 0
+==== p.lsr
+const B32: u32 = 32
+const B64: u32 = 64
+const MUCH: u32 = 4000000000
+pub fn below32() -> u32: return (1 <<% B32) -% 1
+pub fn below64() -> u64: return (1 <<% B64) -% 1
+pub fn much(x: u64) -> u64: return x <<% MUCH
+pub fn either(x: u64) -> u64: return 1 <<% B64 if x == 7 else x
+law shifts(x: u64):
+	assert below32() == 0xffffffff and below64() == 0xffffffffffffffff and much(x) == 0 and either(7) == 0 and either(8) == 8
+==== q.lsr
+const A: u64 = 1 <<% 64
+pub fn f() -> u64: return A
+
+-------- a long array is only a number in the questions of the prover, also where nobody looks into the function that takes it
+$ laser check p.lsr
+= 2 of 2 functions proved
+! mistake in the tool
+==== p.lsr
+fn third(p: u32[17]) -> u32: return p[3]
+pub fn f(p: u32[17]) -> u32: return third(p)
+
+-------- a file that is given `bool`, a text or `true` is the same for each file that gives it that, as with a number
+$ laser build p.lsr -o p.dylib && python3 -c "import ctypes as c; print(c.CDLL('./p.dylib').f())"
+= ^3
+==== p.lsr
+use a
+use b
+pub fn f() -> u32: return takes(makes(), makes_text())
+==== a.lsr
+use box as x with T = bool, HOW = true
+use many as m with T = text
+fn makes() -> x_Box: return x_make()
+fn makes_text() -> m_Many: return m_many()
+==== b.lsr
+use box as y with T = bool, HOW = true
+use many as n with T = text
+fn takes(b: y_Box, c: n_Many) -> u32: return (1 if y_how() else 0) + c.n
+==== box.lsr
+record Box: x: T
+fn make() -> Box: return Box()
+fn how() -> bool: return HOW
+==== many.lsr
+record Many: n: u32
+fn many() -> Many: return Many(n: 2)
+fn length(x: T) -> u32: return x.len
+
+-------- a file gives on what it was given itself under a name of its own, and hears so
+$ laser build p.lsr -o p.dylib && python3 -c "import ctypes as c; print(c.CDLL('./p.dylib').f(3))"
+= ^13
+$ laser build q.lsr -o q.dylib => 2
+= on.lsr:1: this file was given X itself and can't give that on as it is. Give it a name here, `const MINE: u32 = X` or `type Mine = X`, and then that
+==== p.lsr
+use mid as m with X = 10, T = u32
+pub fn f(x: u32) -> u32: return m_sum(x)
+==== mid.lsr
+const MINE: u32 = X
+type Mine = T
+use last as l with A = MINE, B = Mine
+fn sum(x: T) -> T: return l_sum(x)
+==== last.lsr
+fn sum(x: B) -> B: return x + A
+==== q.lsr
+use on as m with X = 10
+pub fn f(x: u32) -> u32: return m_sum(x)
+==== on.lsr
+use last as l with A = X, B = u32
+fn sum(x: u32) -> u32: return l_sum(x)
+
+-------- the names of two files don't run together, `y__z` in x and `z` in x__y
+$ laser build p.lsr -o p.dylib && python3 -c "import ctypes as c; print(c.CDLL('./p.dylib').f(0))"
+= ^4321
+==== p.lsr
+use x as x
+use x__y as y
+fn z(a: u32) -> u32: return a + 300
+fn y__z(a: u32) -> u32: return a + 4000
+pub fn f(a: u32) -> u32: return x_y__z(a) + y_z(a) + z(a) + y__z(a)
+==== x.lsr
+fn y__z(a: u32) -> u32: return a + 1
+==== x__y.lsr
+fn z(a: u32) -> u32: return a + 20
+
+-------- a record that is called like a copy of another one, `Box__u32` beside `Box[u32]`, and functions too
+$ laser build p.lsr -o p.dylib && python3 -c "import ctypes as c; print(c.CDLL('./p.dylib').f(21))"
+= ^71
+==== p.lsr
+fn id(x: T) -> T: return x
+fn id__u32(x: u32) -> u32: return x +% 5
+record std_Foo: a: u32
+record Box[T]: v: T
+record Box__Foo: w: u64
+pub fn f(x: u32) -> u32:
+	let b = Box[std_Foo](v: std_Foo(a: x))
+	let c = Box__Foo(w: 3)
+	return id(x) +% id__u32(x) +% b.v.a +% u32(c.w)
+
+-------- how many turns a block has, or how many run in a row, is a whole number that isn't 0
+$ laser check p.lsr => 2
+= p.lsr:5: how many turns a block has is a whole number from 1 to 65536, and not 1.5
+$ laser check q.lsr => 2
+= q.lsr:5: how many blocks run in a row is a whole number from 1 to 4294967295, and not 0
+$ laser check o.lsr => 2
+= o.lsr:5: how many blocks run in a row is only said of instructions, `fast many 16 \* 4 arm64:`
+==== p.lsr
+pub fn many(xs: u32[]) -> u32:
+	var n: u32 = 0
+	for x in xs: n +%= x
+	return n
+fast many 1.5:
+	n +%= xs[i]
+==== q.lsr
+pub fn many(xs: u32[]) -> u32:
+	var n: u32 = 0
+	for i in 0..<xs.len: n +%= xs[i]
+	return n
+fast many 16 * 0: pass
+==== o.lsr
+pub fn many(xs: u32[]) -> u32:
+	var n: u32 = 0
+	for i in 0..<xs.len: n +%= xs[i]
+	return n
+fast many 16 * 4: pass
+
+-------- instructions for a loop that only knows how long a list of floats is, and a loop over names for elements
+$ laser build p.lsr -o p.dylib && python3 -c "import ctypes as c; print(c.CDLL('./p.dylib').many(None, c.c_size_t(0)))"
+= p.lsr:5 many: it ships without these instructions: the core has no place for the type f32
+= p.lsr:11 all: the plain loop ships, without blocks: the core has no place for a name for an element, as in `for x in xs`. Write `for i in 0..<xs.len` and `xs\[i\]`
+= ^0
+==== p.lsr
+pub fn many(xs: f32[]) -> u32:
+	var n: u32 = 0
+	for i in 0..<xs.len: n +%= 1
+	return n
+fast many 1 arm64:
+	add n.w, n.w, #1
+pub fn all(xs: u32[]) -> u32:
+	var n: u32 = 0
+	for x in xs: n +%= x
+	return n
+fast all 16: pass
+
+-------- a list that moves behind a `with` that was left early has moved for the caller too
+$ laser build p.lsr -o p.dylib => 2
+= p.lsr:20: p is over: what it leads to may have moved or ended at line 19, because of p.lsr:7. Name the place again
+==== p.lsr
+record Stack: held: u32[+]
+fn depth(s: Stack) -> u32: return s.held.len
+fn drop(edit s: Stack, was: u32): s.held.cut(was)
+fn hold(edit s: Stack, x: u32):
+	undone by drop(depth)
+	s.held.add(x)
+fn grow(edit xs: u32[+]): xs.add(1)
+fn one(x: T) -> T: return x
+fn f(edit s: Stack, edit xs: u32[+], c: bool) -> u32:
+	with s.hold(1):
+		if c: return 1
+	grow(edit xs)
+	return one(xs[0])
+pub fn g(n: u32) -> u32:
+	var s = Stack(held: [])
+	var xs: u32[+] = [1, 2, 3]
+	s.held.add(n)
+	read p = xs[0..<3]
+	let k = f(edit s, edit xs, n == 7)
+	return p[0] + k
+
+-------- a piece out of two, and a call for any type on the way to it that is looked at first
+$ laser build p.lsr -o p.dylib && python3 -c "import ctypes as c; U = c.c_uint32 * 4; F = c.c_double * 2; z = c.c_size_t; f = c.CDLL('./p.dylib').f; print(*(f(c.c_bool(k), U(5, 6, 7, 8), z(4), U(1, 2, 3, 4), z(4), F(1, 2), z(2)) for k in (0, 1)))"
+= ^1 5
+==== p.lsr
+fn more(x: f64) -> f64: return x + 1.0
+fn first(a: u32, b: T) -> u32: return a
+pub fn f(c: bool, xs: u32[], ys: u32[], fs: f64[]) -> u32:
+	if xs.len < 4 or ys.len < 4 or fs.len < 2: return 0
+	read p = (xs[0..+1] if c else ys[0..+first(1, [fs[0] + more(fs[1]) + more(fs[0])])])
+	return p[0]
+
+-------- a list of `at1`, and a record `list`: what ends the one isn't called like a version of what ends the other
+$ laser build p.lsr --target x86_64-linux -o p.so
+! another name
+==== p.lsr
+record list:
+	xs: u32[+]
+record at1:
+	x: u32
+pub fn f(edit b: list): b.xs.add(1)
+pub fn g(edit ys: at1[+]): ys.add(at1(x: 1))
+
+-------- `show` is done soon, however many copies of a line there are
+$ laser show p.lsr
+= 65536|many
+==== p.lsr
+fn f0(x: u32) -> u32: return x +% 1
+fn f1(x: u32) -> u32: return f0(x) +% f0(x)
+fn f2(x: u32) -> u32: return f1(x) +% f1(x)
+fn f3(x: u32) -> u32: return f2(x) +% f2(x)
+fn f4(x: u32) -> u32: return f3(x) +% f3(x)
+fn f5(x: u32) -> u32: return f4(x) +% f4(x)
+fn f6(x: u32) -> u32: return f5(x) +% f5(x)
+fn f7(x: u32) -> u32: return f6(x) +% f6(x)
+fn f8(x: u32) -> u32: return f7(x) +% f7(x)
+fn f9(x: u32) -> u32: return f8(x) +% f8(x)
+fn f10(x: u32) -> u32: return f9(x) +% f9(x)
+fn f11(x: u32) -> u32: return f10(x) +% f10(x)
+fn f12(x: u32) -> u32: return f11(x) +% f11(x)
+fn f13(x: u32) -> u32: return f12(x) +% f12(x)
+fn f14(x: u32) -> u32: return f13(x) +% f13(x)
+fn f15(x: u32) -> u32: return f14(x) +% f14(x)
+fn f16(x: u32) -> u32: return f15(x) +% f15(x)
+pub fn many(x: u32) -> u32: return f16(x)
+
+-------- what is counted in is looked up before the value is worked out, and not after it
+$ laser build p.lsr -o p.dylib && python3 -c "import ctypes as c; L = c.CDLL('./p.dylib'); print(*(f(c.c_uint32(n)) for f in (L.f, L.g, L.h) for n in (0, 1)))"
+= ^3 1 2 3 3 3\n
+==== p.lsr
+fn bump(edit n: u32) -> u32:
+	n += 1
+	return n
+pub fn f(k: u32) -> u32:
+	var rows: u32[+][+] = [[1, 1, 1], [1, 2, 2], [1, 1]]
+	var n = k
+	return count(rows[n], bump(edit n) - k)
+pub fn g(k: u32) -> u32:
+	var rows: u32[+][+] = [[2, 1, 2], [2, 2, 2]]
+	var n = k
+	return count(rows[n], bump(edit n) + 1 - k)
+pub fn h(k: u32) -> u32:
+	var rows: u32[+][+] = [[1, 1, 1], [1, 2, 1, 1]]
+	var n = k
+	return count(rows[n][0..<3], bump(edit n) - k) + k
+
+-------- a list or a piece that is compared or hashed, beside something in the same line that changes it
+$ laser check p.lsr => 2
+= p.lsr:5: a list or a piece is used here, and what comes after it in the same line may change it
+= p.lsr:8: a list or a piece is used here
+= p.lsr:11: a list or a piece is used here
+= p.lsr:14: a list or a piece is used here
+= p.lsr:17: a list or a piece is used here
+= p.lsr:21: a list or a piece is used here
+= p.lsr:26: a list or a piece is used here
+= p.lsr:29: a list or a piece is used here
+! p.lsr:3[2-9]
+==== p.lsr
+record Row: n: u32, xs: u32[+]
+fn bump(edit x: u32) -> u32:
+	x = x % 7 + 1
+	return x
+fn a(edit xs: u32[+]) -> bool: return xs == [bump(edit xs[0]), 2]
+fn b(edit xs: u32[2]) -> bool:
+	let n = 2
+	return xs[0..<n] != [bump(edit xs[0]), 2]
+fn c(edit xs: u8[], edit k: u32) -> bool:
+	if xs.len < 2: return false
+	return xs < [u8(first(edit xs)), 2]
+fn d(edit rows: u32[+][+], n: u32) -> bool:
+	let k = n + 1
+	return alike(rows[n], [bump(edit rows[k][0]), 2])
+fn e(edit xs: u32[+]) -> u64:
+	let seed: u64 = 7
+	return hash(xs, seed + bump(edit xs[1]))
+fn f(edit xs: u32[+], edit ys: u32[+], k: bool) -> bool:
+	let n = 2
+	let m = xs.len
+	return (xs if k else ys)[0..<n] == [bump(edit ys[0]), m]
+fn g(edit p: Row) -> u32:
+	p.n += 1
+	return p.n
+fn h(edit p: Row, q: Row) -> bool:
+	return p == Row(n: g(edit p), xs: copy(q.xs))
+fn i(edit xs: u32[+]) -> bool:
+	let n = 1
+	return xs == (xs if bump(edit xs[0]) > n else xs)
+fn first(edit xs: u8[]) -> u32:
+	xs[0] = 1
+	return 1
+fn fine(edit xs: u32[+], edit ys: u32[+], edit n: u32) -> u32:
+	let a = xs == [bump(edit ys[0]), 2] and xs[0..<2] == [bump(edit n), 2]
+	let b = xs[0] == bump(edit xs[0]) and [bump(edit xs[0]), 2] == xs and "abc" == name(bump(edit n)) and hash(xs, bump(edit n)) == 1
+	return 1 if a or b else count(xs, bump(edit n))
+fn name(n: u32) -> u8[+]: return [u8(n % 256)]
+
+-------- `try` of a variable that holds a list leads into that variable
+$ laser check p.lsr => 2
+= p.lsr:17: p is over: what it leads to may have moved or ended at line 16
+= p.lsr:24: a may lie in a list of b, or b in one of a
+= p.lsr:54: of is over
+= p.lsr:60: of is over
+= p.lsr:65: p is over
+= p.lsr:69: a and b are the same thing, and one may change it
+= p.lsr:74: a list or a piece is used here
+! p.lsr:([1-9]|1[0-6]|18|19|2[0-35-9]|4[3-9]|5[0-35-9]|7[5-9]|8[0-9]):
+==== p.lsr
+sum Fault: Low = 1
+fn get(c: u32) -> u32[+] or Fault:
+	if c == 1: return Fault.Low
+	return [c, 2, 3]
+fn a(c: u32) -> u32 or Fault:
+	var r = get(c)
+	read p = try r
+	let was = p[0]
+	match r:
+		Fine(xs): xs.add_many(60, 1)
+		Failed(_): pass
+	return p[0] + was
+fn b(c: u32) -> u32 or Fault:
+	var r = get(c)
+	read p = (try r)[0..<2]
+	r = get(c + 1)
+	return p[0]
+fn both(edit a: u32[+], b: u32[]) -> u32:
+	a.add_many(60, 1)
+	return b[0]
+fn d(c: u32) -> u32 or Fault:
+	var r = get(c)
+	match r:
+		Fine(xs): return both(edit xs, try r)
+		Failed(_): return 4
+fn e(c: u32) -> u32 or Fault:
+	var r = get(c)
+	match r:
+		Fine(xs):
+			xs.add_all(try r)
+			return xs[xs.len - 1]
+		Failed(_): return 4
+fn f(c: u32) -> u32 or Fault:
+	var r = get(c)
+	var n = 0
+	for x in try r:
+		n += x
+		if n < 100: r = get(x + 2)
+	return n
+fn g(c: u32) -> u32 or Fault:
+	var r = get(c)
+	read p = r else: return 1
+	r = get(c + 2)
+	return p[0]
+record Two: n: u32, xs: u32[+]
+sum Part: None, Many(of: u32[+], k: u32)
+fn rec(c: u32) -> Two or Fault: return Two(n: c, xs: [c, 2, 3])
+fn part(c: u32) -> Part or Fault: return Part.Many([c, 2, 3], c)
+fn gone(c: u32) -> u32 or Fault:
+	var r = part(c)
+	match try r:
+		Many(of, k):
+			r = part(k)
+			return of[0]
+		None: return 0
+fn left(c: u32) -> u32 or Fault:
+	var r = part(c)
+	let Part.Many(of, k) = try r else: return 1
+	r = part(k)
+	return of[0]
+fn one_of(c: u32, ys: u32[+]) -> u32 or Fault:
+	var r = get(c)
+	read p = (try r if c > 4 else ys)
+	r = get(c + 1)
+	return p[0]
+fn inside(c: u32) -> u32 or Fault:
+	var r = rec(c)
+	match r:
+		Fine(x): return both(edit x.xs, (try r).xs)
+		Failed(_): return 1
+fn same(c: u32) -> bool or Fault:
+	var r = get(c)
+	match r:
+		Fine(xs): return try r == [both(edit xs, [1]), 2]
+		Failed(_): return false
+fn fine(c: u32) -> u32 or Fault:
+	var r = get(c)
+	read p = try r
+	var n = p[0] + (try r)[1] + (try r).len + count(try r, 2)
+	let same = try r == [1, 2, 3]
+	return n + p[1] if same else 0
+
+-------- a list on one side of a choice and a failure on the other, in both orders
+$ laser check p.lsr => 2
+= p.lsr:2: u32\[\+\] or Fault has a list, and `… if … else …` doesn't choose between such things
+= p.lsr:3: u32\[\+\] or Fault has a list
+! p.lsr:[45]
+==== p.lsr
+sum Fault: Low = 1
+fn a(c: u32, xs: u32[+]) -> u32[+] or Fault: return copy(xs) if c != 1 else Fault.Low
+fn b(c: u32, xs: u32[+]) -> u32[+] or Fault: return Fault.Low if c == 1 else copy(xs)
+fn d(c: u32, xs: u32[4]) -> u32[4] or Fault: return xs if c != 1 else Fault.Low
+fn e(c: u32, xs: u32[4], ys: u32[+]) -> u32: return (xs if c != 1 else ys)[0] + (ys if c != 1 else xs)[1] + (ys if c != 1 else [1, 2, 3])[1]
+
+-------- the number of an element comes before the way to the list if its call may move the list, and then that call changes nothing on the way
+$ laser build p.lsr -o p.dylib => 2
+= p.lsr:13: the call that gives the number may change the list, so it comes first
+= p.lsr:17: the call that gives the number
+= p.lsr:21: the call that gives the number
+! p.lsr:(1[0-24-68-9]|[1-9]|20|2[2-9]):
+==== p.lsr
+record Table: entries: u32[+], keys: u32[+]
+fn entry(edit m: Table, k: u32) -> u32:
+	m.entries.add(k)
+	return m.entries.len - 1
+fn grow(edit xs: u32[+]) -> u32:
+	xs.add(2)
+	return xs.len % 4
+fn both(edit xs: u32[+][+], edit n: u32) -> u32:
+	n += 1
+	xs.add([1])
+	return 0
+fn a(edit m: Table, k: u32) -> u32: return m.entries[entry(edit m, k)]
+fn b(edit xs: u32[+], n: u32) -> u32: return xs[n..<xs.len][grow(edit xs)]
+fn c(edit xs: u32[+], n: u32) -> u32: return xs[0..<n][grow(edit xs)]
+fn d(edit rows: u32[+][+], n: u32) -> u32:
+	var m = n
+	return rows[m][both(edit rows, edit m)]
+fn e(edit rows: u32[+][+], n: u32) -> u32:
+	var m = n
+	return rows[n][both(edit rows, edit m)]
+fn f(edit xs, edit ys: u32[+], n: u32) -> u32: return (xs if xs.len > 1 else ys)[grow(edit xs)]
+fn g(edit xs, edit ys: u32[+], n: u32) -> u32: return (xs if n > 1 else ys)[grow(edit xs)]
+
+-------- an array that is a value, in every place that wants a piece
+$ laser build p.lsr -o p.dylib && python3 -c "import ctypes as c; L = c.CDLL('./p.dylib'); print(*(L.f(c.c_uint32(n)) for n in (0, 1, 2, 7, 999)))"
+= ^519 587 623 893 26510\n
+==== p.lsr
+record Row: n: u32, cells: u32[4]
+record Two[T]: a: T, b: T
+sum Maybe: None, Some(xs: u32[4])
+sum Fault: Low = 1
+const TABLE: u32[4] = [9, 8, 7, 6]
+const ROWS: Row[2] = [Row(n: 1, cells: [1, 2, 3, 4]), Row(n: 2, cells: [5, 6, 7, 8])]
+fn total(xs: u32[]) -> u32:
+	var n = 0
+	for x in xs: n +%= x
+	return n
+fn arr(x: u32) -> u32[4]: return [x, 1, 2, 3]
+fn row(x: u32) -> Row: return Row(n: x, cells: [x, x, 1, 2])
+fn may(x: u32) -> u32[4] or Fault:
+	if x == 3: return Fault.Low
+	return [x, 4, 5, 6]
+fn same(x: T) -> T: return x
+fn cells(r: Row) -> u32[4]: return r.cells
+fn opt(x: u32) -> Maybe: return Maybe.Some([x, 1, 1, 1]) if x > 2 else Maybe.None
+fn bump(edit x: u32) -> u32:
+	x = x % 1000 + 1
+	return x
+fn both(xs: u32[], n: u32) -> u32: return total(xs) * 3 + n
+fn all(k: u32) -> u32 or Fault:
+	var n = k % 1000
+	var t = 0
+	t += total(arr(n))
+	t += total(arr(n)[1..<3])
+	t += total([1, 2, n])
+	t += total([1, 2, n] if n > 4 else [3, 4, 5])
+	t += total(arr(n) if n > 4 else [3, 4, 5, 6])
+	t += total((arr(n) if n > 4 else [3, 4, 5, 6])[0..<2])
+	t += total(row(n).cells)
+	t += total(row(n).cells[1..<4])
+	t += total(TABLE) + total(TABLE[1..<3]) + total(ROWS[n & 1].cells) + total(ROWS[1].cells)
+	t += total(try may(n + 5))
+	t += total((try may(n + 5))[0..<2])
+	t += total(same(arr(n))) + total(same([n, 2])) + total(cells(row(n))) + row(n).cells()[0]
+	var lan: u32[4]
+	lan[0..+4] = u32x4(n) +% u32x4([1, 2, 3, 4])
+	t += total(lan)
+	t += both(arr(n), bump(edit n)) + both([n, 1], bump(edit n)) + both(row(n).cells, bump(edit n))
+	t += 1 if arr(n) == [n, 1, 2, 3] else 2
+	t += 1 if arr(n)[0..<2] == [bump(edit n), 1] else 2
+	t += 1 if (arr(n) if n > 9 else TABLE) == [bump(edit n), 1, 2, 3] else 2
+	t += count(arr(n), 1) + count(arr(n), bump(edit n)) + count([n, n, 3], n) + count(row(n).cells, 1)
+	t += (1 if hash(arr(n), 3) == hash([n, 1, 2, 3], 3) else 2) + (1 if hash([n, 1], 3) == hash(arr(n)[0..<2], 3) else 4) + (1 if hash(row(n).cells[1..<2], n) == hash([n], n) else 8)
+	for x in arr(n): t += x
+	for x in [n, 2, 3]: t += x
+	for x in row(n).cells: t += x
+	for x in (arr(n) if n > 5 else TABLE): t += x
+	for x in row(n).cells[1..<3]: t += x
+	match opt(n):
+		Some(xs): t += total(xs) + total(xs[1..<2])
+		None: t += 1
+	let Maybe.Some(ys) = opt(n + 3) else: return 5
+	t += total(ys)
+	read p = arr(n)
+	read q = arr(n)[1..<3]
+	read r = row(n)
+	read s = (arr(n) if n > 5 else TABLE)
+	read u = try may(n + 7)
+	t += total(p) + total(q) + total(r.cells) + total(s) + total(u)
+	let two = Two(a: arr(n), b: arr(n + 1))
+	t += total(two.a) + total(Two(a: arr(n), b: arr(n + 1)).b)
+	var ls: u32[+] = []
+	ls.add_all(arr(n))
+	ls.add_all(arr(n)[1..<2])
+	ls.add_all([n, 1])
+	ls.add_all(row(n).cells)
+	ls.add_all(try may(n + 9))
+	ls.add_all(arr(n) if n > 5 else TABLE)
+	t += total(ls) + ls.len
+	return t
+pub fn f(k: u32) -> u32:
+	let x = all(k) else: return 77
+	return x
+
+-------- a piece of owners can't take on what another piece holds, or one list has two owners
+$ laser build p.lsr -o p.dylib => 2
+= p.lsr:8: each u32\[\+\] has an owner, so set them one by one
+= p.lsr:10: each u32\[\+\] has an owner, so set them one by one
+= p.lsr:12: each u32\[\+\] has an owner, so set them one by one
+= p.lsr:13: each u32\[\+\] has an owner, so set them one by one, p.lsr:3 with T = u32\[\+\]
+= p.lsr:17: each Row has an owner, so set them one by one
+==== p.lsr
+record Row: n: u32, xs: u32[+]
+fn any_type(edit xs: T[], k: u32):
+	xs[0..<1] = xs[k..<k + 1]
+fn words(edit xs: u32[]): any_type(edit xs, 1)
+pub fn f(k: u32) -> u32:
+	var ys: u32[+][+]
+	var xs: u32[+][+]
+	xs[0..<1] = ys[0..<1]
+	var a: u32[+][2]
+	a[0..<1] = a[1..<2]
+	edit p = xs[0..<2]
+	p = [[1], [k]]
+	any_type(edit xs, k)
+	return xs.len
+pub fn g(k: u32) -> u32:
+	var xs: Row[+] = [Row(n: k, xs: [1])]
+	xs[0..<1] = [Row(n: 2, xs: [k])]
+	return xs.len
+
+-------- of a device there is only one, also in a function for any type
+$ laser build p.lsr -o p.o => 2
+= p.lsr:5: Dev stands for a device, and there is only one of it. Lend it with `edit`, p.lsr:3 with T = Dev
+==== p.lsr
+raw record Dev: x: u32
+fn three(edit xs: T[+], edit d: T):
+	xs.add_many(2, d)
+pub fn f(edit d: Dev, edit xs: Dev[+]) -> u32:
+	three(edit xs, edit d)
+	return xs.len
+
+-------- what ends on one side of a choice is still there on the other
+$ laser run p.lsr
+= \b106 1 1005 4 1003 5\b
+$ laser build q.lsr -o q.dylib => 2
+= q.lsr:5: p is over: what it leads to may have moved or ended at line 4
+= q.lsr:9: p is over: what it leads to may have moved or ended at line 8
+= q.lsr:13: p is over: what it leads to may have moved or ended at line 13
+==== p.lsr
+fn grow(edit xs: u32[+]) -> u32:
+	xs.add_many(100, 99)
+	return xs.len
+fn longer(edit xs: u32[+]) -> u32[+]:
+	xs.add_many(1000, 99)
+	return copy(xs)
+fn one(c: bool) -> u32:
+	var xs: u32[+] = [1, 2, 3, 4, 5, 6]
+	read p = xs[0..<4]
+	return grow(edit xs) if c else p[0]
+fn two(c: bool) -> u32:
+	var xs: u32[+] = [4, 2, 3, 4, 5]
+	read p = xs[0..<4]
+	return p[0] if not c else longer(edit xs).len
+fn three(c: bool) -> u32:
+	var xs: u32[+][+] = [[5, 2, 3]]
+	read p = xs[0][0..<1]
+	let n = p[0] if not c else (longer(edit xs[0]).len if c else p[0])
+	return n
+fn main(): note one(true), one(false), two(true), two(false), three(true), three(false)
+==== q.lsr
+fn grow(edit xs: u32[+]) -> bool: return xs.len > 3
+fn a(c: bool, edit xs: u32[+]) -> u32:
+	read p = xs[0..<1]
+	let n = 1 if grows(edit xs) else 2
+	return n + p[0]
+fn b(c: bool, edit xs: u32[+]) -> u32:
+	read p = xs[0..<1]
+	let n = grows2(edit xs) if c else p[0]
+	return n + p[0]
+fn d(c: bool, edit xs: u32[+]) -> u32:
+	read p = xs[0..<1]
+	let n = 1
+	return n if grows(edit xs) else p[0]
+fn grows(edit xs: u32[+]) -> bool:
+	xs.add(1)
+	return true
+fn grows2(edit xs: u32[+]) -> u32:
+	xs.add(1)
+	return 1
+pub fn f(c: bool, edit xs: u32[+]) -> u32: return a(c, edit xs) + b(c, edit xs) + d(c, edit xs)
+
+-------- a number that comes first, in a function that waits
+$ laser run p.lsr
+= \b42 1 99 3 89 103 103 5\b
+==== p.lsr
+fn grow(edit xs: u32[+]) -> u32:
+	xs.add(99)
+	return xs.len - 1
+fn steps(edit xs: u32[+]) -> u32:
+	xs[grow(edit xs)] = 42
+	wait xs[2]
+	wait xs[0]
+	wait xs[grow(edit xs)]
+	for i in 1..<3:
+		xs[grow(edit xs)] -%= 12 - i
+		wait xs[xs.len - 1] if i > 1 else 3
+	let y = xs[grow(edit xs)] +% 4
+	wait y
+	return y
+fn main():
+	var xs: u32[+] = [1, 2]
+	var w: steps
+	var got: u32[+]
+	for i in 0..<7: got.add(steps(edit w, edit xs))
+	note got[0], got[1], got[2], got[3], got[4], got[5], got[6], 5
+
+-------- a copy of a record for a type `at` with a number, and a record with a `_` behind its name
+$ laser build p.lsr --target x86_64-linux -o p.so
+$ laser build p.lsr --target arm64-linux -o q.so
+$ laser build p.lsr --target x86_64-macos -o p.dylib
+==== p.lsr
+record at:
+	x: u32
+record Box[T]:
+	xs: T[+]
+record Box_:
+	xs: u32[+]
+pub fn dummy_at0(x: u32) -> u32: return x
+pub fn f(edit b: Box_): b.xs.add(1)
+pub fn g(edit b: Box[at[1]]): b.xs.add([at(x: 1)])
+
+-------- a loop that keeps what may have failed, and is done many turns at a time
+$ laser run p.lsr
+= \b9 1000 3 1 77 7 2\b
+==== p.lsr
+sum Fault: Low = 1, High
+fn may(k: u32) -> u32 or Fault:
+	if k == 5: return Fault.High
+	if k == 6: return Fault.Low
+	return k *% 3
+fn last(xs: u32[]) -> u32:
+	var v = may(0)
+	for x in xs: v = may(x)
+	match v:
+		Fine(y): return y
+		Failed(why): return 1000 if why == Fault.High else 2000
+fn last_odd(xs: u32[]) -> u32:
+	var v = may(1)
+	for x in xs: v = may(x) if x & 1 == 1 else v
+	let y = v else: return 77
+	return y
+pub fn of_c(xs: u32[]) -> u32: return last(xs) +% last_odd(xs)
+fn main():
+	var xs: u32[+]
+	xs.add_many(100, 3)
+	let a = last(xs)
+	xs[99] = 5
+	let b = last(xs)
+	xs[98] = 1
+	xs[99] = 2
+	let c = last_odd(xs)
+	xs[99] = 7
+	let d = last_odd(xs) - 20
+	xs[99] = 5
+	let e = last_odd(xs)
+	note a, b, c, d, e, 7, 2
+
+-------- what a later call of `at once:` is given, if something else than a name stands at the bottom of it
+$ laser check p.lsr => 2
+= p\.lsr:20: an earlier call may change this
+= p\.lsr:25: an earlier call may change this
+= p\.lsr:30: an earlier call may change this
+= p\.lsr:35: an earlier call may change this
+= p\.lsr:40: an earlier call may change this
+= p\.lsr:45: an earlier call may change this
+= p\.lsr:50: an earlier call may change this
+= p\.lsr:55: an earlier call may change this
+= p\.lsr:60: an earlier call may change this
+= p\.lsr:65: an earlier call may change this
+= p\.lsr:70: an earlier call may change this
+! p\.lsr:7[1-9]
+! p\.lsr:8\d
+==== p.lsr
+record Two: a, b: u32
+fn grow(edit xs: u32[+]): xs.add_many(10, 99)
+fn off(edit c: bool): c = false
+fn up(edit n: u32): n += 1
+fn id(x: u32) -> u32: return x
+fn sum(xs: u32[]) -> u32:
+	var n: u32
+	for x in xs: n +%= x
+	return n
+fn make(a, b: u32) -> Two: return Two(a: a, b: b)
+fn several(n: u32) -> u32[+]:
+	var xs: u32[+]
+	xs.add_many(n, n)
+	return xs
+
+// Each of these gave something else on several cores
+pub fn a(edit xs, ys: u32[+], c: bool) -> u32:
+	at once:
+		grow(edit xs)
+		let a = id((xs if c else ys).len)
+	return a
+pub fn b(edit c: bool, xs, ys: u32[+]) -> u32:
+	at once:
+		off(edit c)
+		let a = id((xs if c else ys).len)
+	return a
+pub fn c(edit xs: u32[+]) -> u32:
+	at once:
+		grow(edit xs)
+		let a = id(xs[0..<2].len)
+	return a
+pub fn d(edit c: bool, xs, ys: u32[]) -> u32:
+	at once:
+		off(edit c)
+		let a = id((xs if c else ys)[1])
+	return a
+pub fn e(edit n: u32) -> u32:
+	at once:
+		up(edit n)
+		let a = id(make(n, 1).a)
+	return a
+pub fn f(edit n: u32) -> u32:
+	at once:
+		up(edit n)
+		let a = id(Two(a: 7, b: n).b)
+	return a
+pub fn g(edit n: u32) -> u32:
+	at once:
+		up(edit n)
+		let a = id([7, n][1])
+	return a
+pub fn h(edit xs: u32[+]) -> u32:
+	at once:
+		grow(edit xs)
+		let a = id(copy(xs).len)
+	return a
+pub fn i(edit n: u32) -> u32:
+	at once:
+		up(edit n)
+		let a = sum(several(n)[0..<1])
+	return a
+pub fn j(edit c: bool, xs, ys: u32[]) -> u32:
+	at once:
+		off(edit c)
+		let a = sum((xs if c else ys)[0..<2])
+	return a
+pub fn k(edit n: u32, xs: u32[]) -> u32:
+	at once:
+		up(edit n)
+		let a = id(xs[0..<4][1..<n].len)
+	return a
+// How long a piece with a name is doesn't change, whatever becomes of its elements
+pub fn l(edit xs: u32[], ys: u32[]) -> u32:
+	at once:
+		up(edit xs[0])
+		let a = id(xs.len)
+		let b = id((ys if ys.len > 2 else ys[0..<1]).len)
+	return a + b
+
+-------- two checks that both fail in one line: the first one says why, for `count` too
+$ laser run p.lsr => 250
+= stopped: there is no such element, p\.lsr:4\b
+==== p.lsr
+fn of(n: u32, k: u32) -> u32:
+	var rows: u32[+][+] = [[1, 2], [3, 4]]
+	return count(
+		rows[n],
+		k + 1)
+fn main():
+	note of(99, 0xffffffff)
+
+-------- what overread gives is a value, and not a way to somewhere
+$ laser check p.lsr => 2
+= p\.lsr:2: overread gives what stands there, and u8\[\] only says where something is
+! p\.lsr:4
+==== p.lsr
+pub fn f(xs: u8[], n: u32) -> bool:
+	return overread(xs[0..+n] as u8[]) == "a"
+pub fn g(xs: u8[], n: u32) -> u64:
+	return overread(xs[0..+n] as u64)
+
+-------- what stands in poison may only look, and every build says so
+$ laser check p.lsr => 2
+= p\.lsr:5: what stands in `poison` may only look
+! p\.lsr:[78]
+==== p.lsr
+fn next(edit n: u32) -> u32:
+	n += 1
+	return n
+pub fn f(edit xs: u8[16], edit n: u32):
+	poison(xs[0..<next(edit n)])
+pub fn g(edit xs: u8[16], n: u32):
+	poison(xs[0..<n])
+	unpoison(xs[0..<n])
+
+-------- what turns get as a value is no name for something that they change
+$ laser check p.lsr => 2
+= p\.lsr:5: a turn uses w, which is a name for something in what the turns change\. Say what it is before the loop: `let` gives a word a name of its own
+= p\.lsr:10: a turn uses w, which
+= p\.lsr:15: a turn uses w, which
+= p\.lsr:20: a turn uses w, which
+= p\.lsr:26: a turn uses v, which
+= p\.lsr:32: a turn uses w, which
+! p\.lsr:(3[4-9]|[4-9]\d)
+==== p.lsr
+record Two: a, b: u32
+pub fn a(k: u32) -> u32:
+	var tot: u32[+] = [0, 0, k]
+	read w = tot[0]
+	for edit x in tot at once: x = x + w + 1
+	return tot[0] *% 100 +% tot[1]
+pub fn b(k: u32) -> u32:
+	var tot: u32[4]
+	read w = tot[1]
+	for i in 0..<100 at once: tot[i & 3] += w + k
+	return tot[0] *% 100 +% tot[2]
+pub fn c(k: u32) -> u32:
+	var rows: Two[+] = [Two(a: 1, b: k), Two(a: 2, b: 3)]
+	read w = rows[0].a
+	for edit r in rows at once: r.a = r.a + w
+	return rows[0].a *% 100 +% rows[1].a
+pub fn d() -> u32:
+	var tot: u32 = 1
+	read w = tot
+	for i in 0..<100 at once: tot += w
+	return tot
+pub fn e(k: u32) -> u32:
+	var tot: u32[+] = [1, 2, k]
+	var s: u32
+	for v in tot[0..<1]:
+		for edit x in tot at once: x = x +% v
+		s +%= tot[1]
+	return s
+pub fn f(edit xs, ys: u32[]):
+	edit p = xs[0..<2]
+	read w = xs[1]
+	for edit x in p at once: x = x +% w
+// These are values of their own, or lie elsewhere
+pub fn g(edit xs, ys: u32[], k: u32) -> u32:
+	var tot: u32[4]
+	let w = xs[0]
+	read v = ys[0]
+	for edit x in xs at once: x = x +% w +% v
+	for i in 0..<100 at once: tot[i & 3] += w & 7
+	for z in ys[0..<2]:
+		for edit x in xs at once: x = x +% z +% k
+	return tot[0]
+
+-------- a block `at once` that makes a variable without a value
+$ laser check p.lsr => 2
+= p\.lsr:4: in a block `at once` there are only calls of functions
+==== p.lsr
+fn f(k: u32) -> u32: return k +% 1
+pub fn g(k: u32) -> u32:
+	at once:
+		var a: u32
+		let b = f(k)
+	return b
+
+-------- a step of a shared word finds the word first, and then works out what it gets
+$ laser run p.lsr
+=     swap 10 1 20
+=     add 10 11 20
+=     swap_if 10 1 20
+=     store 1 20
+=     deep 20 21 30
+==== p.lsr
+record Ring: at: u32[3], more: u32
+fn bump(edit n: u32) -> u32:
+	n += 1
+	return n
+fn swap_it(shared xs: u32[]) -> u32:
+	var n: u32 = 0
+	return xs[n].swap(bump(edit n))
+fn add_it(shared xs: u32[]) -> u32:
+	var n: u32 = 0
+	return xs[n].add(bump(edit n))
+fn swap_if_it(shared xs: u32[]) -> u32:
+	var n: u32 = 0
+	return xs[n].swap_if(xs[n].load(), bump(edit n))
+fn store_it(shared xs: u32[]):
+	var n: u32 = 0
+	xs[n].store(bump(edit n))
+fn deep(shared r: Ring, edit ns: u32[]) -> u32:
+	return r.at[ns[1]].add(bump(edit ns[1]) -% 1)
+fn main():
+	var a: u32[2] = [10, 20]
+	var b: u32[2] = [10, 20]
+	var c: u32[2] = [10, 20]
+	var d: u32[2] = [10, 20]
+	let ra = swap_it(shared a)
+	let rb = add_it(shared b)
+	let rc = swap_if_it(shared c)
+	store_it(shared d)
+	note "swap", ra, a[0], a[1]
+	note "add", rb, b[0], b[1]
+	note "swap_if", rc, c[0], c[1]
+	note "store", d[0], d[1]
+	var r = Ring(at: [10, 20, 30], more: 7)
+	var ns: u32[2] = [0, 1]
+	let re = deep(shared r, edit ns)
+	note "deep", re, r.at[1], r.at[2]
+
+-------- a refusal that the compiler first meets while it only looks is still told
+$ laser build p.lsr -o p.c => 2
+= p\.lsr:1: each case of Color needs a number that is known now, and one that fits a u32
+==== p.lsr
+sum Color: Red = 10, Green = 0x8000000000000000
+pub fn f(edit out: u32[], k: u32):
+	for i in 0..<out.len: out[i] = u32(Color.Red if k == 9 else Color.Green)
+
+-------- an empty list on one side of a choice, where somebody only wants to read one
+$ laser run p.lsr
+=     218 0 0 218 33 0 0 218
+=     15 0 0 3 true false
+==== p.lsr
+fn total(xs: u32[]) -> u32:
+	var s: u32 = 0
+	for x in xs: s = s *% 7 +% x
+	return s
+fn a(c: bool, xs: u32[]) -> u32: return total(xs if c else [])
+fn b(c: bool, xs: u32[]) -> u32: return total([] if c else xs)
+fn d(c: bool, xs: u32[]) -> u32: return total([4, 5] if c else [])
+fn e(c, d: bool, xs: u32[]) -> u32: return total((xs if d else []) if c else xs)
+fn f(c: bool, xs: u32[]) -> u32:
+	var s: u32 = 0
+	for x in xs if c else []: s += x
+	return s
+fn g(c: bool, xs: u32[+]) -> u32:
+	read p = [] if c else xs
+	return p.len
+fn h(c: bool, xs: u8[]) -> bool: return (xs if c else []) == "ab"
+fn main():
+	let xs: u32[3] = [4, 2, 8]
+	var ys: u32[+] = [4, 5, 6]
+	note a(true, xs), a(false, xs), b(true, xs), b(false, xs), d(true, xs), d(false, xs), e(true, false, xs), e(false, true, xs)
+	note f(true, ys), f(false, xs), g(true, ys), g(false, ys), h(true, "ab"), h(false, "ab")
+
+-------- a loop over what a variable holds that may have failed
+$ laser run p.lsr
+=     60 60 1 1
+==== p.lsr
+sum Fault: Low = 1
+record Doc: xs: u32[+]
+fn get(k: u32) -> u32[+] or Fault:
+	if k == 9: return Fault.Low
+	return [10, 20, 30]
+fn doc(k: u32) -> Doc or Fault:
+	if k == 9: return Fault.Low
+	return Doc(xs: [10, 20, 30])
+fn a(k: u32) -> u32 or Fault:
+	var r = get(k)
+	var s: u32 = 0
+	for x in try r: s += x
+	return s
+fn b(k: u32) -> u32 or Fault:
+	var r = doc(k)
+	var s: u32 = 0
+	for x in (try r).xs: s += x
+	return s
+fn main():
+	let x = a(1) else: 1
+	let y = b(1) else: 1
+	let z = a(9) else: 1
+	let w = b(9) else: 1
+	note x, y, z, w
+
+-------- nobody reads or empties the bytes of a device, which are only what we believe
+$ laser check p.lsr => 2
+= p\.lsr:9: Dev stands for a device, and what is in it is only what we believe
+= p\.lsr:10: Box stands for a device, and what is in it is only what we believe
+= p\.lsr:11: Dev\[2\] stands for a device, and an empty one says nothing about it
+= p\.lsr:12: Dev stands for a device, and an empty one says nothing about it
+! p\.lsr:1[3-9]
+==== p.lsr
+raw record Dev: x: u32
+record Box: d: Dev, k: u32
+fn put(edit d: Dev, v: u32): d.x = v
+raw put arm64:
+	ret
+fn key(x: T) -> u64: return 5 if is_plain(x) else 7
+pub fn a(d: Dev, b: Box, edit ds: Dev[2], edit e: Dev) -> u64:
+	var n: u64 = 1
+	n +%= hash(d, 0)
+	n +%= hash(b, 0)
+	clear(edit ds)
+	clear(edit e)
+	return n +% key(d)
+pub fn b(edit d: Dev):
+	d = Dev(x: 1)
+	put(edit d, 2)
+
+-------- a device that another language holds has as much room as in Laser, so many of them lie where Laser looks for them
+$ laser build p.lsr -o p.h
+$ laser build p.lsr -o p.rs
+$ laser build p.lsr -o p.o
+$ clang -w main.c p.o -o main && ./main
+= ^200 200 2 7$
+$ cat p.h
+= uint32_t own\[3\]; \} Wrap;
+= uint8_t own\[5\]; \} Odd;
+= uint64_t own\[3\]; \} Kept;
+$ cat p.rs
+= pub struct Wrap \{ own: \[u32; 3\] \}
+= pub struct Odd \{ own: \[u8; 5\] \}
+= pub struct Kept \{ own: \[u64; 3\] \}
+==== p.lsr
+raw record Dev: x: u32
+raw record Odd: a: u8, b: u32
+record Wrap: d: Dev, tag, extra: u32
+record Kept: xs: u32[+], k: u8
+pub fn made(edit w: Wrap, a, b, c: u32): w = Wrap(d: Dev(x: a), tag: b, extra: c)
+pub fn second(ws: Wrap[]) -> u32: return ws[1].tag
+pub fn of_two(ws: Wrap[2]) -> u32: return ws[1].tag
+pub fn odd(edit d: Odd): d = Odd(a: 1, b: 2)
+pub fn kept(edit ks: Kept[], x: u8):
+	for edit k in ks:
+		k.xs.add(7)
+		k.k = x
+pub fn last(ks: Kept[]) -> u32: return ks[ks.len - 1].xs[0]
+==== main.c
+#include <stdio.h>
+#include "p.h"
+int main(void) {
+    Wrap ws[2] = {0};
+    Kept ks[2] = {0};
+    struct { Odd d; uint8_t next; } o = { .next = 2 };
+    made(&ws[0], 10, 100, 1000);
+    made(&ws[1], 20, 200, 2000);
+    odd(&o.d);
+    kept(ks, 2, 3);
+    printf("%u %u %u %u\n", second(ws, 2), of_two(ws), o.next, last(ks, 2));
+    end_Kept(&ks[0]);
+    end_Kept(&ks[1]);
+}
+
+-------- a library for JavaScript takes no device, since there everybody could read it
+$ laser build p.lsr --wasm out => 2
+= Dev: a library for JavaScript takes nothing that is `raw`
+==== p.lsr
+raw record Dev: x: u32
+pub fn made(x: u32) -> Dev: return Dev(x: x)
+pub fn fill(edit ds: Dev[]):
+	for i in 0..<ds.len: ds[i] = Dev(x: i + 10)
+
+-------- what stands in `poison` is nothing in an ordinary build, so it asks nobody outside
+$ laser build p.lsr -o p.c => 2
+= p\.lsr:4: what stands in `poison` may only look, .* and this asks for tick, which is not written in Laser S
+= p\.lsr:5: what stands in `unpoison` may only look, .* and this asks for tick, which is not written in Laser S
+! p\.lsr:6
+$ laser build p.lsr -o p.c --tried => 2
+= p\.lsr:4: what stands in `poison` may only look
+==== p.lsr
+extern fn tick() -> u32
+fn deep(k: u32) -> u32: return tick() + k
+pub fn a(xs: u8[]):
+	poison(xs[0..<tick()])
+	unpoison(xs[0..<deep(1)])
+	poison(xs[0..<min(xs.len, 4)])
+
+-------- a loop that counts to the length of one list may add to the one beside it, also if that has a name
+$ laser build p.lsr -o p.c --cores
+$ laser run p.lsr
+= ^    6 6 6
+==== p.lsr
+record Box: xs: u32[+], ys: u32[+]
+pub fn by_field(edit r: Box) -> u32:
+	for i in 0..<r.xs.len at once: r.ys[0] += 1
+	return r.ys[0]
+pub fn by_name(edit r: Box) -> u32:
+	edit ys = r.ys
+	for i in 0..<r.xs.len at once: ys[0] += 1
+	return r.ys[0]
+pub fn by_row(edit rs: Box[+]) -> u32:
+	edit ys = rs[0].ys
+	for i in 0..<rs[0].xs.len at once: ys[0] += 1
+	return rs[0].ys[0]
+fn main():
+	var r = Box(xs: [1, 2, 3, 4, 5, 6], ys: [0])
+	var s = Box(xs: [1, 2, 3, 4, 5, 6], ys: [0])
+	var rs: Box[+] = [Box(xs: [1, 2, 3, 4, 5, 6], ys: [0])]
+	let a = by_field(edit r)
+	let b = by_name(edit s)
+	let c = by_row(edit rs)
+	note a, b, c
+
+-------- no key has the same hash as another one for every seed, also if somebody chose it who knows how the hash is made
+$ laser run p.lsr
+= ^    0 0 0 0 0 
+==== p.lsr
+const K = 0xa0761d6478bd642f                           // the numbers in keys.py
+const L = 0xe7037ed1a0b428db
+const WORDS: u64[6] = [0, K, L, K ^ L, 0xffffffffffffffff, 0x9e3779b97f4a7c15]
+record Key: id: u32, name: u8[+]
+fn of_words(w: u64[], n: u32) -> u8[+]:                // n bytes of them
+	var x: u8[+]
+	for i in 0..<n: x.add(u8(w[i / 8] >> 8 * (i % 8) & 255))
+	return x
+fn times(a, b: u8[]) -> u32:                           // with how many of 20 seeds they have the same
+	var n: u32 = 0
+	for s in 0..<20: n += u32(hash(a, u64(s) *% K +% 5) == hash(b, u64(s) *% K +% 5))
+	return n
+fn same_for_all() -> u32:                              // does the seed change the hash of something so long?
+	var n: u32 = 0
+	for k in 0..<80:
+		let x = of_words([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], k)
+		for s in 1..<50: n += u32(hash(x, u64(s)) == hash(x, 0))
+	return n
+fn with_one_word() -> u32:                             // one word is such a number, and then another one is another
+	var n: u32 = 0
+	for len in 2..<10:
+		for at in 0..<len:
+			for w in WORDS:
+				var a: u64[10] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+				a[at] = w
+				for other in 0..<len:
+					var b = a
+					b[other] = 77
+					if other != at: n += times(of_words(a, 8 * len), of_words(b, 8 * len))
+	return n
+fn four_and_four() -> u32:                             // up to 16 bytes, each half of a word comes from somewhere else
+	var n: u32 = 0
+	for w in WORDS:
+		let a: u64[2] = [w >> 32 | 1 <<% 32, w & 0xffffffff | 2 <<% 32]
+		let b: u64[2] = [w >> 32 | 3 <<% 32, w & 0xffffffff | 4 <<% 32]
+		n += times(of_words(a, 16), of_words(b, 16))
+	return n
+fn halves() -> u32:                                    // of 32 bytes, and both are alike, or nearly
+	var n: u32 = 0
+	for x in WORDS:
+		for y in WORDS:
+			let a: u64[6] = [11 ^ x, 12, 11 ^ y, 12, 5, 6]
+			let b: u64[6] = [21 ^ x, 22, 21 ^ y, 22, 5, 6]
+			n += times(of_words(a, 40), of_words(b, 40)) + times(of_words(a, 48), of_words(b, 48))
+	return n
+fn a_key(id, letters: u32) -> Key:
+	var name: u8[+]
+	name.add_many(letters, 'n')
+	return Key(id: id, name: take(edit name))
+fn what_came_before() -> u32:                          // a part of a key begins with the hash of those before it
+	var n: u32 = 0
+	for letters in 0..<80:
+		for s in 0..<20: n += u32(hash(a_key(1, letters), u64(s)) == hash(a_key(2, letters), u64(s)))
+	return n
+fn main(): note same_for_all(), with_one_word(), four_and_four(), halves(), what_came_before()
+
+-------- arrays that somebody put into columns of ours are the ones that are asked if they overlap
+$ laser build --wasm out p.lsr
+$ node p.mjs
+= (?m)^ask_two: .*xs is the same memory as rs\.a
+= (?m)^two: .*xs is the same memory as rs\.a
+= (?m)^one: .*rs\.b is the same memory as rs\.a
+= (?m)^as they are: 30 30 30 10 20
+= (?m)^given back: .*given back
+= (?m)^given back, and asked: .*given back
+==== p.lsr
+record Row: a, b: u32
+record Other: a, b: u32
+extern fn ping(x: u32) -> u32
+pub fn ask_two(edit rs: Row[], edit xs: u32[]) -> u32:
+	rs[0].a = 10
+	xs[0] = 20
+	return rs[0].a + xs[0] + ping(0)
+pub fn two(edit rs: Row[], edit xs: u32[]) -> u32:
+	rs[0].a = 10
+	xs[0] = 20
+	return rs[0].a + xs[0]
+pub fn one(edit rs: Row[]) -> u32:
+	rs[0].a = 10
+	rs[0].b = 20
+	return rs[0].a + rs[0].b
+pub fn others(rs: Other[]) -> u32: return rs.len
+==== p.mjs
+import { Row, Other, ask_two, two, one, memory } from './out/p.mjs'
+const said = (name, f) => { try { console.log(`${name}: ${f()}`) } catch (e) { console.log(`${name}: ${e.message}`) } }
+const js = { ping: (x) => x }, put = (o, name, value) => Object.defineProperty(o, name, { value, enumerable: true, configurable: true })
+const r = Row.columns(2), xs = new Uint32Array(2)
+put(r, 'a', xs)
+said('ask_two', () => ask_two(r, xs, js))
+const o = Other.columns(2), ys = memory.array(Uint32Array, 2)
+put(o, 'a', ys)
+said('two', () => two(o, ys))
+const p = Other.columns(2)
+put(p, 'a', p.b)
+said('one', () => one(p))
+const q = Row.columns(2), s = Other.columns(2)
+said('as they are', () => `${ask_two(q, new Uint32Array(2), js)} ${two(s, new Uint32Array(2))} ${one(s)} ${s.a[0]} ${s.b[0]}`)
+memory.free(s), memory.free(q)
+said('given back', () => one(s))
+said('given back, and asked', () => ask_two(q, new Uint32Array(2), js))
+
+-------- what a line may be in a function for many types, it may be in a loop `at once` there
+$ laser build p.lsr -o p.c --cores
+$ laser build p.lsr -o q.c
+$ laser run p.lsr
+= ^    6 3 0 3 3 3 7
+==== p.lsr
+record Row: xs: u32[+], k: u32
+fn fits(xs: T[]) -> u32:                               // it may not, for some types
+	var s: u32 = 0
+	for x in xs at once:
+		let v = u32(x) else: continue
+		s +%= v
+	return s
+fn copied(xs: T[]) -> u32:                             // some have a list
+	var s: u32 = 0
+	for x in xs at once:
+		let v = copy(x)
+		s +%= 0 if v == x else 1
+	return s
+fn above(xs: T[]) -> u32:                              // some are never less
+	var s: u32 = 0
+	for x in xs at once:
+		if x >= 0: s += 1
+	return s
+fn taken(edit xs: T[]) -> u32:
+	var s: u32 = 0
+	for edit x in xs at once:
+		let v = take(edit x)
+		s += 1 if v == x else 0
+	return s
+fn grown(edit rows: T[+][]) -> u32:
+	var s: u32 = 0
+	for edit r in rows at once:
+		if r.len > 0: r.add_many(2, r[0])
+		s += r.len
+	return s
+fn main():
+	let a: u32[3] = [1, 2, 3]
+	let b: u64[3] = [1, 2, 0x100000000]
+	let c: i32[3] = [1, 2, 3]
+	var d: u32[3] = [1, 0, 3]
+	var e: Row[+][+]
+	e.add([Row(xs: [1, 2], k: 1)])
+	e.add([Row(xs: [1], k: 2), Row(xs: [], k: 3)])
+	let t = taken(edit d)
+	let g = grown(edit e)
+	note fits(a[0..<3]), fits(b[0..<3]), copied(a[0..<3]) + copied(e[0][0..<1]), above(a[0..<3]), above(c[0..<3]), t, g
+
+-------- a device ships only for a machine that is named, also if nobody asks it anything
+$ laser build p.lsr -o p.c => 2
+= Dev: what is `raw` ships only for a machine that you name
+$ laser build p.lsr -o p.o
+==== p.lsr
+raw record Dev: x: u32
+pub fn fresh(edit d: Dev): d = Dev(x: 1)
+
+-------- what the prover finds is shown with its input, also if a float comes first
+$ laser ask p.lsr --prove 2 --seconds 0.01 => 1
+= one: the assert is false.*\n  y = .*\n  x = 0xdea55255
+= two: the assert is false.*\n  y = .*\n  x = 0xdea55255
+= three: the assert is false.*\n(  .*\n)*  x = 0xdea55255
+= four: the assert is false.*\n(  .*\n)*  x = 0xdea55255
+= five: the assert is false
+! the prover says
+==== p.lsr
+record Dot: a: f32, b: f64, c: u8
+law one(y: f64, x: u32): assert x *% 2654435761 != 0x3a7b19c5
+law two(y: f32, x: u32): assert x *% 2654435761 != 0x3a7b19c5
+law three(y: Dot[2], x: u32): assert x *% 2654435761 != 0x3a7b19c5
+law four(y: f32[], x: u32): assert x *% 2654435761 != 0x3a7b19c5
+law five(x: u32):                                      // a number that a run makes by itself takes a place, too
+	let a = unique()
+	let s = secret()
+	assert x *% 2654435761 != 0x3a7b19c5 or s != 0x123456789 or a == 0
+
+-------- lanes that a function keeps while it waits lie at a multiple of 8, also in a list and in what C holds
+$ laser build p.lsr -o p.c && laser build p.lsr -o p.h && laser build p.lsr -o p.rs
+$ clang -O0 -w -fsanitize=alignment -fno-sanitize-recover=alignment p.c main.c -o main && ./main
+= ^92 1 36 32 1 36 104 8\n
+==== p.lsr
+sum Fault: Low = 1, High
+fn may(xs: u8[], at: u32) -> u8x16 or Fault:
+	if at + 16 > xs.len: return Fault.High
+	return u8x16(xs[at..+16])
+fn waits(xs: u8[], k: u8) -> u32:
+	let a = may(xs, 0)
+	let b = may(xs, k)
+	let c = u8x32(xs[0..+32])
+	let d = u8x64(xs[0..+64])
+	wait 1
+	let v = a else: return 100
+	wait u32(v[3]) + u32(c[31])
+	let w = b else: return u32(d[63]) + 40
+	return u32(w[0])
+record Keeps: w: waits, xs: u32[+], n: u32
+pub fn step(edit r: Keeps, xs: u8[], k: u8) -> u32: return waits(edit r.w, xs, k)
+pub fn all(n: u32, xs: u8[]) -> u32:
+	var ks: Keeps[+]
+	var s: u32 = 0
+	for i in 0..<n: ks.add(Keeps())
+	for k in 0..<3:
+		for edit r, i in ks: s += waits(edit r.w, xs, u8(i * 16))
+	return s
+==== main.c
+#include <stdio.h>
+#include "p.h"
+int main(void) {
+    static _Alignas(64) unsigned char room[2048];           // zeros, and 8 bytes further is as even as C promises
+    Keeps *held = (Keeps *)(room + 8);
+    uint8_t xs[65];
+    for (int i = 0; i < 65; i++) xs[i] = i;
+    printf("%u", all(2, xs + 1, 64));
+    for (int k = 0; k < 2; k++) for (int i = 0; i < 3; i++) printf(" %u", step(&held[k], xs + 1, 64, k ? 100 : 31));
+    for (int k = 0; k < 2; k++) end_Keeps(&held[k]);
+    printf(" %u\n", (unsigned)(_Alignof(Keeps)));
+    return 0;
+}

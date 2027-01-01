@@ -108,7 +108,7 @@ def run(folder):
     for args in [(1, 20, 4, 1), (0xffff0000, 65537, 0, 1), (0, 4, 2, 1), (0, 8, 2, 1),
                  (0, 64, -4, 1), (0, 64, 64, 1), (0, 8, 0, 31), (0, 32768, 16384, 1)]:
         refused(register, *args)
-    for opt, peak in [("2", 528), ("3", 528), ("s", 608)]:
+    for opt, peak in [("2", 528), ("3", 528), ("s", 576)]:
         path = folder / "kernel.elf"
         subprocess.run([sys.executable, "-B", R / "laser.py", "build", BOARD / "kernel.lsr", "--target", "arm64-bare",
                         f"--flags=-O{opt} -fno-stack-protector", "-o", path], check=True, timeout=90)

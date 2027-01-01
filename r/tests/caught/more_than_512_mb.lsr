@@ -1,0 +1,12 @@
+// Clang counts in 32 bits how many bits a `memcmp` compares if it is only asked for yes or no, so of 512 MB and 2 bytes it looked at 2. Up to version 23, on every machine. From 512 MB on it doesn't know the length now: see LENGTH_ in rt.h.
+record Large: xs: u8[0x20000002]
+
+pub fn arrays(xs, ys: u8[0x20000002]) -> bool: return xs == ys
+pub fn records(a, b: Large) -> bool: return a == b
+pub fn pieces(xs, ys: u8[]) -> bool: return xs[0..+0x20000002] == ys[0..+0x20000002]
+pub fn words(xs, ys: u32[0x08000001]) -> bool: return xs == ys
+pub fn neither_way(xs, ys: u8[0x20000002]) -> bool: return xs <= ys and xs >= ys
+pub fn pieces_neither_way(xs, ys: u8[]) -> bool:
+	read a = xs[0..+0x20000002]
+	read b = ys[0..+0x20000002]
+	return a <= b and a >= b

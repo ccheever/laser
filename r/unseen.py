@@ -31,6 +31,8 @@ def leaves(g, t, x):
         return [("VER", f"{whole_name(g, t[1])}({x}.v, {x}.off, {x}.len)"), ("u32", f"{x}.len")]
     if not isinstance(t, tuple) or t[0] not in ("struct", "array") or t[0] == "struct" and g.decls[t[1]][0] != "struct":
         return None
+    if g.vague(t):                                          # a long array is only a number here, as in pure.py
+        return [("VER", f"{g.on('id', t[1])}({x}.v)")]
     parts = [(f, f"{x}.{cid(n)}") for n, f in g.fields(t)] if t[0] == "struct" else [(t[1], f"{x}.a[{i}]") for i in range(min(t[2], MOST + 1))]
     out = []
     for f, y in parts:

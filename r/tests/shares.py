@@ -5,6 +5,8 @@ And words in random records: the prover says which may begin where they can't be
 import os, random, re, subprocess as sp, sys, tempfile
 from pathlib import Path
 HERE = Path(__file__).resolve().parent
+sys.path.append(str(HERE.parent))
+from joins import NO_SLP  # noqa: E402
 RING = HERE.parent.parent / "one/control/ring/ring.lsr"
 DRIVER = """
 #include <pthread.h>
@@ -50,7 +52,7 @@ def run(text, steps, *flags):
         Path(d, "ring.lsr").write_text(text)
         sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", "ring.lsr", "-o", "ring.c"], cwd=d, check=True)
         Path(d, "all.c").write_text("#include <sched.h>\n#include <stdlib.h>\n" + Path(d, "ring.c").read_text() + DRIVER)
-        sp.run(["clang", "-w", "-O2", *flags, f"-I{HERE.parent}", "-o", "all", "all.c"], cwd=d, check=True)
+        sp.run(["clang", "-w", "-O2", *NO_SLP, *flags, f"-I{HERE.parent}", "-o", "all", "all.c"], cwd=d, check=True)
         got = sp.run(["./all", str(steps)], cwd=d, capture_output=True, text=True, env={**os.environ, "TSAN_OPTIONS": "symbolize=0"})     # nobody needs names here, and what looks them up sometimes hangs
         return (got.stdout + got.stderr)[:600] if got.returncode or "WARNING" in got.stderr else ""
 

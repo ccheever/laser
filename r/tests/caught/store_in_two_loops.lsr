@@ -1,0 +1,27 @@
+// The outer loop writes a 0, and the inner one a 1 to the same place. Clang makes one instruction of the two that writes one or the other where the inner loop begins. But if the inner loop goes back to the outer one, that writes to the next
+// place, and the 1 never came. Up to version 23, on every machine. The mark at the beginning of each turn, JUMP in rt.h, is between the two.
+pub fn marks(edit xs: u32[64], go: u8[256], next: u8[256]) -> u32:
+	var k: u32 = 0
+	var i: u32 = 0
+	while true:
+		let j = i & 63
+		i +%= 1
+		xs[j] = 0
+		while true:
+			let h = k & 255
+			if go[h] == 0: return i
+			let leave = next[h] != 0
+			k +%= 1
+			xs[j] = 1
+			if leave: break
+pub fn by_call(edit xs: u32[64], go: u8[256], next: u8[256]) -> u32: return outer(edit xs, go, next, 0, 0)
+fn outer(edit xs: u32[64], go: u8[256], next: u8[256], i, k: u32) -> u32:
+	xs[i & 63] = 0
+	return inner(edit xs, go, next, i, k)
+fn inner(edit xs: u32[64], go: u8[256], next: u8[256], i, k: u32) -> u32:
+	let h = k & 255
+	if go[h] == 0: return i +% 1
+	let leave = next[h] != 0
+	xs[i & 63] = 1
+	if leave: return outer(edit xs, go, next, i +% 1, k +% 1)
+	return inner(edit xs, go, next, i, k +% 1)

@@ -1,6 +1,7 @@
 // The end of a program with nothing under it: what clang calls by name, and where a check goes that fails.
 #define BARE_ __attribute__((used, noinline, minsize, no_builtin))
 BARE_ void *memcpy(void *a, const void *b, size_t n) { u8 *x = a; const u8 *y = b; while (n--) *x++ = *y++; return a; }
+#undef memset
 BARE_ void *memset(void *a, int c, size_t n) { u8 *x = a; while (n--) *x++ = (u8)c; return a; }
 BARE_ void *memmove(void *a, const void *b, size_t n) {
     u8 *x = a; const u8 *y = b;

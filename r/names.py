@@ -1,6 +1,7 @@
 """Why a program stops, what a name stands for, the ways to places, and what can be said about a block without looking further."""
 import os
 import re
+from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
 
@@ -24,6 +25,11 @@ def add_file(g, name, text):
     return first
 
 
+def in_c(name):
+    """The name of a file as it stands in a text of C, without the quotes. A $ belongs to the marks of units.py."""
+    return re.sub(r'["\\$?\x00-\x1f\x7f]', lambda m: f"\\{ord(m[0]):03o}", name)
+
+
 def line_in(g, at):
     return at - (g.first[at >> 16] << 16)
 
@@ -39,7 +45,7 @@ KINDS = ["", "the assert is false", "there is no such element", "there is no suc
          "the lengths differ", "does not end", "it was over", "C handed over something wrong", "a `try` failed", "it draws more than there is room for",
          "this is called without what it needs", "this is not what it gives", "this is not kept", "there is no memory left", "some memory is left over, which is a mistake in the tool",
          "an element would not be as its record says", "this is not so when it fails",
-         *(f"C handed over something wrong: {x}" for x in ("a null", "two things that overlap, and one may change", "a number that is no case of the sum", "a piece with more than 2147483647 elements"))]
+         *(f"C handed over something wrong: {x}" for x in ("a null", "two things that overlap, and one may change", "a number that is no case of the sum", "a piece with more than 2147483647 elements or 4000000000 bytes"))]
 ASSERT, INDEX, CUT, SUM, FIT, TWO, VALUE, VIEW, COPY, LONG, OVER, HOST, TRY, MANY, NEEDS, GIVES, KEEP, MEMORY, LEFT, EACH, FAILS, NULL, OVERLAP, NO_CASE, TOO_LONG = range(1, len(KINDS))
 # A door also says which of the things it was handed: 64 + i is a null for the i-th, and from 72 on it is two that overlap, 1 and 0, 2 and 0, 2 and 1, and so on. See DOORS in rt.h.
 EIGHT, BOTH = 64, 72
@@ -66,18 +72,52 @@ class Name:
     span, fields, apart = None, None, False                 # which elements of the array around it this is: see content.py
     lane = False                                            # one lane of a vector, which lies nowhere
     into, put = (), None                                    # the records with facts that the way goes through: see each.py
+    whole = None                                            # two C pointers to one place. C knows nothing of the first, which whoever moves all of it has to take: see `as_a_whole`
 
     def __init__(self, t, c, mode, root=None, way=(), kind="local", more=()):
         self.t, self.c, self.mode, self.root, self.way, self.kind, self.more = t, c, mode, root or c, way, kind, tuple(more)
 
     def step(self, t, c, k):
         """A place in this one."""
-        q = Name(t, c, self.mode, self.root, (*self.way, k), more=[(r, (*w, k)) for r, w in self.more])
-        q.into = self.into
+        q = Name(t, self.known(c) if isinstance(t, str) else c, self.mode, self.root, (*self.way, k), more=[(r, (*w, k)) for r, w in self.more])
+        q.into, q.whole = self.into, self.whole
         return q
+
+    def known(self, c):
+        """The same place, and C knows where it is. That is right for a single word, which is never moved onto a part of itself."""
+        return c.replace(f"(*{self.whole[0]})", f"(*{self.whole[1]})", 1) if self.whole else c
 
     def places(self):
         return [(self.root, self.way), *self.more]
+
+
+@contextmanager
+def all_or_none(notes):
+    """Some things are noted before they are done, for what leads back to them. If they are refused, none of these notes stays, so whoever asks next is told as well."""
+    had = len(notes)
+    try:
+        yield
+    except BaseException:
+        for n in [*notes][had:]:
+            del notes[n]
+        raise
+
+
+@contextmanager
+def only_looks(whom, stays=()):
+    """Somebody only wants to see what something would give. So nothing of what happens here stays in any of them, but for what has these names."""
+    was = [(x, {k: (v, v.copy() if isinstance(v, (dict, list, set)) else v) for k, v in vars(x).items() if k not in stays}) for x in whom]
+    try:
+        yield
+    finally:
+        for x, had in was:
+            for k in [k for k in vars(x) if k not in had and k not in stays]:
+                delattr(x, k)
+            for k, (v, old) in had.items():
+                setattr(x, k, v)
+                if old is not v:                            # somebody further out may hold this very list
+                    v.clear()
+                    (v.extend if isinstance(v, list) else v.update)(old)
 
 
 class Frame:
@@ -160,9 +200,19 @@ def own_in_c():
 
 
 @lru_cache(None)
+def ends_like_a_part():
+    """Macros of our C that end with a `_`, as the parts of records do there, and that don't need a `(`. They are here without it."""
+    return {"LEVEL", *(n for h in Path(__file__).parent.glob("*.h") for n in re.findall(r"^[ \t]*#[ \t]*define[ \t]+(\w+?)_(?![\w(])", h.read_text(), re.M))}
+
+
+@lru_cache(None)
 def c_names():
     """Names that the headers of a Mac have already. `tests/names.py --headers` looks whether some are missing."""
     return frozenset(Path(__file__).with_name("c_names.txt").read_text().split("\n", 1)[1].split())
+
+
+# What the compiler calls the types, functions, tables and loops that it makes for a program, and its helpers
+MADE = re.compile(r"(?:own|end|spots|loop|asm|rest|more\d*|next_task)_.*|[A-Z]\d*_.*|\w+_(?:[TSG]|[AOV]\d+)_\w+|[a-z]\w*_(?:[uif]\d+|bool)|\w+_|order_of|front_of|of_bits\w+|TASKS_NEXT")
 
 
 def plain(n):

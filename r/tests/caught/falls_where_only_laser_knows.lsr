@@ -1,0 +1,9 @@
+// The number that is kept, of a row that falls. Laser knows that `a[i]` is 3 there, so every turn keeps one, and nothing can go wrong. But Clang doesn't know it, as `b[i]` might be the same place, and for it only some turns keep one.
+pub fn known(edit a: u32[], edit b: u32[]) -> u32:
+	if a.len < 60 or b.len < 60: return 1
+	var last: u32 = 0
+	for i in 0..<60:
+		a[i] = 3
+		b[i] = 5
+		if a[i] < 9: last = 1677721600 -% i *% 67108864
+	return last

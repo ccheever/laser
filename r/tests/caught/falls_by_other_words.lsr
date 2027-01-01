@@ -1,0 +1,8 @@
+// Another loop that kept the number of another turn, as in falls_as_c_knows. A `pub fn` keeps its name, and so this `min` was taken for the word of the language, which only makes a number smaller.
+record Box: x: u32
+pub fn min(a: Box, b: u32) -> u32: return a.x
+pub fn no_min(xs: u8[]) -> u32:
+	var last: u32 = 1
+	for i in 0..<xs.len:
+		if xs[i] == 0: last = min(Box(x: 4227858432 -% i *% 67108864), last)
+	return last

@@ -5,7 +5,8 @@ import re
 
 from generic import any_record
 from names import line_in
-from program import BITS, REALS, cid, gap, listed, loan, number, say
+from program import BITS, REALS, cid, gap, listed, loan, number, say, vec
+from syntax import Wrong
 
 ARRAYS = {"u8": "Uint8Array", "u16": "Uint16Array", "u32": "Uint32Array", "u64": "BigUint64Array", "i8": "Int8Array", "i16": "Int16Array", "i32": "Int32Array", "i64": "BigInt64Array", "f32": "Float32Array", "f64": "Float64Array"}
 RESERVED = set("break case catch class const continue debugger default delete do else enum export extends false finally for function if import in instanceof new null return super switch this throw true try typeof var void while with yield let static await implements interface package private protected public arguments eval undefined NaN Infinity".split())
@@ -71,23 +72,33 @@ def even(n, to):
     return (n + to - 1) // to * to
 
 
-def layout(g, t, ptr=8):
-    """Size, alignment, and where each part lies, by the rules of C. The library checks all of it again when it is compiled. `ptr` is how large an address is."""
+def layout(g, t, ptr=8, around=()):
+    """Size, alignment, and where each part lies, by the rules of C. The library checks all of it again when it is compiled. `ptr` is how large an address is, and `around` are the
+    records and sums in which this lies. It can't have one of those in it."""
     if number(t) or t == "bool":
         n = 1 if t == "bool" else (BITS.get(t) or REALS[t]) // 8
         return n, n, []
     if g.flat(t):
         return layout(g, g.tag(t))
-    if listed(t):
-        return even(ptr + 8, ptr), ptr, []
+    if listed(t) or loan(t):
+        return even(ptr + (8 if listed(t) else 4), ptr), ptr, []
+    if vec(t):                                              # this and an `or` can only be in the record of a function that waits
+        return g.size(t), 8, []
+    if t[0] == "or":
+        size, to, _ = layout(g, t[1], ptr, around) if t[1] else (0, 1, [])
+        to = 8 if g.side_by_side(t) else size if vec(t[1]) else 1 if t[1] and g.size(t[1]) else to
+        return even(even(4, to) + size, max(4, to)), 8 if vec(t[1]) else max(4, to), []
     tight = g.size(t) is not None
     if t[0] == "array":
-        n, to, _ = layout(g, t[1], ptr)
+        n, to, _ = layout(g, t[1], ptr, around)
         return n * t[2], to, []
+    if t in around:
+        raise Wrong(g.decls[t[1]][1], f"{say(t)} would contain itself")
+    around = (*around, t)
     if t[0] == "struct":
         at, most, rows = 0, 1, []
         for n, x in g.fields(t):
-            size, to, _ = layout(g, x, ptr)
+            size, to, _ = layout(g, x, ptr, around)
             at = at if tight else even(at, to)
             rows.append((n, x, at))
             at, most = at + size, max(most, to)
@@ -96,7 +107,7 @@ def layout(g, t, ptr=8):
     for k, fs in g.cases(t):
         at, own, mine = 0, 1, []
         for n, x in fs:
-            size, to, _ = layout(g, x, ptr)
+            size, to, _ = layout(g, x, ptr, around)
             at = even(at, to)
             mine.append((n, x, at))
             at, own = at + size, max(own, to)

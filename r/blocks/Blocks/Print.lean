@@ -12,10 +12,11 @@ namespace Blocks
 
 abbrev Pr := Except String
 
-/-- For each `tmp` that is there: its lanes, and how wide one is in C. And the names of the turn and of variable `x`. -/
+/-- For each `tmp` that is there: its lanes, and how wide one is in C. And the names of the turn and of variable `x`. Where a turn works with its number, that is `count`, and C doesn't know that it is the same: see `NOTHING_` in rt.h. -/
 structure Env where
   tmps : List (Nat × Nat × Nat) := []
   turn : String := "i"
+  count : String := "i + none_"
   var : Nat → String := fun x => s!"v{x}"
 
 def whole (w : Nat) : Bool := w = 8 ∨ w = 16 ∨ w = 32 ∨ w = 64
@@ -31,6 +32,9 @@ def ctype (w : Nat) : Pr String := do if w = 1 then return "bool" else return s!
 def vtype (n w : Nat) : Pr String := do
   if whole w ∧ (n = 2 ∨ n = 4 ∨ n = 8 ∨ n = 16 ∨ n = 32 ∨ n = 64) then return s!"L{n}_{w}" else throw s!"{n} lanes of {w} bits"
 
+/-- The head of a block's turns. C is to look for vectors before it writes them out: see `LATER_` in rt.h. -/
+def turnsC (k : Nat) : String := (if k > 8 then "LATER_ " else "") ++ s!"for (u32 j = 0; j < {k}; j++) "
+
 /-- Keep the lowest `w` bits. -/
 def trim (w : Nat) (e : String) : Pr String := do
   if w = 1 then return s!"(bool)(({e}) & 1)"
@@ -43,6 +47,9 @@ def number (w v : Nat) : Pr String := do
   if v < 2 ^ 64 then return s!"(({← ctype w}){v}ull)" else return s!"((u128){v / 2 ^ 64}ull << 64 | {v % 2 ^ 64}ull)"
 
 def Op.c : Op → String | .add => "+" | .sub => "-" | .mul => "*" | .and => "&" | .or => "|" | .xor => "^"
+
+/-- The function in blocks.h that does this with lanes of 64 bits: there some Clangs lose half of a word, see `whole_` in rt.h. -/
+def Op.sum : Op → Option String | .add => some "add" | .sub => some "sub" | .mul => some "mul" | _ => none
 
 def list (l : List String) : String := ", ".intercalate l
 
@@ -67,20 +74,21 @@ partial def natural (Γ : Sig) (env : Env) : {w : Nat} → Ex Γ w → Nat
   | _, _ => 0
 
 mutual
-/-- One word: lane 0. -/
+/-- One word: lane 0. Of what is compared, Clang for x86-64 may not know what it is a part of: see `PART_` in rt.h. -/
 partial def one (Γ : Sig) (env : Env) : {w : Nat} → Ex Γ w → Pr String
   | w, .lit v => number w v.toNat
   | _, .var x => return env.var x
   | _, .tmp x => match env.tmps.lookup x with
     | none => throw s!"tmp {x} is not there"
     | some (n, _) => if n = 1 then return s!"t{x}" else if Γ.tmp x = 1 then return s!"(bool)(t{x}[0] & 1)" else return s!"t{x}[0]"
-  | _, .turn => return s!"((u64){env.turn})"
+  | _, .turn => return s!"((u64)({env.count}))"
   | _, .len p => return s!"len{p}"
   | w, .bin o a b => do
     let as ← if w ≤ 32 then pure "u32" else ctype w
+    if w = 64 ∧ o.sum.isSome then return s!"((u64)(whole_({← one Γ env a}) {o.c} whole_({← one Γ env b})))"
     trim w s!"({as}){← one Γ env a} {o.c} ({as}){← one Γ env b}"
-  | _, .eq a b => return s!"({← one Γ env a} == {← one Γ env b})"
-  | _, .lt a b => return s!"({← one Γ env a} < {← one Γ env b})"
+  | _, .eq a b => return s!"(PART_({← one Γ env a}) == PART_({← one Γ env b}))"
+  | _, .lt a b => return s!"(PART_({← one Γ env a}) < PART_({← one Γ env b}))"
   | w, .pick c a b => return s!"({← ctype w})({← one Γ env c} ? {← one Γ env a} : {← one Γ env b})"
   | _, .cut (w := w) s v a => do
     if s ≥ w then number v 0
@@ -91,18 +99,19 @@ partial def one (Γ : Sig) (env : Env) : {w : Nat} → Ex Γ w → Pr String
   | _, .any n (.bin .xor (.lit o) (.eq (w := w) a (.lit z))) => do    -- a lane that is not 0, as `any` and `first` in the source have it
     let no : Ex Γ 1 := .bin .xor (.lit o) (.eq a (.lit z))
     if n = 1 then one Γ env no
-    else if o = 1 ∧ z = 0 ∧ whole w then return s!"(__builtin_reduce_max({← lanes Γ env n a}) != 0)"
-    else return s!"(__builtin_reduce_max({← bits Γ env n (nat8 (natural Γ env a)) no}) != 0)"
-  | _, .any n a => do if n = 1 then one Γ env a else return s!"(__builtin_reduce_max({← bits Γ env n (nat8 (natural Γ env a)) a}) != 0)"
+    else if o = 1 ∧ z = 0 ∧ whole w then return s!"(PART_(__builtin_reduce_max(ASKED_({← lanes Γ env n a}))) != 0)"
+    else return s!"(PART_(__builtin_reduce_max(ASKED_({← bits Γ env n (nat8 (natural Γ env a)) no}))) != 0)"
+  | _, .any n a => do if n = 1 then one Γ env a else return s!"(PART_(__builtin_reduce_max(ASKED_({← bits Γ env n (nat8 (natural Γ env a)) a}))) != 0)"
   | w, .sum n a => do
     if n = 1 then one Γ env a
     else if w = 1 then throw "a sum of bits"
+    else if w = 64 then return s!"sum{n}_64({← lanes Γ env n a})"
     else match a with
       -- Bytes are added up with 16 bits, which is enough for 64 of them, and needs fewer instructions.
       | .cut (w := v) 0 _ b =>
-        if v = 8 ∧ w > 16 then return s!"(({← ctype w})__builtin_reduce_add(__builtin_convertvector({← lanes Γ env n b}, L{n}_16)))"
-        else return s!"__builtin_reduce_add({← lanes Γ env n a})"
-      | _ => return s!"__builtin_reduce_add({← lanes Γ env n a})"
+        if v = 8 ∧ w > 16 then return s!"(({← ctype w})__builtin_reduce_add(ASKED_(__builtin_convertvector({← lanes Γ env n b}, L{n}_16))))"
+        else return s!"__builtin_reduce_add(ASKED_({← lanes Γ env n a}))"
+      | _ => return s!"__builtin_reduce_add(ASKED_({← lanes Γ env n a}))"
   | _, .first n v (.bin .xor (.lit o) (.eq (w := w) a (.lit z))) => do
     let no : Ex Γ 1 := .bin .xor (.lit o) (.eq a (.lit z))
     if n = 1 then return s!"({← ctype v})({← one Γ env no} ? 0 : 1)"
@@ -128,15 +137,23 @@ partial def wide (Γ : Sig) (env : Env) (n : Nat) : {w : Nat} → Ex Γ w → Pr
   | _, .tmp x => match env.tmps.lookup x with
     | none => throw s!"tmp {x} is not there"
     | some (m, _) => if m = n then return s!"t{x}" else throw s!"{n} lanes of tmp {x}, which has {m}"
-  | w, .bin o a b => do let _ ← vtype n w; return s!"({← lanes Γ env n a} {o.c} {← lanes Γ env n b})"
+  | w, .bin o a b => do
+    let _ ← vtype n w
+    let x ← lanes Γ env n a; let y ← lanes Γ env n b
+    match o with                                    -- which two vectors some Clangs must not see together, and why, is in rt.h
+    | .mul => return s!"mul{n}_{w}({x}, {y})"
+    | .and | .or => return s!"({x} {o.c} ONE_OF_({y}))"
+    | _ => match o.sum with
+      | some f => if w = 64 then return s!"{f}{n}_64({x}, {y})" else return s!"ADDED_({x} {o.c} {y})"
+      | none => return s!"({x} {o.c} {y})"
   | w, .pick c a b => do
     let m ← bits Γ env n w c
-    return s!"(({m} & {← lanes Γ env n a}) | (~{m} & {← lanes Γ env n b}))"
+    return s!"PICK_({m}, {← lanes Γ env n a}, {← lanes Γ env n b})"
   | v, .cut (w := w) s _ a => do
     if s ≥ w then splat n v "0"
     else
       let x ← lanes Γ env n a
-      let x := if s = 0 then x else s!"({x} >> {s})"
+      let x := if s = 0 then x else s!"(SHIFTED_({x}) >> {s})"
       let _ ← vtype n w
       if v = w then return x else return s!"__builtin_convertvector({x}, {← vtype n v})"
   | _, .join (w := w) a => return s!"(({← vtype n (w + w)}){← lanes Γ env (2 * n) a})"
@@ -146,7 +163,7 @@ partial def wide (Γ : Sig) (env : Env) (n : Nat) : {w : Nat} → Ex Γ w → Pr
   | _, .cat (v := v) (w := u) a b => do
     let t ← vtype n (v + u)
     let _ ← vtype n v; let _ ← vtype n u
-    return s!"((__builtin_convertvector({← lanes Γ env n a}, {t}) << {u}) | __builtin_convertvector({← lanes Γ env n b}, {t}))"
+    return s!"((__builtin_convertvector({← lanes Γ env n a}, {t}) << {u}) | ONE_OF_(__builtin_convertvector({← lanes Γ env n b}, {t})))"
   | w, .mix k t a b => do
     let _ ← vtype n w
     if t.length ≠ n ∨ t.any (· ≥ 2 * k) then throw "this mix"
@@ -167,18 +184,17 @@ partial def bits (Γ : Sig) (env : Env) (n m : Nat) : {w : Nat} → Ex Γ w → 
   | _, .bin o a b => do
     let a ← bits Γ env n m a; let b ← bits Γ env n m b
     match o with
-    | .and | .mul => return s!"({a} & {b})"
-    | .or => return s!"({a} | {b})"
+    | .and | .mul => return s!"({a} & ONE_OF_({b}))"
+    | .or => return s!"({a} | ONE_OF_({b}))"
     | .xor | .add | .sub => return s!"({a} ^ {b})"
   | _, .eq (w := v) a b => do
     if v = 1 then return s!"(~({← bits Γ env n m a} ^ {← bits Γ env n m b}))"
-    else mask n v m s!"(({← vtype n v})({← lanes Γ env n a} == {← lanes Γ env n b}))"
+    else mask n v m s!"(({← vtype n v})CHOICE_({← lanes Γ env n a} == {← lanes Γ env n b}))"
   | _, .lt (w := v) a b => do
-    if v = 1 then return s!"(~{← bits Γ env n m a} & {← bits Γ env n m b})"
-    else mask n v m s!"(({← vtype n v})({← lanes Γ env n a} < {← lanes Γ env n b}))"
+    if v = 1 then return s!"(~{← bits Γ env n m a} & ONE_OF_({← bits Γ env n m b}))"
+    else mask n v m s!"(({← vtype n v})CHOICE_({← lanes Γ env n a} < {← lanes Γ env n b}))"
   | _, .pick c a b => do
-    let c ← bits Γ env n m c
-    return s!"(({c} & {← bits Γ env n m a}) | (~{c} & {← bits Γ env n m b}))"
+    return s!"PICK_({← bits Γ env n m c}, {← bits Γ env n m a}, {← bits Γ env n m b})"
   | _, .tmp x => match env.tmps.lookup x with
     | none => throw s!"tmp {x} is not there"
     | some (k, v) => if k = n then mask n v m s!"t{x}" else throw s!"{n} lanes of tmp {x}, which has {k}"
@@ -294,21 +310,21 @@ def own (Γ : Sig) (vars : List Nat) (k : Nat) (body : List (Step Γ)) (up : Str
   let set := vars.filter fun x => body.any fun | .set _ y _ => x = y | _ => false
   let stores := body.filterMap fun | .store _ _ p _ off _ => some (p, off) | _ => none
   if (stores.map (·.1)).eraseDups.length ≠ stores.length then throw "two stores into one piece"
-  let env : Env := { turn := "(i + j)", var := fun x => if set.contains x then s!"w{x}" else s!"v{x}" }
+  let env : Env := { turn := "(i + j)", count := "i + j + none_", var := fun x => if set.contains x then s!"w{x}" else s!"v{x}" }
   return room.map (fun c => s!"if ({c}) {up}")
     ++ ["u8 bad8 = 0; u16 bad16 = 0; u32 bad32 = 0; u64 bad64 = 0;"]
     ++ (← set.mapM fun x => return s!"{← ctype (Γ.var x)} w{x} = v{x};")
     ++ stores.map (fun (p, _) => s!"u{Γ.mem p} new{p}[{k}];")
-    ++ [s!"for (u32 j = 0; j < {k}; j++) {ob}"] ++ (← ownLines Γ env body) ++ ["}", s!"if (bad8 | bad16 | bad32 | bad64) {up}"]
+    ++ [turnsC k ++ "{"] ++ (← ownLines Γ env body) ++ ["}", s!"if (bad8 | bad16 | bad32 | bad64) {up}"]
     ++ set.map (fun x => s!"v{x} = w{x};")
     ++ stores.map (fun (p, off) => s!"memcpy(m{p} + i + {off}, new{p}, sizeof new{p});")
-where ob := "{"
 
 /-! ## The loop
 
 Level `l` tries blocks of `k` turns until `end l`. Where one gives up, the next level gets just these turns: that is `rest` in `blocks`. -/
 
-/-- The C function `name`. It gives 0 if the loop came to its end, 1 if it returned something, and 2 more than the place where it stopped. -/
+/-- The C function `name`. It gives 0 if the loop came to its end, 1 if it returned something, and 2 more than the place where it stopped. The variables are then what they were there: a stop in
+JavaScript leaves behind what was written before. -/
 def Loop.print {Γ : Sig} (l : Loop Γ) (name : String) (vars mems : Nat) : Pr String := do
   let all := List.range vars
   let block (p : Nat × Option (List (Step Γ))) (up : String) (at' : String) : Pr (List String) := do
@@ -327,14 +343,14 @@ def Loop.print {Γ : Sig} (l : Loop Γ) (name : String) (vars mems : Nat) : Pr S
     out := out ++ [s!"if (i != end{levels} && end{levels} - i <= {p.1} && end{levels} - lo >= {p.1}) \{"] ++ (← block p "goto plain;" s!"end{levels} - {p.1}")
       ++ [s!"i = end{levels}; {back levels}", "}"]
   | _, _ => pure ()
-  out := out ++ [s!"plain: for (; i < end{levels}; i++) \{"] ++ (← lines Γ (fun a => s!"return {a + 2};") {} l.body) ++ ["}", back levels]
+  out := out ++ [s!"plain: for (; i < end{levels}; i++) \{"] ++ (← lines Γ (fun a => s!"\{ at_ = {a + 2}; goto done; }") {} l.body) ++ ["}", back levels]
   let params := ["u64 i", "u64 n"] ++ (← all.mapM fun x => return s!"{← ctype (Γ.var x)} *v{x}_")
     ++ (← (List.range mems).mapM fun p => do element (Γ.mem p); return s!"u{Γ.mem p}_ *restrict m{p}, u64 len{p}") ++ [s!"{← ctype Γ.ret} *ret"]
   let first := if l.first = 0 then [] else
     [s!"{(List.range levels).foldl (fun s n => s ++ s!"end{n + 1} = ") ""}n < {l.first} ? i + n : i + {l.first}; goto plain;"]
-  return "\n".intercalate ([s!"static INLINE u32 {name}({list params}) \{", "const u64 lo = i;",
+  return "\n".intercalate ([s!"static INLINE u32 {name}({list params}) \{", "const u64 lo = i, none_ = (u64)NOTHING_;", "u32 at_ = 0;",
     s!"u64 {list ((List.range (levels + 1)).map fun n => if n = 0 then "end0 = i + n" else s!"end{n}")};"]
     ++ (← all.mapM fun x => return s!"{← ctype (Γ.var x)} v{x} = *v{x}_;") ++ first ++ out
-    ++ ["done:;"] ++ all.map (fun x => s!"*v{x}_ = v{x};") ++ ["return 0;", "}", ""])
+    ++ ["done:;"] ++ all.map (fun x => s!"*v{x}_ = v{x};") ++ ["return at_;", "}", ""])
 
 end Blocks

@@ -1,0 +1,18 @@
+// Two look-ups in tables of 32 bytes, whose results come together in one vector: Clang makes one of them, in a table of 64, and adds 32 to what the second one looks for. So 224 and more run over and find something there, and what
+// the first one looks for at 32 to 63 lies in the second table then. That is so up to 23, and in Apple's 21.
+pub fn second(xs: u8[], edit out: u8[]):
+	let i = u8x16([255, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+	out[0..+16] = u8x32(xs[0..+32]).look(i).evens(u8x32(xs[1..+32]).look(i))
+pub fn first(xs: u8[], edit out: u8[]):
+	let a = u8x32(xs[0..+32])
+	let b = u8x32(xs[32..+32])
+	out[0..+16] = a.look(u8x16([0, 40, 16, 32, 63, 5, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0])).evens(b.look(u8x16([0, 1, 16, 31, 30, 5, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0])))
+// What the first one looks for doesn't have to be known for that.
+pub fn first_from_outside(xs: u8[], p, q, r: u8, edit out: u8[]):
+	let a = u8x32(xs[0..+32])
+	let b = u8x32(xs[32..+32])
+	out[0..+16] = a.look(u8x16([p, q, r, 3, 17, p, q, r, 0, 0, 0, 0, 0, 0, 0, 0])).evens(b.look(u8x16([0, 1, 16, 20, 30, 24, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0])))
+// Lanes from a short piece come by such a look-up, too, and what it doesn't have is looked for at 255.
+pub fn of_a_short_one(xs: u8[], edit out: u8[]):
+	let v = u8x64(xs[0..<4], 0)
+	out[0..+64] = v.odds(v)

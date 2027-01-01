@@ -11,24 +11,25 @@ from keys import KEYED, Keys, text
 from judged import Judged
 from jumps import Jumps
 from lanes import LANEWISE, Lanes
-from lists import MOVES, Lists
+from lists import MOVES, Lists, nothing_in
 from once import Once
-from names import ALL, ASSERT, COPY, FIT, NO_CASE, OVER, PLACES, SUM, TRY, TWO, VALUE, Frame, Name, Quiet, along, below, bound, dies, ends_with, facts, free, leaves, line_in, meet, nodes, piece, tries, uses
+from names import ALL, ASSERT, COPY, FIT, NO_CASE, OVER, PLACES, SUM, TRY, TWO, VALUE, Frame, Name, Quiet, along, below, bound, dies, ends_with, facts, free, leaves, line_in, meet, nodes, only_looks, piece, tries, uses
 from naming import no_function
+from rows import Rows
 from special import SPECIAL, Special, only_a_hint
 from program import BITS, CHECKED, REALS, cid, fraction, gap, holds, lanes, listed, loan, number, promise, real, say, vec, word
 from places import Places
 from share import Shares
 from tasks import OURS, Tasks
 from readings import NOTHING, ONE_OF_TWO, Readings, copied, may_fail, may_go_wrong
-from reals import MATH, Reals, same_real
+from reals import MATH, Reals, ordered, same_real
 from syntax import Far, Wrong
 from within import Within
 
 
 def nowhere(p):
     """Is this the length of an array? That is a number, and lies in no place that C could point at."""
-    return p.c.startswith(("((u32)", "((u64)"))
+    return p.c.startswith(("((u32)", "((u64)", "((void)"))
 
 
 NEVER = "nothing in this line can fail, so its `else` would never happen"
@@ -37,17 +38,20 @@ NEVER = "nothing in this line can fail, so its `else` would never happen"
 OWN = {"min": 2, "max": 2, "rotl": 2, "clear": 1, "fine": 1, "odd": 2, "any": 2, "guess": 1, "take": 1, "old": 1, "copy": 1, "alike": 2, "count": 2, "same_items": 2, "offset_of": 1, **KEYED, **{w: 1 for w in (*BITS, *REALS)}, **MATH, **SPECIAL}
 
 
-class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Tasks, Adds, Places, Shares, Reals, Judged, Jumps, Readings, Within, Special):
+STAYS = {"n", "ids", "typed", "types", "asked", "calls", "allowed"}     # numbers that are used up, what was found out about a place in the tree, and what can only refuse more
+
+
+class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Tasks, Adds, Places, Shares, Reals, Judged, Jumps, Rows, Readings, Within, Special):
     parts = True                                            # is an index that is a sum written in two parts? See places.py
 
     def __init__(self, program, d):
         self.g, self.d, self.out, self.locals, self.ids = program, d, [], {}, {}
         self.n, self.record, self.waits, self.todo, self.places = 0, [], {}, [], {"Start": 0}
         self.calls, self.fixed, self.edits, self.orelse, self.within, self.sure, self.arms = set(), set(), [], None, None, d[0] == "law", {}
-        self.chosen, self.lasting, self.lasts = {}, 0, {}    # pieces that a run chooses, and variables that outlive their block
+        self.chosen, self.lasting, self.lasts, self.half_as_large, self.yes_or_no = {}, 0, {}, {}, set()     # pieces that a run chooses, variables that outlive their block, lanes that were made larger, and what has only ones or zeros in each
         self.held, self.over, self.asked, self.shakes, self.shifts, self.open_names = {}, {}, [], [], [], []    # see lists.py
         program.open_names.append(self.open_names)
-        self.typed, self.sums, self.elses = {}, {}, {}      # see generic.py, `parted` in places.py, and `set_or` in readings.py
+        self.typed, self.sums, self.elses, self.seen_as = {}, {}, {}, {}      # see generic.py, `parted` and `as_a_whole` in places.py, and `set_or` in readings.py
         self.now, self.lending = d[1], []                   # the statement that is being compiled, and the places that a call may change
         self.waiting, names = program.waits(d), {}
         self.gives = program.type(d[4], d[1]) if d[4] and d[0] != "law" else None
@@ -57,6 +61,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
             if mode == "read":
                 self.fixed.add(f"p_{n}")
         self.path, self.lent = [Frame([], names=names)], names
+        self.takes_whole(d, names)
 
     def fail(self, at, what):
         raise Wrong(at, what)
@@ -64,6 +69,8 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
     def fresh(self, stem="t"):
         self.n += 1
         name = f"{stem}{self.n}"
+        self.half_as_large.pop(name, None)                  # after a trial a number is there again, for something else
+        self.yes_or_no.discard(name)
         return name if name not in self.g.decls else self.fresh(stem)       # C may have a function of that name
 
     def put(self, text):
@@ -76,7 +83,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
 
     def code(self, kind, at):
         """What a check says that fails: its kind, and where it stands."""
-        return f"AT_{at | kind << 24}" if self.g.apart else str(at | kind << 24)
+        return f"AT${at | kind << 24}" if self.g.apart else str(at | kind << 24)
 
     # Names. A local is the same C variable in every copy of the code that declares it.
     def find(self, name, path=None):
@@ -86,8 +93,8 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
 
     def stacked(self, name, t, at):
         """This is to be a value on the stack."""
-        if self.g.huge(t):
-            self.fail(at, f"{name} would need {self.g.size(t) >> 20 if self.g.size(t) else 'more than 64'} MB of the stack, and none is that large. Whoever calls this can lend it: `edit {name}: {say(t)}`")
+        if isinstance(t, tuple) and (room := self.g.room_of(t)) > 1 << 26:
+            self.fail(at, f"{name or 'what is made here'} would need {room >> 20} MB of the stack, and none is that large. Whoever calls this can lend it: `edit {name or 'x'}: {say(t)}`")
 
     def local(self, node, name, t, at=None, stack=True):
         if at is not None and self.find(name):
@@ -115,12 +122,13 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
 
     def hold(self, t, c):
         """Keep a value as it is now."""
+        self.stacked("", t, self.now)
         x = self.fresh()
         if self.lasting:
             self.lasts[x] = t
         self.put(f"{x} = {c};" if self.lasting else f"{self.g.c(t)} {x}{self.even(t)} = {c};")
-        self.fixed.add(x)
-        return x
+        self.stands_for(x, c)
+        return self.placed(x, self.chosen.get(c) if self.by_place(t, c) else ()) if isinstance(t, tuple) else x
 
     def declare(self, c, t):
         return f"{self.g.at(t[1])} *{c}" if t[0] == "pointer" else f"{self.g.c(t)} {c}{self.even(t)}"
@@ -137,11 +145,13 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         return self.is_constant(c) or re.sub(r"\.(x|p|len)$", "", c) in self.fixed
 
     def together(self, jobs, lent=()):
-        """Do these in order. Each sees what the ones before it left behind, and none sees what a later one does. Each leaves in `lent` where its pieces are."""
+        """Do these in order. Each sees what the ones before it left behind, and none sees what a later one does. Each leaves in `lent` where its pieces are, and then a call asks."""
         got, where = [], []
         for job in jobs:
-            mark, shakes, had = len(self.out), len(self.shakes), len(lent)
+            mark, shakes, had, now = len(self.out), len(self.shakes), len(lent), self.marked()
             x = job()
+            for t, c, _ in got if lent == () and self.marked() != now else ():
+                self.in_use(self.lies_at(t, c), now)
             safe = lambda t, places: loan(t) and places and not any(self.meets(root, way, places) for root, way in self.shakes[shakes:])
             if len(self.shakes) > shakes and any((loan(t) or self.g.owns(t) and c not in self.held) and not safe(t, places) for (t, c, _), places in zip(got, where)):
                 self.fail(self.now, "a list or a piece is used here, and what comes after it in the same line may change a list. That can go into a `let` on the line before")
@@ -154,17 +164,10 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         return got
 
     def dry(self, job):
-        """What this would give, without doing it."""
-        keep, self.out, edits, self.edits, sure, self.sure = self.out, [], self.edits, [], self.sure, True
-        over, shakes, own, mine, hangs = dict(self.over), len(self.shakes), len(self.path[-1].own), len(self.held), len(self.open_names)
-        try:
+        """What this would give, without doing it. What is known by the name of a variable would be about another one later, and what has moved here hasn't moved."""
+        with only_looks([self, *self.path], STAYS):
+            self.out, self.edits, self.sure = [], [], True
             return job()
-        finally:
-            self.out, self.edits, self.sure = keep, edits, sure
-            self.over = over
-            del self.shakes[shakes:], self.shifts[shakes:], self.open_names[hangs:], self.path[-1].own[own:]
-            for x in list(self.held)[mine:]:
-                del self.held[x]
 
     def plant(self, at, what):
         """The number of a small mistake that a run can switch on, to see whether a law notices. Or 0, if nobody asked."""
@@ -213,9 +216,9 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         """The same with an `else:` around it, which also takes a failure."""
         have, v = self.expr(e, want)
         if isinstance(have, tuple) and have[0] == "or" and want != have:
-            v = v if v in self.held else self.hold(have, v)
-            self.put(f"if ({v}.why) goto {self.orelse};")
-            have, v = have[1], self.part_of(have, v) if v in self.held else f"{v}.x"
+            v = self.still_there(have, v)
+            self.put(f"if ({self.unheard(v + '.why')}) goto {self.orelse};")
+            have, v = have[1], self.part_of(have, v) if v in self.held else self.fine_part(v)
         return have, v
 
     def fit(self, t, c, want, at):
@@ -237,10 +240,14 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
             return t2, f"(({t2}){x})", y
         self.fail(at, f"{say(t)} and {say(t2)} do not go together" + (f", so write {t if real(t) else t2}(...) around the word" if number(t) and number(t2) and real(t) != real(t2) else ""))
 
+    def unrelated(self, t, c):
+        """This will be compared, and Clang for x86-64 must not know what it is a part of: see PART_ in rt.h."""
+        return c if self.is_constant(c) else f"PART_({c})" if t is None or word(t) or isinstance(t, tuple) and t[0] == "enum" and self.g.flat(t) else c
+
     def checked(self, op, t, x, y, at):
         if self.orelse:
             r = self.fresh()
-            self.put(f"{t} {r}; if (!try_{op}_{t}({x}, {y}, &{r})) goto {self.orelse};")
+            self.put(f"{t} {r}; if ({self.unheard(f'!try_{op}_{t}({x}, {y}, &{r})')}) goto {self.orelse};")
             self.fixed.add(r)
             return r
         c = f"{op}_{t}({x}, {y}, {self.code(SUM, at)})"
@@ -258,14 +265,14 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
             return want, f"(({self.g.c(want)}){{{{{', '.join(map(str, e[2])) or '0'}}}}})"
         text = "".join("\\%03o" % b for b in e[2])
         t = "loan", "u8"
-        return t, f'(({self.g.c(t)}){{(u8 *)"{text}", {len(e[2])}}})'
+        return t, self.placed(f'(({self.g.c(t)}){{(u8 *)"{text}", {len(e[2])}}})', ())
 
     def e_name(self, e, want):
         if self.odd_one(e):
             t = want if real(want) else "f64"
             return t, f"{e[2].upper()}_{t}"
         p = self.place(e)
-        return p.t, p.c
+        return p.t, self.placed(p.c, p.places()) if isinstance(p.t, tuple) else p.c
 
     e_at = e_cut = e_as = e_name
 
@@ -282,13 +289,13 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         if listed(want):
             return self.filled(e, want)
         if not e[2] and loan(want):                         # an empty piece, for who only wants to read one
-            return want, f"(({self.g.c(want)}){{0}})"
+            return want, self.placed(f"(({self.g.c(want)}){{0}})", ())
         if not e[2]:
             self.fail(e[1], "an array has at least one element")
         inner = inner or self.g.part(self.dry(lambda: self.expr(e[2][0]))[0], e[1], "an element")
         got = self.together([lambda x=x: (inner, self.value(x, inner)) for x in e[2]])
         t = "array", inner, len(got)
-        return t, self.made(t, self.listed(t, [c for _, c, _ in got]), [(x, c) for x, c, _ in got], e[1])
+        return t, self.made(t, self.placed(self.listed(t, [c for _, c, _ in got]), ()), [(x, c) for x, c, _ in got], e[1])
 
     def listed(self, t, cs):
         return f"(({self.g.c(t)}){{{{{', '.join(cs)}}}}})"
@@ -354,7 +361,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         if vec(t) and (op == "~" and word(t[1]) or op == "-" and t[1][0] != "u"):
             return t, f"({op}{c})" if op == "~" or real(t[1]) else self.both("-%", t, f"(({self.g.c(t)}){{}})", t, c, at)[1]
         if real(t) and op == "-":
-            return t, f"(-{c})"
+            return t, f"(-({c}))" if c[0] == "-" else f"(-{c})"      # `--` is something else in C
         if not word(t) or op == "-" and t[0] == "u":
             self.fail(at, f"{say(t)} has no negative numbers" if word(t) else f"{op} takes a word, not {say(t)}")
         return t, f"(({t})~{c})" if op == "~" else self.checked("sub", t, f"(({t})0)", c, at)
@@ -364,21 +371,6 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         if real(t):
             return self.rounded(op, t, x, y, at)
         return self.checked(CHECKED[op], t, x, y, at) if op in CHECKED else self.wrapped(op, t, x, y, at)
-
-    def wrapped(self, op, t, x, y, at=None):
-        """What does not fit is dropped. In C only words without a sign do that, and only if they are not smaller than an int."""
-        if op == "<<%":
-            return f"wrap_{t}({x}, {y})"
-        wide = "u64" if BITS[t] == 64 else "u32"
-        return self.round_trip(op, t, x, y, at) or f"(({t})(({wide}){x} {op[0]} ({wide}){y}))"
-
-    def untyped(self, e):
-        """Numbers alone, of which nobody has said how many bits they have."""
-        if e[0] == "pick":
-            return self.untyped(e[3]) and self.untyped(e[4])
-        if e[0] == "call" and e[2][0] == "name" and plain_word(self.g, e[2][2], e[1]) in ("min", "max") and len(e[3]) == 2:
-            return all(self.untyped(x) for x in e[3])
-        return self.loose(e) or e[0] == "bin" and self.untyped(e[3]) and (e[2] in ("<<", ">>", "<<%") or self.untyped(e[4]))
 
     def e_bin(self, e, want):
         _, at, op, a, b = e
@@ -410,12 +402,8 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
             self.far_enough(op, t, a, b, at)
             if op == "<<%" and want is None and self.untyped(a) and self.const(b) is None:       # it would be a u32, and whoever wants a bit of a u64 would hear nothing of the lost ones
                 self.fail(at, "nothing here says how many bits this has, and `<<%` drops the others. Give the number a type, as in `u64(1) <<% n`")
-            return t, f"wrap_{t}({x}, {y})" if op == "<<%" else self.checked(CHECKED[op], t, x, y, at)
-        if self.loose(a) and not (fraction(a) and self.const(b) is not None):       # a number takes the type of what is next to it
-            t2, y = self.expr(b, ask)
-            t, x = self.expr(a, given(t2))
-        else:
-            (t, x), (t2, y) = self.pair(a, b, ask)
+            return t, self.wrapped(op, t, x, y) if op == "<<%" else self.checked(CHECKED[op], t, x, y, at)
+        (t, x), (t2, y) = self.two(a, b, ask)
         if vec(t) or vec(t2):
             return self.both(op, t, x, t2, y, at)
         self.beside(op, a, t, b, t2, at)
@@ -427,9 +415,9 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         if not number(t):
             self.fail(at, f"{op} takes words, not {say(t)}")
         if op in ("<", ">", "<=", ">="):
-            near, x, y = op[0] if op[1:] else op + "=", self.compared(a, x), self.compared(b, y)
+            near, x, y = op[0] if op[1:] else op + "=", self.unrelated(t, self.compared(a, x)), self.unrelated(t, self.compared(b, y))
             k = self.plant(at, f"{op} is read as {near}")
-            return "bool", f"(M({k}) ? {x} {near} {y} : {x} {op} {y})" if k else f"({x} {op} {y})"
+            return "bool", f"(M({k}) ? {x} {near} {y} : {x} {op} {y})" if k else ordered(op, x, y) if real(t) else f"({x} {op} {y})"
         n = self.const(b)
         k = n is not None and self.plant(at, f"{op} {n} is left out")
         x = self.hold(t, x) if k else x
@@ -442,18 +430,19 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
             self.fail(at, f"{say(t)} stands for a device, and what is in it is only what we believe")
         for u, p, v, q in ((t, x, t2, y), (t2, y, t, x)):
             if isinstance(u, tuple) and u[0] == "or" and u != v:
-                return f"({p}.why == {q} + 1)" if v == u[2] else f"(!{p}.why && {self.equal(u[1], p + '.x', v, q, at, how)})"
+                why = self.unrelated(None, p + ".why")
+                return f"({why} == {q} + 1)" if v == u[2] else f"(!{why} && {self.equal(u[1], p + '.x', v, q, at, how)})"
         if isinstance(t, tuple) and not self.g.flat(t):
             if t != t2 and isinstance(t2, tuple) and {t[0], t2[0]} <= {"array", "loan", "list"}:
                 (t, x), (t2, y) = self.lend(t, x), self.lend(t2, y)
             if t != t2:
                 self.fail(at, f"{say(t)} and {say(t2)} do not go together")
             self.g.lent(t, at)
-            return f"{self.g.helper(how, t)}({self.address(t, x)}, {self.address(t, y)})"
+            return self.unrelated(None, f"{self.g.helper(how, t)}({self.address(t, x)}, {self.address(t, y)})")
         t, x, y = self.alike(t, x, t2, y, at)
         if how == "alike" and real(t):
-            return f"(bits_{t}({x}) == bits_{t}({y}))"
-        return f"({x} == {y})"
+            return f"({self.unrelated(None, f'bits_{t}({x})')} == {self.unrelated(None, f'bits_{t}({y})')})"
+        return f"({self.unrelated(t, x)} == {self.unrelated(t, y)})"
 
     def pair(self, a, b, want=None):
         """Two operands in order. A number in the second one takes the type of the first."""
@@ -464,13 +453,15 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
     def e_pick(self, e, want):
         _, at, cond, a, b = e
         c, sides = self.value(cond, "bool"), {}
-        kind = lambda x: (self.dry(lambda: self.expr(x, want))[0] or " ")[0] if self.const(x) is None else ""
-        if (one := kind(a)) in ("loan", "list") or one == "array" and kind(b) in ("loan", "list"):
+        kind = lambda x, y: "loan" if nothing_in(x) and not nothing_in(y) else (self.what_type(x, want) or " ")[0] if self.const(x) is None else ""
+        if (one := kind(a, b)) in (several := ("loan", "list", "array")) and (two := kind(b, a)) in several and not one == two == "array":
             return self.choose(at, c, a, b)
-        for k, x in ((1, b), (0, a)) if self.loose(a) and not (fraction(a) and self.const(b) is not None) else ((0, a), (1, b)):
+        def side(k, x):
+            nonlocal want
             keep, self.out = self.out, []
             sides[k] = (*self.expr(x, want), self.out)
-            self.out, want = keep, want or may_fail(sides[k][0]) or sides[k][0]
+            self.out, want = keep, self.from_side(a if k else b, x, sides[k][0]) or want or may_fail(sides[k][0]) or sides[k][0]
+        self.fork([(lambda k=k, x=x: side(k, x), False) for k, x in self.two_sides(a, b)])      # what is over on one side isn't on the other
         if (sides[0][0] != sides[1][0] or sides[0][0] is None) and (both := self.either(sides, want, at)):
             sides = both
         (t, x, xs), (t2, y, ys) = sides[0], sides[1]
@@ -486,35 +477,13 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         self.put(f"{self.g.c(t)} {r}; if ({c}) {{")
         self.out += [*xs, f"    {r} = {x}; }} else {{", *ys, f"    {r} = {y}; }}"]
         self.fixed.add(r)
-        return t, r
-
-    def choose(self, at, c, a, b):
-        """One of two pieces. It may be in the place of either, and what it is a piece of lives as long as the function."""
-        sides, places = [], []
-        self.lasting += 1
-        for x in a, b:
-            keep, self.out = self.out, []
-            p = self.place(x)
-            self.whole_list(p.t, at)
-            t, y = (p.t, p.c) if loan(p.t) else self.lend(p.t, p.c)
-            sides.append((t, y, self.out))
-            self.out = keep
-            places += [(r, (*w, ALL)) for r, w in p.places()] if listed(p.t) else p.places()
-        self.lasting -= 1
-        (t, x, xs), (t2, y, ys) = sides
-        t, x, y = self.alike(t, x, t2, y, at)
-        r = self.fresh()
-        self.put(f"{self.g.c(t)} {r}; if ({c}) {{")
-        self.out += [*xs, f"    {r} = {x}; }} else {{", *ys, f"    {r} = {y}; }}"]
-        self.fixed.add(r)
-        self.chosen[r] = tuple(places)
-        return t, r
+        return t, self.placed(r, ())
 
     def e_try(self, e, want):
         t, c = self.expr(e[2])
         if not (isinstance(t, tuple) and t[0] == "or"):
             self.fail(e[1], f"{say(t)} cannot fail, so there is nothing to try")
-        x = c if c in self.held else self.hold(t, c)
+        x = self.still_there(t, c)
         if self.d[0] == "law":
             show = self.g.helper("show", t)
             self.put(f"if ({x}.why) {{ if (showing) {{ printf(\"  it says \"); {show}(&{x}); printf(\"\\n\"); }} {self.stop(TRY, e[1])}; }}")
@@ -539,17 +508,17 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
                 self.put(f"if ({x}.why) {{ {'me->at_ = DONE; ' if self.waiting else ''}return {why}; }}")
         if x in self.held and t[1]:
             return t[1], self.part_of(t, x)
-        return t[1], f"{x}.x" if t[1] else ""
+        return t[1], self.fine_part(x) if t[1] else ""
 
     def lend(self, t, c):
         if loan(t):
             return t, c
-        x = "loan", t[1]
+        x, there = ("loan", t[1]), () if c in self.held else self.chosen.get(c)
         if listed(t):
             c = c if re.fullmatch(r"[\w.()*>\-]+", c) else f"(*{self.pointed(t, c)})"
-            return x, f"(({self.g.c(x)}){{{c}.p, {c}.len}})"
+            return x, self.placed(f"(({self.g.c(x)}){{{c}.p, {c}.len}})", there, ALL)
         self.g.piecemeal(t, self.now)
-        return x, f"(({self.g.c(x)}){{({self.g.at(t[1])} *){c}.a, {t[2]}}})"
+        return x, self.placed(f"(({self.g.c(x)}){{({self.g.at(t[1])} *){c}.a, {t[2]}}})", there)
 
     def pointed(self, t, c):
         x = self.fresh()
@@ -564,6 +533,8 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         self.put(f"UNSET({c});" if unset else f"memset(&{c}, 0, sizeof {c});")
 
     def wipe(self, p):
+        if self.g.device(p.t) and not self.g.believes(self):
+            self.fail(self.now, f"{say(p.t)} stands for a device, and an empty one says nothing about it")
         if self.g.owns(p.t[1] if loan(p.t) else p.t):
             if loan(p.t):
                 self.fail(self.now, "each of these has an owner, so clear them one by one")
@@ -594,7 +565,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
     def apart(self, p, size, p2, size2, at):
         if self.overlap is not None:
             return self.overlap.append(f"lie_apart({p}, {size}, {p2}, {size2})")
-        self.put(f"if (!lie_apart({p}, {size}, {p2}, {size2})) goto {self.orelse};" if self.orelse else f"apart({p}, {size}, {p2}, {size2}, {self.code(TWO, at)});")
+        self.put(f"if ({self.unheard(f'!lie_apart({p}, {size}, {p2}, {size2})')}) goto {self.orelse};" if self.orelse else f"apart({p}, {size}, {p2}, {size2}, {self.code(TWO, at)});")
 
     # Calls.
     def e_edit(self, e, want):
@@ -640,7 +611,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
             return self.copied(args[0], at, want)
         if name == "guess":
             self.fail(at, "`guess` stands around the whole condition of an `if` with lines below it. It keeps the jump, and doesn't say that something is rare. For one part, put an `if` into the other: `if a:`, and in there `if guess(b):`")
-        if name in LANEWISE and vec(t := next((t for t in (self.dry(lambda: self.expr(x))[0] for x in args if not self.loose(x))), None)):
+        if name in LANEWISE and vec(t := next((self.what_type(x) for x in args if not self.untyped(x)), None)):
             return self.lanewise(name, t, args, want, at)
         if name in SPECIAL or name in KEYED:
             return self.special(name, args, at, want) if name in SPECIAL else self.keyed(name, args, at)
@@ -648,7 +619,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
             return self.math(name, args, want, at)
         if name == "alike":
             a, b = args[::-1] if self.loose(args[0]) else args
-            (t, x), (t2, y) = self.pair(a, b)
+            (t, x), (t2, y) = self.two(a, b)
             return "bool", self.equal(t, x, t2, y, at, "alike")
         if number(name):
             t, c = self.expr(args[0], name if real(name) else None)
@@ -657,13 +628,13 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
             if isinstance(t, tuple) and t[:2] == ("or", None):      # 0, or the number of what went wrong
                 if 0 in g.numbers(t[2]):
                     self.fail(at, f"0 says that nothing failed, and {say(t[2])} uses it too")
-                return self.expr_as(name, "u32", f"({c}.why ? {g.helper('number', t[2])}(({g.c(t[2])})({c}.why - 1)) : 0u)", at)
+                return self.expr_as(name, "u32", f"({c}.why ? {g.helper('number', t[2])}(({g.c(t[2])})((u32){c}.why - 1)) : 0u)", at)
             if not number(t) and t != "bool":
                 self.fail(at, f"{say(t)} is not a number")
             return self.expr_as(name, t, c, at)
         if name in ("min", "max"):
             a, b = args[::-1] if self.loose(args[0]) else args
-            (t, x), (t2, y) = self.pair(a, b, want)
+            (t, x), (t2, y) = self.two(a, b, want)
             number(t) or self.fail(at, f"{name} takes two numbers, and this is {say(t)}")
             self.at_the_edge(name, [a, b], t, t2, at)
             t, x, y = self.alike(t, x, t2, y, at)
@@ -672,10 +643,10 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         if name == "rotl":
             (t, x, _), (_, y, _) = self.together([lambda: self.expr(args[0], want), lambda: ("u32", self.value(args[1], "u32"))])
             number(t) and not real(t) or self.fail(at, f"rotl turns the bits of a whole number, and this is {say(t)}")
-            return t, f"rotl_{t}({x}, {y})"
+            return t, f"rotl_text_{t}({x}, {y})"
         if name == "fine":
             t, c = self.expr(args[0])
-            return ("bool", f"(!{c}.why)") if t and t[0] == "or" else self.fail(at, f"{say(t)} cannot fail")
+            return ("bool", f"(!{self.unrelated(None, c + '.why')})") if t and t[0] == "or" else self.fail(at, f"{say(t)} cannot fail")
         if args[0][0] != "edit":
             self.fail(at, f"{name} needs `edit`")
         p = self.place(args[0][2])
@@ -695,12 +666,12 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
     def expr_as(self, name, t, c, at):
         """A number as another one. It stops if there is none that is equal. Only a f32 is the nearest that there is."""
         if t == name or t == "bool" or holds(name, t) or (name, t) == ("f32", "f64") or real(name) and word(t) and BITS[t] <= (32 if name == "f64" else 16):
-            return name, c if t == name else f"(({name}){c})"
+            return name, c if t == name else f"(({name}){self.unrelated(t, c) if real(name) else c})"      # a float that comes from a word is compared as one
         if real(name) or real(t):
             return self.equal_one(name, t, c, at)
         if self.orelse:
             r = self.fresh()
-            self.put(f"{name} {r}; if (NARROW({c}, {t}, &{r})) goto {self.orelse};")
+            self.put(f"{name} {r}; if ({self.unheard(f'NARROW({c}, {t}, &{r})')}) goto {self.orelse};")
             self.fixed.add(r)
             return name, r
         return name, f"to_{name}_{t}({c}, {self.code(FIT, at)})"
@@ -717,8 +688,8 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
             if edit:
                 self.fail(at, f"{n} has to be a place that can change")
             c = self.named_list(a, t) if a[0] == "list" and a[2] and loan(t) and not self.lasting else self.value(a, t)
-            for root, way in self.chosen.get(c, ()):
-                lent.append((False, root, way, n, f"{c}.p", f"{c}.len * (u64)sizeof *{c}.p", len(self.edits), False))
+            for root, way in self.lies_at(t, c):
+                lent.append((False, root, way, n, *((f"{c}.p", f"{c}.len * (u64)sizeof *{c}.p") if loan(t) else (f"&{c}", f"sizeof {c}")), len(self.edits), False))
             return (t, c) if g.small(t) else (t, "&" + (c if c in self.fixed else self.hold(t, c)), True)
         p = self.place(a)
         if edit and p.mode not in ("var", "edit", edit):
@@ -736,6 +707,8 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
             p = p.step(t, c, ALL)
         for root, way in p.places():
             lent.append((edit, root, way, n, *((f"{c}.p", f"{c}.len * (u64)sizeof *{c}.p") if loan(t) else (f"&{c}", f"sizeof {c}")), len(self.edits), not p.more))
+        if p.whole and not loan(t):
+            self.seen_as[f"&{c}"] = f"&{p.known(c)}"
         return t, c if loan(t) else f"&{c}", True
 
     def named_list(self, a, t):
@@ -790,7 +763,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         outer, self.lending = self.lending, []
         jobs = [lambda m=m, n=n, t=t, a=a: self.argument(m, n, t, a, at, lent) for (m, n, t), a in zip(params, args)]
         order = self.lent_late(params, jobs, args, lent)
-        got = [x for _, x in sorted(zip(order, self.together([jobs[i] for i in order], lent)), key=lambda x: x[0])]
+        got = self.lent_openly(d, params, [x for _, x in sorted(zip(order, self.together([jobs[i] for i in order], lent)), key=lambda x: x[0])])
         self.lending, lending = outer, [x for x in self.lending if x[0].into]
         for i, (edit, root, way, n, p, size, mark, sure) in enumerate(lent):
             if any(r == root and meet(w, way) != "no" for r, w in self.edits[mark:]):
@@ -862,7 +835,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
             self.put(f"if ({x} >= {len(g.cases(gives))}) {self.stop(NO_CASE, at)};")
         if d[0] == "extern" and g.flat(gives):
             x = self.hold(gives, f"({g.c(gives)}){x}")
-        return gives, x
+        return gives, self.placed(x, ())
 
     # Statements.
     def block(self, stmts, start=0, *, empty_at=None):
@@ -890,13 +863,13 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
             self.path[-1].at = i
             s = stmts[i]
             self.now = s[1]
-            path, depth = self.path, len(self.path)
+            path, depth, out = self.path, len(self.path), self.out
             try:
                 self.does(s)
             except Wrong as e:                              # go on, so that everything wrong is told at once
                 if not isinstance(e, Quiet):
                     self.g.errors.append(e)
-                self.orelse, self.path, path[depth:] = None, path, []
+                self.orelse, self.path, self.out, path[depth:] = None, path, out, []
                 for n in bound(s):
                     self.bind(n, "?", "", "var")
 
@@ -919,7 +892,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
 
     def can_fail(self, mark, at, e):
         """One text for many types may need its `else` for some of them, and a sum with the number that a constant has now, for another one."""
-        if self.d[2] not in self.g.copies and not any(f"goto {self.orelse};" in x for x in self.out[mark:]) and not may_go_wrong(e):
+        if not self.g.many_types(self.d[2]) and not any(f"goto {self.orelse};" in x for x in self.out[mark:]) and not may_go_wrong(e):
             self.fail(at, "`try` leaves with what fails, so this `else` would never happen. Without the `try`, the `else` gets it" if any(x[0] == "try" for x in nodes(e)) else NEVER)
 
     def s_instead(self, s):
@@ -949,6 +922,8 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         t = self.g.type(t, at, self.find) if t else None
         if loan(t):
             self.fail(at, f"{name} would be a loan. Say `read {name} = …` or `edit {name} = …`")
+        if name[:5] == " list" and loan(self.what_type(e)):       # `for x in xs if c else ys`
+            return self.call_it(s, name, self.place(e), "read", at)
         unset = word_ == "var" and e and e[0] == "name" and e[2] == "unset" and not self.find("unset")
         if e is None or unset:
             if not t:
@@ -984,7 +959,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         if other is not None:
             self.otherwise(other, at, (t, c))
         if word_ == "let":
-            self.fixed.add(c)
+            self.stands_for(c, v if other is None else None)
         self.bind(name, t, c, word_)
 
     s_var = s_let
@@ -1012,14 +987,14 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
     def case_of(self, t, c, kind, case, names, at):
         """The C test for a case, and its parts."""
         if isinstance(t, tuple) and t[0] == "or" and kind is None:
-            parts = {"Fine": [(t[1], f"{c}.x")] if t[1] else [], "Failed": [(t[2], f"({self.g.c(t[2])})({c}.why - 1)")]}.get(case)
-            test = f"{c}.why == 0" if case == "Fine" else f"{c}.why != 0"
+            parts = {"Fine": [(t[1], f"{c}.x")] if t[1] else [], "Failed": [(t[2], f"({self.g.c(t[2])})((u32){c}.why - 1)")]}.get(case)
+            test = f"{self.unrelated(None, c + '.why')} {'==' if case == 'Fine' else '!='} 0"
         else:
             if not (isinstance(t, tuple) and t[0] == "enum") or kind is not None and (kind != t[1] or type(kind) is Far) and self.g.decls.get(kind, " " * 3)[2] != t[1]:
                 self.fail(at, f"{say(t)} has no {case}")
             got = [(i, fs) for i, (k, fs) in enumerate(self.g.cases(t)) if k == case]
             parts = [(x, f"{c}.u.{cid(case)}.{cid(n)}") for n, x in got[0][1]] if got else None
-            test = f"{c if self.g.flat(t) else c + '.tag'} == {got[0][0]}" if got else ""
+            test = f"{self.unrelated(None, c if self.g.flat(t) else c + '.tag')} == {got[0][0]}" if got else ""
         if parts is None:
             self.fail(at, f"{say(t)} has no {case}")
         if len(parts) != len(names) and names:
@@ -1057,12 +1032,14 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
             self.put(f"{c} = {p.c};")
             self.fixed.add(c)
         else:
-            c = self.local(s, name, ("pointer", p.t), at)
-            self.put(f"{c} = ({self.g.at(p.t)} *)&{p.c};")
-            c = f"(*{c})"
+            x = self.local(s, name, ("pointer", p.t), at)
+            self.put(f"{x} = ({self.g.at(p.t)} *)&{p.known(p.c)};")
+            c = f"(*{x})"
         self.bind(name, p.t, c, mode if p.mode in ("var", "edit") else "read", p.root, p.way, kind="place", more=p.more)
         if name != "_":
-            self.path[-1].names[name].into = p.into
+            (q := self.path[-1].names[name]).into = p.into
+            if (p.whole or any(isinstance(k, tuple) and k[0] == "of" for k in p.way[-1:])) and self.g.takes(p.t) not in (1, 2, 4, 8) and not loan(p.t):       # where this case has it, another one has something else
+                self.as_a_whole(q, x)
 
     def s_set(self, s):
         _, at, left, op, e = s
@@ -1074,6 +1051,8 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         if loan(t):                                         # a piece takes on what another piece holds
             if op != "=":
                 self.fail(at, "a piece can only be set as a whole")
+            if self.g.owns(t[1]):
+                self.fail(at, f"each {say(t[1])} has an owner, so set them one by one")
             if vec((got := self.had(e, t) if self.orelse else self.expr(e, t))[0]):
                 got = got[0], got[1] if self.settled(got[1]) else self.hold(*got)
                 p = self.place(left)
@@ -1083,12 +1062,12 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
                 return self.after(p, "content", was and was[0])
             v = self.fit(*got, t, at)
             v = v if self.settled(v) else self.hold(t, v)
-            used, mark = self.dry(lambda: self.place(e)).places() if e[0] in PLACES and self.const(e) is None else self.chosen.get(v, ()), self.marked()
+            used, mark = self.dry(lambda: self.place(e)).places() if e[0] in PLACES and self.const(e) is None else self.lies_at(t, v), self.marked()
             src = self.source(e, v)
             p = self.place(left)
             self.in_use(used, mark)
             self.changes(p, left, at)
-            self.put(f"if ({p.c}.len != {v}.len) {self.otherwise_stop(COPY, at)};")
+            self.put(f"if ({self.unheard(f'{p.c}.len != {v}.len')}) {self.otherwise_stop(COPY, at)};")
             was = self.before([p])
             self.copy(p, v)
             return self.after(p, "content", was and was[0], src=src)
@@ -1168,7 +1147,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         self.path.append(Frame(loop=s, labels=(go, end)))
         self.put(f"{go}:;")
         self.path[-1].top = len(self.out), []
-        self.kept(s[3])
+        self.each_turn(s)
         cond = self.value(s[2], "bool")
         self.path[-1].outs.append(dict(self.over))          # the loop ends behind its head, too, whatever its body does
         self.put(f"if (!{cond}) goto {end};")
@@ -1201,7 +1180,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
             self.bind(" turn", t, i, "let")
             self.bind(" end", t, last, "let")
             self.fixed |= {i, last}
-            self.put(f"{i} = {x}; {last} = {y};")
+            self.put(f"{i} = {self.unrelated(t, x)}; {last} = {self.unrelated(t, y)};")
             k = self.plant(at, "one turn less")
             if k:
                 self.put(f"if (M({k}) && {last} > {i}) {last}--;")
@@ -1219,7 +1198,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         self.put(f"{go}:; {i}++;")
         self.put(f"{top}:;")
         self.path[-1].top = len(self.out), [f"    {i}++;"]
-        self.kept(body)
+        self.each_turn(s)
         if soon:
             self.put(f"if (!({i} < {top}_)) {{ if ({i} >= {last}) goto {end};")
             self.out += quick
@@ -1276,7 +1255,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
             self.fail(at, f"match takes a word, an enum or something that can fail, not {say(t)}")
         cases = list(story) if story else ["Fine", "Failed"] if either else [k for k, _ in g.cases(t)]
         left = list(cases)
-        tag = f"{c}.at_" if story else f"({c}.why != 0)" if either else c if g.flat(t) else f"{c}.tag"
+        tag = self.unrelated(None, f"{c}.at_") if story else f"({self.unrelated(None, c + '.why')} != 0)" if either else self.unrelated(None, c if g.flat(t) else c + ".tag")
         self.put(f"switch ({tag}) {{")
         start, after, names_, rest = dict(self.over), [], list(left), False
         for items, body in arms:
@@ -1322,10 +1301,10 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         if e[0] == "every":
             return self.check(e, self.stop(ASSERT, at))
         if e[0] == "bin" and e[2] == "==":
-            (t, x), (t2, y) = self.pair(e[4], e[3])[::-1] if self.loose(e[3]) else self.pair(e[3], e[4])      # a number takes the type of what is next to it
+            (t, x), (t2, y) = self.two(e[3], e[4])
             self.beside("==", e[3], t, e[4], t2, at)
-            x, y = self.hold(t, x), self.hold(t2, y)
             self.g.lent(t, at) if t and t2 else self.fail(at, NOTHING)
+            x, y = self.hold(t, x), self.hold(t2, y)
             left, right = self.g.helper("show", t), self.g.helper("show", t2)
             return self.put(f"if (!{self.equal(t, x, t2, y, at)}) {{ if (showing) {{ printf(\"  left:  \"); {left}(&{x}); printf(\"\\n  right: \"); {right}(&{y}); "
                             f"printf(\"\\n\"); }} {self.stop(ASSERT, at)}; }}")
@@ -1399,22 +1378,22 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
             keep, late = {}, set().union(*(free([f.loop] if f.loop else f.stmts[f.at + 1:]) for f in self.path))
             for n, got in ((n, got) for f in self.path for n, got in f.names.items()):
                 if got.kind == "place" and n in late:
-                    self.fail(at, f"{n} is a name for a place, and such a name ends at `wait`")
+                    self.fail(at, f"{n} is a name for a place, and such a name ends at `wait`" if n[0] != " " else "a loop goes through this place, and a name for a place ends at `wait`. So count: `for i in 0..<xs.len:`")
                 if got.kind == "local":                     # all that a law can look at, needed or not
                     keep[got.c] = got.t
-            self.waits[id(s)] = len(self.waits) + 1, [c for c in keep if not c.startswith("me->")]
+            self.waits[id(s)] = len(self.waits) + 1, [(c, self.g.wide(t)) for c, t in keep.items() if not c.startswith("me->")]
             if s[3] in self.places:
                 self.fail(at, f"there are two places called {s[3]}")
             self.places[s[3] or f"line {line_in(self.g, at)}"] = len(self.waits)
             self.todo.append((id(s), [f.copy() for f in self.path], looped))
         n, keep = self.waits[id(s)]
-        self.put("".join(f"me->{cid(c)} = {c}; " for c in keep) + f"me->at_ = {n}; return {v};")
+        self.put("".join(f"WRITE_(&me->{cid(c)}, {c}); " if vector else f"me->{cid(c)} = {c}; " for c, vector in keep) + f"me->at_ = {n}; return {v};")
         if not looped:
             self.put(f"after{n}:;")
 
     def resume(self, key, path, looped):
         n, keep = self.waits[key]
-        self.put(f"case {n}:; " + "".join(f"{c} = me->{cid(c)}; " for c in keep))
+        self.put(f"case {n}:; " + "".join(f"READ_({c}, &me->{cid(c)}); " if vector else f"{c} = me->{cid(c)}; " for c, vector in keep))
         if not looped:
             self.put(f"goto after{n};")
             return
@@ -1464,7 +1443,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
             self.put(end)
         if not leaves(d[5]) and self.path[0].own:           # what a law was given
             self.ends([self.path[0]])
-        head = [f"    {self.g.c(t)} {x} = {{0}};" for x, t in self.held.items()]
+        head = [f"    {self.g.c(t)} {x} = {{0}};" for x, t in self.held.items()] + self.taken_whole()
         for c, t in self.lasts.items():
             head.append(f"    {self.g.at(t[1])} *{c};" if t[0] == "pointer" else f"    {self.g.c(t)} {c};")
         for c, t in self.locals.items():

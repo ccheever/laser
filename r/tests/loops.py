@@ -3,12 +3,13 @@
 Random loops, built both ways, get the same arrays. Then they have to give the same answer, or stop with the same words, and
 leave the same behind in every array. FROM and TO number the programs, and each has 50 loops. With `--undefined`, Clang also
 looks for things that C does not define."""
-import random, re, subprocess as sp, sys, tempfile
+import os, random, re, subprocess as sp, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 TOOL = Path(__file__).resolve().parent / "anything.py"
 sys.path.insert(0, str(TOOL.parent.parent))
+from joins import NO_SLP
 BITS = {"u8": 8, "u16": 16, "u32": 32, "u64": 64, "i8": 8, "i16": 16, "i32": 32, "i64": 64}
 RECORDS = {"Two": {"a": "u8", "b": "u8"}, "Four": {"kind": "u8", "sign": "i8", "wide": "u16"}, "Eight": {"n": "u32", "x": "u16", "y": "u8", "z": "u8"}, "Odd": {"p": "u8", "q": "u8", "r": "u8"},
            "Large": {"key": "u64", "left": "i32", "right": "u32"}, "Run": {"len": "u16", "at": "u16"}, "Row": {"tag": "u16", "at[0]": "u16", "at[1]": "u16", "at[2]": "u16"}}
@@ -634,7 +635,7 @@ static void fill(u8 *p, u32 n, const u8 *widths, int wild) {
     }
 }
 typedef struct { u8 *p; u32 n, size; const u8 *widths; u8 now[ROOM + 2 * WALL], first[ROOM + 2 * WALL], one[ROOM + 2 * WALL]; } Array;
-static Array a[5]; static u64 calls, stopped, wrong; u64 done, undone;
+static Array a[5]; static u64 calls, stopped, wrong; u64 done, undone, knew;
 """
 
 
@@ -688,7 +689,7 @@ int main(int n, char **v) {{
 
 def one(seed, rounds=2, undefined=False):
     """What is wrong with this program, and how many loops, quick loops, calls and stops there were."""
-    from anything import anything
+    from anything import anything, counted
     from laws import library
     from program import Program
     from syntax import Wrong
@@ -701,7 +702,7 @@ def one(seed, rounds=2, undefined=False):
             path.write_text(text)
             try:
                 g = Program(path)
-                g.every = seed % 2                          # also loops where blocks don't pay, as what a turn does has to be right there, too
+                g.every = seed % 2                          # also loops where blocks don't pay, or where Clang gets them wrong with vectors, as what a turn does has to be right there, too
                 quick = library(g, quick=True)
                 wrong = g.errors
                 if g.refused and not wrong:
@@ -721,21 +722,20 @@ def one(seed, rounds=2, undefined=False):
             return f"loops {bare} are here for their blocks of turns, and have none", NOTHING
         g2 = Program(path)
         plain, main = library(g2, quick=False, jumps=False), Path(folder, "main.c")
-        flags = ["-O1", "-g", "-fsanitize=undefined,address", "-fno-sanitize-recover=all"] if undefined else ["-O3"]
+        flags = ["-O1", "-g", "-fsanitize=undefined,address", "-fno-sanitize-recover=all"] if undefined else ["-O1", "-DHALVES=0"] if g.every or "PLANTED" in os.environ else ["-O3"]
         objects = []
         for how, text in (("a", plain), ("b", quick)):
             c = Path(folder, how + ".c")
             for x in loops:                                 # both have to fit into one program
                 text = text.replace(f'CALLED("loop{x.k}")', f'CALLED("{how}_loop{x.k}")').replace(f"DOOR(loop{x.k})", f"DOOR({how}_loop{x.k})")
-            if how == "b":                                  # count the blocks of turns, and those that never happened
-                text = re.sub(r"^i \+= \d+;", r"\g<0> done++;", re.sub(r"^(if \(.*\)) (break|goto out);$", r"\1 { undone++; \2; }", text, flags=re.M), flags=re.M)
-                text = "extern unsigned long long done, undone;\n" + re.sub(r"^for \(; i < last; i\+\+\) \{$", r"done += i < last; \g<0>", text, flags=re.M)
+            if how == "b":
+                text = counted(text)
             c.write_text(text)
             objects.append([*flags, "-Dabort=escape", "-Dfprintf=noted", "-Drealloc=walled_realloc", "-Dmalloc=walled_malloc", "-Dcalloc=walled_calloc", "-Dfree=walled_free", "-c", c, "-o", c.with_suffix(".o")])
         main.write_text(driver(loops))
         objects.append([*flags, "-c", main, "-o", main.with_suffix(".o")])
         for args in objects:
-            done = sp.run(["clang", "-w", "-fno-strict-aliasing", *map(str, args)], capture_output=True, text=True)
+            done = sp.run(["clang", "-w", "-fno-strict-aliasing", *NO_SLP, *map(str, args)], capture_output=True, text=True)
             if done.returncode:
                 return done.stderr[:2000], NOTHING
         exe = Path(folder, "main")
@@ -753,7 +753,7 @@ def many(first, last, rounds=2, undefined=False, workers=6):
     """What went wrong, and a line about how much was tried."""
     import own
     pays = own.worth
-    own.worth = lambda turn, last: pays(turn, last) if not getattr(turn.g, "every", 0) or not turn.cells else None
+    own.worth = lambda turn, *a: pays(turn, *a) if not getattr(turn.g, "every", 0) or not turn.cells else None
     with ThreadPoolExecutor(workers) as pool:
         got = list(pool.map(lambda seed: one(seed, rounds, undefined), range(first, last)))
     sums = [sum(n[k] for _, n in got) for k in range(7)]

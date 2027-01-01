@@ -14,6 +14,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from held import looked  # noqa: E402
+from joins import NO_SLP  # noqa: E402
 from program import Program  # noqa: E402
 
 SIZE, FIRST = 0x80000, 0x40000                              # below is what is held, and from there on lie the objects, each of 32 bytes
@@ -416,7 +417,7 @@ def ran(text, d, roots):
     Path(d, "main.c").write_text(C)
     env = {**os.environ, "LASER_CACHE": str(Path(d, "kept"))}
     p = sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", Path(d, "run.lsr"), "-o", Path(d, "out.c")], capture_output=True, text=True, env=env)
-    q = p.returncode or sp.run(["clang", "-std=c11", "-O1", "-w", "-o", Path(d, "main"), Path(d, "main.c")], capture_output=True, text=True)
+    q = p.returncode or sp.run(["clang", "-std=c11", "-O1", *NO_SLP, "-w", "-o", Path(d, "main"), Path(d, "main.c")], capture_output=True, text=True)
     if p.returncode or q.returncode:
         sys.exit(f"it isn't built: {p.stderr or q.stderr}")
     r = sp.run([Path(d, "main"), str(roots)], capture_output=True, text=True, timeout=300)

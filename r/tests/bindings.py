@@ -15,6 +15,8 @@ import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.append(str(HERE.parent))
+from joins import NO_SLP  # noqa: E402
 R = HERE.parent
 WORDS = "u8 u16 u32 u64 i8 i16 i32 i64 f32 f64".split()
 BITS = {w: int(w[1:]) for w in WORDS}
@@ -364,7 +366,7 @@ def one(seed, compiler=R, address=False, keep=None):
                 return f"S does not build {out}: {err[-1500:]}"
         sure = ["-fsanitize=address", "-fno-omit-frame-pointer", "-g"] if address else []
         leaks = not address and seed % 3 == 0 and sys.platform == "darwin"
-        for args in (["clang", "-w", "-O2", *["-DPLAIN_PIECES"] * leaks, *sure, f"-I{compiler}", "-c", "-o", "it.o", "out.c"], ["clang", "-std=c11", "-Wall", "-Wextra", "-Werror", "-Wno-unused", "-Wno-unused-parameter", "-O1", *sure, "-fsanitize=undefined", "-fno-sanitize-recover=all", "-o", "c", "main.c", "it.o"],
+        for args in (["clang", "-w", "-O2", *NO_SLP, *["-DPLAIN_PIECES"] * leaks, *sure, f"-I{compiler}", "-c", "-o", "it.o", "out.c"], ["clang", "-std=c11", "-Wall", "-Wextra", "-Werror", "-Wno-unused", "-Wno-unused-parameter", "-O1", *sure, "-fsanitize=undefined", "-fno-sanitize-recover=all", "-o", "c", "main.c", "it.o"],
                      ["rustc", "--edition", "2021", "-O", "-C", "debug-assertions", *(["-C", "linker=clang", "-C", "default-linker-libraries=yes", "-C", "link-arg=-fsanitize=address"] if address else []), "-C", f"link-arg={Path(d).resolve()}/it.o", "-o", "rust", "main.rs"]):
             code, said, err = ran(args, d)
             if code:
@@ -399,7 +401,7 @@ ANSWER = "Shade ask(Shade s, const uint32_t *xs, uint32_t n_xs) { return s; }\n"
 LEAST = "const NEG: i64 = -0x7fffffffffffffff - 1\nconst FAR = -5000000000\nconst HUGE = 0x10000000000000000\npub fn low(x: i64) -> i64: return (NEG +% x) +% FAR -% FAR\npub fn huge(x: u64) -> u64: return x + (HUGE >> 60)\n"
 EDGES = [
     (COUNT, "rust", RIGHT + "fn main() { assert!(count(b\"abc\", &P::new(), &Q::new()) == 3 && pick(Shade::Light, &[]) == 9); println!(\"well\") }", "well"),
-    (COUNT, "rust", RIGHT + "fn main() { let xs = vec![0u8; (1 << 32) + 3]; count(&xs, &P::new(), &Q::new()); }", "C handed over something wrong: a piece with more than 2147483647 elements"),
+    (COUNT, "rust", RIGHT + "fn main() { let xs = vec![0u8; (1 << 32) + 3]; count(&xs, &P::new(), &Q::new()); }", "C handed over something wrong: a piece with more than 2147483647 elements or 4000000000 bytes"),
     (COUNT, "rust", RIGHT + "fn main() { let mut xs = [1, 2]; both(&mut xs, &mut xs); }", "cannot borrow `xs` as mutable more than once"),
     (SMALL, "rust", "fn other(w: What) -> What { if w == What::Call { What::Block } else { What::Name } }\nfn main() { let mut n = Node { what: What::Name, shade: ShadeAt::Dark, flags: 9, next: 5 }; "
      "assert!(size_of::<Node>() == 8 && next(&mut n, What::Call, Shade::Light) == What::Block && n.what == What::Block && n.shade == ShadeAt::Light && n.flags == 9 && blocks(&[What::Block; 200]) == 200); println!(\"well\") }", "well"),
@@ -415,7 +417,7 @@ EDGES = [
     (COUNT, "rust", "unsafe fn ask(s: Shade, xs: &[u32]) -> Shade { s }\nfn main() {}", "mismatched types"),
     (COUNT, "rust", "fn main() {}", "cannot find"),
     (COUNT, "c", ANSWER + "int main(void) { return !(count((const uint8_t *)\"abc\", 3, &(P){0}, &(Q){0}) == 3 && pick(Shade_Light, 0, 0) == 9 && puts(\"well\") >= 0); }", "well"),
-    (COUNT, "c", ANSWER + "int main(void) { size_t n = (1ull << 32) + 3; return count(calloc(n, 1), n, &(P){0}, &(Q){0}); }", "C handed over something wrong: a piece with more than 2147483647 elements"),
+    (COUNT, "c", ANSWER + "int main(void) { size_t n = (1ull << 32) + 3; return count(calloc(n, 1), n, &(P){0}, &(Q){0}); }", "C handed over something wrong: a piece with more than 2147483647 elements or 4000000000 bytes"),
     (COUNT, "c", ANSWER + "int main(void) { uint32_t xs[2] = {0}; return both(xs, 2, xs + 1, 1); }", "C handed over something wrong: two things that overlap, and one may change, it.lsr:6: `a` and `b` of both"),
     (COUNT, "c", ANSWER + "int main(void) { return count(0, 1, &(P){0}, &(Q){0}); }", "C handed over something wrong: a null, it.lsr:5: `xs` of count"),
     (COUNT, "c", ANSWER + "int main(void) { return pick(1, 0, 0); }", "C handed over something wrong: a number that is no case of the sum"),
@@ -436,6 +438,9 @@ EDGES = [
     ("record R: a: u32, b: u32\npub fn f(shared r: R) -> u32: return r.a.load()\npub fn g(edit r: R): r.b = 1\n", "rust", "fn main() { let mut r = R { a: 7, b: 0 }; g(&mut r); assert!(f(SharedR::of(&mut r)) == 7); println!(\"well\") }", "well"),
     ("sum S: A, B\npub fn S_A(s: S) -> u32: return u32(s) + 5\npub fn S_A_(x: u32) -> u32: return x\n", "c", "int main(void) { return !(S_A__(S_B) == 6 && S_A_(3) == 3 && puts(\"well\") >= 0); }", "well"),
     ("sum S: A, B\nrecord S_A: x: u32\npub fn f(s: S, x: S_A) -> u32: return x.x\n", "said", "", "it.lsr:1: in C, S_A is a case of S and something else too, so one of them needs another name"),
+    ("record n_x: a: u32\npub fn f(x: u32[], y: n_x) -> u32: return x.len +% y.a\n", "c", "int main(void) { uint32_t xs[3] = {0}; n_x y = {4}; return !(f(xs, 3, &y) == 7 && puts(\"well\") >= 0); }", "well"),
+    ("sum SharedFoo: A = 7, B\nrecord FooAt: v: u32\npub fn f(a: SharedFoo[], shared b: FooAt) -> u32: return b.v.load()\n", "said", "", "it.lsr:2: in Rust and C, SharedFooAt stands for SharedFoo in memory and for FooAt where threads share it, so one of them needs another name"),
+    ("sum list_Foo: A = 7, B\nrecord FooAt: v: u32\npub fn f(a: list_Foo[], b: FooAt[+]) -> u32: return a.len\n", "said", "", "it.lsr:1: in Rust and C, list_FooAt stands for list_Foo in memory and for FooAt[+], so one of them needs another name"),
     ("record __c: x: u32\npub fn f(x: __c) -> u32: return x.x\n", "said", "", "it.lsr:1: names that begin with __ belong to C and to what this file needs itself, so __c needs another one"),
 ]
 
@@ -445,7 +450,7 @@ def edge(s, how, text, want, compiler=R):
         Path(d, "it.lsr").write_text(s)
         said = "".join(ran([sys.executable, "-B", HERE / "anything.py", "build", "it.lsr", "-o", out], d, LASER_AT=str(compiler))[2] for out in (("it.rs", "it.h", "out.c") if how != "said" else ("it.h",) if "in C," in want else ("it.rs",)))
         if how != "said":
-            code, said, err = ran(["clang", "-w", "-O2", f"-I{compiler}", "-c", "-o", "it.o", "out.c"], d)
+            code, said, err = ran(["clang", "-w", "-O2", *NO_SLP, f"-I{compiler}", "-c", "-o", "it.o", "out.c"], d)
             Path(d, "main.rs").write_text("#![deny(unsafe_code)]\nmod it;\nuse it::*;\n" + text), Path(d, "main.c").write_text('#include "it.h"\n#include <stdio.h>\n#include <stdlib.h>\n' + text)
             code, _, said = ran(["rustc", "--edition", "2021", "-A", "warnings", "-O", "-C", f"link-arg={Path(d).resolve()}/it.o", "-o", "it", "main.rs"] if how == "rust" else ["clang", "-w", "-O1", "-o", "it", "main.c", "it.o"], d)
             if not code:
@@ -463,16 +468,16 @@ MISTAKES = [
     ("bind.py", "numbers = list(range(len(all_))) if place else self.g.numbers(t)", "numbers = self.g.numbers(t)"),
     ("bind.py", "zip(self.names_of(t, n), self.g.numbers(t)))} }};", "zip(self.names_of(t, n), range(99)))} }};"),
     ("bind.py", 'bits = "u32" if self.odd[t] and not place else self.g.tag(t)', 'bits = "u32"'),
-    ("bind.py", "typedef struct {{ {word_} at; }}", "typedef struct {{ uint32_t at; }}"),
+    ("bind.py", "typedef struct {n} {{ {word_} at; }}", "typedef struct {n} {{ uint32_t at; }}"),
     ("bind.py", "(({n}){{{i}u}})", "(({n}){{{i + 1}u}})"),
     ("bind.py", 'f"{n}.len()")]', 'f"{n}.len() + 1")]'),
     ("bind.py", "__c::{n}({', '.join(x for *_, x in raw)})", "__c::{n}({', '.join(x for *_, x in raw[::-1])})"),
     ("bind.py", "{there}({', '.join(give)})", "{there}({', '.join(give[::-1])})"),
     ("bind.py", "if end in self.g.finals:", "if 0:"),
-    ("bind.py", "own: [u64; {size // 8}] }}\",", "own: [u64; {size // 8 + 1}] }}\","),
-    ("bind.py", "uint64_t own[{size // 8}]", "uint64_t own[{size // 8 + 1}]"),
+    ("bind.py", "{{ own: [u{8 * to}; {many}] }}\",", "{{ own: [u{8 * to}; {many + 1}] }}\","),
+    ("bind.py", "uint{8 * to}_t own[{many}]", "uint{8 * to}_t own[{many + 1}]"),
     ("bind.py", "return f\"[{self.name(t[1], shared, True)}", "return f\"[{self.name(t[1], shared, False)}"),
-    ("bind.py", "return self.of(t[1], f\"{n}[{t[2]}]\")", "return self.of(t[1], f\"{n}[{t[2] + 1}]\")"),
+    ("bind.py", "return self.of(t[1], f\"{n}[{t[2]}]\",", "return self.of(t[1], f\"{n}[{t[2] + 1}]\","),
     ("bind.py", "{', '.join(self.names_of(t, n))}", "{', '.join(self.names_of(t, n)[::-1])}"),
     ("bind.py", "union {{ {' '.join(", "struct {{ {' '.join("),
     ("bind.py", 'ptr = self.name(t, mode == "shared", not by), "*mut "', 'ptr = self.name(t, mode == "shared", True), "*mut "'),
@@ -483,11 +488,11 @@ MISTAKES = [
     ("program.py", "__attribute__((aligned({self.even(x)})))", "__attribute__((aligned(8)))"),
     ("program.py", "struct {{ {rows(fs)} }} {cid(case)};", "struct {{ {' '.join(f'{self.c(x)} {cid(n)};' for n, x in fs)} }} {cid(case)};"),
     ("program.py", 'while isinstance(t, tuple) and t[0] in ("loan", "array"):       # C ends', "while 0:       # C ends"),
-    ("program.py", "if ({size} > MOST || ", "if ("),
+    ("program.py", "if ({size} > {self.most(t[1])}u || ", "if ("),
     ("program.py", 'size_t {size}"]      #', 'u32 {size}"]      #'),
     ("bind.py", "p.is_aligned()", "true"),
-    ("body.py", "texts[i] = f\"{g.helper('number', t)}({texts[i]})\"", "pass"),
-    ("body.py", "c = f\"{g.helper('case', gives)}({c})\" if told and g.flat(gives) else c", "pass"),
+    ("body.py", "texts[i] = f\"({g.hand(d, t)}){g.helper('number', t)}({texts[i]})\"", "pass"),
+    ("body.py", "c = f\"({g.hand(d, gives)}){g.helper('case', gives)}({c})\" if told and g.flat(gives) else c", "pass"),
 ]
 
 

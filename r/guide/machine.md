@@ -52,11 +52,11 @@ pub fn nth(h: Heap, data, i: u32) -> u64:
 - **`read o = h.b[r..+16] as Node` is a name and no copy.** After each write to the same heap its fields are loaded again, as that write may have changed them. In a loop that writes, take a copy: `let o = h.b[r..+16] as Node`.
 - **Give the head of a list or a text a record, too,** and no place in it has to be a number that you count out by hand: `record List: kind, items, len, cap: u32`, then
   `read l = h.b[r..+size(List)] as List`, and `h.b[l.items +% i *% 8..+8] as u64` is its `i`th value. `offset_of(List.len)` is for the one place that a function of your own wants as a number.
-- **A list inside of it** that begins at `data` is `read xs = h.b[u64(data)..+0x800000000] as f64[0x100000000]`, and `xs[i]` with an `i: u32` takes no check, if the heap has room for 4 + 32 GB. That is one instruction less than `h.b[data +% i *% 8..+8]`, because the 8 becomes a part of the load. Only the room for addresses has to be yours, not memory. A piece of a constant length from 2³¹ on is always an array, never a slice.
+- **A list inside of it** that begins at `data` is `read xs = h.b[u64(data)..+0x800000000] as f64[0x100000000]`, and `xs[i]` with an `i: u32` takes no check, if the heap has room for 4 + 32 GB. That is one instruction less than `h.b[data +% i *% 8..+8]`, because the 8 becomes a part of the load. Only the room for addresses has to be yours, not memory. A piece of a constant length that is too long for a slice is an array.
 - **Numbers, too, can be seen as other numbers:** `x as u64` are the bits of an `f64` or an `i64`, and `h.b[r..+4] as u32 = x` writes without a name.
   `size(Plan)` is how many bytes a record takes, and `offset_of(Plan.items)` how many lie in front of that field, its place in the record.
 - **All of it has to be there,** and be yours: whoever lends a `Heap` lends 4 GB and 1 MB that can be read and written. C reserves them with one `mmap`, and a page counts only once somebody touches it. What is behind a page that nobody may touch isn't lent.
-- With 0x80000000 elements or more an array can be read and written by the element and by the piece, and `for` goes over it. It can't be lent, copied, compared or shown as a whole, and a record that holds one can only be lent: `clear(edit h)` makes all of it zeros. From there on `.len` is a `u64`.
+- With 0x80000000 elements or more, or more than 4,000,000,000 bytes, an array can be read and written by the element and by the piece, and `for` goes over it. It can't be lent, copied, compared or shown as a whole, and a record that holds one can only be lent: `clear(edit h)` makes all of it zeros. From 0x80000000 elements on `.len` is a `u64`.
 - Laws run with such a heap as with any other. **A proof doesn't know what is in it:** it takes each element for any, and after each write again. So `stops` can show that no check fails, and that a name for a piece holds what was written to it, but not that something is still there later. For a heap in words it can.
 
 ## Numbers that are not to be mixed up
@@ -171,12 +171,12 @@ raw put arm64:                                          // what ships
 - **The instructions are the whole function,** called as C calls: what is `edit`, `shared` or a slice's place comes as an address in `x0`, `x1` and so on, and the answer goes in `x0`. Save what C wants saved. The last one is `ret`,
   `eret`, `b` or `br`. `raw vectors 2048 arm64:` begins at a multiple of 2,048.
 - **`ask`, `check`, `stops`, `run`, `where` and `time` take the plain function.** `check` and `stops` name each `raw` function that they believe, and `stops` also names who makes a device, because that says how it is at the start.
-- The program can't look into a `raw record`, compare it or have it twice. Ask the device, with a `raw` function that gives a word. Facts and laws may look.
+- The program can't look into a `raw record`, compare, hash or clear it, or have it twice. Ask the device, with a `raw` function that gives a word. Facts and laws may look.
 - A plain function that gives a constant gives the same each time, so nothing that is proved with it is true of a clock. Take the time from a record that the function changes.
 - `stops` says whose stack it hasn't counted: that of `raw` and `extern` functions. An interrupt comes on top of what is there.
 - What is lent to a `raw` function is lent until it returns. If the instructions keep the address, as `listen` in the kernel does, see to it that the place outlives them.
 - Two records for the same device know nothing of each other. So let one part of the program have it, or promise nothing that the other one could break.
-- What ships needs a machine that you name: `--target arm64-macos`, or `--target arm64-bare -o NAME.elf` for a program with nothing under it.
+- A program with a device or a `raw` function ships only for a machine that you name: `-o NAME.o` or `--target arm64-macos`, or `--target arm64-bare -o NAME.elf` with nothing under it. Never as C, and a library for JavaScript takes no device.
 
 **`arm64-bare`** has no system, no C library, no lists and no floats. It begins at `raw start`, which sets the stack and goes on, and lies in memory from `--at`, which is 0x40080000 if you don't say. A check that fails calls your
 `pub fn stopped(why: u8[])` with "stopped: what, file:line", and if that comes back or fails as well, the core stands still. An interrupt is one more thread, so what it has in common with the program is `shared`.

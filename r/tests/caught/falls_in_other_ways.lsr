@@ -1,0 +1,202 @@
+// More loops that kept the number of another turn, as in falls_from_turn_to_turn. Two hunters found these after a repair that looked at how a number is kept: each of them keeps it in a way that this had left out.
+pub fn put_back(xs: u8[]) -> u32:
+	var last: u32 = 1
+	for i in 0..<xs.len:
+		let old = last
+		last = 4227858432 -% i *% 67108864
+		if xs[i] != 0: last = old
+	return last
+pub fn taken_away(xs: u8[]) -> u32:
+	var last: u32 = 1
+	for i in 0..<xs.len:
+		if xs[i] == 0:
+			last -%= last
+			last +%= 4227858432 -% i *% 67108864
+	return last
+pub fn other_name(xs: u8[]) -> u32:
+	var last: u32 = 1
+	read p = last
+	for i in 0..<xs.len: last = 4227858432 -% i *% 67108864 if xs[i] == 0 else p
+	return last
+pub fn changes_name(xs: u8[]) -> u32:
+	var last: u32 = 1
+	edit p = last
+	for i in 0..<xs.len:
+		if xs[i] == 0:
+			p = 0
+			last +%= 4227858432 -% i *% 67108864
+	return last
+// Where it is put goes by the turn or by a condition, and is one place all the same.
+pub fn no_move(xs: u8[]) -> u32:
+	var out: u32[1] = [1]
+	for i in 0..<min(xs.len, 64):
+		if xs[i] == 0: out[i +% (0 -% i)] = 4227858432 -% i *% 67108864
+	return out[0]
+pub fn two_moves(xs: u8[]) -> u32:
+	var out: u32[64]
+	for i in 0..<min(xs.len, 64):
+		if xs[i] == 0: out[i..<64][63 - i] = 4227858432 -% i *% 67108864
+	return out[63]
+pub fn one_of_two(xs: u8[]) -> u32:
+	var some: u32[2]
+	for i in 0..<xs.len: some[u32(xs[i] == 0)] = 4227858432 -% i *% 67108864
+	return some[1]
+// What Clang keeps has other bits than what stands here.
+pub fn narrow(xs: u8[]) -> u32:
+	var last: u32 = 1
+	var row: u8 = 252
+	for i in 0..<min(xs.len, 64):
+		if xs[i] == 0: last = 0x40000000 +% (row *% 0x800000)
+		row +%= 252
+	return last
+pub fn lower_half(xs: u8[]) -> u32:
+	var last: u64 = 1
+	for i in 0..<xs.len:
+		if xs[i] == 0: last = u64(i +% 1) *% 4227858432
+	return u32(last & 0xffffffff)
+pub fn as_float(xs: u8[]) -> u32:
+	var last: f32 = 0
+	for i in 0..<xs.len:
+		if xs[i] == 0: last = of_bits((xs.len / 3 -% i) *% 67108864)
+	return last as u32
+pub fn as_lanes(xs: u8[]) -> u32:
+	var last = u8x8(1)
+	for i in 0..<xs.len:
+		if xs[i] == 0:
+			let w: u64[1] = [(u64(xs.len / 3) -% u64(i)) *% 0x400000000000000]
+			read b = w as u8[8]
+			last = u8x8(b[0..+8])
+	var o: u8[8]
+	o[0..+8] = last
+	return u32((o as u64[1])[0] >> 32)
+// No row stands here, but Clang sees one.
+pub fn by_bits(xs: u8[]) -> u32:
+	var last: u32 = 1
+	for i in 0..<min(xs.len, 64):
+		let b0: u32 = 0 if (i & 1) != 0 else 0x04000000
+		let b1: u32 = 0 if (i & 2) != 0 else 0x08000000
+		let b2: u32 = 0 if (i & 4) != 0 else 0x10000000
+		let b3: u32 = 0 if (i & 8) != 0 else 0x20000000
+		let b4: u32 = 0 if (i & 16) != 0 else 0x40000000
+		let b5: u32 = 0 if (i & 32) != 0 else 0x80000000
+		if xs[i] == 0: last = b0 +% b1 +% b2 +% b3 +% b4 +% b5
+	return last
+pub fn of_two(xs: u8[]) -> u32:
+	var last: u32 = 1
+	for i in 0..<xs.len:
+		if xs[i] == 0: last = 0x80000000 if i & 1 == 0 else 0
+	return last
+// A function changes it, or a condition does.
+fn put(edit a: u32, v: u32): a = v
+pub fn by_call(xs: u8[]) -> u32:
+	var last: u32 = 1
+	var row: u32 = 4227858432
+	for x in xs:
+		if x == 0: put(edit last, row)
+		row -%= 67108864
+	return last
+fn count(edit n: u32, v: u32): n +%= v & 1
+pub fn after_call(xs: u8[]) -> u32:
+	var out: u32[4]
+	var n: u32 = 0
+	var j: u32 = 0
+	for i in 0..<xs.len:
+		j +%= 1
+		count(edit n, j)
+		if xs[i] == 0: out[j] = 4227858432 -% i *% 67108864
+		j -%= 1
+	return out[1]
+fn step(edit j, k: u32) -> bool:
+	j += 1
+	k +%= 1
+	return j < 4
+pub fn by_condition(xs: u8[]) -> u32:
+	var last: u32 = 1
+	var k: u32 = 0
+	for i in 0..<xs.len:
+		var j: u32 = 0
+		while step(edit j, edit k): pass
+		if xs[i] == 0: last = 0x80000080 -% k
+	return last
+pub fn always_so(xs: u8[]) -> u32:
+	var out: u32[1] = [1]
+	var none: u8 = 0
+	var lim: u32 = 256
+	var i: u32 = 0
+	while none < lim and i < min(xs.len, 64):
+		if xs[i] == 0: out[0] = 4227858432 -% i *% 67108864
+		none = 0
+		i += 1
+	return out[0]
+// `assert each` is a loop, too, and so is what a `fast` body does.
+fn lower(edit row: u8) -> bool:
+	row -%= 1
+	return true
+pub fn each_between(xs: u8[]) -> u32:
+	var last: u8 = 1
+	var row: u8 = 252
+	let four: u8[4] = [0, 0, 0, 0]
+	for i in 0..<min(xs.len, 64):
+		if xs[i] == 0: last = row
+		assert each _ in four: lower(edit row)
+	return last
+fn kept(edit last: u32, x: u8, i: u32) -> bool:
+	if x == 0: last = 4227858432 -% i *% 67108864
+	return true
+pub fn by_each(xs: u8[]) -> u32:
+	var last: u32 = 1
+	assert each x, i in xs[0..<min(xs.len, 64)]: kept(edit last, x, i)
+	return last
+fn judged(xs: u8[]) -> u32:
+	var last: u32 = 1
+	for i in 0..<xs.len:
+		if xs[i] == 0: last = 4227858432 -% i *% 67108864
+	return last
+fast judged 64:
+	let v = u8x64(xs[i..+64])
+	assert not v.eq(u8x64(0)).any()
+pub fn by_judged(xs: u8[]) -> u32:
+	if xs.len < 64: return 0
+	return judged(xs[0..<64])
+// These are for whoever reads in the program which place that is: a name may stand for something else in the block beside it, or hide a constant, and a number may come round to where it was.
+pub fn one_name(xs: u8[]) -> u32:
+	var out: u32[4]
+	var sum: u32
+	for i in 0..<xs.len:
+		if xs[i] == 0:
+			var at: u32 = 1
+			out[at] = 4227858432 -% i *% 67108864
+		if xs[i] == 0:
+			let at = i
+			sum +%= at & 0
+	return out[1] +% sum
+const FAR = 1
+pub fn hidden(xs: u8[]) -> u32:
+	var out: u32[4]
+	let FAR = xs.len & 0
+	for i in 0..<xs.len:
+		if xs[i] == 0: out[i * FAR + 1] = 4227858432 -% i *% 67108864
+	return out[1]
+pub fn comes_round(xs: u8[]) -> u32:
+	var out: u32[4]
+	for i in 0..<xs.len:
+		if xs[i] == 0: out[(i *% 65536) *% 65536 + 1] = 4227858432 -% i *% 67108864
+	return out[1]
+pub fn adds_nothing(xs: u8[]) -> u32:
+	var last: u32 = 1
+	for i in 0..<xs.len:
+		if xs[i] == 0: last = last +% (4227858432 -% i *% 67108864) -% last
+	return last
+fn add(edit out: u32[], v: u32): out[1] = v
+pub fn by_add(xs: u8[]) -> u32:
+	var out: u32[4]
+	for i in 0..<xs.len:
+		if xs[i] == 0: out.add(4227858432 -% i *% 67108864)
+	return out[1]
+// `min_number` isn't `min`. A NaN takes the place of what is there in one of them, and gives it to the next number in the other one.
+pub fn swallowed(xs: u8[]) -> u32:
+	var last: f32 = 0
+	let z: f32 = nan
+	for i in 0..<xs.len:
+		if xs[i] == 0: last = min_number(min(last, z), of_bits((xs.len / 3 -% i) *% 67108864))
+	return bits(last)

@@ -15,7 +15,9 @@ import sys
 import tempfile
 from pathlib import Path
 
+from joins import PROBED
 from leads import soon
+from syntax import Wrong
 
 HERE = Path(__file__).resolve().parent
 # For each feature: what Clang calls it, and where the processor says that it is there: cpuid 1, 7 or 0x80000001, the register, and the bit.
@@ -83,13 +85,14 @@ static __attribute__((noinline, cold)) int look_level_(void) {{
 
 
 def doors(text, count):
-    """C for the functions that others call: each goes to the version for this processor. `text` is that for any processor, and there each name ends in _at0."""
+    """C for the functions that others call: each goes to the version for this processor. `text` is that for any processor, and there each name ends in $at0. No name of a program
+    has a `$`, nor one that the compiler makes, so nothing else is called like a version."""
     out = []
-    for gives, name, takes in re.findall(r"^(?!static)([\w *]+?[ *])(\w+)_at0\(([^)]*)\) \{", text, re.M):
+    for gives, name, takes in re.findall(r"^(?!static)([\w *]+?[ *])(\w+)\$at0\(([^)]*)\) \{", text, re.M):
         args = ", ".join(re.findall(r"(\w+)(?=,|$)", takes)) if takes != "void" else ""
         own = f" NAMED(\"{name[5:]}\")" if name[:5] == "door_" else ""
-        out.append("".join(f"{gives}{name}_at{k}({takes}); " for k in range(1, count)) + f"{gives}{name}({takes}){own};\n__attribute__((visibility(\"default\"))) {gives}{name}({takes}) {{ switch (LEVEL_) {{ "
-                   + "".join(f"case {k}: return {name}_at{k}({args}); " for k in range(count - 1, 0, -1)) + f"default: return {name}_at0({args}); }} }}")
+        out.append("".join(f"{gives}{name}$at{k}({takes}); " for k in range(1, count)) + f"{gives}{name}({takes}){own};\n__attribute__((visibility(\"default\"))) {gives}{name}({takes}) {{ switch (LEVEL_) {{ "
+                   + "".join(f"case {k}: return {name}$at{k}({args}); " for k in range(count - 1, 0, -1)) + f"default: return {name}$at0({args}); }} }}")
     return "\n".join(out)
 
 
@@ -116,7 +119,7 @@ def build_for(tool, path, out, flags, target, without=(), at=0x40080000):
             texts, g = [it[0]], it[1]
             break
         g = tool.ready(path, without=without)
-        g.level, g.real = f"_at{k}" if levels else "", True
+        g.level, g.real = f"$at{k}" if levels else "", True
         if g.raw and (target[:5] != "arm64" or levels):
             raise tool.Mistakes(f"{', '.join(g.raw)}: these instructions are for arm64 and one kind of processor. Build with `--target arm64-bare` or `arm64-macos`")
         texts.append(tool.library(g))
@@ -127,6 +130,8 @@ def build_for(tool, path, out, flags, target, without=(), at=0x40080000):
         return alone(tool, g, texts[0], out, flags, at)
     if wasm:
         from js_wasm import compile_wasm
+        g.errors += [Wrong(d[1], "a module calls its memory like this, so this needs another name to be `pub`") for d in g.fns("pub") if g.plan.outer.get(d[2], d[2]) == "memory"]
+        tool.check(g)
         compile_wasm(tool, "#define STOPPED(code) __builtin_trap()\n" + texts[0] + '\n#include "wasm/bare.h"\n', out, [*(flags or tool.SHIPPED), "-fvisibility=default"], tool.objects(path))
         tool.promised(g, texts[0], out)
         return 0
@@ -136,18 +141,18 @@ def build_for(tool, path, out, flags, target, without=(), at=0x40080000):
         for n, text in HEADERS.items() if linux else ():
             Path(d, n).parent.mkdir(exist_ok=True)
             Path(d, n).write_text(text)
-        about = [f"--target={clang_name}", *(["-nostdlibinc", "-isystem", d] if linux else []), *(flags or tool.SHIPPED), "-fPIC", "-c", "-fvisibility=" + ("hidden" if levels else "default")]
+        about = [f"--target={clang_name}", *(["-nostdlibinc", "-isystem", d, *PROBED] if linux else []), *(flags or tool.SHIPPED), "-fPIC", "-c", "-fvisibility=" + ("hidden" if levels else "default")]
         jobs, made = [], []
         soon(tool, g, texts[0], [*tool.CLANG[1:], *(a for a in about if a != "-c")])
         for k, text in enumerate(texts):
             c, o = Path(d, f"{out.stem}{k}.c"), Path(d, f"{k}.o")
             c.write_text(text)
-            jobs.append(tool.compiling([*about, *tool.apart(text), *(needs(target, levels[k - 1]) if k else []), "-o", o, c]))
+            jobs.append([*about, *tool.apart(text), *(needs(target, levels[k - 1]) if k else []), "-o", o, c])
             made.append(o)
         for i, x in enumerate(tool.objects(path)):
             made.append(Path(d, f"c{i}.o"))
-            jobs.append(tool.compiling([*[a for a in about if "visibility" not in a], "-o", made[-1], x]))
-        said = [j.communicate()[1] * bool(j.returncode or j.wait()) for j in jobs]      # all of them end before anybody complains
+            jobs.append([*[a for a in about if "visibility" not in a], "-o", made[-1], x])
+        said = [said * (not fine) for fine, said in [tool.ended(*job) for job in [(tool.compiling(a), a) for a in jobs]]]      # all of them end before anybody complains
         if any(said):
             raise tool.Mistakes(tool.disliked("".join(said)))
         if mac:

@@ -139,7 +139,7 @@ def timer(image):
 
 # @ref LLP 0068.022.003#revised-trial — track live SP displacement, including tail jumps and callees.
 PLAIN = set("""add sub mov movz movk movn neg adrp adr cmp cmn tst csel cset csinc and ands eor orr ubfx
-            lsr lsl asr mul msub madd umulh umull udiv ldar stlr ldr str ldrb strb stur ldur ldp stp
+            lsr lsl asr mul msub madd umulh umull udiv ldar stlr ldr str ldrb strb stur sturb ldur ldp stp
             nop isb wfi""".split())
 BRANCH = {"cbnz", "cbz", "tbz", "tbnz"}
 
@@ -218,7 +218,7 @@ def verify(image, budget, entry=None):
         require(targets.isdisjoint({begin - 4, begin, end, end + 4}), "branch skips Clock argument or masking")
         address = image.read(begin - 8)[0]
         require(address in (0x910003e0, 0x910043e0), "unexpected Clock location")
-        image.words(begin - 4, (address | 23, address | 25), "bl listen")
+        image.words(begin - 4, tuple(address | kept for kept in range(19, 29)), "bl listen")      # any register that a call leaves alone
         image.words(end - 4, address, "bl silence", "bl off")
         irq, _, _ = depth(image, "irq", guards)
         peak = main + irq

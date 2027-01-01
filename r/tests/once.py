@@ -9,13 +9,16 @@ sys.path[:0] = [str(HERE.parent), str(HERE)]
 import body
 import laws
 import once
+from joins import NO_SLP
 from program import Program
 
 HEAD = """record Pair:
 	a: u32
 	b: u32[4]
 	l: u32[+]
+record Two: a, b: u32
 sum Fault: Low = 1, High
+fn two(a, b: u32) -> Two: return Two(a: a, b: b)
 fn grown(edit xs: u32[], by_: u32) -> u32:
 	var n: u32 = 0
 	for edit x, i in xs:
@@ -65,22 +68,30 @@ def by_dot(r, lines):
 
 class Writer:
     def __init__(self, r, k):
-        self.r, self.k, self.n = r, k, 0
+        self.r, self.k, self.n, self.names, self.ours = r, k, 0, [], False     # `ours`: now only what this function may change
 
     def number(self, *more):
         r = self.r
-        return r.choice(["n", "m", "h", "3", "0", "1", "t.a", "xs.len", "ys.len", "zs[n % 4]", "t.b[1]", "g", *more, *more])
+        if self.ours:
+            return r.choice(["3", "1", "g", "h2", "t.a", "t.b[1]", *more, *more])
+        return r.choice(["n", "m", "h", "3", "0", "1", "t.a", "xs.len", "ys.len", "zs[n % 4]", "t.b[1]", "g", *self.names, *more, *more])
 
     def list(self):
-        return self.r.choice(["xs", "xs", "ys", "xs[0..<h]", "xs[h..<xs.len]", "xs[h..<xs.len]", "ys[0..<ys.len / 2]", "t.b", "t.l", "ts[0].b", "ts[0].l", "p", "q", "zs"])
+        return self.r.choice(["xs", "xs", "ys", "t.b", "t.l", "ts[0].b"]) if self.ours else self.r.choice(["xs", "xs", "ys", "xs[0..<h]", "xs[h..<xs.len]", "xs[h..<xs.len]", "ys[0..<ys.len / 2]", "t.b", "t.l", "ts[0].b", "ts[0].l", "p", "q", "zs"])
 
     def read(self, *more):
         a, b = self.number(*more), self.number(*more)
         l = self.list()
-        return self.r.choice([a, f"last({l}, {a})", f"last({l}, {a})", f"({a} +% {b})", f"({a} ^ {b})", f"total({l})", f"(xs[{a} % xs.len] if xs.len > 0 else {b})", f"(zs[{a}] if {a} < zs.len else {b})", f"zs[{a}]" if self.r.random() < 0.1 else a])
+        return self.r.choice([a, f"last({l}, {a})", f"last({l}, {a})", f"({a} +% {b})", f"({a} ^ {b})", f"total({l})", f"(xs[{a} % xs.len] if xs.len > 0 else {b})", f"(zs[{a}] if {a} < zs.len else {b})", f"zs[{a}]" if self.r.random() < 0.1 else a, self.made(a, b)])
+
+    def made(self, a, b):
+        """A number out of something that begins with no name: one of two lists, a piece, or what was just made."""
+        l, l2, c = self.list(), self.list(), f"{self.number()} % 3 == 1"
+        return self.r.choice([f"({l} if {c} else {l2}).len", f"(t.l if {c} else {l}).len", f"(t.b if {c} else ts[0].b)[1]", f"total(({l} if {c} else {l2})[0..<0])", f"[{a}, {b}][1]", f"[7, {a}][0..<1].len", f"many({a}, {b}).len", f"two({a}, {b}).b", f"Two(a: {a}, b: {b}).a", "copy(t.l).len", "(t.b as Two[2])[1].b"])
 
     def loop(self):
-        r, whole = self.r, self.list()
+        r, self.ours = self.r, self.r.random() < 0.15
+        whole = self.list()
         by = r.choice(["", "", "", " by 3", " by 1 + n % 5", " by n"])
         records = not by and r.random() < 0.25
         if records:
@@ -93,17 +104,21 @@ class Writer:
             to, e = r.choice([y for y in x if ".len" not in y or y[-3:] == "1]"]), self.read(*x, "i", "i")
             out.append(r.choice([[f"{to} = {e}"], [f"{to} +%= {e}"], [f"{to} +%= {e}"], [f"let v{self.n} = {e}", f"{to} ^= v{self.n}"], [f"if {e} % 3 == 1: {to} = {self.read(*x, 'i')}"],
                                  [f"for j in 0..<{r.choice(['3', 'n % 4', 'i % 3'])}:", f"\t{to} = {to} *% 5 +% {self.read(*x, 'i', 'j')}", *["\tif j == 1: break"] * (r.random() < 0.2)],
-                                 r.choice([[f"g +%= {e}"], [f"ys[i % 4] = {e}"], [f"xs[0] = {e}"], ["if i == 3: break"], ["if i == 2: return 5"], ["if i == 1: continue"], [f"{to} = noisy({e})"], [f"{to} = via({e}, noisy)"], [f"{to} = via({e}, plus)"], [f"{to} = bump(edit g)"], [f"{to} = 7 / (i % 5)"], [f"assert {e} % 7 != 3"], [f"p[0] = {e}"],
+                                 r.choice([[f"g +%= {e}"], [f"ys[i % 4] = {e}"], [f"ys[i % 4] = {to}"], [f"t.b[i % 4] = {to}"], [f"xs[0] = {e}"], ["if i == 3: break"], ["if i == 2: return 5"], ["if i == 1: continue"], [f"{to} = noisy({e})"], [f"{to} = via({e}, noisy)"], [f"{to} = via({e}, plus)"], [f"{to} = bump(edit g)"], [f"{to} = 7 / (i % 5)"], [f"assert {e} % 7 != 3"], [f"p[0] = {e}"],
                                            *([["if not tight(edit x.l, i): x.a = 1"], ["x.l.add(i)"], ["x.l = many(i, n)"], ["x.l.add_all(zs)"]] * 2 if records else [])]) if r.random() < 0.6 else [f"{to} ^= i"]]))
         if x == ["x"] and r.random() < 0.15:                # the first turns take longest, and they stop for different reasons
-            out = [["let s = i % 4", f"for j in 0..<(64 - i) * {r.choice(['9', '90', '900'])}: x = x *% 5 +% j", f"if s == {r.choice('0123')}: x = zs[99]", f"if s == {r.choice('0123')}: x = 7 / (s / 9)", f"if s == {r.choice('0123')} and i > 1: assert x == n"]]
+            out = [["let s = i % 4", f"for j in 0..<(64 - i) * {r.choice(['9', '90', '900'])}: x = x *% 5 +% j", f"if s == {r.choice('0123')}: x = zs[99]", f"if s == {r.choice('0123')}: x = 7 / (s / 9)", f"if s == {r.choice('0123')} and i > 1: assert x == 3"], *([[r.choice(["if i == 3: break", "if i == 2: return 5"])]] * (r.random() < 0.3))]
+        self.ours = False
         return [f"for edit x, i in {whole}{by} at once:", *("\t" + l for ls in out for l in ls)]
 
     def calls(self):
         r, out = self.r, []
+        if r.random() < 0.25:                               # one changes a word, and another one is given something that was made of it
+            self.n, x = self.n + 2, r.choice(["g", "h2", "t.a"])
+            out = [f"let c{self.n - 1} = bump(edit {x})", f"let c{self.n} = last({self.list()}, {self.made(x, x)})"]
         for _ in range(r.choice([2, 2, 3, 4])):
             self.n += 1
-            e, l, l2 = r.choice([self.read()] * 5 + [f"bump(edit {r.choice(['g', 't.a', 'xs[0]', 'ys[1]', 't.b[2]'])})", f"grown(edit {self.list()}, 3)"]), self.list(), self.list()
+            e, l, l2 = r.choice([self.read()] * 4 + [self.made(self.number(), self.number())] * 2 + [f"bump(edit {r.choice(['g', 't.a', 'xs[0]', 'ys[1]', 't.b[2]'])})", f"grown(edit {self.list()}, 3)"]), self.list(), self.list()
             out.append(r.choice([f"let c{self.n} = grown(edit {l}, {e})", f"mixed(edit {l}, {l2}, {e})", f"mixed(edit {l}, {l2}, {e})", f"halves(edit {l}, {e} % 100)", f"let c{self.n} = total({l})", f"let c{self.n} = bump(edit {r.choice(['g', 'h2', 't.a', 'xs[0]'])})", f"let c{self.n} = last({l}, {e})", f"let l{self.n} = many({e}, {self.number()})", f"let c{self.n} = noisy(n)" if r.random() < 0.2 else f"let c{self.n} = last({l}, 2)"]))
         self.found += [re.match(r"let (c\d+)", x)[1] for x in out if x[:5] == "let c"]
         return ["at once:", *("\t" + x for x in out)]
@@ -113,7 +128,14 @@ class Writer:
         out = ["var g: u32 = n ^ 9", "var h2: u32 = m", f"let h = {r.choice(['n % (xs.len + 1)', 'n % (xs.len + 1)', 'xs.len / 2', 'xs.len / 3'])}", f"{r.choice(['edit', 'read'])} p = {r.choice(['xs[0..<h]', 'xs[h..<xs.len]', 'xs[h / 2..<xs.len]', 'ys', 't.b', 't.l'])}",
                f"read q = {r.choice(['xs[0..<h]', 'xs[h..<xs.len]', 'ys', 'zs', 't.b', 'ts[0].l'])}"]
         for _ in range(r.choice([1, 1, 2])):
-            out += self.loop() if r.random() < 0.6 else self.calls()
+            into = []
+            if r.random() < 0.3:                            # a name for a word, which the turns may change: once for all of them, or in a loop around
+                self.n, word = self.n + 1, r.choice(["ys[1]", "ys[3]", "xs[0]", "t.a", "t.b[2]", "ts[0].a", "g", "h2", "zs[0]"])
+                into = [r.choice([f"read w{self.n} = {word}", f"read w{self.n} = {word}", f"for w{self.n} in {r.choice(['xs', 'ys', 't.b', 'zs'])}[0..<2]:"])]
+                self.names = [f"w{self.n}"] * 3
+            part = self.loop() if r.random() < 0.6 or into and into[0][0] == "f" else self.calls()
+            out += [*into, *("\t" * bool(into and into[0][0] == "f") + x for x in part)]
+            self.names = []
         out.append(f"return total(xs) ^ total(ys) *% 3 ^ total(t.b) ^ g ^ h2 *% 5 ^ total(t.l) ^ t.a {''.join(f' ^ {c}' for c in self.found)}")
         return [f"fn f{self.k}(edit xs: u32[], edit ys: u32[], zs: u32[], edit t: Pair, edit ts: Pair[], n, m: u32) -> u32:", *("\t" + x for x in by_dot(r, out))]
 
@@ -180,7 +202,7 @@ def parsed(text, plain, d):
 def ran(c, name, count, d, flags, hands):
     src, exe = Path(d, name + ".c"), Path(d, name)
     src.write_text(PREFIX + c + DRIVER.replace("COUNT", str(count)))
-    said = sp.run(["clang", "-w", "-O1", *flags, "-o", exe, src], capture_output=True, text=True)
+    said = sp.run(["clang", "-w", "-O1", *NO_SLP, *flags, "-o", exe, src], capture_output=True, text=True)
     if said.returncode:
         raise Exception(f"clang: {said.stderr[:1500]}")
     return [sp.run([exe], env={**os.environ, "LASER_HANDS": str(k)}, capture_output=True, text=True, timeout=300) for k in hands]
@@ -218,7 +240,7 @@ def one(job):
         good = ran(plain[0], "plain", len(keep), d, [], [1])[0]
         if what and isinstance(what, (str, tuple)):                # one in the C that hands out the turns
             file, old, new = what if isinstance(what, tuple) else ("once.h", what, "atomic_store(&w->first, mine);" if "first" in what else "")
-            for name in "once.h", "adds.h":
+            for name in "once.h", "adds.h", "tasks.h":
                 t = (HERE.parent / name).read_text()
                 assert name != file or t.count(old) == 1, old
                 Path(d, name).write_text(t.replace(old, new) if name == file else t)
@@ -238,6 +260,12 @@ def one(job):
 HANDS = (1, 2, 7, 36, -1)
 
 
+def on_the_way(e):
+    while e[0] in once.PLACES and e[0] != "name":
+        yield e
+        e = e[2]
+
+
 def but(name, new):
     return [(once, name, new)]
 
@@ -247,6 +275,8 @@ PLANTS = {
     "nobody looks for an order": but("ordered", lambda *_: None),
     "pieces that may overlap run at once": [(once.Once, "hand_out", (lambda f: lambda self, name, calls, many, sure, overlap, plain=None: f(self, name, calls, many, sure, []))(once.Once.hand_out))],
     "nobody looks what a later call is told": [(once.Once, "sees", lambda *_: None)],
+    "nobody looks what a way begins with if that is no name": [(once.Once, "sees_way", lambda self, e, edits: [self.sees(x, edits) for y in on_the_way(e) for x in y[3:] if isinstance(x, tuple)])],
+    "nobody asks if a word with a name lies in what the turns change": [(once.Once, "by_value", lambda *_: None)],
     "two calls may change the same": [(once, "meet", lambda *_: "no")],
     "a turn may change what it is lent": but("LENT", "edit"),
     "the last stop is reported": "while (mine < least && !atomic_compare_exchange_weak(&w->first, &least, mine));",
@@ -259,11 +289,14 @@ def main():
     seed, files = int(args[0]) if args else 1, int(args[1]) if len(args) > 1 else 20
     flags = ["-g", "-fsanitize=thread"] if "--races" in sys.argv else []
     if "--plant" in sys.argv:
+        missed = 0
         for n in PLANTS:
             with ProcessPoolExecutor(6) as pool:
-                got = next((w for f in as_completed([pool.submit(tried, (s, n, [])) for s in range(files)]) for w in f.result()[1]), None)
-            print(("found  " if got else "MISSED ") + n + (": " + got.split("\n")[0] if got else ""), flush=True)
-        return
+                got = [w for f in as_completed([pool.submit(tried, (s, n, [])) for s in range(files)]) for w in f.result()[1]]
+            broke, seen = [[w for w in got if w.startswith("broke") == b] for b in (True, False)]
+            print(f"{'BROKE  ' if broke else 'found  ' if seen else 'MISSED '}{n}: {len(seen)} in {files} files{': ' * bool(got)}{(broke + seen + [''])[0].split(chr(10))[0]}", flush=True)
+            missed += bool(broke or not seen)
+        return missed
     sums, bad, reasons = [0] * 4, 0, {}
     with ProcessPoolExecutor(6) as pool:
         for f in as_completed([pool.submit(one, (s, None, flags)) for s in range(seed, seed + files)]):

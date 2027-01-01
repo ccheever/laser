@@ -118,7 +118,7 @@ class Readings:
 
     def named(self, e):
         """Is there a number in this that has a name? It may be another one tomorrow."""
-        return any(x[0] == "size" or x[0] == "name" and self.const(x) is not None for x in nodes(e))
+        return any(x[0] == "size" or (x[0] == "name" or x[0] == "call" and x[2][0] == "name" and x[2][2] == "offset_of") and self.const(x) is not None for x in nodes(e))
 
     def set_from_outside(self, e):
         """Is there one in it that whoever uses this file says? `use ring with N = SMALL`"""
@@ -132,7 +132,7 @@ class Readings:
         t, t2 = may_fail(t) or t, may_fail(t2) or t2            # `get(n) == 300` is as false as `n == 300`
         self.lost(x, t, t2)
         self.lost(y, t2, t)
-        if op[0] in "=!<>" and not self.of_a_law() and self.d[2] not in self.g.copies:      # types are different in each copy
+        if op[0] in "=!<>" and not self.of_a_law() and not self.g.many_types(self.d[2]):      # types are different in each copy
             self.one_answer(op, x, t, y, t2, at)
 
     def drops(self, e, t):
@@ -164,6 +164,8 @@ class Readings:
         """`let x: u64 = a *% b`: the upper half is gone before it could get there. `c -% '0' < 10` and `HEAP | p +% 8` are meant so."""
         if not (word(t) and word(want) and BITS[want] > BITS[t] and e[0] in ("un", "bin", "pick", "call") and (d := self.drops(e, t))):
             return
+        while e[0] == "pick":
+            e = e[3] if self.drops(e[3], t) else e[4]
         short = f"{want}({written(e)})" if e[0] in ("un", "bin") else f"{want}(…)"
         self.refuse(d[1], f"`{d[2]}` works with the {BITS[t]} bits of a {t} here, and what it gives becomes a {want} only then. For all {BITS[want]} bits write `{written(d, want)}`, and `{short}` if {BITS[t]} are enough")
 
@@ -239,13 +241,13 @@ class Readings:
             self.fail(at, "a piece takes no other value behind `else:`, only something that leaves, like `return` or `fail`")
         lists, new = self.g.owns(t), ("name", at, n)
         self.s_let(self.elses.setdefault(id(one), ("var" if lists else "let", at, n, generic.written(t), e, other)))
-        self.s_set(("set", at, left, "=", ("call", at, ("name", at, "take"), [("edit", at, new)]) if lists else new))
+        self.s_set(("set", at, left, "=", ("call", at, ("name", at, "$take"), [("edit", at, new)]) if lists else new))
         del self.path[-1].names[n]
 
     def set_lanes(self, at, left, op, e, t):
         """`x +%= f(edit x)` for a vector: what `f` does to `x` comes first, as it does for a word."""
         n = " late"                                         # without its line: that changes, and what is kept has the old one
-        if any(x[0] == "call" for x in nodes(e)):
+        if any(x[0] == "call" for x in nodes(e)) and self.const(e) is None:
             want = None if op[:-1] in ("<<", ">>", "<<%") else t
             have, v = self.had(e, want) if self.orelse else self.expr(e, want)
             v, have = self.widened(e, have, v, want, at) if want else v, want or have
@@ -258,7 +260,7 @@ class Readings:
 
     def far_enough(self, op, t, x, y, at):
         n = self.const(y)
-        if type(n) is int and n >= BITS[t] and self.d[2] not in self.g.copies and not self.named(y) and not self.of_a_law():
+        if type(n) is int and n >= BITS[t] and not self.g.many_types(self.d[2]) and not self.named(y) and not self.of_a_law():
             more = next((k for k in (16, 32, 64) if k > n), None)
             self.refuse(at, f"{'an' if t[0] == 'i' else 'a'} {t} has {BITS[t]} bits, so {op} {n} {'always gives 0' if op == '<<%' else 'always stops the program'}" + (f". With more bits it is `{written(x, t[0] + str(more))} {op} {n}`" if more and "<" in op and x[0] != "bin" else ""))
 
@@ -346,14 +348,19 @@ class Readings:
             n, m = self.const(e[3]), self.const(e[4])
             x, n, how = (e[3], m, e[2]) if type(m) is int and n is None else (e[4], n, TURNED.get(e[2], e[2])) if type(n) is int and m is None else (None, None, None)
             return x and not any(z[0] in ("call", "try") for z in nodes(x)) and not self.set_from_outside(e) and (how in ("==", "!=") or not self.named(e)) and (x, how, n)
-        two = compared(b)
-        if not two or self.of_a_law() or self.d[2] in self.g.copies or op == "||" and self.asserts:
+        two, t = compared(b), None
+        if not two or self.of_a_law() or self.g.many_types(self.d[2]) or op == "||" and self.asserts:
             return
         while a:
             c, a = (a[4], a[3]) if a[0] == "bin" and a[2] == op else (a, None)
             one = compared(c)
-            if not one or not same(one[0], two[0]) or not word(t := self.dry(lambda: self.expr(one[0]))[0]):
+            if any(z[0] in ("edit", "shared", "try") or z[0] == "call" and z[2][0] == "dot" for z in nodes(c)):      # it may have changed what `b` looks at
+                return
+            if not one or not same(one[0], two[0]):
                 continue
+            t = t or self.dry(lambda: self.expr(two[0]))[0]
+            if not word(t):
+                return
             here = [(max(p, r), min(q, s)) for p, q in spans(one[1], one[2], whole(t)) for r, s in spans(two[1], two[2], whole(t)) if max(p, r) <= min(q, s)]
             if op == "&&" and not here:
                 self.refuse(at, f"no {t} is both `{written(c)}` and `{written(b)}`, so this is always false")
@@ -366,7 +373,7 @@ class Readings:
         """`max(a - b, 0)` with words that are never less than 0, and `min(big, a *% b)`. These are the types of the two."""
         self.lost(args[0], t, t2)
         self.lost(args[1], t2, t)
-        if not word(t) or self.of_a_law() or self.d[2] in self.g.copies:
+        if not word(t) or self.of_a_law() or self.g.many_types(self.d[2]):
             return
         for x, k in (args, args[::-1]):
             n = self.const(k)
@@ -380,7 +387,7 @@ class Readings:
     def has_turns(self, lo, hi, at):
         """The two ends of a `for`. `for i in n..<0` never runs."""
         a, b = self.const(lo), self.const(hi)
-        if type(b) is int and (b == 0 if a is None else type(a) is int and a > b) and not self.named(hi) and not self.named(lo) and not self.of_a_law() and self.d[2] not in self.g.copies:
+        if type(b) is int and (b == 0 if a is None else type(a) is int and a > b) and not self.named(hi) and not self.named(lo) and not self.of_a_law() and not self.g.many_types(self.d[2]):
             self.refuse(at, f"`for` only counts up, so from {written(lo)} to {written(hi)} there is no turn. To go down, write `for k in 0..<n:` and in it `let i = n - 1 - k`")
         return lo, hi
 

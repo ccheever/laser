@@ -4,6 +4,7 @@ import importlib.util, random, re, sys
 from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent), str(HERE)]
+from joins import NO_SLP
 spec = importlib.util.spec_from_file_location("once_test", HERE / "once.py")
 base = importlib.util.module_from_spec(spec)
 sys.modules["once_test"] = base
@@ -47,6 +48,9 @@ fn bins(edit to: u8[], part: u32[]):
 	for x in part: to[x % 16] += 1
 fn bins_up(edit to: u16[], x: u32):
 	if to.len > 3: to[x % 8] = max(to[x % 8], u16(x % 999))
+fn bins_all(edit to: u16[8], x: u32):
+	if x % 3 == 0: bins_up(edit to, x)
+	else: to[x % 8] = max(to[x % 8], 5)
 fn bins_or(edit to: u8[], k: u32, deep: u32):
 	if deep > 2: return
 	to[k % 11] |= u8(k % 256)
@@ -112,9 +116,11 @@ class Writer:
             how = self.how.setdefault(to, r.choice(hows)) if r.random() < 0.97 else r.choice(hows)
             k = r.choice([f"{self.number(*more)} % 8", f"{x} % 8", f"{x} % {to}.len", f"{i} % 16", "3", f"{x} % 40"])
             e = self.of(t, *more)
+            if t == "u32" and r.random() < 0.15:            # two checks of one line may fail, and everybody has to ask in the same order
+                k, e = f"({x} +% 9) % {r.choice(['7', '40', '40'])}", f"{r.randrange(9)} / ({x} % {r.choice(['2', '4', '9'])})"
             return [f"{to}[{k}] = {how}({to}[{k}], {e})"] if how in ("min", "max") else [f"{to}[{k}] {how} {e}"]
         if kind < 0.83:
-            return [r.choice([f"bins_or(edit a.h, {x}, 0)", f"bins_up(edit a.bins, {x})", f"bins_read(edit a.h, {x})", f"bins(edit a.h, xs[0..<{i} % (xs.len + 1)])", f"bins(edit a.h, zs)"])]
+            return [r.choice([f"bins_or(edit a.h, {x}, 0)", f"bins_up(edit a.bins, {x})", f"bins_all(edit a.bins, {x})", f"bins_read(edit a.h, {x})", f"bins(edit a.h, xs[0..<{i} % (xs.len + 1)])", f"bins(edit a.h, zs)"])]
         if kind < 0.9 and not deep:
             inner = self.add("j", i, 1)
             return [f"for j in 0..<{r.choice(['3', f'{x} % 5', 'zs.len', '4'])}{r.choice(['', '', ' at once'])}:", *("\t" + y for y in inner)]
@@ -296,6 +302,79 @@ print("no stop")
             if len(ends) > 1 or "same" not in said[0].stdout or "no stop" in said[0].stdout or "does not fit" not in said[0].stderr:
                 return print(ends) or 1
     print("large loops are the same with 1 and 8 threads, and they stop at the same place")
+    return two_checks() | not_there()
+
+
+def told_alike(what, text, code, jobs, title):
+    """Is the same told with one core and with many? What is told, for each call."""
+    import subprocess as sp, tempfile
+    from concurrent.futures import ThreadPoolExecutor
+    with tempfile.TemporaryDirectory() as d:
+        Path(d, "two.lsr").write_text(text)
+        for name, how in ("one", []), ("many", ["--cores"]):
+            sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", f"{d}/two.lsr", *how, "-o", f"{d}/{name}.dylib"], check=True)
+
+        def told(job):
+            said = [sp.run([sys.executable, "-B", "-c", code, f"{d}/{name}.dylib", *map(str, job)], capture_output=True, text=True) for name in ("one", "many")]
+            return [x.stderr.strip().split("\n")[0] or x.stdout.strip() for x in said]
+        with ThreadPoolExecutor(8) as pool:
+            said = list(pool.map(told, jobs))
+    bad = [f"{title(j)}: {a} with one core, and {b} with many" for j, (a, b) in zip(jobs, said) if a != b]
+    fine = sum(a.startswith("no stop") for a, _ in said)
+    print(*bad[:5], f"{len(said)} calls in which {what}, {fine} without a stop: {len(bad)} told something else with many cores", sep="\n")
+    return bool(bad) or not 0 < fine < len(said) * 0.8
+
+
+def two_checks():
+    """Two checks of one line fail in the same turn. What is told is the one that the plain loop asks first, also if many cores do the turns."""
+    lines = [f"{place} {how} {value}" for place in ("counts[k]", "counts[k / z]", "counts[at(k)]") for value in ("10 / by", "half(by)", "5 - k") for how in ("+=", "|=", "+%=")]
+    lines += ["counts[k] = max(counts[k], 10 / by)", "counts[k] = max(10 / by, counts[k])"]
+    text = "fn half(x: u32) -> u32: return 10 / x\nfn at(k: u32) -> u32: return 100 / (k - 4) + k\n"
+    text += "".join(f"pub fn f{i}(edit xs, edit counts: u32[], k, by, z: u32):\n\tfor edit x in xs at once:\n\t\tx = 1\n\t\t{line}\n" for i, line in enumerate(lines))
+    code = """
+import ctypes, sys
+xs, counts = (ctypes.c_uint32 * 100000)(), (ctypes.c_uint32 * 4)(1, 2, 3, 4)
+getattr(ctypes.CDLL(sys.argv[1]), sys.argv[2])(xs, ctypes.c_size_t(100000), counts, ctypes.c_size_t(4), *(ctypes.c_uint32(int(x)) for x in sys.argv[3:]))
+print("no stop")
+"""
+    jobs = [(f"f{i}", *more) for i in range(len(lines)) for more in (("4", "0", "0"), ("9", "0", "1"), ("1", "1", "1"))]
+    return told_alike("two checks may fail", text, code, jobs, lambda j: f"{lines[int(j[0][1:])]} with k, by, z = {', '.join(j[1:])}")
+
+
+def not_there():
+    """What the turns add to isn't there. Only a turn that gets to it stops, and it tells that if no check before it fails."""
+    places = "ys[5]", "rows[5].a", "rows[5].xs[1]", "rows[5].xs[x % 3]", "rows[5].xs[x % 7]", "all[1].rows[5].a", "all[2].n", "ys[x % 99]"
+    heads = ["if x > 100: {}", "if x > 100:\n\t\t\tassert x != 300\n\t\t\t{}", "if x > 200: assert x < 250\n\t\tif x > 100: {}", "if x > 200: return\n\t\tif x > 100: {}", "if x > 100:\n\t\t\tn += 1\n\t\t\t{}"]
+    hows = ["{0} += x", "{0} = max({0}, x)", "{0} |= x"]
+    text, lines = "record Row: a: u32, xs: u32[3]\nrecord All:\n\tn: u32\n\trows: Row[+]\n", []
+    for i, (place, head) in enumerate((p, h) for p in places for h in heads):
+        line = head.format(hows[i % 3].format(place))
+        for edit in (False, True) if "return" not in head else (False,):
+            lines.append(line.replace("\n\t\t", "; ").replace("\t", "") + " and the elements change" * edit)
+            body = f"\tvar n: u32 = 0\n\tfor {'edit ' * edit}x in xs at once:\n\t\t{line}\n" + "\t\tx = 1\n" * edit + "\tys[0] +%= n\n"
+            text += f"fn g{len(lines) - 1}(edit xs, edit ys: u32[], edit rows: Row[], edit all: All[]):\n{body}"
+    text += """pub fn call(which: u32, edit xs, edit ys: u32[], edit rows: Row[], many: u32) -> u32:
+	var all: All[+]
+	for i in 0..<2:
+		var one = All(n: i)
+		one.rows.add_many(many, Row(a: i, xs: [1, 2, 3]))
+		all.add(take(edit one))
+CALLS
+	var n: u32 = 0
+	for a in all:
+		for r in a.rows: n = n *% 31 +% r.a +% r.xs[0] +% r.xs[1] *% 3 +% r.xs[2] *% 7
+	return n
+""".replace("CALLS", "\n".join(f"\tif which == {i}: g{i}(edit xs, edit ys, edit rows, edit all)" for i in range(len(lines))))
+    code = """
+import ctypes as c, sys
+which, many, *big = map(int, sys.argv[2:])
+xs, ys, rows = (c.c_uint32 * 200000)(*[i % 90 for i in range(200000)]), (c.c_uint32 * 100)(), (c.c_uint32 * 400)()
+for k in range(0, len(big), 2): xs[big[k]] = big[k + 1]
+n = c.CDLL(sys.argv[1]).call(which, xs, c.c_size_t(200000), ys, c.c_size_t(many), rows, c.c_size_t(many), many)
+print("no stop", n & 0xffffffff, list(ys)[:7], list(rows)[:32], sum(xs))
+"""
+    jobs = [(i, many, *big) for i in range(len(lines)) for many, big in ((1, ()), (1, (150000, 150)), (6, (9, 150, 150000, 160)), (3, (150000, 300)), (2, (150001, 220, 150000, 120)))]
+    return told_alike("turns may add to what isn't there", text, code, jobs, lambda j: f"{lines[j[0]]}, {j[1]} elements, {j[2:]}")
 
 
 EMPTY = """pub fn least(xs: u32[], edit out: u32[]):
@@ -338,7 +417,7 @@ def empty():
         Path(d, "p.lsr").write_text(EMPTY)
         Path(d, "driver.c").write_text(DRIVER)
         sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", f"{d}/p.lsr", "--cores", "-o", f"{d}/p.c"], check=True, capture_output=True)
-        sp.run(["clang", "-w", "-O1", "-g", "-fsanitize=address", "-o", f"{d}/t", f"{d}/p.c", f"{d}/driver.c", "-pthread"], check=True)
+        sp.run(["clang", "-w", "-O1", "-g", *NO_SLP, "-fsanitize=address", "-o", f"{d}/t", f"{d}/p.c", f"{d}/driver.c", "-pthread"], check=True)
         for hands in "1", "8":
             done = sp.run([f"{d}/t"], env={**base.os.environ, "LASER_HANDS": hands}, capture_output=True, text=True)
             if done.stdout != "empty\n" or "does not fit" not in done.stderr:

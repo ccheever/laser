@@ -1,7 +1,8 @@
 """What a map, a sort and a pool ask of any type: hash(x, seed), rank(x), < between texts, and unique(). LLP 0068.008.
 
 `hash` follows `==`: what is equal has the same hash for the same seed. So it takes no floats, where NaN is not equal to itself and 0 is equal to -0. Whoever doesn't know
-the seed can't choose keys that collide, as far as anybody knows: it is the product of wyhash and its relatives, and there is no proof for those.
+the seed can't choose keys that collide, as far as anybody knows: it is the product of wyhash and its relatives, and there is no proof for those. Both factors of each product
+hang on the seed. Until 2027 one of them was the key and a number that stands here, and whoever read it could make that one 0 for every seed.
 
 `rank` follows `<`: if rank(a) < rank(b), then a < b. For numbers the opposite holds too. For a text it looks at the first 8 bytes, so equal ranks say nothing there,
 and rank_is_all(x) is false. is_plain(x) says that there is no list in x. Both are known now, so the C compiler drops what is not so.
@@ -14,11 +15,12 @@ MIX = {                                                     # a large program is
     "mix_": "static inline u64 mix_(u64 a, u64 b) { unsigned __int128 m = (unsigned __int128)a * b; return (u64)m ^ (u64)(m >> 64); }",
     "eight_": "static inline u64 eight_(const u8 *p) { u64 x; memcpy(&x, p, 8); return x; }",
     "four_": "static inline u64 four_(const u8 *p) { u32 x; memcpy(&x, p, 4); return x; }",
-    "hash_word_": "static inline u64 hash_word_(u64 x, u64 s) { return mix_(x ^ s, (s << 32 | s >> 32) ^ 0x9e3779b97f4a7c15ull); }",
+    "hash_word_": "static inline u64 hash_word_(u64 x, u64 s) { return mix_(x ^ s, rotl_u64(s, 32) ^ 0x9e3779b97f4a7c15ull); }",
     "hash_bytes_": """static inline u64 hash_bytes_(const void *at, u64 n, u64 s) {
     const u64 k = 0xa0761d6478bd642full, l = 0xe7037ed1a0b428dbull;
     const u8 *p = at;
-    u64 a = 0, b = 0, left = n;
+    // Two numbers that only who has the seed knows, and each part of the key stands beside one of them. Beside a number that everybody knows somebody could write the same, and 0 times the rest is 0.
+    u64 a = 0, b = 0, left = n, t = s ^ mix_(s ^ l, k);
     s ^= mix_(s ^ k, l);
     if (n >= 4 && n <= 16) {
         u64 half = n >> 3 << 2;
@@ -26,16 +28,18 @@ MIX = {                                                     # a large program is
     } else if (n && n < 4)
         a = (u64)p[0] << 16 | (u64)p[n >> 1] << 8 | p[n - 1];
     else if (n) {
-        u64 s2 = s;
-        for (; left > 32; left -= 32, p += 32) s = mix_(eight_(p) ^ k, eight_(p + 8) ^ s), s2 = mix_(eight_(p + 16) ^ l, eight_(p + 24) ^ s2);
-        s ^= s2;
-        if (left > 16) s = mix_(eight_(p) ^ k, eight_(p + 8) ^ s);
+        if (left > 32) {
+            u64 s2 = s ^ t;                                 // not s, or two halves that are alike would leave 0
+            for (; left > 32; left -= 32, p += 32) s = mix_(eight_(p) ^ t, eight_(p + 8) ^ s), s2 = mix_(eight_(p + 16) ^ t, eight_(p + 24) ^ s2);
+            s ^= s2;
+        }
+        if (left > 16) s = mix_(eight_(p) ^ t, eight_(p + 8) ^ s);
         a = eight_(p + left - 16), b = eight_(p + left - 8);
     }
-    return mix_(k ^ n, mix_(a ^ l, b ^ s));
+    return mix_(k ^ n, mix_(a ^ t, b ^ s));
 }"""}
 # Parts of records end in `_` in C. These two don't, or `kept.py` takes a part `order` for the first and puts it elsewhere in the C.
-ORDER = """static inline int order_of(const void *p, u32 n, const void *q, u32 m) { u32 k = n < m ? n : m; int c = k ? memcmp(p, q, k) : 0; return c ? c : (n > m) - (n < m); }"""
+ORDER = """static inline int order_of(const void *p, u32 n, const void *q, u32 m) { u32 k = n < m ? n : m; int c = k ? memcmp(p, q, LENGTH_(k)) : 0; return c ? c : (n > m) - (n < m); }"""
 UNIQUE = """#if defined PROVE
 static u64 unique_(void) { return nondet_u64(); }
 #elif !defined SHIP
@@ -99,15 +103,17 @@ def hashing(g, t):
     if isinstance(t, str) or g.flat(t):
         L = "return hash_word_((u64)*a, s);"
     elif loan(t) or listed(t):
-        L = f"return hash_bytes_(a->p, a->len * (u64){g.size(t[1])}, s);" if g.size(t[1]) else f"s = hash_word_(a->len, s); for (u32 i = 0; i < a->len; i++) s = {hashing(g, t[1])}(&a->p[i], s); return s;"
+        L = f"return hash_bytes_(a->p, a->len * (u64){g.size(t[1])}, s);" if g.size(t[1]) else f"s = hash_word_(a->len, s); for (u32 i = 0; i < a->len; i++) {{ JUMP; s = {hashing(g, t[1])}(&a->p[i], s); }} return s;"
     elif t[0] == "struct" and g.size(t) in (1, 2, 4, 8):    # as large as a word. An array isn't hashed like one, as it is equal to a piece
         L = f"u{8 * g.size(t)} x; memcpy(&x, a, {g.size(t)}); return hash_word_(x, s);"
     elif g.size(t):                                         # its words lie side by side
         L = f"return hash_bytes_(a, {g.size(t)}, s);"
     elif t[0] == "array":
-        L = f"for (u32 i = 0; i < {t[2]}; i++) s = {hashing(g, t[1])}(&a->a[i], s); return s;"
+        L = f"for (u32 i = 0; i < {t[2]}; i++) {{ JUMP; s = {hashing(g, t[1])}(&a->a[i], s); }} return s;"
     elif t[0] == "struct":
         L = " ".join(f"s = {hashing(g, x)}(&a->{cid(n)}, s);" for n, x in g.fields(t)) + " return s;"
+    elif t[0] == "or":                                      # in the record of a function that waits
+        L = "s = hash_word_(a->why, s); " + (f"if (!a->why) s = {hashing(g, t[1])}(&a->x, s); " if t[1] else "") + "return s;"
     else:
         L = "s = hash_word_(a->tag, s); " + " ".join(f"if (a->tag == {i}) s = {hashing(g, x)}(&a->u.{cid(k)}.{cid(n)}, s);" for i, (k, fs) in enumerate(g.cases(t)) for n, x in fs) + " return s;"
     g.helpers[name] = f"static inline u64 {name}(const {g.at(t)} *a, u64 s) {{ {L} }}"
@@ -130,7 +136,9 @@ class Keys:
             self.fail(at, f"{name} takes a value, not {say(t)}")
         g.lent(t, at)
         if name == "is_plain":
-            return "bool", "0" if g.owns(t) or loan(t) else "1"
+            return "bool", f"((void)({x}), {'0' if g.owns(t) or loan(t) else '1'})"      # what stands there may be an element that isn't there
+        if name == "hash" and g.device(t) and not g.believes(self):
+            self.fail(at, f"{say(t)} stands for a device, and what is in it is only what we believe")
         if name == "hash":
             if g.reals(t):
                 self.fail(at, f"{say(t)} has a float in it, and those have no hash: NaN is not equal to itself, and 0 is equal to -0. Take bits(x), or a whole number")
@@ -138,7 +146,7 @@ class Keys:
         if not (number(t) or t == "bool" or g.flat(t) or text(t)):
             self.fail(at, f"a number or a text has a rank, and {say(t)} has none. Sort with sort_by(edit xs, key), or sort_with(edit xs, before)")
         if name == "rank_is_all":
-            return "bool", "0" if text(t) else "1"
+            return "bool", f"((void)({x}), {'0' if text(t) else '1'})"
         return "u64", self.ranked(t, x)
 
     def drawn(self):
@@ -172,7 +180,7 @@ class Keys:
         x, y = (c if self.settled(c) else self.hold(t, c) for c in (x, y))
         near = op[0] if op[1:] else op + "="
         k = self.plant(at, f"{op} is read as {near}")
-        c = f"order_of({x}.p, {x}.len, {y}.p, {y}.len)"
+        c = self.unrelated(None, f"order_of({x}.p, {x}.len, {y}.p, {y}.len)")
         return "bool", f"(M({k}) ? {c} {near} 0 : {c} {op} 0)" if k else f"({c} {op} 0)"
 
 

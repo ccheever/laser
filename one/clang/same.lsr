@@ -1,0 +1,30 @@
+// Six functions of safe.rs in Laser. same.c calls them and holds them against plain C that no optimization touches.
+pub fn falling(xs: u8[]) -> u32:
+	var last: u32 = 1
+	for i in 0..<min(xs.len, 64):
+		if xs[i] == 0: last = 4227858432 - i * 67108864
+	return last
+pub fn falling_bytes(xs: u8[]) -> u8:
+	var last: u8 = 1
+	for i in 0..<min(xs.len, 64):
+		if xs[i] == 0: last = 252 - u8(i) * 4
+	return last
+pub fn either(a, b, c: u32) -> bool: return of_bits(a) < of_bits(c) or of_bits(b) < of_bits(c)
+pub fn moved(edit h: u32[64]):
+	clear(edit h[0..<25])
+	h[0..+20] = h[12..+20]
+pub fn marks(edit xs: u32[64], go: u8[256], next: u8[256]) -> u32:
+	var k: u32 = 0
+	var i: u32 = 0
+	while true:
+		let j = i & 63
+		i += 1
+		xs[j] = 0
+		while true:
+			let h = k & 255
+			if go[h] == 0: return i
+			let leave = next[h] != 0
+			k += 1
+			xs[j] = 1
+			if leave: break
+pub fn same(a, b: u8[0x20000002]) -> bool: return a == b

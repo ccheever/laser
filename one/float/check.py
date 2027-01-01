@@ -40,7 +40,7 @@ def one(d, name, pairs, flags, change=None):
         rt = rt.replace(*change)
     (at / "rt.h").write_text(rt)
     (at / "ops.c").write_text(re.sub(r'#include "[^"]*/rt.h"', f'#include "{at}/rt.h"', Path(d, "ops.c").read_text()))
-    for step in (["clang", "-w", "-fno-strict-aliasing", *flags, "-I", at, "-I", R, "-c", "-o", at / "ops.o", at / "ops.c"],
+    for step in (["clang", "-w", "-mllvm", "-vectorize-slp=false", "-fno-builtin-memset", "-DNO_SLP", "-fno-strict-aliasing", *flags, "-I", at, "-I", R, "-c", "-o", at / "ops.o", at / "ops.c"],
                  ["rustc", "--edition", "2021", "-O", "-A", "warnings", "-o", at / "check", HERE / "check.rs", "-C", f"link-arg={at / 'ops.o'}", "-L", d, "-l", "static=reference"]):
         code, said = run(*step)
         if code:

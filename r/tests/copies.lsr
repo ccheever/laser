@@ -133,3 +133,20 @@ pub fn late(a: u32) -> u32:
 	var v = u32x4(x)
 	v ^= more(edit v)
 	return v[0]
+
+// A loop that puts numbers where a function says that another one calls. If that were the same place in each turn, Clang could make a mistake with vectors of it, and the C says so: rows.py.
+fn there(edit xs: u32[], i, x: u32): xs[i * 4] = x
+fn put_row(edit xs: u32[], i, x: u32): there(edit xs, i, x)
+pub fn spread_small(xs: u32[], edit out: u32[]):
+	for i in 0..<min(xs.len, out.len / 4):
+		if xs[i] < 5: put_row(edit out, i, 4000 -% i *% 8)
+pub fn spread_large(xs: u32[], edit out: u32[]):            // the second one that asks what the same function does
+	for i in 0..<min(xs.len, out.len / 4):
+		if xs[i] >= 5: put_row(edit out, i, 4000 -% i *% 8)
+
+// Nothing leads from `land` back to `leap`. If something did, its call there could become another turn of a loop, and the C says so: rings.py.
+pub fn hop(xs: u32[]) -> u32: return leap(xs, 0, 7)
+fn leap(xs: u32[], i, last: u32) -> u32:
+	if i >= xs.len: return last
+	return land(xs, i + 1, i if xs[i] == 0 else last)
+fn land(xs: u32[], i, last: u32) -> u32: return last

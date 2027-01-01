@@ -8,6 +8,7 @@ import json
 import re
 
 from js_types import ARRAYS, RESERVED, columns_of, safe
+from names import all_or_none
 from program import number, word
 
 SIZE = {"u8": 1, "u16": 2, "u32": 4, "u64": 8, "i8": 1, "i16": 2, "i32": 4, "i64": 8, "f32": 4, "f64": 8, "bool": 1}
@@ -17,6 +18,11 @@ WANTED = {"u8": "a whole number from 0 to 255", "u16": "a whole number from 0 to
           "i16": "a whole number from -32768 to 32767", "i32": "a whole number from -2147483648 to 2147483647", "u64": "a bigint from 0 to 2n ** 64n - 1n",
           "i64": "a bigint from -(2n ** 63n) to 2n ** 63n - 1n", "f32": "a number", "f64": "a number", "bool": "true or false", "text": "a string"}
 WHOLE = {"u8": "({x} & 255) !== {x}", "u16": "({x} & 65535) !== {x}", "u32": "{x} >>> 0 !== {x}", "i8": "{x} << 24 >> 24 !== {x}", "i16": "{x} << 16 >> 16 !== {x}", "i32": "({x} | 0) !== {x}"}
+
+
+def key(name):
+    """A field in an object that is written down. `__proto__: x` would say what the object inherits from."""
+    return f"[{q(name)}]" if name == "__proto__" else name
 
 
 def plain(t):
@@ -65,9 +71,10 @@ class Glue:
 
     def need(self, name, text):
         if name not in self.done:
-            self.done[name] = ""
-            self.done[name] = text()
-            self.done[name] = self.done.pop(name)
+            with all_or_none(self.done):
+                self.done[name] = ""
+                self.done[name] = text()
+                self.done[name] = self.done.pop(name)
         return name
 
     def size(self, t):
@@ -84,11 +91,11 @@ class Glue:
 
     # Values that go in.
     def put(self, t, v, at, path="''"):
-        """Statements that write the value `v` at an address, or throw."""
+        """Statements that write the value `v` at an address, or throw. The value first: a getter may make the memory larger, and then `dv` is another one."""
         if plain(t):
             return f"const x = {v}; if ({wrong(t, 'x')}) no(x, {q(WANTED[t])}, {path}); " + (f"dv.setUint8({at}, x ? 1 : 0)" if t == "bool" else f"dv.set{CALLS[t]}({at}, x, true)")
         if self.flat(t):
-            return f"dv.setUint{8 * self.size(t)}({at}, {self.index(t)}({v}, {path}), true)"
+            return f"const x = {self.index(t)}({v}, {path}); dv.setUint{8 * self.size(t)}({at}, x, true)"
         inner = f"{self.writer(t)}({v}, {at})" if t != "text" and (isinstance(t, str) or "array" in t) else \
             f"const p = {self.many(t)}({v}); dv.setUint32({at}, p, true), dv.setUint32({at} + 4, N, true), dv.setUint32({at} + 8, 0, true)"
         return inner if path == "''" else f"try {{ {inner} }} catch (e) {{ throw within(e, {path}) }}"
@@ -104,7 +111,7 @@ class Glue:
         if isinstance(t, dict):
             one, n = t["array"], t["n"]
             wanted = f"{f'a {array(one)} or ' if array(one) else ''}an array with {n} elements"
-            quick = f"if (kindOf(v) === '{array(one)}' && lengthOf(v) === {n}) return void u8.set(new Uint8Array(bufferOf(v), startOf(v), {n * SIZE[one]}), at)\n  " if array(one) else ""
+            quick = f"if (kindOf(v) === '{array(one)}') {{ v = still(v); if (lengthOf(v) === {n}) return void u8.set(new Uint8Array(bufferOf(v), startOf(v), {n * SIZE[one]}), at) }}\n  " if array(one) else ""
             return self.need(name, lambda: f"function {name}(v, at) {{\n  {quick}if (!isArray(v) || v.length !== {n}) no(v, {q(wanted)})\n  let i = 0\n  try {{ for (; i < {n}; i++) {{ {self.put(one, 'v[i]', f'at + i * {self.size(one)}')} }} }} catch (e) {{ throw within(e, `[${{i}}]`) }}\n}}")
         if t in self.records:
             r = self.records[t]
@@ -129,7 +136,7 @@ class Glue:
         def text():
             wanted = self.wanted(t)
             head = "  if (typeof v === 'string') return text(v)\n" * (one == "u8")
-            tail = f"  no(v, {q(wanted)})" if not kind else f"  return copied(v, '{kind}', {size}, {q(wanted)})" if one != "bool" else f"  const at = copied(v, '{kind}', 1, {q(wanted)})\n  bools(v, at, N)\n  return at"
+            tail = f"  no(v, {q(wanted)})" if not kind else f"  return copied(v, '{kind}', {size}, {q(wanted)})" if one != "bool" else f"  const at = copied(v, '{kind}', 1, {q(wanted)})\n  bools(at, N)\n  return at"
             return (f"function {name}(v) {{\n{head}  if (isArray(v)) {{\n    const n = v.length, at = many(v, n, {size})\n    let i = 0\n"
                     f"    try {{ for (; i < n; i++) {{ {self.put(one, 'v[i]', f'at + i * {size}')} }} }} catch (e) {{ throw within(e, `[${{i}}]`) }}\n    N = n\n    return at\n  }}\n{tail}\n}}")
         return self.need(name, text)
@@ -151,7 +158,7 @@ class Glue:
 
     def reader(self, t):
         name = f"get_{code(t)}"
-        literal = lambda parts, at="at": ", ".join(f"{'[' + q(p['name']) + ']' if p['name'] == '__proto__' else p['name']}: {self.get(p['type'], f'''{at} + {p['at']}''')}" for p in parts)
+        literal = lambda parts, at="at": ", ".join(f"{key(p['name'])}: {self.get(p['type'], f'''{at} + {p['at']}''')}" for p in parts)
         if isinstance(t, dict):
             one = t.get("list") or t["array"]
             size, head = self.size(one), "const p = dv.getUint32(at, true), n = dv.getUint32(at + 4, true)" if "list" in t else f"const p = at, n = {t['n']}"
@@ -178,22 +185,21 @@ class Glue:
                 length = f"if (N !== n) throw new No(`expected ${{n}} elements, as in {cols[0][0]}, found ${{N}}`, '')"
             else:
                 length = "n = N"
-            odd = f"bools(v, p, N); " * (types[n] == "bool")
-            lines.append(f"  try {{ const x = {field('v', n)}; let p = copy ? -1 : here(x, '{T}'); if (p < 0) {{ if (edit) lent(x, '{T}', {q('a ' + T)}); p = copied(x, '{T}', {size}, {q('a ' + T)}); if (edit) edit.push(x, '{T}', p) }} {odd}{length}; dv.setUint32(to + {4 * i}, p, true) }} catch (e) {{ throw within(e, {q('.' + n)}) }}\n")
+            lines.append(f"  try {{ const x = {field('v', n)}; let p = copy ? -1 : here(x, '{T}'); if (p < 0) {{ if (edit) lent(x, '{T}', {q('a ' + T)}); p = copied(x, '{T}', {size}, {q('a ' + T)}); if (edit) edit.push(x, '{T}', p, P) }} {length}; dv.setUint32(to + {4 * i}, p, true) }} catch (e) {{ throw within(e, {q('.' + n)}) }}\n")
             at = next(f["at"] for f in r["fields"] if f["name"] == n)
             call, t = ("Uint8", "") if types[n] == "bool" else (CALLS[types[n]], ", true")
             one = f"dv.getUint32(from + {4 * i}, true) + i * {size}"
             rows.append(f"dv.set{call}(at + i * {r['size']} + {at}, dv.get{call}({one}{t}){t});")
             back.append(f"dv.set{call}({one}, dv.get{call}(at + i * {r['size']} + {at}{t}){t});")
-        self.need(f"cols_{name}", lambda: f"function cols_{name}(v, edit, copy) {{\n  const t = tableAt(v, {q(name)}); if (!copy) {{ if (t >= 0) {{ {self.odd_table(name)}return t }} }}\n  const to = room({4 * len(cols)})\n  let n = 0\n{''.join(lines)}  N = n\n  return to\n}}")
+        self.need(f"cols_{name}", lambda: f"function cols_{name}(v, edit, copy) {{\n  const t = tableAt(v, {q(name)}); if (t >= 0 && !copy) return t\n  const to = room({4 * len(cols)})\n  let n = 0\n{''.join(lines)}  N = n\n  return to\n}}")
         clean = f"  u8.fill(0, at, at + n * {r['size']})\n" * r["gaps"]
         self.need(f"flat_{name}", lambda: f"function flat_{name}(from, n) {{\n  const at = room(n * {r['size']})\n{clean}  for (let i = 0; i < n; i++) {{ {' '.join(rows)} }}\n  return at\n}}\nfunction unflat_{name}(at, from, n) {{ for (let i = 0; i < n; i++) {{ {' '.join(back)} }} }}")
         return name
 
-    def odd_table(self, name):
-        """In columns of our own only a `bool` can be wrong, because JavaScript sees it as a byte."""
-        types = [f["type"] for f in self.records[name]["fields"]]
-        return "".join(f"try {{ bools(v, dv.getUint32(t + {4 * i}, true), N) }} catch (e) {{ throw within(e, {q('.' + n)}) }} " for i, (n, _) in enumerate(self.columns[name]) if types[i] == "bool")
+    def odd_table(self, name, t, n):
+        """In columns only a `bool` can be wrong, because JavaScript sees it as a byte."""
+        types = {f["name"]: f["type"] for f in self.records[name]["fields"]}
+        return "".join(f"try {{ bools(dv.getUint32({t} + {4 * i}, true), {n}) }} catch (e) {{ throw within(e, {q('.' + c)}) }} " for i, (c, _) in enumerate(self.columns[name]) if types[c] == "bool")
 
     # Functions.
     def callable(self, f, nested):
@@ -201,20 +207,23 @@ class Glue:
         takes, copy = f["takes"], "asks" in f                # while JavaScript runs in the middle, it could change what it has lent, so then all is copied
         given = [f"a{i}" for i in range(len(takes))] + ["js"] * copy
         self_of = f.get("of")
-        early, first, then, args, back, use = [], [], [], [], [], []      # `early` is what a `finally` can see too
+        early, first, then, last, args, back, use = [], [], [], [], [], [], []      # `early` is what a `finally` can see too, and `last` comes when no getter runs any more
         lists = [i for i, p in enumerate(takes) if p["type"] == "text" or isinstance(p["type"], dict) and "list" in p["type"]]
         edits = [i for i in lists if takes[i].get("edit")] + [i for i, p in enumerate(takes) if p.get("edit") and isinstance(p["type"], dict) and "array" in p["type"]]
         cols = [i for i, p in enumerate(takes) if p.get("columns")]
-        room, held = False, [i for i, p in enumerate(takes) if isinstance(p["type"], str) and self.records.get(p["type"], {}).get("held")]
+        lies, room, held = {}, False, [i for i, p in enumerate(takes) if isinstance(p["type"], str) and self.records.get(p["type"], {}).get("held")]
         for i in cols:                                      # read once, because the next time a getter may give something else
-            first.append(f"now = {q(takes[i]['name'])}; a{i} = columnsOf(a{i}, [{', '.join(q(n) for n, _ in self.columns[takes[i]['type']['list']])}])")
+            first.append(f"now = {q(takes[i]['name'])}; a{i} = columnsOf(a{i}, [{', '.join(q(n) for n, _ in self.columns[takes[i]['type']['list']])}], {q('' if copy else takes[i]['type']['list'])})")
         if edits:
-            pairs = [f"{q(takes[i]['name'])}, a{i}, {'true' if i in edits else 'false'}" for i in range(len(takes)) if i in lists or i in edits or isinstance(takes[i]["type"], dict)]
-            if len(pairs) > 1 or cols:
-                first.append(f"now = {q(takes[edits[-1]]['name'])}; apart({', '.join(pairs)})")
+            those = [i for i in range(len(takes)) if i in lists or i in edits or isinstance(takes[i]["type"], dict)]
+            if len(those) > 1 or cols:
+                lies = {i: f"{f'if (!tableIn(a{i})) ' * (len(those) == 1)}lies(where_, {i}, {q(takes[i]['name'])}, a{i}, {'true' if i in edits else 'false'}); " for i in those}      # columns of ours do not meet
+                early.append("const where_ = []")
+                last.append(f"now = {q(takes[edits[-1]]['name'])}; apart(where_)")
         for i, p in enumerate(takes):
             t, a, name = p["type"], f"a{i}", q(p["name"])
-            edit = bool(p.get("edit"))
+            edit, lie = bool(p.get("edit")), lies.get(i, "")
+            lie_here = f"; if (p{i} >= 0) {lie[:-2]}" * bool(lie)
             if i in held:
                 continue
             if i in cols:
@@ -222,30 +231,32 @@ class Glue:
                 n = self.table(t["list"])
                 early.append(f"let p{i} = 0, n{i} = 0, t{i} = 0{f', e{i}' if edit else ''}")
                 flat = f"no({a}, {q('columns of ' + n)})" if edit else f"{{ if (!isArray({a})) no({a}, {q(self.wanted(t, True))}); p{i} = {self.many(t)}({a}), n{i} = N }}"
-                then.append(f"now = {name}; if (isColumns({a})) {{ t{i} = cols_{n}({a}, {f'e{i} = []' if edit else 'null'}, {'true' if copy else 'false'}); n{i} = N }} else {flat}")
+                then.append(f"now = {name}; {lie}if (isColumns({a})) {{ t{i} = cols_{n}({a}, {f'e{i} = []' if edit else 'null'}, {'true' if copy else 'false'}); n{i} = N }} else {flat}")
+                if odd := self.odd_table(n, f"t{i}", f"n{i}"):
+                    last.append(f"now = {name}; if (t{i}) {{ {odd}}}")
                 if edit:
-                    back.append(f"if (e{i} && ran) {{ if (p{i}) unflat_{n}(p{i}, t{i}, n{i}); for (let i = 0; i < e{i}.length; i += 3) back(e{i}[i], e{i}[i + 1], e{i}[i + 2], n{i}) }}")
+                    back.append(f"if (e{i} && ran) {{ if (p{i}) unflat_{n}(p{i}, t{i}, n{i}); for (let i = 0; i < e{i}.length; i += 4) back(e{i}[i], e{i}[i + 1], e{i}[i + 2], n{i}, e{i}[i + 3], gave_) }}")
                 args += [f"p{i}", f"n{i}"]
             elif i in lists:
                 one = "u8" if t == "text" else t["list"]
                 kind = array(one, True)
                 room = True
                 if kind and t != "text" and not copy:
-                    early.append(f"let p{i} = here({a}, '{kind}'), n{i} = N{f', c{i} = false' if edit else ''}")
+                    early.append(f"let p{i} = here({a}, '{kind}'), n{i} = N{f', c{i} = null' if edit else ''}{f', h{i} = p{i} >= 0' if one == 'bool' and not edit else ''}{lie_here}")
                     take = f"{self.many(t)}({a})"
                     if edit:
                         take = f"(lent({a}, '{kind}', {q(self.lent(p))}), copied({a}, '{kind}', {self.size(one)}, {q(self.lent(p))}))"
-                    then.append(f"if (p{i} < 0) {{ now = {name}; p{i} = {take}, n{i} = N{f', c{i} = true' if edit else ''} }}" + (f" else {{ now = {name}; bools({a}, p{i}, n{i}) }}" if one == "bool" else ""))
-                    if edit and one == "bool":
-                        then.append(f"if (c{i}) bools({a}, p{i}, n{i})")
+                    then.append(f"if (p{i} < 0) {{ now = {name}; {lie}p{i} = {take}, n{i} = N{f', c{i} = P' if edit else ''} }}")
+                    if one == "bool":                       # a copy that may not change was looked at when it was made
+                        last.append(f"now = {name}; {'' if edit else f'if (h{i}) '}bools(p{i}, n{i})")
                     if edit:
-                        back.append(f"if (c{i} && ran) back({a}, '{kind}', p{i}, n{i})")
+                        back.append(f"if (c{i} !== null && ran) back({a}, '{kind}', p{i}, n{i}, c{i}, gave_)")
                 else:
                     edit_ = f"lent({a}, '{kind}', {q(self.lent(p))}); " if edit else ""
-                    early.append(f"let p{i} = 0, n{i} = 0")
-                    then.append(f"now = {name}; {edit_}p{i} = {self.many(t)}({a}), n{i} = N")
+                    early.append(f"let p{i} = 0, n{i} = 0{f', c{i}' if edit else ''}")
+                    then.append(f"now = {name}; {edit_}{lie}p{i} = {self.many(t)}({a}), n{i} = N{f', c{i} = P' if edit else ''}")
                     if edit:
-                        back.append(f"if (ran) back({a}, '{kind}', p{i}, n{i})")
+                        back.append(f"if (ran) back({a}, '{kind}', p{i}, n{i}, c{i}, gave_)")
                 args += [f"p{i}", f"n{i}"]
             elif plain(t):
                 then.append(f"now = {name}; if ({wrong(t, a)}) no({a}, {q(WANTED[t])})")
@@ -256,14 +267,15 @@ class Glue:
             elif edit:                                      # an array of a length that is known
                 room, kind, n = True, array(t["array"], True), t["n"]
                 size, wanted = self.size(t["array"]), q(self.lent(p))
-                early.append(f"let p{i} = {-1 if copy else f'''here({a}, '{kind}')'''}, c{i} = false")
-                odd = f"; bools({a}, p{i}, {n})" * (t["array"] == "bool")
-                then.append(f"now = {name}; if (kindOf({a}) !== '{kind}' || lengthOf({a}) !== {n}) no({a}, {wanted}); if (p{i} < 0) {{ lent({a}, '{kind}', {wanted}); p{i} = copied({a}, '{kind}', {size}, {wanted}), c{i} = true }}{odd}")
-                back.append(f"if (c{i} && ran) back({a}, '{kind}', p{i}, {n})")
+                early.append(f"let p{i} = {-1 if copy else f'''here({a}, '{kind}'), n{i} = N'''}, c{i} = null{lie_here}")
+                last += [f"now = {name}; bools(p{i}, {n})"] * (t["array"] == "bool")
+                then.append(f"now = {name}; if (p{i} < 0) {{ {a} = still({a}); if (kindOf({a}) !== '{kind}' || lengthOf({a}) !== {n}) no({a}, {wanted}); lent({a}, '{kind}', {wanted}); {lie}p{i} = copied({a}, '{kind}', {size}, {wanted}), c{i} = P }}"
+                            + ("" if copy else f" else if (n{i} !== {n}) no({a}, {wanted})"))
+                back.append(f"if (c{i} !== null && ran) back({a}, '{kind}', p{i}, {n}, c{i}, gave_)")
                 args.append(f"p{i}")
             else:                                           # a record, a sum with parts, or an array
                 room = True
-                then.append(f"now = {name}; const p{i} = room({self.size(t)}); {self.writer(t)}({a}, p{i})")
+                then.append(f"now = {name}; {lie}const p{i} = room({self.size(t)}); {self.writer(t)}({a}, p{i})")
                 args.append(f"p{i}")
         # A getter of one argument may give back the memory of another one, whose place is known already.
         code = lambda i: i in cols or i not in held and not plain(t := takes[i]["type"]) and t != "text" and not self.flat(t) and not (
@@ -271,6 +283,7 @@ class Glue:
         gives_back = any(map(code, range(len(takes)))) and (cols or len(takes) > 1 and any("= here(" in x for x in early))
         if gives_back:
             then.append("if (gave !== gave_) throw new TypeError('memory.free was called while the arguments of this call were taken')")
+        then += last
         for i in held:                                      # last, because a getter of something else may have ended it
             p = takes[i]
             others = [j for j in held if j < i and takes[j]["type"] == p["type"] and (p.get("edit") or takes[j].get("edit"))]
@@ -310,13 +323,13 @@ class Glue:
             self.reader(fails)
             L.append(f"if (r >>> 0 >= {0xfe000000}) {{ now = undefined; throw fault({q(fails)}, get_{fails}$s[r & 0xffffff]) }}" if "size" not in self.sums[fails] else "")
         L.append(("now = undefined; " if own or fails else "") + (f"try {{ return {result} }} finally {{ wasm.js_done() }}" if own else f"return {result}" if gives else "return"))
-        tidy = [*(["asked_ = was_, calls--"] if copy else []), *([f"if (ran) {{ {'; '.join(x.replace('heldUse', 'heldDone') for x in use)} }}"] if use else []), *(["release(low_, many_)"] if room else []), *back]      # what was copied still lies there
+        tidy = [*(["asked_ = was_, calls = on_"] if copy else []), *([f"if (ran) {{ {'; '.join(x.replace('heldUse', 'heldDone') for x in use)} }}"] if use else []), *back, *(["release(low_, many_)"] if room else []), *["backs()"] * bool(back)]
         ran = ran or bool(use)
         head = [f"if (stale{' && !calls' if nested else ''}) mend()"] + (["const low_ = low, many_ = large.length"] if room else []) + (["const sp_ = calls ? wasm.__stack_pointer.value : top, mark_ = calls ? wasm.js_mark() : 0"] if nested else [])
-        if gives_back:
+        if gives_back or back:
             head.append("const gave_ = gave")
         if copy:
-            head.append("const was_ = asked_")
+            head.append("const was_ = asked_, on_ = calls")   # if an argument is refused, nobody has counted this call
             then.append("asked_ = js, calls++")
         # A stop in the middle of a change leaves what JavaScript holds half done, so it ends.
         ends = [i for i in held if takes[i].get("edit")]
@@ -447,7 +460,7 @@ def shim(title, stem, about):
   if (Symbol.dispose) Object.defineProperty(Held.prototype, Symbol.dispose, { value: Held.prototype.end })
 """ if held else ""
     cls = "".join(f"  class {n}$held extends Held {{\n    constructor(key, value) {{ super(lib.$new_{n}, key, value) }}\n{''.join(methods[n])}  }}\n  Object.defineProperty({n}$held, 'name', {{ value: {q(n)} }})\n" for n in held)
-    cols = "".join(f"    {n}: {{ columns: (n) => ({{ {', '.join(f'{k}: new {T}(n)' for k, T in fields)} }}) }},\n" for n, fields in g.columns.items())
+    cols = "".join(f"    {n}: {{ columns: (n) => ({{ {', '.join(f'{key(k)}: new {T}(n)' for k, T in fields)} }}) }},\n" for n, fields in g.columns.items())
     return f"""// {title}, for Ibex. `laser.py build --js` wrote this: change the program and not this file.
 const lib = globalThis.laser?.[{q(stem)}]
 if (!lib) throw new Error({q(f"{stem}.mjs is for Ibex, and whoever runs it has not loaded the library {stem}. For Node, Bun and browsers there is `laser.py build --wasm`")})

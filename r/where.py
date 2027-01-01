@@ -104,7 +104,7 @@ def where(tool, path, flags, ran):
     with tempfile.TemporaryDirectory() as d:
         c, s = Path(d, "where.c"), Path(d, "where.s")
         c.write_text(text)
-        tool.compile_([*(flags or tool.SHIPPED), *tool.apart(text), "-fPIC", "-g", "-S", "-o", s, c])
+        tool.compile_([*(flags or tool.SHIPPED), *tool.apart(text), "-fPIC", *tool.LINES, "-S", "-o", s, c])
         more, chains = table(s.read_text(errors="surrogateescape"), g.files)
         s.write_text(more, errors="surrogateescape")
         got = []

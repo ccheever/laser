@@ -1,0 +1,90 @@
+// `if xs[i] == 0: last = 252 - u8(i) * 4` left 0 or the number of another turn behind. Of a row that falls, Clang's vectors keep the least number instead of the last one, and where it passes the edge of the signed numbers they took one of them for "none". Random loops found it.
+pub fn shifted(xs: u8[]) -> u32:
+	var last: u64 = 1
+	for i in 0..<xs.len:
+		if xs[i] == 0: last = u64(i) <<% 63
+	return u32(last >> 63) + 2 * u32(last & 1)
+pub fn bytes(xs: u8[]) -> u32:
+	var last: u8 = 1
+	for i in 0..<min(xs.len, 64):
+		if xs[i] == 0: last = 252 - u8(i) * 4
+	return last
+pub fn halves(xs: u8[]) -> u32:
+	var last: u16 = 1
+	for i in 0..<min(xs.len, 64):
+		if xs[i] == 0: last = 64512 - u16(i) * 1024
+	return last
+pub fn words(xs: u8[]) -> u32:
+	var last: u32 = 1
+	for i in 0..<min(xs.len, 64):
+		if xs[i] == 0: last = 4227858432 - i * 67108864
+	return last
+pub fn longs(xs: u8[]) -> u32:
+	var last: u64 = 1
+	for i in 0..<min(xs.len, 64):
+		if xs[i] == 0: last = 0xfc00000000000000 - u64(i) * 0x400000000000000
+	return u32(last >> 32) | u32(last & 1)
+pub fn steps(xs: u8[]) -> u32:
+	var last: u32 = 1
+	var row: u32 = 4227858432
+	for i in 0..<min(xs.len, 63):
+		if xs[i] == 0: last = row
+		row -= 67108864
+	return last
+pub fn down(xs: u8[]) -> u32:
+	var last: u32 = 1
+	var row: u32 = 4227858432
+	var i = 0
+	while i < min(xs.len, 63):
+		if xs[i] == 0: last = row
+		row -= 67108864
+		i += 1
+	return last
+// The turns of this one are in the C twice, because it adds to a list. As many as it has room for go fast.
+pub fn adds(xs: u8[]) -> u32:
+	var last: u32 = 1
+	var some: u32[+] = []
+	some.room(xs.len) else: return 0
+	for i in 0..<xs.len:
+		some.add(i)
+		if xs[i] == 0: last = 4227858432 -% i *% 67108864
+	return last +% u32(some.len != xs.len)
+// No turn seems to follow what stands in front of a `return`, but the `break` is only one out of the inner loop.
+pub fn once(xs: u8[]) -> u32:
+	var last: u32 = 1
+	for i in 0..<xs.len:
+		for j in 0..<1:
+			if xs[i] == 0: last = 4227858432 -% i *% 67108864
+			if j == 0: break
+			return last
+	return last
+// Each arm knows the next one, so nothing goes back to the top of the loop.
+pub fn arms(xs: u8[]) -> u32:
+	var last: u32 = 1
+	var i = 0
+	var state: u8 = 0
+	while true:
+		match state:
+			0:
+				if i >= min(xs.len, 64): return last
+				if xs[i] == 0: last = 4227858432 - i * 67108864
+				i += 1
+				state = 0
+				continue
+			1:
+				state = 0
+				continue
+			2:
+				state = 1
+				continue
+			_: return last
+// These have no loop. Clang makes one of them.
+fn from(xs: u8[], i, last: u32) -> u32:
+	if i >= min(xs.len, 64): return last
+	return from(xs, i + 1, 4227858432 - i * 67108864 if xs[i] == 0 else last)
+pub fn again(xs: u8[]) -> u32: return from(xs, 0, 1)
+fn ping(xs: u8[], i, last: u32) -> u32:
+	if i >= min(xs.len, 64): return last
+	return pong(xs, i, 4227858432 - i * 67108864 if xs[i] == 0 else last)
+fn pong(xs: u8[], i, last: u32) -> u32: return ping(xs, i + 1, last)
+pub fn two(xs: u8[]) -> u32: return ping(xs, 0, 1)

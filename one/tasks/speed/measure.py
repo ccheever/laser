@@ -17,7 +17,7 @@ def main():
     with tempfile.TemporaryDirectory() as d:
         sp.run([sys.executable, "-B", R / "laser.py", "build", HERE / "speed.lsr", "--cores", "-o", f"{d}/a.c"], check=True, cwd=HERE)
         Path(d, "s.c").write_text(Path(d, "a.c").read_text() + (HERE / "main.c").read_text())
-        sp.run(["clang", "-w", "-O3", f"-I{R}", "-o", f"{d}/s", f"{d}/s.c"], check=True)
+        sp.run(["clang", "-w", "-O3", "-mllvm", "-vectorize-slp=false", "-fno-builtin-memset", "-DNO_SLP", f"-I{R}", "-o", f"{d}/s", f"{d}/s.c"], check=True)
         sp.run(["rustc", "-O", "-C", "target-cpu=native", "-o", f"{d}/rs", HERE / "speed.rs"], check=True)
 
         def took(what):

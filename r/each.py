@@ -4,7 +4,7 @@ Whoever changes what such a fact speaks of has to leave it true, at once, and wh
 asks whether it can fail, and `build` leaves it out. A fact looks at its element, at the number of that, and at words and lengths that stand beside the list. So
 a change of one element can only spoil what is said of this one, and only another word or length can spoil what is said of all."""
 from generic import meant_in
-from names import EACH, PLACES, Frame, Name, tries
+from names import EACH, PLACES, Frame, Name, all_or_none, tries
 from program import called, cid, listed, loan, number, real, say, word
 from syntax import Wrong
 
@@ -54,19 +54,20 @@ def test_of(g, t, j):
     """The C function that says if a fact is true for one element. If it can't be worked out, because a sum doesn't fit, it isn't true."""
     name = f"each{j}_{g.prefix}{g.c(t)}"
     if name not in g.helpers:
-        g.helpers[name] = ""
-        f, fields = facts_of(g, t)[j], dict(g.fields(t))
-        inner = fields[f.list][1]
-        b = g.body(("fn", f.at, name, [], None, []))
-        names = {x: Name(fields[x], f"r->{cid(x)}", "read") for x in f.words | f.lens}
-        names[f.n] = Name(inner, "(*n)", "read")
-        if f.i:
-            names[f.i] = Name("u32", "i", "let")
-        b.path, b.sure, b.orelse = [Frame([], names={k: b.whole_place(n) for k, n in names.items()})], True, "no"
-        c = b.value(f.cond, "bool")
-        no = " no:; return 0;" if any("goto no;" in x for x in b.out) else ""
-        g.helpers[name] = f"static bool {name}(const {g.c(t)} *r, const {g.c(inner)} *n, u32 i) {{ " + " ".join(x[x.index("\n") + 1 if x[:5] == "#line" else 0:].strip() for x in b.out) + f" return {c};{no} }}"
-        g.helpers[name] = g.helpers.pop(name)               # after those that it calls
+        with all_or_none(g.helpers):
+            g.helpers[name] = ""
+            f, fields = facts_of(g, t)[j], dict(g.fields(t))
+            inner = fields[f.list][1]
+            b = g.body(("fn", f.at, name, [], None, []))
+            names = {x: Name(fields[x], f"r->{cid(x)}", "read") for x in f.words | f.lens}
+            names[f.n] = Name(inner, "(*n)", "read")
+            if f.i:
+                names[f.i] = Name("u32", "i", "let")
+            b.path, b.sure, b.orelse = [Frame([], names={k: b.whole_place(n) for k, n in names.items()})], True, "no"
+            c = b.value(f.cond, "bool")
+            no = " no:; return 0;" if any("goto no;" in x for x in b.out) else ""
+            g.helpers[name] = f"static bool {name}(const {g.c(t)} *r, const {g.c(inner)} *n, u32 i) {{ " + " ".join(x[x.index("\n") + 1 if x[:5] == "#line" else 0:].strip() for x in b.out) + f" return {c};{no} }}"
+            g.helpers[name] = g.helpers.pop(name)               # after those that it calls
     return name
 
 

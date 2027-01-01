@@ -140,12 +140,22 @@ def tidy():
 
 def text_of(path, errors=None):
     """What a file of the program says. A command reads each once. So all that it does is about the same text, and so is what it keeps, also if somebody saves another one meanwhile."""
-    if SAW[0] is None:
-        return Path(path).read_text(errors=errors)
-    at = os.path.realpath(path)
-    if at not in SAW[0]:
-        SAW[0][at] = Path(path).read_bytes()
-    return io.TextIOWrapper(io.BytesIO(SAW[0][at]), errors=errors).read()
+    at, saw = os.path.realpath(path), {} if SAW[0] is None else SAW[0]
+    if at not in saw:
+        saw[at] = Path(path).read_bytes()
+    try:
+        return io.TextIOWrapper(io.BytesIO(saw[at]), encoding="utf-8", errors=errors).read()
+    except UnicodeDecodeError:
+        for i, line in enumerate(saw[at].split(b"\n")):
+            try:
+                line.decode()
+            except UnicodeDecodeError as e:
+                raise NotText(f"{Path(path).name}:{i + 1}: a program is UTF-8, and the byte 0x{line[e.start]:02x} behind `{line[:e.start].decode()[-20:]}` is no part of that") from None
+        raise
+
+
+class NotText(ValueError):
+    """This file can't be read as a program."""
 
 
 def move(new, to):

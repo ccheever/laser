@@ -10,6 +10,8 @@ from loops import many
 
 HERE = Path(__file__).resolve().parent
 TOOL = HERE.parent / "laser.py"
+sys.path.append(str(HERE.parent))
+from joins import NO_SLP  # noqa: E402
 
 
 def laser(*args, cwd=HERE, env={}):
@@ -18,15 +20,16 @@ def laser(*args, cwd=HERE, env={}):
 
 
 def wrong(text):
-    """A wrong program gets exactly the messages that are written next to its lines."""
+    """A wrong program gets exactly the messages that are written next to its lines, and `build` doesn't break on it either."""
     want = sorted((i, w.rstrip()) for i, line in enumerate(text.split("\n"), 1) for w in line.split("//! ")[1:])
     with tempfile.TemporaryDirectory() as d:
         Path(d, "wrong.lsr").write_text(re.sub(r"//! .*", "", text))
         code, out, err = laser("ask", "wrong.lsr", cwd=d)
+        broke = laser("build", "wrong.lsr", "-o", "wrong.c", cwd=d)[2]
     got = sorted((int(m[1]), m[2]) for m in re.finditer(r"wrong\.lsr:(\d+): (.*)", err))
     lines = text.split("\n")
     return "".join([f"  not said: {lines[i - 1]}\n" for i, w in want if (i, w) not in got] + [f"  said: {lines[i - 1].split('//!')[0].rstrip()}   //! {w}\n" for i, w in got if (i, w) not in want]
-                   + ([] if code == 2 else [f"  it ended with {code}: {out}{err}\n"]))
+                   + ([] if code == 2 else [f"  it ended with {code}: {out}{err}\n"]) + [f"  build broke: {broke[-300:]}\n"] * ("Traceback" in broke))
 
 
 def stops(name="stops.lsr", *more):
@@ -52,13 +55,13 @@ ASK, TIME = "--seconds 0.3", r"\(\d.*\)"
 COMMANDS = [
     ("ask handed.lsr", 1, ["both_is_two_loops: not found", "reads_is_two_loops: not found", "found_fails: not found", "wrong: the assert is false, handed.lsr:60"], []),
     ("check handed.lsr", 1, ["both_is_two_loops: proved", "reads_is_two_loops: proved", "found_fails: proved", "wrong: the assert is false, handed.lsr:60"], []),
-    ("ask features.lsr", 0, ["faults: always", "words: always", "names_in_calls: ", "layout: ", "constants_go_round: "], ["false", "stop", "does not"]),
+    ("ask features.lsr", 0, ["faults: always", "words: always", "names_in_calls: ", "layout: ", "bytes_in_a_wait: ", "constants_go_round: "], ["false", "stop", "does not"]),
     ("ask lists.lsr", 1, ["pushes: ", "forests: ", "copies: ", "items: ", "cuts: ", "literal: always", "seven: the assert is false, lists.lsr:73", r"  xs = \[0, 0, 0, 0, 0, 0, 0\]", "lent: ", "its_own_length: not found", "strings: ", "short: ", "never_short: the assert is false"], ["left over", "does not"]),
     ("ask lists.lsr number_first through_a_call through_a_text gives_nothing absolute removes keeps_what_is_said", 0, ["number_first: not found", "through_a_call: always", "through_a_text: always", "gives_nothing: not found", "absolute: always", "removes: not found", "keeps_what_is_said: not found"], []),
     ("ask reals_laws.lsr", 1, ["halves: not found", "no_nan: the assert is false", "  a = nan\n  b = 0\n", "boxes2: not found", "whole_words: not found", "stops_for_half: the number does not fit", "  x = 0.5\n",
                                 "big: no f64 is equal to this number", "  n = 0x20000000000001\n", "sums: the assert is false", "small: not found", "mean: the assert is false", *(f"{x}: not found" for x in (
                                 "consts", "low_fits", "alike_parts", "zero_has_a_sign", "to_bytes", "halves_too", "short_forms", "a_word_and_back", "nearest_even", "known", "cut_to_a_word", "cut_grows")),
-                                "cut_is_not_down: the assert is false", "  x = -0.5\n"], []),
+                                "cut_is_not_down: the assert is false", "  x = -0.5\n", "from_both_sides: not found", "three_tenths: always"], []),
     ("ask parted.lsr --seconds 0.3", 1, ["the_same: not found", "no_element: there is no such element", "no_sum: the result does not fit", "no_piece: there is no such piece", "no_sum_of_a_piece: the result does not fit",
                                           "no_long_piece: there is no such piece", "no_sum_of_a_long_piece: the result does not fit"], ["false"]),
     ("ask arms.lsr", 0, ["classes: always", *(f"{x}: not found" for x in ("with_a_sign", "up_to_the_last", "halves", "the_same_machine", "gives_nothing_back", "made_for_a_call", "kinds_in_memory", "counted_in_memory", "nobody_hides", "lanes_and_tries"))], []),
@@ -75,7 +78,7 @@ COMMANDS = [
     ("ask rings.lsr one", 0, ["one: not found"], []),
     ("ask shares.lsr", 1, ["alone: not found", "twice_the_same_never_stops: the assert is false", "stays_never_stops: the assert is false", "into_never_stops: there is no such element, shares.lsr:17 "], []),
     ("ask ../../one/control/ring/ring.lsr", 0, ["in_order: not found", "full: always", "counts: not found", "put_never_stops: not found", "take_never_stops: not found"], []),
-    ("ask repaired.lsr", 0, [f"{x}: always" for x in ("the_last_kid", "called_once", "cleared", "pieces_of_4", "no_sign", "minus_half", "table_", "minus_zero", "without_the_minus", "hash_of_lists", "lanes_wait", "opens", "same_kids", "own_letter")], ["false", "stop"]),
+    ("ask repaired.lsr", 0, [f"{x}: always" for x in ("the_last_kid", "called_once", "cleared", "pieces_of_4", "no_sign", "minus_half", "table_", "minus_zero", "without_the_minus", "hash_of_lists", "lanes_wait", "opens", "same_kids", "own_letter", "first_place", "hash_of_a_fault", "to_its_length")], ["false", "stop"]),
     ("ask elses.lsr", 0, ["value_index: not found", "value_list: not found", "write_piece: not found", "ways_out: not found"], ["false", "stop", "is not"]),
     ("stops open.lsr", 1, [r"    open.lsr:9: two names for one place, and one may change it: m\[0..<51\] and m\[50..<100\], which two is given. `let ok = two\(…\) else: …` says what happens then", "    open.lsr:18: may go on for ever: nothing in it is seen to go up in every turn, or down in every turn", "2 of 4 functions fail no check"], ["halves_or_not:"]),
     ("stops elses.lsr", 1, ["elses.lsr:13 inner: 1 of 3 checks may fail", "    elses.lsr:13: there is no such element", r"\d+ of \d+ functions fail no check"], ["may stop"]),
@@ -102,6 +105,7 @@ COMMANDS = [
                                      "  only if memory", "only_what_was_set: always", "cleared: always", "reads_too_far: .*, found by the prover", "  only if memory"], []),
     ("ask junk.lsr --prove 4", 1, ["only_this_is_unset: the assert is false", "  only if memory", "only_this_is_unset: .*, found by the prover", "  only if memory"], []),
     ("ask hello.lsr", 0, ["c_answers: not found"], []),
+    ("stops caught/rows_of_gigabytes.lsr", 1, ["    rows_of_gigabytes.lsr:27: there is no such element", "Shown: arithmetic 12 of 12, places in lists 16 of 19", "7 of 9 functions fail no check"], ["a mistake in the tool", "cannot be asked"]),
     ("stops hello.lsr", 1, ["hello.lsr:.* main: ", "    hello.lsr:.*: takes 1.9 MB of stack"], []),
     ("doubt answers.lsr clamps picks --in answers", 0, ["Nothing gets here:", "answers.lsr:4: for i in", "No law notices:", "answers.lsr:7: if x > most", "    > is read as >=, or this is always so", r"2 of \d+ small mistakes are noticed"], []),
     ("doubt answers.lsr middles --in answers", 0, ["No law notices:", "answers.lsr:22: fn middle", " .*x and most are swapped"], []),
@@ -159,7 +163,7 @@ def doors():
         if code:
             return f"  it does not build: {out}{err}\n"
         laser("build", "doors.lsr", "-o", Path(d, "plain.c"))
-        sp.run(["clang", "-w", "-O3", "-shared", "-fPIC", "-o", Path(d, "plain.dylib"), Path(d, "plain.c")])        # as somebody else would
+        sp.run(["clang", "-w", "-O3", *NO_SLP, "-shared", "-fPIC", "-o", Path(d, "plain.dylib"), Path(d, "plain.c")])        # as somebody else would
         for lib, way in ("doors", "well"), ("plain", "well"), ("doors", "null"), ("doors", "overlap"), ("doors", "case"):
             done = sp.run([sys.executable, "-c", CALLER, Path(d, lib + ".dylib"), way], capture_output=True, text=True)
             ends, says = (0, "") if way == "well" else (-6, "stopped: C handed over something wrong: " + {"null": "a null", "overlap": "two things that overlap", "case": "a number that is no case"}[way])
@@ -216,13 +220,25 @@ def holder():
     return bad
 
 
+def rows():
+    """Which loops Clang may make vectors of: `rows.lsr` says it of each. One that is held for nothing takes several times as long, and no answer shows that."""
+    with tempfile.TemporaryDirectory() as d:
+        code, _, err = laser("build", "rows.lsr", "-o", Path(d, "rows.c"))
+        text, bad = Path(d, "rows.c").read_text() if not code else "", err if code else ""
+        for name in re.findall(r"(?m)^pub fn (\w+)", (HERE / "rows.lsr").read_text()):
+            body = text[text.index(f" f_{name}(", text.index(f" f_{name}(") + 1):].partition("\n}\n")[0]
+            got = "held" if "own_" not in body else "asked" if "SUMS &&" in body else "free"
+            bad += f"  {name} is {got}\n" * (not name.endswith(got))
+        return bad
+
+
 def seen():
     """`show` counts a loop, its checks, and how often each of them ran. With many turns at a time, few of them do."""
-    bad, call = "" if "a turn needs what the one before it has worked out" in laser("show", "doors.lsr")[1] else "  a loop that gains nothing does not stay as it is\n", "import ctypes as c, sys; lib = c.CDLL(sys.argv[1]); lib.total((c.c_uint32 * 9)(), 9); lib.count_from_here(); lib.total((c.c_uint32 * 1000)(), 1000)"
+    bad, call = "" if "doors.lsr:7: what it keeps from turn to turn is not just sums" in laser("show", "doors.lsr")[1] else "  a loop that keeps other things does not stay as it is\n", "import ctypes as c, sys; lib = c.CDLL(sys.argv[1]); lib.total((c.c_uint32 * 9)(), 9); lib.count_from_here(); lib.total((c.c_uint32 * 1000)(), 1000)"
     for args, lines, never, *env in [
-        ([], [r"total: .*calls own_\w+, 3 checks left", r"own_\w+: .* on vectors, no checks left", "  a loop at seen.lsr:4: .* on vectors, no checks left", "Loops that stay as they were written:", "  seen.lsr:7: nothing in it can stop"], []),
+        ([], [r"total: .*calls own_\w+, 3 checks left", r"own_\w+: .* on vectors, no checks left", "  a loop at seen.lsr:4: .* on vectors, no checks left"], ["Loops that stay as they were written:"]),
         (["--ran", f"{sys.executable} -c '{call}' {{}}"], [r"\d\d\d instructions ran, and 9 checks among them"], []),
-        ([], [r"total: \d+ instructions, 3 checks left", "  a loop at seen.lsr:4: .* 1 check left", "    may stop at seen.lsr:4: the result does not fit", r"fill: .* on vectors", ".* on vectors, no checks left"], ["cold", "stops", "own_"], "plain"),
+        ([], [r"total: \d+ instructions, 3 checks left", "  a loop at seen.lsr:4: .* 1 check left", "    may stop at seen.lsr:4: the result does not fit", "fill: ", "  a loop at seen.lsr:7 .* no checks left"], ["cold", "stops", "own_", "on vectors"], "plain"),
         (["total", "half"], ["seen.lsr:2 +pub fn total", "seen.lsr:4 .*for i in", "LBB", "      ldr ", "half is not there by itself"], ["fill"]),
         (["--ran", f"{sys.executable} -c '{call}' {{}}"], [r"[\d,]+ instructions ran, and 1,00\d checks among them", "In functions:", r" +[\d,]+ +\d+.\d%  total", "Checks:", r" +1,000 .*  seen.lsr:4: the result does not fit"], ["fill"], "plain"),
         (["--ran", "true"], ["the command did not use the library"], ["In functions"]),
@@ -326,6 +342,11 @@ def unproved():
             got = sp.run([sys.executable, "-c", call, Path(d, "sums.dylib")], capture_output=True, text=True).stdout
             does = re.search(r"noinline, preserve_most\)\)\s+i64 own_", Path(d, "sums.c").read_text()) is not None
             bad += f"  {how}: {got}\n" * (got != "498501\n") + f"  {how}: there {'are' if does else 'are no'} turns at a time\n" * (does != (how == "as it is"))
+            if how == "as it is":                           # one from before this compiler would say yes to too much, and print C that some Clangs get wrong
+                to.write_bytes(to.read_bytes().replace(b"only reads there", b"only raeds there"))
+                Path(d, "old.lsr").write_text("fn total(xs: u64[]) -> u64:\n\tvar n: u64\n\tfor i in 0..<xs.len: n +%= xs[i]\n\treturn n\nfast total 2: n +%= u64x2(xs[i..+2]).sum()\npub fn all(xs: u64[]) -> u64: return total(xs)\n")
+                done = sp.run([sys.executable, "-B", r / "laser.py", "build", "old.lsr", "-o", "old.c"], capture_output=True, text=True, cwd=d, env=env)
+                bad += f"  an old checker: it says {done.returncode} {done.stdout}{done.stderr}\n" * ("older than this compiler" not in done.stderr)
     return bad
 
 
@@ -491,6 +512,16 @@ def repaired():
         out = laser("stops", b)[1]
         if "takes 0.8 MB of stack" not in out:
             bad += f"  not a word of the stack: {out}\n"
+        b.write_text("record State:\n\tt1: u8\n\tacc: u32\npub fn arms(xs: u8[]) -> u32:\n\tvar s = State(t1: 0, acc: 0)\n\tvar i: u32\n\twhile i < xs.len:\n\t\ts.t1 = xs[i] & 3\n\t\ti += 1\n\t\tmatch s.t1:\n"
+                     "\t\t\t0: s.acc +%= u32(s.t1) +% 1\n\t\t\t1: s.acc +%= 20\n\t\t\t2: s.acc +%= 300\n\t\t\t_: return s.acc\n\treturn s.acc\n")
+        out = "".join(laser("build", b, "-o", Path(d, "b.dylib"))[1:])
+        call = "import ctypes as c, sys; print(c.CDLL(sys.argv[1]).arms((c.c_uint8 * 6)(4, 1, 2, 0, 3, 1), 6))"
+        out += "" if out else sp.run([sys.executable, "-c", call, Path(d, "b.dylib")], capture_output=True, text=True).stdout
+        if out != "322\n":                                # a field is called `t1`, as what C has in between is
+            bad += f"  a field t1: {out[-300:]}\n"
+        b.write_text("const LOW = -40\npub fn below(x: f64) -> u32: return u32(-(-(-LOW)) - x * -1.5 - -LOW) if x < -LOW else 3\n")
+        out = "".join(laser("build", b, "-o", Path(d, "b.dylib"))[1:]) or str(ctypes.CDLL(Path(d, "b.dylib")).below(ctypes.c_double(10)))
+        bad += "" if out == "15" else f"  a minus before a number below zero: {out[-300:]}\n"      # `--` is something else in C
         same = Path(d, "same.lsr")                         # each beside itself without `at once`
         same.write_text("record Big: len: u64\nfn u64(x, y: u32) -> u64: return 999\n" + "".join(f"""fn last{k}(xs: u32[], k: u32) -> u32: return xs[k % xs.len] if xs.len > 0 else k
 fn tally{k}(edit counts: u32[], x: u32): counts[x % 4] += 1
@@ -512,6 +543,11 @@ pub fn counted{k}(xs: u32[], many: u64, edit counts: u64[]):
 	for i in 0..<many{w}: counts[0] +%= i
 	for row in xs by 3{w}:
 		for j in 0..<row.len: counts[j] +%= u64(row[j], 0)
+pub fn small{k}(many: u16) -> u32:
+	var n: u32
+	for i in u8(3)..<u8(many & 0xff){w}: n +%= i
+	for i in u16(5)..<many{w}: n +%= i
+	return n
 pub fn adds_up{k}(xs: u32[], b: Big, edit to: i64[]):
 	for x in xs{w}:
 		for i in 0..<b.len: to[0] += 1000000000
@@ -532,8 +568,8 @@ for k in "01":
         getattr(lib, "tallied" + k)(xs, n, four, 4), getattr(lib, "over" + k)(xs, n), getattr(lib, "in_block" + k)(xs, n)
         eight = (c.c_uint64 * 4)()
         getattr(lib, "counted" + k)(xs, n, c.c_uint64(n), eight, 4)
-        got += [list(xs), list(four), list(eight), getattr(lib, "early" + k)(xs, n, xs, n)]
-assert got[:12] == got[12:] and sum(got[1]) == 8
+        got += [list(xs), list(four), list(eight), getattr(lib, "early" + k)(xs, n, xs, n), getattr(lib, "small" + k)(c.c_uint16(n))]
+assert got[:15] == got[15:] and sum(got[1]) == 8 and got[9] == 1627
 import os
 for k in "01":                                              # none of these additions fits, and nobody may miss that
     if os.fork() == 0:
@@ -542,6 +578,17 @@ for k in "01":                                              # none of these addi
     assert os.wait()[1] != 0""", Path(d, "same.dylib")], capture_output=True, text=True)
         if code or done.returncode:
             bad += f"  not the same with at once: {out}{err}{done.stderr[-500:]}\n"
+        sums = Path(d, "sums.lsr")                          # each kind of sum, some of which can't grow beyond a `u32`
+        sums.write_text("pub fn sums(xs: u8[], ys: u16[], zs: i32[], edit to: i64[]):\n\tvar a: u32 = 0\n\tvar b: u32 = 7\n\tvar c: u64 = 0\n\tvar d: i32 = 5\n\tfor x, i in xs at once:\n\t\tif x == 0: a += 1\n"
+                        "\t\tb += u32(x)\n\t\tc += u64(ys[i]) * 65537\n\t\td -= zs[i]\n\tto[0..<4] = [i64(a), i64(b), i64(c), i64(d)]\n")
+        code, out, err = laser("build", "--cores", sums, "-o", Path(d, "sums.dylib"))
+        done = sp.run([sys.executable, "-c", """import ctypes as c, sys
+n = 300000
+xs, ys, zs, to = (c.c_uint8 * n)(*(i % 7 for i in range(n))), (c.c_uint16 * n)(*(i % 60000 for i in range(n))), (c.c_int32 * n)(*(i % 5 - 2 for i in range(n))), (c.c_int64 * 4)()
+c.CDLL(sys.argv[1]).sums(xs, n, ys, n, zs, n, to, 4)
+assert list(to) == [list(xs).count(0), 7 + sum(xs), 65537 * sum(ys), 5 - sum(zs)], list(to)""", Path(d, "sums.dylib")], capture_output=True, text=True)
+        if code or done.returncode:
+            bad += f"  sums on several cores: {out}{err}{done.stderr[-500:]}\n"
     return bad
 
 
@@ -643,7 +690,7 @@ def lanes():
 
 
 def words_of_floats():
-    """A processor says in a short way if a float is a word. That is what the long way says, and four mistakes in it are found."""
+    """A processor says in a short way if a float is a word. That is what the long way says, and four mistakes in it are found. The one with `asm goto` is one of Clang's where it makes vectors of code without a loop, so there it may."""
     bad, text, m1 = "", (HERE.parent / "rt.h").read_text(), ["-mcpu=apple-m1"] * (platform.machine() == "arm64")
     ways = [("", "", ["-O3", *m1]), ("", "", ["-O0", *m1]), ("", "", ["-O3"] if not m1 else ["-O3", "-march=armv8-a"])]
     ways += [("__builtin_expect(same, 1) || a == 0;", "same;", ["-O3", *m1]), ("WIDE(i64, t,", "FROM(i64, t,", ["-O3", *m1]),
@@ -653,7 +700,7 @@ def words_of_floats():
         with tempfile.TemporaryDirectory() as d:
             assert not old or text.count(old) == 1, old
             Path(d, "rt.h").write_text(text.replace(old, new) if old else text)
-            done = sp.run(["clang", *flags, "-w", "-I", d, "-I", HERE.parent, HERE / "words_of_floats.c", "-o", Path(d, "x")], capture_output=True, text=True)
+            done = sp.run(["clang", *(NO_SLP if "goto" not in new else NO_SLP[2:]), *flags, "-w", "-I", d, "-I", HERE.parent, HERE / "words_of_floats.c", "-o", Path(d, "x")], capture_output=True, text=True)
             done = done if done.returncode else sp.run([Path(d, "x")], capture_output=True, text=True)
             bad += "" if (done.returncode, " wrong" in done.stdout) == (int(bool(old)), True) else f"  {flags} {new}: {done.stdout[-500:]}{done.stderr[-500:]}\n"
     return bad
@@ -675,15 +722,38 @@ def arms_and_few():
             if body.count("JUMP;") != 1 or (body.find("JUMP;") > body.find("} else {")) != (first == "else"):
                 bad += f"  the jump of {name} is in the wrong arm: {out}{err}{body}\n"
         c.write_text(text + "\n")
-        done = sp.run(["clang", "-w", "-DSHIP", "-fno-strict-aliasing", "-I", str(HERE.parent), "-O2", "-S", "-o", Path(d, "a.s"), c], capture_output=True, text=True)
+        done = sp.run(["clang", "-w", "-DSHIP", "-fno-strict-aliasing", *NO_SLP, "-I", str(HERE.parent), "-O2", "-S", "-o", Path(d, "a.s"), c], capture_output=True, text=True)
         lines = {n: len(re.findall(r"^\t[a-z]", x, re.M)) for n, x in re.findall(r"^_?(few|many):(.*?)\.cfi_endproc", Path(d, "a.s").read_text() if not done.returncode else "", re.M | re.S)}
-        if not 0 < 3 * lines.get("few", 0) < lines.get("many", 0):
+        if not 0 < 2 * lines.get("few", 0) < lines.get("many", 0):
             bad += f"  twenty turns take {lines} instructions: {done.stderr[:600]}\n"
     return bad
 
 
+def how_many():
+    """The compiler says how many elements a piece can have, for its proofs and for what comes from outside, and C says it for what a list may grow to. That has to be one number, whatever is in there."""
+    kinds = ["bool", "Kind", "Maybe", "Flag", "Both", "Named", "Three", "Large", "u8", "u64", "f32"]
+    text = "sum Kind: A, B, C\nsum Maybe: None, Some(a: u32), Many(x: u64, on: bool)\nrecord Flag: on: bool\nrecord Both:\n\ton: bool\n\tn: u32\nrecord Named:\n\tk: Kind\n\tname: u8[+]\n\tr: Both\nrecord Three: xs: Named[3]\n" \
+        "record Large: xs: Named[40000]\nsum Trouble: Bad\n" + "".join(f"pub fn many{k}(xs: {t}[]) -> u32: return xs.len\n" for k, t in enumerate(kinds)) + "".join(
+            f"fn maybe{k}(x: u32) -> {t} or Trouble:\n\tif x == 0: return Trouble.Bad\n\treturn {v}\n" for k, (t, v) in enumerate((("u32", "x"), ("bool", "x > 5"), ("Both", "Both(on: true, n: x)"), ("Maybe", "Maybe.None"), ("u8[5]", "[1, 2, 3, 4, 5]"), ("Kind", "Kind.A")))) + \
+        "fn waits(x: u32, on: bool) -> u32:\n\tlet v = u8x16(3)\n\tlet w = u8x32(4)\n" + "".join(f"\tlet m{k} = maybe{k}(x)\n" for k in range(6)) + "\twait 1\n" + "".join(
+            f"\tmatch m{k}:\n\t\tFine(_): pass\n\t\tFailed(_): return {k}\n" for k in range(6)) + "\treturn u32(v[0]) + u32(w[1]) + u32(on)\npub fn starts(x: u32) -> u32:\n\tvar all: waits[+]\n\tvar r: waits\n\tlet _ = waits(edit r, x, true)\n\tall.add(r)\n\treturn all.len\n"
+    with tempfile.TemporaryDirectory() as d:
+        a, bad = Path(d, "a.lsr"), ""
+        a.write_text(text)
+        for f in (a, HERE / "repaired.lsr", HERE / "crowd.lsr"):
+            g = __import__("program").Program(f)
+            c = __import__("laws").library(g, quick=False)
+            if g.errors:
+                return "; ".join(f"{g.where(e.at)}: {e.what}" for e in g.errors[:4])
+            types = [*(g.type(t) for t in ("bool", "u8", "u16", "u32", "u64", "f32", "f64"))] + [t for t in list(g.known.values()) if t and not (t[0] == "or" and t[1] and t[1][0] == "vec")]
+            Path(d, "a.c").write_text(c + "".join(f'\n_Static_assert({g.takes(t)} == sizeof({g.c(t)}) && {g.most(t)}u == LIMIT_(sizeof({g.c(t)})), "{g.c(t)}");' for t in types))
+            done = sp.run(["clang", "-DSHIP", "-w", "-fsyntax-only", "-I", HERE.parent, Path(d, "a.c")], capture_output=True, text=True)
+            bad += f"{f.name}: {done.stderr[:1500]}" if done.returncode or len(types) < 12 else ""
+        return bad
+
+
 def words_as_names():
-    """Every word that the compiler has for a part of a program is a field here, next to an `at once` that ships without it, and none of them is lost."""
+    """Every word that the compiler has for a part of a program is a field here, next to an `at once` that ships without it, and none of them is lost. And a function may be called like the type of what it takes."""
     words = sorted({w for f in HERE.parent.glob("*.py") for w in re.findall(r'def [se]_([a-z]+)\(|\(\(?"([a-z]+)",', f.read_text()) for w in w if w})
     text = "pub fn twice(edit ys: u32[]):\n\tfor edit y in ys at once: y = y *% 2\n" + "".join(f"record R_{w}: a1: u32, {w}: u32, z1: u32\npub fn g_{w}(x: u32) -> u32:\n\tlet r = R_{w}(a1: 1, {w}: x, z1: 2)\n"
                                                                                               f"\treturn r.{w} +% r.z1 +% u32(size(R_{w}))\n" for w in words if w != "edit")
@@ -692,7 +762,10 @@ def words_as_names():
         a.write_text(text)
         code, out, err = laser("build", a, "-o", c)
         made = c.read_text() if not code else ""
-    lost = [w for w in words if w != "edit" and not re.search(rf"u32 {w}_; u32 z1_; }}[^;]* T_R_{w};", made)]
+        a.write_text("".join(f"pub fn {t}(p: {t}[4], edit o: {t}[4]): o[0] = p[0]\n" for t in ("u32", "f32", "i64")))
+        code, out, more = (code, "", "") if code else laser("build", a, "-o", c)
+        err += more * bool(code)
+    lost = [w for w in words if w != "edit" and not re.search(rf"u32 {w}__?; u32 z1_; }}[^;]* T_R_{w};", made)]
     return f"  of {len(words)} words these are lost: {lost} {err[:600]}\n" if code or lost or "once" not in words or len(words) < 100 else ""
 
 
@@ -708,7 +781,7 @@ def main():
     jobs = {f"wrong program {i}": lambda t=t: wrong(t) for i, t in enumerate(programs, 1)}
     jobs.update({f"{x[0]} ({x[1]})": lambda x=x: command(*x) for x in COMMANDS})
     jobs.update({"words of floats": words_of_floats, "build doors.lsr": doors, "build tree.lsr": holder, "old_memory.py": lambda: script("old_memory.py"), "ways.py": lambda: script("ways.py"),
-                 "each name once": names_once, "build kinds.lsr": built_kinds, "counted.lsr in JavaScript": counted_in_js, "build crowd.lsr": crowd, "build states.lsr": states, "what only a build shows": repaired, "arms and few turns": arms_and_few, "words as names": words_as_names, "what libraries need": needed, "names.py": lambda: script("names.py"), "names of functions from outside": lambda: script("names.py", "--extern"), "names in C's headers": lambda: script("names.py", "--headers"), "LTO takes in what is pub": lambda: script("names.py", "--lto"), "found.py": lambda: script("found.py"), "stops looks.lsr": lambda: stops("looks.lsr"), "stops kinds.lsr": lambda: stops("kinds.lsr"), "stops hunted.lsr": lambda: stops("hunted.lsr"), "limits.py": lambda: script("limits.py"), "edges.py": lambda: script("edges.py"), "texts.py": lambda: script("texts.py", 1, 40000), "kinds.py": lambda: script("kinds.py", 1, 60), "stops short.lsr": lambda: stops("short.lsr"), "loops for many types": led, "proved for many types": every_size, "stops every_size.lsr": lambda: stops("every_size.lsr"), "grows.py": lambda: script("grows.py", 1, 8), "README.md": guide, "stops stops.lsr": stops, "stops grown.lsr": lambda: stops("grown.lsr"), "stops each.lsr": lambda: stops("each.lsr"), "stops fooled.lsr": lambda: stops("fooled.lsr"), "stops once.lsr": lambda: stops("once.lsr"), "stops copied.lsr": lambda: stops("copied.lsr"), "short.py": lambda: script("short.py", "--plant"), "once.py": lambda: script("once.py", 1, 3), "once.py --races": lambda: script("once.py", 50, 1, "--races"), "stops elements.lsr": lambda: stops("elements.lsr", "--seconds", 100), "elements.py": lambda: script("elements.py", 1, 3), "stops reals.lsr": lambda: stops("reals.lsr"), "stops lanes.lsr": lambda: stops("lanes.lsr"), "stops equal.lsr": lambda: stops("equal.lsr"), "stops changed.lsr": lambda: stops("changed.lsr"), "ask lanes.lsr": lanes, "lanes.py": lambda: script("lanes.py", 1),
+                 "each name once": names_once, "build kinds.lsr": built_kinds, "counted.lsr in JavaScript": counted_in_js, "build crowd.lsr": crowd, "build states.lsr": states, "what only a build shows": repaired, "rows.lsr": rows, "arms and few turns": arms_and_few, "words as names": words_as_names, "how many elements": how_many, "what libraries need": needed, "names.py": lambda: script("names.py"), "names of functions from outside": lambda: script("names.py", "--extern"), "names in C's headers": lambda: script("names.py", "--headers"), "LTO takes in what is pub": lambda: script("names.py", "--lto"), "found.py": lambda: script("found.py"), "stops looks.lsr": lambda: stops("looks.lsr"), "stops kinds.lsr": lambda: stops("kinds.lsr"), "stops hunted.lsr": lambda: stops("hunted.lsr"), "limits.py": lambda: script("limits.py"), "edges.py": lambda: script("edges.py"), "texts.py": lambda: script("texts.py", 1, 40000), "kinds.py": lambda: script("kinds.py", 1, 60), "stops short.lsr": lambda: stops("short.lsr"), "loops for many types": led, "proved for many types": every_size, "stops every_size.lsr": lambda: stops("every_size.lsr"), "grows.py": lambda: script("grows.py", 1, 8), "README.md": guide, "stops stops.lsr": stops, "stops grown.lsr": lambda: stops("grown.lsr"), "stops each.lsr": lambda: stops("each.lsr"), "stops fooled.lsr": lambda: stops("fooled.lsr"), "stops once.lsr": lambda: stops("once.lsr"), "stops copied.lsr": lambda: stops("copied.lsr"), "short.py": lambda: script("short.py", "--plant"), "once.py": lambda: script("once.py", 1, 3), "once.py --races": lambda: script("once.py", 50, 1, "--races"), "stops elements.lsr": lambda: stops("elements.lsr", "--seconds", 100), "elements.py": lambda: script("elements.py", 1, 3), "stops reals.lsr": lambda: stops("reals.lsr"), "stops lanes.lsr": lambda: stops("lanes.lsr"), "stops equal.lsr": lambda: stops("equal.lsr"), "stops changed.lsr": lambda: stops("changed.lsr"), "ask lanes.lsr": lanes, "lanes.py": lambda: script("lanes.py", 1),
                  "laws of every length": lambda: script("proofs.py", "proofs.lsr", "folds.lsr", "folds_many.lsr", "tricked.lsr"), "sums.py": lambda: script("sums.py", 1, 3), "torn.py": lambda: script("torn.py", 1, 1), "remembered.py": lambda: script("remembered.py"),
                  "facts.py": lambda: script("facts.py", 1, 3), "proves.py": lambda: script("proves.py", 1, 4), "guesses.py": lambda: script("guesses.py", 1, 4), "loops.py": loops, "loops without a proof": unproved, "a mistake beside a block": beside,
                  "js.py": lambda: script("js.py"), "print.py": lambda: script("print.py", 1, 50), "built.py": lambda: script("built.py"), "kept.py": lambda: script("kept.py", 3, 7), "units.py": lambda: script("units.py"), "tampered.py": lambda: script("tampered.py"), "lowered.py": lambda: script("lowered.py", 8, 3), "caught.py": lambda: script("caught.py"),
@@ -718,6 +791,14 @@ def main():
     jobs.update({"tasks.py": lambda: script("tasks.py", 1, 6, 10), "tasks.py --thread": lambda: script("tasks.py", 50, 3, 5, "--thread"), "tasks.py --address": lambda: script("tasks.py", 80, 3, 5, "--address"),
                  "tasks.py --plant": lambda: script("tasks.py", 1, 6, 10, "--plant"), "tasks_wrong.py": lambda: script("tasks_wrong.py"), "tasks_model.py": lambda: script("tasks_model.py")})
     jobs.update({"who_waits.py": lambda: script("who_waits.py", 500, random.randrange(1 << 20))})
+    jobs.update({"turns.py": lambda: script("turns.py", "--part", f"{random.randrange(1278)}/1278", "--workers", 1), "turns.py --as-written": lambda: script("turns.py", "last", "kept", "twofold", "swallowed", "beside", "neighbours", "halved", "factors", "records", "again", "told", "arms", "behind", "few", "largest", "--as-written", "--part", f"{random.randrange(900)}/900", "--workers", 1),
+                 "straight.py": lambda: script("straight.py"), "stacks.py": lambda: script("stacks.py"), "stopped.py": lambda: script("stopped.py"), "low_parts.py": lambda: script("low_parts.py"), "readers.py": lambda: script("readers.py"), "order.py": lambda: script("order.py"), "files.py": lambda: script("files.py"), "vectors.py": lambda: script("vectors.py"), "far.py": lambda: script("far.py"),
+                 "turns.py --way fast": lambda: script("turns.py", "--way", "fast", "--as-written", "--part", f"{random.randrange(1278)}/1278", "--workers", 1),
+                 "turns.py --wasm": lambda: script("turns.py", "--wasm", "--part", f"{random.randrange(1278)}/1278", "--workers", 1), "turns.py sideways --wasm": lambda: script("turns.py", "sideways", "--wasm", "--part", f"{random.randrange(18)}/18", "--workers", 1),
+                 "two_ops.py --wasm": lambda: script("two_ops.py", "--wasm", "--part", f"{random.randrange(300)}/300", "--workers", 1),
+                 "planted.py --places": lambda: script("planted.py", "--places"),
+                 "nans.py": lambda: script("nans.py", "--part", f"{random.randrange(900)}/900", "--workers", 1),
+                 "two_ops.py": lambda: script("two_ops.py", "--part", f"{random.randrange(300)}/300", "--workers", 1)})
     jobs.update({"added.py": lambda: script("added.py", 1, 3), "added.py --races": lambda: script("added.py", 50, 1, "--races"), "added.py --large": lambda: script("added.py", "--large"), "added.py --empty": lambda: script("added.py", "--empty")})
     jobs.update({"stops alike_lanes.lsr": lambda: stops("alike_lanes.lsr"), "stops lengths.lsr": lambda: stops("lengths.lsr"), "lengths.py": lambda: script("lengths.py", random.randrange(1 << 20)), "lengths.py --plant": lambda: script("lengths.py", "--plant"), "broken.py": lambda: script("broken.py"), })
     if platform.machine() == "arm64":

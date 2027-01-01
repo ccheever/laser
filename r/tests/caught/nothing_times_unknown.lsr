@@ -1,0 +1,8 @@
+// Where one factor is 0, Clang up to 21 said that nobody needs the other one, and then that nobody needs the product. So {x, 3} times {0, 7} was {21, 21}, where only some of the lanes were taken. LLVM's pull request 180727.
+pub fn low_half(x: u32, w: u32[4], edit out: u32[4]): out[0..+4] = (u32x4([x, 5, 6, 7]) *% u32x4([0, 3, 7, 1])).join(u32x4(w)).order(0, 1, 4, 5)
+pub fn of_words(x: u16, w: u16[8], edit out: u16[8]): out[0..+8] = (u16x8([0, 2, 9, x, 0, 2, 3, 3]) *% u16x8([2, 2, 0, 0, 0, 500, 7, 0])).join(u16x8(w)).order(0, 1, 2, 3, 8, 9, 10, 11)
+// Here the four registers of one vector are looked at one by one.
+pub fn evens(w: u32[16], y: u32[16], z: u32[16], edit out: u32[16]):
+	let a = u32x16([1803070110, y[1], 4294967295, y[3], 0, 233288807, 4294967295, y[7], y[8], y[9], 4294967295, y[11], 24, y[13], y[14], 4294967271])
+	let b = u32x16([2147483647, z[1], z[2], z[3], z[4], 2, 4294967280, z[7], 2147483648, z[9], 2, 2147483647, 2, z[13], 0, 5])
+	out[0..+16] = u32x16(w).evens(a *% b)

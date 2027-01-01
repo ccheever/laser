@@ -9,6 +9,8 @@ import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.append(str(HERE.parent))
+from joins import NO_SLP  # noqa: E402
 KINDS = [("One", "a: u8", "One(a: u8(k & 255))", "x.a"), ("Three", "a: u8[3]", "", ""), ("Eight", "a: u64", "Eight(a: u64(k))", "x.a"), ("Twelve", "a, b, c: u32", "Twelve(a: k, b: k, c: k)", "x.a) +% u64(x.c"),
          ("Forty", "a: u64[5]", "", ""), ("Hundred", "a: u8[100]", "", ""), ("Thousand", "a: u8[1000]", "", ""), ("Large", "a: u8[1500]", "", "")]
 WORK = """
@@ -123,7 +125,7 @@ def built(d, name, folder, *flags):
     lib = Path(d, name + ".so")
     c = Path(d, "work.c").read_text().replace(str(HERE.parent), str(folder))
     Path(d, name + ".c").write_text(c + "\n__attribute__((visibility(\"default\"))) _Atomic long out_;\n")
-    said = sp.run(["clang", "-w", "-O1", "-g", "-fno-strict-aliasing", "-ffp-contract=off", *flags, "-include", Path(d, "count.h"), "-I", folder, "-shared", "-fPIC", "-o", lib, Path(d, name + ".c")], capture_output=True, text=True)
+    said = sp.run(["clang", "-w", "-O1", "-g", "-fno-strict-aliasing", "-ffp-contract=off", *NO_SLP, *flags, "-include", Path(d, "count.h"), "-I", folder, "-shared", "-fPIC", "-o", lib, Path(d, name + ".c")], capture_output=True, text=True)
     if said.returncode:
         raise SystemExit(said.stderr[:2000])
     sp.run(["clang", "-w", "-O1", *[f for f in flags if "sanitize" in f], "-o", Path(d, name), Path(d, "driver.c")], check=True)

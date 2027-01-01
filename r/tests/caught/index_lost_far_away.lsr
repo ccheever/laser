@@ -1,0 +1,24 @@
+// Turns whose numbers are near 2^62, and an element that is as far behind them again. How many turns there are until the array ends is less than any i64 then, and a block took what came out for a large number. So it read what isn't there.
+pub fn beyond(k: u64, n: u64) -> u32:
+	var a: u32[300]
+	for j in 0..<250: a[j] = 7
+	a[250] = 10
+	read p = a[0..<150]
+	let lo: u64 = (1 << 62) - 64 - (n & 1)
+	let hi: u64 = (1 << 62) - (n & 1)
+	let off: u64 = (1 << 62) - (k & 1)
+	var s: u32 = 0
+	for i in lo..<hi:
+		let x = p[i + off + 250]
+		assert x != 10
+		s ^= x
+	return s
+pub fn of_no_elements(xs: u32[], k: u64) -> u32:
+	let lo: u64 = (1 << 62) - 64
+	let off: u64 = (1 << 62) - (k & 1)
+	var s: u32 = 0
+	for i in lo..<lo + 64:
+		let x = xs[i + off + 250]
+		assert x != 10
+		s ^= x
+	return s

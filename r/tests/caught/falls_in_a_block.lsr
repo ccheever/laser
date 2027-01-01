@@ -1,0 +1,8 @@
+// The number of another turn once more, as in falls_from_turn_to_turn. This block does what the loop does for 64 turns, and that is a loop as well, with the same mistake in it.
+fn last_of(xs: u8[]) -> u32:
+	var last: u32 = 1
+	for i in 0..<xs.len:
+		if xs[i] == 0: last = 4227858432 -% i *% 67108864
+	return last
+fast last_of 64: pass
+pub fn by_block(xs: u8[]) -> u32: return last_of(xs)

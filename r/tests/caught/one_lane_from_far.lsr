@@ -1,0 +1,45 @@
+// Clang puts one element from memory into the first lane, and sees that what stands 4 GB of elements before it was written a moment ago. `VectorCombine` counts that distance in 32 bits, so 0 or 1 is left of
+// 4294967296 or 4294967297, and it reads the element there. LLVM 23 did so with `bytes`, and all three versions do with the C of `eights` where nothing hides the element: see SPREAD_ in rt.h.
+record Bytes: w: u8[8589935104]
+record Halves: w: u16[8589935104]
+record Words: w: u32[8589935104]
+record Longs: w: u64[8589935104]
+record Reals: w: f32[8589935104]
+record Two: a: u32[4294967296], b: u32[4294967296]
+
+pub fn bytes(edit m: Bytes, edit out: u8[64], j: u16, x: u8):
+	let k = u64(j)
+	m.w[k..+8] = u8x8([x, x, x, x, x, x, x, x])
+	out[12..+8] = u8x8([m.w[k + 4294967297], x, x, x, x, x, x, x])
+pub fn eights(edit m: Bytes, edit out: u8[64], j: u16, x: u8):
+	let k = u64(j)
+	m.w[k..+8] = u8x8(x)
+	out[12..+8] = u8x8([m.w[k + 4294967296], x, x, x, x, x, x, x])
+pub fn sixteens(edit m: Bytes, edit out: u8[64], j: u16, x: u8):
+	let k = u64(j)
+	m.w[k..+16] = u8x16(x)
+	out[12..+16] = u8x16([m.w[k + 4294967296], x, x, x, x, x, x, x, x, x, x, x, x, x, x, x])
+pub fn halves(edit m: Halves, edit out: u8[64], j, x: u16):
+	let k = u64(j)
+	m.w[k..+8] = u16x8(x)
+	out[12..+16] = u16x8([m.w[k + 4294967296], x, x, x, x, x, x, x]) as u8x16
+pub fn words(edit m: Words, edit out: u8[64], j: u16, x: u32):
+	let k = u64(j)
+	m.w[k..+4] = u32x4(x)
+	out[12..+16] = u32x4([m.w[k + 4294967297], x, x, x]) as u8x16
+pub fn longs(edit m: Longs, edit out: u8[64], j: u16, x: u64):
+	let k = u64(j)
+	m.w[k..+2] = u64x2(x)
+	out[12..+16] = u64x2([m.w[k + 4294967296], x]) as u8x16
+pub fn reals(edit m: Reals, edit out: u8[64], j: u16, x: f32):
+	let k = u64(j)
+	m.w[k..+4] = f32x4(x)
+	out[12..+16] = f32x4([m.w[k + 4294967296], x, x, x]) as u8x16
+pub fn parts(edit m: Two, edit out: u8[64], j: u16, x: u32):
+	let k = u64(j)
+	m.a[k..+4] = u32x4(x)
+	out[12..+16] = u32x4([m.b[k], x, x, x]) as u8x16
+pub fn shorter(m: u16[], edit out: u8[64], j: u16):         // of a piece that may be shorter Clang makes one word
+	let k = u64(j)
+	let v = u16x4(m[k..+2], 0)
+	out[12..+8] = u16x4([v[1], v[0], m[k + 1073741826], v[1]]) as u8x8

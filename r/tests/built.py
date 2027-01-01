@@ -1,6 +1,6 @@
 """Loops with blocks as they ship, against the same loops without: python3 -B tests/built.py
 
-Every length up to 100 and every place for the first hit, with memory on both sides that nobody may touch. One of them is a text of 17 bytes with its
+What is wrong in the plain loop is told, and a second build is like the first. Every length up to 100 and every place for the first hit, with memory on both sides that nobody may touch. One of them is a text of 17 bytes with its
 only hit last: there two loads of 16 look at 32 bytes in 17 places. And where the plain loop stops, the other one stops with the same words."""
 import ctypes, itertools, mmap, os, random, re, subprocess as sp, sys, tempfile
 from pathlib import Path
@@ -16,6 +16,14 @@ fast adds 16:
 	assert not sum.lt(x).any()
 	to[i..+16] = sum
 """
+LOOP = """pub fn f(xs: u32[]) -> u32:
+	var n: u32 = 0
+	for i in 0..<xs.len:
+%s
+	return n
+fast f 16: pass
+"""
+WRONG = {"\t\tn = n +% xs[i]\n\t\txs[i] = 0": "xs may not change", "\t\tlet x = xs[i]\n\t\tif x > 7:\n\t\t\tlet x = 3\n\t\t\tn = n +% x\n\t\tn = n +% x *% 1000": "x is already the name of something here"}
 PAGE = mmap.PAGESIZE
 libc = ctypes.CDLL(None, use_errno=True)
 
@@ -43,6 +51,19 @@ def library(d, name, text):
     made = sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", d / f"{name}.lsr", "-o", d / f"{name}.dylib"], capture_output=True, text=True)
     assert made.returncode == 0 and "plain" not in made.stderr, made.stderr
     return ctypes.CDLL(str(d / f"{name}.dylib"))
+
+
+def told(d):
+    """What is not said of a loop with a mistake in it, and what a second build of the same file says."""
+    bad = []
+    for turn, want in WRONG.items():
+        (d / "wrong.lsr").write_text(LOOP % turn)
+        made = sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", d / "wrong.lsr", "-o", d / "wrong.dylib"], capture_output=True, text=True)
+        if made.returncode != 2 or not re.search(rf"^wrong\.lsr:\d+: {want}", made.stderr, re.M) or (d / "wrong.dylib").exists():
+            bad.append((want, made.returncode, made.stderr[-300:]))
+    for _ in range(2):                                      # there is no element in this one
+        library(d, "again", "pub fn f(k: u32) -> u64:\n\tvar s: u64 = 1\n\tfor i in 0..<k: s = s +% s\n\treturn s\nfast f 32: pass\n")
+    return bad
 
 
 def run(lib, seed):
@@ -102,4 +123,5 @@ if __name__ == "__main__":
         said = [(stopped(d, "blocks", c), stopped(d, "plain", c)) for c in calls]
         for c, (a, b) in zip(calls, said):
             assert a == b and a[0] and a[1], (c, a, b)
+        assert not told(d), told(d)
     print(f"{len(one)} answers the same as without blocks, and {len(said)} stops: {sorted({a[1].strip() for a, _ in said})}")

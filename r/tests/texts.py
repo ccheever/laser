@@ -5,6 +5,8 @@ from fractions import Fraction
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.append(str(HERE.parent))
+from joins import NO_SLP  # noqa: E402
 SOURCE = """use text
 pub fn write_real(x: f64, edit to: u8[]) -> u32:
 	var out: u8[+]
@@ -133,7 +135,7 @@ u32 first_request(u32 a, u32 b, u32 c) {
     abort();
 }
 """)
-    sp.run(["clang", "-w", "-O2", "-fPIC", "-shared", c, "-o", lib], check=True)
+    sp.run(["clang", "-w", "-O2", *NO_SLP, "-fPIC", "-shared", c, "-o", lib], check=True)
     test = ctypes.CDLL(str(lib)).first_request
     test.argtypes, test.restype = (ctypes.c_uint32,) * 3, ctypes.c_uint32
     for args in [(0, 0, 0), (2, 3, 5), (0x7ffffffe, 1, 0), (0x7fffffff, 0, 1), (0x60000000,) * 3]:

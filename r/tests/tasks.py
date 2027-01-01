@@ -8,6 +8,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 TOOL = HERE.parent / "laser.py"
+sys.path.append(str(HERE.parent))
+from joins import NO_SLP  # noqa: E402
 DRIVER = """
 #include <stdio.h>
 #include <sched.h>
@@ -113,7 +115,7 @@ def one(seed, rounds, flags, plant=None):
         text_ = Path(d, "x.c").read_text()
         Path(d, "all.c").write_text((planted(text_, d, plant) if plant else text_) + DRIVER)
         delay = r.choice(["((void)0)", "(tasks_tickets_ % 7 ? (void)0 : (void)sched_yield())", "(tasks_tickets_ * 2654435761u >> 29 ? (void)0 : (void)usleep(3))"])
-        done = sp.run(["clang", "-w", "-O1", "-g", *flags, "-include", "sched.h", "-include", "unistd.h", "-DTASKS_LOG=(1<<18)", "-DTASKS_NEXT=again_task_", f"-DTASKS_DELAY={delay}", f"-I{HERE.parent}", "-o", "all", "all.c"], cwd=d, capture_output=True, text=True)
+        done = sp.run(["clang", "-w", "-O1", "-g", *NO_SLP, *flags, "-include", "sched.h", "-include", "unistd.h", "-DTASKS_LOG=(1<<18)", "-DTASKS_NEXT=again_task_", f"-DTASKS_DELAY={delay}", f"-I{HERE.parent}", "-o", "all", "all.c"], cwd=d, capture_output=True, text=True)
         if done.returncode:
             return f"seed {seed}: {done.stderr[:1500]}"
         try:
@@ -164,7 +166,7 @@ def waits():
         Path(d, "x.lsr").write_text(WAITS)
         sp.run([sys.executable, "-B", TOOL, "build", "x.lsr", "--cores", "-o", "x.c"], cwd=d, check=True)
         Path(d, "all.c").write_text(Path(d, "x.c").read_text() + "\n#include <unistd.h>\nvoid tick(void) {}\nint main(void) { alarm(20); for (u32 k = 0; k < 200; k++) if (DOOR(play)() != 6) return 1; return 0; }\n")
-        sp.run(["clang", "-w", "-O1", f"-I{HERE.parent}", "-o", "all", "all.c"], cwd=d, check=True)
+        sp.run(["clang", "-w", "-O1", *NO_SLP, f"-I{HERE.parent}", "-o", "all", "all.c"], cwd=d, check=True)
         return sp.run(["./all"], cwd=d).returncode
 
 

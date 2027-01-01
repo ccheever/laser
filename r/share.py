@@ -88,7 +88,8 @@ class Shares:
 
     def even_start(self, e, t, c, w, at):
         """It has to begin where its words can be changed in one step."""
-        self.put(f"if ((uintptr_t){c + '.p' if loan(t) else c} % {w}) {self.otherwise_stop(INDEX, at)};")
+        c = f"(uintptr_t){c}{'.p' * loan(t)} % {w}"
+        self.put(f"if ({self.unheard(c)}) {self.otherwise_stop(INDEX, at)};")
 
     def kept_by_c(self, d, params, args):
         """C may keep a place and give it to a thread. So what it is lent like that has to be shared here too, however many calls lie between. A law stands for those outside who share
@@ -112,12 +113,14 @@ class Shares:
         order = order if order in ORDERS else None
         if len(args) != need + bool(order):
             self.fail(at, f"{name} takes {['nothing', 'one word', 'what it was and what it will be'][need]}, and then perhaps `handoff` or `relaxed`")
-        got = self.together([lambda x=x: (w, self.value(x, w)) for x in args[:need]])
-        values = [c if self.settled(c) else self.hold(w, c) for _, c, *_ in got]
         self.allowed = e
         p = self.place(e)
         if BITS[w] > 8 and any(x[0] == "as" for x in nodes(e)):
             self.even_start(e, w, f"&{p.c}", BITS[w] // 8, at)
+        mark = len(self.out)
+        got = self.together([lambda x=x: (w, self.value(x, w)) for x in args[:need]])
+        values = [c if self.settled(c) else self.hold(w, c) for _, c, *_ in got]
+        self.from_before(p, mark)                           # the word is looked up first, as in any other call by a dot
         if name != "load":
             self.edits += p.places()
         looks, writes, both = ORDERS[order]

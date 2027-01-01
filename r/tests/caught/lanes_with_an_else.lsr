@@ -1,0 +1,15 @@
+// Lanes that were made larger have a product of their own on Arm, which looks only at the lower half of each. If they had an `else`, anything may stand in them.
+pub fn eights(xs: u8[], big: u16) -> u16:
+	let a = u16x8(u8x8(xs[0..+8])) else: u16x8(big)
+	return (a *% a)[1]
+pub fn sixteens(xs: u16[], big: u32) -> u32:
+	let a = u32x4(u16x4(xs[0..+4])) else: u32x4(big)
+	let b = u32x4(u16x4(xs[0..+4])) else: u32x4(3)
+	return (a *% b)[1]
+pub fn words(xs: u32[], big: u64) -> u64:
+	let a = u64x2(u32x2(xs[0..+2])) else: u64x2(big)
+	let b = u64x2(u32x2(xs[0..+2])) else: u64x2(big)
+	return (a *% b)[1]
+pub fn with_sign(xs: i32[], big: i64) -> i64:
+	let a = i64x2(i32x2(xs[0..+2])) else: i64x2(big)
+	return (a *% a)[1]

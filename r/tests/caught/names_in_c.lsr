@@ -10,3 +10,11 @@ pub fn f32(x, more: u32) -> u32: return x + more
 pub fn signal(edit xs: u32[+], x: u32) -> u32:
 	xs.add(x)
 	return index([1, 2, 3], u8(x))
+// Each check says where it stands as `AT_1`, until the C is written out, and that was looked for in all of it, also in the name of a `pub fn`.
+sum AT_2: None, Some(x: u32)
+pub fn AT_1(xs: u8[]) -> u32: return u32(xs[1]) + 1
+pub fn AT_0(xs: u8[], k: u32) -> u32:
+	let y = AT_2.Some(u32(xs[k])) if k > 1 else AT_2.None
+	match y:
+		None: return u32(xs[1])
+		Some(z): return z + 1

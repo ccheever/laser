@@ -6,8 +6,8 @@ static u64 s = 88172645463325252u; static u64 next(void) { s ^= s << 13; s ^= s 
 static u64 bad;
 #define ONE(t, from, a) { t x = 0, y = 0; bool p = each_##t##_##from(a, &x), q = try_##t##_##from(a, &y); if (p != q || (p && x != y)) { if (!bad++) printf(#t " " #from " %a\n", (f64)a); } }
 #define ALL(from, a) { from a_ = a; __asm__("" : "+m"(a_)); ONE(u8, from, a_) ONE(u16, from, a_) ONE(u32, from, a_) ONE(u64, from, a_) ONE(i8, from, a_) ONE(i16, from, a_) ONE(i32, from, a_) ONE(i64, from, a_) }
-// The same in a function that has more variables than registers. With `asm goto` in rt.h, Clang 21 and 22 lose one here, but not if these are static. If test.py says that nobody finds this
-// any more, Clang may have been repaired.
+// The same in a function that has more variables than registers. With `asm goto` in rt.h, Clang 21 and 22 lose one here where they make vectors of code without a loop, but not if these are static. If test.py says that
+// nobody finds this any more, Clang may have been repaired.
 __attribute__((noinline)) i32 other(i32 a, i32 b) { __asm__("" : "+r"(a)); return a * 3 + b; }
 #define V(m) m(0) m(1) m(2) m(3) m(4) m(5) m(6) m(7) m(8) m(9) m(10) m(11) m(12) m(13) m(14) m(15) m(16) m(17) m(18) m(19) m(20) m(21) m(22) m(23) m(24) m(25) m(27)
 #define GET(k) i32 v##k = v[k];

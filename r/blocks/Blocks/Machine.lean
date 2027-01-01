@@ -239,7 +239,7 @@ def Code.print (c : Code Γ) (a : Kept Γ) (wrote : List Nat) (first last : Bool
   let quits := c.leads c.top c.block c.leaves
   let whole := (2 ^ 32 - 1) / c.k ≤ c.most                           -- `n` is a `u32` in S, so this many blocks are never too many
   let once := whole && !quits                                        -- after them no block fits any more
-  return "\n".intercalate (["#if defined(__aarch64__) && defined(__APPLE__)", s!"static INLINE u32 asm_{name}(u64 i, u64 *left, {commas params}) \{"] ++ regs
+  return "\n".intercalate (["#if defined(__aarch64__) && defined(__APPLE__) && !defined ALL_SEEN", s!"static INLINE u32 asm_{name}(u64 i, u64 *left, {commas params}) \{"] ++ regs
     -- The label is how `asm.py` finds each copy in the finished library. It begins nothing new for the linker.
     ++ [s!"__asm__ volatile(\".alt_entry _asm_{name}.%=\\n_asm_{name}.%=:\\n\""] ++ text
     ++ [": " ++ commas (pinned.map fun r => s!"\"+r\"(x{r}_)"), ": : " ++ commas (names ++ ["\"cc\"", "\"memory\""]) ++ ");",

@@ -254,16 +254,31 @@ class Parser:
             return inside
         return self.word(True)
 
+    def whole(self, at, what, most):
+        """A number that stands there as it is, and not for a value."""
+        text, self.i = self.t[self.i][1], self.i + 1
+        n = int(text, 0) if text[:2] in ("0x", "0b") or text.replace("_", "").isdigit() else 0
+        if not 0 < n <= most:
+            raise Wrong(at, f"{what} is a whole number from 1 to {most}, and not {text}")
+        return n
+
     def names_it(self):
         """The name that a declaration has inside."""
         w = self.word(True)
         return self.called.get(w, w)
 
+    def bracketed(self, one):
+        """What stands in brackets. `as` is about bytes in there, also in a `wait`."""
+        was, self.plain = self.plain, False
+        got = one()
+        self.plain = was
+        return got
+
     def many(self, close, one):
         """Things between commas, up to a bracket."""
         out = []
         while not self.take(close):
-            out.append(one())
+            out.append(self.bracketed(one))
             if not self.at(close):
                 if self.at("else"):
                     raise Wrong(self.here(), "`else:` is for a whole line that begins with `let` or a place, and not for a part of one. Give this part a line of its own: `let x = … else: …`")
@@ -494,11 +509,15 @@ class Parser:
         if word == "fast":                                  # another body for a function: it changes the time and never the answer
             name = self.word()
             if self.t[self.i][0] == "num":                  # a block: so many turns of the loop in `name` at once
-                turns, self.i = int(self.t[self.i][1], 0), self.i + 1
-                most, self.i = (int(self.t[self.i + 1][1], 0), self.i + 2) if self.t[self.i][1] == "*" and self.t[self.i + 1][0] == "num" else (0, self.i)
+                turns, most = self.whole(at, "how many turns a block has", 65536), 0
+                if self.t[self.i][1] == "*" and self.t[self.i + 1][0] == "num":
+                    self.i += 1
+                    most = self.whole(at, "how many blocks run in a row", 0xffffffff)
                 if self.t[self.i][0] == "asm":              # and that in instructions
                     self.i += 1
                     return "asm", at, name, turns, most, *self.t[self.i - 1][1:3]
+                if most:
+                    raise Wrong(at, f"how many blocks run in a row is only said of instructions, `fast {name} {turns} * {most} arm64:`")
                 return "block", at, name, turns, self.body(word)[0]
             return "fast", at, name, self.body(word)[0]
         if word == "raw" and self.at("record"):             # what stands for a device
@@ -510,7 +529,7 @@ class Parser:
         if word == "raw":                                   # what ships in the place of a function, on its author's word
             name, begins = self.word(), 4
             if self.t[self.i][0] == "num":
-                begins, self.i = int(self.t[self.i][1], 0), self.i + 1
+                begins = self.whole(at, "where a function begins", 1 << 30)
                 if begins < 4 or begins & begins - 1:
                     raise Wrong(at, "a function begins at a multiple of 4, 8, 16 and so on")
             if self.t[self.i][0] != "asm":
@@ -617,7 +636,7 @@ class Parser:
             if mode == "edit" or once:
                 raise Wrong(at, "nobody has this list but the loop, so what it changes there would be lost. Give the list a name first: `var xs = ...`")
             it = f" list{self.loops}"                       # a text is there anyhow, so it is only looked at
-            first, xs = [("place", at, "read", it, root) if root[0] == "str" else ("let", at, it, None, root, None)], instead(xs, root, ("name", at, it))
+            first, xs = [("place", at, "read", it, root) if root[0] == "str" or root[0] == "try" and root[2][0] in ("name", "dot", "at") else ("let", at, it, None, root, None)], instead(xs, root, ("name", at, it))
         named, kept = lambda n: ("name", at, f" {n}{self.loops}"), next((k for k, s in enumerate(body) if s[0] != "keep"), len(body))
         if xs[0] in ("cut", "as") or once or by:            # a piece gets a name that nobody can write, and is worked out once
             first, xs = [*first, ("place", at, mode, f" piece{self.loops}", xs)], named("piece")
@@ -957,7 +976,7 @@ class Parser:
         if kind == "str":
             return "str", at, letters(word, at)
         if word == "(" and kind == "op":
-            e = self.expr()
+            e = self.bracketed(self.expr)
             self.need(")")
             return e
         if word == "[" and kind == "op":
@@ -991,9 +1010,9 @@ class Parser:
             if self.take("("):
                 e = "call", at, e, self.many(")", self.arg)
             elif self.take("["):
-                i = self.expr()
+                i = self.bracketed(self.expr)
                 how = self.take("..<", "..+")               # from ..< to, or from ..+ how many
-                e = ("cut", at, e, i, self.expr(), how == "..+") if how else ("at", at, e, i)
+                e = ("cut", at, e, i, self.bracketed(self.expr), how == "..+") if how else ("at", at, e, i)
                 self.need("]")
             elif self.take("."):
                 e = "dot", at, e, self.word(part=True)

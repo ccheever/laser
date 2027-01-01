@@ -55,4 +55,5 @@ law of_two(a, b: f64):
   `fused(a, b, c)`, which is `a * b + c` and rounds once. Nobody fuses for you.
 - **A float and a word never mix by themselves.** `f64(n)` stops if no float is equal to `n`, and `rounded(n)` takes the nearest one. `u32(x)` stops for a fraction, so say which way it goes:
   `u32(floor(x))`. `whole(x)` cuts to an `i64` and never stops: NaN is 0. `f32(x)` rounds an `f64`.
+- What is worked out from numbers alone has the type of the float beside it, on whatever side that stands: `0.1 * 3 == x` and `x == 0.1 * 3` say the same for an `x: f32`.
 - `bits(x)` is the word with the same bits, and `of_bits(w)` the way back. There is one NaN: `bits` never gives another.

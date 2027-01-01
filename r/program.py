@@ -1,12 +1,14 @@
 """Declarations, types and names: all of a program except what its functions do."""
 import copy
 import re
+from functools import lru_cache
 from pathlib import Path
 
 import js_ts
 from disk import text_of
-from names import BOTH, EIGHT, HOST, NO_CASE, NULL, OVERLAP, TOO_LONG, add_file, along, below, bound, dies, far, free, inside, line_in, own_in_c, plain
+from names import BOTH, EIGHT, HOST, NO_CASE, NULL, OVERLAP, TOO_LONG, add_file, all_or_none, along, below, bound, dies, ends_like_a_part, far, free, in_c, inside, line_in, own_in_c, plain
 from naming import Declared, nowhere
+from rings import back, turning
 from syntax import Far, Parser, TwoWays, Wrong, nodes, own_names
 
 BITS = {"u8": 8, "u16": 16, "u32": 32, "u64": 64, "i8": 8, "i16": 16, "i32": 32, "i64": 64}
@@ -16,11 +18,17 @@ CHECKED = {"+": "add", "-": "sub", "*": "mul", "/": "div", "%": "rem", "<<": "sh
 C_WORDS = set("auto break case char const continue default do double else enum extern float for goto if inline int long register restrict return short "
               "signed sizeof static struct switch typedef union unsigned void volatile while bool true false asm typeof errno stdin stdout stderr".split())
 # What a library calls itself, or Clang does for it, also out of an ordinary loop. A `pub` function of that name would take the place of the real one: `%` for floats is `fmod`.
+MOST, BYTES, SPACE = (1 << 31) - 1, 4_000_000_000, 1 << 47  # so many elements a piece can have, and so many bytes, or so many if an element has a megabyte: `LIMIT_` in rt.h
 # `needed` in tests/test.py looks at what libraries need, and that it stands here.
 TAKEN = set("abort arc4random_buf atol bcmp bzero calloc clock_gettime dlsym exit fprintf fputc fputs free fwrite getauxval getentropy getenv getrandom longjmp madvise malloc memccpy memchr memcmp memcpy "
             "memmove mempcpy memrchr memset memset_pattern16 memset_pattern4 memset_pattern8 mmap munmap posix_memalign printf putchar puts realloc sched_yield setjmp siglongjmp sigsetjmp snprintf stpcpy "
             "strcat strchr strcmp strcpy strlen strncmp strncpy strnlen sysconf sysctlbyname syscall vfprintf vsnprintf wcslen fmax fmaxf fmin "
-            "fminf ceil ceilf copysign copysignf fabs fabsf floor floorf fma fmaf fmod fmodf nearbyint nearbyintf rint rintf round roundeven roundevenf roundf sqrt sqrtf trunc truncf".split())
+            "fminf ceil ceilf copysign copysignf fabs fabsf floor floorf fma fmaf fmod fmodf nearbyint nearbyintf rint rintf round roundeven roundevenf roundf sprintf sqrt sqrtf stpncpy strdup strlcat strlcpy "
+            "strncat trunc truncf vsprintf".split())
+# And of these Clang may call one instead of another: `pow(2, x)` becomes `exp2(x)`. So it goes by what a program takes from C.
+MATHS = {n + x for x in ("", "f", "l") for n in ("acos acosh acospi asin asinh asinpi atan atan2 atan2pi atanh atanpi cabs cbrt cos cosh cospi erf erfc exp exp10 exp2 expm1 fdim fmaximum fmaximum_num fminimum "
+         "fminimum_num fmod frexp hypot ilogb ldexp lgamma llrint llround log log10 log1p log2 logb lrint lround modf nextafter nexttoward pow powi remainder remquo scalbln scalbn sin sincos sincospi sinh sinpi "
+         "tan tanh tanpi tgamma").split()}
 
 
 def word(t):
@@ -86,9 +94,10 @@ def holds(big, small):
     return big == small or (big, small) == ("f64", "f32") or word(big) and word(small) and BITS[big] > BITS[small] and (big[0] == small[0] or small[0] == "u")
 
 
+@lru_cache(None)
 def cid(name):
-    """A part of a record, as C knows it: none of its words ends like this, and no macro."""
-    return name + "_"
+    """A part of a record, as C knows it: none of its words ends like this. Some of our macros do, and what is called like one gets one more, and so does what would then be called like that."""
+    return name + ("__" if name.rstrip("_") in ends_like_a_part() else "_")
 
 
 def say(t):
@@ -105,7 +114,7 @@ def say(t):
 
 
 def long_(t):
-    """Is this an array with more elements than a piece can have? Then only one element is for use, or a piece of it. Whoever wants all of it asks `piecemeal`."""
+    """Is this an array whose elements need numbers of 64 bits? All of it is more than a piece can have, see `past`."""
     return isinstance(t, tuple) and t[0] == "array" and t[2] >> 31 > 0
 
 
@@ -216,10 +225,11 @@ class Program:
         self.path, self.new, self.old, self.read, self.also = Path(path), new, None, read, moved
         self.prefix = "old_" if new else "f_"
         self.decls, self.order, self.errors, self.loaded, self.views = {}, [], [], {}, {}      # and what each file means by its words: see naming.py
-        self.made, self.sizes, self.parts, self.mentions, self.moved, self.marks = {}, {}, {}, {}, {}, False
+        self.made, self.sizes, self.whole_sizes, self.parts, self.fronts, self.mentions, self.moved, self.marks = {}, {}, {}, {}, {}, {}, {}, False
         self.timed = None                                   # the function that `time` is about
-        self.vast = {}                                      # what `lent` found out about a type
-        self.longs = {}                                     # where arrays with 2 ** 31 elements or more were declared
+        self.vast, self.rooms = {}, {}                      # what `lent` and `room_of` found out about a type
+        self.longs = {}                                     # where long arrays were declared, which may have more than a piece can: see `past`
+        self.numbered = {}                                  # what constants are, by name, with the declaration that says so
         self.by_name, self.twins = {}, None                 # `by_dot` has these, and `twins` in generic.py those
         self.open_names, self.elsewhere, self.answered = [], {}, {}      # names that may be over, and what is known of functions that aren't compiled again: see `names_over`
         self.asked, self.skipped, self.fresh = [], [], []   # what is being worked out, and functions that `--old` cannot compare, because they are others now, or weren't there
@@ -248,12 +258,14 @@ class Program:
         self.apart = False                                  # is this going to be several C files? See units.py
         self.hands, self.given = False, {}                  # does `at once` get its threads? And the types of what its turns are given
         self.one_core = False                               # it is gone from this program: `on_one_core` in once.py
+        self.prices = {}                                    # about how many operations a call takes: `price` in once.py
         self.level = ""                                     # what the names of the doors end in, if there are several versions of each: see targets.py
         self.adds, self.kept = False, []                    # do turns add to a list? And trees that have to stay, because their numbers are looked at. See adds.py
         self.deep, self.thrown = 0, []                      # how many functions are being compiled, and loops whose turns may be thrown away: see `lost` in adds.py
         self.raw, self.real, self.devices = {}, False, set()      # instructions that nobody judges, whether they ship, and records that stand for a device: see raw.py
         self.fast, self.ships = {}, set()                   # other bodies for functions, and those that are proved and go out
         self.tokens, self.stems, self.ends_in, self.copies, self.same_block = {}, {}, {}, {}, {}     # what a copy for other types is made of, and so on: see generic.py
+        self.turns_of = {}                                  # the turns of a loop that are a function of their own, and the one that the loop stands in
         self.load(self.path, 0)
         self.settle()
         for d in list(self.fast.values()):
@@ -289,7 +301,9 @@ class Program:
             return
         for d in p.file():
             if d[0] not in ("block", "asm", "raw", "fast") and not unit.says(d):
-                self.errors.append(Wrong(d[1], f"write this so that `{'open' if d[0] == 'opens' else d[0]}` and the name are in one line, with nothing between them"))
+                own = d[0] == "use" and next((w for w in re.findall(r"\w+", text.split("\n")[(d[1] & 65535) - 1].partition(" with ")[2]) if w in given), None)
+                self.errors.append(Wrong(d[1], f"this file was given {own} itself and can't give that on as it is. Give it a name here, `const MINE: u32 = {own}` or `type Mine = {own}`, and then that" if own else
+                                         f"write this so that `{'open' if d[0] == 'opens' else d[0]}` and the name are in one line, with nothing between them"))
             elif d[0] in ("block", "asm", "raw", "fast") and type(d[2]) is Far:
                 self.errors.append(Wrong(d[1], d[2].never.why(d[2])))
             elif d[0] == "use":
@@ -349,6 +363,14 @@ class Program:
         g.slow = None
         return g
 
+    def in_text(self, name):
+        """Does the text declare this? Else it is a copy, or nothing."""
+        return name in self.decls and name not in self.copies
+
+    def many_types(self, name):
+        """Is this one text for many types, or some turns of one? Then a line may be there for some of them only."""
+        return self.turns_of.get(name, name) in self.copies
+
     def taken(self, name):
         return name in self.decls
 
@@ -381,7 +403,7 @@ class Program:
 
     def mark(self, at):
         """With `show`, C hears for which line of R each of its lines is."""
-        return f'#line {line_in(self, at)} "{self.files[at >> 16]}"\n' if self.marks else ""
+        return f'#line {line_in(self, at)} "{in_c(self.files[at >> 16])}"\n' if self.marks else ""
 
     def marked(self, lines):
         if not self.marks:
@@ -469,7 +491,11 @@ class Program:
         if kind == "name":
             d = self.decls.get(e[2], (None,)) if not here(e[2]) else (None,)
             t = self.type(d[3], d[1]) if d[0] == "const" else None
-            return (self.once(d, lambda: self.const(d[4], want=t)), t) if d[0] == "const" and (t is None or word(t)) else (None, None)
+            if d[0] != "const" or t is not None and not word(t):
+                return None, None
+            if self.numbered.get(e[2], (None,))[0] is not d:      # worked out once: 30 of them, each twice the one before, would take for ever
+                self.numbered[e[2]] = d, self.once(d, lambda: self.const(d[4], want=t))
+            return self.numbered[e[2]][1], t
         if kind == "dot" and e[3] == "len" and e[2][0] == "name" and not here(e[2][2]) and self.decls.get(e[2][2], " ")[0] == "const":
             d = self.decls[e[2][2]]
             t = self.once(d, lambda: self.type(d[3], d[1]))     # as many as stand there
@@ -492,6 +518,8 @@ class Program:
             a, t = self.number(e[3], here, want)
             b, u = (None, None) if a is None else self.number(e[4], here, "u32" if shift else t or want)      # as in a run, where a number takes the type of what is next to it
             if b is None:
+                return None, None
+            if e[2] == "<<%" and b >= 64:                   # 0 in every word, as for 40 in a u32, and a run says so
                 return None, None
             if op in ("/", "%") and b == 0 or shift and not 0 <= b < 64:
                 raise Wrong(e[1], "this has no value")
@@ -571,7 +599,7 @@ class Program:
                 if not n or not 0 < n < 1 << 40:
                     raise Wrong(at, "an array needs a length that is known now, from 1 to 0xffffffffff")
                 t = "array", t[1], n
-                if long_(t):
+                if n >> 11:                                 # it may be `past` what a piece can have, once it is known how large its elements are
                     self.longs[t] = at
             return (t[0], self.part(self.type(t[1], at, here), at, "an element"), *t[2:]) if t[0] in ("array", "loan", "list") else t
         d = self.decls.get(t)
@@ -598,10 +626,33 @@ class Program:
             raise Wrong(at, f"{what} is only lent, so nothing can keep it" if loan(t) else f"{what} cannot be {say(t)}: keep its words, and make the vector where it is used" if vec(t) else f"{what} has to be a value")
         return t
 
+    def takes(self, t):
+        """How many bytes this takes, where an address has 8. For WebAssembly, something with a list in it takes fewer."""
+        from js_types import layout
+        if t not in self.whole_sizes:
+            self.whole_sizes[t] = self.size(t) or layout(self, t)[0]
+        return self.whole_sizes[t]
+
+    def most(self, t):
+        """So many of these a piece can have, as `LIMIT_` in rt.h says."""
+        n = max(self.takes(t), 1)
+        return max(min((SPACE if n >> 20 else BYTES) // n, MOST), 1)
+
+    def past(self, t):
+        """Is this an array with more in it than a piece can have? Then only one element is for use, or a piece of it. Whoever wants all of it asks `piecemeal`."""
+        return isinstance(t, tuple) and t[0] == "array" and t[2] > self.most(t[1])
+
+    def far_apart(self, t):
+        """May two elements of this be 4 GB apart, or nearly? See HALVES in rt.h."""
+        return self.takes(t) >> 31 > 0 if t[0] == "array" else self.takes(t[1]) >> 20 > 0
+
     def piecemeal(self, t, at=None):
         """All of this array is wanted at once."""
-        if long_(t):
-            raise Wrong(at or self.longs.get(t, 0), f"{say(t)} has more than 0x7fffffff elements, so it can't be lent, copied, compared, shown or made up as a whole. Name one element, or a piece")
+        if self.past(t):
+            raise Wrong(at or self.longs.get(t, 0), f"{say(t)} has more than {self.much(t)}, so it can't be lent, copied, compared, shown or made up as a whole. Name one element, or a piece")
+
+    def much(self, t):
+        return "0x7fffffff elements" if long_(t) else "4,000,000,000 bytes"
 
     def lent(self, t, at, value=False):
         """What holds a long array is only lent. As a `value` nothing has 4 GB either: Clang counts what `{0}` leaves out in 32 bits, and no stack has room for it."""
@@ -612,14 +663,15 @@ class Program:
                 if not isinstance(t, tuple) or t in around:
                     return False
                 if t[0] == "array":
-                    return long_(t) or long(t[1], around)
+                    return self.past(t) and self.much(t) or long(t[1], around)
                 parts = [x for _, x in self.fields(t)] if t[0] == "struct" and self.decls[t[1]][0] == "struct" else [x for _, fs in self.cases(t) for _, x in fs] if t[0] == "enum" else t[1:2] if t[0] == "or" else ()
-                return any(long(x, (*around, t)) for x in parts)
-            self.vast[t] = bool(self.longs) and long(t), self.room(t[1] if t[0] == "or" and t[1] else t) >> 30
+                return next(filter(None, (long(x, (*around, t)) for x in parts)), "")
+            room = self.room(t[1] if t[0] == "or" and t[1] else t) >> 30      # first, as it finds out what is in there, and so if there are long arrays
+            self.vast[t] = long(t) if self.longs else "", room
         self.piecemeal(t, at)
         holds, much = self.vast[t]
         if holds or value and much > 3:
-            raise Wrong(at, f"{say(t)} {'holds an array with more than 0x7fffffff elements' if holds else f'has {much} GB'}, so it can only be lent, and never be made up, copied or given back. `clear(edit x)` makes all of it zeros")
+            raise Wrong(at, f"{say(t)} {f'holds an array with more than {holds}' if holds else f'has {much} GB'}, so it can only be lent, and never be made up, copied or given back. `clear(edit x)` makes all of it zeros")
 
     def by_dot(self, t):
         """The fields of a record that have a name. It is asked at each dot."""
@@ -677,10 +729,14 @@ class Program:
         if not isinstance(t, tuple) or t[0] in ("loan", "vec", "pointer") or t[0] == "struct" and self.decls[t[1]][0] != "struct" or self.flat(t):
             return False                                    # what a function that waits keeps has no lists
         if t not in self.owners:
-            self.owners[t] = False                          # one that contains itself is told by `c`
-            parts = [t[1]] if t[0] in ("array", "or") else [x for _, x in self.fields(t)] if t[0] == "struct" else [x for _, fs in self.cases(t) for _, x in fs] if t[0] == "enum" else []
-            self.owners[t] = listed(t) or t[0] == "struct" and t[1] in self.devices or any(map(self.owns, parts))
+            with all_or_none(self.owners):
+                self.owners[t] = False                      # one that contains itself is told by `c`
+                self.owners[t] = self.has_owner(t)
         return self.owners[t]
+
+    def has_owner(self, t):
+        parts = [t[1]] if t[0] in ("array", "or") else [x for _, x in self.fields(t)] if t[0] == "struct" else [x for _, fs in self.cases(t) for _, x in fs] if t[0] == "enum" else []
+        return listed(t) or t[0] == "struct" and t[1] in self.devices or any(map(self.owns, parts))
 
     def device(self, t, around=()):
         """Does this stand for a device, or is there one in it? There is one of each, and the program can't look into it."""
@@ -699,11 +755,18 @@ class Program:
             return 0
         if t[0] == "array":
             return t[2] * self.room(t[1], around)
-        if t[0] == "struct" and self.decls[t[1]][0] == "struct":
+        if t[0] == "struct":
             return sum(self.room(x, (*around, t)) for _, x in self.fields(t))
+        if t[0] == "or":
+            return 8 + (self.room(t[1], around) if t[1] else 0)
         if t[0] == "enum":
             return 8 + max((sum(self.room(x, (*around, t)) for _, x in fs) for _, fs in self.cases(t)), default=0)
         return self.size(t) or 8
+
+    def room_of(self, t):
+        if t not in self.rooms:
+            self.rooms[t] = self.room(t)
+        return self.rooms[t]
 
     def huge(self, t, most=1 << 26):
         """Is this so large that no stack has room for it? Then a law gets it in memory of its own, all zeros but for a few places."""
@@ -722,9 +785,10 @@ class Program:
             got = self.size(t[1])
             return got and got * t[2]
         if t[1] not in self.sizes:
-            self.sizes[t[1]] = None                         # one that contains itself has none, and `c` says so
-            parts = [self.size(x) for _, x in self.fields(t)] if self.decls[t[1]][0] == "struct" else [None]
-            self.sizes[t[1]] = None if None in parts else sum(parts)
+            with all_or_none(self.sizes):
+                self.sizes[t[1]] = None                         # one that contains itself has none, and `c` says so
+                parts = [self.size(x) for _, x in self.fields(t)] if self.decls[t[1]][0] == "struct" else [None]
+                self.sizes[t[1]] = None if None in parts else sum(parts)
         return self.sizes[t[1]]
 
     def no_size(self, t):
@@ -781,9 +845,10 @@ class Program:
         if not isinstance(t, tuple) or self.flat(t):
             return real(t)
         if t not in self.floats:
-            self.floats[t] = False
-            parts = [t[1]] if t[0] in ("array", "or", "loan", "list", "vec") else [x for _, x in self.fields(t)] if t[0] == "struct" else [x for _, fs in self.cases(t) for _, x in fs] if t[0] == "enum" else []
-            self.floats[t] = any(map(self.reals, parts))
+            with all_or_none(self.floats):
+                self.floats[t] = False
+                parts = [t[1]] if t[0] in ("array", "or", "loan", "list", "vec") else [x for _, x in self.fields(t)] if t[0] == "struct" else [x for _, fs in self.cases(t) for _, x in fs] if t[0] == "enum" else []
+                self.floats[t] = any(map(self.reals, parts))
         return self.floats[t]
 
     def at(self, t):
@@ -812,12 +877,21 @@ class Program:
             raise Wrong(self.decls[t[1]][1] if t[0] in ("struct", "enum") else 0, f"{say(t)} would contain itself")
         return name
 
+    def wide(self, t):
+        """Are these lanes, or may there be some? In memory they are in the record of a function that waits, and lie at a multiple of 8 there, as `malloc` gives no more than 16, and a program in C that holds one only 8."""
+        return vec(t) or isinstance(t, tuple) and t[0] == "or" and vec(t[1])
+
+    def side_by_side(self, t):
+        """Has this `or` a word for why, and a word for what there is?"""
+        return bool(t[1]) and (word(t[1]) or self.flat(t[1]) or 0 < (self.size(t[1]) or 0) <= 8)
+
     def typedef(self, t, name):
         if t[0] in ("array", "struct", "enum") and (room := self.room(t)) >> 46:
             raise Wrong(self.longs.get(t, 0) if t[0] == "array" else self.decls[t[1]][1], f"{say(t)} would have {room >> 40} TB, and no address leads that far")
         tight = " __attribute__((packed, may_alias))" if self.size(t) else ""
         # Where C may leave gaps, all lies where it would in Rust too, although C thinks that words of ours can lie anywhere.
-        rows = lambda fs: " ".join(f"{self.c(x)} {cid(n)}{f' __attribute__((aligned({self.even(x)})))' if not tight and self.size(x) and not number(x) else ''};" for n, x in fs)
+        even = lambda x: " __attribute__((packed, aligned(8)))" if self.wide(x) else f" __attribute__((aligned({self.even(x)})))" if not tight and self.size(x) and not number(x) else ""
+        rows = lambda fs: " ".join(f"{self.c(x)} {cid(n)}{even(x)};" for n, x in fs)
         if vec(t):
             text = f"typedef {t[1]} {name} __attribute__((vector_size({self.size(t)})));"
         elif t[0] == "array":
@@ -827,7 +901,7 @@ class Program:
         elif t[0] == "list":
             text = f"typedef struct {{ {self.at(t[1])} *p; u32 len, room; }} {name};"
         elif t[0] == "or":
-            apart = " __attribute__((aligned(8)))" if t[1] and (word(t[1]) or self.flat(t[1]) or 0 < (self.size(t[1]) or 0) <= 8) else ""
+            apart = " __attribute__((aligned(8)))" if self.side_by_side(t) else ""
             text = f"typedef struct {{ {'u64' if apart else 'u32'} why; {self.c(t[1]) + f' x{apart}; ' if t[1] else ''}}} {name};"  # each in a register of its own, so nobody takes them apart
         elif t[0] == "struct":
             text = f"typedef struct {{ {rows(self.fields(t))} }}{tight} {name};"
@@ -840,6 +914,10 @@ class Program:
 
     def helper(self, what, t):
         """A small C function for one type: eq, show, draw, or the number of a case. Returns its name."""
+        with all_or_none(self.helpers):
+            return self.helper_for(what, t)
+
+    def helper_for(self, what, t):
         from each import settled
         what = "eq" if what == "alike" and not self.reals(t) else what      # `alike` is `==`, but NaN is like NaN and 0 isn't like -0
         name, c = f"{what}_{self.c(t)}", self.c(t)
@@ -856,22 +934,22 @@ class Program:
                     f"static bool {name}(const {c} *a, const {c} *b) {{ for (u32 i = 0; i < {t[2]}; i++) {{ {t[1]} x = (*a)[i], y = (*b)[i]; if (!{one}(&x, &y)) return 0; }} return 1; }}")
         elif what in ("eq", "alike"):
             if t[0] == "array":
-                L = [f"for (u32 i = 0; i < {t[2]}; i++) if (!{sub(t[1])}(&a->a[i], &b->a[i])) return 0;"]
+                L = [f"for (u32 i = 0; i < {t[2]}; i++) {{ JUMP; if (!{sub(t[1])}(&a->a[i], &b->a[i])) return 0; }}"]
             elif loan(t) or listed(t):
-                L = [f"if (a->len != b->len) return 0; for (u32 i = 0; i < a->len; i++) if (!{sub(t[1])}(&a->p[i], &b->p[i])) return 0;"]
+                L = [f"if (a->len != b->len) return 0; for (u32 i = 0; i < a->len; i++) {{ JUMP; if (!{sub(t[1])}(&a->p[i], &b->p[i])) return 0; }}"]
             elif t[0] == "struct":
                 L = [f"if (!{sub(x)}(&a->{cid(n)}, &b->{cid(n)})) return 0;" for n, x in self.fields(t)]
             elif t[0] == "or":
-                L = ["if (a->why != b->why) return 0;"] + ([f"if (!a->why && !{sub(t[1])}(&a->x, &b->x)) return 0;"] if t[1] else [])
+                L = ["if (PART_(a->why) != PART_(b->why)) return 0;"] + ([f"if (!a->why && !{sub(t[1])}(&a->x, &b->x)) return 0;"] if t[1] else [])
             elif self.flat(t):
-                L = ["if (*a != *b) return 0;"]
+                L = ["if (PART_(*a) != PART_(*b)) return 0;"]
             else:
-                L = ["if (a->tag != b->tag) return 0;"] + [f"if (a->tag == {i} && !{sub(x)}(&a->u.{cid(k)}.{cid(n)}, &b->u.{cid(k)}.{cid(n)})) return 0;"
+                L = ["if (PART_(a->tag) != PART_(b->tag)) return 0;"] + [f"if (a->tag == {i} && !{sub(x)}(&a->u.{cid(k)}.{cid(n)}, &b->u.{cid(k)}.{cid(n)})) return 0;"
                                                           for i, (k, fs) in enumerate(self.cases(t)) for n, x in fs]
             if self.reals(t):
                 pass
             elif self.size(t):
-                L = [keys.equal_words(self, t) or f"return !memcmp(a, b, {self.size(t)});"]
+                L = [keys.equal_words(self, t) or f"return !memcmp(a, b, {self.size(t) if self.size(t) < 1 << 29 else f'LENGTH_({self.size(t)}ull)'});"]
             elif (loan(t) or listed(t)) and self.size(t[1]):
                 L = [f"return a->len == b->len && (!a->len || alike_(a->p, b->p, a->len * (u64){self.size(t[1])}));"]
             text = f"static bool {name}(const {c} *a, const {c} *b) {{ {' '.join(L)} return 1; }}"
@@ -883,7 +961,7 @@ class Program:
             elif t[0] == "struct":
                 L = [f"printf(\"{generic.said(t[1])}(\");"] + [f"printf(\"{', ' if i else ''}{n}: \"); {sub(x)}(&a->{cid(n)});" for i, (n, x) in enumerate(self.fields(t))] + ["printf(\")\");"]
             elif t[0] == "or":
-                L = [f"if (a->why) {{ {self.c(t[2])} w = ({self.c(t[2])})(a->why - 1); {sub(t[2])}(&w); }} else {{ printf(\"Fine\"); " +
+                L = [f"if (a->why) {{ {self.c(t[2])} w = ({self.c(t[2])})((u32)a->why - 1); {sub(t[2])}(&w); }} else {{ printf(\"Fine\"); " +
                      (f"printf(\"(\"); {sub(t[1])}(&a->x); printf(\")\"); " if t[1] else "") + "}"]
             else:
                 tag = "*a" if self.flat(t) else "a->tag"
@@ -937,9 +1015,9 @@ class Program:
         if what == "drop":
             each = lambda x, place: f"{sub(x)}(&{place});" if self.owns(x) else ""
             if listed(t):
-                L = [f"for (u32 i = a->len; i--;) {{ {each(t[1], 'a->p[i]')} }}"] * self.owns(t[1]) + ["if (a->room) free_(a->p, a->room * (u64)sizeof *a->p); a->p = 0; a->len = a->room = 0;"]
+                L = [f"for (u32 i = a->len; i--;) {{ JUMP; {each(t[1], 'a->p[i]')} }}"] * self.owns(t[1]) + ["if (a->room) free_(a->p, a->room * (u64)sizeof *a->p); a->p = 0; a->len = a->room = 0;"]
             elif t[0] == "array":
-                L = [f"for (u32 i = 0; i < {t[2]}; i++) {{ {each(t[1], 'a->a[i]')} }}"]
+                L = [f"for (u32 i = 0; i < {t[2]}; i++) {{ JUMP; {each(t[1], 'a->a[i]')} }}"]
             elif t[0] == "struct":
                 L = [each(x, f"a->{cid(n)}") for n, x in self.fields(t)]
             elif t[0] == "or":
@@ -950,10 +1028,10 @@ class Program:
         each = lambda x, to, place: f"{to} = {sub(x)}({'' if loan(x) else '&'}{place}, at);" if self.owns(x) else ""
         if listed(t) or loan(t):
             g, a = self.c(("list", t[1])), "a" if loan(t) else "(*a)"
-            fill = f"for (; x.len < {a}.len; x.len++) {{ {each(t[1], 'x.p[x.len]', a + '.p[x.len]')} }}" if self.owns(t[1]) else f"memcpy(x.p, {a}.p, {a}.len * (u64)sizeof *x.p); x.len = {a}.len;"
+            fill = f"for (; x.len < {a}.len; x.len++) {{ JUMP; {each(t[1], 'x.p[x.len]', a + '.p[x.len]')} }}" if self.owns(t[1]) else f"memcpy(x.p, {a}.p, {a}.len * (u64)sizeof *x.p); x.len = {a}.len;"
             return f"static {g} {name}({f'{c} a' if loan(t) else f'const {c} *a'}, int at) {{ {g} x = {{0}}; if ({a}.len) {{ if (FULL(&x, {a}.len)) stops(at); {fill} }} return x; }}"
         if t[0] == "array":
-            L = [f"for (u32 i = 0; i < {t[2]}; i++) {{ {each(t[1], 'x.a[i]', 'a->a[i]')} }}"]
+            L = [f"for (u32 i = 0; i < {t[2]}; i++) {{ JUMP; {each(t[1], 'x.a[i]', 'a->a[i]')} }}"]
         elif t[0] == "struct":
             L = [each(x, f"x.{cid(n)}", f"a->{cid(n)}") for n, x in self.fields(t)]
         elif t[0] == "or":
@@ -1145,10 +1223,11 @@ class Program:
         """The same, and none of it is still waiting to be compiled: see kept.py."""
         return self.reached(roots)
 
-    def bodies(self, roots):
+    def bodies(self, roots, ships=False):
         """Their C."""
         out = self.reached(roots)
-        return [f"static {x['head']};" for x in out.values()] + [f"{self.mark(x['at'])}static {x['head']} {{\n{x['text']}\n}}" for x in out.values()]
+        ways = back({n: x["calls"] for n, x in out.items()}) if ships else {}
+        return [f"static {x['head']};" for x in out.values()] + [f"{self.mark(x['at'])}static {x['head']} {{\n{turning(x['text'], ways.get(n))}\n}}" for n, x in out.items()]
 
     def ending(self, t, d):
         """What C calls when it is done with something that has a list. It begins as zeros."""
@@ -1183,14 +1262,17 @@ class Program:
 
     def door(self, d):
         """A `pub` function as C sees it: loans are a pointer and a length. What C hands over is looked at first."""
-        if d[2] == "main" or d[2] in C_WORDS:
-            raise Wrong(d[1], f"C has a {d[2]} of its own, so this one cannot be `pub`")
-        if d[2] == "stops":
+        name = lambda d: self.plan.outer.get(d[2], d[2])
+        if (n := name(d)) == "main" or n in C_WORDS:
+            raise Wrong(d[1], f"C has a {n} of its own, so this one cannot be `pub`")
+        if n == "stops":
             raise Wrong(d[1], "what S makes has a function called stops, which others look for. So this one needs another name to be `pub`")
-        if d[2] in TAKEN or re.match("_|pthread_|os_unfair_|atomic_", d[2]):
-            raise Wrong(d[1], f"C has a function called {d[2]}, and what S makes calls it. So this one needs another name to be `pub`")
+        if n in TAKEN or re.match("_|pthread_|os_unfair_|atomic_", n):
+            raise Wrong(d[1], f"C has a function called {n}, and what S makes calls it. So this one needs another name to be `pub`")
+        if n in MATHS and (by := [x for x in map(name, self.fns("extern")) if x in MATHS and x != n]):
+            raise Wrong(d[1], f"C has a function called {n}, and Clang may call it instead of {by[0]}, which this program takes from C. So this one needs another name to be `pub`")
         outer, inner, checks, areas = [], [], [], []
-        code = lambda k: f"{'AT_' * self.apart}{d[1] | k << 24}"
+        code = lambda k: f"{'AT$' * self.apart}{d[1] | k << 24}"
         at, no_case, too_long, lent = code(HOST), code(NO_CASE), code(TOO_LONG), [n for _, n, t in self.params(d) if self.lies(_, t)][:8]
         null = lambda n: code(EIGHT + lent.index(n) if n in lent else NULL)
         for _, n, t in self.params(d):
@@ -1202,7 +1284,7 @@ class Program:
                 c = self.at(t[1])
                 outer += [f"{fixed}{c} *{n}", f"size_t {size}"]      # or C would cut a longer one down to 32 bits, and nobody would hear of it
                 inner.append(f"({self.c(t)}){{({c} *){n}, (u32){size}}}")
-                checks.append(f"if ({size} > MOST || __builtin_expect(!{n}, 0) && {size}) stops({size} > MOST ? {too_long} : {null(name)});")
+                checks.append(f"if ({size} > {self.most(t[1])}u || __builtin_expect(!{n}, 0) && {size}) stops({size} > {self.most(t[1])}u ? {too_long} : {null(name)});")
                 areas.append((mode, n, f"{size} * (u64)sizeof *{n}"))
                 # The lists of its elements too. Two of these against each other would take the time of all pairs, so there whoever calls has to know.
                 areas += [(mode, f"{x}.p", f"{so}{x}.len * (u64)sizeof *{x}.p") for so, x in self.lists_in(t[1], f"{n}[each_{name}]")]
@@ -1232,9 +1314,9 @@ class Program:
             j, i = sorted(lent.index(x) if x in lent else 8 for x in (whose(n)[2:], whose(m)[2:]))
             c = f"apart({n}, {a}, {m}, {b}, {code(BOTH + i * (i - 1) // 2 + j if i < 8 else OVERLAP)});"
             for k in dict.fromkeys(re.findall(r"\[(k\d+_\d+_\w+)\]", c)):
-                c = f"for (u32 {k} = 0; {k} < {k.split('_')[1]}; {k}++) {c}"
+                c = f"for (u32 {k} = 0; {k} < {k.split('_')[1]}; {k}++) {{ JUMP; {c} }}"
             for x in dict.fromkeys(re.findall(r"\[each_(\w+)\]", c)):
-                c = f"for (size_t each_{x} = 0; each_{x} < n_{x}; each_{x}++) {c}"
+                c = f"for (size_t each_{x} = 0; each_{x} < n_{x}; each_{x}++) {{ JUMP; {c} }}"
             return c
         checks += [apart(n, a, m, b) for i, (x, n, a) in enumerate(areas) for y, m, b in areas[:i] if (x == "edit" or x != y) and whose(n) != whose(m) and not ("[each_" in n and "[each_" in m)]
         for mode, _, t in self.params(d):

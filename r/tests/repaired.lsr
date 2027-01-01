@@ -166,3 +166,54 @@ law own_letter():
 	var xs: u32[3] = [3, 9, 5]
 	sort_by(edit xs, down)
 	assert xs[0] == 9 and xs[1] == 5 and xs[2] == 3
+
+// The first part of a record lies at 0. But that number has a name, so a comparison with it may always say the same.
+record Placed:
+	a: u32
+	b: u32
+fn behind(n: u32) -> bool: return n >= offset_of(Placed.a)
+law first_place(): assert behind(0) and behind(7)
+
+// What stands behind a call looks at what that call has changed, so it isn't the opposite of what stands before it.
+fn advance(edit i: u32) -> bool:
+	i += 1
+	return true
+fn bumped(n: u32) -> bool:
+	var i = n
+	return i == 0 and advance(edit i) and i == 1
+fn not_bumped(n: u32) -> bool:
+	var i = n
+	return i != 0 or not advance(edit i) or i != 1
+law after_a_call(): assert bumped(0) and not bumped(1) and not not_bumped(0) and not_bumped(5)
+
+// What a function keeps while it waits has a hash, also if there is a value or a fault in it.
+sum Trouble: Bad
+fn maybe(x: u32) -> u32 or Trouble:
+	if x == 0: return Trouble.Bad
+	return x
+fn waits_with(x: u32) -> u32:
+	let m = maybe(x)
+	wait 1
+	match m:
+		Fine(v): return v
+		Failed(_): return 0
+fn hash_of(x: u32) -> u64:
+	var r: waits_with
+	let _ = waits_with(edit r, x)
+	return hash(r, 12345)
+law hash_of_a_fault(): assert hash_of(5) == hash_of(5) and hash_of(5) != hash_of(6) and hash_of(0) != hash_of(5)
+
+// How long a list is may be asked beside a change of its elements, and a field may be called `len`.
+record Counts:
+	len: u32
+	sum: u32
+fn add_to_each(edit xs: u32[]):
+	for i in 0..<xs.len at once: xs[i] +%= 1
+fn add_to_one(edit b: Counts):
+	for i in 0..<b.len at once: b.sum +%= 1
+law to_its_length():
+	var xs: u32[3] = [3, 9, 5]
+	add_to_each(edit xs)
+	var b = Counts(len: 7, sum: 1)
+	add_to_one(edit b)
+	assert xs == [4, 10, 6] and b.sum == 8 and b.len == 7

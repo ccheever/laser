@@ -2,12 +2,8 @@
 // lists would otherwise spend a quarter of its time in `malloc`. A piece of up to 4 KB has a power of two bytes, so its size says where it belongs, and nothing has to be written in front of it.
 // `used` is how much of a piece there is to keep, `was` how large it is, and `bytes` how large the new one, after PIECE_.
 // A thread keeps at most 32 of each size, some 260 KB in all, and gives them back when it ends.
-#if defined __has_feature
-#if __has_feature(address_sanitizer) || __has_feature(thread_sanitizer)      // these want to see each piece come and go
-#ifndef KEEP_PIECES                                          // for tests/pieces.py
+#if defined SANITIZED && !defined KEEP_PIECES                // a sanitizer wants to see each piece come and go. KEEP_PIECES is for tests/pieces.py
 #define PLAIN_PIECES
-#endif
-#endif
 #endif
 #if defined __wasm__ || defined PLAIN_PIECES
 #define PIECE_(bytes) (bytes)

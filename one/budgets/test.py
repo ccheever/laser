@@ -13,6 +13,7 @@ import machine
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
+FLAGS = ['-O3', '-mllvm', '-vectorize-slp=false', '-fno-builtin-memset', '-DNO_SLP']      # rt.h asks for them
 
 
 class Trials(unittest.TestCase):
@@ -53,9 +54,9 @@ class Trials(unittest.TestCase):
                 done = subprocess.run(args, capture_output=True, text=True)
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             run(sys.executable, '-B', str(ROOT / 'r/laser.py'), 'build', str(HERE / 'cell.lsr'), '-o', str(d / 'api.c'), '-o', str(d / 'api.h'))
-            run('clang', '-O3', '-I', str(ROOT / 'r'), '-I', str(d), str(d / 'api.c'), str(HERE / 'caller.c'), '-o', str(d / 'caller'))
+            run('clang', *FLAGS, '-I', str(ROOT / 'r'), '-I', str(d), str(d / 'api.c'), str(HERE / 'caller.c'), '-o', str(d / 'caller'))
             run(str(d / 'caller'))
-            run('clang', '-O3', '-I', str(ROOT / 'r'), '-c', str(d / 'api.c'), '-o', str(d / 'api.o'))
+            run('clang', *FLAGS, '-I', str(ROOT / 'r'), '-c', str(d / 'api.c'), '-o', str(d / 'api.o'))
             self.assertEqual(machine.artifact(d / 'api.o', 'budget_mix', 8), 8)
             raw = (d / 'api.o').read_bytes()
             from verify import read_symbol

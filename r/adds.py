@@ -203,7 +203,12 @@ class Sites:
         t = self.target(got[0], e[1], how, True)
         t.lent, t.down = True, t.down or down or bool(more)
         t.sites[site, k] = None, False
-        e = "edit", e[1], ("name", e[1], t.name)
+        lent, want, have = ("name", e[1], t.name), plainly(self.g.decls[name])[3][k], self.what(got[0])
+        if want[2][0] == "list":                            # it only writes to elements, or `adds_only` would have said no
+            raise Wrong(e[1], f"`{name}` is lent the elements of {t.said()} here, and not a list that could grow. So write `edit {want[1]}: {want[2][1]}[]` there")
+        if want[2][0] == "array" and have and have[0] == "array":      # the copy is as long as the array, so this is one again
+            lent = "as", e[1], lent, have
+        e = "edit", e[1], lent
         return (*label, e) if label else e
 
     def known(self, e):
@@ -321,6 +326,8 @@ class Adds:
         if first:                                           # its number is looked at before the value is worked out
             ptr = self.spot(left)
         v = self.value(e, w)
+        if first is None and not self.settled(v) and not self.dry(lambda: (self.place(left), list(self.out))[1]):
+            ptr = self.spot(left)                           # `s_set` asks in this order, so the same check is the first that fails
         v = v if self.settled(v) else self.hold(w, v)
         ptr = ptr or self.spot(left)
         if down and t.how == "+%":
@@ -436,6 +443,8 @@ class Adds:
         sites = Sites(g, body, lambda n: n not in mine and self.known_here(n), elem, turn, type_of=lambda n: element.get(n) or (v := self.find(n)) and v.t)
         sites.check()
         self.in_order(at, body)
+        lie = lambda e: {root for n in uses(e) if (v := self.find(n)) for root, _ in v.places()}
+        checks = [c for c in checks if not lie(c[2]) & {root for t in sites.targets.values() for root in lie(t.base)}]      # what turns add to is lent for that alone
         lent = {n: f"{n.strip()}$once" if n[0] == " " else n for n in sorted((free([*checks, *sites.body]) | uses(by or ())) - mine - {LO, HI, "once$xs", "once$from"}) if self.known_here(n)}
         from once import under
         if checks and about[0] != "list":
@@ -456,7 +465,7 @@ class Adds:
             again = loop
         else:
             from_ = from_ or "0"
-            self.path[-1].names[" start"] = self.a_word(t if about[0] != "list" else "u32", self.hold(t if about[0] != "list" else "u32", f"{from_} + {done}"))
+            self.path[-1].names[" start"] = self.a_word(t if about[0] != "list" else "u32", self.hold(t if about[0] != "list" else "u32", f"({t if about[0] != 'list' else 'u32'})({from_} + {done})"))
             self.path[-1].names[" stop"] = self.a_word(t if about[0] != "list" else "u32", to if about[0] != "list" else size)
             again = "for", at, loop[2], name(" start"), name(" stop"), loop[5]
         g.kept.append(again)                                # its number is looked at, so nobody else may get it
@@ -484,11 +493,12 @@ class Adds:
                 self.fail(t.at, f"what floats add up to depends on the order. Add up each piece by itself, `for part, at in xs by 4096`, and then what the pieces gave")
         one = any(t.list and not t.lent for t in targets)
         body = [*(("adds", at, "start", t) for t in targets if not t.list), *inner, ("adds", at, "end", targets, turns)]
-        g.decls[fn] = "fn", at, fn, [], None, body
+        g.decls[fn], g.turns_of[fn] = ("fn", at, fn, [], None, body), g.turns_of.get(self.d[2], self.d[2])
         g.given[fn] = [*given, ("read", LO, "u32"), ("read", HI, "u32"), *((mode, c, self.find(n).t) for n, c in lent.items()),
                        *(("edit", t.name, ("loan", t.t) if t.list else t.t) for t in targets), *[("read", "once$one", "bool")] * one]
         later, self.overlap, told = [], [], len(g.errors)
-        self.later = later
+        self.later, none = later, self.fresh("none")
+        was, self.out, self.orelse = (self.out, self.orelse), [], none      # where it adds to is only looked for if several cores begin, and if it isn't there they don't: a turn that gets there stops
         try:
             self.call(g, fn, [*args, ("num", at, 0), ("num", at, 0), *(name(n) if mode == "read" else ("edit", at, name(n)) for n in lent), *(("edit", at, t.base) for t in targets), *[("bool", at, False)] * one], at)
         except Wrong as e:
@@ -498,15 +508,17 @@ class Adds:
             self.fail(at, f"a turn adds to {t.said()}, and that lies in something that the turns read or add to under another name. Give what they need a name before: `let` for a word, `read` for another list")
         finally:
             overlap, self.overlap, self.later = self.overlap, None, None
+            ways, (self.out, self.orelse) = self.out, was
             for e in g.errors[told:]:
                 e.what += CHANGES * bool(re.search(r"may not change($|, because)", e.what))
         if not later or g.function(g.decls[fn]).get("wrong"):
             raise Quiet(at, "")
-        return later[0], overlap, targets
+        self.by_value(at, lent, later[0][3])
+        return (*later[0][1:3], ways, none), overlap, targets
 
     def go_ahead(self, at, fn, later, overlap, targets, turns, cost, leads, size, edit=False):
         """C that lets the cores do as many turns as they can. Gives the name of how many those are, or nothing if one core has to do all."""
-        g, (_, params, texts, _, _, _) = self.g, later
+        g, (params, texts, ways, none) = self.g, later
         if edit and any(t.how == "+" and None in (most(t, t.pos, WIDE, None), most(t, t.neg, WIDE, None)) for t in targets):
             return None                                     # nobody can say before that it will fit, and afterwards the elements have changed
         many, had = {t.name: t for t in targets}, set(g.helpers)
@@ -567,7 +579,12 @@ class Adds:
         when = [f"{turns} > ONCE_LEAST({sure})", *when]
         lists = [t for t in targets if t.list]
         self.put(f"u32 {done} = 0;")
-        self.put(f"if (CORES_ && {' && '.join(when)}) {{")
+        if ways:
+            self.put(f"if (CORES_ && {when[0]}) {{")
+            self.out += ways
+            self.put(f"if ({' && '.join(when[1:]) or 1}) {{")
+        else:
+            self.put(f"if (CORES_ && {' && '.join(when)}) {{")
         self.put(f"{given} g = {{{', '.join([*values, '0'])}}}{', was = g' if targets and not edit else ''};")
         if edit:
             self.put(f"once_({run}, &g, {turns}, {sure}); {done} = {turns};")
@@ -577,7 +594,9 @@ class Adds:
             self.put(f"if ({done} && {' & '.join(ok) or 1}) {{ {' '.join(commit)} }} else {done} = 0;")
             for t in lists:
                 self.put(f"copies_end_(&g.c{t.k});")
-        self.put("}")
+        self.put("} }" if ways else "}")
+        if any(f"goto {none};" in x for x in ways):
+            self.put(f"{none}:;")
         self.fixed.add(done)
         return done
 
@@ -603,10 +622,10 @@ class Adds:
         name, a = f"join_{ {'+': 'add', '+%': 'add', '*%': 'mul', '|': 'or', '&': 'and', '^': 'xor'}.get(x.how, x.how)}_{x.t}{'_fits' if check else ''}", self.g.at(x.t)
         if name not in self.g.helpers:
             each = lambda to, from_: f"for (u32 i = 0; i < n; i++) {{ {x.t} v = {joined(x.how, x.t, f'{to}[i]', f'{from_}[i]')};{f' over |= v < {to}[i];' if check else ''} {to}[i] = v; }}"
-            self.g.helpers[name] = (f"static bool {name}(Copies_ *c) {{ u32 n = c->len; Copy_ *a = c->all; if (!a) return 1; {x.t} *to = COPY_OF(a), over = 0;\n"
+            self.g.helpers[name] = (f"static bool {name}(Copies_ *c) {{ u32 n = c->len; Copy_ *a = c->all; ANEW_; if (!a) return 1; {x.t} *to = COPY_OF(a), over = 0;\n"
                                     f"    for (Copy_ *b = a->all; b; b = b->all) {{ const {x.t} *from = COPY_OF(b); {each('to', 'from')} }}\n"
                                     + (f"    const {a} *real = c->real; for (u32 i = 0; i < n; i++) over |= ({x.t})(real[i] + to[i]) < to[i];\n" if check else "") + "    return !over; }")
-            self.g.helpers[name + "_into"] = f"static void {name}_into(Copies_ *c) {{ if (!c->all) return; {a} *real = c->real; const {x.t} *from = COPY_OF(c->all); u32 n = c->len; for (u32 i = 0; i < n; i++) real[i] = {joined(x.how, x.t, 'real[i]', 'from[i]')}; }}"
+            self.g.helpers[name + "_into"] = f"static void {name}_into(Copies_ *c) {{ ANEW_; if (!c->all) return; {a} *real = c->real; const {x.t} *from = COPY_OF(c->all); u32 n = c->len; for (u32 i = 0; i < n; i++) real[i] = {joined(x.how, x.t, 'real[i]', 'from[i]')}; }}"
         return name
 
 

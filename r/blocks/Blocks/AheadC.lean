@@ -1,4 +1,5 @@
 import Blocks.Ahead
+import Blocks.Print
 import Blocks.Read
 /-!
 # The C for `ahead`, and the text that it is read from
@@ -9,7 +10,7 @@ The text of an operation goes into the C as it is, with `$0` and `$1` for its ar
 writes it, has to make sure of that. So does the loop as it was written have to be the one in this text: that is tested by `tests/loops.py`.
 -/
 namespace Ahead
-open Blocks (P word num expect)
+open Blocks (P word num expect turnsC)
 
 /-- A loop with the C types of its variables, elements and values. A piece also has the distance between two elements, or `0` if they lie side by side. -/
 structure Program where
@@ -68,11 +69,12 @@ abbrev Pr := Except String
 
 def width (t : String) : Option Nat := [("bool", 1), ("u8", 8), ("u16", 16), ("u32", 32), ("u64", 64)].lookup t
 
-/-- How a variable is called: in a block, one that changes there has a copy. And whether `i` has a `j` beside it. -/
+/-- How a variable is called: in a block, one that changes there has a copy. And whether `i` has a `j` beside it. Where a turn works with its number, that is `c`, which is `i`, but C doesn't know that: see `NOTHING_` in rt.h. -/
 structure Env where
   p : Program
   var : Nat → String
   turn : String
+  count : String
 
 /-- Is this a word without a sign? Only then is its value in C the number that it is in `Ahead.lean`, so only then can its lowest bits be meant. -/
 def Ex.natural (p : Program) : Ex → Bool
@@ -86,7 +88,7 @@ def Ex.c (env : Env) : Ex → Pr String
   | lit v => if v < 2 ^ 64 then return s!"{v}ull" else throw "a number of more than 64 bits"
   | .var x => if x < env.p.vars.size then return env.var x else throw s!"var {x} is not there"
   | .tmp x => if x < env.p.tmps.size then return s!"t{x}" else throw s!"tmp {x} is not there"
-  | turn => return s!"((u64)({env.turn}))"
+  | turn => return s!"((u64)({env.count}))"
   | low w a => do
     unless a.natural env.p do throw "the lowest bits of something that is no plain word"
     match w with
@@ -145,6 +147,10 @@ def checked (body : List Step) : Pr Unit := do
     for x in new do if have'.contains x then throw s!"tmp {x} twice"
     have' := new ++ have'
 
+def Ex.counts : Ex → Bool
+  | turn => true | low _ a => a.counts | pick c a b => c.counts || a.counts || b.counts | op _ _ a b => a.counts || b.counts | _ => false
+def Step.counts : Step → Bool | tmp _ e | stop _ e | set _ e | add _ _ _ e | store _ _ e => e.counts | load .. => false
+
 def changed (body : List Step) (x : Nat) : Bool := body.any fun | .set y _ => x = y | _ => false
 def Step.flag : Step → Option Nat | stop w _ => some w | _ => none
 
@@ -154,21 +160,23 @@ def blockC (p : Program) (k : Nat) (up : String) : Pr (List String) := do
   let sums := (p.body.filterMap Step.sum).eraseDups
   let stores := p.body.filterMap fun | .store q off _ => some (q, off) | _ => none
   let flags := (p.body.filterMap Step.flag).eraseDups
-  let env : Env := { p, var := fun x => if changed p.body x then s!"w{x}" else s!"v{x}", turn := "i + j" }
+  let env : Env := { p, var := fun x => if changed p.body x then s!"w{x}" else s!"v{x}", turn := "i + j", count := "c + j" }
   let all := flags.map (s!"bad{·}") ++ sums.map (s!"over{·.1}")
-  return flags.map (fun w => s!"u{w} bad{w} = 0;") ++ sets.map (fun x => s!"{p.vars.getD x ""} w{x} = v{x};") ++ sums.map (fun (x, _, v) => s!"u{v} part{x} = 0;")
+  return (if p.body.any Step.counts then ["const i64 c = i + NOTHING_;"] else []) ++ flags.map (fun w => s!"u{w} bad{w} = 0;") ++ sets.map (fun x => s!"{p.vars.getD x ""} w{x} = v{x};") ++ sums.map (fun (x, _, v) => s!"u{v} part{x} = 0;")
     ++ (← stores.mapM fun (q, _) => return s!"{← p.type q} new{q}[{k}];")
-    ++ [s!"for (u32 j = 0; j < {k}; j++) \{"] ++ (← p.body.mapM (Step.c env true)) ++ ["}"]
+    ++ [turnsC k ++ "{"] ++ (← p.body.mapM (Step.c env true)) ++ ["}"]
     ++ sums.map (fun (x, w, _) => s!"u{w} all{x}; const bool over{x} = __builtin_add_overflow(v{x}, part{x}, &all{x});")
     ++ (if all.isEmpty then [] else [s!"if ({" | ".intercalate all}) {up};"])
     ++ sets.map (fun x => s!"v{x} = w{x};") ++ sums.map (fun (x, _, _) => s!"v{x} = all{x};")
     ++ (← stores.mapM fun (q, off) => do
       if (p.pieces.getD q ("", "")).2 = "0" then return s!"memcpy(m{q} + i + {off}, new{q}, sizeof new{q});"
-      else return s!"for (u32 j = 0; j < {k}; j++) {← p.element "i + j" q off} = new{q}[j];")
+      else return s!"{turnsC k}{← p.element "i + j" q off} = new{q}[j];")
 
-/-- Nothing can stop, so all turns are one block, and what they write goes to its place at once. -/
+/-- Nothing can stop, so all turns are one block, and what they write goes to its place at once. The loop is there twice, as C takes another way if it knows how many turns there are: see `KNOWN_` in rt.h. -/
 def calmC (p : Program) : Pr (List String) := do
-  return ["for (; i < last; i++) {"] ++ (← p.body.mapM (Step.c { p, var := (s!"v{·}"), turn := "i" } false)) ++ ["}"]
+  let counts := p.body.any Step.counts
+  let all := [s!"for (; i < last; i++{if counts then ", c++" else ""}) \{"] ++ (← p.body.mapM (Step.c { p, var := (s!"v{·}"), turn := "i", count := "c" } false)) ++ ["}"]
+  return (if counts then ["i64 c = i + NOTHING_;"] else []) ++ ["if (KNOWN_(last - i)) { LATER_"] ++ all ++ ["} else"] ++ all
 
 def sizesC (p : Program) : Pr (List String) := do
   return (← p.sizes.mapM fun (k, once) => do

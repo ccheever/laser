@@ -384,7 +384,7 @@ def guarded(text):
     text = re.sub(r'#include "[^"]*lists\.h"\n', lambda m: "#include <sanitizer/asan_interface.h>\n" + own + GUARD, text, count=1)
     text, a = re.subn(r"(= (list\d+)->p\[--list\d+->len\];)", r"\1 SPOILED(\2);", text)
     text, b = re.subn(r"((list\d+)->len = [^;=]+;)$", r"\1 SPOILED(\2);", text, flags=re.M)
-    text, c = re.subn(r"(while \((list\d+)->len > [^;=]+\) .*;)$", r"\1 SPOILED(\2);", text, flags=re.M)
+    text, c = re.subn(r"(while \((list\d+)->len > [^;=]+\) \{.*\})$", r"\1 SPOILED(\2);", text, flags=re.M)
     assert text.count("SPOILED(") == a + b + c + 1 and len(re.findall(r"--list\d+->len", text)) == a + c and len(re.findall(r"^    list\d+->len = ", text, re.M)) == b
     return re.sub(r'(#include "[^"]*runner\.h")', r"#define main main_\n\1", text) + f"enum {{ RUNS = {RUNS} }};" + MAIN
 

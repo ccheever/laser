@@ -31,7 +31,7 @@ threads, and no lock to forget. The compiler refuses what could tell the differe
   add up to depends on the order, so let each piece have a sum in a list of its own, and add those up. A sum that doesn't fit stops where the plain loop stops.
 - **A turn that changes nothing of its own may lead out,** with `return`, `break` or `try`. The first one in the plain order counts, and what those after it have added is thrown away. They may have begun, so they can't make lists. Here the compiler takes your word for one thing: that each turn comes to an end. With `--cores`, one that never does hangs the loop, even if an earlier turn led out.
   In `for edit x in xs`, all turns run: `continue` ends one, and nothing ends the others.
-- **In a block there are only calls,** also as `let x = f(…)`. All that they are given is worked out before the first one begins, so what stops there is reported first, and a `try` in there belongs in front of the block. If one changes something, no other may use it, except for another piece of the same list.
+- **In a block there are only calls,** also as `let x = f(…)`. With `--cores`, all that they are given is worked out before the first one begins. So what stops there is reported first then, and a `try` in there belongs in front of the block. If one changes something, no other may use it, except for another piece of the same list.
 - **What has an order can't be in there,** however deep: `extern fn`, `wait`, and an `else:` for memory that ran out.
 - Pieces of one list that overlap after all aren't an error. Then the calls run one after the other.
 - If some turns stop, the first one in the plain order is reported.

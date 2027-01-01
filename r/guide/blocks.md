@@ -21,7 +21,7 @@ fast find 16:                                           // turns i to i + 15
 
 A block starts with everything as it is before turn `i`, and ends in one of three ways. It comes to its end, and has done what these 16
 turns do. It returns what one of them returns. Or something in it fails, an `assert`, an index, a sum: then **it gives up**, and the
-plain loop does these turns. It must not have changed anything by then. What is left at the end is done by the plain loop too, or by the
+plain loop does these turns. It must not have changed anything by then, and never what the loop itself only reads. What is left at the end is done by the plain loop too, or by the
 last block once more if the loop only reads.
 
 **`build` ships blocks only after a proof.** A solver looks for a state in which the block and the 16 turns differ, any state at all, and a
@@ -31,6 +31,7 @@ proof the plain loop ships, and `build` says why. So the plain loop is what the 
 - Build the checker once: `cd r/blocks && lake build`. A first proof takes seconds. What it said is kept in `LASER_CACHE`, a few KB for each loop. `LASER_PROOFS=folder` keeps the proofs too, up to 100 MB each.
 - *Any state* is meant as it stands: a counter may be nearly full before turn `i`. So add with `+`, which gives up, and not with `+%`.
 - A function may have blocks of several sizes, `fast find 64:` and `fast find 16:`. The largest one goes first.
+- It stops in the statement where the loop would. If two things are wrong in there, it may tell of the other one, and if `i + 16` in `xs[i + 16]` doesn't fit a `u32`, it says that there is no such element.
 - **What fits:** a function with one `for` that counts with `u32`, over arrays that it was given, with elements at a fixed distance from `i`.
   Words without a sign, `bool`, records of up to 8 bytes, `if`, `assert`, `return`, and calls of small functions that only work something out.
 - **Long sums are cheap to prove.** The checker sorts them itself, without a solver, so a block may add up 1,024 turns in 64 lanes. What is multiplied, or compared with anything but a limit, is for the solver.

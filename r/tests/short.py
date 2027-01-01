@@ -95,7 +95,7 @@ with tempfile.TemporaryDirectory() as d:
         assert old in rt
         pathlib.Path(d, "rt.h").write_text(UNIT + LOAD.sub(r"unit_(\1, from, n); \g<0>", rt.replace(old, new) if old else rt))
         c.write_text(C)
-        sp.run([*CLANG[:-2], "-I", d, "-I", CLANG[-1], "-O2", "-fsanitize=address,undefined", "-o", str(exe), str(c)], check=True)
+        sp.run([*CLANG[:-2], "-I", d, "-I", CLANG[-1], "-O2", "-fsanitize=address,undefined", "-DKEEP_SHORT", "-o", str(exe), str(c)], check=True)
         got = sp.run([str(exe)], capture_output=True, text=True, env={**os.environ, "ASAN_OPTIONS": "symbolize=0"})      # which can hang on a Mac
         print(old or "as it is", "->", got.stdout.strip() or got.returncode, got.stderr[:600] if not old else '')
         bad = (got.returncode == 0) == bool(old)

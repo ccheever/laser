@@ -14,6 +14,8 @@ import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.append(str(HERE.parent))
+from joins import NO_SLP  # noqa: E402
 ANY = HERE / "anything.py"
 at = lambda tool: {**os.environ, "LASER_AT": str(Path(tool).parent)}
 TYPES = {f"{s}{n}": ((-(1 << n - 1), (1 << n - 1) - 1) if s == "i" else (0, (1 << n) - 1)) for s in "ui" for n in (8, 16, 32, 64)}
@@ -118,7 +120,7 @@ def frames(tool):
         Path(d, "a.lsr").write_text(text)
         Path(d, "a.c").write_text("typedef unsigned long long u; u look(unsigned i, const u *p, unsigned n) { return i + p[n - 1]; }\n")
         sp.run([sys.executable, "-B", ANY, "build", "a.lsr", "-o", "b.c"], cwd=d, env=at(tool), capture_output=True, text=True, check=True)
-        said = sp.run(["clang", "-Wno-everything", "-O3", "-fno-strict-aliasing", "-Wframe-larger-than=0", "-I", str(tool.parent), "-c", "b.c", "-o", "b.o"], cwd=d, capture_output=True, text=True)
+        said = sp.run(["clang", "-Wno-everything", "-O3", *NO_SLP, "-fno-strict-aliasing", "-Wframe-larger-than=0", "-I", str(tool.parent), "-c", "b.c", "-o", "b.o"], cwd=d, capture_output=True, text=True)
         most = max(map(int, re.findall(r"stack frame size \((\d+)\)", said.stderr)), default=-1)
         return [] if 0 < most <= 1024 else [f"128 arms with an array each take {most} bytes of stack: {said.stderr[-300:]}"]
 

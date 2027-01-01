@@ -65,7 +65,11 @@ def price(g, tree, inside=()):
         return None if None in (a, b, turn) else (turn + 2) * max(0, b - a)
     if isinstance(tree, tuple) and tree[:1] == ("call",):
         if tree[2][0] == "name" and (d := g.decls.get(tree[2][2])) and (d := plainly(d))[0] in ("fn", "pub", "extern"):
-            n = None if d[2] in inside or d[0] == "extern" or d[2] in g.raw else price(g, d[5], (*inside, d[2]))
+            if d[2] in inside or d[0] == "extern" or d[2] in g.raw:
+                return None
+            if d[2] not in g.prices:
+                g.prices[d[2]] = price(g, d[5], (*inside, d[2]))
+            n = g.prices[d[2]]
         elif meant_in(g, called(tree)) or tree[2][0] == "dot" and tree[2][3] in (*GROWS, "pop", "remove", "cut") or tree[2][:1] == ("name",) and tree[2][2] in ("count", "same_items", "copy", "clear", "take"):
             n = None
     for x in tree if n is not None and isinstance(tree, (tuple, list)) else ():
@@ -151,7 +155,7 @@ class Once:
         if sites.targets:
             return self.turns_that_add(at, name, t, xs, lent, sites, inner, by, plain)
         d = "fn", at, name, [], None, [inner]
-        self.g.decls[name] = d
+        self.g.decls[name], self.g.turns_of[name] = d, self.g.turns_of.get(self.d[2], self.d[2])
         self.g.given[name] = [("edit", XS, ("loan", t[1])), ("read", LO, "u32"), ("read", HI, "u32"), *((LENT, c, self.find(n).t) for n, c in lent.items())]
         cost = price(self.g, body)
         many, told = self.value(("dot", at, xs, "len"), "u32"), len(self.g.errors)
@@ -172,7 +176,8 @@ class Once:
             for e in self.g.errors[told:]:
                 if e.what.endswith("may not change"):
                     e.what += CHANGES
-        (_, params, texts, _, _, _), = later
+        (_, params, texts, changed, _, _), = later
+        self.by_value(at, lent, changed)
         overlap, self.overlap = self.overlap, None
         self.hand_out(name, [(name, params, [*texts[:1], "from", "to", *texts[3:]], None, None)], many, max(1, CHEAP // max(cost, 1)) if cost is not None else 1, overlap, plain)
 
@@ -201,7 +206,7 @@ class Once:
         got, names, overlap = [], set(), []
         for s in stmts:
             self.now = s[1]
-            e = s[2] if s[0] == "do" else s[4] if s[0] in ("let", "var") and s[5] is None else (None,)
+            e = s[2] if s[0] == "do" else s[4] if s[0] in ("let", "var") and s[4] and s[5] is None else (None,)
             if e[0] == "call" and e[2][0] == "dot" and (it := self.by_dot(e[2])):
                 e = *e[:2], ("name", e[1], it[0]), [it[1], *e[3]]
             if e[0] != "call" or e[2][0] != "name" or self.g.decls.get(e[2][2], (None,))[0] not in ("fn", "pub", "anyfn"):
@@ -246,18 +251,20 @@ class Once:
             elif isinstance(gives, tuple) and gives[0] == "or":
                 self.fail(s[1], "this can fail. Give what it says a name")
 
+    def by_value(self, at, names, lent):
+        """What turns need and get as a value is read once, before the first one begins. So it can't be a name for something that they change."""
+        for n in names:
+            try:
+                self.sees(("name", at, n), [x for x in lent if x[0]], True)
+            except Wrong:
+                self.fail(at, f"a turn uses {n.strip()}, which is a name for something in what the turns change. Say what it is before the loop: `let` gives a word a name of its own")
+
     def sees(self, e, edits, lent=False):
-        """A value that is worked out for a later call must not be one that an earlier call changes. What is lent is looked at elsewhere, and how long a piece is doesn't change."""
+        """A value that is worked out for a later call must not be one that an earlier call changes. What is lent is looked at elsewhere, and how long a piece with a name is doesn't change."""
         if e[0] == "edit" or lent and e[0] in PLACES and self.lendable(e):
-            e = e[2] if e[0] == "edit" else e
-            while e[0] in PLACES and e[0] != "name":
-                for x in e[3:]:
-                    if isinstance(x, tuple):
-                        self.sees(x, edits)
-                e = e[2]
-            return
+            return self.sees_way(e[2] if e[0] == "edit" else e, edits)
         if e[0] == "dot" and e[3] == "len" and loan(self.type_of(e[2])):
-            return self.sees_way(e[2], edits)
+            return e[2][0] == "name" or self.sees(e[2], edits)
         if e[0] in PLACES and (e[0] != "name" or self.find(e[2])):
             p = self.dry(lambda: self.place(e))
             for _, root, way, n, *_ in edits:
@@ -273,12 +280,14 @@ class Once:
                 self.sees(x, edits)
 
     def sees_way(self, e, edits):
-        """The numbers on the way to a place."""
+        """What somebody looks at on the way to a place: the numbers, and what it begins with, if that isn't a name."""
         while e[0] in PLACES and e[0] != "name":
             for x in e[3:]:
                 if isinstance(x, tuple):
                     self.sees(x, edits)
             e = e[2]
+        if e[0] != "name":
+            self.sees(e, edits)
 
     def lendable(self, e):
         t = self.dry(lambda: self.place(e)).t if e[0] != "name" or self.find(e[2]) else None
