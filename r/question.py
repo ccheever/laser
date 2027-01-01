@@ -39,7 +39,9 @@ def prelude():
          "static bool any_bool(void) { return nondet_u64() & 1; }", "static Luck any_Luck(void) { return (Luck){0}; }",
          "u64 __CPROVER_uninterpreted_bool(VER v, u32 i); static bool get_bool(VER v, u32 i) { return v ? __CPROVER_uninterpreted_bool(v, i) & 1 : 0; }",
          "#ifdef UNSEEN\n#define ALIKE(yes, whole) ({ bool y_ = (yes); __CPROVER_assume(y_ == (whole)); y_; })\n#else\n#define ALIKE(yes, whole) (yes)\n#endif",
-         "#define ix(i, n, at) ({ u64 i_ = (i), n_ = (n); if (i_ >= n_) stops(at, 0); i_; })"]
+         "#define ix(i, n, at) ({ u64 i_ = (i), n_ = (n); if (i_ >= n_) stops(at, 0); i_; })",
+         "static u8 *away_(u8 *p, u64 at) { u64 x = nondet_u64(); __CPROVER_assume(x == at); return p + x; }",      # see `unsure_of` in content.py
+         "#define AWAY(t, place) ((t *)away_((u8 *)&(place) - __CPROVER_POINTER_OFFSET(&(place)), __CPROVER_POINTER_OFFSET(&(place))))"]
     for t, w in (("f32", "u32"), ("f64", "u64")):
         L.append(f"static {t} any_{t}(void) {{ return of_bits_{w}(({w})nondet_u64()); }}")
         L.append(f"{w} __CPROVER_uninterpreted_{t}(VER v, u32 i); static {t} get_{t}(VER v, u32 i) {{ return v ? of_bits_{w}(__CPROVER_uninterpreted_{t}(v, i)) : 0; }}")

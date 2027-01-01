@@ -70,6 +70,18 @@ class Places:
             self.g.piecemeal(p.t, at)
         return (f"{p.c}.a", f"{p.t[2]}u" + "ll" * long_(p.t)) if p.t[0] == "array" else (f"{p.c}.p", f"{p.c}.len")
 
+    def here(self, t, c):
+        """The address of this place, for a name that has its type."""
+        return f"({self.g.at(t)} *)&{c}"
+
+    def elements_at(self, t, c):
+        """Where the elements of this array are, for a function that goes through all of them."""
+        return f"{c}.a"
+
+    def viewed(self, t, have, c):
+        """The address of this place, or of what a piece shows, seen as something else."""
+        return f"({self.g.at(t)} *){c + '.p' if loan(have) else '&' + c}"
+
     def steady(self, base, n, p, mark):
         """Where these elements are, and how many, although working out the index did something. Both come from one look: a number on the way
         may be another one by now."""
@@ -229,7 +241,7 @@ class Places:
             self.g.made.get(self.g.cname(self.d), {})["bytes"] = True       # which NaN it is shows here
         else_ = f"goto {self.orelse}" if self.orelse else self.stop(VIEW, at)
         parted = want not in (1, 2, 4, 8)                   # what somebody else sees here may share some of its bytes, and what has no register is copied by `memmove`
-        ptr, n = (f"{p.c}.p", f"{p.c}.len * (u64){have}") if loan(p.t) else (f"&{p.known(p.c)}", f"{have}ull")
+        n, c = (f"{p.c}.len * (u64){have}", p.c) if loan(p.t) else (f"{have}ull", p.known(p.c))
         s = self.fresh()
         lo, hi = [self.const(x) for x in e[2][3:5]] if e[2][0] == "cut" and loan(p.t) else (0, None)
         many = self.needed_len(e[2]) if e[2][0] == "name" and loan(p.t) else hi - (0 if e[2][5] else lo) if hi is not None and (e[2][5] or lo is not None) else None
@@ -247,7 +259,7 @@ class Places:
                 self.put(f"if ({self.unheard(f'{n} % {want}')}) {else_};")
             if loan(p.t) and have > want:
                 self.put(f"if ({self.unheard(f'{n} / {want} > {self.g.most(t[1])}u')}) {else_};")
-            many = f"({self.g.at(t[1])} *){ptr}"
+            many = self.viewed(t[1], p.t, c)
             self.put(f"{self.g.c(t)} {s} = {{{self.from_somewhere(many, t[1]) if parted else many}, (u32)({n} / {want})}};")
             self.fixed.add(s)
             return p.step(t, s, (s,))
@@ -255,7 +267,7 @@ class Places:
             self.put(f"if ({self.unheard(f'{n} != {want}')}) {else_};")
         elif have != want:
             self.fail(at, f"{say(p.t)} has {have} bytes, and {say(t)} has {want}")
-        self.put(f"{self.g.at(t)} *{s} = ({self.g.at(t)} *){ptr};")
+        self.put(f"{self.g.at(t)} *{s} = {self.viewed(t, p.t, c)};")
         q = p.step(t, f"(*{s})", (s,))
         return self.as_a_whole(q, s) if parted else q
 

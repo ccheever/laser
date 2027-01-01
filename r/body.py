@@ -696,7 +696,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
             self.fail(at, f"{n} would change something that may not change")
         if not loan(t) and "ix(" in p.c:
             x = self.fresh()
-            self.put(f"{self.g.at(p.t)} *{x} = ({self.g.at(p.t)} *)&{p.c};")
+            self.put(f"{self.g.at(p.t)} *{x} = {self.here(p.t, p.c)};")
             p.c = f"(*{x})"
         c = self.fit(p.t, p.c, t, at) if loan(t) else p.c if p.t == t else self.fail(at, f"{n} is {say(t)}, not {say(p.t)}")
         if loan(t):
@@ -1035,7 +1035,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
             self.fixed.add(c)
         else:
             x = self.local(s, name, ("pointer", p.t), at)
-            self.put(f"{x} = ({self.g.at(p.t)} *)&{p.known(p.c)};")
+            self.put(f"{x} = {self.here(p.t, p.known(p.c))};")
             c = f"(*{x})"
         self.bind(name, p.t, c, mode if p.mode in ("var", "edit") else "read", p.root, p.way, kind="place", more=p.more)
         if name != "_":

@@ -111,7 +111,7 @@ def bounded(cbmc, code, name, n, seconds=60):
                 return "late", most, "" if e.timeout == max(1, left) else "by the clock on the wall"
             if "PARSING ERROR" in done.stdout + done.stderr:    # a mistake in here, and nobody would notice it if it only gave up
                 raise RuntimeError(f"the prover can't read the question about {name}: {done.stderr[:600]}")
-            if "VERIFICATION" not in done.stdout:
+            if "VERIFICATION SUCCESSFUL" not in done.stdout and not failed:
                 return "gave up", most, (done.stderr.strip() or done.stdout[-200:] or f"exit {done.returncode}").splitlines()[-1]
             if missing := [f for f in failed if f.startswith("no body for ")]:
                 print(f"a mistake in the tool, so less is shown of {name} than could be: {missing[0]}", file=sys.stderr)

@@ -228,3 +228,35 @@ fn beside(edit y: Ruled, i: u32) -> u32:
 fn against(edit y: Ruled2):
 	if y.ls.len > 0: puts_77(edit y.ls[0].own) //! an element would not be as its record says, looks.lsr:220
 
+// What a waiting function keeps has a name of its own in C, so the prover gave up when another function wrote to it in an array.
+fn waits_once(n: u32) -> u32:
+	var x: u32 = n
+	wait x
+	return x
+record Kept: a, b: u32
+fn waits_with_two(n: u32) -> u32:
+	var t = Kept(a: n, b: 1)
+	wait t.a
+	return t.b
+fn kept_is_written(edit xs: waits_once[], i: u32) -> u32:
+	needs i < xs.len
+	gives result == 5
+	xs[i].x = 5
+	return xs[i].x
+fn a_part_is_written(edit xs: waits_with_two[], i: u32) -> u32:
+	needs i < xs.len
+	gives result == 6
+	xs[i].t.b = 6
+	return xs[i].t.b
+fn another_keeps_its_own(edit xs: waits_once[], i, j: u32) -> bool:
+	needs i < xs.len and j < xs.len and i != j
+	gives result
+	let was = xs[j].x
+	xs[i].x = 5
+	return xs[j].x == was
+fn kept_as_it_was(edit xs: waits_once[], i: u32) -> bool:
+	needs i < xs.len and xs[i].x != 5
+	gives result //! this is not what it gives
+	let was = xs[i].x
+	xs[i].x = 5
+	return xs[i].x == was

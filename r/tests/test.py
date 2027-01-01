@@ -769,6 +769,25 @@ def words_as_names():
     return f"  of {len(words)} words these are lost: {lost} {err[:600]}\n" if code or lost or "once" not in words or len(words) < 100 else ""
 
 
+def undecided():
+    """The prover has more words than SUCCESS and FAILURE, for checks that it gave up on. Nothing is shown then."""
+    import bounded
+    import stops as tool
+    from question import question
+    bad = ""
+    with tempfile.TemporaryDirectory() as d:
+        Path(d, "one.lsr").write_text("fn one(xs: u32[], i: u32) -> u32: return xs[i]\n")
+        g, prover = tool.Model(Path(d, "one.lsr")), Path(d, "prover")
+        text = question(g, next(iter(g.fns("fn"))))
+        for one, all_ in ("SUCCESS", "SUCCESSFUL"), ("UNKNOWN", "INCONCLUSIVE"), ("ERROR", "ERROR"), ("NOT CHECKED", "FAILED"), ("SUCCESS", "ERROR"):
+            prover.write_text(f"#!/bin/sh\necho '[q.assertion.1] line 1 at 16777217 0: SUCCESS'\necho '[q.assertion.2] line 2 at 16777218 0: {one}'\necho 'VERIFICATION {all_}'\n")
+            prover.chmod(0o755)
+            got = tool.asked(prover, text, 20), bounded.bounded(prover, "", "x", 1)[0]
+            if (isinstance(got[0], dict), got[1] == "always") != ((one, all_) == ("SUCCESS", "SUCCESSFUL"), all_ == "SUCCESSFUL"):
+                bad += f"  {one}, VERIFICATION {all_}: {str(got)[:160]}\n"
+    return bad
+
+
 def script(name, *args):
     done = sp.run([sys.executable, "-B", HERE / name, *map(str, args)], capture_output=True, text=True)
     return done.stdout[-3000:] + done.stderr[-3000:] if done.returncode else ""
@@ -799,6 +818,9 @@ def main():
                  "planted.py --places": lambda: script("planted.py", "--places"),
                  "nans.py": lambda: script("nans.py", "--part", f"{random.randrange(900)}/900", "--workers", 1),
                  "two_ops.py": lambda: script("two_ops.py", "--part", f"{random.randrange(300)}/300", "--workers", 1)})
+    jobs.update({"any_element.py": lambda: script("any_element.py", random.randrange(1 << 20), 80, 4), "any_element.py --plant": lambda: script("any_element.py", 5000, 40, 4, "--plant"),
+                 "any_element.py --questions": lambda: script("any_element.py", "--questions"), "lanes_proved.py": lambda: script("lanes_proved.py", random.randrange(1 << 20), 120, 4),
+                 "lanes_proved.py --plant": lambda: script("lanes_proved.py", 3, 60, 4, "--plant"), "what the prover leaves undecided": undecided})
     jobs.update({"added.py": lambda: script("added.py", 1, 3), "added.py --races": lambda: script("added.py", 50, 1, "--races"), "added.py --large": lambda: script("added.py", "--large"), "added.py --empty": lambda: script("added.py", "--empty")})
     jobs.update({"stops alike_lanes.lsr": lambda: stops("alike_lanes.lsr"), "stops lengths.lsr": lambda: stops("lengths.lsr"), "lengths.py": lambda: script("lengths.py", random.randrange(1 << 20)), "lengths.py --plant": lambda: script("lengths.py", "--plant"), "broken.py": lambda: script("broken.py"), })
     if platform.machine() == "arm64":

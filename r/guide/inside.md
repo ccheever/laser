@@ -21,3 +21,9 @@ about and what it is worth.
 
 `judged.py` is what happens around a judged loop. **From source to a core that the checker reads, `lower.py` and `own.py`, is the step that nobody proves**, and both sides of a proof go through it. So whoever changes how `body.py` finds a type
 changes it there as well, and runs `tests/lowered.py`, `tests/loops.py` and `tests/caught.py` with new seeds.
+
+**The prover never gets the plain address of an element whose index nobody knows,** nor that of an array in there, which has no `&` in C. CBMC takes some of these apart wrongly, and then what is written there is lost. `unsure_of` in `content.py` tells which ones,
+`AWAY` in `question.py` hides how they came about, and [LLP 0068.023](../../llp/0068.023-every-proof-confirmed.rfc.md#an-address-that-cbmc-takes-apart) has the reason. If you write a place in a new way, run
+`tests/any_element.py SEED 400`, which makes promises that such a write breaks, and `tests/any_element.py --questions`, which looks for such addresses in the C.
+
+**The prover reads C by itself, and not always as Clang does.** So it isn't enough that the C for the prover and the C that ships give the same when both are compiled. If you write an operation in a new way, run `tests/lanes_proved.py SEED`: it asks the prover if what the processor gives can come.

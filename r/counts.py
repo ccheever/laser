@@ -74,12 +74,17 @@ class Counts:
         self.g.helpers.setdefault(f"{what}_{c}", form.format(n=f"{what}_{c}", c=self.g.at(t), t=c))
         return f"{what}_{c}"
 
-    def tally(self, p, t, v, at):
+    def walked(self, p, at):
+        """Where these elements are for a function that goes through all of them, and how many."""
         base, n = self.elements(p, at)
+        return self.elements_at(p.t, p.c) if p.t[0] == "array" else base, n
+
+    def tally(self, p, t, v, at):
+        base, n = self.walked(p, at)
         return f"{self.through('count', COUNT, t)}({base}, {n}, {v})"
 
     def as_often(self, p, q, t, at):
-        (a, n), (b, m), f = self.elements(p, at), self.elements(q, at), self.through("items", ITEMS, t)
+        (a, n), (b, m), f = self.walked(p, at), self.walked(q, at), self.through("items", ITEMS, t)
         return f"({n} == {m} && {f}({a}, {n}) == {f}({b}, {m}))"
 
 
