@@ -1,0 +1,55 @@
+// Whole records and pieces, compared after a change of `size`, which nobody names
+
+record Item: kind, size: u32
+record Shelf:
+	items: Item[8]
+	list: Item[+]
+	n: u32
+	last: Item
+
+fn same_array(edit s: Shelf, item: Item):
+	needs item.kind == s.items[0].kind
+	gives s.items == old(s.items)
+	s.items[0] = item
+fn same_list(edit s: Shelf, item: Item):
+	needs s.list.len > 0 and item.kind == s.list[0].kind
+	gives s.list == old(s.list)
+	s.list[0] = item
+fn same_field(edit s: Shelf, item: Item):
+	needs item.kind == s.last.kind
+	gives s.last == old(s.last)
+	s.last = item
+fn same_piece(edit xs: Item[], item: Item):
+	needs xs.len > 0 and item.kind == xs[0].kind
+	gives xs == old(xs)
+	xs[0] = item
+fn taken(s: Shelf, item: Item) -> bool:
+	needs item.kind == s.last.kind
+	gives result
+	return item == s.last
+fn all_alike(xs: Item[], item: Item) -> bool:
+	needs each x in xs: x.kind == item.kind
+	gives result
+	for x in xs:
+		if x != item: return false
+	return true
+fn each_as_before(edit xs: Item[], item: Item):
+	needs xs.len > 0 and item.kind == xs[0].kind
+	gives each x, i in xs: x == old(xs)[i]
+	xs[0] = item
+fn swapped(edit xs: Item[], i, j: u32):
+	needs i < xs.len and j < xs.len
+	gives each x, k in xs: x == old(xs)[k]
+	let t = xs[i]
+	xs[i] = xs[j]
+	xs[j] = t
+fn filled(edit xs: Item[], item: Item):
+	gives each x, k in xs: x == old(xs)[k]
+	for i in 0..<xs.len: xs[i] = item
+fn pulled(edit xs: Item[]) -> Item:
+	needs xs.len > 1
+	gives result == old(xs)[1]
+	return xs[0]
+fn part_kept(edit s: Shelf, item: Item):
+	gives s.items[0] == old(s.items)[0]
+	s.items[0] = item

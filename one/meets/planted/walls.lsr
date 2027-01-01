@@ -1,0 +1,95 @@
+// Functions with a loop, into which nobody looks
+
+record Item: kind, size: u32
+sum Kind: New(side: u32), Now(side: u32), Off
+record Pair: a, b: Item
+record Shelf:
+	items: Item[4]
+	last: Item
+	n: u32
+record Order:
+	kind: Kind
+	n: u32
+
+// walls: a loop, so nobody looks into them. Each reads `size`
+fn price(item: Item) -> u32:
+	var n: u32 = 0
+	for i in 0..<item.size % 100: n +%= i
+	return n
+fn price_of(kind: Kind) -> u32:
+	var n: u32 = 0
+	match kind:
+		New(side):
+			for i in 0..<side % 100: n +%= i
+		Now(side):
+			for i in 0..<side % 50: n +%= i
+		Off: pass
+	return n
+fn total(xs: Item[]) -> u32:
+	var n: u32 = 0
+	for x in xs: n +%= x.size
+	return n
+fn shelf_total(s: Shelf) -> u32:
+	var n: u32 = 0
+	for x in s.items: n +%= x.size
+	return n
+fn mess(edit o: Item):
+	for i in 0..<3: o.size = i
+fn mess_kind(edit o: Order):
+	for i in 0..<3: o.kind = Kind.New(side: i)
+fn mess_list(edit xs: Item[]):
+	for edit x in xs: x.size = 7
+fn is_new(k: Kind) -> bool:
+	match k:
+		New(_): return true
+		_: return false
+
+// Each promise below is wrong, because of a `size` or `side` that it doesn't name
+fn same_price(a, b: Item) -> bool:
+	needs a.kind == b.kind
+	gives result
+	return price(a) == price(b)
+fn same_price_kind(a, b: Kind) -> bool:
+	needs is_new(a) and is_new(b)
+	gives result
+	return price_of(a) == price_of(b)
+fn same_price_in(a, b: Order) -> bool:
+	needs is_new(a.kind) and is_new(b.kind)
+	gives result
+	return price_of(a.kind) == price_of(b.kind)
+fn same_total(edit xs: Item[], item: Item) -> bool:
+	needs xs.len > 0 and item.kind == xs[0].kind
+	gives result
+	let was = total(xs)
+	xs[0] = item
+	return total(xs) == was
+fn same_shelf_total(edit s: Shelf, item: Item) -> bool:
+	needs item.kind == s.items[0].kind
+	gives result
+	let was = shelf_total(s)
+	s.items[0] = item
+	return shelf_total(s) == was
+fn unmessed(edit o: Item):
+	gives o == old(o)
+	mess(edit o)
+fn unmessed_kind(edit o: Order):
+	gives o == old(o)
+	mess_kind(edit o)
+fn unmessed_kind_only(edit o: Order):
+	gives o.kind == old(o.kind)
+	mess_kind(edit o)
+fn unmessed_part(edit s: Shelf):
+	gives s.last == old(s.last)
+	mess(edit s.last)
+fn unmessed_list(edit xs: Item[]):
+	gives each x, i in xs: x == old(xs)[i]
+	mess_list(edit xs)
+fn unmessed_price(edit o: Item) -> bool:
+	gives result
+	let was = price(o)
+	mess(edit o)
+	return price(o) == was
+fn pairs(a, b: Pair) -> bool:
+	needs a.a.kind == b.a.kind and a.b.kind == b.b.kind
+	gives result
+	return a.a == b.a and a.b == b.b

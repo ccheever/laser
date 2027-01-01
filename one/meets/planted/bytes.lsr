@@ -1,0 +1,35 @@
+// Bytes that would lie elsewhere if a field in front of them were gone
+
+record Three: kind, size, more: u32
+sum Kind: New(side: u32), Now(side: u32), Off
+record Order:
+	kind: Kind
+	n: u32
+
+// The bytes of `size` differ, and nobody names it
+fn byte_alike(a, b: Three) -> bool:
+	needs a.kind == b.kind and a.more == b.more
+	gives result
+	read x = a as u8[12]
+	read y = b as u8[12]
+	return x[5] == y[5]
+fn byte_kept(edit a: Three, b: Three) -> bool:
+	needs a.kind == b.kind and a.more == b.more
+	gives result
+	read x = a as u8[12]
+	let was = x[5]
+	a = b
+	read y = a as u8[12]
+	return y[5] == was
+fn list_bytes(xs: Three[], i, j: u32) -> bool:
+	needs i < xs.len and j < xs.len and xs[i].kind == xs[j].kind and xs[i].more == xs[j].more
+	gives result
+	read x = xs[i] as u8[12]
+	read y = xs[j] as u8[12]
+	return x[5] == y[5]
+fn words_alike(a, b: Three) -> bool:
+	needs a.kind == b.kind and a.more == b.more
+	gives result
+	read x = a as u32[3]
+	read y = b as u32[3]
+	return x[1] == y[1]

@@ -1,0 +1,55 @@
+// Generic records, lists of lists, folds, results that may fail
+record Pair[T]: one, two: T
+record Item: kind, size: u32
+record Bag[T]:
+	items: T[+]
+	last: T
+	n: u32
+sum No: Full, Empty
+sum Way: Left(a: Item), Right(b: Pair[Item]), Stop
+fn sum_of(xs: Item[]) -> u32:
+	var n: u32 = 0
+	for x in xs: n +%= x.size
+	return n
+fn pair_alike(a, b: Pair[Item]) -> bool:
+	needs a.one.kind == b.one.kind and a.two.kind == b.two.kind
+	gives result
+	return a == b
+fn bag_last(edit a: Bag[Item], x: Item):
+	needs x.kind == a.last.kind
+	gives a.last == old(a.last)
+	a.last = x
+fn bag_add(edit a: Bag[Item], x: Item):
+	needs a.items.len > 0 and a.items.len < 50
+	gives sum_of(a.items) == sum_of(old(a.items))
+	a.items.add(x)
+fn pick(a: Item, n: u32) -> Item or No:
+	if n > 5: return No.Full
+	return a
+fn picked(a, b: Item, n: u32) -> bool:
+	needs a.kind == b.kind
+	gives result
+	let x = pick(a, n) else: return true
+	let y = pick(b, n) else: return true
+	return x == y
+fn picked_or(a, b: Item, n: u32) -> bool:
+	needs a.kind == b.kind
+	gives result
+	return pick(a, n) == pick(b, n)
+fn total(a: Bag[Item], edit xs: Item[]):
+	needs xs.len > 1 and a.last.kind == xs[0].kind
+	gives sum_of(xs) == sum_of(old(xs))
+	xs[0] = a.last
+fn way(w, v: Way) -> bool:
+	gives result
+	match w:
+		Left(a):
+			match v:
+				Left(b): return a.kind != b.kind or a == b
+				_: return true
+		_: return true
+fn copies(a: Bag[Item], b: Bag[Item]) -> bool:
+	needs a.items.len == b.items.len and a.n == b.n
+	gives result
+	let c = copy(a)
+	return c.items == b.items

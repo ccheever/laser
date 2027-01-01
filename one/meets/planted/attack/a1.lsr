@@ -1,0 +1,60 @@
+// First probes: views, vectors, arrays of records, results
+record Four: a, b, c, d: u32
+record Pt: x, y: u32
+record Wrap: head: u32, four: Four, tail: u32
+record Arr: pts: Pt[4], n: u32
+sum No: Full, Empty
+
+// a record seen as a piece of words, then as a vector
+fn vec_words(a, b: Four) -> bool:
+	needs a.a == b.a and a.c == b.c and a.d == b.d
+	gives result
+	read x = a as u32[4]
+	read y = b as u32[4]
+	let v = u32x4(x)
+	let w = u32x4(y)
+	return v[1] == w[1]
+// a slice of u8 as a record, one field read
+fn from_bytes(xs: u8[]) -> bool:
+	needs xs.len == 16
+	gives result
+	read p = xs as Four
+	read q = xs as u32[4]
+	return p.a == q[0]
+fn inner_view(a, b: Wrap) -> bool:
+	needs a.head == b.head and a.tail == b.tail
+	gives result
+	read x = a.four as u8[16]
+	read y = b.four as u8[16]
+	return x[7] == y[7]
+fn arr_view(a, b: Arr, i: u32) -> bool:
+	needs i < 4 and a.n == b.n and a.pts[i].x == b.pts[i].x
+	gives result
+	read x = a.pts[i] as u8[8]
+	read y = b.pts[i] as u8[8]
+	return x[5] == y[5]
+fn write_view(edit a: Wrap):
+	gives a.four.c == old(a.four.c)
+	edit x = a.four as u32[4]
+	x[2] = 5
+fn write_view2(edit a: Wrap):
+	gives a.four.c == old(a.four.c)
+	edit x = a as u32[6]
+	x[3] = 5
+fn swap_view(edit a: Pt, b: Pt):
+	needs a.x == b.y
+	gives a.y == old(a.y)
+	edit p = a as u32[2]
+	read q = b as u32[2]
+	p[1] = q[1]
+	p[0] = q[0]
+fn list_view(xs: Pt[]) -> bool:
+	needs xs.len == 2 and xs[0].x == xs[1].x
+	gives result
+	read w = xs as u32[]
+	return w[1] == w[3]
+fn slice_view(xs: Pt[4]) -> bool:
+	needs xs[0].x == xs[1].x
+	gives result
+	read w = xs as u32[8]
+	return w[1] == w[3]

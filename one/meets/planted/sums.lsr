@@ -1,0 +1,50 @@
+// Sums, compared when only a part differs that nobody names
+
+sum Kind: New(side: u32), Now(side: u32), Off
+record Item: kind, size: u32
+sum Cell: Empty, Full(item: Item), Two(a: Item, b: Item)
+record Order:
+	kind: Kind
+	n: u32
+record Box:
+	cell: Cell
+	inner: Item
+	n: u32
+
+fn is_new(k: Kind) -> bool:
+	match k:
+		New(_): return true
+		_: return false
+fn is_full(c: Cell) -> bool:
+	match c:
+		Full(_): return true
+		_: return false
+// `side` may differ, and nothing here names it
+fn new_alike(a, b: Kind) -> bool:
+	needs is_new(a) and is_new(b)
+	gives result
+	return a == b
+fn orders_alike(a, b: Order) -> bool:
+	needs is_new(a.kind) and is_new(b.kind) and a.n == b.n
+	gives result
+	return a == b
+fn cells_alike(a, b: Cell) -> bool:
+	needs is_full(a) and is_full(b)
+	gives result
+	return a == b
+fn boxes_alike(a, b: Box) -> bool:
+	needs a.n == b.n and a.inner.kind == b.inner.kind and is_full(a.cell) and is_full(b.cell)
+	gives result
+	return a == b
+fn kept_kind(edit o: Order, k: Kind):
+	needs is_new(k) and is_new(o.kind)
+	gives o.kind == old(o.kind)
+	o.kind = k
+fn kept_cell(edit b: Box, c: Cell):
+	needs is_full(c) and is_full(b.cell)
+	gives b.cell == old(b.cell)
+	b.cell = c
+fn kept_list(edit xs: Kind[], k: Kind):
+	needs xs.len > 0 and is_new(k) and is_new(xs[0])
+	gives each x, i in xs: x == old(xs)[i]
+	xs[0] = k

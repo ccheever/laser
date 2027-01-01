@@ -1,0 +1,63 @@
+// Sums and records in one another, in arrays and lists, and records seen as bytes
+
+record Item: kind, size: u32
+sum Kind: New(side: u32), Now(item: Item), Off
+record Deep:
+	kinds: Kind[3]
+	items: Item[2]
+	n: u32
+record Deeper:
+	deep: Deep
+	m: u32
+
+fn is_now(k: Kind) -> bool:
+	match k:
+		Now(_): return true
+		_: return false
+fn bytes_alike(a, b: Item) -> bool:
+	needs a.kind == b.kind
+	gives result
+	read x = a as u8[8]
+	read y = b as u8[8]
+	return x == y
+fn byte_alike(a, b: Item) -> bool:
+	needs a.kind == b.kind
+	gives result
+	read x = a as u8[8]
+	read y = b as u8[8]
+	return x[5] == y[5]
+fn written(edit a: Item):
+	gives a == old(a)
+	edit x = a as u8[8]
+	x[5] = 1
+fn now_alike(a, b: Kind) -> bool:
+	needs is_now(a) and is_now(b)
+	gives result
+	return a == b
+fn deep_alike(a, b: Deep) -> bool:
+	needs a.n == b.n and a.items[0].kind == b.items[0].kind and a.items[1].kind == b.items[1].kind
+	needs is_now(a.kinds[0]) and is_now(b.kinds[0])
+	gives result
+	return a.kinds[0] == b.kinds[0]
+fn deeper_alike(a, b: Deeper) -> bool:
+	needs a.m == b.m
+	gives result
+	return a.deep == b.deep
+fn items_alike(a, b: Deep) -> bool:
+	needs a.items[0].kind == b.items[0].kind and a.items[1].kind == b.items[1].kind
+	gives result
+	return a.items == b.items
+fn kinds_alike(a, b: Kind[]) -> bool:
+	needs a.len == b.len and a.len == 1 and is_now(a[0]) and is_now(b[0])
+	gives result
+	return a[0] == b[0]
+fn first_kept(edit xs: Kind[], k: Kind):
+	needs xs.len > 0 and is_now(k) and is_now(xs[0])
+	gives xs[0] == old(xs)[0]
+	xs[0] = k
+fn swapped(edit xs: Kind[], i, j: u32):
+	needs i < xs.len and j < xs.len and is_now(xs[i]) and is_now(xs[j])
+	gives each x, n in xs: x == old(xs)[n]
+	let was = xs[i]
+	xs[i] = xs[j]
+	xs[j] = was

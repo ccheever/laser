@@ -1,0 +1,86 @@
+// Views crossed with folds, facts about elements, functions that are looked into, copies for a type, payloads of sums, and tables
+record Item: kind, size: u32
+record Two: a, b: Item
+sum Kind: New(side: u32), Now(item: Item, n: u32), Off
+record Doc:
+	items: Item[+]
+	last: Two
+	kind: Kind
+	n: u32
+	each x in items: x.kind <= n
+const TABLE: Item[3] = [Item(kind: 7, size: 1), Item(kind: 7, size: 2), Item(kind: 7, size: 3)]
+fn second(x: Item) -> u32:
+	read w = x as u32[2]
+	return w[1]
+fn raw_sum(xs: Item[]) -> u32:
+	var n: u32 = 0
+	for x in xs:
+		read w = x as u32[2]
+		n +%= w[1]
+	return n
+fn raw_any(x: T, at: u32) -> u8:
+	needs at < 8
+	read w = x as u8[8]
+	return w[at]
+fn set_raw(edit x: Item):
+	gives x.kind == old(x.kind)
+	edit w = x as u32[2]
+	for i in 1..<2: w[i] = 9
+fn by_second(edit d: Doc, x: Item) -> bool:
+	needs x.kind == d.last.a.kind
+	gives result
+	return second(x) == second(d.last.a)
+fn by_fold(edit d: Doc, x: Item):
+	needs d.items.len > 0 and x.kind == d.items[0].kind
+	gives raw_sum(d.items) == raw_sum(old(d.items))
+	d.items[0] = x
+fn by_type(d: Doc, x: Item) -> bool:
+	needs x.kind == d.last.b.kind
+	gives result
+	return raw_any(x, 6) == raw_any(d.last.b, 6)
+fn by_wall(edit d: Doc) -> bool:
+	gives result
+	let was = d.last
+	set_raw(edit d.last.b)
+	return second(d.last.b) == second(was.b)
+fn by_need(d: Doc, xs: Item[]) -> bool:
+	needs xs.len > 2 and d.items.len > 0
+	needs each x in xs: second(x) == 5
+	gives result
+	return xs[1] == xs[2]
+fn by_need_fine(d: Doc, xs: Item[]) -> bool:
+	needs xs.len > 2 and d.items.len > 0
+	needs each x in xs: second(x) == 5
+	gives result
+	return second(xs[1]) == 5 and xs[1].size == 5
+fn by_give(edit d: Doc, edit xs: Item[]):
+	gives each x, i in xs: second(x) == second(old(xs)[i])
+	for edit x in xs:
+		x.kind = 1
+		if d.n == 7: x.size = 1
+fn by_payload(edit d: Doc, k: Kind) -> bool:
+	gives result
+	match d.kind:
+		Now(item, _):
+			match k:
+				Now(other, _):
+					read v = item as u32[2]
+					read w = other as u32[2]
+					return item.kind != other.kind or v[1] == w[1]
+				_: return true
+		_: return true
+fn by_table(d: Doc, i: u32) -> bool:
+	needs i < 3
+	gives result
+	return second(TABLE[i]) == second(TABLE[0]) or d.n == 3
+fn by_both(edit d: Doc, x: Two) -> bool:
+	needs x.a.kind == d.last.a.kind and x.b.kind == d.last.b.kind
+	gives result
+	read v = x as Item[2]
+	read w = d.last as Item[2]
+	return v == w
+fn by_list(edit d: Doc) -> bool:
+	needs d.items.len == 2 and d.items[0].kind == d.items[1].kind
+	gives result
+	read w = d.items[0..<2] as u32[]
+	return w[1] == w[3]

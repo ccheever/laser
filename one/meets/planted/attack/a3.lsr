@@ -1,0 +1,47 @@
+// Constants, tables, records in records made whole
+record Item: kind, size: u32
+record Two: a, b: Item
+record Deep: head: u32, two: Two, more: Item[2]
+sum Kind: New(side: u32), Now(item: Item), Off
+const ONE = Item(kind: 7, size: 3)
+const TWO = Two(a: Item(kind: 7, size: 3), b: Item(kind: 7, size: 4))
+const ITEMS: Item[3] = [Item(kind: 7, size: 1), Item(kind: 7, size: 2), Item(kind: 7, size: 3)]
+const TWOS: Two[] = [Two(a: Item(kind: 7, size: 3), b: Item(kind: 7, size: 4)), Two(a: Item(kind: 7, size: 5), b: Item(kind: 7, size: 6))]
+const LONG: Item[] = [Item(kind: 7, size: 1), Item(kind: 7, size: 2), Item(kind: 7, size: 1), Item(kind: 7, size: 2), Item(kind: 7, size: 1), Item(kind: 7, size: 2), Item(kind: 7, size: 1), Item(kind: 7, size: 2), Item(kind: 7, size: 1), Item(kind: 7, size: 2), Item(kind: 7, size: 1), Item(kind: 7, size: 2), Item(kind: 7, size: 1), Item(kind: 7, size: 2), Item(kind: 7, size: 1), Item(kind: 7, size: 2), Item(kind: 7, size: 1), Item(kind: 7, size: 2)]
+fn c_one(a: Item) -> bool:
+	needs a.kind == 7
+	gives result
+	return a == ONE
+fn c_two(i: u32) -> bool:
+	needs i < 3
+	gives result
+	return ITEMS[i] == ITEMS[0]
+fn c_three(i: u32) -> bool:
+	needs i < 2
+	gives result
+	return TWOS[i].b == TWO.b
+fn c_size(i: u32) -> bool:
+	needs i < 3
+	gives result
+	return ITEMS[i].kind == 7 and ITEMS[i].size < 3
+fn c_size2(i: u32) -> bool:
+	needs i < 2
+	gives result
+	return TWOS[i].b.size == 4
+fn c_long(i: u32) -> bool:
+	needs i < 18
+	gives result
+	return LONG[i] == LONG[0]
+fn made_deep(x: u32) -> Deep: return Deep(head: x, two: Two(a: Item(kind: 7, size: x), b: ONE), more: [ONE, Item(kind: 7, size: x)])
+fn deep_same(x, y: u32) -> bool:
+	gives result
+	return made_deep(x).two.a == made_deep(y).two.a
+fn deep_more(x: u32) -> bool:
+	gives result
+	let d = made_deep(x)
+	return d.more[0] == d.more[1]
+fn table_view(i: u32) -> bool:
+	needs i < 3
+	gives result
+	read w = ITEMS as u32[6]
+	return w[2 * i + 1] == 1

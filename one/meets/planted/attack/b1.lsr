@@ -1,0 +1,109 @@
+// Features crossed: change blocks and views, folds and walls, tasks, shared words, at once, unset, recursion, wait-free loops with else
+record Item: kind, size: u32
+sum Kind: New(side: u32), Now(item: Item), Off
+record Node:
+	item: Item
+	next: u32
+record Doc:
+	nodes: Node[+]
+	last: Item
+	kind: Kind
+	spare: Item[3]
+	n: u32
+	each x, i in nodes: x.next < i or x.next == 0
+record World:
+	doc: Doc
+	other: Doc
+	turn: u32
+fn is_new(k: Kind) -> bool:
+	match k:
+		New(_): return true
+		_: return false
+fn sizes(xs: Node[]) -> u32:
+	var n: u32 = 0
+	for x in xs: n +%= x.item.size
+	return n
+fn kinds_of(xs: Node[]) -> u32:
+	var n: u32 = 0
+	for x in xs: n +%= x.item.kind
+	return n
+fn torn(edit d: Doc, x: Item) -> bool:
+	needs d.nodes.len > 3 and d.nodes[1].item.kind == x.kind
+	gives result
+	let was = d.nodes[1]
+	change d:
+		d.nodes[1].item = x
+		d.nodes[1].next = was.next
+	return d.nodes[1] == was
+fn torn_part(edit w: World, x: Item) -> bool:
+	needs w.doc.last.kind == x.kind
+	gives result
+	let was = w.doc.last
+	edit d = w.doc
+	change d:
+		d.last = x
+	return w.doc.last == was
+fn fold_kept(edit d: Doc, x: Item):
+	needs d.nodes.len > 1 and x.kind == d.nodes[1].item.kind
+	gives sizes(d.nodes) == sizes(old(d.nodes))
+	d.nodes[1].item = x
+fn fold_kinds_kept(edit d: Doc, x: Item):
+	needs d.nodes.len > 1 and x.kind == d.nodes[1].item.kind
+	gives kinds_of(d.nodes) == kinds_of(old(d.nodes))
+	d.nodes[1].item = x
+fn unset_item() -> bool:
+	gives result
+	var x: Item[4] = unset
+	x[0].kind = 1
+	x[1].kind = 1
+	return x[0] == x[1]
+fn deeper(edit d: Doc, left: u32) -> bool:
+	needs left <= 1000
+	gives d.kind == old(d.kind)
+	if left == 0: return true
+	d.kind = Kind.New(side: left)
+	return deeper(edit d, left - 1)
+fn sets_all(edit w: World):
+	gives w.turn == old(w.turn)
+	for edit n in w.doc.nodes: n.item.size = 1
+fn after_sets(edit w: World) -> bool:
+	needs w.doc.nodes.len > 0
+	gives result
+	let was = w.doc.nodes[0]
+	sets_all(edit w)
+	return w.doc.nodes[0] == was
+fn copy_other(edit w: World):
+	gives w.doc.spare == old(w.doc.spare)
+	w.doc.spare = w.other.spare
+fn swap_docs(edit w: World):
+	gives w.doc.last == old(w.doc.last) and w.other.last.kind == old(w.other.last.kind)
+	var t = take(edit w.doc)
+	w.doc = take(edit w.other)
+	w.other = take(edit t)
+fn popped(edit w: World) -> bool:
+	needs w.doc.nodes.len > 1 and w.doc.nodes[0].item.kind == w.doc.nodes[w.doc.nodes.len - 1].item.kind and w.doc.nodes[0].next == w.doc.nodes[w.doc.nodes.len - 1].next
+	gives result
+	let first = w.doc.nodes[0]
+	let last = w.doc.nodes.pop()
+	return first == last
+fn spare_view(edit w: World, x: Item) -> bool:
+	needs w.doc.spare[1].kind == x.kind
+	gives result
+	read a = w.doc.spare as u32[6]
+	read b = x as u32[2]
+	return a[3] == b[1]
+fn at_least(edit w: World, xs: Item[]):
+	gives w.doc.last == old(w.doc.last)
+	for x in xs:
+		if x.kind == w.doc.last.kind: w.doc.last = x
+fn loan_part(edit w: World, x: Item) -> bool:
+	needs w.other.spare[2].kind == x.kind
+	gives result
+	let was = w.other.spare[2]
+	put_first(edit w.other.spare[2..<3], x)
+	return w.other.spare[2] == was
+fn put_first(edit xs: Item[], x: Item):
+	needs xs.len > 0
+	gives xs[0].kind == x.kind
+	xs[0] = x
+	for i in 0..<xs.len: xs[i].size = 0

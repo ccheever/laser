@@ -1,0 +1,64 @@
+// change blocks, each facts on fields that nobody names, loops with havoc, matches
+record Span: from, to, tag: u32
+record Doc:
+	spans: Span[+]
+	text: u8[+]
+	most: u32
+	each s in spans: s.from <= s.to and s.to <= text.len
+record Lib:
+	doc: Doc
+	last: Span
+	n: u32
+	seen: u32
+fn grow(edit d: Doc, x: Span):
+	needs x.from <= x.to and x.to <= d.text.len
+	needs d.spans.len < 100
+	gives d.spans.len == old(d.spans.len) + 1
+	d.spans.add(x)
+fn walls(edit l: Lib):
+	gives l.n == old(l.n)
+	for i in 0..<3: l.last.tag = i
+fn after_wall(edit l: Lib) -> bool:
+	gives result
+	let was = l.last
+	walls(edit l)
+	return l.last == was
+fn after_wall_bytes(edit l: Lib) -> bool:
+	gives result
+	let was = l.last
+	walls(edit l)
+	read x = was as u8[12]
+	read y = l.last as u8[12]
+	return x[11] == y[11]
+fn loop_changes(edit l: Lib, n: u32) -> bool:
+	gives result
+	let was = l.last
+	for i in 0..<n: l.last.tag = i
+	return l.last == was
+fn loop_changes_all(edit l: Lib, x: Span, n: u32) -> bool:
+	needs x.from == l.last.from and x.to == l.last.to
+	gives result
+	let was = l.last
+	for i in 0..<n: l.last = x
+	return l.last == was
+fn doc_changed(edit d: Doc, x: Span):
+	needs d.spans.len > 0 and x.from == 0 and x.to == 0
+	gives true
+	change d:
+		d.spans[0].from = 5
+		d.spans[0].to = 4
+fn doc_wall(edit d: Doc, n: u32) -> bool:
+	needs d.spans.len > 1 and d.spans.len < 50
+	gives result
+	let was = d.spans[0]
+	grow(edit d, Span(from: 0, to: 0, tag: n))
+	return d.spans[0] == was
+fn text_cut(edit d: Doc):
+	needs d.text.len > 0
+	d.text.cut(0)
+fn text_cut_lib(edit l: Lib):
+	needs l.doc.text.len > 0
+	l.doc.text.cut(0)
+fn most_set(edit l: Lib, n: u32):
+	gives l.seen == old(l.seen)
+	l.doc.most = n

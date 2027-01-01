@@ -1,0 +1,61 @@
+// Which ways of writing leave the question as it was?
+record Vec: x, y: u32
+record Player:
+	pos: Vec
+	life, mana, gold, armor: u32
+	name: u8[+]
+record State:
+	player: Player
+	items: Vec[4]
+	turn, score, level, seed: u32
+	log: u8[+]
+record App:
+	state: State
+	n: u32
+record Event: state, player: u32
+sum No: Full, Empty
+fn pick(a: Vec, n: u32) -> Vec or No:
+	if n > 5: return No.Full
+	return a
+// a match on what may fail
+fn by_match(edit s: State, n: u32) -> u32:
+	match pick(s.player.pos, n):
+		Fine(v): return v.x
+		Failed(_): return 0
+// a name for a part, in a program where another record has a field of that name
+fn by_name(edit a: App) -> u32:
+	edit s = a.state
+	s.turn +%= 1
+	return s.turn
+fn turn_of(e: Event) -> u32: return e.state
+fn by_name_two(edit a: App, e: Event) -> u32:
+	edit s = a.state
+	s.turn = turn_of(e)
+	return s.turn
+fn for_edit(edit s: State):
+	for edit v in s.items: v.x = 1
+fn bytes_rev(edit s: State):
+	s.turn = reverse_bytes(s.turn)
+fn root(edit s: State):
+	s.turn = u32(floor(sqrt(f64(s.turn))))
+fn unset_one(edit s: State) -> u32:
+	var x: u32[4] = unset
+	x[0] = s.turn
+	return x[0]
+fn soon_one(edit s: State, xs: u32[]) -> u32:
+	soon(xs, s.turn)
+	return s.turn
+fn ones_one(edit s: State) -> u32: return ones(s.turn) + leading(s.turn) + trailing(s.turn)
+fn rot(edit s: State) -> u32: return rotl(s.turn, 3)
+fn crc(edit s: State) -> u32: return crc32(s.turn, u8(3))
+fn lanes(edit s: State, xs: u8[]) -> u32:
+	needs xs.len > 16
+	let v = u8x16(xs[0..+16])
+	return s.turn if v.eq(u8x16(3)).any() else 1
+fn high_one(edit s: State) -> u32: return high(s.turn, 77)
+fn swap_two(edit s: State):
+	let t = s.items[0]
+	s.items[0] = s.items[1]
+	s.items[1] = t
+fn as_bits(edit s: State, x: f32) -> u32: return s.turn +% bits(x)
+fn as_word(edit s: State, x: f32) -> u32: return s.turn +% x as u32

@@ -1,0 +1,25 @@
+// Functions that are looked into
+
+record Item: kind, size: u32
+record Two: a, b: Item
+
+// each is short, so whoever calls it looks into it
+fn alike_items(a, b: Item) -> bool: return a == b
+fn alike_twos(x, y: Two) -> bool: return alike_items(x.a, y.a)
+fn first(x: Two) -> Item: return x.a
+fn through_call(a, b: Item) -> bool:
+	needs a.kind == b.kind
+	gives result
+	return alike_items(a, b)
+fn through_two(x, y: Two) -> bool:
+	needs x.a.kind == y.a.kind
+	gives result
+	return alike_twos(x, y)
+fn through_first(x, y: Two) -> bool:
+	needs x.a.kind == y.a.kind
+	gives result
+	return first(x) == first(y)
+fn in_fact(edit x: Two, y: Item):
+	needs y.kind == x.a.kind
+	gives alike_items(x.a, old(x.a))
+	x.a = y

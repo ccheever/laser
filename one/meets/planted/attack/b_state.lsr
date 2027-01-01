@@ -1,0 +1,8 @@
+// Is there anything in what a maker assumes that can't be?
+sum One: Only
+record S:
+	one: One
+	n: u32
+fn f(edit s: S) -> u32:
+	gives result == 5
+	return s.n

@@ -1,0 +1,74 @@
+// The library with records as keys and values, extern, luck, shared words, at once, floats
+use map
+use sort
+use pool
+record Item: kind, size: u32
+record Fl: a, b: f32
+record Shelf:
+	items: Item[+]
+	by: Map[u32, Item]
+	pool: Pool[Item]
+	last: Item
+	fl: Fl
+	turns: u64
+	n: u32
+extern fn outside(edit o: Item) -> u32
+fn before(a, b: Item) -> bool: return a.kind < b.kind
+fn got(edit s: Shelf, x: Item) -> bool:
+	needs x.kind == s.last.kind
+	gives result
+	let was = s.by.get(5) else: return true
+	return was == x
+fn set_get(edit s: Shelf, x: Item) -> bool:
+	gives result
+	s.by.set(5, x)
+	let now = s.by.get(5) else: return true
+	return now == s.last
+fn sorted(edit s: Shelf) -> bool:
+	needs s.items.len > 1 and s.items[0].kind == s.items[1].kind
+	gives result
+	let was = s.items[0]
+	sort_with(edit s.items, before)
+	return s.items[0] == was
+fn pooled(edit s: Shelf, x: Item) -> bool:
+	needs x.kind == s.last.kind
+	gives result
+	let id = s.pool.insert(x)
+	let y = s.pool.get(id) else: return true
+	return y == s.last
+fn out(edit s: Shelf) -> bool:
+	gives result
+	let was = s.last
+	let _ = outside(edit s.last)
+	return s.last == was
+fn drawn(edit s: Shelf, edit luck: Luck) -> bool:
+	gives result
+	let was = s.last
+	s.last.size = any(edit luck, 4)
+	return s.last == was
+fn floats(edit s: Shelf, x: Fl) -> bool:
+	needs x.a == s.fl.a
+	gives result
+	return x == s.fl
+fn floats_alike(edit s: Shelf, x: Fl) -> bool:
+	needs alike(x.a, s.fl.a)
+	gives result
+	return alike(x, s.fl)
+fn itself(s: Shelf) -> bool:
+	gives result
+	return s.fl == s.fl
+fn at_once_set(edit s: Shelf) -> bool:
+	needs s.items.len > 0
+	gives result
+	let was = s.items[0]
+	for edit x in s.items at once: x.size = 3
+	return s.items[0] == was
+fn swapped_out(shared w: Item, edit s: Shelf) -> bool:
+	gives result
+	let was = w.size.load()
+	w.size.store(4)
+	return w.size.load() == was
+fn hashed(a, b: Item, s: Shelf) -> bool:
+	needs a.kind == b.kind
+	gives result
+	return hash(a, 1) == hash(b, 1)
