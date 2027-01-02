@@ -1100,7 +1100,7 @@ pub fn work(edit xs: u32[4]):
 	ships no memory, no extern
 	for edit x in xs at once:
 		x +%= 1
--------- no fmod of our own, which Clang calls for `%`: Clang calls fmod by itself where it likes
+-------- no fmod of our own, which Clang calls for `%`: C has a function called fmod, and Clang goes by that name
 // file a.c
 extern fn fmod(a, b: f64) -> f64
 

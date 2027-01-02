@@ -107,7 +107,7 @@ fn clamp(x: u32) -> u32: return x +% 1""", "one.lsr:3: clamp is at two.lsr:1 too
     "what C calls to end a record, where another one is ended too": ("""main: use one, two as t
 record Out: text: u8[+]
 record Doc: text: u8[+]
-pub fn write(edit out: Out): out.text.add(1)
+pub fn put(edit out: Out): out.text.add(1)
 pub fn fill(edit d: Doc): d.text.add(1)
 pub fn empty(edit out: Out): out = Out()
 law right(): assert true

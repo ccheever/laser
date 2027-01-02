@@ -8,14 +8,14 @@ from types import SimpleNamespace
 
 from each import facts_of
 from generic import meant_in, ours, said
-from names import ASSERT, COPY, CUT, EACH, FAILS, FIT, GIVES, INDEX, KEEP, KINDS, LEFT, LONG, MEMORY, NEEDS, OVER, SUM, TRY, TWO, VALUE, VIEW, FACTS as SAID, facts, line_in, nodes
+from names import ASSERT, COPY, CUT, EACH, FAILS, FIT, GIVES, INDEX, KEEP, KINDS, LEFT, LONG, MEMORY, NEEDS, OVER, SUM, TRY, TWO, UNEVEN, VALUE, VIEW, FACTS as SAID, facts, line_in, nodes
 from program import called
 from stops import DEEP, ends
 
 WORDS = {"arithmetic": (SUM, FIT), "places in lists": (INDEX,), "pieces": (CUT,), "what a function needs": (NEEDS,), "loops that end": (LONG,)}
 # These are only named if one of them is open.
 MORE = {"asserts": (ASSERT,), "what a function gives": (GIVES,), "what holds when one fails": (FAILS,), "what a loop keeps": (KEEP,), "what a record says of its elements": (EACH,), "things that lie apart": (TWO,),
-        "equal lengths": (COPY,), "bytes seen as something else": (VIEW,), "what a law tries": (TRY,)}
+        "equal lengths": (COPY,), "bytes seen as something else": (VIEW,), "what a law tries": (TRY,), "where something for C begins": (UNEVEN,)}
 NEVER = {VALUE, LEFT, OVER}                                 # what cannot fail in any program that builds, so it would only make the rest look better. If one does fail, that is told all the same
 FACTS = {NEEDS, GIVES, FAILS, KEEP, EACH}
 MOST = 5                                                    # facts, names

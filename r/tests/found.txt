@@ -1712,17 +1712,29 @@ $ laser build p.lsr -o p.c && clang -DPLAIN -w -Werror=implicit-function-declara
 pub fn one(x: u8[16], edit out: u8[16]):
 	out[0..+16] = aes_back_key(u8x16(x))
 
--------- Clang makes `exp2(x)` of `pow(2.0, x)`, so with that no `pub fn` is called like it, and without that one may be
-$ laser build p.lsr -o p.dylib => 2
-= p.lsr:3: C has a function called exp2, and Clang may call it instead of pow, which this program takes from C
+-------- no `pub fn` and no function in the C beside a program is called like one of C's library: Clang takes that one or counts on what it does, so callers would get wrong numbers. The library's own can be called
+$ laser build cos.lsr -o p.dylib => 2
+= ^cos\.lsr:2: C has a function called cos, and Clang goes by that name
+$ laser build remove.lsr -o p.o => 2
+= ^remove\.lsr:2: C has a function called remove, and Clang goes by that name
 $ laser build two.lsr -o p.dylib => 2
-= e.lsr:1: C has a function called exp2, and Clang may call it instead of pow
-$ laser build alone.lsr -o p.dylib && python3 -c "import ctypes as c; f = c.CDLL('./p.dylib').exp2; f.restype, f.argtypes = c.c_double, [c.c_double]; print(f(3.0))"
+= ^e\.lsr:1: C has a function called exp2, and Clang goes by that name
+$ laser build own.lsr -o p.dylib => 2
+= ^own\.c: C has a function called access, and Clang goes by that name: it takes that one, or counts on what it does\. So this one needs another name$
+$ laser build far.lsr -o p.dylib => 2
+= ^far\.c: C has a function called ffs, and Clang goes by that name
+$ laser build alone.lsr -o p.dylib => 2
+= \Aalone\.c: C has a function called write, [^\n]*\n\Z
+$ laser build real.lsr -o p.dylib && python3 -c "import ctypes as c; f = c.CDLL('./p.dylib').go; f.restype, f.argtypes = c.c_double, [c.c_double]; print(f(0.0))"
 = ^4\.0
-==== p.lsr
-extern fn pow(x: f64, y: f64) -> f64
-pub fn other(x: f64) -> f64: return x
-pub fn exp2(x: f64) -> f64: return pow(2.0, x) + 1.0
+==== cos.lsr
+fn other(x: f64) -> f64: return x
+pub fn cos(x: f64) -> f64: return other(x)
+==== remove.lsr
+record Queue: n, head: u32
+pub fn remove(edit q: Queue) -> i32:
+	q.n -= 1
+	return i32(q.n & 7)
 ==== two.lsr
 use e as e
 extern fn pow(x: f64, y: f64) -> f64
@@ -1730,8 +1742,46 @@ fn exp2(x: f64) -> f64: return e_exp2(x)
 pub fn go(x: f64) -> f64: return exp2(x) + pow(2.0, x)
 ==== e.lsr
 pub fn exp2(x: f64) -> f64: return x + 1.0
+==== own.lsr
+record Cache: hits: u32, last: i32
+extern fn access(edit c: Cache, key: i32) -> i32
+pub fn go() -> u32:
+	var c = Cache(hits: 0, last: 0)
+	let a = access(edit c, 1) + access(edit c, 1)
+	return c.hits + u32(a & 0)
+==== own.c
+#include <stdint.h>
+struct Cache { uint32_t hits; int32_t last; };
+int32_t access(struct Cache *c, int32_t key) { c->hits++; c->last = key; return key; }
+==== far.lsr
+use near as near
+extern fn helper() -> i32
+pub fn go(x: i32) -> i32: return near_first(x) + helper()
+==== near.lsr
+extern fn ffs(x: i32) -> i32
+pub fn first(x: i32) -> i32: return ffs(x)
+==== far.c
+int helper(void) { return 1; }
+int ffs(int x) { return 999; }
 ==== alone.lsr
-pub fn exp2(x: f64) -> f64: return x + 1.0
+extern	fn helper() -> i32
+pub fn go() -> i32: return helper()
+==== alone.c
+#include "only_with_flags.h"
+static int index(int x) { return x; }
+int
+write(int x)
+{ while (x > 5) { x--; } return x; }
+int helper(void) { return write(7) + index(1); }
+==== real.lsr
+extern fn cos(x: f64) -> f64
+extern fn twice(x: f64) -> f64
+extern fn access(path: u8[8], mode: i32) -> i32
+pub fn go(x: f64) -> f64: return cos(x) + twice(x) + f64(access([47, 0, 0, 0, 0, 0, 0, 0], 0)) + 1.0
+==== real.c
+#include <math.h>
+static int unlink(int x) { return x; }
+double twice(double x) { if (x > 1) { return sin(x); } while (x < 0) { x++; } return 2 * cos(x + unlink(0)); }
 
 -------- fields that are called like types in C, and like macros there
 $ laser build p.lsr -o p.dylib && python3 -c "import ctypes as c; L = c.CDLL('./p.dylib'); print(L.f(9), L.when(9), L.when(2), L.macros(1))"
@@ -2562,9 +2612,30 @@ pub fn g(k: u32) -> u32:
 	xs[0..<1] = [Row(n: 2, xs: [k])]
 	return xs.len
 
--------- of a device there is only one, also in a function for any type
+-------- of a device there is only one, also in a function for any type, and C has none to give
 $ laser build p.lsr -o p.o => 2
 = p.lsr:5: Dev stands for a device, and there is only one of it. Lend it with `edit`, p.lsr:3 with T = Dev
+$ laser build far.lsr --target arm64-macos -o far.o => 2
+= (?m)^far\.lsr:4: Dev stands for a device, and C has none to give
+= (?m)^far\.lsr:5: Two stands for a device, and C has none to give
+= (?m)^far\.lsr:6: Maybe stands for a device, and C has none to give
+= (?m)^far\.lsr:7: Dev or Fault stands for a device, and C has none to give
+= (?m)^far\.lsr:14: C is lent pieces and words, and nothing that has a list or stands for a device$
+==== far.lsr
+raw record Dev: x: u32
+record Two: a: u32, d: Dev
+sum Maybe: None, Some(d: Dev)
+extern fn one() -> Dev
+extern fn two() -> Two
+extern fn may() -> Maybe
+extern fn bad() -> Dev or Fault
+sum Fault: Late
+extern fn use_it(edit d: Dev)
+pub fn a(): var d = one()
+pub fn b() -> u32: return two().a
+pub fn c(): let m = may()
+pub fn e(): let d = bad() else: return
+pub fn f(edit d: Dev): use_it(edit d)
 ==== p.lsr
 raw record Dev: x: u32
 fn three(edit xs: T[+], edit d: T):
@@ -3343,3 +3414,385 @@ int main(void) {
     printf(" %u\n", (unsigned)(_Alignof(Keeps)));
     return 0;
 }
+
+-------- what C is lent begins at a multiple of its size, also without a name, in a list and from a table, with and without optimization
+$ laser build p.lsr -o p.o -o p.h && clang -fsanitize=undefined m.c p.o -o m && ./m
+= (?m)^0 beside$
+! runtime error
+$ laser build p.lsr -o p.o --flags="-O0" && clang -fsanitize=undefined m.c p.o -o m && ./m
+= (?m)^0 beside$
+! runtime error
+==== p.lsr
+record Even: a, b: u32
+record Wide: a: u64, b: u32, c: u32
+record Three: a, b, c: u8
+record Mix: k: bool, a: f64
+const SMALL: u8[3] = [1, 2, 3]
+const ONE: Even = Even(a: 1, b: 2)
+const LESS: u8[1] = [1]
+const PRIMES: u16[5] = [2, 3, 5, 7, 11]
+extern fn three(t: Three, xs: u8[]) -> u32
+extern fn even(e: Even) -> u32
+extern fn evens(es: Even[]) -> u32
+extern fn wide(w: Wide) -> u32
+extern fn mix(m: Mix) -> u32
+extern fn mixed(edit m: Mix) -> u32
+extern fn halves(hs: u16[]) -> u32
+extern fn four(edit ws: u32[4]) -> u32
+fn a_three(x: u32) -> Three: return Three(a: u8(x & 255), b: 1, c: 2)
+fn an_even(x: u32) -> Even: return Even(a: x, b: 2)
+fn a_wide(x: u32) -> Wide: return Wide(a: u64(x), b: 2, c: 3)
+fn a_mix(x: u32) -> Mix: return Mix(k: x > 1, a: 2.0)
+pub fn go(x: u32, edit p: Even) -> u32:
+	var s = three(a_three(x), SMALL) + even(an_even(x)) + three(a_three(x), LESS) + wide(a_wide(x)) + mix(a_mix(x))
+	s += even(an_even(x) if x > 3 else ONE) + even(ONE) + halves(PRIMES) + halves(PRIMES[1..<4]) + evens([an_even(x), ONE])
+	s += three(a_three(x) if x > 7 else a_three(1), SMALL[1..<2]) + wide(a_wide(x) if x > 3 else a_wide(1)) + even(p)
+	var m = a_mix(x)
+	var t = a_three(x)
+	var ws: u32[4]
+	var rows: Wide[+]
+	rows.add(a_wide(x))
+	return s + three(t, SMALL) + mixed(edit m) + four(edit ws) + wide(rows[0])
+==== m.c
+#include "p.h"
+#include <stdio.h>
+#define LIES(p) return (uint32_t)((uintptr_t)(p) % _Alignof(__typeof__(*(p))))
+uint32_t three(const Three *t, const uint8_t *xs, uint32_t n) { return 0; }
+uint32_t even(const Even *e) { LIES(e); }
+uint32_t evens(const Even *es, uint32_t n) { LIES(es); }
+uint32_t wide(const Wide *w) { LIES(w); }
+uint32_t mix(const Mix *m) { LIES(m); }
+uint32_t mixed(Mix *m) { LIES(m); }
+uint32_t halves(const uint16_t *hs, uint32_t n) { LIES(hs); }
+uint32_t four(uint32_t *ws) { LIES(ws); }
+int main(void) { Even e = {1, 2}; printf("%u beside\n", go(5, &e)); }
+
+-------- the result of a call has no name, and it begins right as well if C is lent it. What it lay beside moved it
+$ laser build p.lsr -o p.o --flags=-O3 && clang m.c p.o -o m && ./m
+= (?m)^0 of 100 begin wrong$
+$ laser build p.lsr -o p.o --flags=-O1 && clang m.c p.o -o m && ./m
+= (?m)^0 of 100 begin wrong$
+$ laser build p.lsr -o p.o --flags=-O0 && clang m.c p.o -o m && ./m
+= (?m)^0 of 100 begin wrong$
+$ laser stops p.lsr
+= 4 of 4 functions fail no check
+==== p.lsr
+extern fn see_row(r: Row) -> u32
+extern fn see_words(xs: u32[]) -> u32
+extern fn see_bytes(r: Bytes) -> u32
+record Row: a: u16, b: u16, c: u32, d: u32[7]
+record Bytes: a: u8[37]
+fn row(k: u32) -> Row:
+	ships
+	return Row(a: 1, b: 2, c: k, d: [1, 2, 3, 4, 5, 6, k])
+fn some_bytes(k: u8) -> Bytes:
+	ships
+	var b: Bytes
+	b.a[k % 37] = k
+	return b
+fn nine(k: u32) -> u32[9]:
+	ships
+	var a: u32[9]
+	a[k % 9] = k
+	return a
+pub fn go(k: u32) -> u32:
+	var s: u32 = see_bytes(some_bytes(3)) +% see_row(row(k))
+	s +%= see_bytes(some_bytes(4)) +% see_row(row(k +% 1)) +% see_bytes(some_bytes(5)) +% see_words(nine(k))
+	return s +% see_words(nine(k +% 1)) +% see_bytes(some_bytes(6)) +% see_row(row(k +% 2))
+==== m.c
+#include <stdint.h>
+#include <stdio.h>
+uint32_t go(uint32_t k);
+static int n, wrong;
+uint32_t see_row(const void *p) { n++; wrong += (uintptr_t)p % 4 != 0; return 0; }
+uint32_t see_words(const void *p, uint32_t many) { n++; wrong += (uintptr_t)p % 4 != 0; return 0; }
+uint32_t see_bytes(const void *p) { return 1; }
+int main(void) { for (uint32_t k = 0; k < 20; k++) go(k); printf("%d of %d begin wrong\n", wrong, n); }
+
+-------- words that begin anywhere aren't lent to C: bytes that are seen as words, a part of a packed record, and both by way of another function
+$ laser build p.lsr -o p.o -o p.h && clang -fsanitize=undefined m.c p.o -o m && ./m 0 && ./m 6
+= (?m)^3$
+= (?m)^0 20 1$
+! runtime error
+$ ./m 1 || exit 3 => 3
+= stopped: what C or Rust is lent begins at no multiple of its size, and may not be read there, p.lsr:7
+$ ./m 2 || exit 3 => 3
+= stopped: what C or Rust is lent begins at no multiple of its size, and may not be read there, p.lsr:7
+$ ./m 3 || exit 3 => 3
+= stopped: what C or Rust is lent begins at no multiple of its size, and may not be read there, p.lsr:9
+$ ./m 4 || exit 3 => 3
+= stopped: what C or Rust is lent begins at no multiple of its size, and may not be read there, p.lsr:6
+$ ./m 5 || exit 3 => 3
+= stopped: what C or Rust is lent begins at no multiple of its size, and may not be read there, p.lsr:11
+==== p.lsr
+record Even: a, b: u32
+record Odd: k: u8, e: Even, ws: u32[3]
+extern fn even(e: Even) -> u32
+extern fn total(ws: u32[]) -> u32
+extern fn bump(edit w: u32)
+fn on(edit e: Even) -> u32: return even(e)
+pub fn bytes(xs: u8[], at: u32) -> u32: return total(xs[at..+8] as u32[])
+pub fn none(xs: u8[], at: u32) -> u32: return total(xs[at..+0] as u32[])
+pub fn part(edit o: Odd) -> u32: return even(o.e)
+pub fn lent(edit o: Odd) -> u32: return on(edit o.e)
+pub fn one(edit o: Odd): bump(edit o.ws[1])
+extern fn there(xs: u8[], ws: u32[]) -> u32
+pub fn empty() -> u32:
+	var none: u8[+]
+	return there(none, []) + there([], [1])
+pub fn copied(edit o: Odd) -> u32:
+	let e = o.e
+	let ws = o.ws
+	return even(e) + total(ws)
+==== m.c
+#include "p.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+uint32_t even(const Even *e) { return e->a + e->b; }
+uint32_t total(const uint32_t *ws, uint32_t n) { uint32_t s = 0; for (uint32_t i = 0; i < n; i++) s += ws[i]; return s; }
+void bump(uint32_t *w) { *w += 1; }
+__attribute__((nonnull)) uint32_t there(const uint8_t *xs, uint32_t n, const uint32_t *ws, uint32_t m) { uint8_t to[1]; memcpy(to, xs, n); return n + m + (((uintptr_t)xs | (uintptr_t)ws) < 16) * 100; }
+int main(int n, char **a) {
+    static _Alignas(8) uint8_t xs[32] = {1, 0, 0, 0, 2}; static _Alignas(8) Odd o = {1, {2, 3}, {4, 5, 6}};
+    switch (atoi(a[1])) { case 0: printf("%u\n", bytes(xs, 32, 0)); break; case 1: bytes(xs, 32, 1); break; case 2: bytes(xs, 32, 2); break; case 3: part(&o); break; case 4: lent(&o); break; case 5: one(&o); break; case 6: printf("%u %u %u\n", none(xs, 32, 1), copied(&o), empty()); }
+}
+
+-------- what `build` wrote beside a program is not taken for the C that it has
+$ laser build p.lsr -o p.c -o p.h && laser build p.lsr -o p.o && laser build p.lsr --target x86_64-linux -o q.o && laser build p.lsr --wasm out && laser build p.lsr -o p.c
+$ laser ask p.lsr => 1
+= this is a function of C, and nobody has it here
+$ cp mine.c p.c && laser ask p.lsr && laser build p.lsr -o p.dylib
+$ laser build p.lsr -o p.c => 2
+= p.c: there is a file with this name that Laser hasn't written
+==== p.lsr
+extern fn five() -> u32
+pub fn six() -> u32: return five() + 1
+law all(): assert six() == 6
+==== mine.c
+unsigned five(void) { return 5; }
+
+-------- what C gives back is written where its type may begin: used at once, and lent a place that lies anywhere
+$ laser build p.lsr -o p.dylib -o p.h && clang m.c p.dylib -Wl,-rpath,. -o m && ./m
+= (?m)^56$
+! it begins where nothing may
+$ laser build p.lsr -o p.dylib -o p.h --flags=-O0 && clang m.c p.dylib -Wl,-rpath,. -o m && ./m
+= (?m)^56$
+! it begins where nothing may
+==== p.lsr
+record Odd: a: u8[19]
+record Big: w: u64[6]
+extern fn small(k: u32) -> Odd
+extern fn make(k: u32) -> Big
+pub fn one(k: u32) -> u64: return make(k).w[k & 3] + u64(small(k).a[k & 15]) + make(k + 1).w[k & 1] + u64(small(k + 1).a[k & 7])
+pub fn two(k: u32, edit o: Odd, edit b: Big):
+	o = small(k)
+	b = make(k)
+==== p.c
+#include <stdint.h>
+#include <stdio.h>
+typedef struct { uint8_t a[19]; } Odd;
+typedef struct { uint64_t w[6]; } __attribute__((aligned(16))) Big;
+Odd small(uint32_t k) { Odd o; for (int i = 0; i < 19; i++) o.a[i] = (uint8_t)k; return o; }
+Big make(uint32_t k) {
+    Big b;
+    uintptr_t at = (uintptr_t)&b;
+    __asm__ volatile("" : "+r"(at));                        // or Clang knows that it is fine
+    if (at % 16) puts("it begins where nothing may");
+    for (int i = 0; i < 6; i++) b.w[i] = k;
+    return b;
+}
+==== m.c
+#include "p.h"
+#include <stdio.h>
+int main(void) {
+    char room[200];
+    uint64_t all = 0;
+    for (uint32_t k = 0; k < 4; k++) all += one(k) + k;     // 2, 6, 10 and 14, and 0 to 3
+    for (int i = 0; i < 9; i++) two(3, (Odd *)room, (Big *)(room + 40 + i));
+    printf("%llu\n", (unsigned long long)(all + ((unsigned char *)room)[48] * 6));
+    return 0;
+}
+
+-------- what C is lent and has no elements begins where C may ask for a place, also if it is a piece that begins unevenly, and nobody reads there
+$ laser build p.lsr -o p.dylib && python3 -c "import ctypes as c; L = c.CDLL('./p.dylib'); print([L.go(k) for k in range(5)], L.none())"
+= ^\[0, 0, 0, 0, 0\] 0$
+==== p.lsr
+extern fn begins(xs: u32[]) -> u32
+pub fn go(k: u32) -> u32:
+	var b: u8[16]
+	return begins(b[k..+0] as u32[])
+pub fn none() -> u32:
+	var xs: u32[+]
+	return begins(xs)
+==== p.c
+#include <stdint.h>
+uint32_t begins(const uint32_t *xs, uint32_t n) { return (uint32_t)((uintptr_t)xs % 4) + n + !xs; }
+
+-------- what C gives back lies where C may write it in any way, also a record with more than words in it
+$ laser build p.lsr -o p.dylib && python3 -c "import ctypes as c; L = c.CDLL('./p.dylib'); print(L.go(3))"
+= ^0 0 0\n3$
+==== p.lsr
+record Big: a: u64[3], b: bool
+record Three: a, b, c: u64
+sum May: None, Some(a, b: u64)
+extern fn big(n: u64) -> Big
+extern fn three(n: u64) -> Three
+extern fn may(n: u64) -> May
+extern fn touch(edit x: u64)
+pub fn go(n: u64) -> u64:
+	var a: u64 = 0
+	touch(edit a)
+	let x = big(n)
+	var b: u64 = 0
+	touch(edit b)
+	let y = three(n)
+	var c: u64 = 0
+	touch(edit c)
+	let z = may(n)
+	touch(edit c)
+	match z:
+		None: return 99
+		Some(p, q): return x.a[0] + y.a + a + b + c
+==== p.c
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+struct Big { uint64_t a[3]; bool b; };
+struct Three { uint64_t a, b, c; };
+struct May { uint32_t is; union { struct { uint64_t a, b; } Some; } as; };
+__attribute__((noinline)) static void look(void *volatile p, const char *end) { printf("%d%s", (int)((uintptr_t)p % 16), end); fflush(stdout); }
+void touch(uint64_t *x) { *x += 0; }
+struct Big big(uint64_t n) { struct Big x = {{n, 0, 0}, true}; look(&x, " "); return x; }
+struct Three three(uint64_t n) { struct Three x = {n - n, 0, 0}; look(&x, " "); return x; }
+struct May may(uint64_t n) { struct May x = {1, {{n, n}}}; look(&x, "\n"); return x; }
+
+-------- each operation on floats is rounded by itself and in its order, whatever `--flags` says. Who compiles the C is told what it can't have, as far as Clang says that to a program
+$ laser build p.lsr -o a.dylib && laser build p.lsr -o a.o && for f in -ffast-math -Ofast -ffp-contract=fast -ffp-contract=on -funsafe-math-optimizations -ffp-model=fast -ffp-model=aggressive "-fassociative-math -fno-signed-zeros -fno-trapping-math" -freciprocal-math -ffinite-math-only "-fno-honor-nans -fno-honor-infinities" -fapprox-func -fdenormal-fp-math=preserve-sign -fstrict-aliasing; do laser build p.lsr -o b.o --flags="$f" || echo "no $f"; otool -tv a.o | tail -n +3 > a.s; otool -tv b.o | tail -n +3 > b.s; cmp -s a.s b.s || echo "$f gives other code"; done
+! .
+$ python3 -c "import ctypes as c; L = c.CDLL('./a.dylib'); d = c.c_double; L.on.restype = L.sum.restype = d; L.on.argtypes, L.sum.argtypes = [d, d, d], [d, d, d, d]; L.same.argtypes = [d]; print(L.on(0.1, 10, -1), L.sum(1e16, 1.0, -1e16, 1.0), L.same(float('nan')))"
+= ^0\.0 1\.0 0$
+$ laser build p.lsr -o p.c && for f in -ffast-math -Ofast -ffinite-math-only; do clang $f -c p.c -o c.o 2>&1 | grep -c "error: .*can't have -ffast-math"; done
+= ^1\n1\n1$
+$ clang -O3 -fno-strict-aliasing -mllvm -vectorize-slp=false -fno-builtin-memset -DNO_SLP -fassociative-math -fno-signed-zeros -fno-trapping-math -ffp-contract=on -shared -o c.dylib p.c && python3 -c "import ctypes as c; L = c.CDLL('./c.dylib'); d = c.c_double; L.on.restype = L.sum.restype = d; L.on.argtypes, L.sum.argtypes = [d, d, d], [d, d, d, d]; print(L.on(0.1, 10, -1), L.sum(1e16, 1.0, -1e16, 1.0))"
+= ^0\.0 1\.0$
+$ laser build q.lsr -o q.dylib --flags=-ffast-math && laser build q.lsr -o q.dylib --flags=-ffast-math --target x86_64-macos
+! .
+$ laser build p.lsr -o i.dylib --flags="-include inverse.h" && python3 -c "import ctypes as c; f = c.CDLL('./i.dylib').third; f.restype, f.argtypes = c.c_double, [c.c_double]; print(f(10).hex())"
+= ^0x1\.a{12}bp\+1$
+$ laser build r.lsr --target arm64-macos -o r.o && otool -tvV r.o | grep -c "fmadd\|fsqrt"
+= ^2$
+==== inverse.h
+#pragma clang fp reciprocal(on) reassociate(on)
+==== r.lsr
+pub fn near(a, b, c: f64) -> f64: return fused(a, b, c)
+pub fn root(a: f64) -> f64: return sqrt(a)
+==== q.lsr
+pub fn half(x: f64) -> f64:
+	ships no memory, no call
+	return x / 2.0
+==== p.lsr
+pub fn on(a, b, c: f64) -> f64: return a * b + c
+pub fn sum(a, b, c, d: f64) -> f64: return a + b + c + d
+pub fn same(a: f64) -> bool: return a == a
+pub fn third(a: f64) -> f64: return a / 3.0
+pub fn all(xs: f64[], by: f64) -> f64:
+	var s = 0.0
+	for x in xs: s += x / by
+	return s
+
+-------- what belongs to what `build` wrote is known by the line that it writes, wherever that stands, and not by what somebody says about it. And another flag takes nothing away from what ships
+$ laser build p.lsr -o p.dylib && python3 -c "import ctypes as c; print(c.CDLL('./p.dylib').go(1))"
+= ^8$
+$ mkdir w && cp p.lsr w/ && laser build w/p.lsr -o w/p.c && (for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do echo "// Permission is hereby granted, free of charge, to whoever gets a copy of this file."; done; cat w/p.c) > w/q && mv w/q w/p.c && laser build w/p.lsr -o w/p.dylib => 2
+= ^nobody has g\.
+$ laser build p.lsr -o a.o && laser build p.lsr -o b.o --flags=-O2 && laser build p.lsr -o c.o --flags=-ObjC && nm a.o b.o c.o | grep -c stack_chk || true
+= ^0$
+$ otool -tvV a.o | tail -n +2 > a.s && otool -tvV c.o | tail -n +2 > c.s && cmp a.s c.s && echo same
+= ^same$
+==== p.lsr
+extern fn g(x: u32) -> u32
+pub fn go(x: u32) -> u32:
+	var room: u8[64]
+	for i in 0..<min(x, 64): room[i] = u8(i)
+	return g(x) + u32(room[0])
+==== p.c
+// The other half of p.lsr. The header comes from Laser: `laser.py build p.lsr -o p.h` wrote this header, see there. It begins like this:
+// What p.lsr has for C and C++. `laser.py build` wrote this.
+#include <stdint.h>
+uint32_t g(uint32_t x) { return x + 7; }
+
+-------- what a flag names can be another file tomorrow, so nothing is kept of what was made with it
+$ : > how.h && laser build p.lsr -o p.dylib --flags="-include how.h"
+! .
+$ echo '#error another one' > how.h && laser build p.lsr -o p.dylib --flags="-include how.h" => 2
+= error: another one
+==== p.lsr
+pub fn go(x: u32) -> u32: return x +% 1
+
+-------- a tab is as good as a blank, also for who looks for the C beside a program
+$ laser build p.lsr -o p.dylib && python3 -c "import ctypes as c; print(c.CDLL('./p.dylib').go(1))"
+= ^8$
+==== p.lsr
+use	far
+pub	fn go(x: u32) -> u32: return g(x)
+==== far.lsr
+extern	fn g(x: u32) -> u32
+==== far.c
+unsigned g(unsigned x) { return x + 7; }
+
+-------- a place to wait at, in lines that are refused, isn't missing for who matches on it
+$ laser build a.lsr -o a.dylib => 2
+= \Aa\.lsr:2: nothing in this line can fail, so its `else` would never happen\n\Z
+$ laser build b.lsr -o b.dylib => 2
+= \Ab\.lsr:12: steps has Start, line 3, Second, and no Third\n\Z
+==== a.lsr
+fn steps(a: i16) -> u32:
+	let v: i16 = (a | 1) else: 7
+	wait u32(5)
+	wait u32(v) as Second
+	return 9
+pub fn go(a: i16) -> u32:
+	var s: steps
+	var n: u32 = 0
+	while n < 4:
+		let got = steps(edit s, a)
+		match s:
+			Second: return 2
+			_: n += got
+	return n
+==== b.lsr
+fn steps(a: i16) -> u32:
+	let v: i16 = a | 1
+	wait u32(5)
+	wait u32(v) as Second
+	return 9
+pub fn go(a: i16) -> u32:
+	var s: steps
+	var n: u32 = 0
+	while n < 4:
+		let got = steps(edit s, a)
+		match s:
+			Third: return 2
+			_: n += got
+	return n
+
+-------- the header says how long an array is, so Clang warns whoever hands over less or nothing. C++ takes it, too
+$ laser build l.lsr -o l.h
+$ clang -Wall -Wextra -pedantic -Wno-unused -Werror -fsyntax-only fine.c
+$ clang -Wall -Wextra -pedantic -Wno-unused -Werror -fsyntax-only short.c => 1
+= short\.c:2:\d+: error: array argument is too small
+$ clang -Wall -Wextra -pedantic -Wno-unused -Werror -fsyntax-only null.c => 1
+= null\.c:2:\d+: error: null passed to a callee that requires a non-null argument
+$ clang++ -Wall -Wextra -pedantic -Wno-unused -Werror -fsyntax-only -xc++ fine.c
+==== l.lsr
+pub fn f(edit s: u8[96], k: u32[4]) -> u32: return k[0]
+==== fine.c
+#include "l.h"
+int main(void) { uint8_t s[96] = {0}; uint32_t k[4] = {0}; return (int)f(s, k); }
+==== short.c
+#include "l.h"
+int main(void) { uint8_t s[95] = {0}; uint32_t k[4] = {0}; return (int)f(s, k); }
+==== null.c
+#include "l.h"
+int main(void) { uint32_t k[4] = {0}; return (int)f(0, k); }

@@ -192,7 +192,7 @@ class Model(Points, Pure, Folds, Program):
             return f"typedef struct {{ {self.content(t[1])} v; u64 off; u32 len; }} {name};"
         if listed(t):
             return f"typedef struct {{ {self.content(t[1])} v; u32 len; }} {name};"
-        return super().typedef(t, name)
+        return super().typedef(t, name).replace("; union {", "; struct {")        # the cases of a sum lie side by side here: nobody looks into one that it isn't, and the prover gives up on some changes in a union
 
     def fair(self, t, x):
         """C that rules out what a value cannot be."""
@@ -393,7 +393,7 @@ class Proof(Progress, Guess, Content, EachShown, ChangesShown, CountsShown, Fold
 
     def p_dot(self, e, p):
         q = self.like(super().p_dot(e, p), p)
-        q.fields = (*p.fields, e[3]) if p.fields is not None else None
+        q.fields = (*p.fields, q.way[-1]) if p.fields is not None and q.way != p.way else None      # what a waiting function keeps has another name in C
         return q
 
     def content(self, p):
@@ -523,7 +523,7 @@ class Proof(Progress, Guess, Content, EachShown, ChangesShown, CountsShown, Fold
                 q = self.like(Name(p.t, self.hold(p.t, p.c), p.mode), p)
                 self.put(self.any_nan(p.t, q.c))
             elif not loan(p.t) and self.g.with_reals(p.t):
-                self.put(self.any_nan(p.t, f"(*({self.g.at(p.t)} *)&{q.c})"))
+                self.put(self.any_nan(p.t, f"(*{self.here(p.t, q.c)})"))
             q = self.like(super().p_as(e, q), p)
             q.fields = None                                 # what is written there isn't written to a field
             return q
@@ -573,15 +573,15 @@ class Proof(Progress, Guess, Content, EachShown, ChangesShown, CountsShown, Fold
         self.call_it(s, name, p, mode, at)
 
     def call_it(self, s, name, p, mode, at):
-        if mode == "edit" and not p.exact and not p.frozen and self.whole_element(p):        # another name for the same element, so what is written to it is known
-            self.path[-1].names[name] = q = self.like(Name(p.t, p.c, "edit", p.root, p.way, kind="place", more=p.more), p)
-            q.into = p.into
+        if self.in_any_element(p) or mode == "edit" and not p.exact and not p.frozen and self.whole_element(p):        # another name for the same element, so what is written to it is known
+            self.path[-1].names[name] = q = self.like(Name(p.t, p.c, mode if p.mode in ("var", "edit") else "read", p.root, p.way, kind="place", more=p.more), p)
+            q.into, q.made_of = p.into, s[4] if s and s[0] in ("place", "let") else None
             return
         there = p.exact and not loan(p.t) and not nowhere(p)        # C can point at it. Of anything else there is a copy
         c = self.local(s, name, ("pointer", p.t) if there else p.t, at if name != "_" else None, False)
-        self.put(f"{c} = ({self.g.at(p.t)} *)&{p.c};" if there else f"{c} = {p.c};")
+        self.put(f"{c} = {self.here(p.t, p.c)};" if there else f"{c} = {p.c};")
         q = Name(p.t, f"(*{c})" if there else c, mode if p.mode in ("var", "edit") else "read", p.root, p.way, kind="place", more=p.more)
-        q.into = p.into
+        q.into, q.made_of = p.into, s[4] if s and s[0] in ("place", "let") else None
         self.path[-1].names[name] = q = self.like(q, p) if there else self.as_place(q, not loan(p.t), Near(f"{c}.v", p.t[1]) if loan(p.t) else None, q)
         q.apart = p.apart or not there and not (loan(p.t) and self.counted(p))
 
@@ -916,7 +916,7 @@ class Proof(Progress, Guess, Content, EachShown, ChangesShown, CountsShown, Fold
         c = self.fit(p.t, p.c, t, at) if loan(t) else p.c if p.t == t else self.fail(at, f"{n} is {say(t)}, not {say(p.t)}")
         if loan(t):
             c = c if self.settled(c) else self.hold(t, c)
-        elif not p.exact:
+        elif not p.exact or not edit and self.in_any_element(p):
             c = self.hold(t, c)
         if edit:
             now = c                                         # what is there afterwards. Of an array that was lent as a piece nothing is known then
@@ -941,7 +941,7 @@ class Proof(Progress, Guess, Content, EachShown, ChangesShown, CountsShown, Fold
                     c = c if self.settled(c) else self.hold(t, c)
                 if loan(t):
                     now.add(c)                          # this is what is there as the call begins, so `==` tells all of it
-                names[n] = self.as_place(Name(t, f"(*{c})" if c.startswith("&") else c, "read"), not loan(t))
+                names[n] = self.as_place(Name(t, self.pointed_at(c), "read"), not loan(t))
         else:
             i = 0
             for _, _, t in params:
@@ -1244,18 +1244,18 @@ def asked(cbmc, text, seconds, jobs=()):
                            "--object-bits", "12", "--slice-formula", "--sat-solver", "cadical", "--verbosity", "4"], seconds, jobs, mark)
         except sp.TimeoutExpired as e:
             return seconds if e.timeout == seconds else None
-    said = re.findall(r"^\[\S+\] (?:line \d+ )?(.*): (SUCCESS|FAILURE)$", done.stdout, re.M)
+    said = re.findall(r"^\[\S+\] (?:line \d+ )?(.*): ([A-Z][A-Z ]*)$", done.stdout, re.M)
     # Of a function that isn't there the prover believes that it changes nothing. A question carries only what it leads to, so nothing is shown if something is missing there.
     # @ref LLP 0068.038.001#what-came-out — planted: with one helper left out, 44 of 60 questions got an answer all the same, and in many of them nothing was open
     lost = re.search(r"function '(\w+)' is not declared|no body for callee \w+: FAILURE", done.stdout + done.stderr)
-    if lost or "VERIFICATION" not in done.stdout or not said:
+    if lost or not re.search(r"^VERIFICATION (?:SUCCESSFUL|FAILED)$", done.stdout, re.M) or not said:
         if lost or "CONVERSION ERROR" in done.stderr + done.stdout or "PARSING ERROR" in done.stderr + done.stdout:
             print("a mistake in the tool, so less is shown than could be:", lost[0] if lost else (done.stderr + done.stdout).strip()[-400:], file=sys.stderr)
         return "the prover gave up: " + lost[0] if lost else "the prover gave up: " + ((done.stderr.strip() or done.stdout.strip()).splitlines() or [f"exit {done.returncode}"])[-1][:200]
-    if any("unwinding" in what and how == "FAILURE" for what, how in said):
-        return "the prover gave up on a loop of its own"
-    ends = {what for what, how in said if what.startswith("ends") and how == "SUCCESS"}
-    failed = sorted({what for what, how in said if how == "FAILURE"} - ends)
+    other = {how for _, how in said} - {"SUCCESS", "FAILURE"}       # it also has words for a check that it left undecided
+    if other or any("unwinding" in what and how == "FAILURE" for what, how in said):
+        return "the prover gave up" + (": " + ", ".join(sorted(other)) if other else " on a loop of its own")
+    failed = sorted({what for what, how in said if how == "FAILURE"} - {what for what, how in said if what.startswith("ends") and how == "SUCCESS"})
     deep, bad = {}, set(failed)                             # for each call in the circle: whom, where, and what is shown of its numbers
     for x in dict.fromkeys(what for what, _ in said if what.startswith("deep")):
         (way, whom), code = x.split()[1].split(":"), CODE.findall(x)[0]

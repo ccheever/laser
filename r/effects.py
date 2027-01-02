@@ -7,6 +7,7 @@ from pathlib import Path
 
 from generic import said
 from leads import ASKS, BROUGHT, STOPS, THREAD, Blind, Leads, soon
+from names import its_c
 from syntax import nodes
 
 
@@ -50,14 +51,10 @@ def restricted(tool, a):
         raise tool.Mistakes("builder limits require a regular output path")
     companions = []
     for path, _ in sorted(g.loaded):
-        c = path.with_suffix(".c")
-        if c.is_file():
+        if c := its_c(path):
             if c.resolve() == lies.resolve():
-                with c.open("rb") as source:
-                    if source.read(len(tool.STYLE.encode())) != tool.STYLE.encode():
-                        raise tool.Mistakes(f"will not overwrite native companion {c}")
-            else:
-                companions.append(c)
+                raise tool.Mistakes(f"will not overwrite native companion {c}")
+            companions.append(c)
     if a.allow:
         bad = [f"{g.where(at)}: {what}" for at, what in sorted(set(boundaries(g)))]
         for path, _ in sorted(g.loaded):

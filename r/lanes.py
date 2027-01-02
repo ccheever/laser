@@ -173,9 +173,14 @@ def helper_for(g, what, t, to):
     elif what == "avg":                                     # half of the sum and one more, with room for all of it
         params, plain, fast = f"{c} x, {c} y", each(f"({w})((x[i] >> 1) + (y[i] >> 1) + ((x[i] | y[i]) & 1))"), f"y = ONE_OF_(y); " + (f"return {helper(g, 'minus', t)}(x | y, (x ^ y) >> 1);" if hide else "return (x | y) - (SHIFTED_(x ^ y) >> 1);")
     elif what == "pick":
-        x, y = g.c(to), g.c(mask(to))
-        gives, params, plain, fast = x, f"{c} x, {x} y, {x} z", "", f"{y} m = ONE_OF_(({y})x); return ({x})((m & ({y})y) | (~m & ({y})z));"
-        plain = fast
+        x, y, v = g.c(to), g.c(mask(to)), to[1]
+        gives, params, fast = x, f"{c} x, {x} y, {x} z", f"{y} m = ONE_OF_(({y})x); return ({x})((m & ({y})y) | (~m & ({y})z));"
+        both = lambda a, b: f"({U})(({U})x[i] & {a} | ~({U})x[i] & {b})"
+        plain = each(f"({v}){both(f'({U})y[i]', f'({U})z[i]')}", x)
+        if real(v):                                         # CBMC takes a cast of such a vector for one of numbers, as in `recast`. And nobody knows the bits of a NaN, as in `any_nan`
+            some = " ".join(f"if ({a}.f != {a}.f) {a}.f = some_nan_{v}();" for a in "ab")
+            plain = (f"{x} r; for (u32 i = 0; i < {n}; i++) {{ union {{ {v} f; {U} w; }} a, b; a.f = y[i]; b.f = z[i];\n#ifdef PROVE\n    {some}\n#endif\n"
+                     f"    a.w = {both('a.w', 'b.w')}; r[i] = a.f; }} return r;")
     elif what in ("left", "right"):                         # all by the same number. The prover misreads C's own operator for that
         u = g.c(("vec", "u" + w[1:], n))
         params, plain = f"{c} x, u32 k", each(f"({w})(({U})x[i] << k)" if what == "left" else "x[i] >> k")

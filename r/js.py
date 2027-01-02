@@ -16,7 +16,7 @@ from js_laid import Versions, byte, laid
 from js_types import RESERVED, ARRAYS, Unheard, hear, layout, tables, types
 from js_units import build_units, parts_of
 from laws import HERE, library
-from names import FIT, HOST, KINDS, MEMORY, all_or_none
+from names import FIT, HOST, KINDS, MEMORY, all_or_none, its_c
 from program import MOST, Program, cid, listed, loan, number, real, say, waits, word
 from syntax import Wrong
 
@@ -42,7 +42,7 @@ class JsProgram(Versions, Program):
     # What JavaScript is asked for: an `extern fn` without a .c beside its file.
     def brought(self, name):
         d = self.decls.get(name, " ")
-        return d[0] == "extern" and not (self.folder / self.files[d[1] >> 16]).with_suffix(".c").exists()
+        return d[0] == "extern" and not its_c(self.folder / self.files[d[1] >> 16])
 
     def asks_of(self, d):
         """The functions of JavaScript that this may call, however far down."""
@@ -346,13 +346,13 @@ def build_js(tool, path, out, flags, whole, without=()):
         return out.write_text(tool.STYLE + text + last) and 0
     with tempfile.TemporaryDirectory() as d:
         if not isinstance(text, str):
-            if not build_units(tool, text, "", {"js_about": last}, [*tool.CLANG[1:], *(flags or tool.SHIPPED), "-fvisibility=hidden"], tool.objects(path), d, out, linked=(*tool.shared(out), "-fPIC")):
+            if not build_units(tool, text, "", {"js_about": last}, [*tool.CLANG[1:], *tool.SHIP(flags), "-fvisibility=hidden"], tool.objects(path), d, out, linked=(*tool.shared(out), "-fPIC")):
                 return build_js(tool, path, out, flags, True, without)
         else:
             c = Path(d, out.stem + ".c")
             c.write_text(text + last)
-            tool.compile_([*(flags or tool.SHIPPED), *tool.apart(text), *tool.shared(out), "-fPIC", "-fvisibility=hidden", "-o", out, c, *tool.objects(path)])
-            tool.promised(g, text, out, how=[*tool.CLANG[1:], *(flags or ())])
+            tool.compile_([*tool.SHIP(flags), *tool.apart(text), *tool.shared(out), "-fPIC", "-fvisibility=hidden", "-o", out, c, *tool.objects(path)])
+            tool.promised(g, text, out, how=[*tool.CLANG[1:], *(flags or ()), *tool.LAST])
     from js_glue import shim
     out.with_suffix(".mjs").write_text(shim(path.name, out.stem, seen(tool, g, about)))
     typed(out.with_suffix(""), outward(g, types(g, path.name, about, True)))

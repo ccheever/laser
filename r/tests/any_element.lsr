@@ -1,0 +1,265 @@
+// Places in an element of an array, when nobody knows in which one. CBMC loses some of what is written there by an address: any_element.py.
+// What `so_…` gives is so, and what `not_…` gives is never so.
+record Item: kind: u32, row: u32[3]
+record Pair: a, b: u32
+record Deep: kind: u32, pairs: Pair[3]
+record Page: kind: u32, bytes: u8[64]
+record Three: row: u32[2], last: u32
+record Shelf: items: Item[4], used: u32
+record Front: used: u32, items: Item[4]
+record Deeps: deeps: Deep[4], used: u32
+record Pages: pages: Page[4], used: u32
+record Grid: used: u32, rows: u32[3][4]
+record Threes: used: u32, all: Three[4]
+record Holder: items: Item[4], names: u32[+]
+record Other: one: u32[2], two: u32
+record In: some, more: u16[2]
+record Out: used: u32, inner: In
+sum Shape: Dot, Box(h: Holder)
+record Many: shapes: Shape[3], used: u32
+
+fn not_by_a_name(edit s: Shelf, i: u32) -> bool:
+	needs i > 0 and i < 4 and s.items[i].row[0] != 5
+	gives result
+	let was = s.items[i].row[0]
+	edit p = s.items[i]
+	p.row[0] = 5
+	return s.items[i].row[0] == was
+fn so_by_a_name(edit s: Shelf, i: u32):
+	needs i < 4
+	gives s.items[i].row[0] == 5
+	edit p = s.items[i]
+	p.row[0] = 5
+fn so_read_by_a_name(s: Shelf, i: u32) -> u32:
+	needs i < 4
+	gives result == s.items[i].row[0]
+	read p = s.items[i]
+	return p.row[0]
+fn not_by_a_name_for_a_part(edit s: Front, i: u32) -> bool:
+	needs i > 0 and i < 4 and s.items[i].row[0] != 5
+	gives result
+	let was = s.items[i].row[0]
+	edit p = s.items[i].row
+	p[0] = 5
+	return s.items[i].row[0] == was
+fn so_by_a_name_for_a_part(edit s: Front, i: u32):
+	needs i < 4
+	gives s.items[i].row[0] == 5
+	edit p = s.items[i].row
+	p[0] = 5
+fn not_by_two_names(edit s: Deeps, i: u32) -> bool:
+	needs i > 0 and i < 4 and s.deeps[i].pairs[0].b != 5
+	gives result
+	let was = s.deeps[i].pairs[0].b
+	edit p = s.deeps[i]
+	edit q = p.pairs[0]
+	q = Pair(a: 5, b: 5)
+	return s.deeps[i].pairs[0].b == was
+fn so_by_two_names(edit s: Deeps, i: u32):
+	needs i < 4
+	gives s.deeps[i].pairs[0].b == 5
+	edit p = s.deeps[i]
+	edit q = p.pairs[0]
+	q = Pair(a: 5, b: 5)
+fn not_for_a_byte(edit s: Pages, i: u32) -> bool:
+	needs i > 0 and i < 4 and s.pages[i].bytes[0] != 5
+	gives result
+	let was = s.pages[i].bytes[0]
+	edit p = s.pages[i]
+	p.bytes[0] = 5
+	return s.pages[i].bytes[0] == was
+fn so_for_a_byte(edit s: Pages, i: u32):
+	needs i < 4
+	gives s.pages[i].bytes[0] == 5
+	edit p = s.pages[i]
+	p.bytes[0] = 5
+fn not_for_a_word(edit s: Grid, i: u32) -> bool:
+	needs i > 0 and i < 4 and s.rows[i][0] != 5
+	gives result
+	let was = s.rows[i][0]
+	edit p = s.rows[i][0]
+	p = 5
+	return s.rows[i][0] == was
+fn so_for_a_word(edit s: Grid, i: u32):
+	needs i < 4
+	gives s.rows[i][0] == 5
+	edit p = s.rows[i][0]
+	p = 5
+fn not_in_a_loop(edit s: Shelf) -> bool:
+	needs s.items[2].row[0] != 5
+	gives result
+	let was = s.items[2].row[0]
+	for i in 0..<4:
+		keep i <= 2 or s.items[2].row[0] == was
+		edit p = s.items[i]
+		p.row[0] = 5
+	return s.items[2].row[0] == was
+fn so_in_a_loop(edit s: Shelf):
+	gives s.items[2].row[0] == 5
+	for i in 0..<4:
+		keep i <= 2 or s.items[2].row[0] == 5
+		edit p = s.items[i]
+		p.row[0] = 5
+fn put_five(edit x: Item):
+	gives x.row[0] == 5
+	for k in 0..<3: x.kind = k
+	x.row[0] = 5
+fn first(x: Item) -> u32: return x.row[0]
+fn not_by_a_call(edit s: Shelf, i: u32) -> bool:
+	needs i > 0 and i < 4 and s.items[i].row[0] != 5
+	gives result
+	let was = first(s.items[i])
+	put_five(edit s.items[i])
+	return first(s.items[i]) == was
+fn so_by_a_call(edit s: Shelf, i: u32):
+	needs i < 4
+	gives s.items[i].row[0] == 5
+	put_five(edit s.items[i])
+fn so_by_a_call_that_reads(s: Shelf, i: u32) -> u32:
+	needs i < 4
+	gives result == s.items[i].row[0]
+	return first(s.items[i])
+fn not_as_numbers(edit s: Threes, i: u32) -> bool:
+	needs i > 0 and i < 4 and s.all[i].row[0] != 5
+	gives result
+	let was = s.all[i].row[0]
+	edit b = s.all[i] as u32[3]
+	b[0] = 5
+	return s.all[i].row[0] == was
+fn so_as_numbers(edit s: Threes, i: u32):
+	needs i < 4
+	gives s.all[i].row[0] == 5
+	edit b = s.all[i] as u32[3]
+	b[0] = 5
+fn not_as_bytes(edit s: Threes, i: u32) -> bool:
+	needs i > 0 and i < 4 and s.all[i].row[0] == 0
+	gives result
+	edit b = s.all[i].row as u8[8]
+	b[0] = 5
+	return s.all[i].row[0] == 0
+fn so_as_bytes(edit s: Threes, i: u32):
+	needs i < 4 and s.all[i].row[0] == 0
+	gives s.all[i].row[0] == 5
+	edit b = s.all[i].row as u8[8]
+	b[0] = 5
+fn not_in_a_case(edit m: Many, k, i: u32) -> bool:
+	needs k > 0 and k < 3 and i > 0 and i < 4
+	gives result
+	match m.shapes[k]:
+		Dot: return false
+		Box(h):
+			if h.items[i].row[0] == 5: return false
+			let was = h.items[i].row[0]
+			h.items[i].row[0] = 5
+			return h.items[i].row[0] == was
+fn so_in_a_case(edit m: Many, k, i: u32) -> bool:
+	needs k < 3 and i < 4
+	gives result
+	match m.shapes[k]:
+		Dot: return true
+		Box(h):
+			h.items[i].row[0] = 5
+			return h.items[i].row[0] == 5
+fn not_by_a_part_of_a_view(edit s: Threes, i: u32) -> bool:
+	needs i > 0 and i < 4 and s.all[i].row[0] != 5
+	gives result
+	let was = s.all[i].row[0]
+	edit v = s.all[i] as Other
+	edit p = v.one[0]
+	p = 5
+	return s.all[i].row[0] == was
+fn so_by_a_part_of_a_view(edit s: Threes, i: u32):
+	needs i < 4
+	gives s.all[i].row[0] == 5
+	edit v = s.all[i] as Other
+	edit p = v.one[0]
+	p = 5
+fn not_over_two_fields(edit s: Out, i: u32) -> bool:
+	needs i >= 2 and i < 4 and s.inner.more[i - 2] != 5
+	gives result
+	let was = s.inner.more[i - 2]
+	edit v = s.inner as u16[4]
+	v[i] = 5
+	return s.inner.more[i - 2] == was
+fn so_over_two_fields(edit s: Out, i: u32):
+	needs i >= 2 and i < 4
+	gives s.inner.more[i - 2] == 5
+	edit v = s.inner as u16[4]
+	v[i] = 5
+
+// Who goes through an array gets its address without an `&`, and reads by it
+fn so_counted(s: Front, i: u32) -> u32:
+	needs i < 4 and s.items[i].row[0] == 7
+	gives result > 0
+	return count(s.items[i].row, 7)
+fn so_counted_in_the_middle(s: Shelf, i: u32) -> u32:
+	needs i < 4 and s.items[i].row[1] == 7
+	gives result > 0
+	return count(s.items[i].row, 7)
+fn not_counted(s: Front, i: u32) -> u32:
+	needs i < 4 and s.items[i].row[0] == 7
+	gives result == 0
+	return count(s.items[i].row, 7)
+fn so_counted_after(edit s: Front, i: u32) -> u32:
+	needs i < 4 and s.items[i].row[1] != 7 and s.items[i].row[2] != 7
+	gives result == 1
+	s.items[i].row[0] = 7
+	return count(s.items[i].row, 7)
+fn first_of(a: u32[]) -> u32:
+	needs a.len > 0
+	gives result == a[0]
+	return a[0]
+fn so_as_a_piece(s: Front, i: u32) -> u32:
+	needs i < 4
+	gives result == s.items[i].row[0]
+	return first_of(s.items[i].row)
+fn not_as_a_piece(s: Front, i: u32) -> u32:
+	needs i < 4 and s.items[i].row[0] != 5
+	gives result == 5
+	return first_of(s.items[i].row)
+fn so_of_a_piece(s: Front, i: u32) -> u32:
+	needs i < 4
+	gives result == s.items[i].row[0]
+	read p = s.items[i].row[0..<2]
+	return p[0]
+fn not_of_a_piece(s: Front, i: u32) -> u32:
+	needs i < 4 and s.items[i].row[0] != 5
+	gives result == 5
+	read p = s.items[i].row[0..<2]
+	return p[0]
+
+// What a function gives lies nowhere, so it has no address. In a question an element of a list is such a value.
+record Line: row: u32[3], more: u8
+record Cells: cells: u32[3][2], name: u32
+record Lists: used: u32, lines: Line[+][4], rows: u32[3][+][4], deep: Cells[+][4]
+fn so_counted_in_a_list(s: Lists, i, j: u32) -> u32:
+	needs i < 4 and j < s.lines[i].len and s.lines[i][j].row[0] == 7
+	gives result > 0
+	return count(s.lines[i][j].row, 7)
+fn so_counted_in_a_row_of_a_list(s: Lists, i, j: u32) -> u32:
+	needs i < 4 and j < s.rows[i].len and s.rows[i][j][0] == 7
+	gives result > 0
+	return count(s.rows[i][j], 7)
+fn so_counted_deeper(s: Lists, i, j, k: u32) -> u32:
+	needs i < 4 and j < s.deep[i].len and k < 2 and s.deep[i][j].cells[k][1] == 7
+	gives result > 0
+	return count(s.deep[i][j].cells[k], 7)
+fn not_counted_deeper(s: Lists, i, j, k: u32) -> u32:
+	needs i < 4 and j < s.deep[i].len and k < 2 and s.deep[i][j].cells[k][1] == 7
+	gives result == 0
+	return count(s.deep[i][j].cells[k], 7)
+
+// Who is called may say what was there before. That is read in the element, and not by its address.
+fn one_more(edit x: u32):
+	gives x == old(x) +% 1
+	x +%= 1
+fn so_one_more(edit s: Front, i: u32) -> u32:
+	needs i < 4 and s.items[i].row[0] == 7
+	gives result == 8
+	one_more(edit s.items[i].row[0])
+	return s.items[i].row[0]
+fn not_one_more(edit s: Front, i: u32) -> u32:
+	needs i < 4 and s.items[i].row[0] == 7
+	gives result == 7
+	one_more(edit s.items[i].row[0])
+	return s.items[i].row[0]

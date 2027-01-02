@@ -159,7 +159,7 @@ def taken_in():
     bad = 0
     with tempfile.TemporaryDirectory() as d:
         at = lambda n: str(Path(d, n))
-        Path(d, "p.lsr").write_text("extern fn help(x: u32) -> u32\npub fn two(x: u32) -> u32: return help(x) *% 3\npub fn index(x: u32) -> u32: return x +% 1\npub fn rows(xs: u32[]) -> u32: return xs[0]\n")
+        Path(d, "p.lsr").write_text("extern fn help(x: u32) -> u32\npub fn two(x: u32) -> u32: return help(x) *% 3\npub fn next_one(x: u32) -> u32: return x +% 1\npub fn rows(xs: u32[]) -> u32: return xs[0]\n")
         for out in "p.c", "p.h":
             sp.run([sys.executable, "-B", HERE.parent / "laser.py", "build", at("p.lsr"), "-o", at(out)], check=True, capture_output=True)
         rest = '__attribute__((visibility("hidden"))) unsigned help(unsigned x) { return x + 5; }\nint main(int n, char **v) { unsigned a[3] = {n, 2, 3}; return two(n) + rows(a, 3); }\n'

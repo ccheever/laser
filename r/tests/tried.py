@@ -14,8 +14,8 @@ MAIN = r"""#include <stdio.h>
 #include "tried.h"
 static Store m;
 int main(int c, char **v) {
-  int what = atoi(v[1]); begin(&m); unsigned a = room(&m, 24), b = room(&m, 24); write(&m, a, 5); write(&m, b, 7);
-  if (what == 1) write(&m, a + 24, 1);
+  int what = atoi(v[1]); begin(&m); unsigned a = room(&m, 24), b = room(&m, 24); put(&m, a, 5); put(&m, b, 7);
+  if (what == 1) put(&m, a + 24, 1);
   if (what == 2) { give_back(&m, a, 24); printf("%u\n", read_it(&m, a)); return 0; }
   if (what == 3) m.bytes[a + 30] = 1;
   if (what == 4) { give_back(&m, a, 24); begin(&m); room(&m, 24); printf("again %u\n", read_it(&m, a)); return 0; }

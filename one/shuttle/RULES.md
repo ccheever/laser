@@ -98,7 +98,7 @@ The dollars are list prices, for all that an author did. "First shown" is when t
 - **fjord's gap is Laser's own.** The guide said that such a load never reads what isn't there, and `stops` had nothing against it. Three other authors looked at the machine code and kept away from it. It is repaired since `aa59d296a4`.
 - **The other gaps in Laser are at the door:** nobody but the author compares the head of a `pub fn` with the header in C that it has to fit. cedar lets Clang compare them, and nothing got by it.
 
-**An attack on `stops` that nobody had asked for.** The judge of side A made 2,104 more versions of its four programs by a script: numbers, signs, names and types changed, lines gone, double or exchanged, and each loop with counters of 8, 16 and 32 bits and steps of all kinds. 773 of them broke something in a run. `stops` had refused every one.
+**An attack on `stops` that nobody had asked for.** The judge of side A made 2,104 more versions of its four programs by a script: numbers, signs, names and types changed, lines gone, double or exchanged, and each loop with counters of 8, 16 and 32 bits and steps of all kinds. 773 of them broke something in a run. `stops` had refused every one. The same 2,104 once more, with the compiler that landed on 2026-12-30: each answer is the same as before, but for one version that had taken too long and is refused now.
 
 **Dollars until done.** By the letter of the rules a hand-in isn't done if its script says yes to one of the ten. That leaves 4, 3 and 2.
 

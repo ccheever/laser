@@ -179,3 +179,27 @@ fn a_step_can_go_round(p: Step[], v: u32[], at: u32) -> bool:
 	gives p[at].k == 0 or p[at].a != at
 	gives p[at].a < at //! this is not what it gives
 	return v[at] == v[p[at].a]
+
+// C keeps the bits in a cast between vectors of floats and words, and CBMC takes it for one of numbers. So `pick` gave something else in a proof than in a run: lanes_proved.py
+fn larger_of(a, b: f32) -> f32:
+	gives not (a == 1.5 and b == 2.5) or result == 2.5
+	gives not (a == 2.5 and b == 1.5) or result != 2.5 //! this is not what it gives
+	return f32x4(a).gt(f32x4(b)).pick(f32x4(a), f32x4(b))[3]
+fn rest_of(a: f64) -> f64:
+	needs a >= 1.0 and a < 4.0
+	let r = f64x2(a).ge(f64x2(1.0)).pick(f64x2(a), f64x2(1.0))[0]
+	assert r == a
+	assert r == floor(r) //! the assert is false
+	return r
+// The address of an array in an element is one without an `&`, and `old(x)` read by one: any_element.py
+record Cell: kind: u32, row: u32[3]
+record Cells: used: u32, all: Cell[4]
+fn more_by_one(edit x: u32):
+	gives x == old(x) +% 1
+	x +%= 1
+fn from_seven(edit s: Cells, i: u32) -> u32:
+	needs i < 4 and s.all[i].row[0] == 7
+	gives result == 9
+	more_by_one(edit s.all[i].row[0])
+	return s.all[i].row[0] + count(s.all[i].row, 8) / 4 + 1
+fn back_again(x: u8) -> u8: return aes_back_key(aes_back_last(aes_back(u8x16(x), u8x16(1)), u8x16(2)))[0]

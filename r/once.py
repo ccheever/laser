@@ -302,7 +302,7 @@ class Once:
             x = self.own(gives, f"({self.g.c(gives)}){{0}}")
         elif gives:
             x = self.fresh()
-            self.put(f"{self.g.c(gives)} {x};")
+            self.put(f"{self.declare(x, gives)};")
             self.fixed.add(x)
         later.append((d, params, texts, lent, gives, x))
         return gives, x

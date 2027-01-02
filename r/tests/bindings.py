@@ -342,15 +342,18 @@ class Program:
         return s, rust, c
 
 
-def ran(args, d, seconds=None, **env):
-    """What it says and how it ends. If it takes longer than that, it and all that it started are ended."""
-    done = sp.Popen(list(map(str, args)), cwd=d, stdout=sp.PIPE, stderr=sp.PIPE, text=True, errors="replace", env={**os.environ, **env}, start_new_session=bool(seconds))
+LATE, UNSEEN = "it doesn't end", "nobody looked"
+
+
+def ran(args, d, seconds=300, **env):
+    """What it says and how it ends. If it takes longer than that, it and all that it started are ended, and then that is what it says."""
+    done = sp.Popen(list(map(str, args)), cwd=d, stdout=sp.PIPE, stderr=sp.PIPE, text=True, errors="replace", env={**os.environ, **env}, start_new_session=True)
     try:
         out, err = done.communicate(timeout=seconds)
     except sp.TimeoutExpired:
         os.killpg(done.pid, signal.SIGKILL)
         done.communicate()
-        raise
+        return -9, "", LATE
     return done.returncode, out, err
 
 
@@ -378,10 +381,9 @@ def one(seed, compiler=R, address=False, keep=None):
                 return f"{exe} ends with {code}: {(re.findall('WRONG.*', out) or out.splitlines() or [''])[-1]} {err[:1500]}"
             said.append(out)
             if leaks:
-                try:                                     # Apple's tools that look into other processes sometimes hang, for every program, until the Mac is started anew
-                    code, out, err = ran(["leaks", "--atExit", "--", f"./{exe}"], d, 100)
-                except sp.TimeoutExpired:
-                    return f"`leaks` doesn't end, so nobody looked whether {exe} leaves something behind. All before that is fine"
+                code, out, err = ran(["leaks", "--atExit", "--", f"./{exe}"], d, 100)
+                if err == LATE:                          # Apple's tools that look into other processes sometimes hang, for every program, until the Mac is started anew
+                    return f"`leaks` doesn't end, so {UNSEEN} whether {exe} leaves something behind. All before that is fine"
                 if code:
                     return f"{exe} leaves something behind: {' '.join(re.findall('.* leaks for .*', out))}"
         if said[0] != said[1]:
@@ -411,7 +413,7 @@ EDGES = [
     (SMALL, "c", "What other(What w) { return 200; }\nint main(void) { Node n = {0}; next(&n, 1, Shade_Dark); }", "C handed over something wrong: a number that is no case of the sum"),
     (COUNT, "rust", RIGHT + "fn main() { pick(7, &[]); }", "expected `Shade`, found integer"),
     (COUNT, "rust", RIGHT + "fn main() { let p = P::new(); let _ = &p.b; }", "reference to field of packed"),
-    (COUNT, "rust", RIGHT + "fn main() { view(&[0; 8]); view(&[0; 8][1..]); view(&[0; 8][2..]); view(&[0; 8][3..]); }", "Rust can't hold them"),
+    (COUNT, "rust", RIGHT + "fn main() { view(&[0; 8]); view(&[0; 8][1..]); view(&[0; 8][2..]); view(&[0; 8][3..]); }", "what C or Rust is lent begins at no multiple of its size, and may not be read there"),
     (COUNT, "rust", "fn ask(s: Shade, xs: &[u8]) -> Shade { s }\nfn main() {}", "it.lsr:4 asks for this"),
     (COUNT, "rust", "fn ask(xs: &[u32], s: Shade) -> Shade { s }\nfn main() {}", "mismatched types"),
     (COUNT, "rust", "unsafe fn ask(s: Shade, xs: &[u32]) -> Shade { s }\nfn main() {}", "mismatched types"),
@@ -490,7 +492,7 @@ MISTAKES = [
     ("program.py", 'while isinstance(t, tuple) and t[0] in ("loan", "array"):       # C ends', "while 0:       # C ends"),
     ("program.py", "if ({size} > {self.most(t[1])}u || ", "if ("),
     ("program.py", 'size_t {size}"]      #', 'u32 {size}"]      #'),
-    ("bind.py", "p.is_aligned()", "true"),
+    ("share.py", "if to > 1:", "if to > 99:"),
     ("body.py", "texts[i] = f\"({g.hand(d, t)}){g.helper('number', t)}({texts[i]})\"", "pass"),
     ("body.py", "c = f\"({g.hand(d, gives)}){g.helper('case', gives)}({c})\" if told and g.flat(gives) else c", "pass"),
 ]
@@ -512,8 +514,9 @@ def planted(address):
             (r / file).write_text(text.replace(old, new))
             for k in (1, 2, 3, *EDGES, *range(4, 13)):
                 got, by = (edge(*k, r), f"edge {EDGES.index(k) + 1}") if isinstance(k, tuple) else (one(k, r, address), f"program {k}")
-                if got:
+                if got and UNSEEN not in got:
                     break
+                got = ""
         print(f"{'found by ' + by if got else 'NOT FOUND'}: {old[:70]!r} -> {new[:40]!r}: {(got or '').splitlines()[0][:110] if got else ''}", flush=True)
         missed += not got
     print(f"{len(MISTAKES) - missed} of {len(MISTAKES)} mistakes are found")

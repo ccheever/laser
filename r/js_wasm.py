@@ -51,7 +51,7 @@ def build_wasm(tool, path, folder, flags, whole):
     clang, ld = tools(tool)
     sizes = Glue(about)
     first = f"#define JS_GIVES {max(8, *(sizes.size(f['gives']) for f in about['functions'] if f['gives']), 8)}\n"
-    how, linked = ways(ld, flags or tool.SHIPPED, g.looked(), "--import-memory")
+    how, linked = ways(ld, tool.SHIP(flags), g.looked(), "--import-memory")
     with tempfile.TemporaryDirectory() as d:
         wasm = Path(d, path.stem + ".wasm")
         if not isinstance(text, str):

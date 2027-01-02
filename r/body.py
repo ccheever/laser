@@ -134,7 +134,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         return f"{self.g.at(t[1])} *{c}" if t[0] == "pointer" else f"{self.g.c(t)} {c}{self.even(t)}"
 
     def even(self, t):
-        """A variable starts where C likes words to be, although nothing depends on it."""
+        """A variable begins where C may read any word in it, as C may be lent it: see `begins_at` in share.py. What a type says of itself isn't enough, because words in a record may lie anywhere."""
         return " __attribute__((aligned(16)))" if isinstance(t, tuple) and self.g.size(t) else ""
 
     def is_constant(self, c):
@@ -474,7 +474,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         if not xs and not ys and not (isinstance(t, tuple) and t[0] == "array"):
             return t, f"({c} ? {x} : {y})"
         r = self.fresh()
-        self.put(f"{self.g.c(t)} {r}; if ({c}) {{")
+        self.put(f"{self.declare(r, t)}; if ({c}) {{")
         self.out += [*xs, f"    {r} = {x}; }} else {{", *ys, f"    {r} = {y}; }}"]
         self.fixed.add(r)
         return t, self.placed(r, ())
@@ -696,7 +696,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
             self.fail(at, f"{n} would change something that may not change")
         if not loan(t) and "ix(" in p.c:
             x = self.fresh()
-            self.put(f"{self.g.at(p.t)} *{x} = ({self.g.at(p.t)} *)&{p.c};")
+            self.put(f"{self.g.at(p.t)} *{x} = {self.here(p.t, p.c)};")
             p.c = f"(*{x})"
         c = self.fit(p.t, p.c, t, at) if loan(t) else p.c if p.t == t else self.fail(at, f"{n} is {say(t)}, not {say(p.t)}")
         if loan(t):
@@ -758,8 +758,9 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
             self.fail(at, f"{name}{self.elsewhere(d, at)} takes {len(params)}, not {len(args)}{hides or self.besides(name, len(args))}")
         args, types = self.bare([n for _, n, _ in params], args), {n: t for _, n, t in params}
         if d[0] == "extern" and any(self.g.owns(t) for t in types.values()):
-            self.fail(at, "C is lent pieces and words, and nothing that has a list")
+            self.fail(at, "C is lent pieces and words, and nothing that has a list or stands for a device")
         self.kept_by_c(d, params, args)
+        self.asked_for_c(d, params, args, at)
         outer, self.lending = self.lending, []
         jobs = [lambda m=m, n=n, t=t, a=a: self.argument(m, n, t, a, at, lent) for (m, n, t), a in zip(params, args)]
         order = self.lent_late(params, jobs, args, lent)
@@ -815,6 +816,8 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
             if mode == "read" and g.flat(t):
                 i += sum(loan(x) for _, _, x in params[:i])
                 texts[i] = f"({g.hand(d, t)}){g.helper('number', t)}({texts[i]})"
+        if told:
+            self.for_c(params, texts, at)
         gives, c = g.function(d)["gives"], f"{g.cname(d)}({', '.join(texts)})"
         c = f"({g.hand(d, gives)}){g.helper('case', gives)}({c})" if told and g.flat(gives) else c
         before, after = (f"CALL({g.number_of(d[2])}, {self.code(0, at)}); ", " BACK();") if d[0] != "extern" and not g.apart else ("", "")
@@ -829,7 +832,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         if self.g.owns(gives):
             return gives, self.own(gives, c, before, after)
         x = self.fresh()
-        self.put(f"{before}{g.hand(d, gives)} {x} = {c};{after}")
+        self.put(f"{before}{g.hand(d, gives)} {x}{' __attribute__((aligned(16)))' if told and isinstance(gives, tuple) else self.even(gives)} = {c};{after}")      # C may write it there by itself, and counts on that
         self.fixed.add(x)
         if told and g.flat(gives):
             self.put(f"if ({x} >= {len(g.cases(gives))}) {self.stop(NO_CASE, at)};")
@@ -1033,7 +1036,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
             self.fixed.add(c)
         else:
             x = self.local(s, name, ("pointer", p.t), at)
-            self.put(f"{x} = ({self.g.at(p.t)} *)&{p.known(p.c)};")
+            self.put(f"{x} = {self.here(p.t, p.known(p.c))};")
             c = f"(*{x})"
         self.bind(name, p.t, c, mode if p.mode in ("var", "edit") else "read", p.root, p.way, kind="place", more=p.more)
         if name != "_":
@@ -1271,6 +1274,8 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
                     self.put("default:")
                     continue
                 if case not in left:
+                    if story and g.errors and case not in names_ and any(x[0] == "wait" and x[3] == case for x in nodes(g.decls[t[1]][5])):
+                        raise Quiet(here, "")           # it stands there, in lines that were refused
                     self.fail(here, f"{say(t)} has {', '.join(names_)}, and no {case}" if case not in names_ else f"{case} is here twice")
                 left.remove(case)
                 self.put(f"case {story[case] if story else cases.index(case)}:")
@@ -1444,8 +1449,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         if not leaves(d[5]) and self.path[0].own:           # what a law was given
             self.ends([self.path[0]])
         head = [f"    {self.g.c(t)} {x} = {{0}};" for x, t in self.held.items()] + self.taken_whole()
-        for c, t in self.lasts.items():
-            head.append(f"    {self.g.at(t[1])} *{c};" if t[0] == "pointer" else f"    {self.g.c(t)} {c};")
+        head += [f"    {self.declare(c, t)};" for c, t in self.lasts.items()]
         for c, t in self.locals.items():
             if t[0] == "pointer" or not (self.waiting and not self.g.small(t)):
                 head.append(f"    {self.declare(c, t)}{' = {0}' if t[0] != 'pointer' and self.g.owns(t) else ''};")

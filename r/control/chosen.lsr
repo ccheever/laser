@@ -4,7 +4,7 @@
 // 1. The loop that runs bytecode. A register is a fraction, a reference to a cell of the heap, or something else.
 extern fn plus(a, b: u64) -> u64
 extern fn minus(a, b: u64) -> u64
-extern fn times(a, b: u64) -> u64
+extern fn product(a, b: u64) -> u64
 extern fn below(a, b: u64) -> bool
 extern fn number(x: i32) -> u64
 const RET = 0x00            // what follows each of them: a
@@ -43,7 +43,7 @@ pub fn run(code: u8[], edit regs: u64[], heap, ics: u32[], fuel: u32, edit out: 
 				let a = regs[code[at + 2]]
 				let b = regs[code[at + 3]]
 				if not (counts(a) and counts(b)): return over(edit out, WRONG, 0, at, left)
-				regs[code[at + 1]] = plus(a, b) if op == ADD else minus(a, b) if op == SUB else times(a, b)
+				regs[code[at + 1]] = plus(a, b) if op == ADD else minus(a, b) if op == SUB else product(a, b)
 				at += 4
 			ADD_IMM:
 				let a = regs[code[at + 2]]

@@ -165,7 +165,7 @@ pub fn calc(x: f64) -> f64: return fmod(x, 2.0)
 """)
         options = () if local else ("--no-extern", "parse")
         error = laser("build", source, *options, "-o", out, fails=True)
-        assert "Clang calls fmod by itself" in error and not out.exists(), error
+        assert "C has a function called fmod, and Clang goes by that name" in error and not out.exists(), error
 
 
 def held_output(tmp):

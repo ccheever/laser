@@ -238,7 +238,7 @@ class Lists:
         (t, x, xs), (t2, y, ys) = sides
         t, x, y = self.alike(t, x, t2, y, at)
         r = self.fresh()
-        self.put(f"{self.g.c(t)} {r}; if ({c}) {{")
+        self.put(f"{self.declare(r, t)}; if ({c}) {{")
         self.out += [*xs, f"    {r} = {x}; }} else {{", *ys, f"    {r} = {y}; }}"]
         self.fixed.add(r)
         self.chosen[r] = tuple(places)

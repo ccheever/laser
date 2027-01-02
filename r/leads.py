@@ -22,7 +22,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from disk import cache, keep, was_kept
-from units import compiler, headers
+from units import around, compiler, headers, lasting
 
 HEAD = re.compile(r"^(?:static |HIDDEN )?(?:ALONE\([^)]*\) )?LEADS\((-?\d+), (\d), (\d)((?:, \w+)*)\) [^(]*?(\w+)\(", re.M)
 SOON, POOL = {}, ThreadPoolExecutor(1)
@@ -59,7 +59,7 @@ def symbol(name, mac):
 @lru_cache
 def ways():
     """Whatever may change an answer that is kept."""
-    return hashlib.sha256(headers() + Path(__file__).read_bytes()).hexdigest(), compiler()[1], os.uname().machine
+    return hashlib.sha256(headers() + Path(__file__).read_bytes()).hexdigest(), compiler()[1], around(), os.uname().machine
 
 
 def one(text, how, simpler):
@@ -68,7 +68,7 @@ def one(text, how, simpler):
     clang, _, sdk = compiler()
     said = [a for a in how if not a.startswith(tempfile.gettempdir())]
     kept = cache() / (hashlib.sha256(repr((ways(), said, simpler, text if isinstance(text, str) else text.key)).encode()).hexdigest()[:40] + ".leads")
-    if (known := was_kept(kept)) is not None:
+    if (lasts := lasting(said)) and (known := was_kept(kept)) is not None:
         return json.loads(known)
     text = text if isinstance(text, str) else text.text()
     if simpler:
@@ -107,7 +107,8 @@ def one(text, how, simpler):
                     now.append([called(whom[1]) if whom and whom[1] else "?", at])
                     names.remove(whom[1]) if whom and whom[1] else None
             now += [["&" + called(n), at] for n in names if n not in own]
-    keep(kept, json.dumps(calls).encode())
+    if lasts:
+        keep(kept, json.dumps(calls).encode())
     return calls
 
 

@@ -1,0 +1,114 @@
+// What C is lent has to begin where its words may be read, and the program stops if it doesn't. `stops` has to know where things begin, or this would be open in each function that lends C a list.
+// See `asked_for_c` and `begins_at` in share.py. Random programs of this kind are in begins.py.
+extern fn total(xs: u32[]) -> u32
+extern fn big(xs: u64[]) -> u64
+extern fn fill(edit xs: u32[])
+extern fn one(edit n: u32)
+extern fn look(r: Inner) -> u32
+extern fn change(edit r: Inner)
+extern fn grid(g: u32[4][])
+record Inner: a: u16, b: u16, c: u32, rest: u32[8]
+record Row: tag: u32, i: Inner
+record Packed: t: u16, i: Inner
+record Wide: tag: u32, i: Inner, n: u64
+record Gaps: t: u8, xs: u32[+], k: u32
+sum Cell: None, Some(v: Inner), Two(a: u8, i: Inner)
+const TABLE: u32[3] = [1, 2, 3]
+
+// ---- Here it always begins right, or whoever calls has seen to it
+
+fn lent(xs: u32[]) -> u32: return total(xs)
+fn piece(xs: u32[]) -> u32:
+	if xs.len < 3: return 0
+	read p = xs[1..<3]
+	return total(p)
+fn halves(xs: u32[]) -> u32:
+	let h = xs.len / 2
+	return total(xs[0..<h]) +% total(xs[h..<xs.len])
+fn chosen(xs, ys: u32[], a: bool) -> u32: return total(xs if a else ys)
+fn own(n: u32) -> u32:
+	var xs: u32[8]
+	fill(edit xs)
+	fill(edit xs[2..<8])
+	return total(xs) +% total([1, n, 3])
+fn a_list(edit xs: u32[+]) -> u32:
+	fill(edit xs)
+	return total(xs)
+fn a_table() -> u32: return total(TABLE) +% total(TABLE[1..<3])
+fn part(edit r: Row) -> u32:
+	change(edit r.i)
+	one(edit r.i.c)
+	return look(r.i) +% total(r.i.rest)
+fn a_list_in_a_record(edit g: Gaps) -> u32: return total(g.xs)
+fn in_a_sum(c: Cell) -> u32:
+	match c:
+		None: return 0
+		Some(v): return look(v)
+		Two(a, i): return look(i) +% a
+fn elements(edit xs: Inner[+]):
+	for edit x in xs: change(edit x)
+	for i in 0..<xs.len: change(edit xs[i])
+fn rows(g: u32[4][]) -> u32:
+	grid(g)
+	var s: u32 = 0
+	for r in g: s +%= total(r)
+	return s
+fn made(k: u32) -> Inner:
+	ships
+	var r: Inner
+	r.c = k
+	return r
+fn a_result(k: u32) -> u32: return look(made(k))
+fn a_choice(r: Row, k: u32) -> u32: return look(r.i if k > 3 else made(k)) +% total(r.i.rest[1..<4] if k > 7 else made(k).rest)
+fn a_copy(p: Packed) -> u32:
+	let i = p.i
+	return look(i) +% total(i.rest)
+fn of_words(n: u32) -> u64:
+	var b: u8[32]
+	return big(b[0..<16] as u64[]) +% big(b[8..<24] as u64[]) +% n
+fn through(xs: u32[], n: u32) -> u32:
+	needs n < 100
+	if n == 0: return total(xs)
+	return through(xs, n - 1)
+fn from_afar(xs: u32[], k: u32) -> u32:
+	needs k <= xs.len
+	return through(xs[k..<xs.len], 3)
+fn sum(xs: u32[]) -> u32:
+	var s: u32 = 0
+	for x in xs: s +%= x
+	return s
+fn only_here(bytes: u8[]) -> u32:          // C never sees them
+	if bytes.len < 9: return 0
+	return sum(bytes[1..<9] as u32[])
+fn only_a_word(w: Packed) -> u32: return by_value(w.i)          // and here it only gets a word of it
+fn by_value(i: Inner) -> u32: return twice(i.c)
+extern fn twice(n: u32) -> u32
+
+// ---- And here it may begin anywhere
+
+fn bytes(b: u8[]) -> u32:
+	if b.len < 9: return 0
+	return total(b[1..<9] as u32[])          //! what C or Rust is lent begins at no multiple of its size, and may not be read there
+fn bytes_from_afar(b: u8[]) -> u32:
+	if b.len != 8: return 0
+	return through(b as u32[], 2)          //! what C or Rust is lent begins at no multiple of its size, and may not be read there
+fn packed(edit p: Packed): change(edit p.i)          //! what C or Rust is lent begins at no multiple of its size, and may not be read there
+fn packed_word(edit p: Packed): one(edit p.i.c)          //! what C or Rust is lent begins at no multiple of its size, and may not be read there
+fn packed_elements(edit xs: Packed[+]):
+	for edit x in xs: change(edit x.i)          //! what C or Rust is lent begins at no multiple of its size, and may not be read there
+fn elements_of_bytes(b: u8[]) -> u32:
+	if b.len != 80: return 0
+	var s: u32 = 0
+	for i in b as Inner[]: s +%= look(i)          //! what C or Rust is lent begins at no multiple of its size, and may not be read there
+	return s
+fn in_a_packed_one(edit w: Wide): change(edit w.i)          //! what C or Rust is lent begins at no multiple of its size, and may not be read there
+fn larger_words(xs: u32[]) -> u64:
+	if xs.len % 2 != 0: return 0
+	return big(xs as u64[])          //! what C or Rust is lent begins at no multiple of its size, and may not be read there
+fn four_further() -> u64:
+	var b: u8[32]
+	return big(b[4..<20] as u64[])          //! what C or Rust is lent begins at no multiple of its size, and may not be read there
+fn somewhere(k: u32) -> u64:
+	needs k <= 16
+	var b: u8[32]
+	return big(b[k..+16] as u64[])          //! what C or Rust is lent begins at no multiple of its size, and may not be read there

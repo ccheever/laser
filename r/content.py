@@ -110,6 +110,28 @@ class Content:
         self.put(f"if (!{yes} && {n} == {n2} && {o} == {o2}) __CPROVER_assume({k} < {n} && !{super().equal(t[1], a, t[1], b, at)});")
         return yes
 
+    # CBMC 6.11 gets some addresses of an element wrong if nobody knows which one it is. Of the offset, C + K * i, it looks up what lies at C, and if that is the first element of an array inside of
+    # that element, it goes on by K * i in there and not in the array around it. So what is read is anything, but what is written is lost, and then a proof would show what isn't so.
+    # @ref LLP 0068.023#an-address-that-cbmc-takes-apart — a place like that goes by its own text. Where it takes an address, its offset is a number that nobody can take apart: AWAY in question.py
+    def unsure_of(self, c):
+        """Is there an index in this place that isn't known?"""
+        return any(not self.is_constant(i) for i in re.findall(r"\[([^\[\]]*)\]", c))
+
+    def in_any_element(self, p):
+        """Is this in an element of an array, and nobody knows in which one?"""
+        return p.exact and not loan(p.t) and self.unsure_of(p.c)
+
+    def here(self, t, c):
+        return f"AWAY({self.g.at(t)}, {c})" if self.unsure_of(c) else super().here(t, c)
+
+    def elements_at(self, t, c):
+        if self.unsure_of(c) and re.match(r"\w+\(", c):      # what a function gives lies nowhere, whatever it got
+            c = self.hold(t, c)
+        return f"AWAY({self.g.at(t[1])}, {c}.a)" if self.unsure_of(c) else super().elements_at(t, c)
+
+    def viewed(self, t, have, c):
+        return super().viewed(t, have, f"(*{self.here(have, c)})" if not loan(have) and self.unsure_of(c) else c)
+
     def hold_content(self, near):
         x = self.fresh("was")
         self.put(f"{self.g.content(near.t)} {x} = {near};")
@@ -155,7 +177,7 @@ class Content:
 
     def content_of(self, t, c):
         """What such an array holds, as the content of a piece."""
-        return f"{self.g.on('of', t[1])}({c}.a, {t[2]})"
+        return f"{self.g.on('of', t[1])}({self.elements_at(t, c)}, {t[2]})"
 
     # Facts.
     def every(self, e, n, act, some):
@@ -269,14 +291,18 @@ class Content:
 
     def was(self, d, names, params, texts):
         """What `old` means to whoever calls: what is there before the call."""
-        for n in olds(d):
+        for n in sorted(olds(d)):
             t, c = next((t, c) for (_, m, t), c in zip(params, texts) if m == n.split(".")[0])
             lent = loan(t)
-            t, c = self.field_of(t, f"(*{c})" if c.startswith("&") else c, n)
+            t, c = self.field_of(t, self.pointed_at(c), n)
             c = self.hold(t, c)
             if loan(t) and not lent:                        # a list, as it is right now
                 self.were.add(c)
             names["old " + n] = self.as_place(Name(t, c, "read"), not loan(t))
+
+    def pointed_at(self, c):
+        """What stands there, if this is an address. An element is named as it is and not by its address: see `unsure_of`."""
+        return (c[1:] if "[" in c else f"(*{c})") if c.startswith("&") else c
 
     def first(self, p, n):
         x = self.hold(p.t, p.c)
