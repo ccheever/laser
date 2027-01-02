@@ -113,7 +113,7 @@ What is refused most often. [Words from elsewhere](guide/elsewhere.md) has more.
 | `loop:`, `while let x = xs.pop():` | `while true:`, `while xs.len > 0:` |
 | `len(xs)`, `xs.len()`, `x.min(y)` | `xs.len`, `min(x, y)` |
 | `xs.push(x)`, `xs.append(x)` | `xs.add(x)` |
-| `x as u32`, `(uint32_t)x` | `u32(x)` |
+| `x as u32`, `(uint32_t)x` | `u32(x)`, which checks that it fits. `d as i16` are the same 16 bits as another word |
 | `c == "a"`, `let s = "abc"` | `c == 'a'`, `read s = "abc"` |
 | `/* … */`, `# …` | `// …` |
 | `a; b`, `{ … }`, four spaces | a line for each, and one tab further in after a `:` |

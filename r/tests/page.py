@@ -51,6 +51,8 @@ pub fn go(x: u64, c: u8, a: bool) -> u32:
 	if c == 'a': return s.len
 	if x < 1000: y = u32(x)
 	return u32(min(x, y))
+fn same_bits(d: u16) -> i16: return d as i16
+law the_bits(): assert same_bits(0xfffe) == -2 and same_bits(7) == 7
 """
 
 
@@ -77,6 +79,9 @@ def first_page():
             code, out, err = laser("build", f"whole{i}.lsr", "-o", f"whole{i}.c", cwd=d)
             if code:
                 bad.append(f"a program that begins with {x[:60]!r} doesn't build:\n{out}{err}")
+        code, out, err = laser("ask", f"whole{len(whole)}.lsr", "the_bits", cwd=d)
+        if code or "the_bits: " not in out:
+            bad.append(f"the forms give something else than the page says: it ended with {code} and said\n{out}{err}")
         right, wrong = "r.items[(r.from + r.len) % 4] = x", "r.items[r.len] = x"
         Path(d, "ring.lsr").write_text(whole[0].replace(right, wrong))
         code, out, err = laser("ask", "ring.lsr", "like_a_list", "--seconds", "2", cwd=d)
