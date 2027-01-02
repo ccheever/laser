@@ -258,14 +258,16 @@ static INLINE u64 whole_(u64 x) { if (!LITTLE_(x)) __asm__("" : "+r"(x)); return
 #define WHOLE_LANES(x)
 #endif
 // PASSED_(x) is x, and C knows nothing of it unless it is a number that is known. That is no instruction. A `bool` goes through as a number of 8 bits: C gives a register only the lowest bit of a `bool`, and reads all 8 of them back.
-#define PASSED_(x) ({ __auto_type y_ = (x); __typeof__(_Generic(y_, bool: (u8)0, default: y_)) x_ = y_; if (!__builtin_constant_p(x_)) __asm__("" : "+r"(x_)); x_; })
+// PASSED_AS_ also says what type x has: C makes an `int` of `c ? a : b` if a and b are small, and then it doesn't fit a lane.
+#define PASSED_(x) PASSED_AS_(__auto_type, x)
+#define PASSED_AS_(T, x) ({ T y_ = (x); __typeof__(_Generic(y_, bool: (u8)0, default: y_)) x_ = y_; if (!__builtin_constant_p(x_)) __asm__("" : "+r"(x_)); x_; })
 // Clang forgets half of a distance as well, on every machine with addresses of 64 bits, and up to 23: if an element becomes a lane, or is spread over a vector, and what stands 4 GB of elements before it was read or written as well, it takes
 // the element there, or its neighbour. LLP 0068.007.000 says where. So what becomes a lane goes through a register, SPREAD_, unless it is one of other lanes. And lanes only come from memory and go there as a whole register that C takes
 // for one number, READ_ and WRITE_. `volatile` says: all of it, by itself, and not from what C knows was written there. If C saw a vector there, it could make one of an array that a function has, or of a copy of that, and put each element
 // that is set into its lane. But nobody may calculate with such a number: of `x | {...}` in two of them a half was gone whose bits were all set. So it goes through a register as one, and once more as lanes, and C sees no way from one to
 // the other. A list or a loan has at most 4,000,000,000 bytes, see LIMIT_, so there a half is never a small distance.
 #if !defined PROVE && !defined SAME && (defined __x86_64__ || defined __aarch64__ && defined __ARM_NEON)
-#define SPREAD_(x) PASSED_(x)
+#define SPREAD_(T, x) PASSED_AS_(T, x)
 #define SPREAD_REAL_(x) ({ __auto_type x_ = (x); if (!__builtin_constant_p(x_)) __asm__("" : LANE_(x_)); x_; })
 #define SPREAD_ALL_(x) __asm__("" : "+m"(x))                // a record
 #define ACROSS_(how, x, y) __asm__("" : how(x)); memcpy(&y, &x, sizeof(x)); __asm__("" : how(y));
@@ -288,7 +290,7 @@ static INLINE u64 whole_(u64 x) { if (!LITTLE_(x)) __asm__("" : "+r"(x)); return
 #define WRITE_(to, v) do { void *to_ = (to); const __auto_type all_ = (v); \
     WIDE_((void)lanes_; memcpy(&part_, (const u8 *)&all_ + k_ * sizeof(part_), sizeof(part_)); __asm__(MOVE_ : "=m"(((Loose_ *)to_)[k_]) : "x"(part_));) PARTS_(OUT_) } while (0)
 #else
-#define SPREAD_(x) (x)
+#define SPREAD_(T, x) (x)
 #define SPREAD_REAL_(x) (x)
 #define SPREAD_ALL_(x) ((void)0)
 #define READ_(v, from) memcpy(&(v), from, sizeof(v))

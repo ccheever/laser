@@ -7,7 +7,7 @@ import re
 from names import FACTS, Name, nodes
 from program import listed, loan, say, word
 
-COUNT = """static u32 {n}(const {c} *p, u64 n, {t} v) {{ p = HIDDEN_(p), v = SPREAD_(v); u32 r = 0; for (u64 i = 0; i < n; i++) {{ if (!SUMS) JUMP; r += p[i] == v; }} return r; }}"""
+COUNT = """static u32 {n}(const {c} *p, u64 n, {t} v) {{ p = HIDDEN_(p), v = SPREAD_({t}, v); u32 r = 0; for (u64 i = 0; i < n; i++) {{ if (!SUMS) JUMP; r += p[i] == v; }} return r; }}"""
 ITEMS = """static u64 {n}(const {c} *p, u64 n) {{ u64 r = 0; for (u64 i = 0; i < n; i++) {{ JUMP; u64 x = (u64)p[i] + salt_; x = (x ^ x >> 30) * 0xbf58476d1ce4e5b9;
     x = (x ^ x >> 27) * 0x94d049bb133111eb; r += x ^ x >> 31; }} return r; }}"""
 
