@@ -19,6 +19,7 @@ from pathlib import Path
 LASER = Path(__file__).resolve().parent.parent / "laser.py"
 sys.path.append(str(LASER.parent))
 from joins import NO_SLP  # noqa: E402
+LIB = ".dylib" if sys.platform == "darwin" else ".so"
 MANY = 200                                                  # programs in one library, all of one type and one form: one of them that asks for protection gets it for all, and would hide that another one had to ask
 OPS = {"<": lambda a, b: a < b, "<=": lambda a, b: a <= b, ">": lambda a, b: a > b, ">=": lambda a, b: a >= b, "==": lambda a, b: a == b, "!=": lambda a, b: a != b}
 LANES = dict(zip(OPS, ("lt", "le", "gt", "ge", "eq", "ne")))
@@ -99,13 +100,13 @@ def job(what):
         Path(d, "n.lsr").write_text("\n\n".join(text(n, *x) for n, x in enumerate(some)) + "\n")
         Path(d, "caller.c").write_text(CALLER)
         env, shared = {**os.environ, "LASER_CACHE": str(Path(d, "cache"))}, ["-O3", "-fno-strict-aliasing", "-ffp-contract=off", *NO_SLP, "-shared", "-fPIC", "-w", "-o"]
-        for cmd in [["build", "n.lsr", "-o", "shipped.dylib"], ["build", "n.lsr", "-o", "n.c"], [clang, *shared, "given.dylib", "n.c"], [clang, *shared, "caller.dylib", "caller.c"]]:
+        for cmd in [["build", "n.lsr", "-o", "shipped" + LIB], ["build", "n.lsr", "-o", "n.c"], [clang, *shared, "given" + LIB, "n.c"], [clang, *shared, "caller" + LIB, "caller.c"]]:
             done = sp.run([sys.executable, "-B", str(LASER), *cmd] if cmd[0] == "build" else cmd, cwd=d, env=env, capture_output=True, text=True)
             if done.returncode:
                 return [("it doesn't build", done.stderr[:1500])]
-        caller = ctypes.CDLL(str(Path(d, "caller.dylib")))
+        caller = ctypes.CDLL(str(Path(d, "caller" + LIB)))
         for how in "shipped", "given":
-            lib = ctypes.CDLL(str(Path(d, how + ".dylib")))
+            lib = ctypes.CDLL(str(Path(d, how + LIB)))
             for n, (t, p, q, join, form) in enumerate(some):
                 all_, (a, b, c), _ = numbers(t)
                 want, one, go, size = JOINS[join](asked(t, *p), asked(t, *q)), (ctypes.c_uint8 * SETS)(), (ctypes.c_uint8 * SETS)(), ctypes.c_size_t(SETS)
@@ -178,7 +179,7 @@ def others():
             laser.compile_(["-O3", "-c", "-o", Path(d, "a.o"), c])
         except laser.Mistakes as e:
             out.append(f"what breaks Clang isn't compiled: {e}")
-        for how in ("b.o", "b.dylib"):
+        for how in ("b.o", "b" + LIB):
             done = sp.run([sys.executable, "-B", LASER, "build", a, "-o", Path(d, how), "--flags", "-O3 -flto"], capture_output=True, text=True, env={**os.environ, "LASER_CACHE": d})
             if done.returncode or sp.run(["clang", "-O3", "-flto", "-o", f"{d}/main", main, Path(d, how)], capture_output=True).returncode or sp.run([f"{d}/main"]).returncode:
                 out.append(f"{how} with -flto: {done.stderr or 'a NaN that signals goes unnoticed'}")

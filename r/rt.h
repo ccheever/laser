@@ -315,7 +315,8 @@ static INLINE u64 whole_(u64 x) { if (!LITTLE_(x)) __asm__("" : "+r"(x)); return
 #if defined PROVE || defined SAME
 #define UNSEEN_(v) (v)
 #else
-#define THROUGH_(how, T, v) { T h_[sizeof(v) / sizeof(T) + 1]; memcpy(h_, &(v), sizeof(v)); for (u32 k_ = 0; k_ < sizeof(v) / sizeof(T); k_++) __asm__("" : how(h_[k_])); memcpy(&(v), h_, sizeof(v)); }
+#define BY_(does, how, T, v) { T h_[sizeof(v) / sizeof(T) + 1]; memcpy(h_, &(v), sizeof(v)); for (u32 k_ = 0; k_ < sizeof(v) / sizeof(T); k_++) __asm__(does : how(h_[k_])); memcpy(&(v), h_, sizeof(v)); }
+#define THROUGH_(how, T, v) BY_("", how, T, v)
 #define UNSEEN_(v) __extension__({ __auto_type v_ = (v); if (sizeof(v_) < 4) THROUGH_("+r", u16, v_) else if (sizeof(v_) < 8) THROUGH_(LANE_, float, v_) else if (sizeof(v_) < 16) THROUGH_(LANE_, double, v_) \
     else if (sizeof(v_) < sizeof(Widest_)) THROUGH_(LANE_, Register_, v_) else THROUGH_(LANE_, Widest_, v_) v_; })
 #endif
@@ -477,8 +478,15 @@ static inline u64 to_ix(u64 x, u64 y, u64 n, int sum, int at) { ix(add_u64(x, y,
 #define INF_f32 __builtin_inff()
 // Clang makes one comparison of `a < c || b < c`, and Arm's instruction for that loses `b < c` if `a` is a NaN that signals: see joins.py. What is QUIET doesn't signal. Clang would drop it if it stood on both
 // sides, so BOTH says it in two ways. That takes time, so whoever looks at what comes out leaves it out first.
-#if defined __aarch64__ && !defined PROVE && !defined WATCHED && __has_builtin(__builtin_elementwise_canonicalize)
+// Clang 18 and 19 know the builtin for it, and then have no instruction for that. So they get the one that later ones take, for one number or for a register of them: a 1 has other bits at its start as an f32 than as an f64.
+#if defined __aarch64__ && !defined PROVE && !defined WATCHED
+#if __clang_major__ >= 20
 #define QUIET(x) __builtin_elementwise_canonicalize(x)
+#else
+#define QUIET(x) __extension__({ __auto_type q_ = (x); __typeof__(q_) one_ = {1}; u32 f32s_; memcpy(&f32s_, &one_, 4); if (sizeof(q_) < 8) BY_("fminnm %s0, %s0, %s0", "+w", float, q_) \
+    else if (sizeof(q_) < 16) { if (f32s_) BY_("fminnm %0.2s, %0.2s, %0.2s", "+w", double, q_) else BY_("fminnm %d0, %d0, %d0", "+w", double, q_) } \
+    else if (f32s_) BY_("fminnm %0.4s, %0.4s, %0.4s", "+w", Register_, q_) else BY_("fminnm %0.2d, %0.2d, %0.2d", "+w", Register_, q_) q_; })
+#endif
 #define BOTH(a, op, b) (QUIET(a) op -QUIET(-(b)))
 #else
 #define QUIET(x) (x)

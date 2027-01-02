@@ -138,7 +138,7 @@ What comes in from outside is looked at first: nulls, overlaps, lengths and type
 
 ## Try it
 
-You need Python 3.9 or newer and Clang. Most of the work so far has been on Macs with Arm processors. `build` also makes libraries for [Linux and x86-64](r/guide/building.md).
+You need Python 3.9 or newer and Clang 18 or newer. Most of the work so far has been on Macs with Arm processors. `build` also makes libraries for [Linux and x86-64](r/guide/building.md).
 
 ```sh
 git clone https://github.com/ccheever/laser && cd laser
