@@ -6,6 +6,7 @@ from zlib import crc32
 from naming import nowhere
 from names import CUT, INDEX, PLACES, VIEW, Name, Quiet, facts
 from program import BITS, cid, gap, listed, loan, long_, say, vec, word
+from raw import no_device
 
 
 class Places:
@@ -13,7 +14,7 @@ class Places:
 
     # A place: its type, its C text, how it may be used, the variable that it is part of, and the way there.
     def place(self, e):
-        kind, at, step, self.on_way, allowed, self.allowed = e[0], e[1], self.on_way, False, self.allowed, None
+        kind, at, step, self.on_way, allowed, self.allowed, lent, self.lends = e[0], e[1], self.on_way, False, self.allowed, None, self.lends, None
         if kind == "name":
             got = self.find(e[2])
             if got:
@@ -21,7 +22,7 @@ class Places:
                     raise Quiet(at, "")
                 self.ids[e[2], "used"] = True
                 self.usable(got, e[2], at)
-                return self.look_shared(e, self.reached(got, at, step), allowed)
+                return self.used(e, self.reached(got, at, step), allowed, lent, step)
             d = self.g.decls.get(e[2], [""])
             if d[0] == "const":
                 t, c = self.g.table(d)
@@ -39,9 +40,9 @@ class Places:
                 return Name(t, c, "let", *there[0], more=there[1:])
             return Name(t, self.hold(t, c), "let", more=there)
         e = self.number_first(e) if kind == "at" and e[3][0] == "call" else e
-        self.on_way, self.allowed = True, e[2]              # what counts is where it leads
+        self.on_way, self.allowed = kind, e[2]              # what counts is where it leads
         p, self.on_way = self.place(e[2]), False
-        return self.look_shared(e, self.reached(self.leads(kind, e, p, getattr(self, "p_" + kind)(e, p)), at, step), allowed)
+        return self.used(e, self.reached(self.leads(kind, e, p, getattr(self, "p_" + kind)(e, p)), at, step), allowed, lent, step)
 
     def p_dot(self, e, p):
         t, at = p.t, e[1]
@@ -59,7 +60,10 @@ class Places:
         if t[1] in self.g.devices and not self.g.believes(self):
             self.fail(at, f"{say(t)} stands for a device, and what is in it is only what we believe. A `raw` function can ask the device itself, and facts and laws may look here")
         n, x = fields[e[3]]
-        return p.step(x, f"{p.c}.{cid(n)}", n)
+        q = p.step(x, f"{p.c}.{cid(n)}", n)
+        if t[1] in self.g.devices and n in self.g.devices[t[1]][1]:
+            q.mode, q.moves = "shared", f"{say(t)}.{n}"     # the device has it as well
+        return q
 
     def elements(self, p, at, whole=True):
         if vec(p.t):
@@ -231,8 +235,7 @@ class Places:
             return self.recast(p, t, at)
         if p.lane:
             p = Name(p.t, self.hold(p.t, p.c), "let")
-        if self.g.device(p.t) or self.g.device(t):
-            self.fail(at, f"{say(p.t if self.g.device(p.t) else t)} stands for a device, and has no bytes that anybody else could have")
+        no_device(self.g, t, at, "seen in something else")
         have, want = self.g.size(p.t[1] if loan(p.t) else p.t), self.g.size(t[1] if loan(t) else t)
         if not have or not want:
             other = p.t if not have else t

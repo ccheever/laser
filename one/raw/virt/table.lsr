@@ -1,0 +1,39 @@
+// The page table of QEMU's board `virt`, one level of it: 512 blocks of 2 MB each, from 0x40000000 on. The hardware may look into it at any time, so it is a device like any other.
+// No memory may ever be written and run, also not by way of two entries, and not for a moment.
+raw record Table at 0x43000000, 4096: entry: u64[512]
+const THERE: u64 = 0x401                                // and the hardware needs not note that it was used
+const READ_ONLY: u64 = 0x80
+const NEVER_RUNS: u64 = 1 << 53
+fn memory(e: u64) -> u64: return e >> 21 & 0x7ffffff
+fn writes(e: u64) -> bool: return e & 1 == 1 and e & READ_ONLY == 0
+fn runs(e: u64) -> bool: return e & 1 == 1 and e & NEVER_RUNS == 0
+fn apart(a, b: u64) -> bool:
+	return memory(a) != memory(b) or not (writes(a) and runs(b)) and not (runs(a) and writes(b))
+
+// Each step that the hardware can see is one call of this.
+fn set(edit t: Table, i: u32, e: u64):
+	needs i < 512
+	needs apart(e, e)
+	needs t.entry[i] & 1 == 0 or e & 1 == 0             // first away and then anew, or a core may know both
+	needs each x in t.entry: apart(x, e)
+	needs each a before b in t.entry: apart(a, b)
+	gives each a before b in t.entry: apart(a, b)
+	gives each x, k in t.entry: x == (e if k == i else old(t.entry)[k])
+	t.entry[i] = e
+raw set arm64:
+	str x2, [x0, w1, uxtw #3]
+	dsb ishst
+	tlbi vmalle1
+	dsb ish
+	isb
+	ret
+
+// What was written there can be run from now on, and not written any more.
+fn to_code(edit t: Table, i: u32, at: u64):
+	needs i < 512 and at & 0x1fffff == 0 and at < 1 << 47
+	needs each x, k in t.entry: k == i or memory(x) != at >> 21
+	needs each a before b in t.entry: apart(a, b)
+	gives each a before b in t.entry: apart(a, b)
+	gives each x, k in t.entry: x == (at | THERE | READ_ONLY if k == i else old(t.entry)[k])
+	set(edit t, i, 0)
+	set(edit t, i, at | THERE | READ_ONLY)

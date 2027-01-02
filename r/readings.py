@@ -391,6 +391,11 @@ class Readings:
             self.refuse(at, f"`for` only counts up, so from {written(lo)} to {written(hi)} there is no turn. To go down, write `for k in 0..<n:` and in it `let i = n - 1 - k`")
         return lo, hi
 
+    def may_change(self, p, at, what="this may not change", *of):
+        """`what` says what is wrong otherwise. Of what instructions read until a block ends, it is the block."""
+        if p.mode not in ("var", "edit", *of):
+            self.fail(at, f"{what.split(', because')[0]}, because {p.until.replace(' until ', ' read it until ')}. End the block first" if p.until and p.mode == "read" else what)
+
     def lent_to_read(self, name):
         """Why it may not change, if this name stands for something that the function takes. What a loop at once takes, its author hasn't written."""
         t = next((t for mode, n, t in self.d[3] if mode == "read" and n == name), None)

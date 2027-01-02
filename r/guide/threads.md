@@ -92,6 +92,6 @@ pub fn put(shared r: Ring, x: u64) -> bool:                 // one thread puts i
 - It can be a word, a record of words, or a list or array of those, and each word begins at a multiple of its size. Keep words that different threads write 128 bytes apart: `gap: u64[14]`.
 - What you may change you can lend as `shared`, and afterwards it is yours again. The other way round there is no way: so what is `read` never changes under your eyes. C may keep what it is lent and
   give it to a thread, so an `extern fn` only gets what is `shared` already, and so does a `raw` function.
-- `stops` takes each word that is loaded for any value at all, and so does the check that a `pub` function never stops. So what holds, holds whatever other threads do: look once, check what you got, and use that. In a law nobody else is there, and each step does just what it says.
+- `stops` takes each word that is loaded for any value at all, and so does the check that a `pub` function never stops. So what holds, holds whatever other threads do: look once, check what you got, and use that. In a law nobody else is there, and each step does just what it says, unless the law [brings somebody along](machine.md).
   No tool looks at what several threads do together. ThreadSanitizer does: `build FILE -o x.c`, and then `clang -fsanitize=thread`, as in `tests/shares.py`.
 - `at once` can't use them, because it always gives what the plain loop gives.

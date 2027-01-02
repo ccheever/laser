@@ -137,8 +137,6 @@ class Keys:
         g.lent(t, at)
         if name == "is_plain":
             return "bool", f"((void)({x}), {'0' if g.owns(t) or loan(t) else '1'})"      # what stands there may be an element that isn't there
-        if name == "hash" and g.device(t) and not g.believes(self):
-            self.fail(at, f"{say(t)} stands for a device, and what is in it is only what we believe")
         if name == "hash":
             if g.reals(t):
                 self.fail(at, f"{say(t)} has a float in it, and those have no hash: NaN is not equal to itself, and 0 is equal to -0. Take bits(x), or a whole number")

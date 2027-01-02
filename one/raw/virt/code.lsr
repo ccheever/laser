@@ -1,0 +1,106 @@
+// Turns what it has written into code, with a page table in which no memory is ever written and run.
+//     laser.py build code.lsr --target arm64-bare -o code.elf
+//     qemu-system-aarch64 -M virt,gic-version=3 -cpu cortex-a72 -nographic -kernel code.elf
+use board
+use table
+
+// A block of memory that nobody else uses, to write code into.
+raw record Block at 0x45000000, 0x200000: word: u32[4]
+fn write_word(edit b: Block, i, x: u32):
+	needs i < 4
+	b.word[i] = x
+raw write_word arm64:
+	str w2, [x0, w1, uxtw #2]
+	ret
+// What was written has to be seen by who fetches instructions.
+fn run_it(edit b: Block) -> u32: return b.word[0]
+raw run_it arm64:
+	dc cvau, x0
+	dsb ish
+	ic ivau, x0
+	dsb ish
+	isb
+	br x0
+
+fn empty(edit t: Table):
+	gives each x in t.entry: x == 0
+	for edit x, k in t.entry:
+		keep each y in t.entry[0..<k]: y == 0
+		x = 0
+raw empty arm64:
+	mov x9, #0
+	1: str xzr, [x0, x9, lsl #3]
+	add x9, x9, #1
+	cmp x9, #512
+	b.ne 1b
+	ret
+// From now on the core looks into it. The first GB is for devices, and nothing there runs.
+fn turn_on(edit t: Table): pass
+raw turn_on arm64:
+	add x9, x0, #1, lsl #12
+	mov x10, #0x405
+	movk x10, #0x60, lsl #48
+	str x10, [x9]
+	orr x10, x0, #3
+	str x10, [x9, #8]
+	mov x11, #2
+	1: str xzr, [x9, x11, lsl #3]
+	add x11, x11, #1
+	cmp x11, #512
+	b.ne 1b
+	mov x10, #0x04ff
+	msr mair_el1, x10
+	movz x10, #0x3519
+	movk x10, #0x80, lsl #16
+	msr tcr_el1, x10
+	msr ttbr0_el1, x9
+	dsb ish
+	tlbi vmalle1
+	dsb ish
+	isb
+	mrs x10, sctlr_el1
+	orr x10, x10, #1
+	orr x10, x10, #4
+	orr x10, x10, #0x1000
+	msr sctlr_el1, x10
+	isb
+	ret
+
+fn vectors(): pass
+raw vectors 2048 arm64:
+	.rept 15
+	b unexpected
+	.balign 128
+	.endr
+	b unexpected
+fn catch(): pass
+raw catch arm64:
+	adr x9, vectors
+	msr vbar_el1, x9
+	isb
+	ret
+const RAM: u64 = 0x40000000
+fn of(i: u32) -> u64: return RAM + (u64(i) << 21)
+pub fn kernel(edit s: Serial, edit t: Table, edit b: Block):
+	catch()
+	empty(edit t)
+	set(edit t, 0, of(0) | THERE | READ_ONLY)           // this program
+	set(edit t, 24, of(24) | THERE | NEVER_RUNS)        // the table
+	set(edit t, 31, of(31) | THERE | NEVER_RUNS)        // the stack
+	set(edit t, 40, of(40) | THERE | NEVER_RUNS)        // and the block that becomes code
+	turn_on(edit t)
+	say(edit s, "on\n")
+	write_word(edit b, 0, 0x52800540)                   // mov w0, #42
+	write_word(edit b, 1, 0xd65f03c0)                   // ret
+	to_code(edit t, 40, of(40))
+	say_number(edit s, u64(run_it(edit b)))
+	say(edit s, "\n")
+	write_word(edit b, 0, 0)                            // and now nobody can write there
+	say(edit s, "written\n")
+	off()
+fn start(): pass
+raw start arm64:
+	mov x9, #0x44000000
+	mov sp, x9
+	bl kernel
+	b off

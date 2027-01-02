@@ -28,12 +28,12 @@ Choose one of the two. Both use a fresh single unit, default native compilation,
 
 ```sh
 python3 -B r/laser.py build one/raw/kernel.lsr --target arm64-bare -o /tmp/clock.elf
-python3 -B one/raw/verify.py /tmp/clock.elf --stack 608
-python3 -B one/raw/verify.py /tmp/clock.elf --entry f_interrupted --stack 96
+python3 -B one/raw/verify.py /tmp/clock.elf --stack 432
+python3 -B one/raw/verify.py /tmp/clock.elf --entry f_interrupted --stack 64
 ```
 
 The [second reader](../../one/raw/verify.py) expects the example’s unstripped, static AArch64 ELF and LLVM-style `objdump`. It checks executable words for the QEMU virt board, including the vector, register saves, public checks, handler, timer programming before acknowledgement, and return. A new compiler may produce a valid sequence it refuses. Read the changed instructions before changing the accepted profile.
 
-The first budget includes the deepest foreground stack pointer displacement plus one interrupt. The wrapper releases its 16 bytes before jumping to the 96-byte body. With the entry’s 192 bytes, the interrupt adds 288. The last command checks **only** displacement below the named entry. Both checks assume trusted assembly tools, ordinary calls and returns, in-frame accesses and valid memory mappings. The board profile also assumes a live aligned Clock disjoint from the handler's stack and devices, a single writer, and no nesting or faults. The foreground passes the Clock to `silence` before its storage expires. A stack budget cannot establish those assumptions, total memory use, termination or device behavior.
+The first budget includes the deepest foreground stack pointer displacement plus one interrupt, which adds 192 bytes in its entry and 64 below that. The last command checks **only** displacement below the named entry. Both checks assume trusted assembly tools, ordinary calls and returns, in-frame accesses and valid memory mappings. The board profile also assumes a live aligned Clock disjoint from the handler's stack and devices, a single writer, and no nesting or faults. The foreground passes the Clock to `silence` before its storage expires. A stack budget cannot establish those assumptions, total memory use, termination or device behavior.
 
 Run `python3 -B r/tests/board.py` with the intended Clang first on PATH and `python3 -B r/tests/raw.py` for the model and board checks. Install `qemu-system-aarch64` to include boot tests.

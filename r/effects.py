@@ -138,7 +138,7 @@ def paths(graph, start, names, devices):
 
     for here in todo:
         for device in devices.get(here, ()):
-            record(here, "device model " + device)
+            record(here, "device " + device)
         label = endpoint(graph, here)
         if label is not None:
             record(parent[here] if here != start and label.startswith("raw ") else here, label)
@@ -174,9 +174,10 @@ def imports(tool, text, graph):
 def report(tool, path, only):
     g = tool.ready(path)
     g.real = True
-    text = tool.library(g, start=g.fns("fn", "pub"), marks=True)
+    ours = lambda: [d for d in g.fns("fn", "pub") if not g.only_said(d)]
+    text = tool.library(g, start=ours(), marks=True)
     tool.check(g)
-    functions = g.fns("fn", "pub")
+    functions = ours()                                      # now the copies for types are there as well
     # Retain otherwise unused private functions in this inspection alone.
     text = re.sub(r"^static (?=[^;\n{}]*\bf_\w+\([^;\n{}]*\) \{)", "static __attribute__((used)) ", text, flags=re.M)
     graph = Leads(g, text, tool.CLANG[1:])
@@ -189,7 +190,7 @@ def report(tool, path, only):
         n = d[2]
         key = (None, ":" + n) if n in g.raw else graph.start(g.cname(d))
         names[key] = said(n)
-        devices[key] = sorted({e[2] for e in nodes(d[5]) if e[0] == "make" and e[2] in g.devices})
+        devices[key] = sorted({of for _, _, t in g.params(d) if (of := g.device(t))})
         rows.append((d, key))
     if only:
         copies = g.all_copies()

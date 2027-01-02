@@ -43,7 +43,7 @@ from progress import Progress, rankings
 from question import LOUD, Asked, question, written          # `LOUD` and `question` also for whoever looks for them here
 from program import Program, called, cid, listed, loan, long_, number, real, say, vec, waits, word
 from pure import Pure
-from raw import begun, on_word
+from raw import any_times, lets_in, on_word
 from reals import SUMS
 from share import SharesShown
 from telling import at_the_door, open_check
@@ -567,9 +567,9 @@ class Proof(Progress, Guess, Content, EachShown, ChangesShown, CountsShown, Fold
 
     def s_place(self, s):
         _, at, mode, name, e = s
+        self.lends = mode == "edit" and e
         p = self.place(e)
-        if mode == "edit" and p.mode not in ("var", "edit"):
-            self.fail(at, f"{name} would change something that may not change")
+        mode == "edit" and self.may_change(p, at, f"{name} would change something that may not change")
         self.call_it(s, name, p, mode, at)
 
     def call_it(self, s, name, p, mode, at):
@@ -910,9 +910,9 @@ class Proof(Progress, Guess, Content, EachShown, ChangesShown, CountsShown, Fold
         by_place = edit or not g.small(t) or loan(t)
         if bool(edit) != (mode != "read") or not (by_place and x[0] in ("name", "dot", "at", "cut", "as") and self.const(x) is None and not self.is_case(x)):
             return super().argument(mode, n, t, a, at, lent)
+        self.lends = edit and x
         p = self.place(x)
-        if edit and p.mode not in ("var", "edit", edit):
-            self.fail(at, f"{n} would change something that may not change")
+        edit and self.may_change(p, at, f"{n} would change something that may not change", edit)
         c = self.fit(p.t, p.c, t, at) if loan(t) else p.c if p.t == t else self.fail(at, f"{n} is {say(t)}, not {say(p.t)}")
         if loan(t):
             c = c if self.settled(c) else self.hold(t, c)
@@ -953,7 +953,7 @@ class Proof(Progress, Guess, Content, EachShown, ChangesShown, CountsShown, Fold
                 i += 1
         path, self.path, other = self.path, [Frame([], names=names)], self.orelse
         self.orelse = other if self.telling_all else None
-        sure, self.sure = self.sure, True
+        sure, looks, self.sure, self.looks = self.sure, self.looks, True, False
         now -= self.were
         self.were |= now
         if any(s[2][0] == "every" for s in facts(d[5], "needs")):
@@ -967,7 +967,7 @@ class Proof(Progress, Guess, Content, EachShown, ChangesShown, CountsShown, Fold
                 self.put(f"goto {other};")
             else:                                           # nor does it for a place where the function can't be asked
                 self.check(s[2], f"goto {other}")
-        self.sure = sure
+        self.sure, self.looks = sure, looks
         self.were -= now
         if d[0] != "extern" and not clear:
             self.was(d, names, params, texts)
@@ -1023,14 +1023,16 @@ class Proof(Progress, Guess, Content, EachShown, ChangesShown, CountsShown, Fold
         self.path = [Frame([], names=names)]
         mine, self.gives, self.d, me = self.gives, gives, d, self.d
         self.were |= now                                    # and this is what is there when it is over
-        self.given(r, NO, names)
-        few = {n: self.as_place(Name(p.t, p.c, "read"), True) for edit, _, _, n, p, *_ in lent if edit and p.exact and self.plain(p.t) and loan(types[n])}
-        if few:                                             # it was said of a piece, and is so for the array that has been lent
-            self.d = *d[:5], again(facts(d[5], "gives")), *d[6:]
-            self.g.kept_alive.append(self.d)
-            self.given(r, NO, {**names, **few})
-        self.were -= now
-        self.gives, self.d, self.path, self.orelse = mine, me, path, other
+        try:
+            self.given(r, NO, names)
+            few = {n: self.as_place(Name(p.t, p.c, "read"), True) for edit, _, _, n, p, *_ in lent if edit and p.exact and self.plain(p.t) and loan(types[n])}
+            if few:                                         # it was said of a piece, and is so for the array that has been lent
+                self.d = *d[:5], again(facts(d[5], "gives")), *d[6:]
+                self.g.kept_alive.append(self.d)
+                self.given(r, NO, {**names, **few})
+        finally:                                            # also if this fact can't be told
+            self.were -= now
+            self.gives, self.d, self.path, self.orelse = mine, me, path, other
         return gives, r or ""
 
     # Facts.
@@ -1039,7 +1041,7 @@ class Proof(Progress, Guess, Content, EachShown, ChangesShown, CountsShown, Fold
 
     def s_needs(self, s):
         self.leading(s, self.d[5], "function")
-        if self.d[0] != "fn":
+        if self.d[0] != "fn" and not lets_in(self.g, self.d, s[2]):
             super().s_needs(s)
         self.fact(s, NO)
 
@@ -1109,7 +1111,7 @@ class Proof(Progress, Guess, Content, EachShown, ChangesShown, CountsShown, Fold
             self.path.pop()
             return
         # @ref LLP 0068.031.001#trial — one fixed finite rank must progress on every continuing path.
-        up, words = f'"ends {self.code(LONG, s[1])}"', []
+        up, words, many = f'"ends {self.code(LONG, s[1])}"', [], any_times(self, s)
         words += [(c, self.hold(t, c)) for t, c in self.words(mine) + self.words_inside(mine)]
         ways = rankings(words) + self.distances(s, self.words(mine))
         self.out += now
@@ -1121,7 +1123,7 @@ class Proof(Progress, Guess, Content, EachShown, ChangesShown, CountsShown, Fold
         if len(self.edits) == edits and len(self.wrote) == wrote:
             self.out += again
             self.put(f"if (!{goes_on}) {NO};")
-        self.put(" ".join([f"if (ASKED({self.code(LONG, s[1])})) {{", *(f"__CPROVER_assert({x}, {up});" for x in ways), f"}} {NO}; {end}:;"]))
+        self.put(" ".join([*([] if many else [f"if (ASKED({self.code(LONG, s[1])})) {{", *(f"__CPROVER_assert({x}, {up});" for x in ways), "}"]), f"{NO}; {end}:;"]))
         self.path.pop()
 
     def s_for(self, s):
@@ -1486,8 +1488,6 @@ def stops(*args, after=lambda x: None, **more):
         print(f"{len(needs)} of {len(fns)} functions ask for memory, and stop if there is none left")
     if g.raw and (taken := on_word(g, names := [d[2] for d in fns if d[2] not in told])):
         print(f"This is so if the instructions of {', '.join(sorted(map(said, taken)))} do what {'the function says' if len(taken) == 1 else 'these functions say'}. Nobody has looked at them")
-        if first := begun(g, names):
-            print(f"It also takes each device to be as it is made in {', '.join(map(said, first))}")
     at_the_door(g, [d for d in fns if d[2] not in told])
     in_vain(x)
     for line in stands(x, fns):

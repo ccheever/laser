@@ -7,7 +7,7 @@ from pathlib import Path
 from body import Body
 from fold import fold
 from generic import Given, SAID, called_by, leads_to, said, tidiers, twin
-from names import KINDS, LEFT, LONG, MANY, MEMORY, NOTES, Name, in_c
+from names import KINDS, LEFT, LONG, MANY, MEMORY, NOTES, Name, facts, in_c
 from program import bare, loan, named, waits
 from syntax import Wrong
 
@@ -56,8 +56,11 @@ def never_stops(g, d):
     args = [(mode, at, ("name", at, n)) if mode != "read" else ("name", at, n) for mode, n, _ in g.params(d)]
     call, gives = ("call", at, ("name", at, Given(d[2])), args), g.function(d)["gives"]
     does = ("let", at, "_", None, call, [("return", at, None)]) if isinstance(gives, tuple) and gives[0] == "or" else ("do", at, call)      # to fail isn't to stop
-    text, calls = law(g, d[2] + "_never_stops", [("edit" if mode == "shared" else mode, n, t) for mode, n, t in g.params(d)], [does], at)
-    return "    others_ = 1;\n" * any(mode == "shared" for mode, _, _ in g.params(d)) + text, calls
+    needs = [("if", at, ("un", at, "!", s[2]), [("return", at, None)], []) for s in facts(d[5], "needs")]       # only of its devices: see s_needs
+    text, calls = law(g, d[2] + "_never_stops", [("edit" if mode == "shared" else mode, n, t) for mode, n, t in g.params(d)], [*needs, does], at)
+    place = lambda n, t: f"p_{n}.p, p_{n}.len * (u64)sizeof *p_{n}.p" if loan(t) else f"p_{n}, sizeof *p_{n}" if g.huge(t) else f"&p_{n}, sizeof p_{n}"
+    begins = "".join(f"    has_({place(n, t)});\n" for mode, n, t in g.params(d) if mode == "shared")       # whoever calls it from outside shares these
+    return text.replace("    HIT(", begins + "    HIT(", 1) if begins else text, calls
 
 
 def as_before(g, d, plain=None):
@@ -187,7 +190,7 @@ def source(g, laws):
     return "\n".join([
         f"#define BLOCKS {max(1, len(g.spots))}", *([f"#define REALS {', '.join(reals)}"] if reals else []), *([f"#define PLANTED {len(g.planted)}"] if g.planted else []),
         *(["#define JUNK"] if any("UNSET(" in b for b in [*bodies, *(text for _, text, _ in laws)]) else []), tables(g), f'#include "{HERE}/rt.h"', *[f'#include "{HERE}/lists.h"'] * g.lists(), *g.types, *g.consts.values(), *g.helpers.values(), *g.externs.values(), *bodies,
-        *(f"static void law_{n}(void) {{\n{'    others_ = 0;' * any('others_ = 1;' in x for _, x, _ in laws)}{text}\n}}" for n, text, _ in laws),
+        *(f"static void law_{n}(void) {{\n{'    others_ = 0;' * any('has_(' in x for x in [*bodies, *(x for _, x, _ in laws)])}{text}\n}}" for n, text, _ in laws),
         f"enum {{ WORDS = {len(numbers)}, SLOW = {LONG}, MANY = {MANY}{f', LEFT = {LEFT}' * g.lists()} }};",
         f"static const char *const names[] = {{{', '.join(f'{chr(34)}{said(n)}{chr(34)}' for n in g.names) or '0'}}};",
         f"static const int spots[] = {{{', '.join(map(str, g.spots)) or '0'}}};",
@@ -258,7 +261,7 @@ def library(g, start=None, marks=False, quick=None, scene=None, jumps=True, apar
     walls = [g.door(d) for d in doors if not waits(d[5]) and (start is None or g.has_door(d))]
     alone = [g.cname(d) for d in g.alone() if d[0] == "fn"]
     alone += [g.cname(g.decls[n]) for n in g.raw if g.real and n in g.decls]
-    roots = list(dict.fromkeys([*([g.cname(d) for d in [*doors, *(start or ())]] or [g.cname(d) for d in g.fns("fn") if d[2] not in g.copies]), *alone]))
+    roots = list(dict.fromkeys([*([g.cname(d) for d in [*doors, *(start or ())]] or [g.cname(d) for d in g.fns("fn") if d[2] not in g.copies and not g.only_said(d)]), *alone]))
     text, calls = law(g, scene[2], g.params(scene), scene[5], scene[1]) if scene else ("", [])
     if g.own:
         from own import settle
@@ -273,8 +276,12 @@ def library(g, start=None, marks=False, quick=None, scene=None, jumps=True, apar
         more = [f'#include "{h}"' for h, there in (("blocks.h", g.shown), ("lists.h", True), ("once.h", any("once_(" in t for t in texts))) if there]
         return write(Parts(g, more, reached, {g.cname(d): w for d, w in zip([d for d in doors if not waits(d[5])], walls)}, g.finals, any("once.h" in x for x in more), named(g), copies={g.cname(g.decls[c]) for c in g.copies}), tables)
     bodies = g.bodies(roots + sorted(calls), True)
+    parts = {**types_of(g), **g.consts, **g.helpers, **g.externs}
+    if g.only_ships():                                      # also nothing that only a plain body or a fact would need
+        need = needed(parts, " ".join([*roots, *bodies, *walls, *g.finals.values()]))
+        parts, g.grows = {n: x for n, x in parts.items() if n in need}, any(n.startswith("G_") for n in need)
     once = any("once_(" in b for b in [*bodies, text])
     more = [f'#include "{HERE}/blocks.h"'] * bool(g.shown) + [f'#include "{HERE}/lists.h"'] * g.lists() + [f'#include "{HERE}/once.h"'] * once
     if scene:
         more, walls = [f'#include "{HERE}/clock.h"', *more], [*walls, f"static void scene_(void) {{\n{text}\n}}"]
-    return "\n".join([tables(g), *["#define TIME"] * bool(scene), *["#define ONCE"] * once, *["#define LOOKED , used"] * bool(g.looked()), f'#define SHIP 1\n#include "{HERE}/rt.h"', *more, *g.types, *g.consts.values(), *g.helpers.values(), *g.externs.values(), *bodies, *g.finals.values(), *walls]) + "\n"
+    return "\n".join([tables(g), *["#define TIME"] * bool(scene), *["#define ONCE"] * once, *["#define LOOKED , used"] * bool(g.looked()), f'#define SHIP 1\n#include "{HERE}/rt.h"', *more, *parts.values(), *bodies, *g.finals.values(), *walls]) + "\n"

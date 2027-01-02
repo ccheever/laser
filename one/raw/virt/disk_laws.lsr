@@ -1,0 +1,23 @@
+use disks
+use board
+use disk as mine with AT = 0x0a003e00, rest = sleep_while
+use disk as theirs with AT = 0x0a003c00, rest = look_again
+
+// What the disk is asked, whatever there was before.
+law asked(kind: u32, sector: u64):
+	if kind > 1: return
+	var q: mine_Queue
+	mine_order(shared q, kind, sector)
+	assert q.kind == kind and q.sector == sector
+	assert q.part[1].flags == (3 if kind == 0 else 1)      // for a read it writes into the buffer
+
+// Whatever interrupts, a beat comes one step after the last one was due, and nothing else moves the timer.
+law one_beat(id: u32, due, step, ticks: u64):
+	var a = Alarm(due: due)
+	var b = Beat(ticks: ticks, due: due, step: step, lost: 0)
+	var m: mine_Disk
+	var t: theirs_Disk
+	var q: theirs_Queue
+	serve(edit a, shared b, shared m, edit t, shared q, id)
+	assert a.due == (due +% step if id == TIMER else due) and b.due == a.due
+	assert b.ticks == ticks +% u64(id == TIMER)

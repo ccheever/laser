@@ -146,8 +146,7 @@ def check(laser, path, only=(), names=(), seconds=None, runs_for=1.0, seed=0, st
         elif r.all and n not in shown:
             how = "always: it was given nothing, and it holds" if r.all == 1 else f"always: it holds in all {r.all:,} cases there are"
         elif n in shown:
-            others = sorted({c for k in m.under(n) | {n} for c in called(m.decls[k][5]) if m.decls.get(c, ' ')[0] == "extern"} | set(on_word(m, [n])))
-            how = "proved" + (f", if {' and '.join(others)} {'does' if len(others) == 1 else 'do'} what {'it says' if len(others) == 1 else 'they say'}" if others else "")
+            how = "proved"
         else:
             case = cases.get(n, ("",))
             if case[0] == "always":
@@ -157,6 +156,8 @@ def check(laser, path, only=(), names=(), seconds=None, runs_for=1.0, seed=0, st
             if how != "proved":
                 k = shaky[n]
                 why = f"open for every length: {first(told[n])}{unknown(m, n)}" if n in told else f"open for every length, in {k}: {first(told[k])}"
+        if how == "proved" and (word := sorted({c for k in m.under(n) | {n} for c in called(m.decls[k][5]) if m.decls.get(c, ' ')[0] == "extern"} | set(on_word(m, [n])))):
+            how += f", if {' and '.join(word)} {'does' if len(word) == 1 else 'do'} what {'it says' if len(word) == 1 else 'they say'}"
         if how[:6] == "proved" and n in marks.nowhere and not any(x[3] for x in marks.mine[n]):
             why = f"all it says is that nothing gets to {g.where(marks.nowhere[n])}"
         print(said(f"{n}: {how}" + (f". {why[:1].upper()}{why[1:]}" if why else "")))

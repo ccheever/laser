@@ -1,0 +1,38 @@
+use between
+
+// A ring, and before each step of the program some bytes are typed. The value of each is its number, so `many` tells all that has to come out.
+record Typing: ring: Ring, bursts: u8[8], step, many: u32
+fn types(shared t: Typing):
+	let step = t.step.load()
+	t.step.store(step +% 1)
+	for _ in 0..<t.bursts[step % 8].load() % 32:
+		if typed(shared t.ring, u8(t.many.load() & 255)): t.many.store(t.many.load() +% 1)
+		else: assert t.ring.put_so_far() -% t.ring.read_so_far() == 16      // only a full ring has no room
+fn read_so_far(shared t: Typing) -> u32:
+	types(shared t)
+	return t.ring.read_so_far()
+fn put_so_far(shared t: Typing) -> u32:
+	types(shared t)
+	return t.ring.put_so_far()
+fn byte_at(shared t: Typing, n: u32) -> u8:
+	types(shared t)
+	return t.ring.byte_at(n)
+fn now_read(shared t: Typing, n: u32):
+	types(shared t)
+	t.ring.now_read(n)
+
+law each_byte_comes_once_and_in_order(edit t: Typing, reads: u8):
+	t.ring = Ring()
+	t.many = 0
+	var n: u32 = 0
+	for _ in 0..<reads:
+		let c = next(shared t) else:
+			assert n == t.many                          // there is nothing only if there is nothing
+			continue
+		assert c == u8(n & 255)
+		n += 1
+	while n < t.many:                                   // and now nobody types any more
+		assert next(shared t.ring) == u8(n & 255)
+		n += 1
+	let _ = next(shared t.ring) else: return
+	assert false

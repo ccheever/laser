@@ -5,6 +5,7 @@ elements that somebody looks at, and for these it also knows what a change of ot
 from names import FACTS, KEEP, NEEDS, Frame, Name, ends_with, facts, nodes, tries
 from generic import meant_in
 from program import called, cid, listed, loan, number, real, say
+from raw import lets_in
 from syntax import Wrong
 
 LISTS = ("name", "dot", "at", "cut", "call")
@@ -59,12 +60,20 @@ class Facts:
             self.fail(s[1], "a fact only looks, or what ships would do something else")
         if asks & {self.d[2], *self.g.copies.get(self.d[2], ())[:1]}:
             self.fail(s[1], f"a fact about {self.d[2]} asks {self.d[2]} again, and that never ends")
-        sure, self.sure, self.asserts, edits = self.sure, True, True, len(self.edits)
-        self.put("#ifndef SHIP")
-        self.check(s[2], act, "SOME" if s[0] == "keep" else "MOST")
-        self.put("#endif")
-        self.sure, self.asserts = sure, False
-        if len(self.edits) > edits or any(self.g.decls[x][0] == "extern" for x in asks):
+        sure, looks, self.sure, self.looks, self.asserts = self.sure, self.looks, True, False, True
+
+        def check():
+            had = len(self.edits)
+            self.check(s[2], act, "SOME" if s[0] == "keep" else "MOST")
+            return len(self.edits) > had
+        if self.g.only_ships():
+            edits = self.dry(check)
+        else:
+            self.put("#ifndef SHIP")
+            edits = check()
+            self.put("#endif")
+        self.sure, self.looks, self.asserts = sure, looks, False
+        if edits or any(self.g.decls[x][0] == "extern" for x in asks):
             self.fail(s[1], "a fact only looks, or what ships would do something else")
 
     def check(self, e, act, some=None):
@@ -125,7 +134,10 @@ class Facts:
 
     def s_needs(self, s):
         self.leading(s, self.d[5], "function")
-        if self.d[0] != "fn":
+        if self.d[0] != "fn" and not lets_in(self.g, self.d, s[2]):
+            of = next((n for n, p in self.lent.items() if self.g.device(p.t) and any(x[0] == "name" and x[2] == n for x in nodes(s[2]))), None)
+            if of:
+                self.fail(s[1], f"nobody knows how {of} is when {self.d[2]} begins. A `raw` function can bring it into a state that is known, and say so with `gives`")
             self.fail(s[1], f"nobody makes sure of what C or a law brings along. So say what happens if it isn't there: `if not ({self.as_written(s[1], 'needs ')}): return{' …' * (self.d[0] != 'law' and self.d[4] is not None)}`")
         self.fact(s, self.stop(NEEDS, s[1]))
 
@@ -170,6 +182,7 @@ class Facts:
         return got.t, self.placed(got.c, ())                  # a copy that nobody else has
 
     def keep_olds(self):
+        mark = len(self.out)
         for n in sorted(olds(self.d)):
             p = self.lent.get(n.split(".")[0])
             if not p or p.mode != "edit":
@@ -179,6 +192,8 @@ class Facts:
             if self.g.owns(t) or loan(t) and self.g.owns(t[1]):
                 self.fail(self.d[1], f"old({n}) would need a copy of all the lists in there, so name the one that is meant, as in old({n}.name)")
             self.lent["old " + n] = self.path[0].names["old " + n] = self.first(Name(t, c, "read"), cid(n.replace(".", "__")))
+        if self.g.only_ships():                             # only facts speak of them
+            del self.out[mark:]
 
     def field_of(self, t, c, n):
         """The type and the C for one field in a parameter. A list is seen as a piece, all of it."""

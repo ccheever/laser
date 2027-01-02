@@ -1,0 +1,176 @@
+// What programs for QEMU's Arm board `virt` share: the serial port, the clock and timer of the core, a GIC of version 3, and what happens if something goes wrong. LLP 0068.004.001.
+// In instructions is only what Laser can't say, because nobody looks at them.
+
+// The serial port, a PL011. It has room for `room` bytes. Once full, it is so for `busy` looks, which stands for however long that is. It is a small number, or a law waits for hours.
+raw record Serial at 0x09000000, 4096: room: u32, busy, wait: u8
+fn full(edit s: Serial) -> bool:
+	gives result == (s.room == 0)
+	gives s.wait < old(s.wait) or s.room > 0
+	if s.room == 0 and s.wait > 0:
+		s.wait -= 1
+		return true
+	if s.room == 0: s.room = 1
+	return false
+raw full arm64:
+	ldr w9, [x0, #0x18]
+	ubfx w0, w9, #5, #1
+	ret
+fn put(edit s: Serial, c: u8):
+	needs s.room > 0
+	s.room -= 1
+	if s.room == 0: s.wait = s.busy
+raw put arm64:
+	str w1, [x0]
+	ret
+fn say(edit s: Serial, text: u8[]):
+	for c in text:
+		while full(edit s): pass
+		put(edit s, c)
+fn say_number(edit s: Serial, x: u64):
+	var digits: u8[20]
+	var n = x
+	var at: u32 = 20
+	while at > 0:
+		at -= 1
+		digits[at] = u8(48 + n % 10)
+		n = n / 10
+		if n == 0: break
+	say(edit s, digits[at..<20])
+
+// What this core counts all the time, and its timer, which interrupts for as long as the counter is at or beyond `due`. Both are in the core itself, so they have no address.
+raw record Counter: shared time: u64, rate: u64
+fn now(edit n: Counter) -> u64: return n.time.load()
+raw now arm64:
+	isb
+	mrs x0, cntpct_el0
+	ret
+fn hertz(edit n: Counter) -> u64:
+	gives result > 0
+	return max(n.rate, 1)
+raw hertz arm64:
+	mrs x0, cntfrq_el0
+	ret
+const TIMER: u32 = 30
+raw record Alarm: due: u64
+fn set_due(edit a: Alarm, at: u64):
+	gives a.due == at
+	a.due = at
+raw set_due arm64:
+	msr cntp_cval_el0, x1
+	mov x9, #1
+	msr cntp_ctl_el0, x9
+	isb
+	ret
+
+// Who tells the core which interrupt it is. What was taken has to be ended, with its own number, or nothing like it comes again.
+const NOBODY: u32 = 1023
+raw record Gate at 0x08000000, 0x200000: shared waiting: u32, taken: u32
+fn take(edit g: Gate) -> u32:
+	needs g.taken == NOBODY
+	gives g.taken == (result if result < 1020 else NOBODY)
+	let id = g.waiting.load()
+	if id < 1020: g.taken = id
+	return id
+raw take arm64:
+	mrs x0, s3_0_c12_c12_0
+	dsb sy
+	ret
+fn end(edit g: Gate, id: u32):
+	needs id < 1020 and g.taken == id
+	gives g.taken == NOBODY
+	g.taken = NOBODY
+raw end arm64:
+	dsb sy
+	msr s3_0_c12_c12_1, x1
+	isb
+	ret
+fn gate_ask(edit g: Gate, at: u32) -> u32:
+	needs at < 0x200000 and at % 4 == 0
+	return g.waiting.load()
+raw gate_ask arm64:
+	ldr w0, [x0, w1, uxtw]
+	ret
+fn gate_tell(edit g: Gate, at, x: u32):
+	needs at < 0x200000 and at % 4 == 0
+raw gate_tell arm64:
+	str w2, [x0, w1, uxtw]
+	dsb sy
+	ret
+fn by_registers(edit g: Gate):                         // the core asks by `mrs`, hears of everything in group 1, and has taken nothing
+	gives g.taken == NOBODY
+	g.taken = NOBODY
+raw by_registers arm64:
+	mov x9, #1
+	msr s3_0_c12_c12_5, x9
+	isb
+	mov x10, #0xff
+	msr s3_0_c4_c6_0, x10
+	msr s3_0_c12_c12_7, x9
+	isb
+	ret
+const CORE: u32 = 0xa0000                               // the part of this core begins there, and what it has of its own 64 KB later
+fn open(edit g: Gate):                                  // for the timer. Anything else has to be let through
+	gives g.taken == NOBODY
+	gate_tell(edit g, 0, 0x12)
+	gate_tell(edit g, CORE + 0x14, 0)
+	for _ in 0..<1 << 20:
+		if gate_ask(edit g, CORE + 0x14) & 4 == 0: break
+	gate_tell(edit g, CORE + 0x10080, 0xffffffff)
+	gate_tell(edit g, CORE + 0x10100, 1 << TIMER)
+	by_registers(edit g)
+fn let_through(edit g: Gate, id: u32):                  // an interrupt that isn't the core's own, and it goes to core 0
+	needs 32 <= id and id < 1020
+	let word = id / 32 * 4
+	let bit = u32(1) << id % 32
+	let others = gate_ask(edit g, 0x80 + word)
+	gate_tell(edit g, 0x80 + word, others | bit)
+	gate_tell(edit g, 0x6000 + 8 * id, 0)
+	gate_tell(edit g, 0x6004 + 8 * id, 0)
+	gate_tell(edit g, 0x100 + word, bit)
+
+// Sleeps until the next interrupt if `x` is still `was`. It looks with interrupts held back, which wake the core anyway, so none gets lost between the look and the sleep.
+fn sleep_while(shared x: u16, was: u16): pass
+raw sleep_while arm64:
+	mrs x10, daif
+	msr daifset, #2
+	ldarh w9, [x0]
+	cmp w9, w1
+	b.ne 1f
+	dsb sy
+	wfi
+	1:
+	msr daif, x10                   // as it was before
+	ret
+// The same for who can't sleep, like an interrupt.
+fn look_again(shared x: u16, was: u16): pass
+fn off(): pass
+raw off arm64:
+	msr daifset, #2
+	mov w0, #8
+	movk w0, #0x8400, lsl #16
+	hvc #0
+	b off
+
+// A check that fails calls this, with nothing running beside it. So does `unexpected`, which is for every vector that a program doesn't want, with what `fault` has written.
+pub fn stopped(why: u8[], edit s: Serial):
+	say(edit s, why)
+	say(edit s, "\n")
+	off()
+fn hex(edit to: u8[16], x: u64):
+	for edit c, i in to: c = "0123456789abcdef"[u32(x >> (60 - 4 * i) & 15)]
+pub fn fault(edit to: u8[65], kind, at, about: u64):
+	to = "fault 0000000000000000 at 0000000000000000 about 0000000000000000"
+	hex(edit to[6..+16] as u8[16], kind)
+	hex(edit to[26..+16] as u8[16], at)
+	hex(edit to[49..+16] as u8[16], about)
+fn unexpected(): pass
+raw unexpected arm64:
+	sub sp, sp, #80
+	mov x0, sp
+	mrs x1, esr_el1
+	mrs x2, elr_el1
+	mrs x3, far_el1
+	bl fault
+	mov x0, sp
+	mov x1, #65
+	b stopped

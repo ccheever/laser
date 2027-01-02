@@ -13,7 +13,7 @@ from functools import lru_cache
 from pathlib import Path
 
 import js_ts
-from names import PLACES, meet, nodes
+from names import PLACES, facts, meet, nodes
 from naming import ANY, LAWS, NOTHING, Names
 from lists import MOVES
 from program import called, holds, listed, loan, named, number, say, vec, waits
@@ -239,7 +239,7 @@ def gets_to_c(g, d, name, shared=True):
     todo, seen = [(plainly(d), name)], set()
     while todo:
         d, name = todo.pop()
-        if d[0] == "extern" and (shared or g.cname(d) == d[2]) or shared and d[2] in g.raw:
+        if d[0] == "extern" and (shared or g.cname(d) == d[2]) or shared and d[2] in g.raw and not facts(d[5], "undone"):       # or else they keep it until a block ends
             return d
         if (d[2], name) in seen or d[0] not in ("fn", "pub"):
             continue

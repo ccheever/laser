@@ -653,9 +653,11 @@ static __attribute__((unused)) void *zeros_(void *was, size_t bytes);
 #define UNSET(x) __asm__("" : "=m"(x))                      // C must not think that it knows what is there
 #elif defined PROVE
 #define UNSET(x) __CPROVER_havoc_slice(&(x), sizeof (x))
+#define THERE_UNSET(p, n) __CPROVER_havoc_slice(p, n)
 #else
 static u64 junk;                                            // 0, or what the next one is full of
 #define UNSET(x) unset(&(x), sizeof (x))
+#define THERE_UNSET(p, n) unset(p, n)
 static inline void unset(void *all, u64 n) {
     u8 *p = all;
     memcpy(p, &junk, n < 8 ? n : 8);

@@ -270,7 +270,8 @@ class Program:
         self.level = ""                                     # what the names of the doors end in, if there are several versions of each: see targets.py
         self.adds, self.kept = False, []                    # do turns add to a list? And trees that have to stay, because their numbers are looked at. See adds.py
         self.deep, self.thrown = 0, []                      # how many functions are being compiled, and loops whose turns may be thrown away: see `lost` in adds.py
-        self.raw, self.real, self.devices = {}, False, set()      # instructions that nobody judges, whether they ship, and records that stand for a device: see raw.py
+        self.raw, self.real, self.devices = {}, False, {}         # instructions that nobody judges, whether they ship, and records that stand for a device: see raw.py
+        self.moving, self.let_in, self.regions = set(), set(), []    # what devices change by themselves, the `pub` functions that only run when a `raw` one lets them in, and where devices lie
         self.fast, self.ships = {}, set()                   # other bodies for functions, and those that are proved and go out
         self.tokens, self.stems, self.ends_in, self.copies, self.same_block = {}, {}, {}, {}, {}     # what a copy for other types is made of, and so on: see generic.py
         self.turns_of = {}                                  # the turns of a loop that are a function of their own, and the one that the loop stands in
@@ -343,7 +344,7 @@ class Program:
                     self.stems[d[2]] = self.plan.fronts[d[2]]
         self.claimed.update(getattr(p, "claimed", {}))
         self.errors += [e for e in p.errors if not (self.new and type(e) is TwoWays)]
-        self.devices |= getattr(p, "devices", set())
+        self.devices.update(getattr(p, "devices", {}))
         self.unsaid[path.name] = getattr(p, "unsaid", {})
 
     def has_loaded(self, path, at, stem, given):
@@ -359,7 +360,7 @@ class Program:
 
     def settle(self):
         generic.settle(self)
-        if self.raw:
+        if self.raw or self.devices:
             raw.settle(self)
 
     def aside(self):
@@ -598,6 +599,7 @@ class Program:
                 gives, fault = self.type(t[1], at, here), self.type(t[2], at, here)
                 if loan(gives):
                     raise Wrong(at, "a loan cannot be given back")
+                raw.no_device(self, gives, at, "given back")
                 if not self.flat(fault):
                     raise Wrong(at, "what comes after `or` has to be an enum of plain names")
                 self.lent(gives, at, True)
@@ -609,7 +611,7 @@ class Program:
                 t = "array", t[1], n
                 if n >> 11:                                 # it may be `past` what a piece can have, once it is known how large its elements are
                     self.longs[t] = at
-            return (t[0], self.part(self.type(t[1], at, here), at, "an element"), *t[2:]) if t[0] in ("array", "loan", "list") else t
+            return (t[0], self.part(self.type(t[1], at, here), at, "an element", t[0] != "list"), *t[2:]) if t[0] in ("array", "loan", "list") else t
         d = self.decls.get(t)
         if (not d or d[0] not in ("struct", "enum", "type")) and lanes(t):
             return lanes(t)
@@ -628,8 +630,10 @@ class Program:
                 raise Wrong(d[1], f"{d[2]} has two things that are called {n}")
         return parts
 
-    def part(self, t, at, what):
-        """Part of a record, a sum or an array can be all but a loan, which would outlive what it was lent from, and an `or`."""
+    def part(self, t, at, what, row=False):
+        """Part of a record, a sum or an array can be all but a loan, which would outlive what it was lent from, and an `or`. Devices can only stand in a `row`."""
+        if not row:
+            raw.no_device(self, t, at, f"{what.split(' of ')[0]} of something else")
         if t is None or loan(t) or vec(t) or t[0] == "or":
             raise Wrong(at, f"{what} is only lent, so nothing can keep it" if loan(t) else f"{what} cannot be {say(t)}: keep its words, and make the vector where it is used" if vec(t) else f"{what} has to be a value")
         return t
@@ -744,22 +748,29 @@ class Program:
 
     def has_owner(self, t):
         parts = [t[1]] if t[0] in ("array", "or") else [x for _, x in self.fields(t)] if t[0] == "struct" else [x for _, fs in self.cases(t) for _, x in fs] if t[0] == "enum" else []
-        return listed(t) or t[0] == "struct" and t[1] in self.devices or any(map(self.owns, parts))
+        return listed(t) or any(map(self.owns, parts))
 
-    def device(self, t, around=()):
-        """Does this stand for a device, or is there one in it? There is one of each, and the program can't look into it."""
-        if not self.devices or not isinstance(t, tuple) or t in around:
-            return False
-        parts = [x for _, x in self.fields(t)] if t[0] == "struct" else [x for _, fs in self.cases(t) for _, x in fs] if t[0] == "enum" else t[1:]
-        return t[0] == "struct" and t[1] in self.devices or any(self.device(x, (*around, t)) for x in parts)
+    def device(self, t):
+        """Which device this stands for, or several of one kind side by side. Nothing else can have one in it. A program can only lend it on: see raw.py."""
+        while isinstance(t, tuple) and t[0] in ("array", "loan", "list"):
+            t = t[1]
+        return isinstance(t, tuple) and t[0] == "struct" and t[1] in self.devices and t[1]
+
+    def believes(self, b):
+        """Is this said about what we believe, and not by what ships?"""
+        return b.sure and not b.looks or b.d[2] in self.raw or b.d[2] in getattr(self, "laws", ()) or self.only_said(b.d)
 
     def evenly(self, t):
         """A variable begins where C may read any word in it, as C may be lent it: see `begins_at` in share.py. What a type says of itself isn't enough, because words in a record may lie anywhere."""
         return " __attribute__((aligned(16)))" if isinstance(t, tuple) and self.size(t) else ""
 
-    def believes(self, b):
-        """Is this said about what we believe, and not by what ships?"""
-        return b.sure or b.d[2] in self.raw or b.d[2] in getattr(self, "laws", ())
+    def only_ships(self):
+        """Is this C for what ships with instructions in it, or for a device? It has nothing of what we believe of those, so a fact is only looked at for mistakes, and nothing stays of what it would need."""
+        return self.real and bool(self.raw or self.devices)
+
+    def only_said(self, d):
+        """What takes a device without `edit` and `shared` looks at what we believe. Nothing that ships can call it."""
+        return any(mode == "read" and self.device(t) for mode, _, t in self.params(d))
 
     def room(self, t, around=()):
         """About how many bytes this takes, lists without what is in them."""
@@ -799,7 +810,7 @@ class Program:
         if t[1] not in self.sizes:
             with all_or_none(self.sizes):
                 self.sizes[t[1]] = None                         # one that contains itself has none, and `c` says so
-                parts = [self.size(x) for _, x in self.fields(t)] if self.decls[t[1]][0] == "struct" else [None]
+                parts = [self.size(x) for _, x in self.fields(t)] if self.decls[t[1]][0] == "struct" and t[1] not in self.devices else [None]
                 self.sizes[t[1]] = None if None in parts else sum(parts)
         return self.sizes[t[1]]
 
@@ -809,6 +820,8 @@ class Program:
             return ""
         has, x, seen = "", t, []                            # a record may contain itself, and that is told elsewhere
         while isinstance(x, tuple) and (x[0] == "array" or x[0] == "struct" and self.decls[x[1]][0] == "struct") and x not in seen:
+            if x[1] in self.devices:
+                return f"{x[1]} stands for a device, and what stands in it is only what we believe, so it has no size that a program could ask for"
             seen.append(x)
             n, x = ("", x[1]) if x[0] == "array" else next((n, x) for n, x in self.fields(x) if not self.size(x))
             has += f".{n}" * bool(n)
@@ -916,6 +929,8 @@ class Program:
         elif t[0] == "or":
             apart = " __attribute__((aligned(8)))" if self.side_by_side(t) else ""
             text = f"typedef struct {{ {'u64' if apart else 'u32'} why; {self.c(t[1]) + f' x{apart}; ' if t[1] else ''}}} {name};"  # each in a register of its own, so nobody takes them apart
+        elif t[0] == "struct" and self.real and t[1] in self.devices:          # what we believe of it stays here: see raw.py
+            text = f"typedef struct {{ const u8 regs[{(self.devices[t[1]][0] or (0, 1))[1]}]; }} {name};"
         elif t[0] == "struct":
             text = f"typedef struct {{ {rows(self.fields(t))} }}{tight} {name};"
         elif self.flat(t):
@@ -1019,7 +1034,7 @@ class Program:
         else:
             got = self.numbers(t)
             text = f"static inline u32 {name}({c} a) {{ " + ("return a; }" if got == list(range(len(got))) else f"static const u32 n[] = {{{', '.join(map(str, got))}}}; return a < {len(got)} ? n[a] : 0; }}")
-        self.helpers[name] = text                           # after those that it calls
+        self.helpers[name] = f"#if !defined SHIP || defined TIME\n{text}\n#endif" if what == "draw" else text       # after those that it calls
         self.helpers[name] = self.helpers.pop(name)
         return name
 
@@ -1094,10 +1109,16 @@ class Program:
         lent = lambda mode, t: ("loan", "u8") if t == "text" and mode == "read" and type(t) is not Far and "text" not in self.decls else self.type(t, d[1])      # who only reads takes any bytes
         out = [(mode, n, t) for n, mode, t in self.unlike(d, [(f"_{i}" if n == "_" else n, mode, lent(mode, t)) for i, (mode, n, t) in enumerate(d[3])])]
         for mode, _, t in out:
-            if mode == "shared":
+            if mode == "shared" and not self.device(t):
                 from share import fit_to_share
                 fit_to_share(self, t, d[1])
+            elif mode == "shared" and self.owns(t):
+                raise Wrong(d[1], f"{say(t)} has a list in it, and while it is shared, somebody else would have that list. Say what we believe with an array")
         return out
+
+    def handed(self, d):
+        """What C hands to a `pub` function. A device is always there, so nobody hands it over."""
+        return [x for x in self.params(d) if d[0] != "pub" or not self.device(x[2])]
 
     def signature(self, d):
         out = [f"{self.c(('struct', d[2]))} *me"] if self.waits(d) else []
@@ -1134,8 +1155,7 @@ class Program:
             try:
                 if loan(gives):
                     raise Wrong(d[1], "a loan cannot be given back")
-                if d[0] == "extern" and self.device(gives):
-                    raise Wrong(d[1], f"{say(gives)} stands for a device, and C has none to give: what is in it is only what we believe. The program makes it, and lends it with `edit`")
+                raw.no_device(self, gives, d[1], "given back")
                 if d[0] == "extern" and isinstance(gives, tuple) and gives[0] == "or":
                     how = f"Declare it with `-> {say(gives[1])}`" if gives[1] else "Declare it without that"
                     raise Wrong(d[1], f"C and Rust give back words, and no `{say(gives)}`. {how}, and ask in a function around it whether it failed: `if …: return {say(gives[2])}.{self.cases(gives[2])[0][0]}`")
@@ -1287,12 +1307,15 @@ class Program:
             raise Wrong(d[1], f"{BY_NAME.format(n)} to be `pub`")
         outer, inner, checks, areas = [], [], [], []
         code = lambda k: f"{'AT$' * self.apart}{d[1] | k << 24}"
-        at, no_case, too_long, lent = code(HOST), code(NO_CASE), code(TOO_LONG), [n for _, n, t in self.params(d) if self.lies(_, t)][:8]
+        at, no_case, too_long, lent = code(HOST), code(NO_CASE), code(TOO_LONG), [n for _, n, t in self.handed(d) if self.lies(_, t)][:8]
         null = lambda n: code(EIGHT + lent.index(n) if n in lent else NULL)
         for _, n, t in self.params(d):
             if vec(t):
                 raise Wrong(d[1], f"C and Rust are given words and pieces of memory, and no vectors. Write `{n}: {t[1]}[{t[2]}]`")
         for mode, name, t in self.params(d):
+            if of := self.device(t):                        # nobody hands it over, as it is always there
+                inner.append(f"({self.at(t)} *){(self.devices[of][0] or (1, 1))[0]}ull")
+                continue
             fixed, n, size = "const " if mode == "read" else "", f"p_{name}", f"n_{name}"       # as C has words and names of its own
             if loan(t):
                 c = self.at(t[1])
@@ -1322,7 +1345,7 @@ class Program:
                 # Its lists too, as far as they lie in the record itself. For lists in lists, whoever calls has to know.
                 areas += [(mode, f"{x}.p", f"{so}{x}.len * (u64)sizeof *{x}.p") for so, x in self.lists_in(t, f"(*{n})")]
         from share import even_words
-        checks += [even_words(self, t, f"p_{n}", loan(t) and f"n_{n}", at) for mode, n, t in self.params(d) if mode == "shared"]
+        checks += [even_words(self, t, f"p_{n}", loan(t) and f"n_{n}", at) for mode, n, t in self.handed(d) if mode == "shared"]
         whose = lambda x: re.match(r"[(*]*(\w+)", x)[1]      # what one of them owns is apart from the rest of it
         def apart(n, a, m, b):
             j, i = sorted(lent.index(x) if x in lent else 8 for x in (whose(n)[2:], whose(m)[2:]))
@@ -1333,7 +1356,7 @@ class Program:
                 c = f"for (size_t each_{x} = 0; each_{x} < n_{x}; each_{x}++) {{ JUMP; {c} }}"
             return c
         checks += [apart(n, a, m, b) for i, (x, n, a) in enumerate(areas) for y, m, b in areas[:i] if (x == "edit" or x != y) and whose(n) != whose(m) and not ("[each_" in n and "[each_" in m)]
-        for mode, _, t in self.params(d):
+        for mode, _, t in self.handed(d):
             while isinstance(t, tuple) and t[0] in ("loan", "array"):       # C ends each of them
                 t = t[1]
             if mode == "edit" and self.owns(t):

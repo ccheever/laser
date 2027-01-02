@@ -1,10 +1,10 @@
 use kernel
 // Any device: how much room it has, how long it is busy, any text. `put` needs room, so this says that nothing is ever lost.
-law nothing_is_lost(text: u8[], room, busy, wait: u32):
-	var s = Serial(room: room % 20, busy: busy % 50, wait: wait % 50)
+law nothing_is_lost(text: u8[], room: u32, busy, wait: u8):
+	var s = Serial(room: room % 20, busy: busy, wait: wait)
 	say(edit s, text)
-law any_number(x: u64, room, busy: u32):
-	var s = Serial(room: room % 20, busy: busy % 50, wait: 0)
+law any_number(x: u64, room: u32, busy: u8):
+	var s = Serial(room: room % 20, busy: busy, wait: 0)
 	say_number(edit s, x)
 
 // Any number of interrupts: the next one is due at the first plus one step for each that there was.
@@ -13,36 +13,38 @@ fn steps(late: u64[], step: u64) -> u64:
 	for _ in late: sum = sum +% step
 	return sum
 law no_drift(late: u64[], first, step: u64):
-	var t = Timer(now: first, due: first, hertz: 1)
+	var a = Alarm(due: first)
 	var due = first
-	for x, i in late:
-		keep due == first +% steps(late[0..<i], step) and t.due == due
-		t.now = t.now +% x
-		due = again(edit t, due, step)
-	assert t.due == first +% steps(late, step)
+	for _, i in late:
+		keep due == first +% steps(late[0..<i], step) and a.due == due
+		due = again(edit a, due, step)
+	assert a.due == first +% steps(late, step)
 
-// The same for all of it together. After any interrupts, of the timer and others: each is ended, and the next one is due at the first plus as many steps as there were.
+// The same for all of it together. After any interrupts, of the timer and others, the next one is due at the first plus as many steps as there were of the timer.
 law late_ones_dont_add_up(ids: u8[], first, step: u64):
-	var g = Gate(waiting: NOBODY, taken: NOBODY)
-	var t = Timer(now: 0, due: first, hertz: 1)
+	var a = Alarm(due: first)
 	var c = Clock(ticks: 0, due: first, step: step)
 	var n: u64 = 0
 	for id in ids:
-		keep g.taken == NOBODY
-		g.waiting = TIMER if id & 1 == 0 else u32(id)
-		t.now +%= u64(id) *% 977                        // however late we are
-		tick(edit g, edit t, shared c)
-		if id & 1 == 0 or id == 30: n = n +% 1
-		assert g.taken == NOBODY and t.due == first +% n *% step
+		let what = TIMER if id & 1 == 0 else u32(id)
+		serve(edit a, shared c, what)
+		if what == TIMER: n = n +% 1
+		assert a.due == first +% n *% step
 	assert c.ticks == n
 
-// Give tick an event. The entry wrapper alone always models a spurious interrupt.
+// What one of them does, whichever it is.
 law one_event(id: u32, due, step, before: u64):
-	var g = Gate(waiting: id, taken: NOBODY)
-	var t = Timer(now: 0, due: due, hertz: 1)
+	var a = Alarm(due: due)
 	var c = Clock(ticks: before, due: due, step: step)
-	tick(edit g, edit t, shared c)
-	assert g.taken == NOBODY
+	serve(edit a, shared c, id)
 	assert c.ticks == (before +% 1 if id == TIMER else before)
-	assert t.due == (due +% step if id == TIMER else due)
-	assert c.due == t.due
+	assert a.due == (due +% step if id == TIMER else due)
+	assert c.due == a.due
+// What comes at the entry only the gate knows. What was taken there is ended, and it was a tick or none.
+law any_event(due, step, before: u64):
+	var g = Gate(waiting: NOBODY, taken: NOBODY)
+	var a = Alarm(due: due)
+	var c = Clock(ticks: before, due: due, step: step)
+	interrupted(edit g, edit a, shared c)
+	assert g.taken == NOBODY and a.due == c.due
+	assert c.ticks == before and c.due == due or c.ticks == before +% 1 and c.due == due +% step

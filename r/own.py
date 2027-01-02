@@ -249,6 +249,8 @@ class Turn(Numbers):
 
     def piece(self, cell, way, t):
         """The memory of one part of all elements."""
+        if self.g.device(cell.t):
+            raise Beyond("what a device holds isn't there in what ships")
         key = cell.key, way
         if key not in self.pieces:
             c = self.g.at(cell.t)

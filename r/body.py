@@ -15,6 +15,7 @@ from lists import MOVES, Lists, nothing_in
 from once import Once
 from names import ALL, ASSERT, COPY, FIT, NO_CASE, OVER, PLACES, SUM, TRY, TWO, VALUE, Frame, Name, Quiet, along, below, bound, dies, ends_with, facts, free, leaves, line_in, meet, nodes, only_looks, piece, tries, uses
 from naming import no_function
+from raw import leaves_it, no_device
 from rows import Rows
 from special import SPECIAL, Special, only_a_hint
 from program import BITS, CHECKED, REALS, cid, fraction, gap, holds, lanes, listed, loan, number, promise, real, say, vec, word
@@ -52,7 +53,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         self.held, self.over, self.asked, self.shakes, self.shifts, self.open_names = {}, {}, [], [], [], []    # see lists.py
         program.open_names.append(self.open_names)
         self.typed, self.sums, self.elses, self.seen_as = {}, {}, {}, {}      # see generic.py, `parted` and `as_a_whole` in places.py, and `set_or` in readings.py
-        self.now, self.lending = d[1], []                   # the statement that is being compiled, and the places that a call may change
+        self.now, self.lending, self.assigned = d[1], [], set()       # the statement that is being compiled, the places that a call may change, and what a `=` changes
         self.waiting, names = program.waits(d), {}
         self.gives = program.type(d[4], d[1]) if d[4] and d[0] != "law" else None
         for mode, n, t in program.params(d) if d[0] != "law" else []:
@@ -100,6 +101,8 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         if at is not None and self.find(name):
             self.fail(at, f"{name} is already the name of something here")
         if at is not None and stack:
+            if not loan(t) and not self.of_a_law():
+                no_device(self.g, t, at, "a variable")
             self.stacked(name, t, at)
         c, _ = self.ids.setdefault((id(node), name, t), (f"l{len(self.ids)}_{name.strip().replace(' ', '_')}", node))     # with its node: if that were gone, another one could get its address
         if c not in self.locals:
@@ -165,7 +168,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
     def dry(self, job):
         """What this would give, without doing it. What is known by the name of a variable would be about another one later, and what has moved here hasn't moved."""
         with only_looks([self, *self.path], STAYS):
-            self.out, self.edits, self.sure = [], [], True
+            self.out, self.edits, self.sure, self.looks = [], [], True, self.looks or not self.sure
             return job()
 
     def plant(self, at, what):
@@ -316,6 +319,8 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         t = self.g.type(e[2], e[1])
         if t[0] != "struct":
             self.fail(e[1], f"{e[2]} is no record")
+        if not self.of_a_law():
+            no_device(self.g, t, e[1], "made here")
         if not e[3]:                                        # all of it is zeros, as with `var x: T`
             r = self.made(t, f"(({self.g.c(t)}){{0}})", [], e[1])
             self.made_record(t, r, {})
@@ -425,8 +430,6 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
 
     def equal(self, t, x, t2, y, at, how="eq"):
         """C that compares two values. Something that may have failed can be compared with what it should give, or with the failure."""
-        if self.g.device(t) and not self.g.believes(self):
-            self.fail(at, f"{say(t)} stands for a device, and what is in it is only what we believe")
         for u, p, v, q in ((t, x, t2, y), (t2, y, t, x)):
             if isinstance(u, tuple) and u[0] == "or" and u != v:
                 why = self.unrelated(None, p + ".why")
@@ -532,8 +535,6 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         self.put(f"UNSET({c});" if unset else f"memset(&{c}, 0, sizeof {c});")
 
     def wipe(self, p):
-        if self.g.device(p.t) and not self.g.believes(self):
-            self.fail(self.now, f"{say(p.t)} stands for a device, and an empty one says nothing about it")
         if self.g.owns(p.t[1] if loan(p.t) else p.t):
             if loan(p.t):
                 self.fail(self.now, "each of these has an owner, so clear them one by one")
@@ -649,8 +650,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         if args[0][0] != "edit":
             self.fail(at, f"{name} needs `edit`")
         p = self.place(args[0][2])
-        if p.mode not in ("var", "edit"):
-            self.fail(at, "this may not change")
+        self.may_change(p, at)
         if name == "clear":
             self.edits += p.places()
             was = self.before([p])
@@ -690,9 +690,9 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
             for root, way in self.lies_at(t, c):
                 lent.append((False, root, way, n, *((f"{c}.p", f"{c}.len * (u64)sizeof *{c}.p") if loan(t) else (f"&{c}", f"sizeof {c}")), len(self.edits), False))
             return (t, c) if g.small(t) else (t, "&" + (c if c in self.fixed else self.hold(t, c)), True)
+        self.lends = edit and a
         p = self.place(a)
-        if edit and p.mode not in ("var", "edit", edit):
-            self.fail(at, f"{n} would change something that may not change")
+        edit and self.may_change(p, at, f"{n} would change something that may not change", edit)
         if not loan(t) and "ix(" in p.c:
             x = self.fresh()
             self.put(f"{self.g.at(p.t)} *{x} = {self.here(p.t, p.c)};")
@@ -756,15 +756,20 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
             hides = ", and hides the one of the language" if self.g.plan.outer.get(name, name) in OWN and self.g is g else ""
             self.fail(at, f"{name}{self.elsewhere(d, at)} takes {len(params)}, not {len(args)}{hides or self.besides(name, len(args))}")
         args, types = self.bare([n for _, n, _ in params], args), {n: t for _, n, t in params}
-        if d[0] == "extern" and any(self.g.owns(t) for t in types.values()):
+        if d[0] == "extern" and any(self.g.owns(t) or self.g.device(t) for t in types.values()):
             self.fail(at, "C is lent pieces and words, and nothing that has a list or stands for a device")
-        self.kept_by_c(d, params, args)
+        self.kept_by_c(d, params, args, at)
         self.asked_for_c(d, params, args, at)
-        outer, self.lending = self.lending, []
+        outer, self.lending, others, self.restless = self.lending, [], self.restless, ()
         jobs = [lambda m=m, n=n, t=t, a=a: self.argument(m, n, t, a, at, lent) for (m, n, t), a in zip(params, args)]
         order = self.lent_late(params, jobs, args, lent)
         got = self.lent_openly(d, params, [x for _, x in sorted(zip(order, self.together([jobs[i] for i in order], lent)), key=lambda x: x[0])])
         self.lending, lending = outer, [x for x in self.lending if x[0].into]
+        if d[2] in self.g.raw and self.is_begun(args):
+            if said := next((p.into[-1] for p, *_ in lending for edit, root, way, *_ in lent if edit == "shared" and root == p.root and way[:len(p.way)] == p.way), None):
+                self.fail(at, f"{say(said.t)} says something of its elements that rests on {said.field}, and nobody makes sure of that while {name} has it as `shared`. Lend it something else, and take over from there what is right")
+            self.restless = ()                              # they are among these
+            self.till_end = self.held_on([(edit or "read", ((root, way),), d[2], at, p, size, g.device(types[n])) for edit, root, way, n, p, size, *_ in lent])
         for i, (edit, root, way, n, p, size, mark, sure) in enumerate(lent):
             if any(r == root and meet(w, way) != "no" for r, w in self.edits[mark:]):
                 k = [x for _, x, _ in params].index(n)
@@ -797,7 +802,10 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
                 one = "&*" if texts[i][0] == "&" == texts[i - 1][0] else ""       # still the place of something
                 texts[i - 1:i + 1] = f"{one}(M({k}) ? {texts[i]} : {texts[i - 1]})", f"{one}(M({k}) ? {texts[i - 1]} : {texts[i]})"
         was, self.later = self.before([p for p, _, _ in lending]), later
+        over, self.restless = self.restless and self.moves_there(self.restless), others
         gave = self.enter(g, d, params, texts, lent, at) if later is None else self.put_off(d, params, texts, lent)
+        if over and later is None:
+            self.put(over)
         for k, (p, how, c) in enumerate(lending):
             self.after(p, how, was and was[k], c)
         return gave
@@ -1012,11 +1020,11 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
     def s_place(self, s):
         """A name for a place, not a copy of what is there."""
         _, at, mode, name, e = s
+        self.lends = mode == "edit" and e
         p = self.place(e)
         if mode == "read" and (p.lane or p.c.startswith("as_")):
             self.fail(at, f"{'this lane is' if p.lane else 'these lanes are'} a value and lie{'s' * p.lane} nowhere, so say `let {name} = …`")
-        if mode == "edit" and p.mode not in ("var", "edit"):
-            self.fail(at, f"{name} would change something that may not change")
+        mode == "edit" and self.may_change(p, at, f"{name} would change something that may not change")
         if self.waiting and p.c.startswith("t"):
             self.fail(at, "a function that waits cannot name a place like this")
         if name[:6] == " piece":                            # a loop wants all of it, by pieces or at once
@@ -1106,8 +1114,8 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
     def changes(self, p, left, at):
         while left[0] != "name" and left[0] in PLACES:
             left = left[2]
-        if p.mode not in ("var", "edit"):
-            self.fail(at, f"{left[2]} may not change{self.lent_to_read(left[2])}" if left[0] == "name" else "this may not change")
+        self.may_change(p, at, *[f"{left[2]} may not change{self.lent_to_read(left[2])}"] * (left[0] == "name"))
+        self.assigned |= {root for root, _ in p.places()}
 
     def s_pass(self, s):
         """It does nothing."""
@@ -1433,6 +1441,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
             self.record.append(("at", "u32"))
         self.keep_olds()
         self.block(d[5])
+        leaves_it(self)
         if self.gives:
             self.stacked("result", self.gives[1] if self.gives[0] == "or" else self.gives, d[1])
         if self.gives and self.gives[:2] != ("or", None) and not leaves(d[5]):

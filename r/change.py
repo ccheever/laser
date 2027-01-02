@@ -66,8 +66,7 @@ class Changes:
         p, name = self.place(e), e[2]
         if not facts_of(self.g, p.t):
             self.fail(at, f"{say(p.t)} says nothing of its elements, so it can be changed as it is")
-        if p.mode not in ("var", "edit"):
-            self.fail(at, "this may not change")
+        self.may_change(p, at)
         if any(x[0] == "wait" for x in nodes(body)):
             self.fail(at, "nobody may see it before it is whole again, so nothing waits in here")
         self.path.append(Frame([]))

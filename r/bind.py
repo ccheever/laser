@@ -44,7 +44,7 @@ class Side:
         self.externs = g.fns("extern")
         self.notes += [f"{g.where(d[1])}: {d[2]} waits, so nobody else can call it. Write a `pub fn` that makes its next step" for d in g.fns("pub") if waits(d[5])]
         for d in self.doors + self.externs:
-            for _, n, t in g.params(d):
+            for _, n, t in g.handed(d):
                 if g.owns(t) and d[0] == "extern" or t == "Luck":
                     raise Wrong(d[1], f"{n} is {say(t)}, and " + ("only laws have that" if t == "Luck" else f"C and Rust are lent pieces and words, and nothing that has a list. Write `{n}: {say(t[1])}[]`" if listed(t) else "what has a list in it stays here. Lend its lists one by one, as in `xs: u8[]`"))
             gives = self.gives(d)
@@ -61,7 +61,7 @@ class Side:
             elif d[0] == "enum" and g.flat(("enum", d[2])):
                 self.need(("enum", d[2]))
         for d in self.doors + self.externs:
-            for mode, _, t in g.params(d):
+            for mode, _, t in g.handed(d):
                 self.need(t, mode == "shared", not (g.small(t) and mode == "read"))
             self.need(self.gives(d))
 
@@ -170,7 +170,7 @@ class Rust(Side):
         return self.safe(new if new == t[1] else self.only(new, f"{t[1]} {'where threads share it' if shared else 'in memory'}", self.g.decls[t[1]]))
 
     def constant(self, name, t, v):
-        if re.fullmatch(r"[xypn]|n_\w+", name) or any(n == name for d in self.doors + self.externs for _, n, _ in self.g.params(d)):
+        if re.fullmatch(r"[xypn]|n_\w+", name) or any(n == name for d in self.doors + self.externs for _, n, _ in self.g.handed(d)):
             raise Wrong(self.g.decls[name][1], f"Rust takes a parameter {name} for this constant, so one of them needs another name. In Rust, constants are written in capitals")
         self.L.append(f"pub const {self.safe(name)}: {t} = {v};")
 
@@ -227,9 +227,9 @@ class Rust(Side):
 
     def signature(self, d):
         """For each parameter: its name, its type, and what goes through for it, each with its type."""
-        called, out = self.free_of_cases(self.g.params(d)), []
+        called, out = self.free_of_cases(self.g.handed(d)), []
         names = set(called)
-        for (mode, _, t), n in zip(self.g.params(d), called):
+        for (mode, _, t), n in zip(self.g.handed(d), called):
             by, extern = self.g.small(t) and not loan(t) and mode == "read", d[0] == "extern"
             ty, ptr = self.name(t, mode == "shared", not by), "*mut " if mode == "edit" else "*const "
             if not loan(t):
@@ -347,11 +347,11 @@ class C(Side):
         g, out = self.g, []
         safe = lambda n: n + "_" if n.rstrip("_") in g.decls else self.safe(n)
         names, called = set(), []
-        for _, n, _ in g.params(d):
+        for _, n, _ in g.handed(d):
             n = next(x for i in range(len(names) + len(self.types) + 1) if (x := safe(n) + "_" * i) not in names | self.types)      # a parameter hides the type that is called like it from those behind it
             names.add(n)
             called.append(n)
-        for (mode, _, t), n in zip(g.params(d), called):
+        for (mode, _, t), n in zip(g.handed(d), called):
             fixed = "const " * (mode == "read")
             if loan(t):
                 long = next(x for i in range(len(names) + len(self.types) + 1) if (x := f"n_{n}{'_' * i}") not in names | self.types)

@@ -13,7 +13,7 @@ typedef struct { u64 v; u32 arg; u8 kind; } Choice;
 enum { BITS_, ANY, ODD, LEN };
 static Choice tape[TAPE];
 static struct { Choice *c; u32 n; } kept[KEPT];
-static u32 len, at, keeps, rare, fresh, endless, ends;
+static u32 len, at, keeps, rare, fresh, endless, ends, theirs;
 static u8 seen[BLOCKS];
 static u64 rng = 88172645463325252u, tried;
 static jmp_buf out;
@@ -61,6 +61,14 @@ static void same_luck(bool again) { static u32 from; if (again) at = from; else 
 static u64 pick_word(u32 bits) { return pick_(BITS_, bits); }
 static u32 pick_any(u32 n) { return (u32)pick_(ANY, n); }
 static u32 pick_turn(u32 n) { return at < TAPE / 2 ? pick_any(n) : 0; }      // which task is next. If there were too many, they take turns from here on
+// What somebody else has written. A model lets interrupts in until this is some number, so after many of them it takes those of the program.
+static u64 pick_theirs(u32 bits) {
+    u64 v = pick_word(bits), x = ++theirs * 0x9e3779b97f4a7c15u;
+    if (theirs <= 1000) return v;
+    x = (x ^ x >> 32) * 0xbf58476d1ce4e5b9u, endless = 1;   // mixed well, or each place of a loop would only ever get some of them
+    return words[(x ^ x >> 29) % WORDS] & ~0ull >> (64 - bits);
+}
+static __attribute__((unused)) void too_many_(void) { stops(MANY << 24); }
 static u32 pick_odd(u32 n) { return (u32)pick_(ODD, n); }
 static u32 pick_len(u32 most) { return (u32)pick_(LEN, most); }
 
@@ -75,7 +83,7 @@ static __attribute__((unused)) void *zeros_(void *was, size_t bytes) {
 static u32 from_;                                           // if this is a place, only what is called there counts
 #endif
 static int once_(void (*law)(void)) {
-    at = 0, steps = 0, looked = 0, era = 0, deep = 0, tried++;
+    at = 0, steps = 0, looked = 0, era = 0, deep = 0, theirs = 0, tried++;
 #ifdef LISTS
     poor_ = 0;
 #endif

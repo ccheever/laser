@@ -2600,36 +2600,52 @@ pub fn g(k: u32) -> u32:
 	xs[0..<1] = [Row(n: 2, xs: [k])]
 	return xs.len
 
--------- of a device there is only one, also in a function for any type, and C has none to give
-$ laser build p.lsr -o p.o => 2
-= p.lsr:5: Dev stands for a device, and there is only one of it. Lend it with `edit`, p.lsr:3 with T = Dev
+-------- nothing can hold a device or give one back, also in a function for any type, and C neither has one nor gets one
 $ laser build far.lsr --target arm64-macos -o far.o => 2
-= (?m)^far\.lsr:4: Dev stands for a device, and C has none to give
-= (?m)^far\.lsr:5: Two stands for a device, and C has none to give
-= (?m)^far\.lsr:6: Maybe stands for a device, and C has none to give
-= (?m)^far\.lsr:7: Dev or Fault stands for a device, and C has none to give
-= (?m)^far\.lsr:14: C is lent pieces and words, and nothing that has a list or stands for a device$
+= (?m)^far\.lsr:2: Dev stands for a device, so it can't be d of something else\. It comes in through a `pub fn` and is only lent on
+= (?m)^far\.lsr:3: Dev stands for a device, so it can't be d of something else
+= (?m)^far\.lsr:5: Dev stands for a device, so it can't be given back
+= (?m)^far\.lsr:6: Dev stands for a device, so it can't be given back
+= (?m)^far\.lsr:9: Dev stands for a device, so it can't be given back
+= (?m)^far\.lsr:12: C is lent pieces and words, and nothing that has a list or stands for a device$
+= (?m)^far\.lsr:13: C is lent pieces and words, and nothing that has a list or stands for a device$
+= (?m)^far\.lsr:16: Dev stands for a device, so it can't be an element of something else
+= (?m)^far\.lsr:17: Dev stands for a device, so it can't be a variable
+= (?m)^far\.lsr:18: Dev stands for a device, and all that can be done with that is to lend it
+$ laser build p.lsr --target arm64-macos -o p.o => 2
+= (?m)^p\.lsr:9: Dev stands for a device, so it can't be an element of something else
+= (?m)^p\.lsr:11: Dev stands for a device, and all that can be done with that is to lend it.*, p\.lsr:5 with T = Dev$
 ==== far.lsr
 raw record Dev: x: u32
 record Two: a: u32, d: Dev
 sum Maybe: None, Some(d: Dev)
-extern fn one() -> Dev
-extern fn two() -> Two
-extern fn may() -> Maybe
-extern fn bad() -> Dev or Fault
 sum Fault: Late
+extern fn one() -> Dev
+extern fn bad() -> Dev or Fault
 extern fn use_it(edit d: Dev)
-pub fn a(): var d = one()
-pub fn b() -> u32: return two().a
-pub fn c(): let m = may()
-pub fn e(): let d = bad() else: return
-pub fn f(edit d: Dev): use_it(edit d)
+extern fn keep_it(shared d: Dev)
+fn back(d: Dev) -> Dev: return d
+const ONE: Dev = Dev(x: 1)
+pub fn f(edit d: Dev):
+	use_it(edit d)
+	keep_it(shared d)
+	let e = one()
+	let g = bad() else: return
+	var some: Dev[+]
+	let u = ONE
+	let two = [d, d]
 ==== p.lsr
 raw record Dev: x: u32
 fn three(edit xs: T[+], edit d: T):
 	xs.add_many(2, d)
-pub fn f(edit d: Dev, edit xs: Dev[+]) -> u32:
-	three(edit xs, edit d)
+fn two(edit a, b: T):
+	let was = take(edit a)
+	a = take(edit b)
+	b = was
+pub fn f(edit d: Dev, edit xs: u32[+]) -> u32:
+	var ds: Dev[+]
+	three(edit ds, edit d)
+	two(edit d, edit d)
 	return xs.len
 
 -------- what instructions are lent as `shared` they may keep, as C may, however many calls lie between
@@ -3099,54 +3115,56 @@ fn main():
 	let w = b(9) else: 1
 	note x, y, z, w
 
--------- nobody reads or empties the bytes of a device, which are only what we believe
-$ laser check p.lsr => 2
-= p\.lsr:9: Dev stands for a device, and what is in it is only what we believe
-= p\.lsr:10: Box stands for a device, and what is in it is only what we believe
-= p\.lsr:11: Dev\[2\] stands for a device, and an empty one says nothing about it
-= p\.lsr:12: Dev stands for a device, and an empty one says nothing about it
-! p\.lsr:1[3-9]
+-------- nobody reads, writes or empties the bytes of a device, which are only what we believe
+$ laser build p.lsr --target arm64-macos -o p.o => 2
+= (?m)^p\.lsr:8: Dev stands for a device, and all that can be done with that is to lend it
+= (?m)^p\.lsr:9: Dev stands for a device, and all that can be done with that is to lend it
+= (?m)^p\.lsr:10: Dev stands for a device, and what is in it is only what we believe
+= (?m)^p\.lsr:11: Dev stands for a device, and all that can be done with that is to lend it
+= (?m)^p\.lsr:12: Dev stands for a device, and all that can be done with that is to lend it
+= (?m)^p\.lsr:13: Dev stands for a device, and all that can be done with that is to lend it
+= (?m)^p\.lsr:14: Dev stands for a device, and all that can be done with that is to lend it
+= (?m)^p\.lsr:15: Dev stands for a device, and all that can be done with that is to lend it
+= (?m)^p\.lsr:16: Dev stands for a device, and all that can be done with that is to lend it
+! p\.lsr:1[79]
+$ laser check only.lsr => 2
+= only\.lsr:2: Dev stands for a device, and a can only lend it on, so write `edit d`, or `shared d`
 ==== p.lsr
-raw record Dev: x: u32
-record Box: d: Dev, k: u32
+raw record Dev at 0x09000000, 16: x: u32
 fn put(edit d: Dev, v: u32): d.x = v
 raw put arm64:
 	ret
 fn key(x: T) -> u64: return 5 if is_plain(x) else 7
-pub fn a(d: Dev, b: Box, edit ds: Dev[2], edit e: Dev) -> u64:
+pub fn a(edit ds: Dev[2]) -> u64:
 	var n: u64 = 1
-	n +%= hash(d, 0)
-	n +%= hash(b, 0)
+	n +%= hash(ds[0], 0)
+	n +%= hash(ds, 0)
+	n +%= u64(ds[1].x)
 	clear(edit ds)
-	clear(edit e)
-	return n +% key(d)
-pub fn b(edit d: Dev):
-	d = Dev(x: 1)
-	put(edit d, 2)
+	clear(edit ds[1])
+	let bytes = ds[0] as u8[4]
+	poison(ds)
+	ds[0] = ds[1]
+	n +%= key(ds[0])
+	put(edit ds[1], 2)
+	for edit d in ds: put(edit d, 3)
+	return n +% ds.len
+==== only.lsr
+raw record Dev: x: u32
+pub fn a(d: Dev) -> u32: return 1
 
--------- a device that another language holds has as much room as in Laser, so many of them lie where Laser looks for them
+-------- a record with a list that another language holds has as much room as in Laser, so many of them lie where Laser looks for them
 $ laser build p.lsr -o p.h
 $ laser build p.lsr -o p.rs
 $ laser build p.lsr -o p.o
 $ clang -w main.c p.o -o main && ./main
-= ^200 200 2 7$
+= ^7$
 $ cat p.h
-= uint32_t own\[3\]; \} Wrap;
-= uint8_t own\[5\]; \} Odd;
 = uint64_t own\[3\]; \} Kept;
 $ cat p.rs
-= pub struct Wrap \{ own: \[u32; 3\] \}
-= pub struct Odd \{ own: \[u8; 5\] \}
 = pub struct Kept \{ own: \[u64; 3\] \}
 ==== p.lsr
-raw record Dev: x: u32
-raw record Odd: a: u8, b: u32
-record Wrap: d: Dev, tag, extra: u32
 record Kept: xs: u32[+], k: u8
-pub fn made(edit w: Wrap, a, b, c: u32): w = Wrap(d: Dev(x: a), tag: b, extra: c)
-pub fn second(ws: Wrap[]) -> u32: return ws[1].tag
-pub fn of_two(ws: Wrap[2]) -> u32: return ws[1].tag
-pub fn odd(edit d: Odd): d = Odd(a: 1, b: 2)
 pub fn kept(edit ks: Kept[], x: u8):
 	for edit k in ks:
 		k.xs.add(7)
@@ -3156,26 +3174,50 @@ pub fn last(ks: Kept[]) -> u32: return ks[ks.len - 1].xs[0]
 #include <stdio.h>
 #include "p.h"
 int main(void) {
-    Wrap ws[2] = {0};
     Kept ks[2] = {0};
-    struct { Odd d; uint8_t next; } o = { .next = 2 };
-    made(&ws[0], 10, 100, 1000);
-    made(&ws[1], 20, 200, 2000);
-    odd(&o.d);
     kept(ks, 2, 3);
-    printf("%u %u %u %u\n", second(ws, 2), of_two(ws), o.next, last(ks, 2));
+    printf("%u\n", last(ks, 2));
     end_Kept(&ks[0]);
     end_Kept(&ks[1]);
 }
 
--------- a library for JavaScript takes no device, since there everybody could read it
+-------- C and Rust hand over no device: it is always there, so they call a function as if it took none
+$ laser build p.lsr -o p.o
+$ laser build p.lsr -o p.h
+$ clang -w main.c p.o -o main && ./main
+= ^2 100 7$
+$ cat p.h
+= uint32_t send\(const uint8_t \*text, size_t n_text, uint32_t k, uint8_t n\);
+! Dev|Core
+$ laser build p.lsr -o p.rs
+$ cat p.rs
+= pub fn send\(text: &\[u8\], k: u32, n: u8\) -> u32 \{
+! Dev|Core
+$ laser stops p.lsr
+= What C hands to 2 of these is looked at before that begins, and there the program stops at a null or at more than
+$ laser effects p.lsr send
+= (?m)^  send -> device Core$
+= (?m)^  send -> device Dev$
+! device model
+==== p.lsr
+raw record Dev at 0x09000000, 16: x: u32
+raw record Core: y: u32
+fn much(edit ds: Dev[], k: u32) -> u32: return k
+pub fn send(text: u8[], edit ds: Dev[2], k: u32, shared c: Core, n: u8) -> u32:
+	let all = much(edit ds, k)
+	return all +% text.len if n == 3 else 0
+pub fn other(text: u8[], k: u32) -> u32: return k if text.len == 0 else text[0]
+==== main.c
+#include <stdio.h>
+#include "p.h"
+int main(void) { printf("%u %u %u\n", send((const uint8_t *)"ab", 2, 0, 3), send((const uint8_t *)"ab", 2, 98, 3), other(0, 0, 7)); }
+
+-------- a library for JavaScript takes no device, since there is none
 $ laser build p.lsr --wasm out => 2
 = Dev: a library for JavaScript takes nothing that is `raw`
 ==== p.lsr
-raw record Dev: x: u32
-pub fn made(x: u32) -> Dev: return Dev(x: x)
-pub fn fill(edit ds: Dev[]):
-	for i in 0..<ds.len: ds[i] = Dev(x: i + 10)
+raw record Dev at 0x09000000, 16: x: u32
+pub fn fill(edit ds: Dev[4]) -> u32: return ds.len
 
 -------- what stands in `poison` is nothing in an ordinary build, so it asks nobody outside
 $ laser build p.lsr -o p.c => 2
@@ -3377,7 +3419,7 @@ $ laser build p.lsr -o p.c => 2
 $ laser build p.lsr -o p.o
 ==== p.lsr
 raw record Dev: x: u32
-pub fn fresh(edit d: Dev): d = Dev(x: 1)
+pub fn fresh(edit d: Dev): pass
 
 -------- what the prover finds is shown with its input, also if a float comes first
 $ laser ask p.lsr --prove 2 --seconds 0.01 => 1
@@ -3843,6 +3885,805 @@ int main(void) { uint8_t s[95] = {0}; uint32_t k[4] = {0}; return (int)f(s, k); 
 ==== null.c
 #include "l.h"
 int main(void) { uint32_t k[4] = {0}; return (int)f(0, k); }
+-------- a device that is lent as `shared` may go to instructions while an interrupt has it, and memory may not
+$ laser stops p.lsr
+= (?m)^6 of 6 functions fail no check
+$ sed 's/^		bell(shared d)/		bell(shared m)/; s/^fn bell(shared d: Disk): d.word/fn bell(shared d: Mem): d.word/; s/^pub fn interrupted(shared d: Disk): bell(shared d)/pub fn interrupted(shared d: Disk): pass/' p.lsr > memory.lsr; laser stops memory.lsr => 2
+= \Amemory\.lsr:29: the instructions of bell may keep d, and then an interrupt or a thread has it as well
+$ sed 's/^		bell(shared d)/		if start(edit d): pass/' p.lsr > alone.lsr; laser stops alone.lsr => 2
+= \Aalone\.lsr:29: d is shared with the instructions of listen until the block of line 28 ends
+$ sed 's/^	while .*/	d.more.store(0)/' p.lsr > silent.lsr; laser stops silent.lsr => 2
+= \Asilent\.lsr:25: interrupted and kernel both take Disk, and instructions may call one while the other runs
+$ sed 's/^	undone by silence//' p.lsr > open.lsr; laser stops open.lsr => 2
+= \Aopen\.lsr:15: listen lets interrupted in, so say in listen how that ends
+==== p.lsr
+raw record Disk at 0x0a003e00, 512: shared word, more: u32, on: bool
+record Mem: word: u32
+fn start(edit d: Disk) -> bool:
+	gives d.on == result
+	d.on = d.word.load() == 1
+	return d.on
+raw start arm64:
+	ldr w0, [x0]
+	ret
+fn bell(shared d: Disk): d.word.store(0)
+raw bell arm64:
+	str wzr, [x0, #0x50]
+	ret
+pub fn interrupted(shared d: Disk): bell(shared d)
+fn listen(shared d: Disk, shared m: Mem):
+	undone by silence
+	while d.more.load() != 0: interrupted(shared d)
+raw listen arm64:
+	msr daifclr, #2
+	ret
+fn silence(shared d: Disk): pass
+raw silence arm64:
+	msr daifset, #2
+	ret
+pub fn kernel(edit d: Disk):
+	var m: Mem
+	if not start(edit d): return
+	with listen(shared d, shared m):
+		bell(shared d)
+-------- a run that is shown says what a device gave, and from where on anything may be in what was shared
+$ laser check law.lsr --seconds 5 => 1
+= (?m)^never_seven: the assert is false, law\.lsr:13 .*\n  law\.lsr:2: Gate\.waiting gave 7$
+= (?m)^still_two: the assert is false, law\.lsr:17 .*\n  law\.lsr:16: tell shared something until here, and now anything may be in it$
+==== law.lsr
+raw record Gate at 0x08000000, 4096: shared waiting: u32
+fn which(edit g: Gate) -> u32: return g.waiting.load()
+raw which arm64:
+	ldr w0, [x0]
+	ret
+record Count: n: u32
+fn tell(shared c: Count): undone by heard
+raw tell arm64:
+	ret
+fn heard(shared c: Count): pass
+law never_seven():
+	var g: Gate
+	assert which(edit g) != 7
+law still_two():
+	var c = Count(n: 2)
+	with tell(shared c): pass
+	assert c.n == 2
+-------- no two devices lie in one place, also if one of them is a row, and none beyond the last address
+$ laser stops p.lsr => 2
+= \Ap\.lsr:2: Disk begins at 0xa000000 and ends at 0xa004000, so Port would lie in there, and a proof takes them to be two devices\n\Z
+$ sed 's/Disk\[32\]/Disk[1]/; s/ds\[1\]/ds[0]/' p.lsr > one.lsr; laser stops one.lsr
+$ sed 's/0x0a000200, 512/0xfffffffffffffe00, 512/' p.lsr > last.lsr; laser stops last.lsr
+$ sed 's/0x0a000200, 512/0xfffffffffffffe00, 513/' p.lsr > over.lsr; laser stops over.lsr => 2
+= \Aover\.lsr:2: Port begins at 0xfffffffffffffe00 and ends at 0x10000000000000001, and no address is so large\n\Z
+==== p.lsr
+raw record Disk at 0x0a000000, 512: on: bool
+raw record Port at 0x0a000200, 512: room: u32
+fn start(edit d: Disk): d.on = true
+raw start arm64:
+	str wzr, [x0]
+	ret
+fn put(edit p: Port):
+	needs p.room > 0
+	p.room -= 1
+raw put arm64:
+	str wzr, [x0]
+	ret
+fn room(edit p: Port) -> bool:
+	gives result == (p.room > 0)
+	return p.room > 0
+raw room arm64:
+	ldr w0, [x0]
+	ret
+pub fn kernel(edit ds: Disk[32], edit p: Port):
+	if not room(edit p): return
+	start(edit ds[1])
+	put(edit p)
+-------- what a device changes by itself is made of words, and one with a list in it isn't shared
+$ laser stops moves.lsr => 2
+= (?m)^moves\.lsr:2: Dev changes on by itself, so that is a word, or a record or an array of words, and not bool$
+= (?m)^moves\.lsr:2: Dev changes w by itself, .* and not State$
+= (?m)^moves\.lsr:2: Dev changes xs by itself, .* and not u32\[\+\]$
+! changes p by itself
+$ laser check ring.lsr --seconds 5 => 1
+= (?m)^a: the assert is false.*\n  ring\.lsr:5: Dev\.ring gave \d+$
+= (?m)^b: the assert is false.*\n  ring\.lsr:8: Dev\.p\.b gave \d+$
+= (?m)^c: the assert is false
+= (?m)^e: the assert is false
+$ laser stops len.lsr => 2
+= (?m)^len\.lsr:2: Dev has a list in it, and while it is shared, somebody else would have that list
+==== ring.lsr
+record Two: a, b: u32
+raw record Dev at 0x0a000000, 512: shared ring: u32[4], shared p: Two, shared q: Two[2], x: u32
+fn ring(edit d: Dev, i: u32) -> u32:
+	needs i < 4
+	return d.ring[i].load()
+raw ring arm64:
+	ret
+fn part(edit d: Dev) -> u32: return d.p.b.load()
+raw part arm64:
+	ret
+fn both(edit d: Dev) -> u32:
+	return d.q[1].b.load()
+raw both arm64:
+	ret
+fn all(edit d: Dev) -> u32:
+	var n: u32 = 0
+	for i in 0..<4: n +%= d.ring[i].load()
+	return n
+raw all arm64:
+	ret
+law a():
+	var d: Dev
+	assert ring(edit d, 1) == 0
+law b():
+	var d: Dev
+	assert part(edit d) == 0
+law c():
+	var d: Dev
+	assert both(edit d) == 0
+law e():
+	var d: Dev
+	assert all(edit d) == 0
+==== moves.lsr
+sum State: Idle, Busy
+raw record Dev at 0x0a000000, 512: shared w: State, shared on: bool, shared xs: u32[+], shared p: Two
+record Two: a, b: u32
+fn f(edit d: Dev) -> u32:
+	gives result < 2
+	match d.w.load():
+		Idle: return 0
+		Busy: return 1
+raw f arm64:
+	ret
+fn g(edit d: Dev) -> u32:
+	gives result < 2
+	return u32(d.on.load())
+raw g arm64:
+	ret
+fn h(edit d: Dev) -> u32: return d.xs.len
+raw h arm64:
+	ret
+law same_length():
+	var d: Dev
+	let a = h(edit d)
+	assert h(edit d) == a
+law case_is_one():
+	var d: Dev
+	assert f(edit d) < 2 and g(edit d) < 2
+==== len.lsr
+raw record Dev at 0x0a000000, 512: rows: u32[+], x: u32, shared w: u32
+fn many(shared d: Dev) -> u32: return d.rows.len
+raw many arm64:
+	ldr w0, [x0]
+	ret
+fn more(shared d: Dev): d.x.store(1)
+raw more arm64:
+	ret
+fn hold(shared d: Dev): undone by let_go
+raw hold arm64:
+	ret
+fn let_go(shared d: Dev): pass
+raw let_go arm64:
+	ret
+law same():
+	var d: Dev
+	with hold(shared d):
+		let a = many(shared d)
+		assert many(shared d) == a
+law after():
+	var d: Dev
+	let a = many(shared d)
+	with hold(shared d): pass
+	assert many(shared d) == a
+-------- after the block of a `with` a law finds any value of its type in a device that was shared, and not any bytes
+$ laser check p.lsr --seconds 5 => 1
+= (?m)^a: proved, if hold and let_go and on do what they say$
+= (?m)^b: proved, if hold and let_go and state do what they say$
+= (?m)^never_two: the assert is false, p\.lsr:
+==== p.lsr
+sum State: Idle, Busy, Gone
+raw record Dev at 0x0a000000, 512: on: bool, s: State, x: u32, shared w: u32
+fn on(edit d: Dev) -> u32:
+	gives result <= 1
+	return u32(d.on)
+raw on arm64:
+	ret
+fn state(edit d: Dev) -> u32:
+	gives result <= 2
+	match d.s:
+		Idle: return 0
+		Busy: return 1
+		Gone: return 2
+raw state arm64:
+	ret
+fn hold(shared d: Dev): undone by let_go
+raw hold arm64:
+	ret
+fn let_go(shared d: Dev): pass
+raw let_go arm64:
+	ret
+law a():
+	var d: Dev
+	with hold(shared d): pass
+	assert on(edit d) <= 1
+law b():
+	var d: Dev
+	with hold(shared d): pass
+	assert state(edit d) <= 2
+law never_two():
+	var d: Dev
+	with hold(shared d): pass
+	assert state(edit d) != 2
+-------- what instructions are lent in a `with` they may use until it ends, so their plain body meets what the block writes
+$ laser check p.lsr --seconds 5 => 1
+= (?m)^stays_five: the assert is false
+==== p.lsr
+raw record Alarm: due: u64
+record Wish: more: u32, stop: u32
+fn set_due(edit a: Alarm, x: u64):
+	gives a.due == x
+	a.due = x
+raw set_due arm64:
+	msr cntp_cval_el0, x1
+	ret
+fn due(edit a: Alarm) -> u64:
+	gives result == a.due and a.due == old(a.due)
+	return a.due
+raw due arm64:
+	mrs x0, cntp_cval_el0
+	ret
+pub fn interrupted(edit a: Alarm, shared w: Wish):
+	if w.stop.load() == 1: set_due(edit a, 0)
+fn listen(edit a: Alarm, shared w: Wish):
+	undone by silence
+	while w.more.load() != 0: interrupted(edit a, shared w)
+raw listen arm64:
+	msr daifclr, #2
+	ret
+fn silence(edit a: Alarm): pass
+raw silence arm64:
+	msr daifset, #2
+	ret
+law stays_five():
+	var a: Alarm
+	var w: Wish
+	set_due(edit a, 5)
+	with listen(edit a, shared w):
+		w.stop.store(1)
+		w.more.store(1)
+	assert due(edit a) == 5
+-------- of a thing with one part that is shared until a block ends, and one that is only read, nobody uses the whole
+$ laser stops p.lsr => 2
+= (?m)^p\.lsr:14: x is lent to hold until the block of line 13 ends, so in here use only its parts: one is `shared`, and one is only lent to be read$
+= (?m)^p\.lsr:18: x is lent
+= (?m)^p\.lsr:23: s\[0\] is lent
+$ sed 's/return b_of(x)/return x.b.load() +% x.a[1]/; s/set_all(shared x)/let _ = x.a[1]/; s/return s\[0\]/return b[1]/' p.lsr > parts.lsr; laser stops parts.lsr
+$ sed 's/return b_of(x)/return x.b.load() +% x.a[1]/; s/set_all(shared x)/x.a[1] = 3/; s/return s\[0\]/return b[1]/' p.lsr > change.lsr; laser stops change.lsr => 2
+= \Achange\.lsr:18: x may not change, because the instructions of hold read it until the block of line 17 ends\. End the block first\n\Z
+==== p.lsr
+raw record Dev at 0x09000000, 4096: shared w: u32
+record Box: a: u32[2], b: u32
+fn hold(edit d: Dev, shared b: u32, a: u32[]): undone by sent
+raw hold arm64:
+	ret
+fn sent(edit d: Dev): pass
+raw sent arm64:
+	ret
+fn b_of(x: Box) -> u32: return x.b
+fn set_all(shared x: Box): x.a[0].store(9)
+pub fn one(edit d: Dev) -> u32:
+	var x = Box(a: [1, 1], b: 2)
+	with hold(edit d, shared x.b, x.a):
+		return b_of(x)
+fn two(edit d: Dev):
+	var x = Box(a: [1, 1], b: 2)
+	with hold(edit d, shared x.b, x.a):
+		set_all(shared x)
+fn three(edit d: Dev, c: bool) -> u32:
+	var a, b: u32[2]
+	read s = a[0..<2] if c else b[0..<2]
+	with hold(edit d, shared a[0], b):
+		return s[0]
+-------- who leads to an entry is looked for among what is called for certain: `x.f()` may be another f, and a name alone is no call
+$ laser stops kernel.lsr => 2
+= (?m)^kernel\.lsr:5: interrupted and kernel both take Gate, .* If listen does that here, call it by its name and not as in `x\.listen\(\)`
+$ sed 's/^	e.listen()/	e.n = unused(listen, 1)/; /^fn listen/d' kernel.lsr > named.lsr; laser stops named.lsr => 2
+= (?m)^named\.lsr:4: interrupted and kernel both take Gate
+$ sed 's/^	grab.*/	with listen(edit g): pass/; /^	e.listen/d; /^fn listen/d' kernel.lsr > leads.lsr; laser stops leads.lsr
+$ sed 's/^	grab.*/	with g.listen(): pass/; /^	e.listen/d; /^fn listen/d' kernel.lsr > dot.lsr; laser stops dot.lsr
+==== irq.lsr
+raw record Gate at 0x08000000, 4096: shared more: u32, taken: u32
+fn grab(edit g: Gate):
+	needs g.taken == 0
+	g.taken = 1
+raw grab arm64:
+	ret
+fn free(edit g: Gate):
+	gives g.taken == 0
+	g.taken = 0
+raw free arm64:
+	ret
+pub fn interrupted(edit g: Gate):
+	needs g.taken == 0
+	gives g.taken == 0
+	grab(edit g)
+	free(edit g)
+fn listen(edit g: Gate):
+	needs g.taken == 0
+	undone by silence
+	while g.more.load() != 0:
+		keep g.taken == 0
+		interrupted(edit g)
+raw listen arm64:
+	ret
+fn silence(edit g: Gate): pass
+raw silence arm64:
+	ret
+==== kernel.lsr
+use irq
+record Ear: n: u32
+fn listen(edit e: Ear): e.n +%= 1
+inline fn unused(f: fn(edit Gate), x: u32) -> u32: return x +% 1
+pub fn kernel(edit g: Gate) -> u32:
+	var e: Ear
+	e.listen()
+	free(edit g)
+	grab(edit g)
+	return e.n
+-------- what a record says of its elements can't rest on what somebody else may change
+$ laser stops p.lsr => 2
+= \Ap\.lsr:14: Ring says something of its elements that rests on xs, and nobody makes sure of that while hold has it as `shared`
+$ sed 's/shared xs: u32\[\]/shared t: u32/; s/shared r.xs/shared r.top/' p.lsr > top.lsr; laser stops top.lsr => 2
+= \Atop\.lsr:14: Ring says something of its elements that rests on top,
+$ sed 's/^	each/	\/\/ /' p.lsr > plain.lsr; laser stops plain.lsr
+==== p.lsr
+raw record Dev at 0x09000000, 4096: shared w: u32
+record Ring:
+	xs: u32[+]
+	top: u32
+	each x in xs: x < top
+fn hold(edit d: Dev, shared xs: u32[]): undone by sent
+raw hold arm64:
+	ret
+fn sent(edit d: Dev): pass
+raw sent arm64:
+	ret
+pub fn kernel(edit d: Dev, k: u32) -> u32:
+	var r = Ring(xs: [1, 1], top: 4)
+	with hold(edit d, shared r.xs): pass
+	return r.xs[0]
+-------- where a block ends, each undo gives back what its own call was lent, and the others have theirs until they are undone
+$ laser stops p.lsr => 2
+= \Ap\.lsr:24: n is shared with the instructions of listen until the block of line 24 ends
+$ sed 's/ring(shared n/ring(shared m/' p.lsr > two.lsr; laser stops two.lsr
+$ sed 's/, ring(shared n, edit b): pass/:\n\t\twith ring(shared n, edit b): pass/' p.lsr > nested.lsr; laser stops nested.lsr => 2
+= \Anested\.lsr:25: n is shared with the instructions of listen until the block of line 24 ends
+==== p.lsr
+raw record Gate at 0x08000000, 4096: shared more: u32
+raw record Bell at 0x0a000000, 4096: shared more: u32
+pub fn interrupted(edit g: Gate, shared n: u32): n.store(n.load() +% 1)
+fn listen(shared n: u32, edit g: Gate):
+	undone by silence
+	while g.more.load() != 0: interrupted(edit g, shared n)
+raw listen arm64:
+	ret
+fn silence(edit n: u32): pass
+raw silence arm64:
+	ret
+fn ring(shared n: u32, edit b: Bell): undone by quiet
+raw ring arm64:
+	ret
+fn quiet(edit n: u32):
+	n = 5
+	bell_off()
+	assert n == 5
+fn bell_off(): pass
+raw bell_off arm64:
+	ret
+pub fn kernel(edit g: Gate, edit b: Bell):
+	var n, m: u32
+	with listen(shared n, edit g), ring(shared n, edit b): pass
+-------- what a device changes by itself is any number at each look, also for a function that is lent it, and nothing else is
+$ laser check p.lsr --seconds 5 => 1
+= (?m)^by_itself: the assert is false.*\n  somebody else changed this, and it gave \d+\n  somebody else changed this, and it gave \d+$
+= (?m)^in_a_row: the assert is false
+= (?m)^one_of_them: the assert is false
+= (?m)^only_that: (always|proved|no answer)
+! only_that: the
+==== p.lsr
+raw record Gate at 0x08000000, 4096: shared more: u8, shared row: u8[20]
+fn twice(shared w: u8) -> bool: return w.load() == w.load()
+fn keeps(shared w, c: u8) -> bool:
+	c.store(w.load())
+	return c.load() == c.load()
+fn none(shared ws: u8[]) -> bool: return ws[19].load() == 0
+law by_itself():
+	var g: Gate
+	g.more.store(3)
+	assert twice(shared g.more)
+law in_a_row():
+	var g: Gate
+	assert none(shared g.row)
+law one_of_them():
+	var g: Gate
+	for i in 0..<20: assert twice(shared g.row[i])
+law only_that():
+	var g: Gate
+	var c: u8
+	assert keeps(shared g.more, shared c)
+-------- what instructions have as `edit` until a block ends is in the end what their plain body says, so it has to say something of it
+$ laser stops p.lsr => 2
+= \Ap\.lsr:2: reading has page until finish, and the plain body leaves it as it is
+$ sed 's/let _ = b/b = 7/' p.lsr > says.lsr; laser stops says.lsr
+==== p.lsr
+raw record Dev at 0x09000000, 4096: shared w: u32
+fn reading(edit d: Dev, edit page, other: u32[4], c: bool):
+	undone by finish
+	if c:
+		edit b = page[0]
+		let _ = b
+	else:
+		edit b = other[0]
+		b = d.w.load()
+raw reading arm64:
+	ret
+fn finish(edit d: Dev): pass
+raw finish arm64:
+	ret
+pub fn kernel(edit d: Dev, c: bool):
+	var page, other: u32[4]
+	with reading(edit d, edit page, edit other, c): pass
+-------- a device has no size that a program could ask for, because what stands in it is only what we believe
+$ laser stops p.lsr => 2
+= (?m)^p\.lsr:2: Dev stands for a device, and what stands in it is only what we believe, so it has no size
+==== p.lsr
+raw record Dev at 0x09000000, 4096: x, y: u32
+record Row: bytes: u8[size(Dev)]
+fn many(edit d: T) -> u32: return size(T)
+pub fn f(edit d: Dev) -> u32: return many(edit d)
+-------- a model lets an entry in any number of times: only somebody else ends its loop, with a word that can be each number it is compared with
+$ laser stops p.lsr
+$ sed 's/while g.more.load() != 0:/while n != 0:/' p.lsr > never.lsr; laser stops never.lsr => 2
+= (?m)^never\.lsr:3: interrupted may come again and again after listen
+$ sed 's/while g.more.load() != 0:/while g.more.load() != 0 or n != 0:/' p.lsr > either.lsr; laser stops either.lsr => 2
+= (?m)^either\.lsr:3: interrupted may come again and again after listen
+$ sed 's/while g.more.load() != 0:/while n != 0 and 3 > g.more.load():/' p.lsr > both.lsr; laser stops both.lsr => 2
+= (?m)^both\.lsr:3: interrupted may come again and again after listen
+$ sed 's/while g.more.load() != 0:/for i in 0..<3:/' p.lsr > for.lsr; laser stops for.lsr => 2
+= (?m)^for\.lsr:3: interrupted may come again and again after listen
+$ sed 's/^	while \(.*\): \(.*\)$/	while \1:\n		\2\n		break/' p.lsr > breaks.lsr; laser stops breaks.lsr => 2
+= (?m)^breaks\.lsr:3: interrupted may come again and again after listen
+$ sed 's/^	while \(.*\): \(.*\)$/	while \1:\n		\2\n		return/' p.lsr > leaves.lsr; laser stops leaves.lsr => 2
+= (?m)^leaves\.lsr:3: interrupted may come again and again after listen
+$ sed 's/^	while \(.*\): \(.*\)$/	var k: u32 = 0\n	while g.more.load() != k:\n		k +%= 1\n		\2/' p.lsr > counts.lsr; laser stops counts.lsr => 2
+= (?m)^counts\.lsr:3: interrupted may come again and again after listen
+$ sed 's/^	while \(.*\): \(.*\)$/	while \1:\n		if n != 0: \2/' p.lsr > inside.lsr; laser stops inside.lsr
+$ sed 's/while g.more.load() != 0:/while g.more.load() < u64(n) + 1:/' p.lsr > wide.lsr; laser stops wide.lsr => 1
+= (?m)^    wide\.lsr:\d+: may go on for ever
+$ sed 's/while g.more.load() != 0:/while n % 9 != g.more.load():/' p.lsr > narrow.lsr; laser stops narrow.lsr
+$ (echo 'fn load(x: u32) -> u32: return x'; sed 's/while g.more.load() != 0:/while n.load() != 0:/' p.lsr) > own.lsr; laser stops own.lsr => 1
+= (?m)^    own\.lsr:6: may go on for ever
+==== p.lsr
+raw record Gate at 0x08000000, 4096: shared more: u32
+pub fn interrupted(edit g: Gate, shared ticks: u64): ticks.store(ticks.load() +% 1)
+fn listen(edit g: Gate, shared ticks: u64, n: u32):
+	undone by silence
+	while g.more.load() != 0: interrupted(edit g, shared ticks)
+raw listen arm64:
+	ret
+fn silence(edit g: Gate): pass
+raw silence arm64:
+	ret
+-------- an entry may only say `needs` if a model that somebody runs leads there, and a check that fails calls `stopped` in any state
+$ laser stops live.lsr
+$ laser stops dead.lsr => 2
+= \Adead\.lsr:18: nobody knows how a is when interrupted begins
+$ laser stops stopped.lsr => 2
+= \Astopped\.lsr:18: nobody knows how s is when stopped begins
+==== live.lsr
+raw record Alarm: due: u64, shared more: u32
+fn fire(edit a: Alarm):
+	needs a.due == 5
+raw fire arm64:
+	ret
+fn off(edit a: Alarm): pass
+raw off arm64:
+	ret
+fn let_in(edit a: Alarm):
+	needs a.due == 5
+	undone by off
+	while a.more.load() != 0:
+		keep a.due == 5
+		interrupted(edit a)
+raw let_in arm64:
+	ret
+pub fn interrupted(edit a: Alarm):
+	needs a.due == 5
+	gives a.due == 5
+	fire(edit a)
+fn set(edit a: Alarm):
+	gives a.due == 5
+	a.due = 5
+raw set arm64:
+	ret
+pub fn kernel(edit a: Alarm):
+	set(edit a)
+	with let_in(edit a): pass
+==== dead.lsr
+raw record Alarm: due: u64, shared more: u32
+fn fire(edit a: Alarm):
+	needs a.due == 5
+raw fire arm64:
+	ret
+fn off(edit a: Alarm): pass
+raw off arm64:
+	ret
+fn let_in(edit a: Alarm):
+	needs a.due == 5
+	undone by off
+	while a.more.load() != 0:
+		keep a.due == 5
+		interrupted(edit a)
+raw let_in arm64:
+	ret
+pub fn interrupted(edit a: Alarm):
+	needs a.due == 5
+	gives a.due == 5
+	fire(edit a)
+==== stopped.lsr
+raw record Port at 0x09000000, 4096: room: u32, shared more: u32
+fn put(edit s: Port):
+	needs s.room > 0
+raw put arm64:
+	ret
+fn off(edit s: Port): pass
+raw off arm64:
+	ret
+fn faults(edit s: Port):
+	needs s.room > 0
+	undone by off
+	while s.more.load() != 0:
+		keep s.room > 0
+		stopped("x", edit s)
+raw faults arm64:
+	ret
+pub fn stopped(why: u8[], edit s: Port):
+	needs s.room > 0
+	gives s.room > 0
+	put(edit s)
+fn ready(edit s: Port):
+	gives s.room > 0
+	s.room = 1
+raw ready arm64:
+	ret
+pub fn kernel(edit s: Port):
+	ready(edit s)
+	with faults(edit s): pass
+fn start(): pass
+raw start arm64:
+	b kernel
+-------- only what somebody else has changes by itself, and not each word of the program while instructions have one
+$ laser check p.lsr --seconds 2
+! (?m)^(before|apart|after): the assert is false
+= (?m)^before: proved$
+= (?m)^apart: not found
+= (?m)^after: not found
+$ laser ask p.lsr f_never_stops g_never_stops --seconds 2 => 1
+= (?m)^f_never_stops: not found
+= (?m)^g_never_stops: the assert is false
+= somebody else changed this, and it gave
+==== p.lsr
+raw record Gate at 0x08000000, 4096: shared more: u32
+pub fn interrupted(edit g: Gate, shared ticks: u32): ticks.store(ticks.load() +% 1)
+fn listen(edit g: Gate, shared ticks: u32):
+	undone by silence
+	while g.more.load() != 0: interrupted(edit g, shared ticks)
+raw listen arm64:
+	ret
+fn silence(edit g: Gate): pass
+raw silence arm64:
+	ret
+fn put(shared n: u32, x: u32): n.store(x)
+fn get(shared n: u32) -> u32: return n.load()
+law before():
+	var n: u32
+	put(shared n, 5)
+	assert get(shared n) == 5
+law apart():
+	var g: Gate
+	var ticks, n: u32
+	with listen(edit g, shared ticks):
+		put(shared n, 5)
+		assert get(shared n) == 5
+law after():
+	var g: Gate
+	var ticks, n: u32
+	with listen(edit g, shared ticks): put(shared n, 5)
+	assert n == 5
+pub fn f(shared a: u32) -> u32:
+	var n: u32
+	put(shared n, 5)
+	assert get(shared n) == 5
+	return a.load()
+pub fn g(shared a: u32) -> u32:
+	put(shared a, 5)
+	assert get(shared a) == 5
+	return a.load()
+-------- a loop over devices that ships has nothing of what we believe about them
+$ laser build p.lsr --target arm64-macos -o p.o
+==== p.lsr
+raw record Disk at 0x0a000000, 512: regs: u32, shared more: u32
+fn ask(edit d: Disk) -> u32: return d.regs
+raw ask arm64:
+	ldr w0, [x0]
+	ret
+fn first(edit ds: Disk[], wanted: bool[]) -> u32:
+	needs ds.len == wanted.len
+	for edit d, i in ds:
+		if wanted[i]: return ask(edit d)
+	return 0
+pub fn kernel(edit ds: Disk[32], k: u32) -> u32:
+	var wanted: bool[32]
+	wanted[k % 32] = true
+	return first(edit ds, wanted)
+-------- a driver without a kernel ships, and what only looks at what we believe about the device doesn't
+$ laser build p.lsr --target arm64-macos -o p.o && nm -g p.o
+= (?m) T _put$
+! ready
+==== p.lsr
+raw record Serial at 0x09000000, 4096: room: u32
+fn ready(s: Serial) -> bool: return s.room > 0
+fn put(edit s: Serial, c: u8):
+	needs ready(s)
+	s.room -= 1
+raw put arm64:
+	str w1, [x0]
+	ret
+-------- the prover that goes turn by turn knows as well what somebody else has until a block ends, and that two things lie apart
+$ laser ask p.lsr --seconds 1 --prove 8 => 1
+= (?m)^another: always
+= (?m)^after: always
+= (?m)^after_it: the assert is false, p\.lsr:\d+, found by the prover
+= (?m)^moves: the assert is false, p\.lsr:\d+, found by the prover
+= (?m)^f_never_stops: always
+==== p.lsr
+raw record Gate at 0x08000000, 4096: shared more: u32
+fn listen(edit g: Gate, shared ticks: u32): undone by silence
+raw listen arm64:
+	ret
+fn silence(edit g: Gate): pass
+raw silence arm64:
+	ret
+fn put(shared n: u32, x: u32): n.store(x)
+fn get(shared n: u32) -> u32: return n.load()
+law another():
+	var g: Gate
+	var ticks, n: u32
+	with listen(edit g, shared ticks):
+		put(shared n, 5)
+		assert get(shared n) == 5
+law after():
+	var g: Gate
+	var ticks, n: u32
+	with listen(edit g, shared ticks):
+		put(shared n, 5)
+		put(shared ticks, 5)
+	assert n == 5
+law after_it():
+	var g: Gate
+	var ticks: u32
+	with listen(edit g, shared ticks): put(shared ticks, 5)
+	assert ticks == 5
+law moves():
+	var g: Gate
+	assert g.more.load() == g.more.load()
+pub fn f(shared a: u32) -> u32:
+	var n: u32
+	put(shared n, 5)
+	assert get(shared n) == 5
+	return a.load()
+-------- the instructions of a file that is given something call its own functions, also if it is there twice
+$ laser build two.lsr --target arm64-macos -o two.o && objdump -dr two.o
+= <_mine_all>:[\s\S]*b\.ne\s.*<mine_again>[\s\S]*BRANCH26\s+_mine_eq[\s\S]*BRANCH26\s+_mine_served[\s\S]*<_yours_all>:[\s\S]*b\.ne\s.*<yours_again>[\s\S]*BRANCH26\s+_yours_eq[\s\S]*BRANCH26\s+_yours_served
+= csel\s+w1, w1, w1, eq
+==== many.lsr
+raw record Dev at AT, 512: shared word: u32
+pub fn served(shared d: Dev): pass
+fn eq(x: u32) -> u32: return x
+raw eq arm64:
+	ret
+fn all(shared d: Dev, x: u32) -> u32: return x
+raw all arm64:
+	stp x29, x30, [sp, #-16]!       // not served, and not eq
+	again: subs w1, w1, #0x10
+	b.ne again
+	csel w1, w1, w1, eq
+	bl _eq
+	ldp x29, x30, [sp], #16
+	b _served
+==== two.lsr
+use many as mine with AT = 0x0a003e00
+use many as yours with AT = 0x0a003c00
+pub fn served(x: u32) -> u32: return x
+pub fn kernel(shared a: mine_Dev, shared b: yours_Dev) -> u32: return mine_all(shared a, 1) +% yours_all(shared b, 1)
+-------- what is given a name begins where it did without one
+$ laser stops p.lsr
+==== p.lsr
+raw record Gate at 0x10000000000, 4096: shared more: u32
+fn hold(shared n: u32, edit g: Gate): undone by drop
+raw hold arm64:
+	ret
+fn drop(edit n: u32): pass
+raw drop arm64:
+	ret
+pub fn kernel(edit g: Gate, i: u32):
+	if i >= 2: return
+	var n: u32[2] = [1, 1]
+	edit m = n[i]
+	with hold(shared m, edit g): pass
+-------- a law about what interrupts do comes to an end, also where the first thing that ends it is a number of the program, and `doubt` plants mistakes in it
+$ laser ask p.lsr --seconds 1
+= (?m)^counted: not found
+= (?m)^kernel_never_stops: not found
+$ laser doubt p.lsr --in p --seconds 1
+= (?m)^[1-9]\d* of \d+ small mistakes? (is|are) noticed
+==== p.lsr
+const NOBODY: u32 = 1023
+raw record Gate at 0x08000000, 4096: shared waiting: u32, taken: u32
+fn take_one(edit g: Gate) -> u32: return g.waiting.load()
+raw take_one arm64:
+	ldr w0, [x0]
+	ret
+pub fn interrupted(edit g: Gate, shared ticks: u32):
+	if take_one(edit g) != NOBODY: ticks.store(ticks.load() +% 1)
+fn listen(edit g: Gate, shared ticks: u32):
+	undone by silence
+	while g.waiting.load() != NOBODY: interrupted(edit g, shared ticks)
+raw listen arm64:
+	ret
+fn silence(edit g: Gate):
+	gives g.taken == 0
+	g.taken = 0
+raw silence arm64:
+	ret
+fn run(edit g: Gate, x: u32) -> u32:
+	var ticks: u32
+	var sum: u32 = x
+	with listen(edit g, shared ticks): sum = sum +% 3
+	return sum
+law counted(x: u32):
+	var g: Gate
+	assert run(edit g, x) == x +% 3
+	assert g.taken == 0
+pub fn kernel(edit g: Gate) -> u32: return run(edit g, 4)
+
+-------- what facts and plain bodies say of a device isn't there in what ships, and neither is what they would need
+$ laser build p.lsr --target arm64-macos -o p.o && nm p.o | grep -c "hash\|eq_\|drop\|copy\|free\|malloc"; laser stops p.lsr => 1
+= (?m)^0$
+= (?m)^    p\.lsr:13: this is not kept$
+! C compiler
+==== p.lsr
+raw record Serial at 0x09000000, 4096: room: u32, rows: u32[+], out: u8[+]
+fn put(edit s: Serial, c: u8):
+	gives s.rows == old(s.rows) and s.room == old(s.room)
+	gives s.out.len == old(s.out).len + 1
+	s.out.add(c)
+raw put arm64:
+	str w1, [x0]
+	ret
+fn twice(edit s: Serial):
+	gives s.rows == old(s.rows)
+	gives copy(s.out) == s.out
+	for i in 0..<2:
+		keep s.rows == old(s.rows) and hash(s.rows, 1) == hash(s.rows, 1)
+		put(edit s, 65)
+fn same(edit s: Serial):
+	gives copy(s) == s
+	gives s == copy(s)
+	pass
+pub fn kernel(edit s: Serial):
+	twice(edit s)
+	same(edit s)
 
 -------- what a law is given and lends on as `shared` begins where a word can be shared, also after something uneven
 $ laser ask p.lsr --seconds 1
@@ -3867,3 +4708,194 @@ law a(edit w: M, b: u8, edit v: M, c: u16, edit u: M, edit o: Odd):
 	let z = step(shared u)
 	third(shared o)
 	assert w.at == 1 and v.x[1] == 7 and u.at == 1 and o.n[2] == 3
+
+-------- what a function says of something `shared` can't be told to whoever called it, and that says so
+$ laser stops p.lsr => 1
+= Nobody could ask about 1 of 2 functions, so their checks are in no share: two
+! Traceback
+==== p.lsr
+fn one(shared x: u32):
+	gives x.load() == 5
+	x.store(5)
+pub fn two(edit n: u32, xs: u8[]) -> u32:
+	one(shared n)
+	return xs.len + n
+
+-------- two halves of one device lie in one place if that is said, and `at` takes the name of another one
+$ laser stops p.lsr
+$ laser build p.lsr --target arm64-macos -o p.o
+$ sed 's/at Serial:/at 0x09000000, 4096:/' p.lsr > twice.lsr; laser stops twice.lsr => 2
+= (?m)^twice\.lsr:1: Keys begins at 0x9000000 and ends at 0x9001000, so Serial would lie in there, .* If they are two halves of one, and neither changes what you believe of the other, write `raw record Serial at Keys:`$
+$ sed 's/at Serial:/at 0x09000800, 4096:/' p.lsr > inside.lsr; laser stops inside.lsr => 2
+= (?m)^inside\.lsr:2: Serial begins at .* and a proof takes them to be two devices$
+$ sed 's/at Serial:/at Nobody:/' p.lsr > nobody.lsr; laser stops nobody.lsr => 2
+= (?m)^nobody\.lsr:2: `at Nobody` is where another `raw record` lies, and that has to say its address itself
+$ sed 's/at Serial:/at Keys:/' p.lsr > itself.lsr; laser stops itself.lsr => 2
+= (?m)^itself\.lsr:2: `at Keys` is where
+$ sed 's/at Serial:/at Serial, 4096:/' p.lsr > both.lsr; laser stops both.lsr => 2
+= (?m)^both\.lsr:2: where a device is is a whole number
+$ laser stops row.lsr => 2
+= (?m)^row\.lsr:3: Disk begins at 0xa000000 and ends at 0xa000800, so After would lie in there
+$ sed 's/Bell\[4\]/Bell[3]/; s/0..<4/0..<3/' row.lsr > row3.lsr; laser stops row3.lsr
+$ laser stops ports.lsr
+= (?m)^kernel leads to one_put, two_get, two_put$
+$ laser build ports.lsr --target arm64-macos -o ports.o
+==== port.lsr
+raw record Out at AT, 4096: room: u32
+raw record In at Out: many: u32
+fn put(edit o: Out, c: u8): o.room -%= 1
+raw put arm64:
+	str w1, [x0]
+	ret
+fn get(edit i: In) -> u8:
+	i.many -%= 1
+	return 0
+raw get arm64:
+	ldr w0, [x0]
+	ret
+==== ports.lsr
+use port as one with AT = 0x09000000
+use port as two with AT = 0x09040000
+pub fn kernel(edit a: one_Out, edit b: two_Out, edit c: two_In):
+	one_put(edit a, 65)
+	two_put(edit b, two_get(edit c))
+pub fn other(edit d: one_In):
+	let _ = one_get(edit d)
+==== p.lsr
+raw record Serial at 0x09000000, 4096: room: u32
+raw record Keys at Serial: many: u32
+fn put(edit s: Serial, c: u8): s.room -%= 1
+raw put arm64:
+	str w1, [x0]
+	ret
+fn empty(edit k: Keys) -> bool:
+	gives k == old(k)
+	return k.many == 0
+raw empty arm64:
+	ldr w0, [x0, 0x18]
+	ubfx w0, w0, 4, 1
+	ret
+pub fn interrupted(edit k: Keys): let _ = empty(edit k)
+pub fn kernel(edit s: Serial): put(edit s, 65)
+==== row.lsr
+raw record Disk at 0x0a000000, 512: n: u32
+raw record Bell at Disk: rung: u32
+raw record After at 0x0a000600, 512: n: u32
+fn ring(edit b: Bell): b.rung +%= 1
+raw ring arm64:
+	ret
+pub fn all(edit ds: Disk[2], edit bs: Bell[4], edit a: After):
+	for i in 0..<4: ring(edit bs[i])
+
+-------- what a device changes by itself is somebody else's only for as long as a call has it, however many there were
+$ laser ask p.lsr --seconds 1
+$ laser check p.lsr --seconds 5
+= (?m)^one_after_the_other: (proved|not found|always)
+= (?m)^another_in_its_place: (proved|not found|always)
+$ laser ask moves.lsr --seconds 1 => 1
+= (?m)^still_moves: the assert is false
+==== p.lsr
+raw record Gate at 0x08000000, 4096: shared more: u32
+fn read_more(shared x: u32) -> u32: return x.load()
+fn twice(shared y: u32) -> bool: return y.load() == y.load()
+law one_after_the_other():
+	var gs: Gate[65]
+	for i in 0..<65:
+		let _ = read_more(shared gs[i].more)
+	var n: u32 = 7
+	assert twice(shared n)
+law another_in_its_place():
+	for i in 0..<3:
+		if i == 1:
+			var g: Gate
+			assert read_more(shared g.more) >= 0
+		else:
+			var n: u32 = 7
+			assert twice(shared n)
+==== moves.lsr
+raw record Gate at 0x08000000, 4096: shared more: u32
+fn twice(shared y: u32) -> bool: return y.load() == y.load()
+law still_moves():
+	var g: Gate
+	assert twice(shared g.more)
+
+-------- who holds something in the processor or hands over a function with something `shared` hears what to do instead
+$ laser stops nothing.lsr => 2
+= \Anothing\.lsr:10: hold takes nothing, so nobody could say what is to be undone: lend it what it changes\. .*, `raw record Mask: held: bool`$
+$ laser stops keeps.lsr => 2
+= (?m)^keeps\.lsr:12: .* So it takes that with `edit`, or not at all if its instructions don't use it$
+$ laser stops over.lsr => 2
+= \Aover\.lsr:1: a function that is handed over takes nothing as `shared`
+==== nothing.lsr
+fn hold(): undone by release
+raw hold arm64:
+	msr daifset, 2
+	ret
+fn release(): pass
+raw release arm64:
+	msr daifclr, 2
+	ret
+pub fn kernel(edit n: u32):
+	with hold(): n = 5
+==== keeps.lsr
+record Ring: got: u32, put: u32
+fn hold(shared r: Ring): undone by release
+raw hold arm64:
+	msr daifset, 2
+	ret
+fn release(shared r: Ring): pass
+raw release arm64:
+	msr daifclr, 2
+	ret
+pub fn kernel():
+	var r: Ring
+	with hold(shared r): pass
+==== over.lsr
+fn next(shared r: u32, go: fn(shared u32)): go(shared r)
+
+-------- with nothing under it a program can use what needs no list and no vector, and hears who has one
+$ laser build p.lsr --target arm64-bare -o p.elf
+$ sed 's/^	put(7)/	sort(edit b)/' p.lsr > sorts.lsr; laser build sorts.lsr --target arm64-bare -o sorts.elf => 2
+= (?m)^std/sort\.lsr:\d+: .* has a list, and that takes memory from a system
+$ sed 's/^	put(7)/	let v = to_u64(b) else: 0/' p.lsr > reads.lsr; laser build reads.lsr --target arm64-bare -o reads.elf => 2
+= (?m)^std/text\.lsr:\d+: to_u64 calculates with floats or with vectors
+! pthread
+==== p.lsr
+use text
+use sort
+fn put(c: u8): pass
+raw put arm64:
+	mov x1, 0x09000000
+	str w0, [x1]
+	ret
+pub fn stopped(why: u8[]): pass
+fn start(): pass
+raw start arm64:
+	b kernel
+pub fn kernel(n: u64):
+	var b: u8[20]
+	for i in digits(edit b, n)..<20: put(b[i])
+	put(7)
+
+-------- `doubt` says so if it can't begin because a program goes on for ever, and that only the laws count that are named
+$ laser doubt p.lsr --in p --seconds 1 => 2
+= (?m)^p\.lsr: nothing was planted yet, and kernel_never_stops: it draws more than there is room for$
+= Nobody wrote this law, as there is one for each `pub fn`\. If that is meant to go on for ever, name the laws that count: `doubt p\.lsr LAW`
+$ laser doubt p.lsr one --in p --seconds 1
+==== p.lsr
+raw record Serial at 0x09000000, 4096: room: u32, shared more: u32
+fn put(edit s: Serial, c: u8): s.room +%= 1
+raw put arm64:
+	str w1, [x0]
+	ret
+fn off(edit s: Serial) -> bool:
+	return s.more.load() == 77 and s.more.load() == 78 and s.more.load() == 79 and s.more.load() == 80 and s.more.load() == 81
+raw off arm64:
+	mov w0, 0
+	ret
+pub fn kernel(edit s: Serial):
+	while not off(edit s): put(edit s, 65)
+law one():
+	var s: Serial
+	put(edit s, 1)
+	assert s.room == 1

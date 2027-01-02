@@ -67,7 +67,7 @@ class Lists:
     def given_up(self, t, c, at):
         """Only what nobody else has can go somewhere else."""
         if self.g.owns(t) and c not in self.held:
-            self.fail(at, f"{say(t)} stands for a device, and there is only one of it. Lend it with `edit`" if self.g.device(t) else f"this has a list, and two cannot own it. Say `copy(…)`, or `take(edit …)`, which leaves an empty one")
+            self.fail(at, f"this has a list, and two cannot own it. Say `copy(…)`, or `take(edit …)`, which leaves an empty one")
         return c
 
     def made(self, t, c, parts, at):
@@ -254,11 +254,10 @@ class Lists:
 
     def to_change(self, e, at):
         p = self.place(e)
-        if p.mode not in ("var", "edit"):
-            who = e
-            while who[0] in ("dot", "at", "cut", "as"):
-                who = who[2]
-            self.fail(at, "this list may not change" + (f", because {who[2]} is only there to be read. `edit` belongs in front of a name that is lent for a change" if who[0] == "name" else ""))
+        who = e
+        while who[0] in ("dot", "at", "cut", "as"):
+            who = who[2]
+        self.may_change(p, at, "this list may not change" + (f", because {who[2]} is only there to be read. `edit` belongs in front of a name that is lent for a change" if who[0] == "name" else ""))
         x = self.fresh("list")
         self.put(f"{self.g.c(p.t)} *{x} = &{p.c};")
         self.edits += p.places()
@@ -399,8 +398,6 @@ class Lists:
 
     def one_more(self, t, at):
         """The C function that makes one more of these, with memory of its own."""
-        if self.g.device(t):
-            self.fail(at, f"{say(t)} stands for a device, and there is only one of it. Lend it with `edit`")
         return self.g.helper("copy", t)
 
     def copy_of(self, t, c, at):
@@ -421,12 +418,9 @@ class Lists:
         if self.g.many_types(self.d[2]) and not self.g.owns(t := self.type_of(e[2])) and not loan(t):       # one text for many types: some have no list
             return self.expr(e[2])
         p = self.place(e[2])
-        if self.g.device(p.t):
-            self.fail(at, f"{say(p.t)} stands for a device, and an empty one says nothing about it")
         if not self.g.owns(p.t) or loan(p.t):
             self.fail(at, f"{say(p.t)} has no list of its own, so there is nothing to take")
-        if p.mode not in ("var", "edit"):
-            self.fail(at, "this may not change")
+        self.may_change(p, at)
         was = self.before([p])
         r = self.taken(p)
         self.after(p, "set", was and was[0])

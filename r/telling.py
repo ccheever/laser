@@ -95,8 +95,8 @@ def piece_of(e):
 
 def at_the_door(g, ds):
     """What stops a program before one of these functions begins, so that it is no check of the function and nobody asks about it."""
-    ds = [d for d in ds if d[0] == "pub" and any(g.lies(mode, t) or g.flat(t) for mode, _, t in g.params(d))]
-    ps, two = [(mode, t) for d in ds for mode, _, t in g.params(d)], lambda d: sorted(mode != "read" for mode, _, t in g.params(d) if g.lies(mode, t))
+    ds = [d for d in ds if d[0] == "pub" and any(g.lies(mode, t) or g.flat(t) for mode, _, t in g.handed(d))]
+    ps, two = [(mode, t) for d in ds for mode, _, t in g.handed(d)], lambda d: sorted(mode != "read" for mode, _, t in g.handed(d) if g.lies(mode, t))
     what = ["a null"] * any(g.lies(*p) for p in ps) + ["two things that overlap, if one may change"] * any(len(x := two(d)) > 1 and x[-1] for d in ds) + ["a number that is no case"] * any(g.flat(t) for _, t in ps) + ["more than 2,147,483,647 elements or 4,000,000,000 bytes"] * any(loan(t) for _, t in ps)
     if ds:
         print(f"What C hands to {said(ds[0][2]) if len(ds) == 1 else f'{len(ds)} of these'} is looked at before that begins, and there the program stops at {', at '.join(what[:-1])}{' or at ' * bool(what[1:])}{what[-1]}")

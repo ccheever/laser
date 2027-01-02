@@ -155,32 +155,50 @@ fn told(x: u32):
 
 ## A device, and a program with nothing under it
 
-A device is a record, and what it does with a word is a function. `raw NAME arm64:` beside that function has the instructions that ship in its place, **on your word: nobody looks at them.**
+A device is a record that says where it is, and what it does with a word is a function. `raw NAME arm64:` beside that function has the instructions that ship in its place, **on your word: nobody looks at them.**
 
 ```lsr
-raw record Serial: room: u32                            // the port as we believe it is
+raw record Serial at 0x09000000, 4096: room: u32        // where its registers are and how many bytes, and the port as we believe it is
 fn put(edit s: Serial, c: u8):                          // what we believe that a write does
 	needs s.room > 0
 	s.room -= 1
-raw put arm64:                                          // what ships
-	mov x9, #0x09000000
-	str w1, [x9]
+raw put arm64:                                          // what ships, and x0 is where the port is
+	str w1, [x0]
 	ret
+raw record Gate at 0x08000000, 4096: shared more: u32   // `shared`: it changes that by itself
+pub fn interrupted(edit g: Gate, shared ticks: u64): ticks.store(ticks.load() +% 1)
+fn listen(edit g: Gate, shared ticks: u64):             // its instructions let `interrupted` in, until `silence`
+	undone by silence
+	while g.more.load() != 0: interrupted(edit g, shared ticks)
+pub fn kernel(edit s: Serial, edit g: Gate):            // nobody hands these over, as they are always there
+	var ticks: u64
+	with listen(edit g, shared ticks):
+		while ticks.load() < 20: pass                   // here nobody can use `g`, and `ticks` only in steps
 ```
 
-- **The instructions are the whole function,** called as C calls: what is `edit`, `shared` or a slice's place comes as an address in `x0`, `x1` and so on, and the answer goes in `x0`. Save what C wants saved. The last one is `ret`,
-  `eret`, `b` or `br`. `raw vectors 2048 arm64:` begins at a multiple of 2,048.
-- **`ask`, `check`, `stops`, `run`, `where` and `time` take the plain function.** `check` and `stops` name each `raw` function that they believe, and `stops` also names who makes a device, because that says how it is at the start.
-- The program can't look into a `raw record`, compare, hash or clear it, or have it twice. Ask the device, with a `raw` function that gives a word. Facts and laws may look.
-- A plain function that gives a constant gives the same each time, so nothing that is proved with it is true of a clock. Take the time from a record that the function changes.
-- `stops` says whose stack it hasn't counted: that of `raw` and `extern` functions. An interrupt comes on top of what is there.
-- **Instructions may keep what they are lent as `shared`,** as `listen` in the kernel does. So whoever calls them needs it as `shared` too, and it comes in through a `pub fn`. What is `edit` is lent until they return.
-- Two records for the same device know nothing of each other. So let one part of the program have it, or promise nothing that the other one could break.
-- A program with a device or a `raw` function ships only for a machine that you name: `-o NAME.o` or `--target arm64-macos`, or `--target arm64-bare -o NAME.elf` with nothing under it. Never as C, and a library for JavaScript takes no device.
+- **Only laws make a device. In a program it comes in through a `pub fn`** and is lent on, also as `edit ds: Disk[32]`. Nobody can look into it or copy it: ask it, with a `raw` function that gives a word. What the core has in itself needs no `at`, like the flag that holds interrupts back: `raw record Mask: held: bool`.
+- **`edit` is alone with it.** Instructions may call a `pub fn` at any time, so only one of these has a device. It lends it to the other as above, in a loop that lasts for as long as a word says that changes by itself. Or both take it as `shared`, and nobody knows its state. Or it is two: `raw record Keys at Serial: many: u32` is the half of the port that hears, and on your word neither half changes what you say of the other. For two disks use one driver twice: `use disk as mine with AT = 0x0a003e00`, with `raw record Disk at AT, 512:` in it.
+- **The compiler knows of one core.** If a second one, or C that calls into your object, is in a `pub fn` at the same time, nobody notices.
+- **What instructions are lent they have until what undoes them.** Then what was `shared` can be anything, and what was `edit` is what their plain function left in it. So that one says what the disk writes into `page` in the block of `with reading(shared q, edit page):`, and what undoes it waits for the disk. Without `undone by` they have `edit` until they return, and `shared` memory for ever, so that comes from a `pub fn`.
+- What changes by itself is made of words, and in a law any number. So let a function that takes the number decide, and give that one any. How long a device may take is a small number, `busy: u8`, or a law waits for hours.
+- **The instructions are the whole function,** called as C calls: what is `edit`, `shared` or a slice's place comes as an address in `x0`, `x1` and so on, and the answer goes in `x0`. Save what C wants saved. The last one is `ret`, `eret`, `b` or `br`. `raw vectors 2048 arm64:` begins at a multiple of 2,048.
+- **All but `build` and `show` take the plain function.** `check` and `stops` name each `raw` function that they believe, and whose stack they haven't counted. An interrupt comes on top of what is there.
+- It ships only for a machine that you name: `-o NAME.o`, `--target arm64-macos`, or `--target arm64-bare -o NAME.elf` with nothing under it.
 
-**`arm64-bare`** has no system, no C library, no lists and no floats. It begins at `raw start`, which sets the stack and goes on, and lies in memory from `--at`, which is 0x40080000 if you don't say. A check that fails calls your
+**An interrupt between two steps:** in a law one function runs after the other, so none comes. Let the law bring it along. Each step at shared memory gets a name, and the function that ships takes any type with these steps. In the file with the laws another record has them too, and before each it does what an interrupt would do:
+
+```lsr
+fn byte_at(shared r: Ring, n: u32) -> u8: return r.bytes[n % 16].load()         // a step of the program is one load or one store
+fn byte_at(shared t: Typing, n: u32) -> u8:             // in the laws some bytes are typed before it
+	types(shared t)
+	return t.ring.byte_at(n)
+```
+
+`one/raw/between.lsr` and its laws have all of it. If `next` there frees a place before it has read the byte, a plain law sees nothing in 676,723 runs, and this one sees it in the second.
+
+**`arm64-bare`** has no system, no C library, no lists, no floats and no vectors. So of `text` you can use `digits`, `index_of`, `starts_with` and `trim`, and not `to_u64`. It begins at `raw start`, which sets the stack and goes on, and lies in memory from `--at`, which is 0x40080000 if you don't say. `build` refuses a device that lies in there, but it doesn't know where your stack is. A check that fails calls your
 `pub fn stopped(why: u8[])` with "stopped: what, file:line", and if that comes back or fails as well, the core stands still. An interrupt is one more thread, so what it has in common with the program is `shared`.
-`one/raw/kernel.lsr` is all of this in one program: a serial port, a timer that interrupts, and laws for both.
+`one/raw/kernel.lsr` is all of this in one program: a serial port, a timer that interrupts, and laws for both. `one/raw/virt` has drivers for two disks, a page table, and two processes that take turns.
 
 [Calls and limits](limits.md) shows how to see the calls through a callback, demand a promise at build time and check this board’s linked timer and stack budget.
 

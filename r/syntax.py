@@ -200,6 +200,7 @@ class Parser:
             if t[1] in self.given and len(t[1]) == 1 and t[1].isupper() and t[1] not in unit.letters and id(t) not in ours:
                 self.errors.append(Wrong(t[2], f"this file is given the type {t[1]}, and here {t[1]} stands for any type. One of the two needs another name"))
         self.bare = None                                    # the last call with an `else:` and nothing in front of it
+        self.devices, self.about = {}, None                 # records that stand for a device: where each is, and what it changes by itself
         self.claims, self.claimed = [], {}                  # who holds what, for each declaration: see holds.py. No tree has any of it
         self.spans = {}                                     # from which token to which a declaration goes: see generic.py
 
@@ -317,6 +318,8 @@ class Parser:
             self.i += 2
             def one():
                 mode = self.take("edit") or "read"
+                if self.at("shared") and self.ahead(1, "id"):
+                    raise Wrong(self.here(), "a function that is handed over takes nothing as `shared`, only what it looks at and, with `edit`, what it changes")
                 if self.ahead(1, "op", ":"):
                     raise Wrong(self.here(), "the type of a function has only the types of what it takes, `fn(T, u32) -> u32`, or `fn(edit T, u32)` if it changes the first one")
                 return mode, self.type()
@@ -424,9 +427,11 @@ class Parser:
                 raise Wrong(at, f"a record says such a thing of its own lists, and this one lies in {name}. The record there can say it, or a function with `needs` and `gives`")
             self.need(":")
             return [("each", at, n, i, name, self.expr())]
+        moves = self.about and self.ahead(1, "id") and self.take("shared")
         group = [self.named_plain(True)]
         while self.take(","):
             group.append(self.named_plain(True))
+        self.about and self.about[1].update(group if moves else ())
         self.need(":")
         t = self.type()
         return [(name, at, t) for name in group]
@@ -451,7 +456,7 @@ class Parser:
                 self.need(";")
             except Wrong as e:                          # say what is wrong with the others too
                 self.errors.append(e)
-                self.i, self.plain, self.gives, self.takes = self.i + 1, False, False, {}
+                self.i, self.plain, self.gives, self.takes, self.about = self.i + 1, False, False, {}, None
                 while self.i < len(self.t) and not (self.t[self.i][3] and self.t[self.i][4] in (*STARTS, "the end")):
                     self.i += 1
                 self.i = min(self.i, len(self.t) - 1)
@@ -504,6 +509,9 @@ class Parser:
             return "type", at, self.names_it(), self.need("=") and self.type()
         if word == "record":
             name, letters = self.names_it(), self.many("]", lambda: self.word(True)) if self.take("[") else None
+            if self.about and self.take("at"):
+                self.about[0] = self.word() if self.t[self.i][0] == "id" and self.ahead(1, "op", ":") else (
+                    self.whole(at, "where a device is", (1 << 64) - 1), self.need(",") and self.whole(at, "how many bytes the registers of a device take", 1 << 32))
             rows = self.parts(self.fields)
             if letters is not None:
                 if not letters or any(len(x) > 1 or not x.isupper() for x in letters):
@@ -534,10 +542,11 @@ class Parser:
                 return "block", at, name, turns, self.body(word)[0]
             return "fast", at, name, self.body(word)[0]
         if word == "raw" and self.at("record"):             # what stands for a device
+            self.about = [None, set()]
             d = self.declaration()
             if d[0] != "struct":
                 raise Wrong(at, "a device is one record and not one for each type")
-            self.devices = {*getattr(self, "devices", ()), d[2]}
+            self.devices[d[2]], self.about = tuple(self.about), None
             return d
         if word == "raw":                                   # what ships in the place of a function, on its author's word
             name, begins = self.word(), 4

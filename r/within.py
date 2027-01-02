@@ -98,7 +98,8 @@ def filled(g, e, types, deep, later=False):
         while x[0] == "dot":
             x = x[2]
         if x[0] != "name":
-            raise Wrong(here, "what this changes has to be found again when the block ends, so give it a name first")
+            raise Wrong(here, "what this changes has to be found again when the block ends, so give it a name first" if dot or call[3] else
+                        f"{f} takes nothing, so nobody could say what is to be undone: lend it what it changes. What instructions change in the processor is a device too, `raw record Mask: held: bool`")
         back, mark = (x and Given(x) for x in way)          # something in here may have the same name, and it isn't meant
         undo.append([])
         if not mark or (way, same_way(of)) != last:
@@ -139,6 +140,12 @@ def all_filled(g, e, d=None, deep=0):
 
 class Within:
     """A part of Body."""
+    begun = None                                            # the call that a `with` begins with
+
+    def is_begun(self, args):
+        """Is this the call that a `with` begins with, and not one in what that is given?"""
+        mine = [x[3] if x[0] == "label" else x for x in (*self.begun[3], self.begun[2][2])] if self.begun else ()
+        return bool(mine) and all(any(y is x or y is x[2] for y in mine) for x in args)
 
     def s_undone(self, s):
         """`undone by drop(held)`. Whoever writes that hears of a mistake in it here, and not at each block."""
@@ -174,16 +181,21 @@ class Within:
         if any(x[0] == "wait" for x in nodes(body)):
             self.fail(at, "whoever comes back after a `wait` may never do so, and then nobody undoes this. So nothing waits in here")
         self.path.append(Frame(starts))
-        frame, way, undo = self.path[-1], None, list(undo)
+        frame, way, undo, ends = self.path[-1], None, list(undo), None
+        frame.opens = len(self.out)
         self.put("{")
         for i, x in enumerate(starts):                      # what a later call is given can fail, and then the earlier ones are undone
             if x[0] == "do":
                 mine = undo.pop(0)
                 way = (mine[0][2][2], starts[i - 1][4][2][2] if len(mine[0][3]) > 1 else None) if mine else way
-                self.is_undone(x[2][2] if x[2][0] == "try" else x[2], way)
+                self.begun = call = x[2][2] if x[2][0] == "try" else x[2]
+                self.is_undone(call, way)
             self.go(starts[:i + 1], i)
             if x[0] == "do":
                 frame.undo[:0] = mine
+                ends = mine[0] if mine else ends
+                frame.kept += [(*x, ends) for x in self.till_end]         # see share.py
+                self.begun, self.till_end = None, ()
         self.block(body)
         self.now = at
         if not leaves(body):
@@ -215,11 +227,15 @@ class Within:
         return any(f.undo for f in self.path)
 
     def let_go(self, frame):
-        """Whoever leaves this block undoes what it began with."""
+        """Whoever leaves this block undoes what it began with. With each step it has again what that call was lent, and the others still have theirs."""
+        kept = frame.kept
         for call in list(frame.undo):
+            self.given_back([x for x in frame.kept if x[0] == "shared" and x[-1] is call])
+            frame.kept = [x for x in frame.kept if x[-1] is not call]
             t, _ = self.expr(call)
             if isinstance(t, tuple) and t[0] == "or":
                 self.fail(call[1], f"{call[2][2]} undoes this and can fail, and nobody could look at that where the block ends")
+        frame.kept = kept
 
     def mend(self, frames):
         """Whoever leaves these blocks before their end does so from the inside out: each undoes what it began with, and looks if what it changed is whole again. What follows in the text is no part of

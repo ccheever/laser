@@ -187,7 +187,7 @@ def behind(g):
     """Records with small fields behind a large array: each use of these takes more instructions, and nobody would think of that."""
     for d in g.fns("struct"):
         at, far, small = 0, None, []
-        for n, t in g.fields(("struct", d[2])) if d[2] in g.parts else ():
+        for n, t in g.fields(("struct", d[2])) if d[2] in g.parts and d[2] not in g.devices else ():
             if at >= FAR and far and not isinstance(t, tuple):
                 small.append(n)
             much = g.size(t)
@@ -493,6 +493,8 @@ def doubt(paths, only, names, seconds, seed):
             reason = ("goes more than 16,384 calls deep" if deep else "has not ended after 67 million steps") if kind == LONG else KINDS[kind] if kind < len(KINDS) else "this is a function of C, and nobody has it here"
             place = f", {g.where(at)}" if at else ""
             incomplete = "\nIncomplete: the original exceeded a runner limit; no mutation results." if kind in (LONG, MANY) else ""
+            if incomplete and laws[i][0] not in g.decls:
+                incomplete += f" Nobody wrote this law, as there is one for each `pub fn`. If that is meant to go on for ever, name the laws that count: `doubt {path.name} LAW`"
             raise Mistakes(f"{path}: nothing was planted yet, and {generic.said(laws[i][0])}: {reason}{place}{incomplete}\nNative output:\n{output.strip()}")
         for k, values in result.items():
             old = state.get(keys[k], (0, 0, 0, 0))

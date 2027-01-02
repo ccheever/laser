@@ -1,0 +1,186 @@
+// Two processes in user mode, and a kernel that leaves for one of them with a call that comes back: because it asks for something, because its time is over, or because it did what it may not.
+//     laser.py build processes.lsr --target arm64-bare -o processes.elf
+//     qemu-system-aarch64 -M virt,gic-version=3 -cpu cortex-a72 -nographic -kernel processes.elf
+use board
+
+// What the core knows of a process while another one runs.
+record Cpu: x: u64[31], sp, pc, flags: u64
+// The memory of all processes. They do with it what they like, so a proof knows nothing of it.
+raw record Memory at 0x46000000, 0x200000: shared any: u64
+
+// Goes on with a process for at most `time` steps of the clock. Afterwards its registers and its memory may be anything.
+fn leave(edit cpu: Cpu, edit m: Memory, edit a: Alarm, time: u64) -> u64:
+	for edit x in cpu.x: x = m.any.load()
+	cpu.sp = m.any.load()
+	cpu.pc = m.any.load()
+	cpu.flags = m.any.load()
+	return m.any.load()
+raw leave arm64:
+	stp x29, x30, [sp, #-112]!
+	stp x19, x20, [sp, #16]
+	stp x21, x22, [sp, #32]
+	stp x23, x24, [sp, #48]
+	stp x25, x26, [sp, #64]
+	stp x27, x28, [sp, #80]
+	str x0, [sp, #96]
+	mrs x9, cntpct_el0
+	add x9, x9, x3
+	msr cntp_cval_el0, x9
+	mov x9, #1
+	msr cntp_ctl_el0, x9
+	ldp x9, x10, [x0, #248]
+	msr sp_el0, x9
+	msr elr_el1, x10
+	ldr x9, [x0, #264]
+	msr spsr_el1, x9
+	ldp x2, x3, [x0, #16]
+	ldp x4, x5, [x0, #32]
+	ldp x6, x7, [x0, #48]
+	ldp x8, x9, [x0, #64]
+	ldp x10, x11, [x0, #80]
+	ldp x12, x13, [x0, #96]
+	ldp x14, x15, [x0, #112]
+	ldp x16, x17, [x0, #128]
+	ldp x18, x19, [x0, #144]
+	ldp x20, x21, [x0, #160]
+	ldp x22, x23, [x0, #176]
+	ldp x24, x25, [x0, #192]
+	ldp x26, x27, [x0, #208]
+	ldp x28, x29, [x0, #224]
+	ldr x30, [x0, #240]
+	ldp x0, x1, [x0]
+	eret
+// From user mode to where `leave` was called, with esr_el1, or with 0 for an interrupt.
+fn back(): pass
+raw back arm64:
+	str x0, [sp, #104]
+	ldr x0, [sp, #96]
+	stp x2, x3, [x0, #16]
+	stp x4, x5, [x0, #32]
+	stp x6, x7, [x0, #48]
+	stp x8, x9, [x0, #64]
+	stp x10, x11, [x0, #80]
+	stp x12, x13, [x0, #96]
+	stp x14, x15, [x0, #112]
+	stp x16, x17, [x0, #128]
+	stp x18, x19, [x0, #144]
+	stp x20, x21, [x0, #160]
+	stp x22, x23, [x0, #176]
+	stp x24, x25, [x0, #192]
+	stp x26, x27, [x0, #208]
+	stp x28, x29, [x0, #224]
+	str x30, [x0, #240]
+	ldr x9, [sp, #104]
+	stp x9, x1, [x0]
+	mrs x9, sp_el0
+	mrs x10, elr_el1
+	stp x9, x10, [x0, #248]
+	mrs x9, spsr_el1
+	str x9, [x0, #264]
+	mrs x0, esr_el1
+	mov x9, #2
+	msr cntp_ctl_el0, x9
+	ldp x19, x20, [sp, #16]
+	ldp x21, x22, [sp, #32]
+	ldp x23, x24, [sp, #48]
+	ldp x25, x26, [sp, #64]
+	ldp x27, x28, [sp, #80]
+	ldp x29, x30, [sp], #112
+	ret
+fn vectors(): pass
+raw vectors 2048 arm64:
+	.rept 8
+	b unexpected
+	.balign 128
+	.endr
+	b back
+	.balign 128
+	msr esr_el1, xzr                // the reason is the time, and not what it was before
+	b back
+	.balign 128
+	.rept 5
+	b unexpected
+	.balign 128
+	.endr
+	b unexpected
+fn catch(): pass
+raw catch arm64:
+	adr x9, vectors
+	msr vbar_el1, x9
+	isb
+	ret
+
+// What a process does, which is no Laser at all: it counts in its memory and asks for a letter to be written, and the second one never asks.
+fn first() -> u64: return 0
+raw first arm64:
+	adr x0, 1f
+	ret
+	1: mov x19, #5
+	2: ldr x1, [x20]
+	add x1, x1, #1
+	str x1, [x20]
+	add x0, x1, #64
+	svc #1
+	subs x19, x19, #1
+	b.ne 2b
+	svc #2
+	b .
+	ret
+fn second() -> u64: return 0
+raw second arm64:
+	adr x0, 1f
+	ret
+	1: ldr x1, [x20]
+	add x1, x1, #1
+	str x1, [x20]
+	b 1b
+	ret
+fn peek(edit m: Memory, at: u32) -> u64:
+	needs at < 0x200000 and at % 8 == 0
+	return m.any.load()
+raw peek arm64:
+	ldr x0, [x0, w1, uxtw]
+	ret
+
+sum Why:
+	Call(number: u32)
+	Time
+	Fault(how: u64)
+fn said(word: u64) -> Why:
+	if word == 0: return Why.Time
+	if word >> 26 == 0x15: return Why.Call(u32(word & 0xffff))
+	return Why.Fault(word)
+
+pub fn kernel(edit s: Serial, edit m: Memory, edit a: Alarm, edit g: Gate):
+	catch()
+	open(edit g)
+	var cpu: Cpu[2]
+	for edit c, i in cpu:
+		c.pc = first() if i == 0 else second()
+		c.sp = 0x46100000 + u64(i) * 0x10000
+		c.x[20] = 0x46000000 + u64(i) * 8
+	var who: u32 = 0
+	var turns: u32 = 0
+	var over: bool[2]
+	while turns < 40 and not over[0]:
+		turns += 1
+		match said(leave(edit cpu[who], edit m, edit a, 100000)):
+			Call(number):
+				if number == 1: say(edit s, [u8(cpu[who].x[0] & 127)])
+				else: over[who] = true
+			Time: say(edit s, ".")
+			Fault(how): over[who] = true
+		who = who ^ 1
+	say(edit s, "\n")
+	say_number(edit s, peek(edit m, 0))
+	say(edit s, " and more than 1000: ")
+	say(edit s, "yes\n" if peek(edit m, 8) > 1000 else "no\n")
+	off()
+fn start(): pass
+raw start arm64:
+	mov x9, #0x44000000
+	mov sp, x9
+	mov x9, #0x300000
+	msr cpacr_el1, x9
+	bl kernel
+	b off

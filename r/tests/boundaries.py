@@ -47,7 +47,7 @@ def inspect(tmp):
                      + "pub fn entry():\n" + "".join(f"\tevent{i}()\n" for i in range(8)))
     assert laser("effects", calls, "entry").count(" -> extern event") == 8
     out = laser("effects", KERNEL, "interrupted")
-    for label in ("Public argument checks excluded", "device model Gate", "device model Timer", "tick -> again -> raw set_due", "no host object comparison"):
+    for label in ("Public argument checks excluded", "device Gate", "device Alarm", "serve -> tick -> again -> raw set_due", "no host object comparison"):
         assert label in out, out
 
 
@@ -105,7 +105,7 @@ def whole(tmp):
         msg = laser("build", file, *NONE, *extra, "-o", target, fails=True)
         assert why in msg and not target.exists(), msg
 
-    reject(KERNEL, "raw record Timer")
+    reject(KERNEL, "raw record Serial")
     reject(R / "tests/instructions.lsr", "handwritten instructions for find")
     reject(source, "default settings", "--flags=-O0")
     reject(source, "default settings", target=tmp / "result.h")

@@ -1,0 +1,124 @@
+// A virtio disk, and the one queue that it has. Who uses this says where it is, and how to wait for it: `use disk as mine with AT = 0x0a003e00, rest = sleep_while`.
+// `read_sector` and `write_sector` lend it a page and wait. `begin_write` doesn't wait, so it takes the page that belongs to the queue.
+raw record Disk at AT, 512: shared word: u32
+
+record Part: at: u64, len: u32, flags, next: u16
+record Did: id, len: u32
+// What the disk and we have in common, all zeros to begin with: three parts of what we want, what is new, what it has done, and a page.
+record Queue: part: Part[4], kind, zero: u32, sector: u64, flags, next: u16, ring: u16[4], event, pad: u16, did_flags, did: u16, done: Did[4], event2: u16, state, pad2: u8, page: u8[512]
+
+const STATUS: u32 = 0x70
+fn ask(shared d: Disk, at: u32) -> u32:
+	needs at < 512 and at % 4 == 0
+	return d.word.load()
+raw ask arm64:
+	ldr w0, [x0, w1, uxtw]
+	ret
+fn tell(shared d: Disk, at, x: u32):                       // all that was stored before is there by then
+	needs at < 512 and at % 4 == 0
+	d.word.store(x)
+raw tell arm64:
+	dsb sy
+	str w2, [x0, w1, uxtw]
+	dsb sy
+	ret
+fn place(shared q: Queue, part: u32) -> u64:
+	needs part < 648
+	return 0
+raw place arm64:
+	add x0, x0, w1, uxtw
+	ret
+
+// These give the disk a page and ring its bell. It has the page until `arrived`, and writes what was asked for into `to` or reads it from there.
+fn reading(shared q: Queue, shared d: Disk, edit to: u8[]):
+	needs to.len == 512
+	undone by arrived
+	for edit c in to: c = u8(d.word.load() & 255)          // anything
+	q.next.store(q.next.load() +% 1)
+	q.did.store(q.next.load())
+raw reading arm64:
+	str x2, [x0, #16]
+	ldrh w9, [x0, #82]
+	add w9, w9, #1
+	dsb sy
+	strh w9, [x0, #82]
+	dsb sy
+	str wzr, [x1, #0x50]
+	ret
+fn writing(shared q: Queue, shared d: Disk, from: u8[]):
+	needs from.len == 512
+	undone by arrived
+	q.next.store(q.next.load() +% 1)
+	q.did.store(q.next.load())
+raw writing arm64:
+	str x2, [x0, #16]
+	ldrh w9, [x0, #82]
+	add w9, w9, #1
+	dsb sy
+	strh w9, [x0, #82]
+	dsb sy
+	str wzr, [x1, #0x50]
+	ret
+fn busy(shared q: Queue) -> bool: return q.did.load(handoff) != q.next.load()
+fn arrived(shared q: Queue):
+	while true:
+		let did = q.did.load(handoff)
+		if did == q.next.load(): return
+		rest(shared q.did, did)
+
+// Makes it ready, with this queue, and the disk has that for good.
+fn start(shared d: Disk, shared q: Queue) -> bool:
+	if d.ask(0) != 0x74726976 or d.ask(4) != 2 or d.ask(8) != 2: return false
+	d.tell(STATUS, 0)
+	d.tell(STATUS, 1)
+	d.tell(STATUS, 3)
+	for i in 0..<2:                                        // it is a new one, and we want nothing else of it
+		d.tell(0x24, i)
+		d.tell(0x20, i)
+	d.tell(STATUS, 11)
+	if d.ask(STATUS) & 8 == 0: return false
+	d.tell(0x30, 0)
+	if d.ask(0x34) < 4: return false
+	d.tell(0x38, 4)
+	for i in 0..<3:
+		let at = place(shared q, [0, 80, 96][i])
+		d.tell(0x80 + 16 * i, u32(at & 0xffffffff))
+		d.tell(0x84 + 16 * i, u32(at >> 32))
+	q.part[0].at.store(place(shared q, 64))
+	q.part[0].len.store(16)
+	q.part[0].flags.store(1)
+	q.part[0].next.store(1)
+	q.part[1].len.store(512)
+	q.part[1].next.store(2)
+	q.part[2].at.store(place(shared q, 134))
+	q.part[2].len.store(1)
+	q.part[2].flags.store(2)
+	d.tell(0x44, 1)
+	d.tell(STATUS, 15)
+	return true
+
+// What it wants to say with its interrupt, which ends with that.
+fn heard(shared d: Disk):
+	let what = d.ask(0x60)
+	d.tell(0x64, what)
+
+fn order(shared q: Queue, kind: u32, sector: u64):          // one at a time, as all of them lie in the same place
+	arrived(shared q)
+	q.kind.store(kind)
+	q.sector.store(sector)
+	q.part[1].flags.store(3 if kind == 0 else 1)
+// One sector from the disk or to it. Gives false if the disk says that it didn't work.
+fn read_sector(shared d: Disk, shared q: Queue, sector: u64, edit to: u8[512]) -> bool:
+	order(shared q, 0, sector)
+	with reading(shared q, shared d, edit to): pass
+	return q.state.load() == 0
+fn write_sector(shared d: Disk, shared q: Queue, sector: u64, from: u8[512]) -> bool:
+	order(shared q, 1, sector)
+	with writing(shared q, shared d, from): pass
+	return q.state.load() == 0
+// From the page of the queue. Until `busy` says no, the disk reads that.
+fn begin_write(shared d: Disk, shared q: Queue, sector: u64):
+	order(shared q, 1, sector)
+	q.part[1].at.store(place(shared q, 136))
+	q.next.store(q.next.load() +% 1, handoff)
+	d.tell(0x50, 0)

@@ -90,6 +90,7 @@ class Name:
     made_of = None                                          # the place in the text that it is a name for: see `begins_at` in share.py
     into, put = (), None                                    # the records with facts that the way goes through: see each.py
     whole = None                                            # two C pointers to one place. C knows nothing of the first, which whoever moves all of it has to take: see `as_a_whole`
+    moves, until = "", False                                # what a part of a device is called if it changes by itself, and a place that is only shared until a block ends: see raw.py and within.py
 
     def __init__(self, t, c, mode, root=None, way=(), kind="local", more=()):
         self.t, self.c, self.mode, self.root, self.way, self.kind, self.more = t, c, mode, root or c, way, kind, tuple(more)
@@ -97,7 +98,8 @@ class Name:
     def step(self, t, c, k):
         """A place in this one."""
         q = Name(t, self.known(c) if isinstance(t, str) else c, self.mode, self.root, (*self.way, k), more=[(r, (*w, k)) for r, w in self.more])
-        q.into, q.whole = self.into, self.whole
+        q.into, q.whole, q.until = self.into, self.whole, self.until
+        q.moves = self.moves and self.moves + (f".{k}" if isinstance(k, str) else "")
         return q
 
     def known(self, c):
@@ -146,7 +148,7 @@ class Frame:
         self.turns = False                                  # is it done again and again, although it is no loop of the program?
         self.past = 0                                       # `at once` has done all before this one
         self.outs, self.again = [], []                      # which names are over at each `break` and `continue`
-        self.undo = []                                      # calls that undo what a `with` began with: see within.py
+        self.undo, self.kept, self.opens = [], [], None     # calls that undo what a `with` began with, what instructions keep until then, and where the C of that begins: see within.py
         self.torn = None                                    # the record that need not be whole in here: see change.py
         self.top = 0, []                                    # where the C of one turn begins, and what comes first in all but the first
         self.last = None                                    # the loop at the end of this one, whose turns end in a `match`: see `leaves_two`

@@ -1,0 +1,25 @@
+// A ring of bytes that an interrupt fills and the program empties. What if one comes between two steps of the program? `next` takes any type that has these steps, so a law brings along one that types before each: between_laws.lsr.
+record Ring: bytes: u8[16], put, got: u32               // the interrupt writes `bytes` and `put`, and the program `got`
+sum Nothing: Yet
+
+// What the interrupt does with a byte, if there is room.
+fn typed(shared r: Ring, c: u8) -> bool:
+	let put = r.put.load()
+	if put -% r.got.load() >= 16: return false
+	r.bytes[put % 16].store(c)
+	r.put.store(put +% 1)
+	return true
+
+// The program's steps. Each is one load or one store, so an interrupt comes before or after it, and never within.
+fn read_so_far(shared r: Ring) -> u32: return r.got.load()
+fn put_so_far(shared r: Ring) -> u32: return r.put.load()
+fn byte_at(shared r: Ring, n: u32) -> u8: return r.bytes[n % 16].load()
+fn now_read(shared r: Ring, n: u32): r.got.store(n +% 1)
+
+// The oldest byte that nobody has read.
+fn next(shared r: R) -> u8 or Nothing:
+	let n = r.read_so_far()
+	if r.put_so_far() == n: return Nothing.Yet
+	let c = r.byte_at(n)
+	r.now_read(n)                                       // only now its place is free
+	return c

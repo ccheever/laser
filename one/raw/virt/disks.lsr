@@ -1,0 +1,157 @@
+// Two disks on the Arm board that QEMU calls `virt`. The program reads and writes one of them, and sleeps until that is done. Meanwhile a timer interrupts, and each time the interrupt sends a line to the other one, without waiting for it.
+//     laser.py build disks.lsr --target arm64-bare -o disks.elf
+//     qemu-system-aarch64 -M virt,gic-version=3 -cpu cortex-a72 -nographic -global virtio-mmio.force-legacy=false -kernel disks.elf -drive file=MINE,if=none,format=raw,id=a
+//         -device virtio-blk-device,drive=a -drive file=THEIRS,if=none,format=raw,id=b -device virtio-blk-device,drive=b
+use board
+use disk as mine with AT = 0x0a003e00, rest = sleep_while       // the last of 32 places, where QEMU puts the first one
+use disk as theirs with AT = 0x0a003c00, rest = look_again
+const MINE: u32 = 79                                    // the interrupt of that place
+
+// What the interrupt shares with the program.
+record Beat: ticks, due, step, lost: u64                // `lost` are those that came while the disk was still at the one before
+
+fn line(shared to: u8[512], n: u64):
+	for c, i in "beat 00000000\n": to[i].store(c)
+	var x = n
+	for i in 0..<8:
+		to[12 - i].store(u8(48 + x % 10))
+		x = x / 10
+
+fn beat(edit a: Alarm, shared b: Beat, shared d: theirs_Disk, shared q: theirs_Queue):
+	let n = b.ticks.load()
+	if q.busy(): b.lost.store(b.lost.load() +% 1)
+	else:
+		line(shared q.page, n)
+		d.begin_write(shared q, n % 64)
+	let due = b.due.load() +% b.step.load()
+	set_due(edit a, due)
+	b.due.store(due)
+	b.ticks.store(n +% 1)
+fn serve(edit a: Alarm, shared b: Beat, shared m: mine_Disk, edit t: theirs_Disk, shared q: theirs_Queue, id: u32):
+	if id == TIMER: beat(edit a, shared b, shared t, shared q)
+	else if id == MINE: m.heard()
+pub fn interrupted(edit g: Gate, edit a: Alarm, shared b: Beat, shared m: mine_Disk, edit t: theirs_Disk, shared q: theirs_Queue):
+	needs g.taken == NOBODY
+	gives g.taken == NOBODY
+	let id = g.take()
+	if id >= 1020: return
+	serve(edit a, shared b, shared m, edit t, shared q, id)
+	g.end(id)
+
+fn irq(): pass
+raw irq arm64:
+	sub sp, sp, #192
+	stp x0, x1, [sp]
+	stp x2, x3, [sp, #16]
+	stp x4, x5, [sp, #32]
+	stp x6, x7, [sp, #48]
+	stp x8, x9, [sp, #64]
+	stp x10, x11, [sp, #80]
+	stp x12, x13, [sp, #96]
+	stp x14, x15, [sp, #112]
+	stp x16, x17, [sp, #128]
+	stp x18, x30, [sp, #144]
+	mrs x9, elr_el1
+	mrs x10, spsr_el1
+	stp x9, x10, [sp, #160]
+	mrs x0, tpidr_el1
+	mrs x1, tpidrro_el0
+	bl interrupted
+	ldp x9, x10, [sp, #160]
+	msr elr_el1, x9
+	msr spsr_el1, x10
+	ldp x18, x30, [sp, #144]
+	ldp x16, x17, [sp, #128]
+	ldp x14, x15, [sp, #112]
+	ldp x12, x13, [sp, #96]
+	ldp x10, x11, [sp, #80]
+	ldp x8, x9, [sp, #64]
+	ldp x6, x7, [sp, #48]
+	ldp x4, x5, [sp, #32]
+	ldp x2, x3, [sp, #16]
+	ldp x0, x1, [sp]
+	add sp, sp, #192
+	eret
+fn vectors(): pass
+raw vectors 2048 arm64:
+	.rept 5
+	b unexpected
+	.balign 128
+	.endr
+	b irq
+	.balign 128
+	.rept 9
+	b unexpected
+	.balign 128
+	.endr
+	b unexpected
+
+// Lets `interrupted` in, which has all of this until `silence`.
+fn listen(edit g: Gate, edit a: Alarm, shared b: Beat, shared m: mine_Disk, edit t: theirs_Disk, shared q: theirs_Queue):
+	needs g.taken == NOBODY
+	gives g.taken == NOBODY
+	undone by silence
+	while g.waiting.load() != NOBODY:
+		keep g.taken == NOBODY
+		interrupted(edit g, edit a, shared b, shared m, edit t, shared q)
+raw listen arm64:
+	msr tpidr_el1, x2
+	msr tpidrro_el0, x5
+	adr x9, vectors
+	msr vbar_el1, x9
+	isb
+	msr daifclr, #2
+	ret
+fn silence(edit g: Gate): pass
+raw silence arm64:
+	msr daifset, #2
+	isb
+	ret
+// Each sector of my disk gets the one before it, and the first one begins with a letter more each time.
+const ROUNDS: u32 = 200
+fn work(edit s: Serial, shared d: mine_Disk, shared q: mine_Queue) -> u32:
+	var page: u8[512]
+	var wrong: u32 = 0
+	for i in 0..<ROUNDS:
+		if not d.read_sector(shared q, u64(i % 32), edit page): wrong +%= 1
+		page[0] = page[0] +% 1
+		if not d.write_sector(shared q, u64(i % 32) + 1, page): wrong +%= 1
+	return wrong
+
+pub fn kernel(edit s: Serial, edit n: Counter, edit a: Alarm, edit g: Gate, edit m: mine_Disk, edit t: theirs_Disk, shared mq: mine_Queue, shared tq: theirs_Queue):
+	say(edit s, "hello\n")
+	if not m.start(shared mq) or not t.start(shared tq):
+		say(edit s, "no disk\n")
+		off()
+		return
+	let rate = hertz(edit n)
+	let begin = now(edit n)
+	var b: Beat
+	b.due = begin +% rate / 1000
+	b.step = rate / 1000
+	open(edit g)
+	let_through(edit g, MINE)
+	set_due(edit a, b.due)
+	var wrong: u32 = 0
+	with listen(edit g, edit a, shared b, shared m, edit t, shared tq):
+		wrong = work(edit s, shared m, shared mq)
+	say(edit s, "wrong ")
+	say_number(edit s, u64(wrong))
+	say(edit s, ", beats ")
+	say_number(edit s, b.ticks)
+	say(edit s, ", lost ")
+	say_number(edit s, b.lost)
+	say(edit s, "\n")
+	var page: u8[512]                                   // now the other disk is ours again
+	if t.read_sector(shared tq, 0, edit page): say(edit s, page[0..<14])
+	if m.read_sector(shared mq, 32, edit page): say(edit s, page[0..<16])
+	say(edit s, "\n")
+	off()
+fn start(): pass
+raw start arm64:
+	mov x9, #0x44000000
+	mov sp, x9
+	mov x0, x9                      // both queues lie above the stack, and all of it is zeros
+	add x1, x9, #0x1, lsl #12
+	bl kernel
+	b off
