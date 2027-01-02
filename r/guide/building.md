@@ -106,7 +106,7 @@ For 7,000 lines a change took 0.8 seconds of work, where the whole takes 6. Two 
 
 **The loop of an interpreter** runs as fast as one in C with a function for each instruction (`control/loop`), if you
 - **fetch first, and end the loop with the `match`.** Then each arm goes straight to the next one with a jump of its own, and a processor guesses those much better. With anything behind the `match`, all arms share one jump.
-- keep its state in numbers. A record that is handed whole to a function that `ships` lies in memory from then on, everywhere in the loop.
+- keep its state in numbers. A record that is handed whole to a function that `ships` lies in memory from then on, everywhere in the loop, and so does a number that it gets with `edit`.
   If that is rare, hand over a copy: `var t = s`, `slow(edit t)`, `s = t`. In a small loop a usual turn then took 11 instructions and not 13, and no longer loaded or stored its state.
 - write `if guess(c): pc +%= far` and `else: pc +%= 8`. With `pc +%= far if c else 8` the next fetch waits for `c`. `guess` keeps a jump and no more: it doesn't say that something is rare, and in front of a rare arm it only makes the usual way longer.
 - write `match op & 255`. Then no number can miss, and nobody looks if it does.
