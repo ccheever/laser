@@ -134,8 +134,7 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         return f"{self.g.at(t[1])} *{c}" if t[0] == "pointer" else f"{self.g.c(t)} {c}{self.even(t)}"
 
     def even(self, t):
-        """A variable begins where C may read any word in it, as C may be lent it: see `begins_at` in share.py. What a type says of itself isn't enough, because words in a record may lie anywhere."""
-        return " __attribute__((aligned(16)))" if isinstance(t, tuple) and self.g.size(t) else ""
+        return self.g.evenly(t)
 
     def is_constant(self, c):
         """Is this a constant in C?"""

@@ -34,7 +34,7 @@ def draws(g, params):
             L += ["#ifdef PROVE", f"static {c} all_{n}; {c} *p_{n} = &all_{n};", "#else", f"static {c} *all_{n}; {c} *p_{n} = all_{n} = zeros_(all_{n}, sizeof *all_{n});",
                   f"if (showing) printf(\"  {n} is all zeros, but for\\n\");", "#endif", f"{g.helper('fill', t)}(p_{n}, \"{n}\");"]
         else:
-            L.append(f"{c} p_{n} = {g.helper('draw', t)}();")
+            L.append(f"{c} p_{n}{g.evenly(t)} = {g.helper('draw', t)}();")
         if t != "Luck" and not g.huge(t):
             show.append(f"printf(\"  {n} = \"); {g.helper('show', t)}(&p_{n}); printf(\"\\n\");")
     return L + [f"if (showing) {{ {' '.join(show)} }}"] if show else L
@@ -81,7 +81,7 @@ def as_before(g, d, plain=None):
                     sides[x].append(f"{x}_{n}")
                     continue
                 L.append(f"static {g.c(t[1])} {x}_all_{n}[{ROOM}] __attribute__((aligned(16))); memcpy({x}_all_{n}, all_{n}, sizeof all_{n}); {g.c(t)} {x}_{n} = {{{x}_all_{n}, p_{n}.len}};"
-                         if loan(t) else f"{g.c(t)} {x}_{n} = {g.helper('copy', t)}(&p_{n}, {d[1] | MEMORY << 24});" if g.owns(t) else f"{g.c(t)} {x}_{n} = p_{n};")
+                         if loan(t) else f"{g.c(t)} {x}_{n} = {g.helper('copy', t)}(&p_{n}, {d[1] | MEMORY << 24});" if g.owns(t) else f"{g.c(t)} {x}_{n}{g.evenly(t)} = p_{n};")
                 sides[x].append(f"{x}_{n}" if loan(t) else f"&{x}_{n}")
             after.append((n, t))
         else:

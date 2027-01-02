@@ -753,6 +753,10 @@ class Program:
         parts = [x for _, x in self.fields(t)] if t[0] == "struct" else [x for _, fs in self.cases(t) for _, x in fs] if t[0] == "enum" else t[1:]
         return t[0] == "struct" and t[1] in self.devices or any(self.device(x, (*around, t)) for x in parts)
 
+    def evenly(self, t):
+        """A variable begins where C may read any word in it, as C may be lent it: see `begins_at` in share.py. What a type says of itself isn't enough, because words in a record may lie anywhere."""
+        return " __attribute__((aligned(16)))" if isinstance(t, tuple) and self.size(t) else ""
+
     def believes(self, b):
         """Is this said about what we believe, and not by what ships?"""
         return b.sure or b.d[2] in self.raw or b.d[2] in getattr(self, "laws", ())

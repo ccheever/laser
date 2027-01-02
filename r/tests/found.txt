@@ -3843,3 +3843,27 @@ int main(void) { uint8_t s[95] = {0}; uint32_t k[4] = {0}; return (int)f(s, k); 
 ==== null.c
 #include "l.h"
 int main(void) { uint32_t k[4] = {0}; return (int)f(0, k); }
+
+-------- what a law is given and lends on as `shared` begins where a word can be shared, also after something uneven
+$ laser ask p.lsr --seconds 1
+$ laser check p.lsr --seconds 5
+= (?m)^a: (proved|always)
+$ sed 's/w.at.store(1)/w.at.store(1 +% 0)/' p.lsr > before.lsr; laser ask p.lsr --old before.lsr --seconds 1
+= (?m)^step_as_before: not found
+==== p.lsr
+record M:
+	x: u64[2]
+	at: u32
+record Odd: n: u32[3]
+fn third(shared o: Odd): o.n[2].store(3)
+fn step(shared w: M) -> u32:
+	w.at.store(1)
+	w.x[1].store(7)
+	return 1
+law a(edit w: M, b: u8, edit v: M, c: u16, edit u: M, edit o: Odd):
+	w.at = 0
+	let x = step(shared w)
+	let y = step(shared v)
+	let z = step(shared u)
+	third(shared o)
+	assert w.at == 1 and v.x[1] == 7 and u.at == 1 and o.n[2] == 3
