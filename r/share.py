@@ -114,14 +114,16 @@ class Shares:
         """Only a proof has to ask whether that can fail: see SharesShown."""
 
     def kept_by_c(self, d, params, args):
-        """C may keep a place and give it to a thread. So what it is lent like that has to be shared here too, however many calls lie between. A law stands for those outside who share
+        """C may keep a place and give it to a thread, and so may instructions. So what it is lent like that has to be shared here too, however many calls lie between. A law stands for those outside who share
         something, so what it calls may hand that on."""
         from generic import gets_to_c
         if d[0] != "extern" and (self.d[0] == "law" or self.d[2] in getattr(self.g, "laws", ())):
             return
         for (mode, n, _), a in zip(params, args):
-            if mode == "shared" and a[0] == "shared" and not self.shared_place(a[2]) and gets_to_c(self.g, d, n):
-                self.fail(a[1], f"C may keep {n} and give it to a thread, so it has to be shared here too")
+            by = mode == "shared" and a[0] == "shared" and not self.shared_place(a[2]) and gets_to_c(self.g, d, n)
+            if by:
+                self.fail(a[1], f"C may keep {n} and give it to a thread, so it has to be shared here too" if by[0] == "extern" else
+                          f"the instructions of {by[2]} may keep {n}, and then an interrupt or a thread has it as well. So it has to be shared here too, and comes in through a `pub fn`")
 
     def e_shared(self, e, want):
         self.fail(e[1], "only a function can be lent something, as `shared` too")

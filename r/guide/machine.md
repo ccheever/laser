@@ -174,7 +174,7 @@ raw put arm64:                                          // what ships
 - The program can't look into a `raw record`, compare, hash or clear it, or have it twice. Ask the device, with a `raw` function that gives a word. Facts and laws may look.
 - A plain function that gives a constant gives the same each time, so nothing that is proved with it is true of a clock. Take the time from a record that the function changes.
 - `stops` says whose stack it hasn't counted: that of `raw` and `extern` functions. An interrupt comes on top of what is there.
-- What is lent to a `raw` function is lent until it returns. If the instructions keep the address, as `listen` in the kernel does, see to it that the place outlives them.
+- **Instructions may keep what they are lent as `shared`,** as `listen` in the kernel does. So whoever calls them needs it as `shared` too, and it comes in through a `pub fn`. What is `edit` is lent until they return.
 - Two records for the same device know nothing of each other. So let one part of the program have it, or promise nothing that the other one could break.
 - A program with a device or a `raw` function ships only for a machine that you name: `-o NAME.o` or `--target arm64-macos`, or `--target arm64-bare -o NAME.elf` with nothing under it. Never as C, and a library for JavaScript takes no device.
 

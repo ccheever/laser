@@ -234,12 +234,13 @@ def edits_in(g, tree):
 
 
 def gets_to_c(g, d, name, shared=True):
-    """Does what this function is lent under this name get to C, however many calls lie between, as `shared` or else in another way? A name for a part of it counts as the whole, and `x.f()` as every f."""
+    """Does what this function is lent under this name get to C, however many calls lie between, as `shared` or else in another way? A name for a part of it counts as the whole, and `x.f()` as every f.
+    As `shared` it may also get to instructions, which can keep it as well. Gives who it is that gets it."""
     todo, seen = [(plainly(d), name)], set()
     while todo:
         d, name = todo.pop()
-        if d[0] == "extern" and (shared or g.cname(d) == d[2]):
-            return True
+        if d[0] == "extern" and (shared or g.cname(d) == d[2]) or shared and d[2] in g.raw:
+            return d
         if (d[2], name) in seen or d[0] not in ("fn", "pub"):
             continue
         seen.add((d[2], name))
@@ -259,7 +260,7 @@ def gets_to_c(g, d, name, shared=True):
                         for mode, n2, t in f[3][i:i + 1]:
                             if (mode == "shared") == shared and not (mode == "read" and (number(t) or t == "bool")):       # a word is handed over as it is, and no place with it
                                 todo.append((f, n2))
-    return False
+    return None
 
 
 def leads_to(g, name, fast=False):

@@ -2632,6 +2632,44 @@ pub fn f(edit d: Dev, edit xs: Dev[+]) -> u32:
 	three(edit xs, edit d)
 	return xs.len
 
+-------- what instructions are lent as `shared` they may keep, as C may, however many calls lie between
+$ laser stops p.lsr => 2
+= (?m)^p\.lsr:9: the instructions of listen may keep c, and then an interrupt or a thread has it as well
+= (?m)^p\.lsr:14: the instructions of listen may keep c, and then an interrupt or a thread has it as well
+= (?m)^p\.lsr:17: the instructions of listen may keep c, and then an interrupt or a thread has it as well
+$ laser build q.lsr --target arm64-macos -o q.o
+==== p.lsr
+record Clock: ticks: u64
+record Board: on: u64, clock: Clock
+fn listen(shared c: Clock): pass
+raw listen arm64:
+	ret
+fn through(shared c: Clock): listen(shared c)
+pub fn f() -> u64:
+	var c = Clock(ticks: 0)
+	through(shared c)
+	assert c.ticks == 0
+	return c.ticks
+pub fn g():
+	var b = Board(on: 1, clock: Clock(ticks: 0))
+	b.clock.listen()
+pub fn h(edit xs: Clock[3]):
+	for edit x in xs:
+		through(shared x)
+==== q.lsr
+record Clock: ticks: u64
+fn listen(shared c: Clock): pass
+raw listen arm64:
+	ret
+fn through(shared c: Clock): listen(shared c)
+pub fn f(shared c: Clock) -> u64:
+	through(shared c)
+	return c.ticks.load()
+law still_zero():
+	var c = Clock(ticks: 0)
+	through(shared c)
+	assert c.ticks == 0
+
 -------- what ends on one side of a choice is still there on the other
 $ laser run p.lsr
 = \b106 1 1005 4 1003 5\b

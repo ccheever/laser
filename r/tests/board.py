@@ -11,7 +11,7 @@ from raw import R, QEMU, STEADY, boots, fine, laser
 
 BOARD = R.parent / "one/raw"
 sys.path.insert(0, str(BOARD))
-from verify import Image, depth, register, verify
+from verify import Image, clock_guards, depth, register, verify
 
 
 def refused(f, *args, why=""):
@@ -63,11 +63,13 @@ def mutations(path, image):
         if QEMU and (name, offset) in {("open", 12), ("f_interrupted", 100), ("f_interrupted", 128)}:
             output = boots(path.parent, "changed", wait=2, clock=STEADY)
             assert "hello from S" in output and not fine(output, 210000), output[-500:]
-    # The argument move is still present, but a direct jump skips it.
-    _, calls, _ = depth(image, "kernel")
-    mask, = [pc for pc, dest, _, _ in calls if dest == image.at("silence")]
-    bad = alter("kernel", mask - image.at("kernel") - 8, 0x14000002)
-    refused(verify, bad, 4096, why="branch skips Clock")
+    _, calls, _ = depth(image, "kernel", clock_guards(image, "kernel"))
+    at = {name: pc - image.at("kernel") for name in ("listen", "silence") for pc, dest, _, _ in calls if dest == image.at(name)}
+    for offset, word, reason in [(at["silence"] - 8, 0x14000002, "branch skips Clock"),       # the argument move is still there, but a direct jump skips it
+                                 (at["listen"] - 4, 0x910003e0, "unexpected Clock location"),  # a place on the kernel's own stack
+                                 (at["listen"] + 4, 0xaa1f03f3, "another Clock"),              # the register gets something else on the way
+                                 (at["silence"] - 4, 0xaa1403e0, "unexpected instruction")]:   # another register
+        refused(verify, alter("kernel", offset, word), 4096, why=reason)
     for word, reason in [(0x94000000, "recursive"), (0xd61f0120, "unsupported"), (0x9100013f, "unsupported"),
                          (0x3d8003e0, "unsupported"), (0xd10023ff, "invalid stack"), (0xd10403ff, "unbalanced return")]:
         bad = alter("f_interrupted", 0, word)
@@ -108,7 +110,7 @@ def run(folder):
     for args in [(1, 20, 4, 1), (0xffff0000, 65537, 0, 1), (0, 4, 2, 1), (0, 8, 2, 1),
                  (0, 64, -4, 1), (0, 64, 64, 1), (0, 8, 0, 31), (0, 32768, 16384, 1)]:
         refused(register, *args)
-    for opt, peak in [("2", 528), ("3", 528), ("s", 576)]:
+    for opt, peak in [("2", 496), ("3", 496), ("s", 544)]:
         path = folder / "kernel.elf"
         subprocess.run([sys.executable, "-B", R / "laser.py", "build", BOARD / "kernel.lsr", "--target", "arm64-bare",
                         f"--flags=-O{opt} -fno-stack-protector", "-o", path], check=True, timeout=90)

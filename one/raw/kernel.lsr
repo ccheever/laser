@@ -246,14 +246,16 @@ fn count(shared c: Clock, edit s: Serial, edit t: Timer, begin: u64, per: u64):
 	say(edit s, "all in ")
 	say_number(edit s, (last -% begin) / per)
 	say(edit s, " us\n")
-pub fn kernel():
+pub fn kernel(shared c: Clock):                     // the interrupt has it for as long as the board is on, so it comes from `start`
 	var s = serial()
 	var t = Timer(now: 0, due: 0, hertz: 1000000)
 	var g = Gate(waiting: NOBODY, taken: NOBODY)
 	say(edit s, "hello from S\n")
 	let rate = hertz(edit t)
 	let begin = now(edit t)
-	var c = Clock(ticks: 0, due: begin +% rate / 100, step: rate / 100)
+	c.ticks.store(0)
+	c.due.store(begin +% rate / 100)
+	c.step.store(rate / 100)
 	open(edit g)
 	set_due(edit t, begin +% rate / 100)
 	listen(shared c)
@@ -263,6 +265,7 @@ pub fn kernel():
 fn start(): pass
 raw start arm64:
 	mov x9, #0x44000000
-	mov sp, x9
+	sub sp, x9, #32                 // the clock lies above the stack
+	mov x0, sp
 	bl kernel
 	b off

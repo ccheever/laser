@@ -199,6 +199,21 @@ def depth(image, root, guards=()):
     return visit(image.at(root)), calls, targets
 
 
+def clock_guards(image, name):
+    """The checks of the public pointer, before anything is called: null, and begins at a multiple of 8."""
+    pc, found = image.at(name), []
+    while image.read(pc)[1] != "bl":
+        word = image.read(pc)[0]
+        if word & 0xff00001f == 0xb4000000:                 # cbz x0
+            found.append(pc)
+        elif word == 0xf240081f:                            # tst x0, #7, and then b.ne
+            require(image.read(pc + 4)[0] & 0xff00001f == 0x54000001, "unexpected alignment guard")
+            found.append(pc + 4)
+        pc += 4
+    require(len(found) == 2, "expected two guards of Clock")
+    return found
+
+
 def verify(image, budget, entry=None):
     if entry:
         peak, _, _ = depth(image, entry)
@@ -206,20 +221,24 @@ def verify(image, budget, entry=None):
     else:
         guards = timer(image)
         require(image.entry == image.at("start"), "wrong ELF entry")
-        image.words("start", 0xd2a88009, 0x9100013f, "bl kernel", "b off")
+        image.words("start", 0xd2a88009, 0xd100813f, 0x910003e0, "bl kernel", "b off")       # the clock lies above the stack
         image.words("off", 0xd50342df, 0x52800100, 0x72b08000, 0xd4000002, "b off")
-        main, calls, targets = depth(image, "kernel")
-        # Both sites must prepare the same stack slot. Lifetime between them remains an assumption.
+        main, calls, targets = depth(image, "kernel", clock_guards(image, "kernel"))
+        # Both sites must hand over the Clock that came from `start`, whose frame outlives both.
         ends = [[(pc, frame, used) for pc, dest, frame, used in calls if dest == image.at(n)] for n in ("listen", "silence")]
         require(all(len(e) == 1 for e in ends), "expected one setup and one masking site")
         (begin, first, before), (end, last, after) = (e[0] for e in ends)
         require(begin < end, "unexpected masking order")
         require(first == last == image.at("kernel") and before == after, "different Clock frames")
-        require(targets.isdisjoint({begin - 4, begin, end, end + 4}), "branch skips Clock argument or masking")
-        address = image.read(begin - 8)[0]
-        require(address in (0x910003e0, 0x910043e0), "unexpected Clock location")
-        image.words(begin - 4, tuple(address | kept for kept in range(19, 29)), "bl listen")      # any register that a call leaves alone
-        image.words(end - 4, address, "bl silence", "bl off")
+        require(targets.isdisjoint({begin, end, end + 4}), "branch skips Clock argument or masking")
+        kept = image.read(begin - 4)[0]
+        require(kept in {0xaa0003e0 | r << 16 for r in range(19, 29)}, "unexpected Clock location")      # any register that a call leaves alone
+        image.words(begin - 4, kept, "bl listen")
+        image.words(end - 4, kept, "bl silence", "bl off")
+        # That register gets what `start` hands over, and nothing else until interrupts are off.
+        r = kept >> 16 & 31
+        into = [pc for pc in range(first, end, 4) if re.match(rf"(?!st|cb|tb|cmp|tst)\S+ [wx]{r}\b|ldp \w+, x{r}\b", " ".join(image.read(pc)[1:]))]
+        require(len(into) == 1 and image.read(into[0])[0] == 0xaa0003e0 | r, "another Clock")
         irq, _, _ = depth(image, "irq", guards)
         peak = main + irq
         result = f"virt timer: foreground {main} + one IRQ {irq} = {peak} bytes of SP displacement (valid Clock, no faults or nesting)"

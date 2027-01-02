@@ -100,7 +100,7 @@ PLANTS = {"results of calls begin anywhere": ("body.py", "if told and isinstance
           "a choice between pieces begins anywhere": ("body.py", "head += [f\"    {self.declare(c, t)};\" for c, t in self.lasts.items()]", "head += [f\"    {self.declare(c, t) if t[0] == 'pointer' else self.g.c(t) + ' ' + c};\" for c, t in self.lasts.items()]", 5),
           "what comes of `at once` begins anywhere": ("once.py", "self.put(f\"{self.declare(x, gives)};\")", "self.put(f\"{self.g.c(gives)} {x};\")", 3),
           "a part of a packed record begins right": ("share.py", "gcd(start, sum(g.size(y) for _, y in fields[:k]))", "16", 4),
-          "nobody asks for a function that lends on": ("generic.py", "        if d[0] == \"extern\" and (shared or g.cname(d) == d[2]):\n            return True", "        if d[0] == \"extern\":\n            return shared", 3)}
+          "nobody asks for a function that lends on": ("generic.py", "(shared or g.cname(d) == d[2])", "shared", 3)}
 
 
 def listed(t):
