@@ -15,6 +15,7 @@ from syntax import TYPES
 
 COMPARE = {"eq": "==", "ne": "!=", "lt": "<", "le": "<=", "gt": ">", "ge": ">="}
 MIX = ("evens", "odds", "even_pairs", "odd_pairs")          # which lanes of two vectors go into the new one
+NEW = [f"__builtin_{x}" for x in ("elementwise_minimum", "elementwise_maximum", "reduce_minimum", "reduce_maximum", "elementwise_popcount")]      # Clang has these since 20
 ONCE = {"abs": "abs", "sqrt": "sqrt", "floor": "floor", "ceil": "ceil", "trunc": "trunc", "nearest": "rint"}      # for each lane by itself, and what Clang calls it
 LANEWISE = {"min": 2, "max": 2, "fused": 3, **{x: 1 for x in ONCE}}
 ASKS = ("any", "all", "first", "last", "bits")                      # what only words can be asked
@@ -248,7 +249,8 @@ def helper_for(g, what, t, to):
     if x := x86.lanes(g, what, t, to, name):
         fast = f"\n#if defined __x86_64__ && ({x[0]})\n    {x[1]}\n#else\n{fast}\n#endif\n"
     text = lambda x: f"static {'INLINE' if what == 'times' else 'inline'} {gives} {name}({params}) {{ {x} }}"      # what is asked in a product is answered where it stands
-    g.helpers[name] = text(plain) if fast == plain else f"#if defined PROVE || defined PLAIN\n{text(plain)}\n#else\n{text(fast)}\n#endif"
+    new = [f" || !__has_builtin({b})" for b in NEW if f"{b}(" in fast]
+    g.helpers[name] = text(plain) if fast == plain else f"#if defined PROVE || defined PLAIN{''.join(new)}\n{text(plain)}\n#else\n{text(fast)}\n#endif"
     g.helpers[name] = g.helpers.pop(name)
     return name
 

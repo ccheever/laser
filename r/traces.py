@@ -94,6 +94,12 @@ def under(way, ways):
     return [x for x in ways if x == way or x.startswith(way) and x[len(way):][:1] in (".", "[")]
 
 
+def in_order(xs):
+    """What is wrong is told once, for the first one that is met. These come from sets, which have another order each time."""
+    xs = [*xs]
+    return sorted(xs, key=repr) if len(xs) > 1 else xs
+
+
 def apart(f, g):
     """Have these two places in one object surely nothing in common? Each is known by its first byte, by the one behind its last, and by how many bytes there are for each number of an object."""
     return bool(f and g and f[2] == g[2] and (f[1] <= g[0] or g[1] <= f[0]))
@@ -306,7 +312,8 @@ class Traces:
         for x in v:
             owes = {x[1]: st.lost[x]} if x[0] == "p" and x in st.lost else self.owes.get(x[1] if x[0] == "o" else x)
             if owes:
-                self.owes[a] = {**owes, **self.owes.get(a, {})}
+                mine = self.owes.get(a, {})
+                self.owes[a] = {**owes, **mine, **{n: min(owes[n], mine[n]) for n in owes.keys() & mine.keys()}}
         return min((st.lost[x] for x in v if x in st.lost and x[0] != "p"), default=None)
 
     def asked(self, a, at, what):
@@ -430,8 +437,8 @@ class Traces:
         st.lost.update(dict.fromkeys(st.past[1], when))
         st.good = stays
 
-    def besides(self, those, made, at, when):
-        """What else may have collected since one of these was lost, on the ways that lead here."""
+    def besides(self, those, made, first, at, when):
+        """What else may have collected since one of these was lost, on the ways that lead here. `first` is where the function begins in which that is told."""
         seen, todo = {}, [self.st.past]
         while todo and len(seen) < 500:
             if (x := todo.pop()) and id(x) not in seen:
@@ -441,17 +448,21 @@ class Traces:
         while more:
             behind |= more
             more = {i for i, x in seen.items() if i not in behind and any(id(y) in more for y in x[2])}
-        return sorted({x for i in behind if (x := seen[i][0]) and self.d[1] <= made < x[0] < at and x != when})      # where another function stands says nothing
+        return sorted({x for i in behind if (x := seen[i][0]) and first <= made < x[0] < at and x != when})      # where another function stands says nothing
 
     # What is wrong.
     def tell(self, at, a, what, when=None, of=None):
         """Somebody needs `a`, and nobody holds it. For what the caller brought along that is the caller's to do."""
         i, d, env, *its = self.told_of(a) if a[0] != "p" else (0,), self.d[2], self.st.env, self.types, self.shape
+        first = self.d[1]
         if self.outside and not self.outside[5] <= i[0] <= self.outside[6]:      # an inline function was given that, so it is told where it is called
             at, d, env, *its, _, _, name = self.outside
+            first = self.g.decls[d][1]                      # and not where the inline function begins, which may stand below
             what = f"{what} in {said(name)}"
         if a[0] == "p":
-            self.k.needs.setdefault(a[1], (at, what, when))
+            old = self.k.needs.get(a[1])
+            if not old or old[0] == at and (what, when or ()) < (old[1], old[2] or ()):
+                self.k.needs[a[1]] = at, what, when
         else:
             # @ref LLP 0068.036.002#trial — a lost owner fact is different from one never stated
             ended = self.invalidated.get(a[1] if a[0] == "o" else a, ())
@@ -461,7 +472,7 @@ class Traces:
             names = sorted((n for n in env if n[0] != " "), key=lambda n: bool(re.search(r"\.[A-Z]", n)))      # what a `match` has taken out of a sum has a better name
             name = next((n for has in (lambda x: x == a, lambda x: x[0] in "sj" and a in self.st.alts.get(x, ()) and not self.told_of(x)[2], lambda x: x == of) for n in names if any(map(has, env[n]))), None)
             key, kind = (i[0], i[1], a[0] == "o", (*(a[1] if a[0] == "o" else a), 1)[3] if i[2:] and (a[1] if a[0] == "o" else a)[0] == "s" else 1), (d, name, self.kind(name, *its), its[0].get(re.split(r"[.[]", name or i[1])[0]))
-            for w in self.besides({a, of}, i[0], at, when) if when and key not in self.told else ():
+            for w in self.besides({a, of}, i[0], first, at, when) if when and key not in self.told else ():
                 self.told[(*key, w)] = (at, what, w, *kind)
             self.told.setdefault(key, (at, what, when, *kind))
 
@@ -477,21 +488,21 @@ class Traces:
         for a in v:
             self.k.uses |= {x[1] for x in self.parts(a) if x[0] == "p"}
             self.asked(a, at, what)
-            if a in lost and self.asks(a):
-                for x in self.leaves(a, lambda x: x not in lost) or self.leaves(a, lambda x: False):
-                    self.tell(at, x, what, lost.get(x, lost[a]), a)
-                    self.said.add(a)
+        for a in in_order(a for a in v if a in lost and self.asks(a)):
+            for x in in_order(self.leaves(a, lambda x: x not in lost) or self.leaves(a, lambda x: False)):
+                self.tell(at, x, what, lost.get(x, lost[a]), a)
+                self.said.add(a)
 
     def need(self, v, at, what):
         """This has to be held while something runs that begins now."""
         sure = self.sure()
         for a in v if not self.quiet else ():
             self.asked(a, at, what)
-            if a not in sure and (a not in self.st.lost or a in self.brought) and self.asks(a):
-                for x in self.leaves(a, lambda x: x in sure):
-                    if a not in self.st.lost or x not in self.st.lost:       # if one that the caller brought is lost, another one that this can be is still there
-                        self.tell(at, x, what)
-                        self.said.add(a)
+        for a in in_order(a for a in v if a not in sure and (a not in self.st.lost or a in self.brought) and self.asks(a)) if not self.quiet else ():
+            for x in in_order(self.leaves(a, lambda x: x in sure)):
+                if a not in self.st.lost or x not in self.st.lost:       # if one that the caller brought is lost, another one that this can be is still there
+                    self.tell(at, x, what)
+                    self.said.add(a)
 
     # Where ways meet.
     def join(self, a, b, which=0, cond=None):

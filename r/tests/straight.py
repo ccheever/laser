@@ -18,7 +18,7 @@ MAC = sys.platform == "darwin"
 FREE = [x for x in NO_SLP if "slp" not in x and x != "-mllvm"]
 TEXT = "record Sums: a: u32, b: u32, c: u32, d: u32\npub fn four(xs: u32[4], ys: u32[4], edit s: Sums):\n" + "".join(
     f"\tlet {x} = (xs[{i}] ^ ys[{i}]) +% {2 * i + 3}\n" for i, x in enumerate("abcd")) + "".join(f"\ts.{x} = {x}\n" for x in "abcd")
-START = f"import sys; sys.path.insert(0, {str(HERE.parent)!r}); sys.argv[0] = 'laser.py'; import joins; joins.NO_SLP[:] = {FREE}; import laser; sys.exit(laser.main())"
+START = f"import sys; sys.path.insert(0, {str(HERE.parent)!r}); sys.argv[0] = 'laser.py'; import joins; joins.NO_SLP[:] = {FREE}; joins.SLP[1] = '-vectorize-slp=true'; import laser; sys.exit(laser.main())"
 LANES = re.compile(r"\b(eor|add)(\.4s|\s+v\d+\.4s)|\bv?p(addd\b|xor\b(?!\s+(%xmm\d+), \4$))")      # `pxor` of a register with itself makes zeros
 
 
@@ -28,8 +28,10 @@ def ways():
     yield f"a.{lib}", []
     yield from ((f"a{i}.o", how) for i, how in enumerate((["--whole"], ["--flags=-O2"], ["--flags=-g -O3"], ["--flags=-fslp-vectorize -O3"], ["--notes"], ["--parts"], ["--cores"])))
     yield f"lto.{lib}", ["--flags=-O3 -flto"]
-    yield from ((f"{t}.o", ["--target", t]) for t in ("x86_64-linux", "arm64-linux", *(["x86_64-macos", "arm64-macos"] if MAC else [])))
-    yield "a.wasm", ["--target", "wasm32"]
+    for t in ("x86_64-linux", "arm64-linux", *(["x86_64-macos", "arm64-macos"] if MAC else [])):
+        its = "dylib" if "macos" in t else "so"
+        yield from ((f"{t}{i}.{kind}", ["--target", t, *how]) for i, (kind, how) in enumerate((("o", []), ("o", ["--flags=-DNOTES"]), ("o", ["--flags=-flto=thin"]), (its, ["--flags=-flto=thin"]), (its, ["--flags=-O3 -flto"]))))
+    yield from ((f"a{i}.wasm", ["--target", "wasm32", *how]) for i, how in enumerate(([], ["--flags=-O3 -flto"])))
     yield f"js.{lib}", ["--js"]
     yield "before.o", ["clang", *NO_SLP, "-O3"]
     yield "behind.o", ["clang", "-O2", *NO_SLP]

@@ -69,7 +69,7 @@ def folds(turn):
 
 def spread(t, c):
     """This C for a `t` that becomes a lane, or several: see SPREAD_ in rt.h."""
-    return f"SPREAD_{'REAL_' * real(t)}({c})"
+    return f"SPREAD_REAL_({c})" if real(t) else f"SPREAD_({t}, {c})"
 
 
 def filled(g, t, c):

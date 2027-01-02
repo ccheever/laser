@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-from joins import NO_SLP
+from joins import NO_SLP, linked
 from keys import KEYED
 from lanes import LANEWISE
 from reals import MATH
@@ -167,7 +167,7 @@ def taken_in():
         Path(d, "read.c").write_text('#include "p.h"\n' + rest)
         for who in "said", "read":
             for how in "thin", "full":
-                clang = lambda *a: sp.run(["clang", "-O3", "-w", *NO_SLP, "-Wl,-mllvm,-vectorize-slp=false", "-fvisibility=hidden", f"-flto={how}", *a], cwd=d, capture_output=True, text=True)
+                clang = lambda *a: sp.run(["clang", "-O3", "-w", *NO_SLP, linked(), "-fvisibility=hidden", f"-flto={how}", *a], cwd=d, capture_output=True, text=True)
                 made = [clang("-c", "p.c"), clang("-c", f"{who}.c"), clang("p.o", f"{who}.o", "-o", "p")]
                 code = sp.run(["xcrun", "llvm-objdump", "-d", "--no-show-raw-insn", at("p")], capture_output=True, text=True).stdout.partition("<_main>:")[2].partition("\n\n")[0]
                 if any(x.returncode for x in made) or sp.run([at("p")]).returncode != 19 or not code or re.search(r"\sbl?\s", code):

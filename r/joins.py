@@ -20,7 +20,8 @@ from pathlib import Path
 WATCHED = "-DWATCHED"
 BROKE = re.compile("frontend command failed|PLEASE submit a bug report|clang.* unable to execute command")
 # Clang always hears that it makes no vectors of code without a loop, because it makes mistakes there: see rt.h. -fno-slp-vectorize says the same, but Apple's Clang forgets that one if an -O3 stands behind it.
-NO_SLP = ["-mllvm", "-vectorize-slp=false", "-fno-builtin-memset", "-DNO_SLP"]
+SLP = ["-mllvm", "-vectorize-slp=false"]
+NO_SLP = [*SLP, "-fno-builtin-memset", "-DNO_SLP"]
 # Below each stack is a page that nobody may touch. A function with a large array gets past it, and writes what belongs to somebody else, unless it touches each page of its own on the way: PROBED. For a Mac, Apple's
 # Clang asks how much is left instead, and that is quicker: with 1 MB, 2 ns and not 650. WebAssembly has no such page: see wasm_stack.py.
 PROBED = ["-Xclang", "-fstack-clash-protection"]
@@ -76,6 +77,15 @@ def joined(path):
         if not done.returncode:
             return carried(done.stdout.splitlines()) if x86 else bool(NAMED.search(done.stdout))
     return True
+
+
+# What the linker hears last. `fmod` and the like have a library of their own on Linux, and on a Mac they are in the one that every program gets.
+LIBM = ["-lm"] if sys.platform[:5] == "linux" else []
+
+
+def linked(system=sys.platform):
+    """With -flto it is the linker that makes the instructions, so it has to hear SLP as well. GNU's takes `-mllvm` for a kind of machine that is called `llvm`, and Apple's knows nothing else."""
+    return f"-Wl,{f'-plugin-opt={SLP[1]}' if 'linux' in system else ','.join(SLP)}"
 
 
 def too_large(said, most, whose):

@@ -1102,6 +1102,63 @@ fn no_value(x: u32) -> u32:
 	let and = x                                  //! `and` is a word of the language, so nothing can be called that
 	return 0
 --------
+fn turns() -> u32:
+	var n: u32 = 0
+	for pass in 0..<3: n += 1                    //! `pass` is a word of the language, so nothing can be called that
+	return n
+--------
+fn turns(xs: u32[]) -> u32:
+	var n: u32 = 0
+	for x, if in xs: n +%= x                     //! `if` is a word of the language, so nothing can be called that
+	return n
+--------
+fn takes(a, match: u32) -> u32: return a         //! `match` is a word of the language, so nothing can be called that
+--------
+law all_of(xs: u32[]): assert each for in xs: true      //! `for` is a word of the language, so nothing can be called that
+--------
+fn called(a: u32) -> u32:
+	return a + match(a)                          //! expected a value, found 'match', a word of the language
+--------
+sum Said: Flag(yes: bool), Nothing
+fn on(s: Said) -> u32:
+	match s:
+		Flag(true): return 1                 //! here stand new names for what the case has, and nothing is asked about it. Take a name and ask inside, as in `Some(x): if x == 3: …`
+		Nothing: return 0
+--------
+sum Said: Many(n: u32), Nothing
+fn three(s: Said) -> bool:
+	let Said.Many(3) = s else: return false      //! here stand new names for what the case has, and nothing is asked about it. Take a name and ask inside, as in `Some(x): if x == 3: …`
+	return true
+--------
+const LIMIT: u32 = 3
+sum Said: Many(n: u32), Nothing
+fn full(s: Said) -> bool:
+	match s:
+		Many(LIMIT): return true             //! LIMIT is there already, and `Many(…)` only gives new names to what the case has. Take another name and ask inside, as in `Many(x): if x == LIMIT: …`
+		Nothing: return false
+--------
+const LIMIT: u32 = 3
+sum Kind: None, Some(x: u32)
+fn at_most(k: Kind) -> u32:
+	let Some(LIMIT) = k else: return 99          //! LIMIT is there already, and `Some(…)` only gives new names to what the case has. Take another name and ask inside, as in `Some(x): if x == LIMIT: …`
+	return LIMIT
+--------
+sum Color: Red, Green
+sum Said: Seen(c: Color), Nothing
+fn red(s: Said) -> bool:
+	match s:
+		Seen(Red): return true               //! Color.Red is there already, and `Seen(…)` only gives new names to what the case has. Take another name and ask inside, as in `Seen(x): if x == Color.Red: …`
+		Nothing: return false
+--------
+sum Fault: Late, Odd
+fn may(x: u32) -> u32 or Fault:
+	if x > 3: return Fault.Late
+	return x
+fn late(x: u32) -> bool:
+	match may(x):
+		Fine(_): return false
+		Failed(Late): return true            //! Fault.Late is there already, and `Failed(…)` only gives new names to what the case has. Take another name and ask inside, as in `Failed(x): if x == Fault.Late: …`
+--------
 record Pair: a, b: u32
 fn some(edit xs: u8[], a: u32) -> u32:
 	read s = xs[a..+4] else: 0                  //! what follows `else` has to leave: return, break or continue

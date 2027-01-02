@@ -210,7 +210,7 @@ def begin():
     try:
         at.mkdir(parents=True, exist_ok=True)
         if (free := shutil.disk_usage(at).free) < ROOM and free < shutil.disk_usage(tempfile.gettempdir()).free:
-            return                                          # the other one is on another disk, that has more
+            return elsewhere()                              # the other one is on another disk, that has more
         for p in at.glob("laser-*"):
             sweep(p)
         new = Path(tempfile.mkdtemp(dir=at, prefix="new-"))
@@ -222,7 +222,7 @@ def begin():
                 if p.stat().st_mtime < time.time() - 3600:
                     shutil.rmtree(p, ignore_errors=True)
     except OSError:                                         # then in the folder of the system, as everybody does
-        return
+        return elsewhere()
     os.register_at_fork(after_in_child=lambda: let_go(lock, mine))
     os.environ["TMPDIR"] = tempfile.tempdir = str(mine)
     OURS["pid"] = os.getpid()
@@ -231,6 +231,12 @@ def begin():
         said = (at / "one").read_text() if (at / "one").exists() else ""
         if not said.isdigit() or int(said) > most():
             count(0)
+
+
+def elsewhere():
+    """Python writes a file to see if a folder is good, and takes the next one if not. A compiler doesn't look: LLVM's would still go to the full disk that `TMPDIR` names."""
+    with suppress(OSError):
+        os.environ["TMPDIR"] = tempfile.gettempdir()
 
 
 def let_go(lock, mine):

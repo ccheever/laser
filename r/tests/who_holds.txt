@@ -777,3 +777,18 @@ fn v5(edit m: Cage) -> u32:
 		return m.part(v.low()[0], 0)
 fn v6(edit m: Cage) -> u32: return low(edit m, m.made())  //! nobody holds what comes from made in line 37 here: low needs r while it runs, and may collect
 fn v7(edit m: Cage) -> u32: return m.join(m.made())  //! nobody holds what comes from made in line 38 here: join needs r while it runs, and may collect
+--------
+// What a function gets that is looked at anew for each function that it is given is told of where it is called, with all that may have collected before, wherever it stands
+inline fn above(edit m: Cage, t: u32, how: fn(edit Cage, u32) -> u32) -> u32: return how(edit m, 1) +% m.part(t, 0)
+fn given_to_above(edit m: Cage) -> u32:
+	let t = m.made()
+	let x = m.run(0)
+	let y = m.strange(0)
+	return m.above(t, same)  //! `t` is given to part as r in above, and nobody held it in line 6, or in 7, where run may collect, and so may strange
+fn given_to_below(edit m: Cage) -> u32:
+	let t = m.made()
+	let x = m.run(0)
+	let y = m.strange(0)
+	return m.below(t, same)  //! `t` is given to part as r in below, and nobody held it in line 11, or in 12, where run may collect, and so may strange
+inline fn below(edit m: Cage, t: u32, how: fn(edit Cage, u32) -> u32) -> u32: return how(edit m, 1) +% m.part(t, 0)
+fn same(edit m: Cage, x: u32) -> u32: return x

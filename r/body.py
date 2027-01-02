@@ -1003,6 +1003,11 @@ class Body(Each, Changes, Facts, Counts, Generic, Keys, Lists, Lanes, Once, Task
         if len(parts) != len(names) and names:
             called = "" if kind is None and case in ("Fine", "Failed") else " and ".join(n for n, _ in got[0][1]) + ", "
             self.fail(at, f"{case} has " + (f"{len(parts)} part{'s' * (len(parts) != 1)}, {called}and this names {len(names)}" if parts else f"no parts, so it is `{case}:`"))
+        for n, (x, _) in zip(names, parts):
+            one = isinstance(x, tuple) and x[0] == "enum" and n in dict(self.g.cases(x))
+            if one or type(n) is not Far and self.g.decls.get(n, " ")[0] == "const":       # who writes that means a question, and as a name it would take whatever is there. A `Far` can't be meant
+                known = f"{say(x)}.{n}" if one else say(n)
+                self.fail(at, f"{known} is there already, and `{case}(…)` only gives new names to what the case has. Take another name and ask inside, as in `{case}(x): if x == {known}: …`")
         return test, parts
 
     def s_place(self, s):

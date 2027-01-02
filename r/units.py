@@ -18,7 +18,7 @@ from pathlib import Path
 
 from disk import cache, have, keep
 from fold import alike, like_a_part, renamed, shape
-from joins import WATCHED, settled
+from joins import LIBM, WATCHED, settled
 from rings import back, turning
 from syntax import Wrong
 
@@ -378,7 +378,7 @@ def compiled(units, flags, more, d, out, jobs, fail, other=None, placed=("-fPIC"
             keep(o, mine.read_bytes())
     if wrong:
         fail("\n".join(wrong))
-    done = sp.run([clang, *flags, *linked, "-o", str(out), *map(str, objects), *map(str, more)], env=env, stderr=sp.PIPE, text=True)
+    done = sp.run([clang, *flags, *linked, "-o", str(out), *map(str, objects), *map(str, more), *([] if other else LIBM)], env=env, stderr=sp.PIPE, text=True)
     if done.returncode and not odd and (odd := [i for i in taken if str(objects[i]) in done.stderr]):      # somebody cut them off, so they are made again
         return compiled(units, flags, more, d, out, jobs, fail, other, placed, linked, odd)
     if done.returncode:

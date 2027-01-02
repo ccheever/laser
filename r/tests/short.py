@@ -43,7 +43,7 @@ LANES = """#include "lanes.c"
         u8 *all = TAGS ? malloc((size_t)n * sizeof(w) + 1) : at == 16 ? end - n * (int)sizeof(w) : begin + at * (int)sizeof(w); w to[k], as[k] = {0}; \\
         if (TAGS && at) { free(all); break; } \\
         for (int i = 0; i < n * (int)sizeof(w); i++) all[i] = (u8)(i * 37 + n + 1); \\
-        memcpy(as, all, (size_t)n * sizeof(w)); w##x##k##_of((const void *)all, (size_t)n, (void *)to); \\
+        memcpy(as, all, (size_t)n * sizeof(w)); DOOR(w##x##k##_of)((const void *)all, (size_t)n, (void *)to); \\
         if (memcmp(to, as, sizeof to)) return printf(#w "x" #k " of %d\\n", n), 1; \\
         if (TAGS) free(all); }
 int main(void) {
@@ -74,7 +74,7 @@ def lanes(d, old="", new="", run=lambda *a: sp.run(a, capture_output=True, text=
     text, seen = LOAD.subn(r"unit_(\1, p, n * sizeof *p); \g<0>", text.replace(old, new) if old else text)
     tries = " ".join(f"TRY({w}, {n})" for w, n in KINDS)
     for tags in 0, 1:
-        if tags and run("sysctl", "-n", "hw.optional.arm.FEAT_MTE").stdout.strip() != "1": continue
+        if tags and (sys.platform != "darwin" or run("sysctl", "-n", "hw.optional.arm.FEAT_MTE").stdout.strip() != "1"): continue
         if not tags: name.with_suffix(".c").write_text(UNIT + text)
         else: name.with_suffix(".c").write_text(re.sub(r"unit_\([^;]*\); ", "", text))
         pathlib.Path(d, "tries.c").write_text(f"#define TAGS {tags}\n" + ("" if not tags else "#include <stdio.h>\n#include <stdlib.h>\n") + LANES.replace("TRIES", tries))

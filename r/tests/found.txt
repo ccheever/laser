@@ -1531,7 +1531,6 @@ pub fn u(xs: u32[], edit os: u32[], edit cs: u32[]):
 $ laser run p.lsr => 0
 $ laser build p.lsr -o p.c => 0
 = p.lsr:7 find: the plain loop ships, without blocks: the core has no place for the name LIMIT
-= p.lsr:17 find2: the plain loop ships, without blocks: the core has no place for the name LIMIT
 ==== p.lsr
 const LIMIT: u32 = 5
 pub fn find(xs: u32[], lims: u32[]) -> u32:
@@ -1543,20 +1542,9 @@ fast find 4:
 	let v = u32x4(xs[i..+4])
 	let hit = v.eq(u32x4(5))
 	if hit.any(): return i + hit.first()
-sum Kind: None, Some(x: u32)
-pub fn find2(xs: u32[], k: Kind) -> u32:
-	let Some(LIMIT) = k else: return 99
-	for i in 0..<xs.len:
-		if xs[i] == LIMIT: return i
-	return xs.len
-fast find2 4:
-	let v = u32x4(xs[i..+4])
-	let hit = v.eq(u32x4(5))
-	if hit.any(): return i + hit.first()
 fn main():
 	let xs: u32[8] = [1, 2, 5, 4, 7, 8, 9, 1]
 	assert find(xs, [7]) == 4 and find(xs, [5]) == 2 and find(xs, [1]) == 0 and find(xs, []) == 99
-	assert find2(xs, Kind.Some(7)) == 4 and find2(xs, Kind.None) == 99
 
 -------- a place without a name with an `else:` behind it, and the lowest number in a function that waits
 $ laser run p.lsr => 0
@@ -3466,6 +3454,27 @@ uint32_t mixed(Mix *m) { LIES(m); }
 uint32_t halves(const uint16_t *hs, uint32_t n) { LIES(hs); }
 uint32_t four(uint32_t *ws) { LIES(ws); }
 int main(void) { Even e = {1, 2}; printf("%u beside\n", go(5, &e)); }
+
+-------- a choice between two small words is an `int` in C, and what fills lanes takes its type from there. So it didn't compile, and `doubt` writes such a choice for each small mistake
+$ laser check p.lsr
+= (?s)of_bytes: proved.*of_signed: proved.*of_halves: proved.*of_four: proved
+$ laser doubt p.lsr --in p.lsr
+= (?m)^5 of 5 small mistakes are noticed$
+$ laser build p.lsr -o p.o --target x86_64-linux
+==== p.lsr
+fn bytes(a, b: u8, c: bool) -> u8x16: return u8x16(a if c else b)
+fn signed(a, b: i8, c: bool) -> i8x16: return i8x16(a if c else b if b > 3 else 4)
+fn halves(a: u16, c: bool) -> u16x8: return u16x8(a & 0xff if c else 7)
+fn four(a, b: i16, xs: i16[]) -> i16x8: return i16x8([xs[0] if xs.len > 0 else a, min(a, b), a, a, b, b, a, b])
+
+law of_bytes(a, b: u8, c: bool): assert bytes(a, b, c)[9] == (a if c else b)
+law of_signed(a, b: i8, c: bool): assert signed(a, b, c)[15] == (a if c else b if b > 3 else 4)
+law of_halves(a: u16, c: bool): assert halves(a, c)[7] == (a % 256 if c else 7)
+law of_four(a, b: i16, xs: i16[]):
+	let x = four(a, b, xs)
+	assert x[1] == (a if a < b else b) and x[7] == b
+	if xs.len > 0: assert x[0] == xs[0]
+	else: assert x[0] == a
 
 -------- the result of a call has no name, and it begins right as well if C is lent it. What it lay beside moved it
 $ laser build p.lsr -o p.o --flags=-O3 && clang m.c p.o -o m && ./m

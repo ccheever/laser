@@ -15,7 +15,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from joins import PROBED
+from joins import PROBED, SLP, linked
 from leads import soon
 from syntax import Wrong
 
@@ -28,7 +28,7 @@ X86 = [V3, {**V3, "sha": (7, "b", 29)}]
 ARM = [{"aes": (3, 4), "sha2": (6,), "crc": (7,), "lse": (8,), "dotprod": (20,)}]
 TARGETS = {"x86_64-linux": ("x86_64-linux-gnu", X86), "arm64-linux": ("aarch64-linux-gnu", ARM), "x86_64-macos": ("x86_64-apple-macos11", X86), "arm64-macos": ("arm64-apple-macos11", []), "wasm32": ("wasm32", []), "arm64-bare": ("aarch64-none-elf", [])}
 HEADERS = {
-    "stdio.h": "#pragma once\n#include <stddef.h>\ntypedef struct FILE FILE; extern FILE *stderr, *stdout; int printf(const char *, ...), fprintf(FILE *, const char *, ...), snprintf(char *, size_t, const char *, ...), putchar(int), fflush(FILE *);\n",
+    "stdio.h": "#pragma once\n#include <stddef.h>\ntypedef struct FILE FILE; extern FILE *stderr, *stdout; int printf(const char *, ...), fprintf(FILE *, const char *, ...), snprintf(char *, size_t, const char *, ...), putchar(int), fputc(int, FILE *), fflush(FILE *);\n",
     "stdlib.h": "#pragma once\n#include <stddef.h>\nvoid *malloc(size_t), *calloc(size_t, size_t), *realloc(void *, size_t), free(void *), abort(void) __attribute__((noreturn)), exit(int) __attribute__((noreturn)), *aligned_alloc(size_t, size_t); char *getenv(const char *); "
                 "long atol(const char *); float strtof(const char *, char **); double strtod(const char *, char **); int posix_memalign(void **, size_t, size_t);\n",
     "string.h": "#pragma once\n#include <stddef.h>\nvoid *memcpy(void *, const void *, size_t), *memset(void *, int, size_t), *memmove(void *, const void *, size_t); int memcmp(const void *, const void *, size_t), strcmp(const char *, const char *); size_t strlen(const char *);\n",
@@ -149,23 +149,24 @@ def build_for(tool, path, out, flags, target, without=(), at=0x40080000):
             c.write_text(text)
             jobs.append([*about, *tool.apart(text), *(needs(target, levels[k - 1]) if k else []), "-o", o, c])
             made.append(o)
+        ours = ("-nostdlibinc", "-isystem", d) if target == machine() else ()       # C beside a program may need more than our headers have, and here the system has its own
         for i, x in enumerate(tool.objects(path)):
             made.append(Path(d, f"c{i}.o"))
-            jobs.append([*[a for a in about if "visibility" not in a], "-o", made[-1], x])
+            jobs.append([*[a for a in about if "visibility" not in a and a not in ours], "-o", made[-1], x])
         said = [said * (not fine) for fine, said in [tool.ended(*job) for job in [(tool.compiling(a), a) for a in jobs]]]      # all of them end before anybody complains
         if any(said):
             raise tool.Mistakes(tool.disliked("".join(said)))
         if mac:
-            args = ["clang", f"--target={clang_name}", *(["-r"] if out.suffix == ".o" else tool.shared(out)), "-o", out, *made]
+            args = ["clang", f"--target={clang_name}", linked(target), *(["-r"] if out.suffix == ".o" else tool.shared(out)), "-o", out, *made]
         else:
-            args = [tool_for(tool, "ld.lld"), *(["-r"] if out.suffix == ".o" else ["-shared", "--gc-sections", "-z", "relro", "-z", "now", f"-soname={out.name}"]), "-o", out, *made]
+            args = [tool_for(tool, "ld.lld"), *SLP, *(["-r"] if out.suffix == ".o" else ["-shared", "--gc-sections", "-z", "relro", "-z", "now", f"-soname={out.name}"]), "-o", out, *made]
         done = sp.run([str(a) for a in args], capture_output=True, text=True)
         if done.returncode:
             raise tool.Mistakes(tool.disliked(done.stderr))
         look = out
         if out.suffix == ".o" and "ALONE(" in texts[0]:     # there the calls have no places yet, so look at what anybody would link of it
             look = Path(d, "look.so")
-            done = sp.run([*map(str, ["clang", f"--target={clang_name}", "-shared", "-undefined", "dynamic_lookup"] if mac else [args[0], "-shared"]), "-o", str(look), str(out)], capture_output=True, text=True)
+            done = sp.run([*map(str, [*args[:3], "-shared", "-undefined", "dynamic_lookup"] if mac else [*args[:3], "-shared"]), "-o", str(look), str(out)], capture_output=True, text=True)
             if done.returncode:
                 raise tool.Mistakes(tool.disliked(done.stderr))
         bad = tool.other(g, out) if target == "arm64-macos" else ()     # instructions in the place of a block ship only there: `Machine.lean`
