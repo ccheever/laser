@@ -32,7 +32,7 @@ from program import BITS, REALS, cid, loan, vec, word
 from terms import KIND, PARTS, Beyond, Broken, Facts, Real, add, eq, inside, le, no, num, one, swap, swap_all, times, undecided, var
 
 FLAGS = ["-O1", "-S", "-DWATCHED", "-emit-llvm", "-fno-vectorize", "-fno-slp-vectorize", "-fno-unroll-loops", "-fno-discard-value-names", "-fno-strict-aliasing",
-         "-Xclang", "-fno-split-cold-code", *(x for y in ("rotation-max-header-size=0", "inline-threshold=10000", "disable-loop-idiom-all") for x in ("-mllvm", "-" + y))]
+         *(x for y in ("rotation-max-header-size=0", "inline-threshold=10000", "disable-loop-idiom-all") for x in ("-mllvm", "-" + y))]
 TURNS = 130                                                 # how many turns of the plain loop one turn of a fast one may stand for
 GROWS = 1, 2, 4, 255, 510, 1020, 65535, 131070, 262140         # by how much a lane may grow in one turn
 SPLITS = 80                                                 # how often a question may be cut in two
@@ -65,7 +65,10 @@ def compiled(text):
     with tempfile.TemporaryDirectory() as d:
         c, out = Path(d, "same.c"), Path(d, "same.ll")
         c.write_text(text)
-        done = sp.run(["clang", "-w", "-I", str(HERE), *FLAGS, "-o", str(out), str(c)], capture_output=True, text=True)
+        run = lambda *more: sp.run(["clang", "-w", "-I", str(HERE), *FLAGS, *more, "-o", str(out), str(c)], capture_output=True, text=True)
+        done = run("-Xclang", "-fno-split-cold-code")       # Apple's Clang makes functions of their own of what hardly ever happens, and only that one knows this word
+        if "unknown argument: '-fno-split-cold-code'" in done.stderr:
+            done = run()
         if done.returncode:
             raise Beyond("the C compiler does not take it: " + done.stderr[:300])
         return out.read_text()
