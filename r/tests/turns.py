@@ -1373,7 +1373,10 @@ def main(args):
             print(f"  {n:6,} refused in {f}, like {next(c.name for c, *_ in refused if c.family == f)}")
         for f, n in Counter(c.family for c, _, _, d, *_ in ran if not d).most_common():
             print(f"  {n:6,} without a block that ran, in {f}")
-    return bool(found)
+    many_ = 4 * len(refused) > len(ran)
+    if many_:
+        print("so many were refused that this has looked at too little. `--why` says what the compiler has against them")
+    return bool(found) or many_
 
 
 if __name__ == "__main__":
