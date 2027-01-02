@@ -233,28 +233,32 @@ def edits_in(g, tree):
                 yield x[2][2]
 
 
-def gets_to_c(g, d, name, seen=()):
-    """Does what this function is lent as `shared` under this name get to C, however many calls lie between? A name for a part of it counts as the whole, and `x.f()` as every f."""
-    d = plainly(d)
-    if d[0] == "extern":
-        return True
-    if (d[2], name) in seen or d[0] not in ("fn", "pub"):
-        return False
-    others = {n for _, n, _ in d[3]} - {name}
-    for x in nodes(d[5]):
-        if x[0] != "call":
+def gets_to_c(g, d, name, shared=True):
+    """Does what this function is lent under this name get to C, however many calls lie between, as `shared` or else in another way? A name for a part of it counts as the whole, and `x.f()` as every f."""
+    todo, seen = [(plainly(d), name)], set()
+    while todo:
+        d, name = todo.pop()
+        if d[0] == "extern" and (shared or g.cname(d) == d[2]):
+            return True
+        if (d[2], name) in seen or d[0] not in ("fn", "pub"):
             continue
-        by_dot = x[2][0] == "dot"
-        args = [("shared", x[1], x[2][2])] * by_dot + [a[3] if a[0] == "label" else a for a in x[3]]
-        for i, a in enumerate(args):
-            root = a[2] if a[0] == "shared" else None
-            while root and root[0] in ("dot", "at", "cut", "as"):
-                root = root[2]
-            if root and root[:1] == ("name",) and root[2] not in others:
-                for n in meant_in(g, ["." + x[2][3]] if by_dot else [x[2][2]] if x[2][0] == "name" else []):
-                    f = plainly(g.decls[n])
-                    if f[0] in ("fn", "pub", "extern") and i < len(f[3]) and f[3][i][0] == "shared" and gets_to_c(g, f, f[3][i][1], (*seen, (d[2], name))):
-                        return True
+        seen.add((d[2], name))
+        others = {n for _, n, _ in d[3]} - {name}
+        for x in nodes(d[5]):
+            if x[0] != "call":
+                continue
+            by_dot = x[2][0] == "dot"
+            args = [("shared" if shared else "edit", x[1], x[2][2])] * by_dot + [a[3] if a[0] == "label" else a for a in x[3]]
+            for i, a in enumerate(args):
+                root = a[2] if a[0] == "shared" else None
+                while root and root[0] in ("dot", "at", "cut", "as"):
+                    root = root[2]
+                if root and root[:1] == ("name",) and root[2] not in others if shared else a[0] != "shared" and any(y[0] == "name" and y[2] not in others for y in nodes(a)):
+                    for n in meant_in(g, ["." + x[2][3]] if by_dot else [x[2][2]] if x[2][0] == "name" else []):
+                        f = plainly(g.decls[n])
+                        for mode, n2, t in f[3][i:i + 1]:
+                            if (mode == "shared") == shared and not (mode == "read" and (number(t) or t == "bool")):       # a word is handed over as it is, and no place with it
+                                todo.append((f, n2))
     return False
 
 

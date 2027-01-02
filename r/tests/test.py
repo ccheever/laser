@@ -822,6 +822,7 @@ def main():
                  "any_element.py --questions": lambda: script("any_element.py", "--questions"), "lanes_proved.py": lambda: script("lanes_proved.py", random.randrange(1 << 20), 120, 4),
                  "lanes_proved.py --plant": lambda: script("lanes_proved.py", 3, 60, 4, "--plant"), "what the prover leaves undecided": undecided})
     jobs.update({"added.py": lambda: script("added.py", 1, 3), "added.py --races": lambda: script("added.py", 50, 1, "--races"), "added.py --large": lambda: script("added.py", "--large"), "added.py --empty": lambda: script("added.py", "--empty")})
+    jobs.update({"stops begins.lsr": lambda: stops("begins.lsr"), "begins.py": lambda: script("begins.py", random.randrange(1 << 20), 16, 4), "begins.py --plant": lambda: script("begins.py", "--plant")})
     jobs.update({"stops alike_lanes.lsr": lambda: stops("alike_lanes.lsr"), "stops lengths.lsr": lambda: stops("lengths.lsr"), "lengths.py": lambda: script("lengths.py", random.randrange(1 << 20)), "lengths.py --plant": lambda: script("lengths.py", "--plant"), "broken.py": lambda: script("broken.py"), })
     if platform.machine() == "arm64":
         jobs.update({"instructions.py": lambda: script("instructions.py"), "free.py": lambda: script("free.py", random.randrange(1 << 20)), "glue.py": lambda: script("glue.py", 1, 75), "where.py": lambda: script("where.py"), "arm.py": lambda: script("arm.py", 40, 100)} if sys.platform == "darwin" else {})

@@ -87,6 +87,7 @@ class Name:
     direct = False                                          # a piece whose elements have the numbers of what it is cut from
     span, fields, apart = None, None, False                 # which elements of the array around it this is: see content.py
     lane = False                                            # one lane of a vector, which lies nowhere
+    made_of = None                                          # the place in the text that it is a name for: see `begins_at` in share.py
     into, put = (), None                                    # the records with facts that the way goes through: see each.py
     whole = None                                            # two C pointers to one place. C knows nothing of the first, which whoever moves all of it has to take: see `as_a_whole`
 

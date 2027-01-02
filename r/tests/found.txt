@@ -3467,6 +3467,48 @@ uint32_t halves(const uint16_t *hs, uint32_t n) { LIES(hs); }
 uint32_t four(uint32_t *ws) { LIES(ws); }
 int main(void) { Even e = {1, 2}; printf("%u beside\n", go(5, &e)); }
 
+-------- the result of a call has no name, and it begins right as well if C is lent it. What it lay beside moved it
+$ laser build p.lsr -o p.o --flags=-O3 && clang m.c p.o -o m && ./m
+= (?m)^0 of 100 begin wrong$
+$ laser build p.lsr -o p.o --flags=-O1 && clang m.c p.o -o m && ./m
+= (?m)^0 of 100 begin wrong$
+$ laser build p.lsr -o p.o --flags=-O0 && clang m.c p.o -o m && ./m
+= (?m)^0 of 100 begin wrong$
+$ laser stops p.lsr
+= 4 of 4 functions fail no check
+==== p.lsr
+extern fn see_row(r: Row) -> u32
+extern fn see_words(xs: u32[]) -> u32
+extern fn see_bytes(r: Bytes) -> u32
+record Row: a: u16, b: u16, c: u32, d: u32[7]
+record Bytes: a: u8[37]
+fn row(k: u32) -> Row:
+	ships
+	return Row(a: 1, b: 2, c: k, d: [1, 2, 3, 4, 5, 6, k])
+fn some_bytes(k: u8) -> Bytes:
+	ships
+	var b: Bytes
+	b.a[k % 37] = k
+	return b
+fn nine(k: u32) -> u32[9]:
+	ships
+	var a: u32[9]
+	a[k % 9] = k
+	return a
+pub fn go(k: u32) -> u32:
+	var s: u32 = see_bytes(some_bytes(3)) +% see_row(row(k))
+	s +%= see_bytes(some_bytes(4)) +% see_row(row(k +% 1)) +% see_bytes(some_bytes(5)) +% see_words(nine(k))
+	return s +% see_words(nine(k +% 1)) +% see_bytes(some_bytes(6)) +% see_row(row(k +% 2))
+==== m.c
+#include <stdint.h>
+#include <stdio.h>
+uint32_t go(uint32_t k);
+static int n, wrong;
+uint32_t see_row(const void *p) { n++; wrong += (uintptr_t)p % 4 != 0; return 0; }
+uint32_t see_words(const void *p, uint32_t many) { n++; wrong += (uintptr_t)p % 4 != 0; return 0; }
+uint32_t see_bytes(const void *p) { return 1; }
+int main(void) { for (uint32_t k = 0; k < 20; k++) go(k); printf("%d of %d begin wrong\n", wrong, n); }
+
 -------- words that begin anywhere aren't lent to C: bytes that are seen as words, a part of a packed record, and both by way of another function
 $ laser build p.lsr -o p.o -o p.h && clang -fsanitize=undefined m.c p.o -o m && ./m 0 && ./m 6
 = (?m)^3$

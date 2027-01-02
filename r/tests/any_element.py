@@ -8,7 +8,9 @@ array, and read again in the same ways. Each program claims four things of it, a
 `--plant` leaves the repair out, and then some have to be shown that aren't so.
 
 An address that is only read makes nothing wrong shown, but something true stays open. So `unsure` looks for each such address in the C itself: in every question of the random programs, and with `--questions` in those of all tests and
-examples."""
+examples.
+There it also tells of each function that can't be asked about because of a mistake in the tool.
+"""
 import collections
 import contextlib
 import io
@@ -244,25 +246,28 @@ SURE = ("l3_p = HERE(T_Item, (*p_s).items_.a[((u32)2ull)]);", "A8_u8 *t6 = VIEW(
 
 def all_questions():
     wrong = [f"nobody has anything against {x}" for x in LOST if not unsure(x)] + [f"this is fine: {x}" for x in SURE if unsure(x)]
-    files = [Path(x) for x in sys.argv[1:] if x.endswith(".lsr")] or sorted(x for f in (HERE, HERE.parent / "examples") for x in f.glob("*.lsr"))
+    files = [Path(x) for x in sys.argv[1:] if x.endswith(".lsr")] or sorted([*HERE.glob("*.lsr"), *(HERE.parent / "examples").glob("*.lsr"), *(HERE.parent / "std").rglob("*.lsr")])
     with ProcessPoolExecutor(min(6, os.cpu_count() or 4)) as pool:
         many, found = zip(*pool.map(asked_of, files))
     wrong += sum(found, [])
-    print(f"any_element: {sum(many)} questions about {len(files)} files. {len(wrong)} lines have the address of an element, and nobody knows which one")
+    print(f"any_element: {sum(many)} questions about {len(files)} files. In {len(wrong)} places there is the address of an element, and nobody knows which one, or a function that can't be asked about")
     print("\n".join(wrong[:20]) or "as it should be")
     return bool(wrong)
 
 
 def asked_of(path):
-    """How many questions there are about this file, and the lines in them that have such an address."""
+    """How many questions there are about this file, and the lines in them that have such an address, or the functions that can't be asked about though they should."""
     many, out = 0, []
     with contextlib.suppress(Wrong):                        # some files are there to be refused
         g = stops.Model(path)
         for d in g.fns("fn"):
-            with contextlib.suppress(Wrong):                # and some functions can't be asked about, such as those that wait
+            try:
                 text = question(g, d) if g.function(d) else ""
-                many += 1
-                out += [f"{path.name} {d[2]}: {x.strip()[:200]}" for x in text.split("\n") if unsure(x)]
+            except Wrong as e:                              # some functions can't be asked about, such as those that wait
+                out += [f"{path.name} {d[2]}: {e.what[:200]}"] * ("mistake in the tool" in e.what)
+                continue
+            many += 1
+            out += [f"{path.name} {d[2]}: {x.strip()[:200]}" for x in text.split("\n") if unsure(x)]
     return many, out
 
 

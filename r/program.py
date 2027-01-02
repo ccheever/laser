@@ -233,7 +233,7 @@ class Program:
         self.path, self.new, self.old, self.read, self.also = Path(path), new, None, read, moved
         self.prefix = "old_" if new else "f_"
         self.decls, self.order, self.errors, self.loaded, self.views = {}, [], [], {}, {}      # and what each file means by its words: see naming.py
-        self.made, self.sizes, self.whole_sizes, self.parts, self.fronts, self.mentions, self.moved, self.marks = {}, {}, {}, {}, {}, {}, {}, False
+        self.evens, self.made, self.sizes, self.whole_sizes, self.parts, self.fronts, self.mentions, self.moved, self.marks = {}, {}, {}, {}, {}, {}, {}, {}, False
         self.timed = None                                   # the function that `time` is about
         self.vast, self.rooms = {}, {}                      # what `lent` and `room_of` found out about a type
         self.longs = {}                                     # where long arrays were declared, which may have more than a piece can: see `past`
@@ -841,12 +841,13 @@ class Program:
             return self.size(t)
         if t[0] == "array":
             return self.even(t[1])
-        at, most = 0, 1
-        for _, x in self.fields(t):
-            if at % self.even(x):
-                return 1
-            at, most = at + self.size(x), max(most, self.even(x))
-        return 1 if at % most else most
+        if t[1] not in self.evens:
+            at, most, fit = 0, 1, True
+            for _, x in self.fields(t):
+                w = self.even(x)
+                fit, at, most = fit and at % w == 0, at + self.size(x), max(most, w)
+            self.evens[t[1]] = most if fit and at % most == 0 else 1
+        return self.evens[t[1]]
 
     def reals(self, t):
         """Is there a float in here? Then the same bytes and the same value are two things: 0 is -0, and NaN isn't NaN."""
@@ -1060,7 +1061,8 @@ class Program:
             raise Wrong(d[1], f"{d[2]} is no number, so say what type it has" + f". `const {d[2]}: u32[] = …` counts the elements by itself" * (d[4][0] == "list"))
         if name not in self.consts:
             self.lent(t, d[1], True)
-            self.consts[name] = f"static const {self.c(t)} {name} = {self.body(('fn', d[1], d[2], [], None, [])).still(d[4], t)};"
+            even = f" __attribute__((aligned({self.even(t)})))" if isinstance(t, tuple) and self.size(t) and self.even(t) > 1 else ""      # its type begins anywhere
+            self.consts[name] = f"static const {self.c(t)} {name}{even} = {self.body(('fn', d[1], d[2], [], None, [])).still(d[4], t)};"
         return t, name
 
     def declared(self, d):

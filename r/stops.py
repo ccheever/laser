@@ -575,13 +575,13 @@ class Proof(Progress, Guess, Content, EachShown, ChangesShown, CountsShown, Fold
     def call_it(self, s, name, p, mode, at):
         if self.in_any_element(p) or mode == "edit" and not p.exact and not p.frozen and self.whole_element(p):        # another name for the same element, so what is written to it is known
             self.path[-1].names[name] = q = self.like(Name(p.t, p.c, mode if p.mode in ("var", "edit") else "read", p.root, p.way, kind="place", more=p.more), p)
-            q.into = p.into
+            q.into, q.made_of = p.into, s[4] if s and s[0] in ("place", "let") else None
             return
         there = p.exact and not loan(p.t) and not nowhere(p)        # C can point at it. Of anything else there is a copy
         c = self.local(s, name, ("pointer", p.t) if there else p.t, at if name != "_" else None, False)
         self.put(f"{c} = {self.here(p.t, p.c)};" if there else f"{c} = {p.c};")
         q = Name(p.t, f"(*{c})" if there else c, mode if p.mode in ("var", "edit") else "read", p.root, p.way, kind="place", more=p.more)
-        q.into = p.into
+        q.into, q.made_of = p.into, s[4] if s and s[0] in ("place", "let") else None
         self.path[-1].names[name] = q = self.like(q, p) if there else self.as_place(q, not loan(p.t), Near(f"{c}.v", p.t[1]) if loan(p.t) else None, q)
         q.apart = p.apart or not there and not (loan(p.t) and self.counted(p))
 

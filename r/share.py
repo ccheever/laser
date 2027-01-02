@@ -6,6 +6,8 @@ write to it, like at anything else. There are five things that can be done with 
 
 Nothing that is only read or edited can be such a place. So `read` still says that nothing changes, and `edit` that nobody else is there. Threads come from outside, through `pub`
 functions: nothing in here begins one, and `at once` has no part in this."""
+from math import gcd
+
 from names import INDEX, PLACES, UNEVEN, Name, Wrong, nodes
 from program import BITS, listed, loan, say, word
 
@@ -18,7 +20,7 @@ HOW = "is shared with other threads, so it is only used in steps, word by word: 
 def begins(g, t):
     """C sees to it that something like this begins at a multiple of that, wherever it lets it lie with gaps before it. What is nothing but words begins where its words want it: see `even`."""
     if g.size(t) is not None:
-        return g.even(t)
+        return min(g.even(t), 16)
     if listed(t) or loan(t):
         return 4
     return max((begins(g, x) for _, x in g.fields(t)), default=1) if isinstance(t, tuple) and t[0] == "struct" else begins(g, t[1]) if isinstance(t, tuple) and t[0] == "array" else 1
@@ -94,15 +96,22 @@ class Shares:
     def for_c(self, params, texts, at):
         """C may read a word only where it may begin, and counts on that. A variable begins right, and so do a list, a table and what has no name. But nobody knows it of bytes that are seen as words, of a
         part of a record whose words lie side by side, and of what was lent to this function. And an empty list lies nowhere, but C may ask for a place, as `nonnull` and `memcpy` do."""
-        from js_types import layout
         k = 0
         for mode, _, t in params:
-            much, to = f"{texts[k + 1]} && " if loan(t) else "", layout(self.g, t[1] if loan(t) else t)[1] if mode != "shared" and self.g.lies(mode, t) else 1
+            much, to = f"{texts[k + 1]} && " if loan(t) else "", self.wanted(mode, t)
             if to > 1:
                 self.put(f"if ({much}(uintptr_t){texts[k]} % {to}) {self.stop(UNEVEN, at)};")
             if loan(t):
                 texts[k] = f"LENT({texts[k]}, {texts[k + 1]})"
             k += 1 + loan(t)
+
+    def wanted(self, mode, t):
+        """C counts on it that what it is lent like this begins at a multiple of that."""
+        from js_types import layout
+        return layout(self.g, t[1] if loan(t) else t)[1] if mode != "shared" and self.g.lies(mode, t) else 1
+
+    def asked_for_c(self, d, params, args, at):
+        """Only a proof has to ask whether that can fail: see SharesShown."""
 
     def kept_by_c(self, d, params, args):
         """C may keep a place and give it to a thread. So what it is lent like that has to be shared here too, however many calls lie between. A law stands for those outside who share
@@ -152,28 +161,49 @@ class SharesShown:
 
     def even_start(self, e, t, c, w, at):
         """The prover has a copy and doesn't know where it came from."""
-        self.put(f"if ({'0' if self.begins_even(e, w) else 'nondet_bool()'}) {self.otherwise_stop(INDEX, at)};")
+        self.put(f"if ({'nondet_bool()' if self.begins_at(e, False)[0] % w else '0'}) {self.otherwise_stop(INDEX, at)};")
 
-    def begins_even(self, e, w):
-        """Does this place always begin at a multiple of w? What C laid out begins right, and so does what a list owns. Anything else may be `bytes[1..+8] as u64`.
-        In a record of nothing but words they lie side by side, so there it depends on what comes before."""
-        if e[0] == "name":
-            n = self.find(e[2])
-            return bool(n) and n.mode == "var" and n.kind != "place" and not loan(n.t)
-        if e[0] not in ("dot", "at", "cut"):
-            return False
-        t = self.type_of(e[2])
-        if e[0] != "dot":
-            if not (isinstance(t, tuple) and t[0] in ("array", "loan", "list")):
-                return False
-            each = self.g.size(t[1])
-            return (begins(self.g, t[1]) if each is None else each) % w == 0 and (listed(t) or self.begins_even(e[2], w))
-        if not isinstance(t, tuple) or t[0] != "struct":
-            return False
-        if self.g.size(t) is None:                          # C leaves gaps there
-            return begins(self.g, dict(self.g.fields(t))[e[3]]) % w == 0
-        names = [n for n, _ in self.g.fields(t)]
-        return sum(self.g.size(x) for _, x in self.g.fields(t)[:names.index(e[3])]) % w == 0 and self.begins_even(e[2], w)
+    def asked_for_c(self, d, params, args, at):
+        """Does what C is lent begin where C may read it? What this function was lent begins where its type wants it, as whoever calls is asked for that, like for what a function `needs`:
+        if it gets to C from there, and isn't sure to begin right, the check can fail here. C itself may hand over nothing else."""
+        from generic import gets_to_c
+        told = d[0] == "extern" and self.g.cname(d) == d[2]
+        for (mode, n, t), a in zip(params, args):
+            a, x = a[2] if a[0] == "edit" else a, t[1] if loan(t) else t
+            words = self.g.size(x) is not None and mode != "shared" and self.g.lies(mode, t)      # of anything else nobody has seen other bytes, so it lies where C has put it
+            to = self.wanted(mode, t) if told else begins(self.g, x) if words else 1
+            there = loan(t) or a[0] in PLACES and self.const(a) is None and not self.is_case(a)      # what isn't is made for this call
+            odd = to > 1 and words and there and self.begins_at(a)[0] % to
+            if to > 1 and told or odd and gets_to_c(self.g, d, n, False):
+                self.put(f"if ({'nondet_bool()' if odd else '0'}) {self.stop(UNEVEN, at)};")
+
+    def begins_at(self, e, lent=True):
+        """This place begins at a multiple of that, always. And its type. What C laid out begins right, and so does what a list owns. But in a record of nothing but words they lie side by side, so there it
+        depends on what comes before, and `bytes[1..+8]` begins anywhere. `lent`: may we count on what this function was lent? Nothing is worked out here, as that has checks of its own."""
+        g, kind = self.g, e[0]
+        if kind == "name" and ((n := self.find(e[2])) or g.decls.get(e[2], " ")[0] == "const"):
+            t = n.t if n else g.table(g.decls[e[2]])[0]
+            if n and (n.kind in ("lent", "place") or loan(t)):
+                part = n.way and isinstance(n.way[-1], tuple) and n.way[-1][0] == "of"       # of a sum, and there C leaves gaps
+                return 1 if not lent else self.begins_at(n.made_of)[0] if n.made_of else begins(g, t[1] if loan(t) else t) if n.kind == "lent" or part else 1, t
+            return 16 if n and isinstance(t, tuple) and g.size(t) else begins(g, t), t
+        if kind in ("pick", "try"):
+            some = [self.begins_at(x, lent) for x in e[3:5] or e[2:]]
+            return gcd(*[s for s, _ in some]), some[0][1]
+        if kind == "as":                                    # the same bytes
+            return self.begins_at(e[2], lent)[0], g.type(e[3], e[1], self.find)
+        if kind not in PLACES:                              # what has no name has a variable of its own, or it is nothing that we know here
+            t = self.type_of(e) if kind != "list" else None
+            return 1 if loan(t) else 16 if t is None or isinstance(t, tuple) and g.size(t) else begins(g, t), t
+        start, t = self.begins_at(e[2], lent)
+        if kind != "dot" and isinstance(t, tuple) and t[0] in ("array", "loan", "list"):
+            each, k = begins(g, t[1]) if g.size(t[1]) is None else g.size(t[1]), self.const(e[3])
+            return gcd(16 if listed(t) else start, each if k is None else each * k), t[1] if kind == "at" else ("loan", t[1])
+        fields = g.fields(t) if kind == "dot" and isinstance(t, tuple) and t[0] == "struct" else []
+        for k, (name, x) in enumerate(fields):
+            if name == e[3]:
+                return begins(g, x) if g.size(t) is None else gcd(start, sum(g.size(y) for _, y in fields[:k])), x       # with gaps, C sees to it
+        return 1, None
 
     def stepped(self, p, w, name, values, how, fails):
         if name != "load":

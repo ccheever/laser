@@ -173,7 +173,7 @@ fn class_of(c: u8) -> Class:
 - In Rust a `pub` function takes `&[u8]`, `&mut Row`, `Kind`, and there is nothing `unsafe` left to write. What owns a list is given back by itself, may go to another thread, and
   begins with `Tree::new()`. What threads share, `shared r: Ring`, is a `&SharedRing` made of atomics.
 - An `extern fn` without a `.c` beside FILE is asked of the module that says `mod OUT;`: `fn found(kind: Kind, text: &[u8]) -> bool`. Another type is an error there. A `.c` with an `extern fn` in it
-  includes OUT.h, and then C looks too. What S lends to C or Rust has to begin at a multiple of its size, and the program stops if it doesn't: words made of bytes, `xs[1..+8] as u32[]`, or a part behind a `u8` in a record. Lend a copy of those.
+  includes OUT.h, and then C looks too. What S lends to C or Rust has to begin at a multiple of its size, and the program stops if it doesn't: words made of bytes, `xs[1..+8] as u32[]`, or a part behind a `u8` in a record. Lend a copy of those. `stops FILE` names each line where that may happen.
 - A record is the same record in all three, and both compilers check where its parts lie. `build` says where it has gaps that nobody wrote, and what to write there: `_: u8[3]`. `==` and the keys of a map count what lies in there, so C has to clear it.
 - If the numbers of a sum aren't 0, 1, 2, then `Shade` is what a function takes, and `ShadeAt` is what stands in memory.
 - For whoever links with it, a `pub` function has its own name, and with `-flto` Clang can make it part of C that calls it. On a Mac that doesn't go for a name in Apple's headers, like
