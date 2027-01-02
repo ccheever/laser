@@ -30,7 +30,7 @@ def ways():
     yield f"lto.{lib}", ["--flags=-O3 -flto"]
     for t in ("x86_64-linux", "arm64-linux", *(["x86_64-macos", "arm64-macos"] if MAC else [])):
         its = "dylib" if "macos" in t else "so"
-        yield from ((f"{t}{i}.{kind}", ["--target", t, *how]) for i, (kind, how) in enumerate((("o", []), ("o", ["--flags=-flto=thin"]), (its, ["--flags=-flto=thin"]), (its, ["--flags=-O3 -flto"]))))
+        yield from ((f"{t}{i}.{kind}", ["--target", t, *how]) for i, (kind, how) in enumerate((("o", []), ("o", ["--flags=-DNOTES"]), ("o", ["--flags=-flto=thin"]), (its, ["--flags=-flto=thin"]), (its, ["--flags=-O3 -flto"]))))
     yield from ((f"a{i}.wasm", ["--target", "wasm32", *how]) for i, how in enumerate(([], ["--flags=-O3 -flto"])))
     yield f"js.{lib}", ["--js"]
     yield "before.o", ["clang", *NO_SLP, "-O3"]
