@@ -79,7 +79,7 @@ should, with the same words. So write the plain loop, with its checks.
 - A loop with `xs.add(…)` in each turn has no vectors, but it asks for memory only when the list is full, and keeps the rest in registers, if it does little else. `xs.room(n)` before it still helps.
 
 `build FILE --target MACHINE -o OUT` builds for `x86_64-linux`, `arm64-linux`, `x86_64-macos`, `arm64-macos` or `wasm32`. For Linux that takes `ld.lld` for a `.so`,
-and nothing for a `.o`.
+and nothing for a `.o`. Who links one of them there adds `-lm` if the program takes `fmod` or the like from C, as `run` and `ask` do by themselves.
 
 - Where processors differ, the library has several versions of everything, and each `pub` function takes the best one that this processor can run. On x86-64 these are: any
   processor, one with AVX2 (`x86-64-v3` with AES), and one that has SHA, too. On Arm Linux: any, and one with CRC, AES, SHA, atomics and `dot`. So no instruction runs where it

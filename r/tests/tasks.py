@@ -15,7 +15,6 @@ DRIVER = """
 #include <sched.h>
 #define play DOOR(play)
 #define hash DOOR(hash)
-#define end_All DOOR(end_All)
 static u32 next_, ends_; static const char *bad_;
 static u32 again_task_(u32 can) {
     if (next_ >= ends_) { bad_ = "the threads ended, and the loop could still do something"; return can & -can; }

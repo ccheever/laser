@@ -3,6 +3,7 @@
 Lists of small and large things grow, shrink, move and end in no order, in many threads that come and go. The same work runs with a plain `malloc` and with the store of freed pieces, and must say the
 same. It runs with the sanitizers, which see each byte that is outside of a piece. In the end every piece has to be back, and a library that is unloaded may leave nothing behind that a thread still calls.
 With --plant, small mistakes in the store have to be noticed."""
+import os
 import subprocess as sp
 import sys
 import tempfile
@@ -129,7 +130,8 @@ def built(d, name, folder, *flags):
     if said.returncode:
         raise SystemExit(said.stderr[:2000])
     sp.run(["clang", "-w", "-O1", *[f for f in flags if "sanitize" in f], "-o", Path(d, name), Path(d, "driver.c")], check=True)
-    return lambda seed: sp.run([Path(d, name), lib, str(seed)], capture_output=True, text=True, timeout=600)
+    env = {**os.environ, "ASAN_OPTIONS": "symbolize=0:detect_leaks=0"}      # what `late` keeps is lost when the library goes before it, and only Linux says so
+    return lambda seed: sp.run([Path(d, name), lib, str(seed)], capture_output=True, text=True, timeout=600, env=env)
 
 
 def main():

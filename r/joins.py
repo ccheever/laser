@@ -79,6 +79,10 @@ def joined(path):
     return True
 
 
+# What the linker hears last. `fmod` and the like have a library of their own on Linux, and on a Mac they are in the one that every program gets.
+LIBM = ["-lm"] if sys.platform[:5] == "linux" else []
+
+
 def linked(system=sys.platform):
     """With -flto it is the linker that makes the instructions, so it has to hear SLP as well. GNU's takes `-mllvm` for a kind of machine that is called `llvm`, and Apple's knows nothing else."""
     return f"-Wl,{f'-plugin-opt={SLP[1]}' if 'linux' in system else ','.join(SLP)}"

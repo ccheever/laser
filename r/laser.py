@@ -46,7 +46,7 @@ from bounded import prove
 from clock import UNTIL
 from disk import NotText, begin, cache as kept_in, keep, move, outside, text_of, was_kept
 from generic import STD, adopt, all_named, called_by, one_of, ours, said
-from joins import ASKS, FRAME, FRAMES, NO_SLP, PROBED, WATCHED, linked, settled, too_large
+from joins import ASKS, FRAME, FRAMES, LIBM, NO_SLP, PROBED, WATCHED, linked, settled, too_large
 from laws import ROOM, all_of, law, library, look_at_all, never_stops, source, tables, whole
 from names import ANEW, AT_ONCE, CORES, KINDS, LONG, MADE, MANY, NOTES, TRIED, by_cores, its_c, line_in, written_here
 from program import BY_NAME, TAKEN as OF_C, Program, waits, word
@@ -253,7 +253,8 @@ def bodies(c, _):
 
 
 def compiling(args, how=(WATCHED,)):
-    return sp.Popen([*CLANG, *map(str, args), *how], stderr=sp.PIPE, text=True, start_new_session=not INSIDE[0])
+    args = [*map(str, args)]
+    return sp.Popen([*CLANG, *args, *how, *([] if {"-c", "-S", "-fsyntax-only"} & {*args} else LIBM)], stderr=sp.PIPE, text=True, start_new_session=not INSIDE[0])
 
 
 def ended(job, args):
