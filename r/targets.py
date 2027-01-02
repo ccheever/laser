@@ -15,7 +15,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from joins import PROBED
+from joins import PROBED, SLP, linked
 from leads import soon
 from syntax import Wrong
 
@@ -156,16 +156,16 @@ def build_for(tool, path, out, flags, target, without=(), at=0x40080000):
         if any(said):
             raise tool.Mistakes(tool.disliked("".join(said)))
         if mac:
-            args = ["clang", f"--target={clang_name}", *(["-r"] if out.suffix == ".o" else tool.shared(out)), "-o", out, *made]
+            args = ["clang", f"--target={clang_name}", linked(target), *(["-r"] if out.suffix == ".o" else tool.shared(out)), "-o", out, *made]
         else:
-            args = [tool_for(tool, "ld.lld"), *(["-r"] if out.suffix == ".o" else ["-shared", "--gc-sections", "-z", "relro", "-z", "now", f"-soname={out.name}"]), "-o", out, *made]
+            args = [tool_for(tool, "ld.lld"), *SLP, *(["-r"] if out.suffix == ".o" else ["-shared", "--gc-sections", "-z", "relro", "-z", "now", f"-soname={out.name}"]), "-o", out, *made]
         done = sp.run([str(a) for a in args], capture_output=True, text=True)
         if done.returncode:
             raise tool.Mistakes(tool.disliked(done.stderr))
         look = out
         if out.suffix == ".o" and "ALONE(" in texts[0]:     # there the calls have no places yet, so look at what anybody would link of it
             look = Path(d, "look.so")
-            done = sp.run([*map(str, ["clang", f"--target={clang_name}", "-shared", "-undefined", "dynamic_lookup"] if mac else [args[0], "-shared"]), "-o", str(look), str(out)], capture_output=True, text=True)
+            done = sp.run([*map(str, [*args[:3], "-shared", "-undefined", "dynamic_lookup"] if mac else [*args[:3], "-shared"]), "-o", str(look), str(out)], capture_output=True, text=True)
             if done.returncode:
                 raise tool.Mistakes(tool.disliked(done.stderr))
         bad = tool.other(g, out) if target == "arm64-macos" else ()     # instructions in the place of a block ship only there: `Machine.lean`

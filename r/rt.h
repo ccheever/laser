@@ -207,7 +207,7 @@ static u32 planted; static u8 touched[PLANTED + 1];
 // `-mllvm -vectorize-slp=false`. -fno-slp-vectorize isn't enough, because Apple's Clang forgets it if an -O3 stands behind it. -fno-builtin-memset has to be there too, or stores beside each other become one fill, and -DNO_SLP, as C can't
 // see for itself that the first one is there. With -flto Clang makes those vectors when it links, so the linker has to hear it as well.
 #if defined SHIP && !defined SAME && defined __OPTIMIZE__ && (!defined NO_SLP || __has_builtin(memset))
-#error "Clang has to be called with -mllvm -vectorize-slp=false -fno-builtin-memset -DNO_SLP, and if it links with -flto, also with -Wl,-mllvm,-vectorize-slp=false"
+#error "Clang has to be called with -mllvm -vectorize-slp=false -fno-builtin-memset -DNO_SLP, and if it links with -flto, also with -Wl,-mllvm,-vectorize-slp=false, or on Linux -Wl,-plugin-opt=-vectorize-slp=false"
 #endif
 #if defined SHIP && !defined SAME
 #pragma clang diagnostic error "-Wframe-larger-than"        // of 4 GB, unless somebody says less. For a Mac, Clang asks whether the stack has so much left, and counts that in 32 bits

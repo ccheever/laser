@@ -5,7 +5,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 LASER, FILE = HERE.parent / "laser.py", HERE / "fails.lsr"
 sys.path.append(str(HERE.parent))
-from joins import NO_SLP  # noqa: E402
+from joins import NO_SLP, linked  # noqa: E402
 C = r"""#include "fails.h"
 #include <stdio.h>
 int main(void) {
@@ -51,7 +51,7 @@ def main():
         d = Path(d); (d / "main.c").write_text(C); (d / "main.rs").write_text(RUST)
         for out in ("fails.h", "fails.o", "fails.c", "fails.rs"):
             if (p := run(sys.executable, "-B", LASER, "build", FILE, "-o", d / out)).returncode: sys.exit(p.stdout)
-        ways = {"C with the object": ["clang", "-O2", "-I", d, d / "main.c", d / "fails.o"], "C, all at once": ["clang", "-O2", "-flto", *NO_SLP, "-Wl,-mllvm,-vectorize-slp=false", "-I", d, d / "main.c", d / "fails.c"],
+        ways = {"C with the object": ["clang", "-O2", "-I", d, d / "main.c", d / "fails.o"], "C, all at once": ["clang", "-O2", "-flto", *NO_SLP, linked(), "-I", d, d / "main.c", d / "fails.c"],
                 "Rust": ["rustc", "--edition=2024", "-O", d / "main.rs", "-C", f"link-arg={d / 'fails.o'}"]}
         for name, command in ways.items():
             try: p = run(*command, "-o", d / "main", cwd=d)
