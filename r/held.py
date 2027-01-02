@@ -461,6 +461,7 @@ def told(p):
             say += f". `{name}` comes from {said(source)} at {g.where(made)}; {said(source)} is declared at {g.where(g.decls[source][1])}"
         if when:
             one = when_.setdefault((at, who, what), [its, say, [], True])
+            one[:2] = max((one[1], one[0] or ()), (say, its or ()), key=lambda x: (len(x[0]), x))[::-1]      # one place can come from several, and the walk meets them in any order
             one[2].append(when)
             one[3] &= older
             continue

@@ -874,7 +874,7 @@ class Walk(Traces):
         for base, off in tuple(k.wrote):                        # on some ways there is something else afterwards
             if (base, off) not in always:
                 self.to_slots(by.get(base, (NONE,))[0], off, NONE, sure(base))
-        for n in tuple(k.needs):
+        for n in sorted(k.needs):                               # what is given twice is needed twice, and the first reason is the one that is told
             if n in by:
                 self.need(by[n][0], at, f"{said(name)} needs {n} while it runs")
         if any(a[0] == "k" for n, (v, _, _, t, _) in by.items() if n not in way[1] and not self.caged(t) for a in v):      # in a list, say, and what is done with it nobody sees

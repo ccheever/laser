@@ -70,9 +70,21 @@ def tagged(d):
     return said[0] and said[1] == held.anew(path) and set(vars(Known())) == set(held.FIELDS)
 
 
+def either_way(lines, other):
+    """The walk goes through sets, so it meets what it tells of in any order. What is said of that is always the same."""
+    def both(p):
+        out = lines(p)
+        p.told, p.known = (dict(reversed(x.items())) for x in (p.told, p.known))
+        other.extend(x for x in lines(p) if x not in out)
+        return out
+    return both
+
+
 def main(args):
     seed, count, changes = [*args, *[random.randrange(1 << 30), 2, 60][len(args):]]
     same = bad = said = no = 0
+    turned = []
+    held.lines = either_way(held.lines, turned)
     with tempfile.TemporaryDirectory() as d:
         if not tagged(d):
             print("something that is known of a function is not kept for the next time")
@@ -107,7 +119,9 @@ def main(args):
                 if got != want:
                     print(f"seed {s}, change {i} in {n}: {[x for x in got if x not in want][:3]} and not {[x for x in want if x not in got][:3]}")
     print(f"{same} times the same was said, {said} times that something is wrong. {no} changes gave no program" if not bad else f"{bad} times something else was said")
-    return bool(bad) or not same
+    if turned:
+        print(f"{len(turned)} times it hangs on the order in which something was met what is said of it: {turned[0]}")
+    return bool(bad or turned) or not same
 
 
 if __name__ == "__main__":
