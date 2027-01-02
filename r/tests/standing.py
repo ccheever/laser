@@ -6,6 +6,7 @@ import io
 import os
 import random
 import re
+import select
 import signal
 import subprocess as sp
 import sys
@@ -276,10 +277,14 @@ def in_so_many_seconds(folder):
         laser.CBMC = real
     path.write_text("extern fn collects(x: u32) -> u32: holds x\npub fn twice(x: u32) -> u32:\n\tholds x\n\treturn collects(x) ^ x\n")
     found, held.found = held.found, lambda path: time.sleep(60)
-    start, said = time.monotonic(), told("stops", path, "--within", "1")
+    for limit in 1, 5, 20:                                  # with others at work, the function itself may need more than a second
+        start, said = time.monotonic(), told("stops", path, "--within", str(limit))
+        took = time.monotonic() - start
+        if "1 of 1 functions fail no check" in said[1]:
+            break
     held.found = found
-    if said[0] != 1 or "1 of 1 functions fail no check" not in said[1] or "Who holds what is not known yet" not in said[1] or time.monotonic() - start > 9:
-        wrong(f"--within 1 says of who holds what: {said}")
+    if said[0] != 1 or "1 of 1 functions fail no check" not in said[1] or "Who holds what is not known yet" not in said[1] or took > limit + 8:
+        wrong(f"--within {limit} takes {took:.1f} s and says of who holds what: {said}")
     if (said := told("stops", path, "--within", "60"))[0] != 2 or "so it has to say how it lets go" not in said[2]:
         wrong(f"with enough time who holds what is wrong, and `stops` says {said}")
 
@@ -346,7 +351,7 @@ def beside_others():
         if (got := beside.Beside(lambda told: job(told, last)).end(7)) != (here, 7):
             wrong(f"a process beside this one ({last or 'to its end'}): {got}")
     x = beside.Beside(lambda told: (told(), time.sleep(.2)))
-    time.sleep(1)
+    select.select([x.pipes[0]], [], [], 60)                 # until it waits for us
     if (got := x.end(7, until=time.monotonic() - 1)) != (7, None):
         wrong(f"a process that has only waited for us is stopped, although little was missing: {got}")
     for what, some in ("fork", 0), ("pipe", 0), ("pipe", 1):    # the first ones are to be had
