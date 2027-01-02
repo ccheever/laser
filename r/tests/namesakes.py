@@ -166,6 +166,38 @@ fn max(a, b, c: u32) -> u32: return 7
 fn fourth(x: u32) -> u32: return max(x, 9, 1)
 two:
 fn second(x: u32) -> u32: return max(x, 9)""",
+    "names of a file's own, each of which is a function or a constant in a file that this one doesn't use": """main: use one, two
+law right(x: u32): assert first(x) == (x +% 3 if x % 3 == 0 else 7 if x % 3 == 1 else 9) and other(x) == (x *% 3 if x % 3 == 0 else 1) and turns(x) == x *% 3
+law two_has_them_too(x: u32): assert listed([x, 1]) == 11 and yes(x) == x *% LIMIT and LIMIT == 50 and low == 60
+one: use three
+sum S: Two(a, b: u32), One(a: bool), Out
+record Row: yes, low: u32
+fn made(x: u32) -> S: return S.Two(a: x, b: 3) if x % 3 == 0 else S.One(true) if x % 3 == 1 else S.Out
+fn first(x: u32) -> u32:
+	match made(x):
+		Two(yes, LIMIT): return yes +% LIMIT
+		One(yes): return 7 if yes else 8
+		Out: return nine()
+fn other(yes: u32) -> u32:
+	let S.Two(LIMIT, low) = made(yes) else: return 1
+	return LIMIT *% low
+fn turns(LIMIT: u32) -> u32:
+	var yes: u32 = 0
+	for low in 0..<3: yes +%= low *% LIMIT
+	return yes
+fn listed(xs: u32[]) -> u32:
+	needs each yes in xs: yes == xs[0] or yes == 1
+	var low: u32 = 0
+	for LIMIT, yes in xs: low +%= yes
+	read LIMIT = xs[0..<xs.len]
+	let yes = Row(yes: LIMIT.len, low: 8)
+	return low +% yes.yes +% yes.low
+two:
+const LIMIT = 50
+const low = 60
+fn yes(x: u32) -> u32: return x *% LIMIT
+three:
+fn nine() -> u32: return 9""",
     "constants in arms": """main: use one as o, two
 law right(): assert o_first(1) == 10 and o_first(5) == 20 and o_first(9) == 0 and second(3) == 1 and second(1) == 0
 one:
@@ -649,6 +681,8 @@ WRONG = {
     "one:3: Kind is at two.lsr:1": "main: use one\npub fn go(x: u32) -> u32: return first(x)\none: use mid\nfn first(x: u32) -> u32:\n\tlet Kind.A(v) = make_k(x) else: return 0\n\treturn v\nmid: use two\nfn make_k(x: u32) -> Kind: return Kind.A(v: x)\ntwo:\nsum Kind: A(v: u32), B",
     "core:3: FRAMES is at two.lsr:1, in a file that main.lsr doesn't use": "main: use core, one\npub fn go(x: u32) -> u32: return run(x)\ncore: use one\nopen FRAMES\nfn run(x: u32) -> u32: return x +% FRAMES\none: use two\nfn first() -> u32: return FRAMES\ntwo:\nconst FRAMES = 99",
     "two:2: only the compiler calls one.step so": "main: use one, two\npub fn go(x: u32) -> u32: return first(x) +% second(x)\none:\nfn step(x: u32) -> u32: return x\nfn first(x: u32) -> u32: return step(x)\ntwo: use one\nfn second(x: u32) -> u32: return one__step(x)\nfn step(x, y: u32) -> u32: return 2",
+    "one:5: SIZE is there already": "main: use one\npub fn go(x: u32) -> u32: return first(x)\none: use two\nsum S: Many(n: u32), Out\nfn first(x: u32) -> u32:\n\tmatch S.Many(x):\n\t\tMany(SIZE): return 1\n\t\tOut: return 0\ntwo:\nconst SIZE = 4",
+    "one:4: SIZE is there already": "main: use one, two\npub fn go(x: u32) -> u32: return first(x)\none:\nsum S: Many(n: u32), Out\nfn first(x: u32) -> u32:\n\tmatch S.Many(x):\n\t\tMany(SIZE): return 1\n\t\tOut: return 0\ntwo:\nconst SIZE = 4",
     "one:4: LOW is at two.lsr:1, in a file that this one doesn't use": "main: use one, two\npub fn go(x: u32) -> u32: return first(x)\none: use base\nfn first(x: u32) -> u32:\n\tmatch x:\n\t\tLOW: return 1\n\t\t_: return 0\nbase:\nconst NOTHING = 0\ntwo:\nconst LOW = 1",
     "one:4: LOW is at two.lsr:1, in a file that this one doesn't use ": "main: use one, two\npub fn go(x: u32) -> u32: return first(x)\none: use base\nfn first(x: u32) -> u32:\n\tmatch x:\n\t\tLOW..<9: return 1\n\t\t_: return 0\nbase:\nconst NOTHING = 0\ntwo:\nconst LOW = 1",
     "main:2: T is at one.lsr:1 and at two.lsr:1": "main: use one, two\nfn look(x: T) -> u32: return x.a\npub fn go(x: u32) -> u32: return x\none:\nrecord T: a: u32\ntwo:\nrecord T: a: u32",

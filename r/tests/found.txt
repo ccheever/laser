@@ -1531,7 +1531,6 @@ pub fn u(xs: u32[], edit os: u32[], edit cs: u32[]):
 $ laser run p.lsr => 0
 $ laser build p.lsr -o p.c => 0
 = p.lsr:7 find: the plain loop ships, without blocks: the core has no place for the name LIMIT
-= p.lsr:17 find2: the plain loop ships, without blocks: the core has no place for the name LIMIT
 ==== p.lsr
 const LIMIT: u32 = 5
 pub fn find(xs: u32[], lims: u32[]) -> u32:
@@ -1543,20 +1542,9 @@ fast find 4:
 	let v = u32x4(xs[i..+4])
 	let hit = v.eq(u32x4(5))
 	if hit.any(): return i + hit.first()
-sum Kind: None, Some(x: u32)
-pub fn find2(xs: u32[], k: Kind) -> u32:
-	let Some(LIMIT) = k else: return 99
-	for i in 0..<xs.len:
-		if xs[i] == LIMIT: return i
-	return xs.len
-fast find2 4:
-	let v = u32x4(xs[i..+4])
-	let hit = v.eq(u32x4(5))
-	if hit.any(): return i + hit.first()
 fn main():
 	let xs: u32[8] = [1, 2, 5, 4, 7, 8, 9, 1]
 	assert find(xs, [7]) == 4 and find(xs, [5]) == 2 and find(xs, [1]) == 0 and find(xs, []) == 99
-	assert find2(xs, Kind.Some(7)) == 4 and find2(xs, Kind.None) == 99
 
 -------- a place without a name with an `else:` behind it, and the lowest number in a function that waits
 $ laser run p.lsr => 0

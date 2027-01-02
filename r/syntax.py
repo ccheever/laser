@@ -216,7 +216,8 @@ class Parser:
 
     def fail(self, what):
         kind, _, _, _, word = self.t[self.i]
-        raise Wrong(self.here(), f"expected {what}, found {ENDS[word] if kind == 'op' and word in ENDS else repr(word)}" + (ELSE.get(what, "") if word == "else" else ""))
+        more = ELSE.get(what, "") if word == "else" else ", a word of the language" if what == "a value" and word in NO_VALUE else ""
+        raise Wrong(self.here(), f"expected {what}, found {ENDS[word] if kind == 'op' and word in ENDS else repr(word)}{more}")
 
     def take(self, *words):
         if self.at(*words):
@@ -365,10 +366,10 @@ class Parser:
 
     def params(self):
         """a, edit b, c: T, where c is lent as b is"""
-        group = [(self.lent(), self.named_plain(True))]
+        group = [(self.lent(), self.called_now(True))]
         while self.take(","):
             mode = self.lent()
-            group.append((group[-1][0] if mode == "read" else mode, self.named_plain(True)))
+            group.append((group[-1][0] if mode == "read" else mode, self.called_now(True)))
         self.need(":")
         t = self.type()
         return [(mode, name, t) for mode, name in group]
@@ -379,6 +380,18 @@ class Parser:
             self.claims.append(("plain", self.here(), ""))
             self.i += 1
         return self.type()
+
+    def called_now(self, part=False):
+        """What has this name from here on."""
+        if self.at(*NO_VALUE):
+            raise Wrong(self.here(), f"`{self.t[self.i][4]}` is a word of the language, so nothing can be called that")
+        return self.named_plain(part)
+
+    def part_called(self):
+        """What an arm calls a part of its case."""
+        if self.at("true", "false", "-") or self.t[self.i][0] not in ("id", "op"):
+            raise Wrong(self.here(), "here stand new names for what the case has, and nothing is asked about it. Take a name and ask inside, as in `Some(x): if x == 3: …`")
+        return self.called_now()
 
     def named_plain(self, part=False):
         """A name, and `plain` in front of it if what it stands for is never a reference."""
@@ -404,7 +417,7 @@ class Parser:
         at = self.here()
         if self.at("each") and self.ahead(1, "id"):
             self.i += 1
-            n, i = self.word(), self.word() if self.take(",") else None
+            n, i = self.called_now(), self.called_now() if self.take(",") else None
             self.need("in")
             name = self.word(part=True)
             if self.at("."):
@@ -694,8 +707,8 @@ class Parser:
         if word == "while":
             return "while", at, self.expr(), self.block()
         if word == "for":
-            lent, name = self.take("edit"), self.named_plain()
-            i = self.word() if self.take(",") else None
+            lent, name = self.take("edit"), self.called_now()
+            i = self.called_now() if self.take(",") else None
             self.need("in")
             lo = self.expr()
             if not lent and not i:
@@ -805,9 +818,9 @@ class Parser:
         if not (self.at("each") and self.ahead(1, "id")):
             return self.expr()
         self.i += 1
-        n = self.word()
-        i = self.word() if self.take(",") else None
-        m = self.word() if not i and self.take("before") else None
+        n = self.called_now()
+        i = self.called_now() if self.take(",") else None
+        m = self.called_now() if not i and self.take("before") else None
         self.need("in")
         xs = self.expr()
         self.need(":")
@@ -815,22 +828,20 @@ class Parser:
 
     def binding(self, word, at):
         _, kind, _, _, plain = self.t[self.i]
-        if self.at(*NO_VALUE):
-            raise Wrong(self.here(), f"`{self.word(True)}` is a word of the language, so nothing can be called that")
-        if word == "var" and self.at(*STATES):              # `gives = 2` would be another statement
+        if word == "var" and self.at(*STATES) and not self.at(*NO_VALUE):              # `gives = 2` would be another statement
             raise Wrong(at, f"`{self.word(True)}` begins a statement of its own, so a variable that changes needs another name")
-        name, case = self.meant() if self.ahead(1, "op", ".") else self.named_plain(), None
+        name, case = self.meant() if self.ahead(1, "op", ".") else self.called_now(), None
         if self.take("."):
             case = self.word(part=True)
         if case or self.at("("):                            # let Kind.Case(a, b) = e else { … }
             kind, case = (kind, case) if case else (None, plain)
-            names = self.many(")", self.named_plain) if self.take("(") else []
+            names = self.many(")", self.part_called) if self.take("(") else []
             self.need("=")
             return "open", at, kind, case, names, self.expr(), self.need("else") and self.block()
         if word == "var" and self.at(","):                  # `var a, b: T`, and all of them are zeros, or what stands behind the `=`
             names = [(at, name)]
             while self.take(","):
-                names.append((self.here(), self.named_plain()))
+                names.append((self.here(), self.called_now()))
             t = None if self.at("=") else self.need(":", "=") and self.type()
             e = self.expr() if self.take("=") else None
             for x in nodes(e or ()):
@@ -864,7 +875,7 @@ class Parser:
             word, inside = self.t[self.i][4], self.meant()  # a case, or a number that has a name
             if self.at("..<", "..+"):
                 return "span", at, self.need("..<", "..+"), ("name", at, inside), self.unary()
-            return "case", at, word, self.many(")", self.named_plain) if self.take("(") else [], inside
+            return "case", at, word, self.many(")", self.part_called) if self.take("(") else [], inside
         n = self.unary()
         how = self.take("..<", "..+")
         return ("span", at, how, n, self.unary()) if how else ("value", at, n)
