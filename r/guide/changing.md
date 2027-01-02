@@ -70,6 +70,7 @@ If what ships shall go on all the same, say both: `needs i < xs.len`, and `else:
 
 | New | What else |
 | --- | --- |
+| anything | [a law that says what it is for](#a-law-for-your-change) |
 | a field | each `Item(a:, b:)` has to give it, but for a list, which begins empty. `Item()` is all zeros. If the record lies in a file or C reads it, its place counts, and gaps have to be named: `_: u8[4]` |
 | a parameter | each call, the laws, and C if it is a `pub fn`. `build -o OUT.h` writes the new header |
 | a case of a sum | each `match` that has no `_:`. The compiler lists them all, so leave the `_:` out where you want to hear of new cases |
@@ -80,6 +81,14 @@ If what ships shall go on all the same, say both: `needs i < xs.len`, and `else:
 
 No function can be called `size`, nor like one of the language that takes the same things: `min`, `max`, `abs`, `hash`, `rank`, `copy`, `take`, `old`, `guess`, `ones`, `high`, `floor` and so on. The compiler
 says so where you declare it. As parameters and variables all of these names are free.
+
+## A law for your change
+
+**Let each change come with a law that says what it is for, so that `check` notices if somebody else's change breaks it later.** Nobody else knows it as well as you do now. Twenty agents made ten changes, each alone. Those who were told this sentence wrote laws that stopped seven of seven wrong merges, and the laws of the others stopped two of six.
+
+- **Say what the change is for, not how it works inside.** "A halted market gives no line `trade`" is a good one. "These ids aren't sorted" notices no mistake and breaks at the next good idea.
+- **Draw commands from the table by which the program reads them,** if it has one, and not from a list in the law. Then the law also tries commands that are added later.
+- **Try it.** Break what your change does, in a way that somebody could who doesn't know of it. Does the law notice?
 
 ## What it says, and what to do
 
