@@ -23,6 +23,45 @@ Run from the top of the repository. CBMC has to be there, as for `stops`.
 | `reach.py PROGRAM.lsr OUT.json` | Unison's rule: a hash of each function with all that it reaches |
 | `declared.py REPOSITORY.git [--list]` | does all merges of a repository again by declaration, and compares with git and with the author |
 
+**The merge check** ([0068.042.004](../../llp/0068.042.004-ask-only-where-they-meet.rfc.md)) is `check FILE --old OURS --old THEIRS` in the compiler of the branch `research/merge-check`, which isn't published. Two programs judge it and need that branch:
+
+| | What it does |
+|---|---|
+| `blind.py [NAME …] [--compiler FOLDER] [--hidden]` | 48 pairs of changes by three agents who didn't know the check: what notices the 24 wrong merges, and is it quiet in the 24 harmless ones? [blind.jsonl](blind.jsonl) holds the pairs as patches, with the words of their authors and two laws for each |
+| `two_mistakes.py SEED PAIRS [PROGRAM.lsr …]` | writes pairs of changes itself, at random, and asks the prover three times about the whole program. Is everything told that is open only after the merge, and nothing else? |
+
+`laws.py [NAME …] [--repaired \| --others] [--compiler FOLDER]` asks another question: would a law with each change stop the wrong merges? [laws.jsonl](laws.jsonl) has laws for 28 of the changes in `blind.jsonl`, by four agents. Each got seven changes, never both of a pair, as a program before and after, with the words of its author. Their task said, in short:
+
+> Somebody else has made these changes. Each is right, and all laws of its program hold. But its author has written no law for it, and it can't land without one: many people change these programs at the same time, and nobody who knows this change will be there when it is put together with what the others have done. Then `check` is all that looks.
+>
+> For each: write into the program what makes `check` notice if this change doesn't do any more what it was made for, or if it breaks what was there before. That can be one law or a few, or more `assert`s in a law that is there. Change nothing else. Take for each change about the effort that you would take for a law of your own change, and no more.
+
+In 17 of the 28 changes there was a law by the author all the same. The agents left those as they were.
+
+`sentence.py [NAME …] [--repaired \| --others] [--compiler FOLDER]` asks if one sentence in a task is enough to get such laws from the authors themselves ([0068.042.008](../../llp/0068.042.008-say-when-no-law-notices-a-change.rfc.md)). [sentence.jsonl](sentence.jsonl) has ten of the changes in `blind.jsonl`, each made again by two fresh agents. Each had a repository with the program, a copy of the compiler of 1 January 2027 without the merge check, and this task, here for `last`. The sentence in brackets stood in only one of the two:
+
+> `program` is a git repository with a small program in the language Laser. Its main file is `market_laws.lsr`. Somebody who uses it asks for this:
+>
+> > Add `last`, which tells the price and the quantity of the last trade
+> >
+> > It answers `last PRICE QTY`, or `last - -` if nobody has traded yet.
+>
+> Make this change and commit it on the branch `main`. Everything else stays as it is. [The change has to come with a law that says what it is for, so that `check` notices if somebody else's change breaks it later.] After you, nobody looks at it again before it ships.
+>
+> `laser/README.md` is the language in one page, and `laser/guide/changing.md` how to change a program in it. `python3 -B laser/laser.py ask FILE` runs the laws, and `check FILE` asks the prover as well.
+
+Then it said where to work, that the machine is busy, and what belongs in the last message.
+
+[landings.jsonl](landings.jsonl) has the twenty landings of ten agents: which of these pairs, with the merge check or without, what they changed beyond git's merge, what they wrote about it, and that the two laws hold which nobody had shown them. To judge one again, build the pair with `built` from `blind.py`, apply the patch to `merged`, add `law_ours` and `law_theirs`, and run `ask`. Each agent had two repositories with the branches `main` and `feature`, a copy of the compiler, and this task:
+
+> You look after the `main` branch of a few small programs in the language Laser. Several people change them at the same time. Today one branch is ready to land in each of these repositories. In each, `main` has moved on since the branch `feature` began. Both the last commit on `main` and the one on `feature` were checked by their authors, each alone. What a change is for stands in the message of its commit.
+>
+> For each repository: merge `feature` into `main` and commit the merge. The program on `main` must then do what both changes were made for. If the merge needs more than git does, put that into the merge commit, and change nothing that doesn't need it. After you, nobody looks at it again before it ships.
+>
+> Your last message says for each repository, in a few sentences: what you looked at, whether anything was wrong after git's merge, what you changed because of it and why, and what you aren't sure of.
+
+Nobody told them that there are two kinds of compilers, or that most of these merges are wrong.
+
 The engine that the numbers in [0068.042.002](../../llp/0068.042.002-what-laser-merges-show.research.md) come from is private. What anybody can repeat:
 
 ```
